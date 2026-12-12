@@ -1,0 +1,735 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { GoogleGenAI } from '@google/genai';
+import { exportObsidianNotesMarkdown } from './bilingualParser.js';
+import {
+  getDocument,
+  getNotes,
+  getSettings,
+  getStandaloneNotes,
+  listDocuments,
+  resolveApiKey,
+  saveDocument,
+  saveSettings,
+} from './storage.js';
+import type { CitationItem, DocumentRecord, KbSourceRef } from './types.js';
+import { recordUsage } from './usageService.js';
+
+function getClient(): GoogleGenAI {
+  const apiKey = resolveApiKey();
+  if (!apiKey) {
+    throw new Error(
+      '尚未設定 Gemini API Key。請點擊右上角「設定」填入您的 Gemini API Key。',
+    );
+  }
+  return new GoogleGenAI({ apiKey });
+}
+
+const MONTHS_EN = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/**
+ * Deterministic HMST formatting for Prof. Dorji Wangchuk's blog posts.
+ * Example: Dorji Wangchuk, “Post Title,” Sudharma Blog, November 3, 2026.
+ */
+export function formatDwBlogHmstTitle(
+  postTitle: string,
+  sourceName: string,
+  publishedAt?: string,
+): string {
+  const cleanTitle = postTitle.replace(/\s+/g, ' ').replace(/[“”"]/g, "'").trim();
+  let datePart = '';
+  if (publishedAt) {
+    const d = new Date(publishedAt);
+    if (!Number.isNaN(d.getTime())) {
+      datePart = `, ${MONTHS_EN[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+    }
+  }
+  return `Dorji Wangchuk, “${cleanTitle},” ${sourceName}${datePart}.`;
+}
+
+/**
+ * Uses Gemini to automatically format an academic citation title strictly following
+ * Dorji Wangchuk's Hamburg Manual of Style for Tibetology (HMST).
+ */
+export async function generateHmstCitation(params: {
+  rawText?: string;
+  pdfFirstPageBase64?: string;
+  fallbackTitle?: string;
+  authors?: string;
+  sourceUrl?: string;
+}): Promise<{ hmstTitle: string; authors?: string }> {
+  const ai = getClient();
+
+  const systemInstruction = `你是藏學、佛教學與語文學文獻書目專家，嚴格遵循 Dorji Wangchuk 教授所著的《Hamburg Manual of Style for Tibetology (HMST)》引著格式。
+
+## HMST 典型格式範例
+1. 專著／手冊／單行本：
+   Dorji Wangchuk, Hamburg Manual of Style for Tibetology (HMST), version of November 3, 2026 (Hamburg: Universität Hamburg, 2026).
+   Leonard W. J. van der Kuijp, Contributions to the Development of Tibetan Buddhist Epistemology (Wiesbaden: Franz Steiner Verlag, 1983).
+2. 期刊論文：
+   Author Name, “Article Title,” Journal Name Volume, no. Issue (Year): pp–pp.
+3. 論文集章節：
+   Author Name, “Chapter Title,” in Volume Title, ed. Editor Name (Place: Publisher, Year), pp–pp.
+4. 博客文章／線上文獻：
+   Dorji Wangchuk, “Post Title,” Sudharma Blog, November 3, 2026.
+
+## 嚴格規則
+- 僅根據提供的文本／PDF 首頁／網址中的真實書目資訊生成單行純文字 HMST 引著（**不要**加 Markdown 星號 \`*\`，以利作為乾淨的文獻標題顯示）。
+- 嚴禁捏造原文中未出現的出版地、出版社、年份或頁碼！若部分書目資訊缺失，請優雅省略該欄位並盡量保留已知的作者、標題、版本/期刊與年份。
+- 保留梵文 IAST（ā ī ū ṛ ṃ ḥ ś ṣ ṇ ṭ ḍ ñ ṅ）與藏文威利轉寫大小寫規範。
+- 請只輸出一個 JSON 物件，不要加其他解釋文字：
+{"hmstTitle": "...", "authors": "..."}`;
+
+  const hintLines: string[] = [];
+  if (params.fallbackTitle) hintLines.push(`檔名／暫定標題：${params.fallbackTitle}`);
+  if (params.authors) hintLines.push(`已知作者：${params.authors}`);
+  if (params.sourceUrl) hintLines.push(`來源網址：${params.sourceUrl}`);
+  if (params.rawText) hintLines.push(`文本開頭節錄：\n${params.rawText.slice(0, 3800)}`);
+
+  const promptText = `請從以下學術材料提取書目資訊，並生成一條精準的 HMST 引著標題（JSON 格式）：\n\n${hintLines.join('\n\n')}`;
+
+  const input = params.pdfFirstPageBase64
+    ? [
+        {
+          type: 'document' as const,
+          data: params.pdfFirstPageBase64,
+          mime_type: 'application/pdf' as const,
+        },
+        { type: 'text' as const, text: promptText },
+      ]
+    : promptText;
+
+  const interaction = await ai.interactions.create({
+    model: 'gemini-4-hydrogen',
+    system_instruction: systemInstruction,
+    input,
+    generation_config: {
+      thinking_level: 'minimal',
+    },
+  });
+
+  recordUsage({
+    feature: 'hmst_citation',
+    model: 'gemini-4-hydrogen',
+    usage: interaction.usage,
+    label: params.fallbackTitle || 'HMST 引著整理',
+  });
+
+  const text = (interaction.output_text || '').trim();
+  const jsonMatch = text.match(/\{[\s\S]*\}/);
+  if (jsonMatch) {
+    try {
+      const parsed = JSON.parse(jsonMatch[0]) as { hmstTitle?: string; authors?: string };
+      if (parsed.hmstTitle && parsed.hmstTitle.trim()) {
+        return {
+          hmstTitle: parsed.hmstTitle.replace(/\*/g, '').replace(/\s+/g, ' ').trim(),
+          authors: parsed.authors?.trim() || params.authors,
+        };
+      }
+    } catch {
+      // fall through
+    }
+  }
+
+  return {
+    hmstTitle: text.replace(/```json|```|\*/g, '').replace(/\s+/g, ' ').trim() || params.fallbackTitle || 'Untitled Document',
+    authors: params.authors,
+  };
+}
+
+export interface LibrarySearchHit {
+  docId: string;
+  docTitle: string;
+  folderId?: string;
+  paragraphId: string;
+  paragraphIndex: number;
+  matchIn: 'source' | 'translation' | 'note' | 'user_note' | 'standalone_note' | 'title';
+  snippet: string;
+  score: number;
+}
+
+function buildSnippet(text: string, terms: string[], maxLen = 220): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const lower = clean.toLowerCase();
+  let firstPos = -1;
+  for (const t of terms) {
+    const idx = lower.indexOf(t);
+    if (idx !== -1 && (firstPos === -1 || idx < firstPos)) {
+      firstPos = idx;
+    }
+  }
+  if (firstPos === -1) return `${clean.slice(0, maxLen)}…`;
+  const start = Math.max(0, firstPos - 60);
+  const end = Math.min(clean.length, start + maxLen);
+  return `${start > 0 ? '…' : ''}${clean.slice(start, end)}${end < clean.length ? '…' : ''}`;
+}
+
+function tokenizeQuery(query: string): string[] {
+  return query
+    .toLowerCase()
+    .split(/[\s,，。、;；:：?!？！]+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 1);
+}
+
+/**
+ * Fast multi-document search across all source paragraphs, Traditional Chinese translations,
+ * and saved Gemini study notes (supports Sanskrit IAST, Tibetan, Tangut, CJK, Latin).
+ */
+export function searchKnowledgeBase(
+  query: string,
+  docIds?: string[],
+  limit = 60,
+): LibrarySearchHit[] {
+  const q = query.trim();
+  if (!q) return [];
+  const terms = tokenizeQuery(q);
+  const qLower = q.toLowerCase();
+
+  const summaries = listDocuments();
+  const targetSummaries =
+    docIds && docIds.length > 0
+      ? summaries.filter((d) => docIds.includes(d.id))
+      : summaries;
+
+  const hits: LibrarySearchHit[] = [];
+
+  for (const summary of targetSummaries) {
+    const doc = getDocument(summary.id);
+    if (!doc) continue;
+    const notes = getNotes(doc.id);
+
+    for (const para of doc.paragraphs) {
+      const srcLower = para.source.toLowerCase();
+      const zhLower = para.translation.toLowerCase();
+
+      let srcScore = 0;
+      let zhScore = 0;
+
+      if (srcLower.includes(qLower)) srcScore += 10;
+      if (zhLower.includes(qLower)) zhScore += 10;
+
+      for (const term of terms) {
+        if (term.length < 2 && terms.length > 1) continue;
+        if (srcLower.includes(term)) srcScore += 3;
+        if (zhLower.includes(term)) zhScore += 3;
+      }
+
+      if (srcScore > 0 || zhScore > 0) {
+        const matchIn = srcScore >= zhScore ? 'source' : 'translation';
+        const snippetBase = matchIn === 'source' ? para.source : para.translation;
+        hits.push({
+          docId: doc.id,
+          docTitle: doc.title,
+          folderId: doc.folderId,
+          paragraphId: para.id,
+          paragraphIndex: para.index,
+          matchIn,
+          snippet: buildSnippet(snippetBase, terms),
+          score: Math.max(srcScore, zhScore) + (srcScore > 0 && zhScore > 0 ? 2 : 0),
+        });
+      }
+
+      // Personal handwritten study notes & tags on this paragraph (high priority!)
+      if (para.userNote?.trim() || (para.tags && para.tags.length > 0)) {
+        const userNoteText = [
+          para.userNote || '',
+          para.tags && para.tags.length > 0 ? para.tags.map((t) => `#${t}`).join(' ') : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        const uLower = userNoteText.toLowerCase();
+        let uScore = uLower.includes(qLower) ? 12 : 0;
+        for (const term of terms) {
+          if (term.length < 2 && terms.length > 1) continue;
+          if (uLower.includes(term)) uScore += 3.5;
+        }
+        if (uScore > 0) {
+          hits.push({
+            docId: doc.id,
+            docTitle: doc.title,
+            folderId: doc.folderId,
+            paragraphId: para.id,
+            paragraphIndex: para.index,
+            matchIn: 'user_note',
+            snippet: buildSnippet(userNoteText, terms),
+            score: uScore,
+          });
+        }
+      }
+
+      const thread = notes[para.id];
+      if (thread && thread.messages.length > 0) {
+        const combinedNotes = thread.messages.map((m) => m.content).join('\n');
+        const noteLower = combinedNotes.toLowerCase();
+        let noteScore = noteLower.includes(qLower) ? 9 : 0;
+        for (const term of terms) {
+          if (term.length < 2 && terms.length > 1) continue;
+          if (noteLower.includes(term)) noteScore += 2.5;
+        }
+        if (noteScore > 0) {
+          hits.push({
+            docId: doc.id,
+            docTitle: doc.title,
+            folderId: doc.folderId,
+            paragraphId: para.id,
+            paragraphIndex: para.index,
+            matchIn: 'note',
+            snippet: buildSnippet(combinedNotes, terms),
+            score: noteScore,
+          });
+        }
+      }
+    }
+  }
+
+  // Also search standalone notes in "我的筆記" folder!
+  const includeStandalone = !docIds || docIds.length === 0 || docIds.includes('__standalone_notes__');
+  if (includeStandalone) {
+    for (const sNote of getStandaloneNotes()) {
+      const hay = `${sNote.title}\n${sNote.content}\n${sNote.tags.map((t) => `#${t}`).join(' ')}`;
+      const hLower = hay.toLowerCase();
+      let sScore = hLower.includes(qLower) ? 12 : 0;
+      for (const term of terms) {
+        if (term.length < 2 && terms.length > 1) continue;
+        if (hLower.includes(term)) sScore += 3.5;
+      }
+      if (sScore > 0) {
+        hits.push({
+          docId: '__standalone_notes__',
+          docTitle: `📝 我的筆記 · ${sNote.title}`,
+          paragraphId: sNote.id,
+          paragraphIndex: 0,
+          matchIn: 'standalone_note',
+          snippet: buildSnippet(`${sNote.title}：${sNote.content}`, terms),
+          score: sScore,
+        });
+      }
+    }
+  }
+
+  return hits.sort((a, b) => b.score - a.score).slice(0, limit);
+}
+
+/**
+ * Syncs selected (or all unsynced) documents into a persistent Google Cloud Gemini File Search Store.
+ */
+export async function syncDocumentsToGeminiCloud(docIds?: string[]): Promise<{
+  storeName: string;
+  syncedCount: number;
+  skippedCount: number;
+  errors: { docId: string; title: string; error: string }[];
+}> {
+  const ai = getClient();
+  const settings = getSettings();
+
+  let storeName = settings.cloudFileSearchStoreName;
+  if (!storeName) {
+    const store = await ai.fileSearchStores.create({
+      config: {
+        displayName: 'Vyutpatti Academic Knowledge Base',
+        embeddingModel: 'models/gemini-embedding-2',
+      },
+    });
+    if (!store.name) {
+      throw new Error('建立 Google Cloud Gemini File Search Store 失敗。');
+    }
+    storeName = store.name;
+    saveSettings({ cloudFileSearchStoreName: storeName });
+  }
+
+  const summaries = listDocuments();
+  const targets =
+    docIds && docIds.length > 0
+      ? summaries.filter((d) => docIds.includes(d.id))
+      : summaries;
+
+  let syncedCount = 0;
+  let skippedCount = 0;
+  const errors: { docId: string; title: string; error: string }[] = [];
+
+  for (const summary of targets) {
+    const doc = getDocument(summary.id);
+    if (!doc || doc.paragraphs.length === 0) {
+      skippedCount += 1;
+      continue;
+    }
+    if (doc.cloudSyncedAt && doc.cloudSyncedAt >= doc.updatedAt) {
+      skippedCount += 1;
+      continue;
+    }
+
+    const notes = getNotes(doc.id);
+    const enrichedMd = exportObsidianNotesMarkdown(doc, notes);
+    const tmpFile = path.join(os.tmpdir(), `vyutpatti_cloud_${doc.id}.md`);
+    fs.writeFileSync(tmpFile, enrichedMd, 'utf-8');
+
+    try {
+      let op = await ai.fileSearchStores.uploadToFileSearchStore({
+        file: tmpFile,
+        fileSearchStoreName: storeName,
+        config: {
+          displayName: doc.title.slice(0, 120),
+          mimeType: 'text/markdown',
+        },
+      });
+
+      let polls = 0;
+      while (!op.done && polls < 24) {
+        await new Promise((r) => setTimeout(r, 2500));
+        op = await ai.operations.get({ operation: op });
+        polls += 1;
+      }
+
+      doc.cloudSyncedAt = new Date().toISOString();
+      saveDocument(doc);
+      syncedCount += 1;
+    } catch (err) {
+      errors.push({
+        docId: doc.id,
+        title: doc.title,
+        error: err instanceof Error ? err.message : '上傳失敗',
+      });
+    } finally {
+      try {
+        fs.unlinkSync(tmpFile);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  // Also sync standalone notes bundle into Google Cloud File Search Store if present
+  const standaloneNotes = getStandaloneNotes();
+  if (standaloneNotes.length > 0) {
+    const notesMd = [
+      '# Vyutpatti 我的獨立研讀筆記合集',
+      '',
+      ...standaloneNotes.map(
+        (n) =>
+          `## ${n.title}\n${n.tags.length ? `標籤：${n.tags.map((t) => `#${t}`).join(' ')}\n` : ''}\n${n.content}\n`,
+      ),
+    ].join('\n');
+    const tmpNotes = path.join(os.tmpdir(), 'vyutpatti_cloud_standalone_notes.md');
+    fs.writeFileSync(tmpNotes, notesMd, 'utf-8');
+    try {
+      let op = await ai.fileSearchStores.uploadToFileSearchStore({
+        file: tmpNotes,
+        fileSearchStoreName: storeName,
+        config: {
+          displayName: 'Vyutpatti 我的獨立研讀筆記合集',
+          mimeType: 'text/markdown',
+        },
+      });
+      let polls = 0;
+      while (!op.done && polls < 18) {
+        await new Promise((r) => setTimeout(r, 2000));
+        op = await ai.operations.get({ operation: op });
+        polls += 1;
+      }
+      syncedCount += 1;
+    } catch (err) {
+      errors.push({
+        docId: '__standalone_notes__',
+        title: '我的獨立研讀筆記合集',
+        error: err instanceof Error ? err.message : '上傳失敗',
+      });
+    } finally {
+      try {
+        fs.unlinkSync(tmpNotes);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  return { storeName, syncedCount, skippedCount, errors };
+}
+
+/**
+ * Packs selected documents into a NotebookLM-style grounded context with [S1 §4] handles.
+ */
+function buildSelectedSourcesContext(
+  selectedDocIds: string[],
+  question: string,
+  maxChars = 180_000,
+): { contextText: string; sourceRefs: KbSourceRef[] } {
+  const includeStandalone = selectedDocIds.includes('__standalone_notes__');
+  const docs: DocumentRecord[] = [];
+  for (const id of selectedDocIds) {
+    if (id === '__standalone_notes__') continue;
+    const d = getDocument(id);
+    if (d && d.paragraphs.length > 0) docs.push(d);
+  }
+
+  const sourceRefs: KbSourceRef[] = docs.map((d, idx) => ({
+    sourceIndex: idx + 1,
+    docId: d.id,
+    docTitle: d.title,
+  }));
+
+  const standaloneNotes = includeStandalone ? getStandaloneNotes() : [];
+  const standaloneSourceIndex = standaloneNotes.length > 0 ? sourceRefs.length + 1 : 0;
+  if (standaloneNotes.length > 0) {
+    sourceRefs.push({
+      sourceIndex: standaloneSourceIndex,
+      docId: '__standalone_notes__',
+      docTitle: `📝 我的獨立筆記合集 (${standaloneNotes.length} 篇)`,
+    });
+  }
+
+  if (docs.length === 0 && standaloneNotes.length === 0) {
+    return { contextText: '', sourceRefs };
+  }
+
+  const totalUnits = docs.length + (standaloneNotes.length > 0 ? 1 : 0);
+  const perDocBudget = Math.floor(maxChars / Math.max(1, totalUnits));
+  const terms = tokenizeQuery(question);
+  const blocks: string[] = [];
+
+  docs.forEach((doc, idx) => {
+    const sNum = idx + 1;
+    const notes = getNotes(doc.id);
+    const header = `=== [S${sNum}] ${doc.title}${doc.authors ? ` (${doc.authors})` : ''} ===`;
+
+    // Check total length of this document (including user handwritten notes, bookmarks & Gemini notes!)
+    const fullParas = doc.paragraphs.map((p) => {
+      const userNoteBlock = p.userNote?.trim()
+        ? `\n[我的手寫筆記${p.bookmarked ? ' · ★書籤' : ''}${p.tags?.length ? ` · ${p.tags.map((t) => `#${t}`).join(' ')}` : ''}] ${p.userNote.trim()}`
+        : p.bookmarked
+          ? '\n[★使用者重點書籤段落]'
+          : '';
+      const noteThread = notes[p.id];
+      const noteSnippet =
+        noteThread && noteThread.messages.length > 0
+          ? `\n[Gemini 研讀筆記] ${noteThread.messages
+              .filter((m) => m.role === 'assistant')
+              .map((m) => m.content.slice(0, 600))
+              .join(' | ')}`
+          : '';
+      return `[S${sNum} §${p.index + 1}]\n原文：${p.source}\n譯文：${p.translation}${userNoteBlock}${noteSnippet}`;
+    });
+
+    const joined = fullParas.join('\n\n');
+    if (joined.length <= perDocBudget) {
+      blocks.push(`${header}\n${joined}`);
+    } else {
+      // Score paragraphs by query relevance + boost bookmarked & user-annotated paragraphs!
+      const scored = doc.paragraphs.map((p, pIdx) => {
+        let score =
+          (p.kind === 'heading' ? 4 : pIdx < 2 ? 3 : 0) +
+          (p.userNote?.trim() ? 6 : 0) +
+          (p.bookmarked ? 4 : 0);
+        const hay = `${p.source} ${p.translation} ${p.userNote || ''} ${(p.tags || []).join(' ')}`.toLowerCase();
+        for (const t of terms) {
+          if (t.length >= 2 && hay.includes(t)) score += 5;
+        }
+        return { pIdx, score, text: fullParas[pIdx] };
+      });
+      scored.sort((a, b) => b.score - a.score);
+      const pickedIndices = new Set<number>();
+      let used = 0;
+      for (const item of scored) {
+        if (used + item.text.length > perDocBudget && pickedIndices.size > 0) continue;
+        pickedIndices.add(item.pIdx);
+        used += item.text.length + 2;
+      }
+      const ordered = Array.from(pickedIndices)
+        .sort((a, b) => a - b)
+        .map((i) => fullParas[i]);
+      blocks.push(`${header}\n（已依問題相關度與筆記書籤精選 ${ordered.length}/${doc.paragraphs.length} 段）\n${ordered.join('\n\n')}`);
+    }
+  });
+
+  if (standaloneNotes.length > 0) {
+    const header = `=== [S${standaloneSourceIndex}] 📝 我的獨立研讀筆記資料夾 (${standaloneNotes.length} 篇) ===`;
+    const body = standaloneNotes
+      .map(
+        (n, idx) =>
+          `[S${standaloneSourceIndex} 筆記#${idx + 1}] ${n.title}${n.tags.length ? ` (${n.tags.map((t) => `#${t}`).join(' ')})` : ''}\n${n.content}`,
+      )
+      .join('\n\n');
+    blocks.push(`${header}\n${body.slice(0, perDocBudget)}`);
+  }
+
+  return {
+    contextText: blocks.join('\n\n────────────────────────────────\n\n'),
+    sourceRefs,
+  };
+}
+
+export async function streamKnowledgeBaseAsk(params: {
+  question: string;
+  selectedDocIds: string[];
+  model: string;
+  thinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
+  useCloudStore: boolean;
+  useGoogleSearch: boolean;
+  previousInteractionId?: string;
+  onTextDelta?: (text: string) => void;
+  onThoughtDelta?: (text: string) => void;
+  onCitations?: (citations: CitationItem[]) => void;
+}): Promise<{
+  fullText: string;
+  thoughtSummary: string;
+  sources: KbSourceRef[];
+  citations: CitationItem[];
+  interactionId?: string;
+  usedCloudStore: boolean;
+}> {
+  const ai = getClient();
+  const settings = getSettings();
+  const cloudStoreName = settings.cloudFileSearchStoreName;
+  const shouldUseCloud = Boolean(params.useCloudStore && cloudStoreName);
+
+  const { contextText, sourceRefs } = buildSelectedSourcesContext(
+    params.selectedDocIds,
+    params.question,
+  );
+
+  const systemInstruction = `你是 Vyutpatti 的【NotebookLM 級跨文獻學術知識庫助手】，專精於佛教研究、藏學、梵語印度學、西夏學與歷史比較語言學。
+
+## 核心規則
+1. **嚴格基於書庫來源回答（Grounded Synthesis）**：優先且嚴格根據使用者勾選的知識庫文獻回答；每當引用某篇文獻的論點、原典例句或細節時，必須在句末標註明確的來源編號與段落號，格式例如 \`[S1 §4]\`、\`[S2 §11]\`（若是綜合多篇則寫 \`[S1 §3; S2 §8]\`）。
+2. **清楚區分來源與外部知識**：若某問題在已勾選的文獻中沒有直接提及，請明確說明「在目前已勾選的書庫文獻中未直接討論此點」，再決定是否結合聯網檢索或學界常識補充，絕不張冠李戴或捏造引文。
+3. **全程使用繁體中文**，精準保留梵文 IAST、古典藏文 Unicode/Wylie、西夏文與 HMST 學術引著格式。
+4. **深度整合與批判比較**：不只羅列摘要，請主動進行跨論文的觀點對照、術語對勘、思想譜系梳理與方法論比較。`;
+
+  const inputPrompt = params.previousInteractionId
+    ? `【接續跨文獻追問】\n${params.question}`
+    : [
+        contextText
+          ? `【已勾選的知識庫來源（共 ${sourceRefs.length} 篇）】\n${contextText}`
+          : '【知識庫來源】請透過雲端 File Search 工具檢索使用者已同步的學術書庫。',
+        `\n【使用者跨文獻提問】\n${params.question}`,
+      ].join('\n');
+
+  const tools: Array<
+    | { type: 'google_search' }
+    | { type: 'file_search'; file_search_store_names: string[] }
+  > = [];
+  if (shouldUseCloud && cloudStoreName) {
+    tools.push({
+      type: 'file_search',
+      file_search_store_names: [cloudStoreName],
+    });
+  }
+  if (params.useGoogleSearch) {
+    tools.push({ type: 'google_search' });
+  }
+
+  const stream = await ai.interactions.create({
+    model: params.model,
+    system_instruction: systemInstruction,
+    input: inputPrompt,
+    previous_interaction_id: params.previousInteractionId,
+    tools: tools.length > 0 ? tools : undefined,
+    generation_config: {
+      thinking_level: params.thinkingLevel,
+      thinking_summaries: 'auto',
+    },
+    stream: true,
+  });
+
+  let fullText = '';
+  let thoughtSummary = '';
+  const rawCitations: CitationItem[] = [];
+  let interactionId: string | undefined;
+  let usage:
+    | {
+        total_input_tokens?: number;
+        total_output_tokens?: number;
+        total_thought_tokens?: number;
+        total_cached_tokens?: number;
+        total_tokens?: number;
+      }
+    | undefined;
+
+  for await (const event of stream) {
+    if (event.event_type === 'interaction.created' && event.interaction?.id) {
+      interactionId = event.interaction.id;
+    } else if (event.event_type === 'step.delta' && event.delta) {
+      const delta = event.delta as Record<string, unknown>;
+      if (delta.type === 'text' && typeof delta.text === 'string') {
+        fullText += delta.text;
+        params.onTextDelta?.(delta.text);
+      } else if (delta.type === 'thought_summary') {
+        const content = delta.content as { text?: string } | undefined;
+        const t = typeof content?.text === 'string' ? content.text : typeof delta.text === 'string' ? delta.text : '';
+        if (t) {
+          thoughtSummary += t;
+          params.onThoughtDelta?.(t);
+        }
+      } else if (delta.type === 'text_annotation_delta' && Array.isArray(delta.annotations)) {
+        for (const ann of delta.annotations as Array<{ type?: string; title?: string; url?: string }>) {
+          if (ann?.type === 'url_citation' && ann.url) {
+            rawCitations.push({ title: ann.title, url: ann.url });
+          }
+        }
+      }
+    } else if (event.event_type === 'interaction.completed' && event.interaction) {
+      if (event.interaction.id) interactionId = event.interaction.id;
+      if (event.interaction.usage) usage = event.interaction.usage;
+      const steps = event.interaction.steps;
+      if (Array.isArray(steps)) {
+        for (const step of steps) {
+          if (step?.type === 'model_output' && Array.isArray(step.content)) {
+            for (const part of step.content) {
+              if (part?.type === 'text' && Array.isArray(part.annotations)) {
+                for (const ann of part.annotations as Array<{
+                  type?: string;
+                  title?: string;
+                  url?: string;
+                }>) {
+                  if (ann?.type === 'url_citation' && ann.url) {
+                    rawCitations.push({ title: ann.title, url: ann.url });
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  recordUsage({
+    feature: 'kb_chat',
+    model: params.model,
+    usage,
+    googleSearchUsed: params.useGoogleSearch,
+    label: `知識庫 (${params.selectedDocIds.length}篇)`,
+  });
+
+  const seen = new Set<string>();
+  const citations = rawCitations.filter((c) => {
+    if (!c.url || seen.has(c.url)) return false;
+    seen.add(c.url);
+    return true;
+  });
+  if (citations.length > 0) params.onCitations?.(citations);
+
+  return {
+    fullText,
+    thoughtSummary,
+    sources: sourceRefs,
+    citations,
+    interactionId,
+    usedCloudStore: shouldUseCloud,
+  };
+}

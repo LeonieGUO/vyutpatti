@@ -1,0 +1,15 @@
+{
+  "name": "vyutpatti",
+  "version": "1.10.0",
+  "private": false,
+  "license": "MIT",
+  "description": "Vyutpatti · Bilingual Academic Reader & Knowledge Base for Sanskrit, Classical Tibetan & Tangut Buddhist Studies and Linguistics",
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c cyan,magenta \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "build": "npm --prefix client run build && npm --prefix server run build",
+    "start": "npm --prefix server run start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

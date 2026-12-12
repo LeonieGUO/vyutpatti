@@ -1,0 +1,422 @@
+export type TutorMode =
+  | 'quick'
+  | 'etymology'
+  | 'deep_seminar'
+  | 'gloss'
+  | 'sourcing';
+
+export type DomainFocus = 'buddhist_philology' | 'linguistics' | 'general';
+
+export type ParagraphKind =
+  | 'heading'
+  | 'paragraph'
+  | 'blockquote'
+  | 'gloss'
+  | 'footnote'
+  | 'list';
+
+export interface ParagraphItem {
+  id: string;
+  index: number;
+  kind: ParagraphKind;
+  headingLevel?: number;
+  source: string;
+  translation: string;
+  bookmarked?: boolean;
+  userNote?: string;
+  userNoteUpdatedAt?: string;
+  tags?: string[];
+  pageRange?: string;
+}
+
+export interface StandaloneNote {
+  id: string;
+  title: string;
+  content: string;
+  tags: string[];
+  linkedDocId?: string;
+  linkedDocTitle?: string;
+  linkedParagraphId?: string;
+  linkedParagraphIndex?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ParagraphNoteSummary {
+  docId: string;
+  docTitle: string;
+  paragraphId: string;
+  paragraphIndex: number;
+  source: string;
+  translation: string;
+  bookmarked: boolean;
+  userNote: string;
+  tags: string[];
+  geminiReplyCount: number;
+  geminiPreview?: string;
+  updatedAt: string;
+}
+
+export interface NotesHubResponse {
+  paragraphNotes: ParagraphNoteSummary[];
+  standaloneNotes: StandaloneNote[];
+  counts: {
+    total: number;
+    userNotes: number;
+    bookmarks: number;
+    geminiNotes: number;
+    standalone: number;
+  };
+}
+
+export interface PdfInfo {
+  filename: string;
+  totalPages: number;
+  translatedUntilPage: number;
+  pagesPerBatch: number;
+}
+
+export interface TextQueueInfo {
+  remainingSections?: string[];
+  remainingCount?: number;
+  totalSections: number;
+  translatedSections: number;
+}
+
+export interface BookmarkLink {
+  id: string;
+  title: string;
+  url: string;
+  note?: string;
+  createdAt: string;
+}
+
+export interface FolderRecord {
+  id: string;
+  name: string;
+  links: BookmarkLink[];
+  createdAt: string;
+}
+
+export type DwBlogSourceId = 'sudharmablog' | 'philologia-tibetica';
+
+export interface DwBlogPostSummary {
+  id: string;
+  sourceId: DwBlogSourceId;
+  sourceName: string;
+  title: string;
+  url: string;
+  publishedAt: string;
+  excerpt: string;
+  hasFullContent: boolean;
+  existingDocId?: string;
+  translatedParagraphCount: number;
+  remainingSections: number;
+}
+
+export interface DwBlogsResponse {
+  updatedAt: string | null;
+  errors: { sourceId: DwBlogSourceId; message: string }[];
+  posts: DwBlogPostSummary[];
+}
+
+export interface DocumentRecord {
+  id: string;
+  title: string;
+  authors?: string;
+  citation?: string;
+  sourceLang: string;
+  domain: DomainFocus;
+  folderId?: string;
+  sourceUrl?: string;
+  cloudSyncedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  originType: 'markdown' | 'pdf' | 'text';
+  pdfInfo?: PdfInfo;
+  textQueue?: TextQueueInfo;
+  paragraphs: ParagraphItem[];
+}
+
+export interface DocumentSummary {
+  id: string;
+  title: string;
+  authors?: string;
+  citation?: string;
+  sourceLang: string;
+  domain: DomainFocus;
+  folderId?: string;
+  sourceUrl?: string;
+  cloudSyncedAt?: string;
+  originType: 'markdown' | 'pdf' | 'text';
+  paragraphCount: number;
+  noteCount: number;
+  userNoteCount?: number;
+  bookmarkCount: number;
+  pdfInfo?: PdfInfo;
+  textQueue?: {
+    totalSections: number;
+    translatedSections: number;
+    remainingCount: number;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CitationItem {
+  title?: string;
+  url?: string;
+}
+
+export interface NoteMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  mode?: TutorMode;
+  model?: string;
+  selectedText?: string;
+  thoughtSummary?: string;
+  citations?: CitationItem[];
+  interactionId?: string;
+  createdAt: string;
+}
+
+export interface ParagraphNotes {
+  paragraphId: string;
+  lastInteractionId?: string;
+  messages: NoteMessage[];
+}
+
+export type NotesMap = Record<string, ParagraphNotes>;
+
+export interface ModelOption {
+  id: string;
+  label: string;
+  desc: string;
+}
+
+export interface LibrarySearchHit {
+  docId: string;
+  docTitle: string;
+  folderId?: string;
+  paragraphId: string;
+  paragraphIndex: number;
+  matchIn: 'source' | 'translation' | 'note' | 'user_note' | 'standalone_note' | 'title';
+  snippet: string;
+  score: number;
+}
+
+export interface KbSourceRef {
+  sourceIndex: number;
+  docId: string;
+  docTitle: string;
+  paragraphId?: string;
+  paragraphIndex?: number;
+  snippet?: string;
+  fileName?: string;
+}
+
+export interface KbMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  model?: string;
+  thoughtSummary?: string;
+  sources?: KbSourceRef[];
+  citations?: CitationItem[];
+  usedCloudStore?: boolean;
+  createdAt: string;
+}
+
+export interface KbSession {
+  id: string;
+  title: string;
+  selectedDocIds: string[];
+  lastInteractionId?: string;
+  messages: KbMessage[];
+  updatedAt: string;
+}
+
+export interface DetectedCloudDrive {
+  provider: 'google-drive' | 'icloud';
+  label: string;
+  mountPath: string;
+  suggestedPath: string;
+}
+
+export interface StorageInfo {
+  dataDir: string;
+  inboxDir?: string;
+  lanUrls?: string[];
+  isDefaultLocal?: boolean;
+  totalBytes: number;
+  pdfBytes: number;
+  textAndNotesBytes: number;
+  pdfCount: number;
+  completedPdfCount: number;
+  documentCount: number;
+  cloudFileSearchStoreName: string | null;
+  detectedCloudDrives?: DetectedCloudDrive[];
+}
+
+export type UsageFeature =
+  | 'pdf_translate'
+  | 'text_translate'
+  | 'paragraph_tutor'
+  | 'kb_chat'
+  | 'hmst_citation';
+
+export interface UsageEntry {
+  id: string;
+  timestamp: string;
+  feature: UsageFeature;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  thoughtTokens: number;
+  cachedTokens: number;
+  totalTokens: number;
+  googleSearchUsed: boolean;
+  estimatedCostUsd: number;
+  label?: string;
+}
+
+export interface UsageTotals {
+  calls: number;
+  inputTokens: number;
+  outputTokens: number;
+  thoughtTokens: number;
+  totalTokens: number;
+  googleSearchCalls: number;
+  estimatedCostUsd: number;
+}
+
+export interface UsageDashboardSummary {
+  today: UsageTotals;
+  month: UsageTotals;
+  allTime: UsageTotals;
+  byModel: (UsageTotals & { model: string })[];
+  byFeature: (UsageTotals & { feature: UsageFeature })[];
+  recent: UsageEntry[];
+  cloud: {
+    isCloudRun: boolean;
+    serviceName: string | null;
+    revision: string | null;
+    region: string | null;
+    gcpProjectId: string;
+    gcpBillingAccountId: string;
+    cloudFileSearchStoreName: string | null;
+    storageBytes: number;
+    pdfBytes: number;
+    textAndNotesBytes: number;
+    documentCount: number;
+    gcsFreeTierBytes: number;
+    dataDir: string;
+  };
+}
+
+export interface AppSettings {
+  defaultModel: string;
+  translationModel: string;
+  defaultThinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
+  theme: 'obsidian' | 'ivory' | 'sepia';
+  layout: 'vertical' | 'split' | 'source' | 'translation';
+  fontSize: number;
+  lineHeight: number;
+  autoHmstTitle?: boolean;
+  cloudFileSearchStoreName?: string;
+  gcpProjectId?: string;
+  gcpBillingAccountId?: string;
+  customFonts: {
+    latin: string;
+    cjk: string;
+    tibetan: string;
+    devanagari: string;
+    tangut: string;
+  };
+  hasStoredApiKey?: boolean;
+  hasEnvApiKey?: boolean;
+  hasApiKey?: boolean;
+  maskedApiKey?: string;
+  models?: ModelOption[];
+}
+
+export interface ModeMeta {
+  id: TutorMode;
+  label: string;
+  shortLabel: string;
+  description: string;
+  defaultPrompt: string;
+  quickPrompts: string[];
+  autoSearch?: boolean;
+}
+
+export const TUTOR_MODES: ModeMeta[] = [
+  {
+    id: 'quick',
+    label: '快速段落解惑',
+    shortLabel: '解惑',
+    description: '直白拆解長難句、論證結構、上下文承接與核心術語',
+    defaultPrompt: '請幫我深入淺出地解析這一段的核心論點、難句結構與關鍵術語。',
+    quickPrompts: [
+      '拆解這段最難的句法結構與邏輯轉折',
+      '這段在整篇論文論證中扮演什麼角色？',
+      '檢查這段繁體中文譯文是否精準，有無更貼切的學術譯法？',
+    ],
+  },
+  {
+    id: 'etymology',
+    label: '語文學與詞源剖析',
+    shortLabel: '詞源',
+    description: '針對梵/巴/藏/西夏/古漢語專詞做歷史比較語言學構詞與詞源分析',
+    defaultPrompt: '請從歷史比較語言學與語文學的角度，詳細剖析本段關鍵專有名詞的構詞法、詞根詞源演變與跨語際對勘含義。',
+    quickPrompts: [
+      '剖析段中梵語／巴利語複合詞與詞根演變',
+      '對勘段中藏語術語與對應梵語原詞（Mahāvyutpatti 傳統）',
+      '解析段中西夏語詞彙構字、擬音與漢藏對應關係',
+    ],
+  },
+  {
+    id: 'deep_seminar',
+    label: '深度學術輔導模式',
+    shortLabel: '深研',
+    description: '依您 skill 風格：永不精簡、展開思想譜系、3–4 案例對比與批判評價',
+    defaultPrompt: '請啟動深度學術輔導模式，對本段每一個核心概念、語文學機制與學術爭議進行徹底、無省略的多維度展開，輔以詳實案例與跨研究批判對比。',
+    quickPrompts: [
+      '地毯式深度展開本段核心概念與學派思想譜系',
+      '從批判性視角評估作者此處的方法論與潛在盲點',
+      '結合前後段脈絡做一次完整的章節復盤與橫向學術對比',
+    ],
+  },
+  {
+    id: 'gloss',
+    label: '原典逐詞 Gloss',
+    shortLabel: 'Gloss',
+    description: '對引用的梵/藏/西夏原典例句生成嚴格 5 行 ```gloss 塊與句法分析',
+    defaultPrompt: '請提取本段中的梵語、藏語或西夏語原典例句／專詞，輸出嚴格 1 對 1 對齊的 5 行 ```gloss 塊（\\ex \\gla \\glb \\glc \\ft），並附完整句法與形態結構分析。',
+    quickPrompts: [
+      '將本段原典引句做成標準 5 行 ```gloss 逐詞對照與句法分析',
+      '分析本段梵文連音（sandhi）還原與格位形態',
+      '解析本段古典藏文格助詞、名物化與動詞時態詞幹',
+    ],
+  },
+  {
+    id: 'sourcing',
+    label: '聯網學術溯源',
+    shortLabel: '溯源',
+    description: '自動啟用 Google Search 核查學者、頂刊文獻、DOI 與近五年研究前沿',
+    defaultPrompt: '請聯網檢索並核查本段提及的學者、核心文獻與觀點，補充可查證的完整書目／DOI，並梳理該主題近五年的前沿進展與開創性經典。',
+    quickPrompts: [
+      '核查本段提及的學者觀點並補充完整書目與 DOI',
+      '檢索此主題近五年頂尖期刊（JAOS / JIABS / IIJ 等）的最新前沿研究',
+      '列出深入研究本段議題最權威的 5 篇必讀文獻與研究空白',
+    ],
+    autoSearch: true,
+  },
+];
+
+export const DOMAIN_OPTIONS: { id: DomainFocus; label: string }[] = [
+  { id: 'buddhist_philology', label: '佛教研究與語文學（梵/巴/藏/西夏）' },
+  { id: 'linguistics', label: '歷史比較語言學與文獻學' },
+  { id: 'general', label: '一般人文學術論文' },
+];

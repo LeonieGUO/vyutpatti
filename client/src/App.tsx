@@ -1,0 +1,1800 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Activity,
+  BookOpenText,
+  Check,
+  Cloud,
+  Columns2,
+  Copy,
+  Database,
+  Download,
+  ExternalLink,
+  FileUp,
+  Globe,
+  Languages,
+  Loader2,
+  LogOut,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Rows3,
+  ScrollText,
+  Settings,
+  Sparkles,
+  StickyNote,
+  Sun,
+  X,
+} from 'lucide-react';
+import {
+  addFolderLink,
+  createFolder,
+  deleteDocument,
+  deleteFolder,
+  deleteFolderLink,
+  fetchDocument,
+  fetchDocuments,
+  fetchFolders,
+  fetchNotesHub,
+  fetchSettings,
+  fetchStorageInfo,
+  formatDocumentHmst,
+  getExportUrl,
+  moveDocumentToFolder,
+  renameDocument,
+  renameFolder,
+  streamSsePost,
+  switchStorageDirectory,
+  triggerSyncNow,
+  updateParagraph,
+  updateSettings,
+} from './api';
+import { DwBlogsView } from './components/DwBlogsView';
+import { GeminiPanel } from './components/GeminiPanel';
+import { ImportModal } from './components/ImportModal';
+import { KnowledgeBaseView } from './components/KnowledgeBaseView';
+import { LoginGate } from './components/LoginGate';
+import { NotesHubView } from './components/NotesHubView';
+import { ParagraphCard } from './components/ParagraphCard';
+import { SettingsModal } from './components/SettingsModal';
+import { Sidebar, type ParagraphFilter } from './components/Sidebar';
+import { UsageModal } from './components/UsageModal';
+import type {
+  AppSettings,
+  DocumentRecord,
+  DocumentSummary,
+  FolderRecord,
+  NotesMap,
+  ParagraphNotes,
+  TutorMode,
+} from './types';
+
+const FALLBACK_SETTINGS: AppSettings = {
+  defaultModel: 'gemini-4-neon',
+  translationModel: 'gemini-4-hydrogen',
+  defaultThinkingLevel: 'medium',
+  theme: 'obsidian',
+  layout: 'vertical',
+  fontSize: 17,
+  lineHeight: 1.85,
+  customFonts: {
+    latin: "'Gentium Plus', 'Cormorant Garamond', Georgia, serif",
+    cjk: "'Noto Serif TC', 'Songti TC', 'PingFang TC', serif",
+    tibetan: "'VyutpattiTibetan', 'Kailasa', 'QomolangmaUme', serif",
+    devanagari: "'Kohinoor Devanagari', 'Noto Serif Devanagari', serif",
+    tangut: "'TangutN4694', 'BabelStone Tangut', serif",
+  },
+};
+
+export function App() {
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
+  const [authenticated, setAuthenticated] = useState(true);
+
+  const [settings, setSettings] = useState<AppSettings>(FALLBACK_SETTINGS);
+  const [documents, setDocuments] = useState<DocumentSummary[]>([]);
+  const [folders, setFolders] = useState<FolderRecord[]>([]);
+  const [activeDoc, setActiveDoc] = useState<DocumentRecord | null>(null);
+  const [notes, setNotes] = useState<NotesMap>({});
+
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mainView, setMainView] = useState<'reader' | 'dw-blogs' | 'kb' | 'notes'>('reader');
+  const [notesHubCounts, setNotesHubCounts] = useState({ total: 0, standalone: 0 });
+  const [activeParagraphId, setActiveParagraphId] = useState<string | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [formattingHmst, setFormattingHmst] = useState(false);
+  const [copiedCitation, setCopiedCitation] = useState(false);
+  const [editingHeaderTitle, setEditingHeaderTitle] = useState(false);
+  const [headerTitleDraft, setHeaderTitleDraft] = useState('');
+  const [detectedGDrivePath, setDetectedGDrivePath] = useState<string | null>(null);
+  const [dismissedGDriveBanner, setDismissedGDriveBanner] = useState(false);
+  const [autoBindingGDrive, setAutoBindingGDrive] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filter, setFilter] = useState<ParagraphFilter>('all');
+
+  const [importOpen, setImportOpen] = useState(false);
+  const [importDefaultFolderId, setImportDefaultFolderId] = useState<string | undefined>(undefined);
+  const [droppedFile, setDroppedFile] = useState<File | null>(null);
+  const [windowDragActive, setWindowDragActive] = useState(false);
+  const importOpenRef = useRef(false);
+  const dragHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Real-time multi-device sync state (SSE /api/events)
+  const [syncRevision, setSyncRevision] = useState(0);
+  const [syncState, setSyncState] = useState<'connected' | 'syncing' | 'reconnecting'>('connected');
+  const activeDocIdRef = useRef<string | null>(null);
+  const translatingRef = useRef(false);
+
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [usageOpen, setUsageOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+
+  // Floating selection quick-ask popover
+  const [selectionPopover, setSelectionPopover] = useState<{
+    paragraphId: string;
+    text: string;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const [pendingTutorReq, setPendingTutorReq] = useState<{
+    mode: TutorMode;
+    selectedText?: string;
+    autoPrompt?: string;
+    nonce: number;
+  } | null>(null);
+
+  // Batch translation state (PDF or Raw Text section continuation)
+  const [translating, setTranslating] = useState(false);
+  const [translateStatus, setTranslateStatus] = useState('');
+  const [translatePreview, setTranslatePreview] = useState('');
+  const [translateError, setTranslateError] = useState('');
+  const translateAbortRef = useRef<AbortController | null>(null);
+
+  // Apply theme & typography CSS variables whenever settings change
+  useEffect(() => {
+    const activeTheme =
+      settings.theme === 'ivory' || settings.theme === 'sepia' ? settings.theme : 'obsidian';
+    document.documentElement.setAttribute('data-theme', activeTheme);
+    const root = document.documentElement.style;
+    root.setProperty('--reader-font-size', `${settings.fontSize || 17}px`);
+    root.setProperty('--reader-line-height', String(settings.lineHeight || 1.85));
+    const f = settings.customFonts;
+    if (f) {
+      // Always place unicode-range-scoped Tibetan & Tangut fonts first so complex script shaping is never hijacked
+      const tib = f.tibetan.replace(/['"]?Noto Serif Tibetan['"]?\s*,?\s*/gi, '').trim() || "'Kailasa', 'QomolangmaUme'";
+      root.setProperty(
+        '--font-source-stack',
+        `'VyutpattiTibetan', 'TangutN4694', ${f.latin}, ${f.devanagari}, ${tib}, ${f.tangut}, ${f.cjk}, serif`,
+      );
+      root.setProperty(
+        '--font-zh-stack',
+        `'VyutpattiTibetan', 'TangutN4694', ${f.cjk}, ${f.latin}, ${f.devanagari}, ${tib}, ${f.tangut}, serif`,
+      );
+    }
+  }, [settings]);
+
+  const refreshNotesCounts = useCallback(async () => {
+    try {
+      const hub = await fetchNotesHub();
+      setNotesHubCounts({
+        total: hub.counts.total,
+        standalone: hub.counts.standalone,
+      });
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const loadLibrary = useCallback(async (selectDocId?: string) => {
+    const [list, folderList] = await Promise.all([fetchDocuments(), fetchFolders()]);
+    setDocuments(list);
+    setFolders(folderList);
+    void refreshNotesCounts();
+    const targetId = selectDocId || list[0]?.id;
+    if (targetId) {
+      const { document, notes: loadedNotes } = await fetchDocument(targetId);
+      setActiveDoc(document);
+      setNotes(loadedNotes);
+      setActiveParagraphId((prev) =>
+        prev && document.paragraphs.some((p) => p.id === prev)
+          ? prev
+          : document.paragraphs[0]?.id || null,
+      );
+    } else {
+      setActiveDoc(null);
+      setNotes({});
+      setActiveParagraphId(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch('/api/auth/status');
+        if (res.ok) {
+          const st = (await res.json()) as { authRequired?: boolean; authenticated?: boolean };
+          setAuthRequired(Boolean(st.authRequired));
+          setAuthenticated(Boolean(st.authenticated));
+          if (st.authRequired && !st.authenticated) {
+            setAuthChecking(false);
+            return;
+          }
+        }
+      } catch {
+        // local mode fallback
+      } finally {
+        setAuthChecking(false);
+      }
+
+      try {
+        const s = await fetchSettings();
+        setSettings(s);
+      } catch {
+        // fallback settings
+      }
+      await loadLibrary();
+    })();
+  }, [loadLibrary]);
+
+  const handleLoginSuccess = async () => {
+    setAuthenticated(true);
+    try {
+      const s = await fetchSettings();
+      setSettings(s);
+    } catch {
+      // ignore
+    }
+    await loadLibrary();
+  };
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    setAuthenticated(false);
+  };
+
+  useEffect(() => {
+    activeDocIdRef.current = activeDoc?.id || null;
+  }, [activeDoc?.id]);
+
+  useEffect(() => {
+    translatingRef.current = translating;
+  }, [translating]);
+
+  useEffect(() => {
+    importOpenRef.current = importOpen;
+  }, [importOpen]);
+
+  // Freeze-proof global file drag-and-drop (uses 350ms dragover heartbeat so overlay can NEVER get stuck)
+  useEffect(() => {
+    const isExternalFileDrag = (e: DragEvent): boolean => {
+      const dt = e.dataTransfer;
+      if (!dt) return false;
+      const types = Array.from(dt.types || []);
+      if (!types.includes('Files')) return false;
+      const items = Array.from(dt.items || []);
+      if (items.length > 0 && !items.some((i) => i.kind === 'file')) return false;
+      return true;
+    };
+
+    const dismissOverlay = () => {
+      if (dragHideTimerRef.current) {
+        clearTimeout(dragHideTimerRef.current);
+        dragHideTimerRef.current = null;
+      }
+      setWindowDragActive(false);
+    };
+
+    const onDragOver = (e: DragEvent) => {
+      if (!isExternalFileDrag(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      setSelectionPopover(null);
+      if (!importOpenRef.current) {
+        setWindowDragActive(true);
+      }
+      if (dragHideTimerRef.current) clearTimeout(dragHideTimerRef.current);
+      dragHideTimerRef.current = setTimeout(() => {
+        setWindowDragActive(false);
+        dragHideTimerRef.current = null;
+      }, 350);
+    };
+
+    const onDrop = (e: DragEvent) => {
+      dismissOverlay();
+      if (!isExternalFileDrag(e)) return;
+      e.preventDefault();
+      const file = e.dataTransfer?.files?.[0];
+      if (file) {
+        setDroppedFile(file);
+        setImportOpen(true);
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') dismissOverlay();
+    };
+
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('drop', onDrop);
+    window.addEventListener('dragend', dismissOverlay);
+    window.addEventListener('blur', dismissOverlay);
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      dismissOverlay();
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('drop', onDrop);
+      window.removeEventListener('dragend', dismissOverlay);
+      window.removeEventListener('blur', dismissOverlay);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  // Real-Time Multi-Device Sync (SSE /api/events + wake-up visibility resync)
+  useEffect(() => {
+    if (!authenticated || authChecking) return;
+
+    const pullLatest = async (kind: string, changedDocId?: string) => {
+      try {
+        setSyncState('syncing');
+        const [list, folderList] = await Promise.all([fetchDocuments(), fetchFolders()]);
+        setDocuments(list);
+        setFolders(folderList);
+        void refreshNotesCounts();
+
+        const currentId = activeDocIdRef.current;
+        if (
+          currentId &&
+          !translatingRef.current &&
+          (kind === 'all' ||
+            kind === 'notes' ||
+            (kind === 'document' && (!changedDocId || changedDocId === currentId)))
+        ) {
+          if (list.some((d) => d.id === currentId)) {
+            const { document, notes: loadedNotes } = await fetchDocument(currentId);
+            setActiveDoc(document);
+            setNotes(loadedNotes);
+          }
+        }
+        setSyncRevision((r) => r + 1);
+      } catch {
+        // ignore transient errors
+      } finally {
+        setSyncState('connected');
+      }
+    };
+
+    const es = new EventSource('/api/events');
+
+    es.onopen = () => {
+      setSyncState('connected');
+    };
+
+    es.addEventListener('sync', (ev) => {
+      try {
+        const data = JSON.parse((ev as MessageEvent).data) as {
+          kind?: string;
+          docId?: string;
+        };
+        void pullLatest(data.kind || 'all', data.docId);
+      } catch {
+        void pullLatest('all');
+      }
+    });
+
+    es.addEventListener('status', (ev) => {
+      try {
+        const st = JSON.parse((ev as MessageEvent).data) as {
+          cloudBucketSync?: { state?: string };
+        };
+        if (st.cloudBucketSync?.state === 'syncing') {
+          setSyncState('syncing');
+        } else {
+          setSyncState('connected');
+        }
+      } catch {
+        // ignore
+      }
+    });
+
+    es.onerror = () => {
+      setSyncState('reconnecting');
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void pullLatest('all');
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      es.close();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [authenticated, authChecking, refreshNotesCounts]);
+
+  // Auto-scan for newly mounted Google Drive & refresh library on window focus (picks up inbox/ auto-imports)
+  useEffect(() => {
+    if (!authenticated || authChecking) return;
+    const checkCloud = async () => {
+      try {
+        const info = await fetchStorageInfo();
+        if (info.isDefaultLocal) {
+          const gdrive = (info.detectedCloudDrives || []).find(
+            (d) => d.provider === 'google-drive',
+          );
+          setDetectedGDrivePath(gdrive ? gdrive.suggestedPath : null);
+        } else {
+          setDetectedGDrivePath(null);
+        }
+      } catch {
+        // ignore
+      }
+    };
+    void checkCloud();
+    const timer = setInterval(() => void checkCloud(), 30_000);
+    const onFocus = () => {
+      void checkCloud();
+      void fetchDocuments().then(setDocuments).catch(() => {});
+    };
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [authenticated, authChecking]);
+
+  // Dismiss selection popover on click outside or scroll
+  useEffect(() => {
+    const clear = () => setSelectionPopover(null);
+    window.addEventListener('scroll', clear, true);
+    return () => window.removeEventListener('scroll', clear, true);
+  }, []);
+
+  const handleSelectDocument = async (id: string) => {
+    setSelectionPopover(null);
+    setTranslateError('');
+    setEditingHeaderTitle(false);
+    setMainView('reader');
+    const { document, notes: loadedNotes } = await fetchDocument(id);
+    setActiveDoc(document);
+    setNotes(loadedNotes);
+    setActiveParagraphId(document.paragraphs[0]?.id || null);
+    setFilter('all');
+    setSearchQuery('');
+  };
+
+  const handleRenameDocument = async (docId: string, newTitle: string) => {
+    const trimmed = newTitle.trim();
+    if (!trimmed) return;
+    const updated = await renameDocument(docId, trimmed);
+    if (activeDoc?.id === docId) {
+      setActiveDoc(updated);
+    }
+    const list = await fetchDocuments();
+    setDocuments(list);
+  };
+
+  const handleDeleteDocument = async (id: string) => {
+    await deleteDocument(id);
+    await loadLibrary(activeDoc?.id === id ? undefined : activeDoc?.id);
+  };
+
+  const handleMoveDocumentToFolder = async (docId: string, folderId: string | null) => {
+    await moveDocumentToFolder(docId, folderId);
+    const list = await fetchDocuments();
+    setDocuments(list);
+    if (activeDoc?.id === docId) {
+      setActiveDoc((prev) => (prev ? { ...prev, folderId: folderId || undefined } : prev));
+    }
+  };
+
+  const handleCreateFolder = async (name: string) => {
+    const updated = await createFolder(name);
+    setFolders(updated);
+  };
+
+  const handleRenameFolder = async (id: string, name: string) => {
+    const updated = await renameFolder(id, name);
+    setFolders(updated);
+  };
+
+  const handleDeleteFolder = async (id: string) => {
+    const updated = await deleteFolder(id);
+    setFolders(updated);
+    const list = await fetchDocuments();
+    setDocuments(list);
+  };
+
+  const handleAddFolderLink = async (folderId: string, title: string, url: string) => {
+    const updated = await addFolderLink(folderId, { title, url });
+    setFolders(updated);
+  };
+
+  const handleDeleteFolderLink = async (folderId: string, linkId: string) => {
+    const updated = await deleteFolderLink(folderId, linkId);
+    setFolders(updated);
+  };
+
+  const handleLayoutChange = async (layout: AppSettings['layout']) => {
+    setSettings((prev) => ({ ...prev, layout }));
+    try {
+      await updateSettings({ layout });
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleCycleTheme = async () => {
+    const order: AppSettings['theme'][] = ['obsidian', 'ivory', 'sepia'];
+    const currentIdx = order.indexOf(settings.theme);
+    const next = order[(currentIdx === -1 ? 0 : currentIdx + 1) % order.length];
+    setSettings((prev) => ({ ...prev, theme: next }));
+    try {
+      await updateSettings({ theme: next });
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleSelectParagraph = (pid: string, openPanel = false) => {
+    setActiveParagraphId(pid);
+    if (openPanel) {
+      setPanelOpen(true);
+    }
+  };
+
+  const handleToggleBookmark = async (pid: string, nextValue: boolean) => {
+    if (!activeDoc) return;
+    await updateParagraph(activeDoc.id, pid, { bookmarked: nextValue });
+    setActiveDoc((prev) =>
+      prev
+        ? {
+            ...prev,
+            paragraphs: prev.paragraphs.map((p) =>
+              p.id === pid ? { ...p, bookmarked: nextValue } : p,
+            ),
+          }
+        : prev,
+    );
+    void refreshNotesCounts();
+  };
+
+  const handleSaveUserNote = async (
+    pid: string,
+    userNote: string,
+    tags: string[],
+    bookmarked?: boolean,
+  ) => {
+    if (!activeDoc) return;
+    const updatedPara = await updateParagraph(activeDoc.id, pid, {
+      userNote,
+      tags,
+      ...(bookmarked !== undefined ? { bookmarked } : {}),
+    });
+    setActiveDoc((prev) =>
+      prev
+        ? {
+            ...prev,
+            paragraphs: prev.paragraphs.map((p) => (p.id === pid ? updatedPara : p)),
+          }
+        : prev,
+    );
+    void refreshNotesCounts();
+    void fetchDocuments().then(setDocuments).catch(() => {});
+  };
+
+  const handleSaveParagraphEdit = async (pid: string, source: string, translation: string) => {
+    if (!activeDoc) return;
+    await updateParagraph(activeDoc.id, pid, { source, translation });
+    setActiveDoc((prev) =>
+      prev
+        ? {
+            ...prev,
+            paragraphs: prev.paragraphs.map((p) =>
+              p.id === pid ? { ...p, source, translation } : p,
+            ),
+          }
+        : prev,
+    );
+  };
+
+  const handleThreadUpdated = (paragraphId: string, thread: ParagraphNotes | undefined) => {
+    setNotes((prev) => {
+      const next = { ...prev };
+      if (!thread) delete next[paragraphId];
+      else next[paragraphId] = thread;
+      return next;
+    });
+    // Refresh summary counts silently
+    void fetchDocuments().then(setDocuments).catch(() => {});
+  };
+
+  const handleTextSelected = (paragraphId: string, text: string, rect: DOMRect) => {
+    const x = Math.min(Math.max(rect.left + rect.width / 2, 160), window.innerWidth - 180);
+    const y = Math.max(rect.top - 10, 68);
+    setSelectionPopover({ paragraphId, text, x, y });
+  };
+
+  const triggerQuickAskFromSelection = (mode: TutorMode, customPrompt: string) => {
+    if (!selectionPopover) return;
+    setActiveParagraphId(selectionPopover.paragraphId);
+    setPanelOpen(true);
+    setPendingTutorReq({
+      mode,
+      selectedText: selectionPopover.text,
+      autoPrompt: customPrompt,
+      nonce: Date.now(),
+    });
+    setSelectionPopover(null);
+    window.getSelection()?.removeAllRanges();
+  };
+
+  const runNextBatchTranslation = useCallback(
+    async (targetDoc: DocumentRecord, translateAllSections = false) => {
+      if (translating) return;
+      setTranslating(true);
+      setTranslateError('');
+      setTranslatePreview('');
+      setTranslateStatus('正在連線 Gemini 啟動章節轉譯…');
+
+      const controller = new AbortController();
+      translateAbortRef.current = controller;
+
+      let currentDoc = targetDoc;
+
+      try {
+        while (true) {
+          const endpoint =
+            currentDoc.originType === 'pdf'
+              ? `/api/documents/${encodeURIComponent(currentDoc.id)}/translate-pdf-batch`
+              : `/api/documents/${encodeURIComponent(currentDoc.id)}/translate-text-batch`;
+
+          let updatedDoc: DocumentRecord | null = null;
+          let streamErr = '';
+
+          await streamSsePost(
+            endpoint,
+            { model: settings.translationModel || 'gemini-4-hydrogen' },
+            {
+              signal: controller.signal,
+              onEvent: (eventName, data) => {
+                const payload = data as Record<string, unknown>;
+                if (eventName === 'status' && typeof payload.message === 'string') {
+                  setTranslateStatus(payload.message);
+                } else if (eventName === 'delta' && typeof payload.text === 'string') {
+                  setTranslatePreview((prev) => prev + payload.text);
+                } else if (eventName === 'done' && payload.document) {
+                  updatedDoc = payload.document as DocumentRecord;
+                  setActiveDoc(updatedDoc);
+                  setActiveParagraphId((prev) => prev || updatedDoc?.paragraphs[0]?.id || null);
+                  void fetchDocuments().then(setDocuments);
+                } else if (eventName === 'error' && typeof payload.error === 'string') {
+                  streamErr = payload.error;
+                  setTranslateError(payload.error);
+                }
+              },
+            },
+          );
+
+          if (streamErr || !updatedDoc || !translateAllSections || controller.signal.aborted) {
+            break;
+          }
+
+          currentDoc = updatedDoc;
+          const remainingText =
+            currentDoc.textQueue?.remainingSections?.length ??
+            currentDoc.textQueue?.remainingCount ??
+            0;
+          if (currentDoc.originType !== 'text' || remainingText <= 0) {
+            break;
+          }
+          setTranslatePreview('');
+        }
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          setTranslateError(err instanceof Error ? err.message : '批次翻譯失敗。');
+        }
+      } finally {
+        translateAbortRef.current = null;
+        setTranslating(false);
+        setTranslateStatus('');
+        setTranslatePreview('');
+      }
+    },
+    [translating, settings.translationModel],
+  );
+
+  const handleDocumentImported = async (
+    doc: DocumentRecord,
+    autoTranslateFirstBatch = false,
+    translateAll = false,
+  ) => {
+    setMainView('reader');
+    await loadLibrary(doc.id);
+    if (autoTranslateFirstBatch) {
+      void runNextBatchTranslation(doc, translateAll);
+    }
+  };
+
+  const handleJumpToDocAndParagraph = async (docId: string, paragraphId?: string) => {
+    setMainView('reader');
+    if (activeDoc?.id !== docId) {
+      await handleSelectDocument(docId);
+    }
+    if (paragraphId) {
+      setTimeout(() => {
+        setActiveParagraphId(paragraphId);
+        const el = document.getElementById(`para-${paragraphId}`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+    }
+  };
+
+  const handleFormatActiveDocHmst = async () => {
+    if (!activeDoc || formattingHmst) return;
+    setFormattingHmst(true);
+    try {
+      const res = await formatDocumentHmst(activeDoc.id);
+      setActiveDoc(res.document);
+      const list = await fetchDocuments();
+      setDocuments(list);
+    } catch (err) {
+      setTranslateError(err instanceof Error ? err.message : 'HMST 引著格式化失敗。');
+    } finally {
+      setFormattingHmst(false);
+    }
+  };
+
+  const handleCopyCitation = async () => {
+    if (!activeDoc) return;
+    await navigator.clipboard.writeText(activeDoc.citation || activeDoc.title);
+    setCopiedCitation(true);
+    setTimeout(() => setCopiedCitation(false), 1600);
+  };
+
+  const handleJumpToParagraph = (pid: string) => {
+    setActiveParagraphId(pid);
+    const el = document.getElementById(`para-${pid}`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const filteredParagraphs = useMemo(() => {
+    if (!activeDoc) return [];
+    const q = searchQuery.trim().toLowerCase();
+    return activeDoc.paragraphs.filter((p) => {
+      if (filter === 'notes' && !(notes[p.id]?.messages.length > 0)) return false;
+      if (filter === 'bookmarks' && !p.bookmarked) return false;
+      if (q) {
+        return (
+          p.source.toLowerCase().includes(q) ||
+          p.translation.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [activeDoc, filter, notes, searchQuery]);
+
+  const activeParagraph = useMemo(
+    () => activeDoc?.paragraphs.find((p) => p.id === activeParagraphId) || null,
+    [activeDoc, activeParagraphId],
+  );
+
+  const hasRemainingPdf = Boolean(
+    activeDoc?.pdfInfo && activeDoc.pdfInfo.translatedUntilPage < activeDoc.pdfInfo.totalPages,
+  );
+  const remainingTextSections =
+    activeDoc?.textQueue?.remainingSections?.length ??
+    activeDoc?.textQueue?.remainingCount ??
+    0;
+  const hasRemainingText = remainingTextSections > 0;
+
+  if (authChecking) {
+    return (
+      <div className="h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--bg-app)' }}>
+        <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--accent)' }} />
+      </div>
+    );
+  }
+
+  if (authRequired && !authenticated) {
+    return <LoginGate onAuthenticated={() => void handleLoginSuccess()} />;
+  }
+
+  const handleManualSyncNow = async () => {
+    setSyncState('syncing');
+    try {
+      await triggerSyncNow();
+      await loadLibrary(activeDoc?.id);
+      setSyncRevision((r) => r + 1);
+    } finally {
+      setSyncState('connected');
+    }
+  };
+
+  return (
+    <div
+      className="h-screen flex flex-col overflow-hidden relative"
+      onClick={() => {
+        if (exportMenuOpen) setExportMenuOpen(false);
+      }}
+    >
+      {/* Global Drag-and-Drop File Import Overlay */}
+      {windowDragActive && !importOpen && (
+        <div
+          onClick={() => setWindowDragActive(false)}
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 backdrop-blur-md"
+          style={{ backgroundColor: 'rgba(9, 9, 11, 0.82)' }}
+        >
+          <div
+            className="w-full max-w-lg rounded-3xl border-2 border-dashed p-10 text-center space-y-3 pointer-events-none"
+            style={{
+              borderColor: 'var(--accent)',
+              backgroundColor: 'rgba(18, 18, 24, 0.88)',
+              boxShadow: 'var(--shadow-float)',
+            }}
+          >
+            <FileUp className="w-12 h-12 mx-auto" style={{ color: 'var(--accent)' }} />
+            <div className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
+              放開滑鼠，立即匯入文檔至 Vyutpatti
+            </div>
+            <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+              支援拖拽 PDF、Word（.docx / .doc）、雙語 Markdown（.md）或外語純文字（.txt）
+            </div>
+          </div>
+        </div>
+      )}
+      {/* VākBod Layered Atmospheric Backdrop */}
+      <div className="bg-stage" aria-hidden="true">
+        <div className="bg-manuscript" />
+        <div className="bg-aurora" />
+      </div>
+
+      {/* Top Toolbar (VākBod Frosted Glass Navbar) */}
+      <header
+        className="glass-panel h-14 px-3 sm:px-5 border-b flex items-center justify-between gap-3 shrink-0 z-20"
+        style={{
+          backgroundColor: 'var(--bg-elevated)',
+          borderColor: 'var(--border-subtle)',
+        }}
+      >
+        {/* Left: Sidebar Toggle + Vyutpatti Brand + Doc Title */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((v) => !v)}
+            className="p-1.5 rounded-full hover:opacity-80 cursor-pointer shrink-0 transition"
+            style={{ color: 'var(--text-secondary)' }}
+            title={sidebarOpen ? '收合側邊欄' : '展開書庫與大綱'}
+          >
+            {sidebarOpen ? (
+              <PanelLeftClose className="w-4 h-4" />
+            ) : (
+              <PanelLeftOpen className="w-4 h-4" />
+            )}
+          </button>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <img
+              src="/vyutpatti-cover.jpg"
+              alt="Vyutpatti"
+              className="w-8 h-8 rounded-lg object-cover shadow-md border"
+              style={{ borderColor: 'rgba(231, 201, 138, 0.35)' }}
+            />
+            <div className="hidden sm:flex items-baseline gap-1.5">
+              <span
+                className="font-bold text-[16px] tracking-tight"
+                style={{ fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}
+              >
+                Vyutpatti
+              </span>
+              <span
+                className="text-[11px] script-safe hidden xl:inline"
+                style={{ color: 'var(--accent)' }}
+              >
+                व्युत्पत्ति
+              </span>
+            </div>
+          </div>
+
+          {activeDoc && (
+            <>
+              <span style={{ color: 'var(--border-strong)' }} className="hidden lg:inline">
+                /
+              </span>
+              <span
+                className="text-xs font-medium truncate max-w-[160px] xl:max-w-[300px] hidden lg:inline"
+                style={{ color: 'var(--text-muted)' }}
+                title={activeDoc.title}
+              >
+                {activeDoc.title}
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* Center: Layout Mode Switcher */}
+        <div
+          className="hidden md:flex items-center p-0.5 rounded-full border text-xs shrink-0"
+          style={{
+            backgroundColor: 'var(--bg-subtle)',
+            borderColor: 'var(--border-subtle)',
+          }}
+        >
+          {(
+            [
+              { id: 'vertical', label: '一段一譯', icon: Rows3 },
+              { id: 'split', label: '左右雙欄', icon: Columns2 },
+              { id: 'source', label: '僅原文', icon: ScrollText },
+              { id: 'translation', label: '僅譯文', icon: BookOpenText },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = settings.layout === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => void handleLayoutChange(item.id)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-medium transition cursor-pointer"
+                style={{
+                  backgroundColor: active ? 'var(--cta-bg)' : 'transparent',
+                  color: active ? 'var(--cta-fg)' : 'var(--text-muted)',
+                }}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Right Actions */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setMainView((v) => (v === 'notes' ? 'reader' : 'notes'))}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
+            style={
+              mainView === 'notes'
+                ? {
+                    backgroundColor: 'var(--cta-bg)',
+                    borderColor: 'var(--cta-bg)',
+                    color: 'var(--cta-fg)',
+                  }
+                : {
+                    backgroundColor: 'var(--bg-subtle)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }
+            }
+            title="打開「我的筆記與書籤」資料夾"
+          >
+            <StickyNote
+              className="w-3.5 h-3.5"
+              style={{ color: mainView === 'notes' ? 'var(--cta-fg)' : 'var(--accent)' }}
+            />
+            <span className="hidden lg:inline">筆記</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMainView((v) => (v === 'kb' ? 'reader' : 'kb'))}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
+            style={
+              mainView === 'kb'
+                ? {
+                    backgroundColor: 'var(--cta-bg)',
+                    borderColor: 'var(--cta-bg)',
+                    color: 'var(--cta-fg)',
+                  }
+                : {
+                    backgroundColor: 'var(--bg-subtle)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }
+            }
+            title="NotebookLM 級跨文獻知識庫與全文檢索"
+          >
+            <Database className="w-3.5 h-3.5" style={{ color: mainView === 'kb' ? 'var(--cta-fg)' : 'var(--accent)' }} />
+            <span className="hidden md:inline">知識庫</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <Plus className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+            <span className="hidden lg:inline">匯入</span>
+          </button>
+
+          {activeDoc && (
+            <div className="relative" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                onClick={() => setExportMenuOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+                title="匯出雙語 Markdown 或 Obsidian 研讀筆記"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span className="hidden lg:inline">匯出 .md</span>
+              </button>
+
+              {exportMenuOpen && (
+                <div
+                  className="glass-panel absolute right-0 mt-2 w-64 rounded-2xl border p-1.5 z-40"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: 'var(--border-strong)',
+                    boxShadow: 'var(--shadow-float)',
+                  }}
+                >
+                  <a
+                    href={getExportUrl(activeDoc.id, 'bilingual')}
+                    onClick={() => setExportMenuOpen(false)}
+                    className="block px-3 py-2 rounded-xl text-xs hover:opacity-85 no-underline"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    <div className="font-semibold">純雙語對照 (.md)</div>
+                    <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                      一段原文、一段繁中交替，乾淨無註解
+                    </div>
+                  </a>
+                  <a
+                    href={getExportUrl(activeDoc.id, 'obsidian')}
+                    onClick={() => setExportMenuOpen(false)}
+                    className="block px-3 py-2 rounded-xl text-xs hover:opacity-85 no-underline"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    <div className="font-semibold" style={{ color: 'var(--accent)' }}>
+                      Obsidian 研讀筆記 (.md)
+                    </div>
+                    <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                      雙語全文 + 內嵌所有 Gemini 問答 Callout 與引文
+                    </div>
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => void handleCycleTheme()}
+            className="p-2 rounded-full border hover:opacity-85 cursor-pointer transition"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-secondary)',
+            }}
+            title={`切換閱讀主題（目前：${settings.theme === 'obsidian' ? '曜石流金 (VākBod)' : settings.theme === 'ivory' ? '宣紙象牙' : '古籍羊皮'}）`}
+          >
+            {settings.theme === 'obsidian' ? (
+              <Sun className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+            ) : (
+              <Moon className="w-3.5 h-3.5" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleManualSyncNow()}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium border hover:opacity-85 cursor-pointer transition"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-subtle)',
+              color:
+                syncState === 'reconnecting'
+                  ? 'var(--gold)'
+                  : syncState === 'syncing'
+                    ? 'var(--accent)'
+                    : 'var(--emerald)',
+            }}
+            title="所有書籤、筆記、文獻與資料夾變更皆會自動即時同步至所有設備（點擊可立即手動刷新同步）"
+          >
+            {syncState === 'syncing' ? (
+              <RefreshCw className="w-3 h-3 animate-spin" />
+            ) : (
+              <span
+                className="w-2 h-2 rounded-full"
+                style={{
+                  backgroundColor:
+                    syncState === 'reconnecting' ? 'var(--gold)' : 'var(--emerald)',
+                }}
+              />
+            )}
+            <span className="hidden xl:inline">
+              {syncState === 'syncing'
+                ? '同步中'
+                : syncState === 'reconnecting'
+                  ? '重連中'
+                  : '已同步'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setUsageOpen(true)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-secondary)',
+            }}
+            title="查看 Google Cloud 運行狀態與 Gemini API 即時用量"
+          >
+            <Activity className="w-3.5 h-3.5" style={{ color: 'var(--emerald)' }} />
+            <span className="hidden xl:inline">用量</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="relative p-2 rounded-full border hover:opacity-85 cursor-pointer transition"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-secondary)',
+            }}
+            title="設定 Gemini API Key、模型與古文字字體"
+          >
+            <Settings className="w-3.5 h-3.5" />
+            {settings.hasApiKey === false && (
+              <span
+                className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full"
+                style={{ backgroundColor: 'var(--gold)' }}
+              />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPanelOpen((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer"
+            style={{
+              backgroundColor: panelOpen ? 'var(--cta-bg)' : 'var(--accent-soft)',
+              color: panelOpen ? 'var(--cta-fg)' : 'var(--accent)',
+              border: panelOpen ? '1px solid var(--cta-bg)' : '1px solid rgba(231, 201, 138, 0.25)',
+            }}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Gemini 助教</span>
+          </button>
+
+          {authRequired && (
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="p-2 rounded-full border hover:opacity-85 cursor-pointer transition"
+              style={{
+                backgroundColor: 'var(--bg-subtle)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-muted)',
+              }}
+              title="鎖定並登出雲端書庫"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Auto-detected Google Drive One-Click Migration Banner */}
+      {detectedGDrivePath && !dismissedGDriveBanner && (
+        <div
+          className="glass-panel relative z-20 px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-xs"
+          style={{
+            backgroundColor: 'var(--accent-soft)',
+            borderColor: 'rgba(231, 201, 138, 0.35)',
+            color: 'var(--accent)',
+          }}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <Cloud className="w-4 h-4 shrink-0" />
+            <span className="truncate">
+              已自動偵測到您的 <strong>Google Drive</strong> 已掛載，可一鍵將整座 Vyutpatti 書庫遷移至雲端硬碟！
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={autoBindingGDrive}
+              onClick={async () => {
+                setAutoBindingGDrive(true);
+                try {
+                  await switchStorageDirectory({
+                    targetDir: detectedGDrivePath,
+                    migrateExisting: true,
+                    cleanOldLocalPdfs: false,
+                  });
+                  setDetectedGDrivePath(null);
+                  await loadLibrary();
+                } finally {
+                  setAutoBindingGDrive(false);
+                }
+              }}
+              className="px-3 py-1 rounded-full font-semibold cursor-pointer disabled:opacity-50"
+              style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+            >
+              {autoBindingGDrive ? '遷移中…' : '一鍵遷移至 Google Drive'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDismissedGDriveBanner(true)}
+              className="p-1 rounded hover:opacity-75 cursor-pointer"
+              title="暫時關閉提示"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main 3-Pane Workspace */}
+      <div className="flex-1 flex min-h-0 overflow-hidden relative z-10">
+        {sidebarOpen && (
+          <Sidebar
+            documents={documents}
+            folders={folders}
+            activeDoc={activeDoc}
+            notes={notes}
+            searchQuery={searchQuery}
+            filter={filter}
+            onSearchChange={setSearchQuery}
+            onFilterChange={setFilter}
+            onSelectDocument={(id) => void handleSelectDocument(id)}
+            onRenameDocument={handleRenameDocument}
+            onDeleteDocument={(id) => void handleDeleteDocument(id)}
+            onMoveDocumentToFolder={handleMoveDocumentToFolder}
+            onCreateFolder={handleCreateFolder}
+            onRenameFolder={handleRenameFolder}
+            onDeleteFolder={handleDeleteFolder}
+            onAddFolderLink={handleAddFolderLink}
+            onDeleteFolderLink={handleDeleteFolderLink}
+            onJumpToParagraph={handleJumpToParagraph}
+            onOpenImport={(defaultFolderId) => {
+              setImportDefaultFolderId(defaultFolderId);
+              setImportOpen(true);
+            }}
+            onOpenDwBlogs={() => setMainView('dw-blogs')}
+            isDwBlogsView={mainView === 'dw-blogs'}
+            onOpenNotesHub={() => setMainView('notes')}
+            isNotesHubView={mainView === 'notes'}
+            notesHubTotalCount={notesHubCounts.total}
+          />
+        )}
+
+        {/* Center Reading Canvas, Notes Hub, DW's Blogs Hub, or NotebookLM Knowledge Base */}
+        <main className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-8">
+          {mainView === 'notes' ? (
+            <NotesHubView
+              syncRevision={syncRevision}
+              onJumpToParagraph={(docId, pid) => void handleJumpToDocAndParagraph(docId, pid)}
+              onOpenKnowledgeBase={() => setMainView('kb')}
+              onNotesChanged={() => {
+                void refreshNotesCounts();
+                if (activeDoc) {
+                  void fetchDocument(activeDoc.id).then(({ document }) => setActiveDoc(document)).catch(() => {});
+                }
+              }}
+            />
+          ) : mainView === 'kb' ? (
+            <KnowledgeBaseView
+              documents={documents}
+              folders={folders}
+              settings={settings}
+              standaloneNotesCount={notesHubCounts.standalone}
+              onJumpToHit={(docId, pid) => void handleJumpToDocAndParagraph(docId, pid)}
+              onOpenNotesHub={() => setMainView('notes')}
+              onLibraryChanged={() => {
+                void fetchDocuments().then(setDocuments);
+                void fetchSettings().then(setSettings);
+              }}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
+          ) : mainView === 'dw-blogs' ? (
+            <DwBlogsView
+              settings={settings}
+              onOpenTranslatedDoc={(docId) => void handleSelectDocument(docId)}
+              onStartTranslatingDoc={(doc, translateAll) =>
+                void handleDocumentImported(doc, Boolean(settings.hasApiKey), Boolean(translateAll))
+              }
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
+          ) : !activeDoc ? (
+            <div className="h-full flex flex-col items-center justify-center text-center max-w-lg mx-auto space-y-5">
+              <div
+                className="w-36 h-36 rounded-3xl overflow-hidden border shadow-2xl"
+                style={{
+                  borderColor: 'rgba(231, 201, 138, 0.35)',
+                  boxShadow: '0 24px 64px -12px rgba(0, 0, 0, 0.8), 0 0 40px -10px rgba(231, 201, 138, 0.25)',
+                }}
+              >
+                <img
+                  src="/vyutpatti-cover.jpg"
+                  alt="Vyutpatti Cover"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div
+                className="text-2xl script-safe"
+                style={{
+                  fontFamily: '"QomolangmaUme", "VyutpattiTibetan", "Kailasa", serif',
+                  color: 'var(--accent)',
+                  textShadow: '0 0 24px rgba(231, 201, 138, 0.28)',
+                }}
+              >
+                བརྡ་དག་རིག་པའི་གླེགས་བམ།
+              </div>
+              <h1 className="text-4xl font-semibold m-0 vyutpatti-hero-title">
+                Vyutpatti
+              </h1>
+              <p className="text-sm leading-relaxed m-0" style={{ color: 'var(--text-secondary)' }}>
+                匯入既有的「一段原文、一段繁中」Markdown 論文，或直接上傳英文／梵語／藏語／西夏語研究 PDF，由 Gemini 分章節精準轉譯並隨時深度解惑。
+              </p>
+              <button
+                type="button"
+                onClick={() => setImportOpen(true)}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-semibold cursor-pointer transition hover:opacity-90"
+                style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+              >
+                <Plus className="w-4 h-4" />
+                <span>匯入第一篇論文</span>
+              </button>
+            </div>
+          ) : (
+            <div
+              className={`mx-auto space-y-4 pb-20 ${
+                settings.layout === 'split' ? 'max-w-6xl' : 'max-w-[820px]'
+              }`}
+            >
+              {/* Document Header Banner */}
+              <div
+                className="pb-4 mb-2 border-b space-y-2.5"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                {/* Editable Document Title / HMST Citation */}
+                {editingHeaderTitle ? (
+                  <div className="flex items-start gap-2">
+                    <textarea
+                      autoFocus
+                      rows={2}
+                      value={headerTitleDraft}
+                      onChange={(e) => setHeaderTitleDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          void handleRenameDocument(activeDoc.id, headerTitleDraft).then(() =>
+                            setEditingHeaderTitle(false),
+                          );
+                        }
+                        if (e.key === 'Escape') setEditingHeaderTitle(false);
+                      }}
+                      className="flex-1 rounded-xl border px-3 py-2 text-sm font-medium leading-snug focus:outline-none resize-none"
+                      style={{
+                        backgroundColor: 'var(--bg-elevated)',
+                        borderColor: 'var(--accent)',
+                        color: 'var(--text-primary)',
+                      }}
+                      placeholder="輸入自訂標題或 HMST 學術引著…"
+                    />
+                    <div className="flex flex-col gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleRenameDocument(activeDoc.id, headerTitleDraft).then(() =>
+                            setEditingHeaderTitle(false),
+                          )
+                        }
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer"
+                        style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        儲存
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingHeaderTitle(false)}
+                        className="inline-flex items-center justify-center gap-1 px-3 py-1 rounded-full border text-xs cursor-pointer"
+                        style={{
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--text-muted)',
+                        }}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        取消
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-start justify-between gap-3">
+                    <h2
+                      onClick={() => {
+                        setHeaderTitleDraft(activeDoc.title);
+                        setEditingHeaderTitle(true);
+                      }}
+                      className="text-sm sm:text-base font-semibold leading-snug m-0 cursor-pointer hover:opacity-80 transition script-safe"
+                      style={{ color: 'var(--text-primary)' }}
+                      title="點擊可手動修改標題／引著"
+                    >
+                      {activeDoc.title}
+                    </h2>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                      <span
+                        className="px-2 py-0.5 rounded-full font-medium"
+                        style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                      >
+                        {activeDoc.domain === 'buddhist_philology'
+                          ? '佛教研究與語文學'
+                          : activeDoc.domain === 'linguistics'
+                            ? '歷史比較語言學'
+                            : '學術論文'}
+                      </span>
+                      <span>共 {activeDoc.paragraphs.length} 個對齊單元</span>
+                      {activeDoc.pdfInfo && (
+                        <span>
+                          PDF 進度：{activeDoc.pdfInfo.translatedUntilPage} / {activeDoc.pdfInfo.totalPages} 頁
+                        </span>
+                      )}
+                      {activeDoc.authors && <span>· {activeDoc.authors}</span>}
+                      {activeDoc.sourceUrl && (
+                        <a
+                          href={activeDoc.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border no-underline hover:opacity-80"
+                          style={{
+                            borderColor: 'var(--border-strong)',
+                            color: 'var(--accent)',
+                          }}
+                        >
+                          <span>原博客網址</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHeaderTitleDraft(activeDoc.title);
+                        setEditingHeaderTitle(true);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border cursor-pointer hover:opacity-85"
+                      style={{
+                        backgroundColor: 'var(--bg-subtle)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-primary)',
+                      }}
+                      title="手動編輯本文獻命名／引著"
+                    >
+                      <Pencil className="w-3 h-3" style={{ color: 'var(--accent)' }} />
+                      <span>手動重命名</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={formattingHmst}
+                      onClick={() => void handleFormatActiveDocHmst()}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border cursor-pointer hover:opacity-85 disabled:opacity-50"
+                      style={{
+                        backgroundColor: 'var(--accent-soft)',
+                        borderColor: 'rgba(231, 201, 138, 0.3)',
+                        color: 'var(--accent)',
+                      }}
+                      title="由 AI 按 Dorji Wangchuk 教授《Hamburg Manual of Style for Tibetology (HMST)》自動整理本文獻引著標題"
+                    >
+                      {formattingHmst ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3 h-3" />
+                      )}
+                      <span>{formattingHmst ? 'HMST 整理中…' : 'AI 按 HMST 整理標題'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyCitation()}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border cursor-pointer hover:opacity-85"
+                      style={{
+                        backgroundColor: 'var(--bg-subtle)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-secondary)',
+                      }}
+                      title="複製目前文獻的 HMST 引著格式標題"
+                    >
+                      {copiedCitation ? (
+                        <Check className="w-3 h-3 text-emerald-500" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                      <span>{copiedCitation ? '已複製引著' : '複製引著'}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Paragraphs List */}
+              {filteredParagraphs.length === 0 && !translating ? (
+                <div
+                  className="rounded-2xl border p-8 text-center text-sm"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  {activeDoc.paragraphs.length === 0
+                    ? '此文獻尚未開始翻譯第一批內容，請點擊下方按鈕由 Gemini 轉譯。'
+                    : '沒有符合目前篩選或搜尋條件的段落。'}
+                </div>
+              ) : (
+                filteredParagraphs.map((para) => (
+                  <ParagraphCard
+                    key={para.id}
+                    paragraph={para}
+                    layout={settings.layout}
+                    isActive={activeParagraphId === para.id}
+                    noteCount={Math.ceil((notes[para.id]?.messages.length || 0) / 2)}
+                    onSelectParagraph={handleSelectParagraph}
+                    onToggleBookmark={(pid, val) => void handleToggleBookmark(pid, val)}
+                    onSaveUserNote={handleSaveUserNote}
+                    onSaveEdit={handleSaveParagraphEdit}
+                    onTextSelected={handleTextSelected}
+                  />
+                ))
+              )}
+
+              {/* Live Streaming Translation Preview */}
+              {translating && (
+                <div
+                  className="rounded-2xl border p-5 space-y-3"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: 'var(--accent)',
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>{translateStatus || '正在串流轉譯雙語段落…'}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => translateAbortRef.current?.abort()}
+                      className="px-2.5 py-1 rounded-lg border text-xs cursor-pointer"
+                      style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
+                    >
+                      中止
+                    </button>
+                  </div>
+                  {translatePreview && (
+                    <pre
+                      className="text-xs leading-relaxed max-h-56 overflow-y-auto whitespace-pre-wrap p-3 rounded-xl m-0"
+                      style={{
+                        backgroundColor: 'var(--bg-subtle)',
+                        color: 'var(--text-secondary)',
+                        fontFamily: 'var(--font-mono)',
+                      }}
+                    >
+                      {translatePreview.slice(-2400)}
+                    </pre>
+                  )}
+                </div>
+              )}
+
+              {translateError && (
+                <div
+                  className="rounded-xl border px-4 py-3 text-xs flex items-center justify-between gap-3"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    borderColor: 'var(--accent)',
+                    color: 'var(--accent)',
+                  }}
+                >
+                  <span>{translateError}</span>
+                  {settings.hasApiKey === false && (
+                    <button
+                      type="button"
+                      onClick={() => setSettingsOpen(true)}
+                      className="px-3 py-1 rounded-lg text-white font-medium shrink-0 cursor-pointer"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      設定 API Key
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Continue Next Section / PDF Batch Card */}
+              {(hasRemainingPdf || hasRemainingText) && !translating && (
+                <div
+                  className="rounded-2xl border p-5 flex flex-wrap items-center justify-between gap-4"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: 'var(--border-strong)',
+                  }}
+                >
+                  <div>
+                    <h3 className="text-sm font-bold m-0" style={{ color: 'var(--text-primary)' }}>
+                      {hasRemainingPdf && activeDoc.pdfInfo
+                        ? `尚有未翻譯的 PDF 頁面（已翻譯至第 ${activeDoc.pdfInfo.translatedUntilPage} / ${activeDoc.pdfInfo.totalPages} 頁）`
+                        : `尚有 ${remainingTextSections} 個章節待翻譯（已完成 ${activeDoc.textQueue?.translatedSections || 0} / ${activeDoc.textQueue?.totalSections || 0} 節）`}
+                    </h3>
+                    <p className="text-xs mt-1 m-0" style={{ color: 'var(--text-muted)' }}>
+                      延續您 skill 的分章節接續翻譯模式：自動承接前文術語，零遺漏接續轉譯下一批並同步更新本機 .md。
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void runNextBatchTranslation(activeDoc, false)}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold cursor-pointer hover:opacity-90"
+                      style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>
+                        {hasRemainingPdf && activeDoc.pdfInfo
+                          ? `繼續翻譯下 ${Math.min(
+                              activeDoc.pdfInfo.pagesPerBatch,
+                              activeDoc.pdfInfo.totalPages - activeDoc.pdfInfo.translatedUntilPage,
+                            )} 頁`
+                          : '繼續翻譯下一章節'}
+                      </span>
+                    </button>
+                    {hasRemainingText && remainingTextSections > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => void runNextBatchTranslation(activeDoc, true)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border text-xs font-medium cursor-pointer hover:opacity-85"
+                        style={{
+                          backgroundColor: 'var(--accent-soft)',
+                          borderColor: 'rgba(231, 201, 138, 0.35)',
+                          color: 'var(--accent)',
+                        }}
+                      >
+                        <span>一鍵譯完全部剩餘 {remainingTextSections} 節</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </main>
+
+        {/* Right Slide-Over Gemini Scholar Panel */}
+        {panelOpen && activeDoc && (
+          <GeminiPanel
+            docId={activeDoc.id}
+            paragraph={activeParagraph}
+            thread={activeParagraph ? notes[activeParagraph.id] : undefined}
+            settings={settings}
+            pendingRequest={pendingTutorReq}
+            onClose={() => setPanelOpen(false)}
+            onThreadUpdated={handleThreadUpdated}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        )}
+      </div>
+
+      {/* Floating Text-Selection Quick-Ask Popover */}
+      {selectionPopover && (
+        <div
+          className="fixed z-50 -translate-x-1/2 -translate-y-full flex items-center gap-1 px-2 py-1.5 rounded-xl border"
+          style={{
+            left: `${selectionPopover.x}px`,
+            top: `${selectionPopover.y}px`,
+            backgroundColor: 'var(--bg-elevated)',
+            borderColor: 'var(--border-strong)',
+            boxShadow: 'var(--shadow-float)',
+          }}
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          <button
+            type="button"
+            onClick={() =>
+              triggerQuickAskFromSelection(
+                'etymology',
+                `請從歷史比較語言學與語文學的角度，詳細剖析「${selectionPopover.text}」的構詞法、詞根詞源演變與在此語境下的精確含義。`,
+              )
+            }
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium hover:opacity-85 cursor-pointer"
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+          >
+            <Sparkles className="w-3 h-3" />
+            詞源剖析
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              triggerQuickAskFromSelection(
+                'gloss',
+                `請對圈選內容「${selectionPopover.text}」生成嚴格對齊的 5 行 \`\`\`gloss 逐詞語法對照與句法結構分析。`,
+              )
+            }
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium hover:opacity-85 cursor-pointer"
+            style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-primary)' }}
+          >
+            <Languages className="w-3 h-3" />
+            逐詞 Gloss
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              triggerQuickAskFromSelection(
+                'quick',
+                `請結合本段上下文，深入淺出地解釋「${selectionPopover.text}」的意思與論證作用。`,
+              )
+            }
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium hover:opacity-85 cursor-pointer"
+            style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-primary)' }}
+          >
+            快速解惑
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              triggerQuickAskFromSelection(
+                'sourcing',
+                `請聯網溯源檢索關於「${selectionPopover.text}」的權威學術研究、頂刊文獻與主要學者觀點。`,
+              )
+            }
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium hover:opacity-85 cursor-pointer"
+            style={{ backgroundColor: 'var(--gold-soft)', color: 'var(--gold)' }}
+          >
+            <Globe className="w-3 h-3" />
+            溯源
+          </button>
+        </div>
+      )}
+
+      {/* Modals */}
+      <ImportModal
+        open={importOpen}
+        settings={settings}
+        folders={folders}
+        defaultFolderId={importDefaultFolderId}
+        droppedFile={droppedFile}
+        onDroppedFileConsumed={() => setDroppedFile(null)}
+        onClose={() => setImportOpen(false)}
+        onDocumentImported={(doc, auto) => void handleDocumentImported(doc, auto)}
+      />
+
+      <UsageModal open={usageOpen} onClose={() => setUsageOpen(false)} />
+
+      <SettingsModal
+        open={settingsOpen}
+        settings={settings}
+        onClose={() => setSettingsOpen(false)}
+        onSaved={(next) => setSettings(next)}
+        onStorageSwitched={() => {
+          void loadLibrary();
+          void fetchSettings().then(setSettings).catch(() => {});
+        }}
+      />
+    </div>
+  );
+}
+
+export default App;

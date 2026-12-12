@@ -1,0 +1,534 @@
+import { useState, type MouseEvent } from 'react';
+import {
+  Bookmark,
+  Check,
+  Edit3,
+  MessageSquareText,
+  Sparkles,
+  StickyNote,
+  Tag,
+  X,
+} from 'lucide-react';
+import type { ParagraphItem } from '../types';
+import { MarkdownRenderer } from './MarkdownRenderer';
+
+interface ParagraphCardProps {
+  paragraph: ParagraphItem;
+  layout: 'vertical' | 'split' | 'source' | 'translation';
+  isActive: boolean;
+  noteCount: number;
+  onSelectParagraph: (id: string, openPanel?: boolean) => void;
+  onToggleBookmark: (id: string, nextValue: boolean) => void;
+  onSaveUserNote: (
+    id: string,
+    userNote: string,
+    tags: string[],
+    bookmarked?: boolean,
+  ) => Promise<void>;
+  onSaveEdit: (id: string, source: string, translation: string) => Promise<void>;
+  onTextSelected: (paragraphId: string, text: string, rect: DOMRect) => void;
+}
+
+export function ParagraphCard({
+  paragraph,
+  layout,
+  isActive,
+  noteCount,
+  onSelectParagraph,
+  onToggleBookmark,
+  onSaveUserNote,
+  onSaveEdit,
+  onTextSelected,
+}: ParagraphCardProps) {
+  const [editing, setEditing] = useState(false);
+  const [draftSource, setDraftSource] = useState(paragraph.source);
+  const [draftTranslation, setDraftTranslation] = useState(paragraph.translation);
+  const [saving, setSaving] = useState(false);
+
+  // Inline personal study note editor
+  const [editingNote, setEditingNote] = useState(false);
+  const [draftNote, setDraftNote] = useState(paragraph.userNote || '');
+  const [draftTags, setDraftTags] = useState((paragraph.tags || []).join(', '));
+  const [alsoBookmark, setAlsoBookmark] = useState(Boolean(paragraph.bookmarked));
+  const [savingNote, setSavingNote] = useState(false);
+
+  const handleMouseUp = (e: MouseEvent<HTMLElement>) => {
+    if (editing) return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed) return;
+    const text = sel.toString().trim();
+    if (text.length < 2 || text.length > 400) return;
+
+    // Ensure selection is inside this card
+    const target = e.currentTarget;
+    if (sel.anchorNode && !target.contains(sel.anchorNode)) return;
+
+    const range = sel.getRangeAt(0);
+    const rect = range.getBoundingClientRect();
+    if (rect.width > 0 || rect.height > 0) {
+      onTextSelected(paragraph.id, text, rect);
+    }
+  };
+
+  const handleOpenEdit = (e: MouseEvent) => {
+    e.stopPropagation();
+    setDraftSource(paragraph.source);
+    setDraftTranslation(paragraph.translation);
+    setEditing(true);
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await onSaveEdit(paragraph.id, draftSource, draftTranslation);
+      setEditing(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleOpenNoteEditor = (e: MouseEvent) => {
+    e.stopPropagation();
+    setDraftNote(paragraph.userNote || '');
+    setDraftTags((paragraph.tags || []).join(', '));
+    setAlsoBookmark(Boolean(paragraph.bookmarked) || !paragraph.userNote);
+    setEditingNote((v) => !v);
+  };
+
+  const handleSaveNote = async () => {
+    setSavingNote(true);
+    try {
+      const parsedTags = draftTags
+        .split(/[,，\s#]+/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+      await onSaveUserNote(paragraph.id, draftNote.trim(), parsedTags, alsoBookmark);
+      setEditingNote(false);
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
+  const hasUserNote = Boolean(paragraph.userNote?.trim());
+
+  const isHeading = paragraph.kind === 'heading';
+  const isGloss = paragraph.kind === 'gloss';
+  const headingSizeClass =
+    paragraph.headingLevel === 1
+      ? 'text-2xl sm:text-[1.65rem] font-bold tracking-tight'
+      : paragraph.headingLevel === 2
+        ? 'text-xl font-bold'
+        : 'text-lg font-semibold';
+
+  return (
+    <article
+      id={`para-${paragraph.id}`}
+      onMouseUp={handleMouseUp}
+      onClick={() => onSelectParagraph(paragraph.id, false)}
+      className="glass-panel group relative rounded-2xl transition-all duration-150 border"
+      style={{
+        backgroundColor: isActive ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+        borderColor: isActive ? 'var(--accent)' : 'var(--border-subtle)',
+        boxShadow: isActive ? '0 0 0 1px var(--accent), var(--shadow-card)' : 'var(--shadow-card)',
+      }}
+    >
+      {/* Top Meta / Action Bar */}
+      <div
+        className="flex items-center justify-between px-4 sm:px-5 pt-2.5 pb-1.5 text-xs"
+        style={{ color: 'var(--text-muted)' }}
+      >
+        <div className="flex items-center gap-2">
+          <span
+            className="font-mono text-[11px] px-1.5 py-0.5 rounded font-medium"
+            style={{
+              backgroundColor: isActive ? 'var(--accent-soft)' : 'var(--bg-subtle)',
+              color: isActive ? 'var(--accent)' : 'var(--text-muted)',
+            }}
+          >
+            §{paragraph.index + 1}
+          </span>
+          {paragraph.pageRange && (
+            <span
+              className="text-[11px] px-1.5 py-0.5 rounded"
+              style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' }}
+            >
+              {paragraph.pageRange}
+            </span>
+          )}
+          {paragraph.kind === 'footnote' && (
+            <span className="text-[11px] opacity-80">腳註</span>
+          )}
+          {paragraph.kind === 'blockquote' && (
+            <span className="text-[11px] opacity-80">原典／引文</span>
+          )}
+          {noteCount > 0 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectParagraph(paragraph.id, true);
+              }}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer"
+              style={{
+                backgroundColor: 'var(--gold-soft)',
+                color: 'var(--gold)',
+              }}
+              title="檢視此段 Gemini 研讀筆記"
+            >
+              <MessageSquareText className="w-3 h-3" />
+              <span>{noteCount} 則筆記</span>
+            </button>
+          )}
+        </div>
+
+        {/* Hover / Active Controls */}
+        <div
+          className={`flex items-center gap-1 transition-opacity ${
+            isActive || paragraph.bookmarked || noteCount > 0 || hasUserNote || editingNote
+              ? 'opacity-100'
+              : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleBookmark(paragraph.id, !paragraph.bookmarked);
+            }}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] transition hover:opacity-85 cursor-pointer"
+            style={{
+              color: paragraph.bookmarked ? 'var(--gold)' : 'var(--text-muted)',
+              backgroundColor: paragraph.bookmarked ? 'var(--gold-soft)' : 'transparent',
+            }}
+            title={paragraph.bookmarked ? '取消書籤' : '打上重點書籤'}
+          >
+            <Bookmark className="w-3.5 h-3.5" fill={paragraph.bookmarked ? 'currentColor' : 'none'} />
+            {paragraph.bookmarked && <span className="hidden sm:inline font-medium">已書籤</span>}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleOpenNoteEditor}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium transition hover:opacity-85 cursor-pointer"
+            style={{
+              color: hasUserNote || editingNote ? 'var(--accent)' : 'var(--text-muted)',
+              backgroundColor: hasUserNote || editingNote ? 'var(--accent-soft)' : 'transparent',
+            }}
+            title="記手寫筆記（自動收錄至「我的筆記」資料夾與知識庫）"
+          >
+            <StickyNote className="w-3.5 h-3.5" />
+            <span>{hasUserNote ? '編輯筆記' : '記筆記'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleOpenEdit}
+            className="p-1.5 rounded-lg transition hover:opacity-80 cursor-pointer"
+            style={{ color: 'var(--text-muted)' }}
+            title="編輯此段原文或譯文"
+          >
+            <Edit3 className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectParagraph(paragraph.id, true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer border"
+            style={{
+              backgroundColor: 'var(--accent-soft)',
+              borderColor: 'rgba(231, 201, 138, 0.28)',
+              color: 'var(--accent)',
+            }}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>問 Gemini</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="px-4 sm:px-6 pb-4 sm:pb-5 pt-1">
+        {editing ? (
+          <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
+            <div>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--text-muted)' }}>
+                原文 (Source)
+              </label>
+              <textarea
+                value={draftSource}
+                onChange={(e) => setDraftSource(e.target.value)}
+                rows={4}
+                className="w-full rounded-xl border p-3 text-sm leading-relaxed focus:outline-none"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-source-stack)',
+                }}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--text-muted)' }}>
+                繁體中文譯文 (Translation)
+              </label>
+              <textarea
+                value={draftTranslation}
+                onChange={(e) => setDraftTranslation(e.target.value)}
+                rows={4}
+                className="w-full rounded-xl border p-3 text-sm leading-relaxed focus:outline-none"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--text-primary)',
+                  fontFamily: 'var(--font-zh-stack)',
+                }}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs border cursor-pointer"
+                style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
+              >
+                <X className="w-3.5 h-3.5" />
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleSave}
+                className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer disabled:opacity-50"
+                style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+              >
+                <Check className="w-3.5 h-3.5" />
+                {saving ? '儲存中…' : '儲存並同步 .md'}
+              </button>
+            </div>
+          </div>
+        ) : isGloss ? (
+          <MarkdownRenderer content={paragraph.source} />
+        ) : layout === 'split' ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-7">
+            <div className="min-w-0">
+              {paragraph.source ? (
+                isHeading ? (
+                  <div
+                    className={`${headingSizeClass} leading-snug`}
+                    style={{ fontFamily: 'var(--font-source-stack)', color: 'var(--text-primary)' }}
+                  >
+                    <MarkdownRenderer content={paragraph.source} />
+                  </div>
+                ) : (
+                  <MarkdownRenderer content={paragraph.source} className="reader-source-text" />
+                )
+              ) : (
+                <span className="text-xs italic" style={{ color: 'var(--text-muted)' }}>
+                  （無對應原文）
+                </span>
+              )}
+            </div>
+            <div
+              className="min-w-0 lg:border-l lg:pl-6"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              {paragraph.translation ? (
+                isHeading ? (
+                  <div
+                    className={`${headingSizeClass} leading-snug`}
+                    style={{ fontFamily: 'var(--font-zh-stack)', color: 'var(--text-primary)' }}
+                  >
+                    <MarkdownRenderer content={paragraph.translation} />
+                  </div>
+                ) : (
+                  <MarkdownRenderer content={paragraph.translation} className="reader-zh-text" />
+                )
+              ) : (
+                <span className="text-xs italic" style={{ color: 'var(--text-muted)' }}>
+                  （尚無譯文）
+                </span>
+              )}
+            </div>
+          </div>
+        ) : (
+          /* Vertical alternating (Default), Source Only, or Translation Only */
+          <div className="space-y-3">
+            {layout !== 'translation' && paragraph.source && (
+              <div>
+                {isHeading ? (
+                  <div
+                    className={`${headingSizeClass} leading-snug`}
+                    style={{ fontFamily: 'var(--font-source-stack)', color: 'var(--text-primary)' }}
+                  >
+                    <MarkdownRenderer content={paragraph.source} />
+                  </div>
+                ) : (
+                  <MarkdownRenderer content={paragraph.source} className="reader-source-text" />
+                )}
+              </div>
+            )}
+
+            {layout !== 'source' && paragraph.translation && (
+              <div
+                className={
+                  layout === 'vertical' && paragraph.source
+                    ? isHeading
+                      ? 'pt-1.5'
+                      : 'rounded-xl px-4 py-3 border-l-2'
+                    : ''
+                }
+                style={
+                  layout === 'vertical' && paragraph.source && !isHeading
+                    ? {
+                        backgroundColor: 'var(--bg-translation)',
+                        borderLeftColor: 'var(--accent)',
+                      }
+                    : undefined
+                }
+              >
+                {isHeading ? (
+                  <div
+                    className={
+                      paragraph.headingLevel === 1
+                        ? 'text-xl font-semibold leading-snug'
+                        : 'text-lg font-medium leading-snug'
+                    }
+                    style={{ fontFamily: 'var(--font-zh-stack)', color: 'var(--accent)' }}
+                  >
+                    <MarkdownRenderer content={paragraph.translation} />
+                  </div>
+                ) : (
+                  <MarkdownRenderer content={paragraph.translation} className="reader-zh-text" />
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Inline Personal Study Note Display or Editor */}
+        {editingNote ? (
+          <div
+            className="mt-3.5 rounded-xl border p-3.5 space-y-2.5"
+            style={{
+              backgroundColor: 'var(--bg-elevated)',
+              borderColor: 'rgba(231, 201, 138, 0.38)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: 'var(--accent)' }}>
+                <StickyNote className="w-3.5 h-3.5" />
+                我的段落筆記 · §{paragraph.index + 1}（支援 Markdown / 梵藏西夏，自動納入知識庫）
+              </span>
+            </div>
+            <textarea
+              autoFocus
+              rows={3}
+              value={draftNote}
+              onChange={(e) => setDraftNote(e.target.value)}
+              placeholder="記下您的讀書心得、對勘備註、詞源線索或論文引用想法…"
+              className="w-full rounded-xl border p-2.5 text-xs sm:text-sm leading-relaxed focus:outline-none script-safe"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--text-primary)',
+              }}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
+                <div
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border flex-1 max-w-xs"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                  }}
+                >
+                  <Tag className="w-3 h-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
+                  <input
+                    type="text"
+                    value={draftTags}
+                    onChange={(e) => setDraftTags(e.target.value)}
+                    placeholder="標籤（逗號隔開，如：中觀, 詞源, 待查）"
+                    className="w-full bg-transparent text-[11px] focus:outline-none"
+                    style={{ color: 'var(--text-primary)' }}
+                  />
+                </div>
+                <label
+                  className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={alsoBookmark}
+                    onChange={(e) => setAlsoBookmark(e.target.checked)}
+                    className="accent-[#fbbf24]"
+                  />
+                  <span>同時打上重點書籤</span>
+                </label>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setEditingNote(false)}
+                  className="px-3 py-1 rounded-full border text-xs cursor-pointer"
+                  style={{ borderColor: 'var(--border-strong)', color: 'var(--text-muted)' }}
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  disabled={savingNote}
+                  onClick={() => void handleSaveNote()}
+                  className="inline-flex items-center gap-1 px-3.5 py-1 rounded-full text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{savingNote ? '儲存中…' : '儲存筆記'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : hasUserNote ? (
+          <div
+            onClick={handleOpenNoteEditor}
+            className="mt-3.5 rounded-xl border px-3.5 py-2.5 cursor-pointer transition hover:opacity-95 space-y-1.5"
+            style={{
+              backgroundColor: 'var(--accent-soft)',
+              borderColor: 'rgba(231, 201, 138, 0.28)',
+            }}
+            title="點擊編輯此段手寫筆記"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: 'var(--accent)' }}>
+                <StickyNote className="w-3.5 h-3.5" />
+                我的筆記
+              </span>
+              {paragraph.tags && paragraph.tags.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {paragraph.tags.map((t) => (
+                    <span
+                      key={t}
+                      className="px-1.5 py-0.5 rounded-full text-[10px]"
+                      style={{
+                        backgroundColor: 'var(--bg-elevated)',
+                        color: 'var(--accent)',
+                      }}
+                    >
+                      #{t}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="text-xs sm:text-[13px] leading-relaxed" style={{ color: 'var(--text-primary)' }}>
+              <MarkdownRenderer content={paragraph.userNote || ''} />
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </article>
+  );
+}

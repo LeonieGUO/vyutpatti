@@ -1,0 +1,616 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { exportBilingualMarkdown } from './bilingualParser.js';
+import { createSampleDocument } from './sampleData.js';
+import {
+  DEFAULT_SETTINGS,
+  type AppSettings,
+  type DocumentRecord,
+  type DocumentSummary,
+  type FolderRecord,
+  type KbSession,
+  type NotesMap,
+  type StandaloneNote,
+} from './types.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const PROJECT_ROOT = path.resolve(__dirname, '../..');
+const DEFAULT_DATA_DIR = path.join(PROJECT_ROOT, 'data');
+const POINTER_PATH = path.join(PROJECT_ROOT, '.vyutpatti_data_dir.json');
+
+type StorageChangeKind =
+  | 'documents'
+  | 'document'
+  | 'notes'
+  | 'standalone_notes'
+  | 'folders'
+  | 'settings'
+  | 'kb'
+  | 'all';
+
+let onStorageChanged: ((kind: StorageChangeKind, docId?: string) => void) | null = null;
+
+export function setStorageChangeListener(
+  listener: (kind: StorageChangeKind, docId?: string) => void,
+): void {
+  onStorageChanged = listener;
+}
+
+function emitChange(kind: StorageChangeKind, docId?: string): void {
+  try {
+    onStorageChanged?.(kind, docId);
+  } catch {
+    // never break persistence on listener error
+  }
+}
+
+export function getDataDir(): string {
+  if (process.env.VYUTPATTI_DATA_DIR?.trim()) {
+    return path.resolve(process.env.VYUTPATTI_DATA_DIR.trim());
+  }
+  if (fs.existsSync(POINTER_PATH)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(POINTER_PATH, 'utf-8')) as { dataDir?: string };
+      if (parsed.dataDir && typeof parsed.dataDir === 'string' && parsed.dataDir.trim()) {
+        return path.resolve(parsed.dataDir.trim());
+      }
+    } catch {
+      // ignore corrupted pointer
+    }
+  }
+  return DEFAULT_DATA_DIR;
+}
+
+function getDocsDir(): string {
+  return path.join(getDataDir(), 'documents');
+}
+function getSettingsPath(): string {
+  return path.join(getDataDir(), 'settings.json');
+}
+function getFoldersPath(): string {
+  return path.join(getDataDir(), 'folders.json');
+}
+function getKbSessionsPath(): string {
+  return path.join(getDataDir(), 'kb_sessions.json');
+}
+function getStandaloneNotesPath(): string {
+  return path.join(getDataDir(), 'standalone_notes.json');
+}
+
+export const ADVISOR_BLOGS_FOLDER_ID = 'folder-advisor-blogs';
+
+export interface DetectedCloudDrive {
+  provider: 'google-drive' | 'icloud';
+  label: string;
+  mountPath: string;
+  suggestedPath: string;
+}
+
+export function detectCloudDrives(): DetectedCloudDrive[] {
+  const results: DetectedCloudDrive[] = [];
+  const home = os.homedir();
+  const cloudStorage = path.join(home, 'Library', 'CloudStorage');
+
+  if (fs.existsSync(cloudStorage)) {
+    try {
+      const entries = fs.readdirSync(cloudStorage, { withFileTypes: true });
+      for (const entry of entries) {
+        if (!entry.isDirectory()) continue;
+        const full = path.join(cloudStorage, entry.name);
+        if (/^GoogleDrive/i.test(entry.name)) {
+          // Find "My Drive" or localized equivalent inside Google Drive mount
+          let base = full;
+          for (const candidate of ['My Drive', '我的雲端硬碟', '我的云端硬盘']) {
+            const sub = path.join(full, candidate);
+            if (fs.existsSync(sub)) {
+              base = sub;
+              break;
+            }
+          }
+          results.push({
+            provider: 'google-drive',
+            label: `Google Drive (${entry.name.replace(/^GoogleDrive-?/i, '') || '雲端硬碟'})`,
+            mountPath: base,
+            suggestedPath: path.join(base, 'Vyutpatti-Library'),
+          });
+        } else if (/^iCloud/i.test(entry.name)) {
+          results.push({
+            provider: 'icloud',
+            label: `iCloud Drive (${entry.name})`,
+            mountPath: full,
+            suggestedPath: path.join(full, 'Vyutpatti-Library'),
+          });
+        }
+      }
+    } catch {
+      // ignore permission errors
+    }
+  }
+
+  // Legacy ~/Google Drive mount
+  const legacyGDrive = path.join(home, 'Google Drive');
+  if (fs.existsSync(legacyGDrive) && !results.some((r) => r.provider === 'google-drive')) {
+    results.push({
+      provider: 'google-drive',
+      label: 'Google Drive (傳統目錄)',
+      mountPath: legacyGDrive,
+      suggestedPath: path.join(legacyGDrive, 'Vyutpatti-Library'),
+    });
+  }
+
+  return results;
+}
+
+function copyDirRecursive(src: string, dest: string): void {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    if (entry.isDirectory()) {
+      copyDirRecursive(srcPath, destPath);
+    } else if (entry.isFile()) {
+      // Copy if destination does not exist or source is newer
+      let shouldCopy = !fs.existsSync(destPath);
+      if (!shouldCopy) {
+        const sStat = fs.statSync(srcPath);
+        const dStat = fs.statSync(destPath);
+        if (sStat.mtimeMs > dStat.mtimeMs) shouldCopy = true;
+      }
+      if (shouldCopy) {
+        fs.copyFileSync(srcPath, destPath);
+      }
+    }
+  }
+}
+
+export function switchDataDirectory(
+  rawTargetDir: string,
+  options?: { migrateExisting?: boolean; cleanOldLocalPdfs?: boolean },
+): {
+  previousDir: string;
+  currentDir: string;
+  migrated: boolean;
+} {
+  const expanded = rawTargetDir.trim().replace(/^~(?=\/|$)/, os.homedir());
+  if (!expanded) {
+    throw new Error('請輸入有效的資料夾路徑。');
+  }
+  const targetDir = path.resolve(expanded);
+  const previousDir = getDataDir();
+
+  // Ensure target is creatable and writable
+  fs.mkdirSync(targetDir, { recursive: true });
+  const probeFile = path.join(targetDir, '.vyutpatti_write_test');
+  fs.writeFileSync(probeFile, 'ok', 'utf-8');
+  fs.unlinkSync(probeFile);
+
+  let migrated = false;
+  if (options?.migrateExisting !== false && targetDir !== previousDir && fs.existsSync(previousDir)) {
+    const itemsToCopy = [
+      'documents',
+      'folders.json',
+      'settings.json',
+      'kb_sessions.json',
+      'dw_blogs_cache.json',
+      'standalone_notes.json',
+      'usage_log.json',
+    ];
+    for (const item of itemsToCopy) {
+      const src = path.join(previousDir, item);
+      const dst = path.join(targetDir, item);
+      if (!fs.existsSync(src)) continue;
+      const stat = fs.statSync(src);
+      if (stat.isDirectory()) {
+        copyDirRecursive(src, dst);
+      } else if (stat.isFile()) {
+        if (!fs.existsSync(dst)) {
+          fs.copyFileSync(src, dst);
+        }
+      }
+    }
+    migrated = true;
+
+    if (options?.cleanOldLocalPdfs && previousDir === DEFAULT_DATA_DIR) {
+      // Free old local copies of documents once safely migrated to cloud folder
+      const oldDocs = path.join(previousDir, 'documents');
+      if (fs.existsSync(oldDocs)) {
+        fs.rmSync(oldDocs, { recursive: true, force: true });
+      }
+    }
+  }
+
+  fs.writeFileSync(
+    POINTER_PATH,
+    JSON.stringify({ dataDir: targetDir, updatedAt: new Date().toISOString() }, null, 2),
+    'utf-8',
+  );
+  ensureDataDirs();
+  emitChange('all');
+
+  return { previousDir, currentDir: targetDir, migrated };
+}
+
+function defaultFolders(): FolderRecord[] {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: ADVISOR_BLOGS_FOLDER_ID,
+      name: "DW's Blogs",
+      createdAt: now,
+      links: [
+        {
+          id: 'link-sudharmablog',
+          title: 'Sudharma Blog',
+          url: 'https://sudharmablog.wordpress.com/author/sudharmablog/',
+          note: "DW's Blog · WordPress",
+          createdAt: now,
+        },
+        {
+          id: 'link-philologia-tibetica',
+          title: 'Philologia Tibetica',
+          url: 'https://philologia-tibetica.blogspot.com/',
+          note: "DW's Blog · Blogspot",
+          createdAt: now,
+        },
+      ],
+    },
+  ];
+}
+
+export function getFolders(): FolderRecord[] {
+  ensureDataDirs();
+  const fp = getFoldersPath();
+  if (!fs.existsSync(fp)) {
+    const seeded = defaultFolders();
+    saveFolders(seeded);
+    return seeded;
+  }
+  try {
+    const raw = JSON.parse(fs.readFileSync(fp, 'utf-8')) as FolderRecord[];
+    if (!Array.isArray(raw)) {
+      const seeded = defaultFolders();
+      saveFolders(seeded);
+      return seeded;
+    }
+    let migrated = false;
+    const normalized = raw.map((f) => {
+      if (f.id === ADVISOR_BLOGS_FOLDER_ID && f.name === '導師博客') {
+        migrated = true;
+        return { ...f, name: "DW's Blogs", links: Array.isArray(f.links) ? f.links : [] };
+      }
+      return {
+        ...f,
+        links: Array.isArray(f.links) ? f.links : [],
+      };
+    });
+    if (migrated) saveFolders(normalized);
+    return normalized;
+  } catch {
+    const seeded = defaultFolders();
+    saveFolders(seeded);
+    return seeded;
+  }
+}
+
+export function saveFolders(folders: FolderRecord[]): FolderRecord[] {
+  ensureDataDirs();
+  fs.writeFileSync(getFoldersPath(), JSON.stringify(folders, null, 2), 'utf-8');
+  emitChange('folders');
+  return folders;
+}
+
+export function ensureDataDirs(): void {
+  fs.mkdirSync(getDocsDir(), { recursive: true });
+  fs.mkdirSync(path.join(getDataDir(), 'inbox'), { recursive: true });
+}
+
+export function getInboxDir(): string {
+  const dir = path.join(getDataDir(), 'inbox');
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+export function getLanUrls(port: number): string[] {
+  const urls: string[] = [];
+  const ifaces = os.networkInterfaces();
+  for (const entries of Object.values(ifaces)) {
+    if (!entries) continue;
+    for (const info of entries) {
+      if (info.family === 'IPv4' && !info.internal) {
+        urls.push(`http://${info.address}:${port}`);
+      }
+    }
+  }
+  return Array.from(new Set(urls));
+}
+
+function docDir(id: string): string {
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, '');
+  return path.join(getDocsDir(), safeId);
+}
+
+export function seedSampleIfEmpty(): void {
+  ensureDataDirs();
+  const docsDir = getDocsDir();
+  const entries = fs.readdirSync(docsDir).filter((name) => {
+    const full = path.join(docsDir, name);
+    return fs.statSync(full).isDirectory() && fs.existsSync(path.join(full, 'doc.json'));
+  });
+
+  if (entries.length === 0) {
+    const { doc, notes } = createSampleDocument();
+    saveDocument(doc);
+    saveNotes(doc.id, notes);
+  }
+}
+
+export function getSettings(): AppSettings {
+  ensureDataDirs();
+  const sp = getSettingsPath();
+  if (!fs.existsSync(sp)) {
+    return { ...DEFAULT_SETTINGS };
+  }
+  try {
+    const raw = JSON.parse(fs.readFileSync(sp, 'utf-8')) as Partial<AppSettings>;
+    return {
+      ...DEFAULT_SETTINGS,
+      ...raw,
+      customFonts: {
+        ...DEFAULT_SETTINGS.customFonts,
+        ...(raw.customFonts || {}),
+      },
+    };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+export function saveSettings(partial: Partial<AppSettings>): AppSettings {
+  ensureDataDirs();
+  const current = getSettings();
+  const next: AppSettings = {
+    ...current,
+    ...partial,
+    customFonts: {
+      ...current.customFonts,
+      ...(partial.customFonts || {}),
+    },
+  };
+  fs.writeFileSync(getSettingsPath(), JSON.stringify(next, null, 2), 'utf-8');
+  emitChange('settings');
+  return next;
+}
+
+export function resolveApiKey(): string | undefined {
+  const settings = getSettings();
+  const key =
+    settings.apiKey?.trim() ||
+    process.env.GEMINI_API_KEY?.trim() ||
+    process.env.GOOGLE_API_KEY?.trim();
+  return key || undefined;
+}
+
+export function listDocuments(): DocumentSummary[] {
+  ensureDataDirs();
+  const docsDir = getDocsDir();
+  const dirs = fs.readdirSync(docsDir);
+  const summaries: DocumentSummary[] = [];
+
+  for (const name of dirs) {
+    const dPath = path.join(docsDir, name, 'doc.json');
+    if (!fs.existsSync(dPath)) continue;
+    try {
+      const doc = JSON.parse(fs.readFileSync(dPath, 'utf-8')) as DocumentRecord;
+      const notes = getNotes(doc.id);
+      const noteCount = Object.values(notes).reduce(
+        (acc, t) => acc + Math.ceil((t.messages?.length || 0) / 2),
+        0,
+      );
+      const userNoteCount = doc.paragraphs.filter((p) => Boolean(p.userNote?.trim())).length;
+      const bookmarkCount = doc.paragraphs.filter((p) => p.bookmarked).length;
+
+      summaries.push({
+        id: doc.id,
+        title: doc.title,
+        authors: doc.authors,
+        citation: doc.citation,
+        sourceLang: doc.sourceLang,
+        domain: doc.domain,
+        folderId: doc.folderId,
+        sourceUrl: doc.sourceUrl,
+        cloudSyncedAt: doc.cloudSyncedAt,
+        originType: doc.originType,
+        paragraphCount: doc.paragraphs.length,
+        noteCount,
+        userNoteCount,
+        bookmarkCount,
+        pdfInfo: doc.pdfInfo,
+        textQueue: doc.textQueue
+          ? {
+              totalSections: doc.textQueue.totalSections,
+              translatedSections: doc.textQueue.translatedSections,
+              remainingCount: doc.textQueue.remainingSections.length,
+            }
+          : undefined,
+        createdAt: doc.createdAt,
+        updatedAt: doc.updatedAt,
+      });
+    } catch {
+      // Skip corrupted doc directory
+    }
+  }
+
+  return summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export function getDocument(id: string): DocumentRecord | null {
+  const dPath = path.join(docDir(id), 'doc.json');
+  if (!fs.existsSync(dPath)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(dPath, 'utf-8')) as DocumentRecord;
+  } catch {
+    return null;
+  }
+}
+
+export function saveDocument(doc: DocumentRecord): DocumentRecord {
+  const dir = docDir(doc.id);
+  fs.mkdirSync(dir, { recursive: true });
+  doc.updatedAt = new Date().toISOString();
+  doc.paragraphs = doc.paragraphs.map((p, idx) => ({ ...p, index: idx }));
+  fs.writeFileSync(path.join(dir, 'doc.json'), JSON.stringify(doc, null, 2), 'utf-8');
+  fs.writeFileSync(path.join(dir, 'bilingual.md'), exportBilingualMarkdown(doc), 'utf-8');
+  emitChange('document', doc.id);
+  return doc;
+}
+
+export function deleteDocument(id: string): boolean {
+  const dir = docDir(id);
+  if (!fs.existsSync(dir)) return false;
+  fs.rmSync(dir, { recursive: true, force: true });
+  emitChange('documents', id);
+  return true;
+}
+
+export function getNotes(docId: string): NotesMap {
+  const nPath = path.join(docDir(docId), 'notes.json');
+  if (!fs.existsSync(nPath)) return {};
+  try {
+    return JSON.parse(fs.readFileSync(nPath, 'utf-8')) as NotesMap;
+  } catch {
+    return {};
+  }
+}
+
+export function saveNotes(docId: string, notes: NotesMap): NotesMap {
+  const dir = docDir(docId);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'notes.json'), JSON.stringify(notes, null, 2), 'utf-8');
+  emitChange('notes', docId);
+  return notes;
+}
+
+export function savePdfBuffer(docId: string, buffer: Buffer): string {
+  const dir = docDir(docId);
+  fs.mkdirSync(dir, { recursive: true });
+  const pdfPath = path.join(dir, 'source.pdf');
+  fs.writeFileSync(pdfPath, buffer);
+  return pdfPath;
+}
+
+export function getPdfPath(docId: string): string | null {
+  const pdfPath = path.join(docDir(docId), 'source.pdf');
+  return fs.existsSync(pdfPath) ? pdfPath : null;
+}
+
+export function deletePdfFile(docId: string): boolean {
+  const pdfPath = path.join(docDir(docId), 'source.pdf');
+  if (!fs.existsSync(pdfPath)) return false;
+  fs.unlinkSync(pdfPath);
+  return true;
+}
+
+export function getBilingualMdPath(docId: string): string {
+  return path.join(docDir(docId), 'bilingual.md');
+}
+
+export function getKbSessions(): KbSession[] {
+  ensureDataDirs();
+  const kp = getKbSessionsPath();
+  if (!fs.existsSync(kp)) return [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(kp, 'utf-8')) as KbSession[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveKbSessions(sessions: KbSession[]): KbSession[] {
+  ensureDataDirs();
+  fs.writeFileSync(getKbSessionsPath(), JSON.stringify(sessions, null, 2), 'utf-8');
+  emitChange('kb');
+  return sessions;
+}
+
+export function getStandaloneNotes(): StandaloneNote[] {
+  ensureDataDirs();
+  const fp = getStandaloneNotesPath();
+  if (!fs.existsSync(fp)) return [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(fp, 'utf-8')) as StandaloneNote[];
+    return Array.isArray(parsed)
+      ? parsed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveStandaloneNotes(notes: StandaloneNote[]): StandaloneNote[] {
+  ensureDataDirs();
+  const sorted = [...notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  fs.writeFileSync(getStandaloneNotesPath(), JSON.stringify(sorted, null, 2), 'utf-8');
+  emitChange('standalone_notes');
+  return sorted;
+}
+
+export function getStorageStats(): {
+  dataDir: string;
+  isDefaultLocal: boolean;
+  totalBytes: number;
+  pdfBytes: number;
+  textAndNotesBytes: number;
+  pdfCount: number;
+  completedPdfCount: number;
+  documentCount: number;
+} {
+  ensureDataDirs();
+  const activeDir = getDataDir();
+  let totalBytes = 0;
+  let pdfBytes = 0;
+  let pdfCount = 0;
+  let completedPdfCount = 0;
+
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (entry.isFile()) {
+        const st = fs.statSync(full);
+        totalBytes += st.size;
+        if (entry.name === 'source.pdf') {
+          pdfBytes += st.size;
+          pdfCount += 1;
+        }
+      }
+    }
+  };
+  walk(activeDir);
+
+  const docs = listDocuments();
+  for (const d of docs) {
+    if (
+      d.pdfInfo &&
+      d.pdfInfo.translatedUntilPage >= d.pdfInfo.totalPages &&
+      getPdfPath(d.id)
+    ) {
+      completedPdfCount += 1;
+    }
+  }
+
+  return {
+    dataDir: activeDir,
+    isDefaultLocal: activeDir === DEFAULT_DATA_DIR,
+    totalBytes,
+    pdfBytes,
+    textAndNotesBytes: Math.max(0, totalBytes - pdfBytes),
+    pdfCount,
+    completedPdfCount,
+    documentCount: docs.length,
+  };
+}

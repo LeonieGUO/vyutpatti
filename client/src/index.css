@@ -1,0 +1,421 @@
+@import "tailwindcss";
+
+/* =========================================================================
+   Bundled Philological Script Fonts (Exact Unicode-Range Routing)
+   Fixes Tibetan dotted-circle shaping bugs & guarantees Tangut coverage
+   ========================================================================= */
+@font-face {
+  font-family: "QomolangmaUme";
+  src: url("/fonts/Qomolangma-Betsu.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "VyutpattiTibetan";
+  src:
+    local("Kailasa"),
+    local("Kailasa Regular"),
+    local("Tibetan Machine Uni"),
+    url("/fonts/Qomolangma-Betsu.ttf") format("truetype");
+  unicode-range: U+0F00-0FFF;
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "VyutpattiTibetan";
+  src:
+    local("Kailasa Bold"),
+    local("Kailasa"),
+    url("/fonts/Qomolangma-Betsu.ttf") format("truetype");
+  unicode-range: U+0F00-0FFF;
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TangutN4694";
+  src: url("/fonts/Tangut_N4694_V17.ttf") format("truetype");
+  unicode-range: U+17000-187FF, U+18800-18AFF, U+18D00-18D7F;
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* =========================================================================
+   VākBod Obsidian-Glass Default Theme (#09090B + Antique Gold #E7C98A)
+   ========================================================================= */
+:root,
+[data-theme="obsidian"] {
+  --bg-app: #09090b;
+  --bg-surface: rgba(14, 14, 18, 0.62);
+  --bg-elevated: rgba(18, 18, 24, 0.84);
+  --bg-subtle: rgba(255, 255, 255, 0.045);
+  --bg-hover: rgba(255, 255, 255, 0.075);
+  --bg-active: rgba(231, 201, 138, 0.11);
+  --bg-translation: rgba(255, 255, 255, 0.035);
+  --border-subtle: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.20);
+  --text-primary: #fafafa;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent: #e7c98a;
+  --accent-soft: rgba(231, 201, 138, 0.13);
+  --accent-hover: #f2dab0;
+  --cta-bg: #fafafa;
+  --cta-fg: #09090b;
+  --gold: #fbbf24;
+  --gold-soft: rgba(251, 191, 36, 0.12);
+  --emerald: #34d399;
+  --shadow-card: 0 20px 52px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-float: 0 28px 72px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  --glass-blur: 24px;
+  --show-atmosphere: 1;
+}
+
+/* Optional Daytime Paper Themes */
+[data-theme="ivory"] {
+  --bg-app: #f7f4ee;
+  --bg-surface: #fdfbf7;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #efeae0;
+  --bg-hover: #f2ede3;
+  --bg-active: #ece4d6;
+  --bg-translation: #f4efe6;
+  --border-subtle: #e5dfd2;
+  --border-strong: #d3c9b7;
+  --text-primary: #211d18;
+  --text-secondary: #4e463b;
+  --text-muted: #84796a;
+  --accent: #8b3a2b;
+  --accent-soft: #f5e6e2;
+  --accent-hover: #702d20;
+  --cta-bg: #211d18;
+  --cta-fg: #fafafa;
+  --gold: #9a6b2f;
+  --gold-soft: #f7eedc;
+  --emerald: #10b981;
+  --shadow-card: 0 2px 8px rgba(33, 29, 24, 0.05);
+  --shadow-float: 0 16px 40px rgba(33, 29, 24, 0.15);
+  --glass-blur: 0px;
+  --show-atmosphere: 0;
+}
+
+[data-theme="sepia"] {
+  --bg-app: #efe6d5;
+  --bg-surface: #f6eedf;
+  --bg-elevated: #faf4e8;
+  --bg-subtle: #e6dac4;
+  --bg-hover: #eadfcb;
+  --bg-active: #e2d4bc;
+  --bg-translation: #ece1cd;
+  --border-subtle: #d9cbb3;
+  --border-strong: #c5b394;
+  --text-primary: #2c2319;
+  --text-secondary: #584735;
+  --text-muted: #826f59;
+  --accent: #7f2f21;
+  --accent-soft: #ecd8d0;
+  --accent-hover: #652418;
+  --cta-bg: #2c2319;
+  --cta-fg: #faf4e8;
+  --gold: #8c5c1f;
+  --gold-soft: #eedfb9;
+  --emerald: #059669;
+  --shadow-card: 0 2px 8px rgba(44, 35, 25, 0.07);
+  --shadow-float: 0 16px 40px rgba(44, 35, 25, 0.18);
+  --glass-blur: 0px;
+  --show-atmosphere: 0;
+}
+
+:root {
+  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+  --font-editorial: "Cormorant Garamond", "Baskerville", "Georgia", "Noto Serif TC", "Songti TC", serif;
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-source-stack: "VyutpattiTibetan", "TangutN4694", "Gentium Plus", "Cormorant Garamond", "Kohinoor Devanagari", "Noto Serif Devanagari", "Kailasa", "Noto Serif TC", Georgia, serif;
+  --font-zh-stack: "VyutpattiTibetan", "TangutN4694", "Noto Serif TC", "Songti TC", "Gentium Plus", "Kohinoor Devanagari", "Kailasa", serif;
+  --reader-font-size: 17px;
+  --reader-line-height: 1.85;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* =========================================================================
+   VākBod Layered Atmospheric Stage (Obsidian + Gold-on-Indigo Manuscript + Aurora)
+   ========================================================================= */
+.bg-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--bg-app);
+  opacity: var(--show-atmosphere);
+  transition: opacity 0.35s ease;
+}
+
+.bg-manuscript {
+  position: absolute;
+  inset: 0;
+  background-image: url("/manuscript-bg.jpg");
+  background-size: cover;
+  background-position: center 56%;
+  opacity: 0.26;
+  mix-blend-mode: lighten;
+  filter: saturate(0.55) contrast(1.22) brightness(0.8);
+  -webkit-mask-image: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.78) 0%,
+    rgba(0, 0, 0, 0.9) 34%,
+    rgba(0, 0, 0, 0.5) 64%,
+    rgba(0, 0, 0, 0.1) 84%,
+    transparent 96%
+  );
+  mask-image: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.78) 0%,
+    rgba(0, 0, 0, 0.9) 34%,
+    rgba(0, 0, 0, 0.5) 64%,
+    rgba(0, 0, 0, 0.1) 84%,
+    transparent 96%
+  );
+  transform: scale(1.05);
+}
+
+.bg-aurora {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 84% 78% at 52% 58%, transparent 36%, rgba(9, 9, 11, 0.88) 100%),
+    radial-gradient(ellipse 68% 48% at 18% 105%, rgba(30, 27, 75, 0.46), transparent 68%),
+    radial-gradient(ellipse 62% 46% at 82% 106%, rgba(30, 58, 138, 0.32), transparent 66%),
+    radial-gradient(ellipse 52% 38% at 50% 102%, rgba(120, 53, 15, 0.26), transparent 64%),
+    linear-gradient(
+      to bottom,
+      #09090b 0%,
+      rgba(9, 9, 11, 0.76) 22%,
+      rgba(9, 9, 11, 0.28) 56%,
+      rgba(9, 9, 11, 0.55) 100%
+    );
+}
+
+.glass-panel {
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+}
+
+.vyutpatti-hero-title {
+  font-family: var(--font-editorial);
+  background: linear-gradient(180deg, #ffffff 30%, #b8bcc6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.vyutpatti-gold-text {
+  background: linear-gradient(180deg, #fffdf7 20%, #e7c98a 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+[data-theme="ivory"] .vyutpatti-hero-title,
+[data-theme="sepia"] .vyutpatti-hero-title,
+[data-theme="ivory"] .vyutpatti-gold-text,
+[data-theme="sepia"] .vyutpatti-gold-text {
+  background: none;
+  -webkit-text-fill-color: var(--text-primary);
+  color: var(--text-primary);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* =========================================================================
+   Scholarly Typography — ZERO letter-spacing to preserve Tibetan/Indic shaping!
+   ========================================================================= */
+.reader-source-text {
+  font-family: var(--font-source-stack);
+  font-size: var(--reader-font-size);
+  line-height: var(--reader-line-height);
+  color: var(--text-primary);
+  letter-spacing: 0 !important;
+  font-variant-ligatures: normal;
+  text-rendering: optimizeLegibility;
+  overflow-wrap: anywhere;
+}
+
+.reader-zh-text {
+  font-family: var(--font-zh-stack);
+  font-size: calc(var(--reader-font-size) * 0.96);
+  line-height: calc(var(--reader-line-height) * 1.04);
+  color: var(--text-secondary);
+  letter-spacing: 0 !important;
+  font-variant-ligatures: normal;
+  text-rendering: optimizeLegibility;
+  overflow-wrap: anywhere;
+}
+
+.script-safe {
+  font-family: var(--font-source-stack);
+  letter-spacing: 0 !important;
+  font-variant-ligatures: normal;
+  text-rendering: optimizeLegibility;
+}
+
+.prose-scholar {
+  letter-spacing: 0 !important;
+  font-variant-ligatures: normal;
+}
+
+.prose-scholar p {
+  margin: 0 0 0.65em 0;
+}
+.prose-scholar p:last-child {
+  margin-bottom: 0;
+}
+
+.prose-scholar em {
+  font-style: italic;
+}
+
+.prose-scholar strong {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.prose-scholar blockquote {
+  margin: 0.45em 0;
+  padding: 0.45em 1em;
+  border-left: 2.5px solid var(--accent);
+  background: var(--bg-subtle);
+  border-radius: 0 10px 10px 0;
+}
+
+.prose-scholar ul,
+.prose-scholar ol {
+  margin: 0.4em 0;
+  padding-left: 1.4em;
+}
+
+.prose-scholar li {
+  margin: 0.22em 0;
+}
+
+.prose-scholar code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  padding: 0.1em 0.38em;
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  color: var(--accent);
+}
+
+.prose-scholar pre {
+  margin: 0.6em 0;
+  padding: 0.85em 1em;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+}
+
+[data-theme="ivory"] .prose-scholar pre,
+[data-theme="sepia"] .prose-scholar pre {
+  background: var(--bg-subtle);
+}
+
+.prose-scholar table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.65em 0;
+  font-size: 0.9em;
+}
+
+.prose-scholar th,
+.prose-scholar td {
+  border: 1px solid var(--border-subtle);
+  padding: 0.45em 0.65em;
+  text-align: left;
+}
+
+.prose-scholar th {
+  background: var(--bg-subtle);
+  font-weight: 600;
+}
+
+.prose-scholar h1,
+.prose-scholar h2,
+.prose-scholar h3,
+.prose-scholar h4 {
+  font-family: var(--font-zh-stack);
+  color: var(--text-primary);
+  margin: 1em 0 0.45em 0;
+  line-height: 1.4;
+  letter-spacing: 0 !important;
+}
+
+.prose-scholar h3 {
+  font-size: 1.08em;
+  font-weight: 700;
+}
+
+.prose-scholar h4 {
+  font-size: 1em;
+  font-weight: 600;
+}
+
+.prose-scholar a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+select option {
+  background: #141418;
+  color: #fafafa;
+}
+
+[data-theme="ivory"] select option,
+[data-theme="sepia"] select option {
+  background: #ffffff;
+  color: #211d18;
+}

@@ -1,0 +1,37 @@
+# =============================================================================
+# Vyutpatti · Production Multi-Stage Dockerfile for Google Cloud Run (Gen2)
+# Serves both React frontend (client/dist) and Express + Gemini API backend.
+# Mounts persistent Google Cloud Storage bucket at /data via Cloud Run Volume.
+# =============================================================================
+
+# Stage 1: Build Client & Server
+FROM node:22-slim AS builder
+WORKDIR /app
+
+COPY client/package*.json ./client/
+COPY server/package*.json ./server/
+RUN npm --prefix client ci && npm --prefix server ci
+
+COPY client ./client
+COPY server ./server
+RUN npm --prefix client run build && npm --prefix server run build
+
+# Stage 2: Minimal Production Runtime
+FROM node:22-slim AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=8080
+ENV VYUTPATTI_DATA_DIR=/data
+
+COPY server/package*.json ./server/
+RUN npm --prefix server ci --omit=dev
+
+COPY --from=builder /app/server/dist ./server/dist
+COPY --from=builder /app/client/dist ./client/dist
+
+RUN mkdir -p /data
+
+EXPOSE 8080
+
+CMD ["node", "server/dist/index.js"]
