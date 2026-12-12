@@ -45,6 +45,8 @@ import {
   moveDocumentToFolder,
   renameDocument,
   renameFolder,
+  reorderDocumentsApi,
+  reorderFoldersApi,
   streamSsePost,
   switchStorageDirectory,
   triggerSyncNow,
@@ -491,6 +493,46 @@ export function App() {
     setDocuments(list);
     if (activeDoc?.id === docId) {
       setActiveDoc((prev) => (prev ? { ...prev, folderId: folderId || undefined } : prev));
+    }
+  };
+
+  const handleReorderFolders = async (orderedIds: string[]) => {
+    const byId = new Map(folders.map((f) => [f.id, f]));
+    const optimistic = orderedIds
+      .map((id) => byId.get(id))
+      .filter((f): f is FolderRecord => Boolean(f));
+    for (const f of folders) {
+      if (!orderedIds.includes(f.id)) optimistic.push(f);
+    }
+    setFolders(optimistic);
+    try {
+      const updated = await reorderFoldersApi(orderedIds);
+      setFolders(updated);
+    } catch {
+      const fresh = await fetchFolders();
+      setFolders(fresh);
+    }
+  };
+
+  const handleReorderDocuments = async (orderedIds: string[]) => {
+    const byId = new Map(documents.map((d) => [d.id, d]));
+    const optimistic: DocumentSummary[] = [];
+    for (const id of orderedIds) {
+      const doc = byId.get(id);
+      if (doc) optimistic.push({ ...doc, sortOrder: optimistic.length });
+    }
+    for (const d of documents) {
+      if (!orderedIds.includes(d.id)) {
+        optimistic.push({ ...d, sortOrder: optimistic.length });
+      }
+    }
+    setDocuments(optimistic);
+    try {
+      const updated = await reorderDocumentsApi(orderedIds);
+      setDocuments(updated);
+    } catch {
+      const fresh = await fetchDocuments();
+      setDocuments(fresh);
     }
   };
 
@@ -1262,6 +1304,8 @@ export function App() {
             onRenameDocument={handleRenameDocument}
             onDeleteDocument={(id) => void handleDeleteDocument(id)}
             onMoveDocumentToFolder={handleMoveDocumentToFolder}
+            onReorderFolders={handleReorderFolders}
+            onReorderDocuments={handleReorderDocuments}
             onCreateFolder={handleCreateFolder}
             onRenameFolder={handleRenameFolder}
             onDeleteFolder={handleDeleteFolder}
