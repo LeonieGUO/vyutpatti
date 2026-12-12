@@ -237,6 +237,16 @@ export async function deleteFolder(id: string): Promise<FolderRecord[]> {
   return data.folders;
 }
 
+export async function reorderFoldersApi(orderedIds: string[]): Promise<FolderRecord[]> {
+  const res = await fetch('/api/folders/reorder', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ orderedIds }),
+  });
+  const data = await handleJson<{ folders: FolderRecord[] }>(res);
+  return data.folders;
+}
+
 export async function addFolderLink(
   folderId: string,
   payload: { title?: string; url: string; note?: string },
@@ -287,6 +297,16 @@ export async function moveDocumentToFolder(
 
 export async function fetchDocuments(): Promise<DocumentSummary[]> {
   const res = await fetch('/api/documents');
+  const data = await handleJson<{ documents: DocumentSummary[] }>(res);
+  return data.documents;
+}
+
+export async function reorderDocumentsApi(orderedIds: string[]): Promise<DocumentSummary[]> {
+  const res = await fetch('/api/documents/reorder', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ orderedIds }),
+  });
   const data = await handleJson<{ documents: DocumentSummary[] }>(res);
   return data.documents;
 }

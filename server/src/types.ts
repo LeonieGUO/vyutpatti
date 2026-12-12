@@ -78,6 +78,7 @@ export interface DocumentRecord {
   sourceLang: string;
   domain: DomainFocus;
   folderId?: string;
+  sortOrder?: number;
   sourceUrl?: string;
   cloudSyncedAt?: string;
   createdAt: string;
@@ -96,6 +97,7 @@ export interface DocumentSummary {
   sourceLang: string;
   domain: DomainFocus;
   folderId?: string;
+  sortOrder?: number;
   sourceUrl?: string;
   cloudSyncedAt?: string;
   originType: 'markdown' | 'pdf' | 'text';

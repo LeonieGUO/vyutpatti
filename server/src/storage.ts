@@ -420,6 +420,7 @@ export function listDocuments(): DocumentSummary[] {
         sourceLang: doc.sourceLang,
         domain: doc.domain,
         folderId: doc.folderId,
+        sortOrder: doc.sortOrder,
         sourceUrl: doc.sourceUrl,
         cloudSyncedAt: doc.cloudSyncedAt,
         originType: doc.originType,
@@ -443,7 +444,63 @@ export function listDocuments(): DocumentSummary[] {
     }
   }
 
-  return summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return summaries.sort((a, b) => {
+    const aOrder = typeof a.sortOrder === 'number' ? a.sortOrder : -1;
+    const bOrder = typeof b.sortOrder === 'number' ? b.sortOrder : -1;
+    if (aOrder !== bOrder) return aOrder - bOrder;
+    return b.updatedAt.localeCompare(a.updatedAt);
+  });
+}
+
+export function reorderFolders(orderedIds: string[]): FolderRecord[] {
+  const current = getFolders();
+  const byId = new Map(current.map((f) => [f.id, f]));
+  const next: FolderRecord[] = [];
+  const seen = new Set<string>();
+
+  for (const id of orderedIds) {
+    const found = byId.get(id);
+    if (found && !seen.has(id)) {
+      next.push(found);
+      seen.add(id);
+    }
+  }
+  for (const f of current) {
+    if (!seen.has(f.id)) next.push(f);
+  }
+  return saveFolders(next);
+}
+
+export function reorderDocuments(orderedIds: string[]): DocumentSummary[] {
+  const current = listDocuments();
+  const fullOrder: string[] = [];
+  const seen = new Set<string>();
+
+  for (const id of orderedIds) {
+    if (!seen.has(id)) {
+      fullOrder.push(id);
+      seen.add(id);
+    }
+  }
+  for (const d of current) {
+    if (!seen.has(d.id)) {
+      fullOrder.push(d.id);
+      seen.add(d.id);
+    }
+  }
+
+  fullOrder.forEach((id, idx) => {
+    const doc = getDocument(id);
+    if (!doc) return;
+    if (doc.sortOrder === idx) return;
+    doc.sortOrder = idx;
+    const dir = docDir(doc.id);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'doc.json'), JSON.stringify(doc, null, 2), 'utf-8');
+  });
+
+  emitChange('documents');
+  return listDocuments();
 }
 
 export function getDocument(id: string): DocumentRecord | null {

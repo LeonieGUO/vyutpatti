@@ -60,6 +60,8 @@ import {
   getStandaloneNotes,
   getStorageStats,
   listDocuments,
+  reorderDocuments,
+  reorderFolders,
   resolveApiKey,
   saveDocument,
   saveFolders,
@@ -138,7 +140,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     app: 'vyutpatti',
-    version: '1.10.0',
+    version: '1.11.0',
     isCloud: IS_CLOUD_RUN,
     authRequired: isAuthEnabled(),
     hasApiKey: Boolean(resolveApiKey()),
@@ -1048,6 +1050,14 @@ app.post('/api/folders', (req, res) => {
   res.json({ folder, folders });
 });
 
+app.put('/api/folders/reorder', (req, res) => {
+  const orderedIds = Array.isArray(req.body?.orderedIds)
+    ? req.body.orderedIds.map(String)
+    : [];
+  const folders = reorderFolders(orderedIds);
+  res.json({ folders });
+});
+
 app.patch('/api/folders/:id', (req, res) => {
   const folders = getFolders();
   const folder = folders.find((f) => f.id === req.params.id);
@@ -1129,6 +1139,14 @@ app.delete('/api/folders/:id/links/:linkId', (req, res) => {
 // --- Documents CRUD ---
 app.get('/api/documents', (_req, res) => {
   res.json({ documents: listDocuments() });
+});
+
+app.put('/api/documents/reorder', (req, res) => {
+  const orderedIds = Array.isArray(req.body?.orderedIds)
+    ? req.body.orderedIds.map(String)
+    : [];
+  const documents = reorderDocuments(orderedIds);
+  res.json({ documents });
 });
 
 app.get('/api/documents/:id', (req, res) => {

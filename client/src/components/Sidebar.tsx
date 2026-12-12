@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type DragEvent } from 'react';
 import {
   BookMarked,
   Bookmark,
@@ -11,6 +11,7 @@ import {
   FolderOpen,
   FolderPlus,
   Globe,
+  GripVertical,
   Library,
   Link2,
   ListTree,
@@ -27,6 +28,27 @@ import type { DocumentRecord, DocumentSummary, FolderRecord, NotesMap } from '..
 
 export type ParagraphFilter = 'all' | 'notes' | 'bookmarks';
 
+const FOLDER_DRAG_MIME = 'application/x-vyutpatti-folder';
+const DOC_DRAG_MIME = 'application/x-vyutpatti-doc';
+
+function computeReorderedIds(
+  ids: string[],
+  draggedId: string,
+  targetId: string,
+  position: 'before' | 'after',
+): string[] | null {
+  if (draggedId === targetId) return null;
+  const without = ids.filter((id) => id !== draggedId);
+  if (without.length === ids.length) return null;
+  const targetIdx = without.indexOf(targetId);
+  if (targetIdx === -1) return null;
+  const insertIdx = position === 'after' ? targetIdx + 1 : targetIdx;
+  const next = [...without];
+  next.splice(insertIdx, 0, draggedId);
+  if (next.every((id, i) => id === ids[i])) return null;
+  return next;
+}
+
 interface SidebarProps {
   documents: DocumentSummary[];
   folders: FolderRecord[];
@@ -40,6 +62,8 @@ interface SidebarProps {
   onRenameDocument: (id: string, newTitle: string) => Promise<void>;
   onDeleteDocument: (id: string) => void;
   onMoveDocumentToFolder: (docId: string, folderId: string | null) => Promise<void>;
+  onReorderFolders: (orderedIds: string[]) => Promise<void>;
+  onReorderDocuments: (orderedIds: string[]) => Promise<void>;
   onCreateFolder: (name: string) => Promise<void>;
   onRenameFolder: (id: string, name: string) => Promise<void>;
   onDeleteFolder: (id: string) => Promise<void>;
@@ -67,6 +91,8 @@ export function Sidebar({
   onRenameDocument,
   onDeleteDocument,
   onMoveDocumentToFolder,
+  onReorderFolders,
+  onReorderDocuments,
   onCreateFolder,
   onRenameFolder,
   onDeleteFolder,
@@ -102,6 +128,181 @@ export function Sidebar({
   const [addingLinkFolderId, setAddingLinkFolderId] = useState<string | null>(null);
   const [newLinkTitle, setNewLinkTitle] = useState('');
   const [newLinkUrl, setNewLinkUrl] = useState('');
+
+  // Internal drag-to-reorder & drag-doc-to-folder state
+  const [draggingFolderId, setDraggingFolderId] = useState<string | null>(null);
+  const [folderDropState, setFolderDropState] = useState<{
+    targetId: string;
+    position: 'before' | 'after';
+  } | null>(null);
+  const [draggingDocId, setDraggingDocId] = useState<string | null>(null);
+  const [docDropState, setDocDropState] = useState<{
+    targetId: string;
+    position: 'before' | 'after';
+  } | null>(null);
+  const [folderDocTargetId, setFolderDocTargetId] = useState<string | null>(null);
+
+  const clearDragState = () => {
+    setDraggingFolderId(null);
+    setFolderDropState(null);
+    setDraggingDocId(null);
+    setDocDropState(null);
+    setFolderDocTargetId(null);
+  };
+
+  const handleFolderDragStart = (e: DragEvent, folderId: string) => {
+    setDraggingFolderId(folderId);
+    setDraggingDocId(null);
+    setFolderDocTargetId(null);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData(FOLDER_DRAG_MIME, folderId);
+    e.dataTransfer.setData('text/plain', folderId);
+  };
+
+  const handleFolderDragOver = (e: DragEvent, targetFolderId: string) => {
+    if (draggingFolderId) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = 'move';
+      if (draggingFolderId === targetFolderId) {
+        setFolderDropState(null);
+        return;
+      }
+      const rect = e.currentTarget.getBoundingClientRect();
+      const position: 'before' | 'after' =
+        e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+      setFolderDropState((prev) =>
+        prev?.targetId === targetFolderId && prev.position === position
+          ? prev
+          : { targetId: targetFolderId, position },
+      );
+      return;
+    }
+
+    if (draggingDocId) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = 'move';
+      if (folderDocTargetId !== targetFolderId) {
+        setFolderDocTargetId(targetFolderId);
+      }
+    }
+  };
+
+  const handleFolderDrop = (e: DragEvent, targetFolderId: string) => {
+    if (draggingFolderId) {
+      e.preventDefault();
+      e.stopPropagation();
+      const draggedId = e.dataTransfer.getData(FOLDER_DRAG_MIME) || draggingFolderId;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const position: 'before' | 'after' =
+        folderDropState?.targetId === targetFolderId
+          ? folderDropState.position
+          : e.clientY < rect.top + rect.height / 2
+            ? 'before'
+            : 'after';
+      const nextIds = computeReorderedIds(
+        folders.map((f) => f.id),
+        draggedId,
+        targetFolderId,
+        position,
+      );
+      clearDragState();
+      if (nextIds) {
+        void onReorderFolders(nextIds);
+      }
+      return;
+    }
+
+    if (draggingDocId) {
+      e.preventDefault();
+      e.stopPropagation();
+      const docId = e.dataTransfer.getData(DOC_DRAG_MIME) || draggingDocId;
+      clearDragState();
+      const currentDoc = documents.find((d) => d.id === docId);
+      if (currentDoc && currentDoc.folderId !== targetFolderId) {
+        void onMoveDocumentToFolder(docId, targetFolderId);
+      }
+    }
+  };
+
+  const handleUncategorizedDragOver = (e: DragEvent) => {
+    if (!draggingDocId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    if (folderDocTargetId !== 'uncategorized') {
+      setFolderDocTargetId('uncategorized');
+    }
+  };
+
+  const handleUncategorizedDrop = (e: DragEvent) => {
+    if (!draggingDocId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const docId = e.dataTransfer.getData(DOC_DRAG_MIME) || draggingDocId;
+    clearDragState();
+    const currentDoc = documents.find((d) => d.id === docId);
+    if (currentDoc && currentDoc.folderId) {
+      void onMoveDocumentToFolder(docId, null);
+    }
+  };
+
+  const handleDocDragStart = (e: DragEvent, docId: string) => {
+    setDraggingDocId(docId);
+    setDraggingFolderId(null);
+    setFolderDropState(null);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData(DOC_DRAG_MIME, docId);
+    e.dataTransfer.setData('text/plain', docId);
+  };
+
+  const handleDocDragOver = (e: DragEvent, targetDocId: string) => {
+    if (!draggingDocId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    setFolderDocTargetId(null);
+    if (draggingDocId === targetDocId) {
+      setDocDropState(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const position: 'before' | 'after' =
+      e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+    setDocDropState((prev) =>
+      prev?.targetId === targetDocId && prev.position === position
+        ? prev
+        : { targetId: targetDocId, position },
+    );
+  };
+
+  const handleDocDrop = (e: DragEvent, targetDocId: string) => {
+    if (!draggingDocId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const draggedId = e.dataTransfer.getData(DOC_DRAG_MIME) || draggingDocId;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const position: 'before' | 'after' =
+      docDropState?.targetId === targetDocId
+        ? docDropState.position
+        : e.clientY < rect.top + rect.height / 2
+          ? 'before'
+          : 'after';
+
+    const visibleIds = visibleDocuments.map((d) => d.id);
+    const nextVisibleIds = computeReorderedIds(visibleIds, draggedId, targetDocId, position);
+    clearDragState();
+    if (!nextVisibleIds) return;
+
+    // Merge reordered visible slice back into full document order, preserving other folders' order
+    const visibleSet = new Set(visibleIds);
+    let cursor = 0;
+    const mergedFullIds = documents.map((d) =>
+      visibleSet.has(d.id) ? nextVisibleIds[cursor++] : d.id,
+    );
+    void onReorderDocuments(mergedFullIds);
+  };
 
   const headings = (activeDoc?.paragraphs || []).filter((p) => p.kind === 'heading');
   const noteParaCount = Object.values(notes).filter((t) => t.messages.length > 0).length;
@@ -332,21 +533,37 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={() => setSelectedFolderFilter('uncategorized')}
+                onDragOver={handleUncategorizedDragOver}
+                onDragLeave={() => {
+                  if (folderDocTargetId === 'uncategorized') setFolderDocTargetId(null);
+                }}
+                onDrop={handleUncategorizedDrop}
                 className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs transition cursor-pointer border"
                 style={{
                   backgroundColor:
-                    selectedFolderFilter === 'uncategorized' ? 'var(--bg-active)' : 'transparent',
+                    folderDocTargetId === 'uncategorized'
+                      ? 'var(--accent-soft)'
+                      : selectedFolderFilter === 'uncategorized'
+                        ? 'var(--bg-active)'
+                        : 'transparent',
                   borderColor:
-                    selectedFolderFilter === 'uncategorized'
-                      ? 'var(--border-strong)'
-                      : 'transparent',
+                    folderDocTargetId === 'uncategorized'
+                      ? 'rgba(231, 201, 138, 0.85)'
+                      : selectedFolderFilter === 'uncategorized'
+                        ? 'var(--border-strong)'
+                        : 'transparent',
                   color:
-                    selectedFolderFilter === 'uncategorized'
-                      ? 'var(--text-primary)'
-                      : 'var(--text-secondary)',
+                    folderDocTargetId === 'uncategorized'
+                      ? 'var(--accent)'
+                      : selectedFolderFilter === 'uncategorized'
+                        ? 'var(--text-primary)'
+                        : 'var(--text-secondary)',
                 }}
+                title="點擊篩選未分類文獻，或將文獻拖至此處移出資料夾"
               >
-                <span className="truncate font-medium">未分類</span>
+                <span className="truncate font-medium">
+                  {folderDocTargetId === 'uncategorized' ? '放開移出' : '未分類'}
+                </span>
                 <span className="text-[10px] opacity-75">{uncategorizedCount}</span>
               </button>
             </div>
@@ -389,17 +606,58 @@ export function Sidebar({
                 const folderDocs = documents.filter((d) => d.folderId === folder.id);
                 const totalItems = folderDocs.length + folder.links.length;
                 const isRenaming = renamingFolderId === folder.id;
+                const isDraggingThis = draggingFolderId === folder.id;
+                const isDocHovering = folderDocTargetId === folder.id;
+                const dropPos =
+                  folderDropState?.targetId === folder.id ? folderDropState.position : null;
 
                 return (
                   <div
                     key={folder.id}
+                    onDragOver={(e) => handleFolderDragOver(e, folder.id)}
+                    onDragLeave={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                        if (folderDropState?.targetId === folder.id) setFolderDropState(null);
+                        if (folderDocTargetId === folder.id) setFolderDocTargetId(null);
+                      }
+                    }}
+                    onDrop={(e) => handleFolderDrop(e, folder.id)}
                     className="rounded-xl border transition"
                     style={{
-                      backgroundColor: isSelected ? 'var(--bg-active)' : 'var(--bg-subtle)',
-                      borderColor: isSelected ? 'rgba(231, 201, 138, 0.35)' : 'var(--border-subtle)',
+                      opacity: isDraggingThis ? 0.45 : 1,
+                      backgroundColor: isDocHovering
+                        ? 'var(--accent-soft)'
+                        : isSelected
+                          ? 'var(--bg-active)'
+                          : 'var(--bg-subtle)',
+                      borderColor: isDocHovering
+                        ? 'rgba(231, 201, 138, 0.85)'
+                        : isSelected
+                          ? 'rgba(231, 201, 138, 0.35)'
+                          : 'var(--border-subtle)',
+                      boxShadow:
+                        dropPos === 'before'
+                          ? '0 -2px 0 0 #e7c98a'
+                          : dropPos === 'after'
+                            ? '0 2px 0 0 #e7c98a'
+                            : undefined,
                     }}
                   >
-                    <div className="group flex items-center gap-1 px-2 py-1.5">
+                    <div
+                      draggable={!isRenaming}
+                      onDragStart={(e) => handleFolderDragStart(e, folder.id)}
+                      onDragEnd={clearDragState}
+                      className="group flex items-center gap-1 px-1.5 py-1.5"
+                      title={isRenaming ? undefined : '上下拖動可調整資料夾順序，亦可將下方文獻拖入'}
+                    >
+                      {!isRenaming && (
+                        <span
+                          className="cursor-grab active:cursor-grabbing opacity-35 group-hover:opacity-85 transition-opacity shrink-0"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          <GripVertical className="w-3 h-3" />
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => toggleExpand(folder.id)}
@@ -700,6 +958,11 @@ export function Sidebar({
                     ? `未分類文獻 (${visibleDocuments.length})`
                     : `${folders.find((f) => f.id === selectedFolderFilter)?.name || '資料夾'} (${visibleDocuments.length})`}
               </span>
+              {visibleDocuments.length > 1 && (
+                <span className="text-[10px] opacity-60" style={{ color: 'var(--text-muted)' }}>
+                  拖動排序
+                </span>
+              )}
             </div>
 
             {visibleDocuments.length === 0 ? (
@@ -715,6 +978,9 @@ export function Sidebar({
             ) : (
               visibleDocuments.map((doc) => {
                 const isSelected = activeDoc?.id === doc.id;
+                const isDraggingDoc = draggingDocId === doc.id;
+                const docDropPos =
+                  docDropState?.targetId === doc.id ? docDropState.position : null;
                 const pdfProgress = doc.pdfInfo
                   ? `${doc.pdfInfo.translatedUntilPage}/${doc.pdfInfo.totalPages}頁`
                   : null;
@@ -726,15 +992,45 @@ export function Sidebar({
                 return (
                   <div
                     key={doc.id}
+                    draggable={renamingDocId !== doc.id}
+                    onDragStart={(e) => handleDocDragStart(e, doc.id)}
+                    onDragOver={(e) => handleDocDragOver(e, doc.id)}
+                    onDragLeave={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                        if (docDropState?.targetId === doc.id) setDocDropState(null);
+                      }
+                    }}
+                    onDrop={(e) => handleDocDrop(e, doc.id)}
+                    onDragEnd={clearDragState}
                     onClick={() => onSelectDocument(doc.id)}
                     className="group relative rounded-xl p-2.5 border transition cursor-pointer"
                     style={{
+                      opacity: isDraggingDoc ? 0.45 : 1,
                       backgroundColor: isSelected ? 'var(--bg-active)' : 'transparent',
                       borderColor: isSelected ? 'var(--border-strong)' : 'transparent',
+                      boxShadow:
+                        docDropPos === 'before'
+                          ? '0 -2px 0 0 #e7c98a'
+                          : docDropPos === 'after'
+                            ? '0 2px 0 0 #e7c98a'
+                            : undefined,
                     }}
+                    title={
+                      renamingDocId === doc.id
+                        ? undefined
+                        : '上下拖動可調整文獻順序，或拖至上方資料夾進行歸類'
+                    }
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-2 min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-1.5">
+                      <div className="flex items-start gap-1.5 min-w-0 flex-1">
+                        {renamingDocId !== doc.id && (
+                          <span
+                            className="mt-0.5 cursor-grab active:cursor-grabbing opacity-30 group-hover:opacity-85 transition-opacity shrink-0"
+                            style={{ color: 'var(--text-muted)' }}
+                          >
+                            <GripVertical className="w-3.5 h-3.5" />
+                          </span>
+                        )}
                         <FileText
                           className="w-4 h-4 mt-0.5 shrink-0"
                           style={{ color: isSelected ? 'var(--accent)' : 'var(--text-muted)' }}
@@ -881,6 +1177,8 @@ export function Sidebar({
                       {/* Quick Move-to-Folder Dropdown */}
                       <select
                         value={doc.folderId || ''}
+                        draggable={false}
+                        onMouseDown={(e) => e.stopPropagation()}
                         onClick={(e) => e.stopPropagation()}
                         onChange={(e) => {
                           e.stopPropagation();
