@@ -10,7 +10,9 @@ import type {
   LibrarySearchHit,
   NotesHubResponse,
   NotesMap,
+  OutlineItem,
   ParagraphItem,
+  ReadingProgress,
   StandaloneNote,
   StorageInfo,
   TutorMode,
@@ -316,6 +318,32 @@ export async function fetchDocument(
 ): Promise<{ document: DocumentRecord; notes: NotesMap }> {
   const res = await fetch(`/api/documents/${encodeURIComponent(id)}`);
   return handleJson<{ document: DocumentRecord; notes: NotesMap }>(res);
+}
+
+export async function generateDocumentOutline(
+  docId: string,
+  options?: { model?: string; heuristicOnly?: boolean },
+): Promise<{ document: DocumentRecord; outline: OutlineItem[] }> {
+  const res = await fetch(`/api/documents/${encodeURIComponent(docId)}/outline`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(options || {}),
+  });
+  return handleJson<{ document: DocumentRecord; outline: OutlineItem[] }>(res);
+}
+
+export async function saveDocumentReadingProgress(
+  docId: string,
+  payload: { paragraphId: string; paragraphIndex: number; scrollRatio?: number },
+  keepalive = false,
+): Promise<{ ok: boolean; readingProgress: ReadingProgress }> {
+  const res = await fetch(`/api/documents/${encodeURIComponent(docId)}/progress`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    keepalive,
+  });
+  return handleJson<{ ok: boolean; readingProgress: ReadingProgress }>(res);
 }
 
 export async function deleteDocument(id: string): Promise<void> {

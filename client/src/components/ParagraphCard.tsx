@@ -123,6 +123,8 @@ export function ParagraphCard({
   return (
     <article
       id={`para-${paragraph.id}`}
+      data-para-id={paragraph.id}
+      data-para-index={paragraph.index}
       onMouseUp={handleMouseUp}
       onClick={() => onSelectParagraph(paragraph.id, false)}
       className="glass-panel group relative rounded-2xl transition-all duration-150 border"

@@ -70,6 +70,24 @@ export interface FolderRecord {
   createdAt: string;
 }
 
+export interface OutlineItem {
+  id: string;
+  paragraphId: string;
+  paragraphIndex: number;
+  title: string;
+  sourceTitle?: string;
+  level: 1 | 2 | 3 | 4;
+  summary?: string;
+  source: 'ai' | 'heuristic';
+}
+
+export interface ReadingProgress {
+  paragraphId: string;
+  paragraphIndex: number;
+  scrollRatio?: number;
+  updatedAt: string;
+}
+
 export interface DocumentRecord {
   id: string;
   title: string;
@@ -86,6 +104,9 @@ export interface DocumentRecord {
   originType: 'markdown' | 'pdf' | 'text';
   pdfInfo?: PdfInfo;
   textQueue?: TextQueueInfo;
+  outline?: OutlineItem[];
+  outlineGeneratedAt?: string;
+  readingProgress?: ReadingProgress;
   paragraphs: ParagraphItem[];
 }
 
@@ -107,6 +128,7 @@ export interface DocumentSummary {
   bookmarkCount: number;
   pdfInfo?: PdfInfo;
   textQueue?: Omit<TextQueueInfo, 'remainingSections'> & { remainingCount: number };
+  readingProgress?: ReadingProgress;
   createdAt: string;
   updatedAt: string;
 }

@@ -8,7 +8,8 @@ export type UsageFeature =
   | 'text_translate'
   | 'paragraph_tutor'
   | 'kb_chat'
-  | 'hmst_citation';
+  | 'hmst_citation'
+  | 'outline_extract';
 
 export interface UsageEntry {
   id: string;

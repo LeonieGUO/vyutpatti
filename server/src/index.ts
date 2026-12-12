@@ -42,6 +42,7 @@ import {
   streamKnowledgeBaseAsk,
   syncDocumentsToGeminiCloud,
 } from './knowledgeBaseService.js';
+import { extractHeuristicOutline, generateAiOutline } from './outlineService.js';
 import { AVAILABLE_MODELS } from './prompts.js';
 import {
   ADVISOR_BLOGS_FOLDER_ID,
@@ -64,10 +65,12 @@ import {
   reorderFolders,
   resolveApiKey,
   saveDocument,
+  saveDocumentOutline,
   saveFolders,
   saveKbSessions,
   saveNotes,
   savePdfBuffer,
+  saveReadingProgress,
   saveSettings,
   saveStandaloneNotes,
   seedSampleIfEmpty,
@@ -78,6 +81,7 @@ import {
   getAutoSyncStatus,
   notifyDataChanged,
   registerSyncClient,
+  scheduleQuietCloudPush,
   startPeriodicCloudSync,
   triggerImmediateSync,
 } from './syncService.js';
@@ -140,7 +144,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     app: 'vyutpatti',
-    version: '1.11.0',
+    version: '1.12.0',
     isCloud: IS_CLOUD_RUN,
     authRequired: isAuthEnabled(),
     hasApiKey: Boolean(resolveApiKey()),
@@ -1157,6 +1161,62 @@ app.get('/api/documents/:id', (req, res) => {
   }
   const notes = getNotes(doc.id);
   res.json({ document: doc, notes });
+});
+
+app.post('/api/documents/:id/outline', async (req, res) => {
+  const doc = getDocument(req.params.id);
+  if (!doc) {
+    res.status(404).json({ error: '找不到此文獻。' });
+    return;
+  }
+  const useHeuristicOnly = Boolean(req.body?.heuristicOnly);
+  try {
+    const settings = getSettings();
+    const model =
+      (typeof req.body?.model === 'string' && req.body.model.trim()) ||
+      settings.translationModel ||
+      'gemini-4-hydrogen';
+    const outline = useHeuristicOnly
+      ? extractHeuristicOutline(doc)
+      : await generateAiOutline(doc, model);
+    const updated = saveDocumentOutline(doc.id, outline);
+    res.json({ document: updated || doc, outline });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : 'AI 章節結構識別失敗。',
+    });
+  }
+});
+
+app.put('/api/documents/:id/progress', (req, res) => {
+  const doc = getDocument(req.params.id);
+  if (!doc) {
+    res.status(404).json({ error: '找不到此文獻。' });
+    return;
+  }
+  const paragraphId = String(req.body?.paragraphId || '').trim();
+  const paragraphIndex =
+    typeof req.body?.paragraphIndex === 'number' && Number.isFinite(req.body.paragraphIndex)
+      ? Math.max(0, Math.min(Math.round(req.body.paragraphIndex), Math.max(0, doc.paragraphs.length - 1)))
+      : 0;
+  const scrollRatio =
+    typeof req.body?.scrollRatio === 'number' && Number.isFinite(req.body.scrollRatio)
+      ? Math.max(0, Math.min(1, req.body.scrollRatio))
+      : undefined;
+
+  if (!paragraphId) {
+    res.status(400).json({ error: '缺少 paragraphId。' });
+    return;
+  }
+
+  const saved = saveReadingProgress(doc.id, {
+    paragraphId,
+    paragraphIndex,
+    scrollRatio,
+    updatedAt: new Date().toISOString(),
+  });
+  scheduleQuietCloudPush();
+  res.json({ ok: true, readingProgress: saved });
 });
 
 app.delete('/api/documents/:id', (req, res) => {
