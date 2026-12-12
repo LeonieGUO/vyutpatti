@@ -12,6 +12,8 @@ import {
   type FolderRecord,
   type KbSession,
   type NotesMap,
+  type OutlineItem,
+  type ReadingProgress,
   type StandaloneNote,
 } from './types.js';
 
@@ -436,6 +438,7 @@ export function listDocuments(): DocumentSummary[] {
               remainingCount: doc.textQueue.remainingSections.length,
             }
           : undefined,
+        readingProgress: doc.readingProgress,
         createdAt: doc.createdAt,
         updatedAt: doc.updatedAt,
       });
@@ -501,6 +504,28 @@ export function reorderDocuments(orderedIds: string[]): DocumentSummary[] {
 
   emitChange('documents');
   return listDocuments();
+}
+
+export function saveDocumentOutline(id: string, outline: OutlineItem[]): DocumentRecord | null {
+  const doc = getDocument(id);
+  if (!doc) return null;
+  doc.outline = outline;
+  doc.outlineGeneratedAt = new Date().toISOString();
+  const dir = docDir(doc.id);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'doc.json'), JSON.stringify(doc, null, 2), 'utf-8');
+  emitChange('document', doc.id);
+  return doc;
+}
+
+export function saveReadingProgress(id: string, progress: ReadingProgress): ReadingProgress | null {
+  const doc = getDocument(id);
+  if (!doc) return null;
+  doc.readingProgress = progress;
+  const dir = docDir(doc.id);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'doc.json'), JSON.stringify(doc, null, 2), 'utf-8');
+  return progress;
 }
 
 export function getDocument(id: string): DocumentRecord | null {

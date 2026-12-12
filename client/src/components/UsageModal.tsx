@@ -27,6 +27,7 @@ const FEATURE_LABELS: Record<UsageFeature, string> = {
   paragraph_tutor: '段落 Gemini 助教',
   kb_chat: '知識庫跨文獻問答',
   hmst_citation: 'HMST 引著生成',
+  outline_extract: 'AI 章節結構識別',
 };
 
 function fmtNum(n: number): string {

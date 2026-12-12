@@ -12,6 +12,7 @@ import {
   FileUp,
   Globe,
   Languages,
+  ListTree,
   Loader2,
   LogOut,
   Moon,
@@ -41,12 +42,14 @@ import {
   fetchSettings,
   fetchStorageInfo,
   formatDocumentHmst,
+  generateDocumentOutline,
   getExportUrl,
   moveDocumentToFolder,
   renameDocument,
   renameFolder,
   reorderDocumentsApi,
   reorderFoldersApi,
+  saveDocumentReadingProgress,
   streamSsePost,
   switchStorageDirectory,
   triggerSyncNow,
@@ -60,6 +63,7 @@ import { KnowledgeBaseView } from './components/KnowledgeBaseView';
 import { LoginGate } from './components/LoginGate';
 import { NotesHubView } from './components/NotesHubView';
 import { ParagraphCard } from './components/ParagraphCard';
+import { ReaderOutlineSidebar } from './components/ReaderOutlineSidebar';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar, type ParagraphFilter } from './components/Sidebar';
 import { UsageModal } from './components/UsageModal';
@@ -70,8 +74,46 @@ import type {
   FolderRecord,
   NotesMap,
   ParagraphNotes,
+  ReadingProgress,
   TutorMode,
 } from './types';
+
+const LAST_OPENED_DOC_KEY = 'vyutpatti:last-doc-id';
+const OUTLINE_SIDEBAR_OPEN_KEY = 'vyutpatti:outline-sidebar-open';
+
+function readLocalProgress(docId: string): ReadingProgress | null {
+  try {
+    const raw = localStorage.getItem(`vyutpatti:progress:${docId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ReadingProgress;
+    if (parsed && typeof parsed.paragraphId === 'string' && typeof parsed.paragraphIndex === 'number') {
+      return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function writeLocalProgress(docId: string, progress: ReadingProgress): void {
+  try {
+    localStorage.setItem(`vyutpatti:progress:${docId}`, JSON.stringify(progress));
+  } catch {
+    // ignore
+  }
+}
+
+function pickFreshestProgress(
+  serverProgress?: ReadingProgress | null,
+  localProgress?: ReadingProgress | null,
+): ReadingProgress | null {
+  if (serverProgress && localProgress) {
+    return (localProgress.updatedAt || '') > (serverProgress.updatedAt || '')
+      ? localProgress
+      : serverProgress;
+  }
+  return serverProgress || localProgress || null;
+}
 
 const FALLBACK_SETTINGS: AppSettings = {
   defaultModel: 'gemini-4-neon',
@@ -102,6 +144,38 @@ export function App() {
   const [notes, setNotes] = useState<NotesMap>({});
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [outlineSidebarOpen, setOutlineSidebarOpen] = useState(() => {
+    try {
+      const saved = localStorage.getItem(OUTLINE_SIDEBAR_OPEN_KEY);
+      if (saved === '0') return false;
+      if (saved === '1') return true;
+    } catch {
+      // ignore
+    }
+    return typeof window !== 'undefined' ? window.innerWidth >= 1024 : true;
+  });
+  const [generatingOutline, setGeneratingOutline] = useState(false);
+  const [outlineError, setOutlineError] = useState('');
+  const [currentVisibleParaId, setCurrentVisibleParaId] = useState<string | null>(null);
+  const [restoredToast, setRestoredToast] = useState<{
+    paragraphIndex: number;
+    paragraphId: string;
+  } | null>(null);
+
+  const readerMainRef = useRef<HTMLElement | null>(null);
+  const isRestoringScrollRef = useRef(false);
+  const explicitJumpTargetRef = useRef<{ docId: string; paragraphId: string } | null>(null);
+  const autoOutlineAttemptedRef = useRef<Set<string>>(new Set());
+  const progressSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scrollSpyRafRef = useRef<number | null>(null);
+  const restoredToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestProgressRef = useRef<{
+    docId: string;
+    paragraphId: string;
+    paragraphIndex: number;
+    scrollRatio: number;
+  } | null>(null);
+
   const [mainView, setMainView] = useState<'reader' | 'dw-blogs' | 'kb' | 'notes'>('reader');
   const [notesHubCounts, setNotesHubCounts] = useState({ total: 0, standalone: 0 });
   const [activeParagraphId, setActiveParagraphId] = useState<string | null>(null);
@@ -196,22 +270,40 @@ export function App() {
     setDocuments(list);
     setFolders(folderList);
     void refreshNotesCounts();
-    const targetId = selectDocId || list[0]?.id;
+
+    let rememberedDocId: string | undefined;
+    if (!selectDocId) {
+      try {
+        const stored = localStorage.getItem(LAST_OPENED_DOC_KEY);
+        if (stored && list.some((d) => d.id === stored)) {
+          rememberedDocId = stored;
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    const targetId = selectDocId || rememberedDocId || list[0]?.id;
     if (targetId) {
       const { document, notes: loadedNotes } = await fetchDocument(targetId);
       setActiveDoc(document);
       setNotes(loadedNotes);
+      const saved = pickFreshestProgress(document.readingProgress, readLocalProgress(document.id));
+      const initialParaId =
+        saved && document.paragraphs.some((p) => p.id === saved.paragraphId)
+          ? saved.paragraphId
+          : document.paragraphs[0]?.id || null;
       setActiveParagraphId((prev) =>
-        prev && document.paragraphs.some((p) => p.id === prev)
-          ? prev
-          : document.paragraphs[0]?.id || null,
+        prev && document.paragraphs.some((p) => p.id === prev) ? prev : initialParaId,
       );
+      setCurrentVisibleParaId(initialParaId);
     } else {
       setActiveDoc(null);
       setNotes({});
       setActiveParagraphId(null);
+      setCurrentVisibleParaId(null);
     }
-  }, []);
+  }, [refreshNotesCounts]);
 
   useEffect(() => {
     void (async () => {
@@ -260,7 +352,228 @@ export function App() {
 
   useEffect(() => {
     activeDocIdRef.current = activeDoc?.id || null;
+    if (activeDoc?.id) {
+      try {
+        localStorage.setItem(LAST_OPENED_DOC_KEY, activeDoc.id);
+      } catch {
+        // ignore
+      }
+    }
   }, [activeDoc?.id]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(OUTLINE_SIDEBAR_OPEN_KEY, outlineSidebarOpen ? '1' : '0');
+    } catch {
+      // ignore
+    }
+  }, [outlineSidebarOpen]);
+
+  const flushReadingProgress = useCallback((keepalive = false) => {
+    if (progressSaveTimerRef.current) {
+      clearTimeout(progressSaveTimerRef.current);
+      progressSaveTimerRef.current = null;
+    }
+    const pending = latestProgressRef.current;
+    if (!pending) return;
+    latestProgressRef.current = null;
+    void saveDocumentReadingProgress(
+      pending.docId,
+      {
+        paragraphId: pending.paragraphId,
+        paragraphIndex: pending.paragraphIndex,
+        scrollRatio: pending.scrollRatio,
+      },
+      keepalive,
+    ).catch(() => {});
+  }, []);
+
+  // Flush reading progress on tab hide / window close so position is never lost
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') {
+        flushReadingProgress(true);
+      }
+    };
+    const onUnload = () => flushReadingProgress(true);
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('beforeunload', onUnload);
+    };
+  }, [flushReadingProgress]);
+
+  const recordReadingPosition = useCallback(
+    (docId: string, paragraphId: string, paragraphIndex: number, scrollRatio: number) => {
+      const progress: ReadingProgress = {
+        paragraphId,
+        paragraphIndex,
+        scrollRatio,
+        updatedAt: new Date().toISOString(),
+      };
+      writeLocalProgress(docId, progress);
+      latestProgressRef.current = { docId, paragraphId, paragraphIndex, scrollRatio };
+
+      setDocuments((prev) =>
+        prev.map((d) => (d.id === docId ? { ...d, readingProgress: progress } : d)),
+      );
+
+      if (progressSaveTimerRef.current) clearTimeout(progressSaveTimerRef.current);
+      progressSaveTimerRef.current = setTimeout(() => {
+        flushReadingProgress(false);
+      }, 1200);
+    },
+    [flushReadingProgress],
+  );
+
+  const handleReaderScroll = useCallback(() => {
+    if (mainView !== 'reader' || !activeDoc || isRestoringScrollRef.current) return;
+    if (scrollSpyRafRef.current !== null) return;
+
+    scrollSpyRafRef.current = requestAnimationFrame(() => {
+      scrollSpyRafRef.current = null;
+      const container = readerMainRef.current;
+      if (!container || !activeDoc) return;
+
+      const containerTop = container.getBoundingClientRect().top;
+      const articles = container.querySelectorAll<HTMLElement>('article[data-para-id]');
+      if (articles.length === 0) return;
+
+      let visibleEl: HTMLElement = articles[0];
+      for (const el of articles) {
+        const relTop = el.getBoundingClientRect().top - containerTop;
+        if (relTop <= 130) {
+          visibleEl = el;
+        } else {
+          break;
+        }
+      }
+
+      const pid = visibleEl.dataset.paraId;
+      const pidx = Number(visibleEl.dataset.paraIndex || '0');
+      if (!pid) return;
+
+      setCurrentVisibleParaId((prev) => (prev === pid ? prev : pid));
+
+      const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+      const scrollRatio = maxScroll > 0 ? Math.min(1, Math.max(0, container.scrollTop / maxScroll)) : 0;
+      recordReadingPosition(activeDoc.id, pid, Number.isFinite(pidx) ? pidx : 0, scrollRatio);
+    });
+  }, [activeDoc, mainView, recordReadingPosition]);
+
+  // Restore last reading position whenever opening a document or returning to Reader view
+  useEffect(() => {
+    if (mainView !== 'reader' || !activeDoc || activeDoc.paragraphs.length === 0) return;
+
+    const docId = activeDoc.id;
+    const explicit = explicitJumpTargetRef.current;
+    if (explicit && explicit.docId === docId) {
+      explicitJumpTargetRef.current = null;
+      isRestoringScrollRef.current = true;
+      const targetPid = explicit.paragraphId;
+      const timer = setTimeout(() => {
+        const el = document.getElementById(`para-${targetPid}`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setActiveParagraphId(targetPid);
+        setCurrentVisibleParaId(targetPid);
+        setTimeout(() => {
+          isRestoringScrollRef.current = false;
+        }, 400);
+      }, 90);
+      return () => clearTimeout(timer);
+    }
+
+    const saved = pickFreshestProgress(activeDoc.readingProgress, readLocalProgress(docId));
+    const hasSavedTarget =
+      saved &&
+      activeDoc.paragraphs.some((p) => p.id === saved.paragraphId) &&
+      (saved.paragraphIndex > 0 || (saved.scrollRatio ?? 0) > 0.03);
+
+    isRestoringScrollRef.current = true;
+    const timer = setTimeout(() => {
+      const container = readerMainRef.current;
+      if (hasSavedTarget && saved && container) {
+        const el = document.getElementById(`para-${saved.paragraphId}`);
+        if (el) {
+          const offsetTop =
+            el.getBoundingClientRect().top -
+            container.getBoundingClientRect().top +
+            container.scrollTop -
+            20;
+          container.scrollTo({ top: Math.max(0, offsetTop), behavior: 'auto' });
+          setActiveParagraphId(saved.paragraphId);
+          setCurrentVisibleParaId(saved.paragraphId);
+          setRestoredToast({
+            paragraphIndex: saved.paragraphIndex,
+            paragraphId: saved.paragraphId,
+          });
+          if (restoredToastTimerRef.current) clearTimeout(restoredToastTimerRef.current);
+          restoredToastTimerRef.current = setTimeout(() => {
+            setRestoredToast(null);
+          }, 4200);
+        }
+      } else if (container) {
+        container.scrollTo({ top: 0, behavior: 'auto' });
+        const firstId = activeDoc.paragraphs[0]?.id || null;
+        setCurrentVisibleParaId(firstId);
+      }
+      setTimeout(() => {
+        isRestoringScrollRef.current = false;
+      }, 250);
+    }, 60);
+
+    return () => clearTimeout(timer);
+    // Only run when switching active document or returning to reader view
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeDoc?.id, mainView]);
+
+  const handleGenerateAiOutline = useCallback(
+    async (docId?: string) => {
+      const targetId = docId || activeDoc?.id;
+      if (!targetId || generatingOutline) return;
+      setGeneratingOutline(true);
+      setOutlineError('');
+      try {
+        const res = await generateDocumentOutline(targetId, {
+          model: settings.translationModel || 'gemini-4-hydrogen',
+        });
+        if (activeDocIdRef.current === targetId) {
+          setActiveDoc(res.document);
+        }
+      } catch (err) {
+        setOutlineError(err instanceof Error ? err.message : 'AI 章節結構識別失敗。');
+      } finally {
+        setGeneratingOutline(false);
+      }
+    },
+    [activeDoc?.id, generatingOutline, settings.translationModel],
+  );
+
+  // Auto-recognize chapter/subsection hierarchy once on first open when API Key is configured
+  useEffect(() => {
+    if (
+      mainView !== 'reader' ||
+      !activeDoc ||
+      !settings.hasApiKey ||
+      generatingOutline ||
+      translating ||
+      activeDoc.paragraphs.length < 3 ||
+      (activeDoc.outline && activeDoc.outline.length > 0) ||
+      autoOutlineAttemptedRef.current.has(activeDoc.id)
+    ) {
+      return;
+    }
+    autoOutlineAttemptedRef.current.add(activeDoc.id);
+    void handleGenerateAiOutline(activeDoc.id);
+  }, [
+    activeDoc,
+    mainView,
+    settings.hasApiKey,
+    generatingOutline,
+    translating,
+    handleGenerateAiOutline,
+  ]);
 
   useEffect(() => {
     translatingRef.current = translating;
@@ -459,14 +772,23 @@ export function App() {
   }, []);
 
   const handleSelectDocument = async (id: string) => {
+    flushReadingProgress(false);
     setSelectionPopover(null);
     setTranslateError('');
+    setOutlineError('');
+    setRestoredToast(null);
     setEditingHeaderTitle(false);
     setMainView('reader');
     const { document, notes: loadedNotes } = await fetchDocument(id);
     setActiveDoc(document);
     setNotes(loadedNotes);
-    setActiveParagraphId(document.paragraphs[0]?.id || null);
+    const saved = pickFreshestProgress(document.readingProgress, readLocalProgress(document.id));
+    const initialParaId =
+      saved && document.paragraphs.some((p) => p.id === saved.paragraphId)
+        ? saved.paragraphId
+        : document.paragraphs[0]?.id || null;
+    setActiveParagraphId(initialParaId);
+    setCurrentVisibleParaId(initialParaId);
     setFilter('all');
     setSearchQuery('');
   };
@@ -586,6 +908,17 @@ export function App() {
 
   const handleSelectParagraph = (pid: string, openPanel = false) => {
     setActiveParagraphId(pid);
+    setCurrentVisibleParaId(pid);
+    if (activeDoc) {
+      const found = activeDoc.paragraphs.find((p) => p.id === pid);
+      if (found) {
+        const ratio =
+          activeDoc.paragraphs.length > 1
+            ? found.index / (activeDoc.paragraphs.length - 1)
+            : 0;
+        recordReadingPosition(activeDoc.id, pid, found.index, ratio);
+      }
+    }
     if (openPanel) {
       setPanelOpen(true);
     }
@@ -765,16 +1098,20 @@ export function App() {
   };
 
   const handleJumpToDocAndParagraph = async (docId: string, paragraphId?: string) => {
+    if (paragraphId) {
+      explicitJumpTargetRef.current = { docId, paragraphId };
+    }
     setMainView('reader');
     if (activeDoc?.id !== docId) {
       await handleSelectDocument(docId);
-    }
-    if (paragraphId) {
+    } else if (paragraphId) {
+      explicitJumpTargetRef.current = null;
       setTimeout(() => {
         setActiveParagraphId(paragraphId);
+        setCurrentVisibleParaId(paragraphId);
         const el = document.getElementById(`para-${paragraphId}`);
         el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 120);
+      }, 80);
     }
   };
 
@@ -802,8 +1139,19 @@ export function App() {
 
   const handleJumpToParagraph = (pid: string) => {
     setActiveParagraphId(pid);
+    setCurrentVisibleParaId(pid);
     const el = document.getElementById(`para-${pid}`);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (activeDoc) {
+      const found = activeDoc.paragraphs.find((p) => p.id === pid);
+      if (found) {
+        const ratio =
+          activeDoc.paragraphs.length > 1
+            ? found.index / (activeDoc.paragraphs.length - 1)
+            : 0;
+        recordReadingPosition(activeDoc.id, pid, found.index, ratio);
+      }
+    }
   };
 
   const filteredParagraphs = useMemo(() => {
@@ -920,6 +1268,31 @@ export function App() {
               <PanelLeftOpen className="w-4 h-4" />
             )}
           </button>
+
+          {mainView === 'reader' && activeDoc && (
+            <button
+              type="button"
+              onClick={() => setOutlineSidebarOpen((v) => !v)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer shrink-0 transition"
+              style={
+                outlineSidebarOpen
+                  ? {
+                      backgroundColor: 'var(--accent-soft)',
+                      borderColor: 'rgba(231, 201, 138, 0.4)',
+                      color: 'var(--accent)',
+                    }
+                  : {
+                      backgroundColor: 'var(--bg-subtle)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-secondary)',
+                    }
+              }
+              title={outlineSidebarOpen ? '收合閱讀器左側目錄與書籤欄' : '展開閱讀器左側目錄與書籤欄'}
+            >
+              <ListTree className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">目錄書籤</span>
+            </button>
+          )}
 
           <div className="flex items-center gap-2.5 shrink-0">
             <img
@@ -1324,8 +1697,29 @@ export function App() {
           />
         )}
 
+        {/* Dedicated Reader Left Sidebar: AI Hierarchical Outline + Bookmark Contents */}
+        {mainView === 'reader' && activeDoc && outlineSidebarOpen && (
+          <ReaderOutlineSidebar
+            doc={activeDoc}
+            currentVisibleParaId={currentVisibleParaId}
+            activeParagraphId={activeParagraphId}
+            hasApiKey={Boolean(settings.hasApiKey)}
+            generatingOutline={generatingOutline}
+            outlineError={outlineError}
+            onGenerateAiOutline={() => handleGenerateAiOutline(activeDoc.id)}
+            onJumpToParagraph={handleJumpToParagraph}
+            onRemoveBookmark={(pid) => handleToggleBookmark(pid, false)}
+            onClose={() => setOutlineSidebarOpen(false)}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        )}
+
         {/* Center Reading Canvas, Notes Hub, DW's Blogs Hub, or NotebookLM Knowledge Base */}
-        <main className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-8">
+        <main
+          ref={readerMainRef}
+          onScroll={handleReaderScroll}
+          className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 relative"
+        >
           {mainView === 'notes' ? (
             <NotesHubView
               syncRevision={syncRevision}
@@ -1809,6 +2203,52 @@ export function App() {
           >
             <Globe className="w-3 h-3" />
             溯源
+          </button>
+        </div>
+      )}
+
+      {/* Reading Position Restored Toast */}
+      {restoredToast && mainView === 'reader' && activeDoc && (
+        <div
+          className="glass-panel fixed bottom-5 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2.5 px-4 py-2 rounded-full border text-xs shadow-2xl"
+          style={{
+            backgroundColor: 'var(--bg-elevated)',
+            borderColor: 'rgba(231, 201, 138, 0.45)',
+            boxShadow: 'var(--shadow-float)',
+            color: 'var(--text-primary)',
+          }}
+        >
+          <BookOpenText className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+          <span>
+            已自動回到上次閱讀位置：
+            <strong className="font-mono" style={{ color: 'var(--accent)' }}>
+              §{restoredToast.paragraphIndex + 1}
+            </strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              const first = activeDoc.paragraphs[0];
+              setRestoredToast(null);
+              readerMainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+              if (first) {
+                setActiveParagraphId(first.id);
+                setCurrentVisibleParaId(first.id);
+                recordReadingPosition(activeDoc.id, first.id, 0, 0);
+              }
+            }}
+            className="px-2 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer hover:opacity-85"
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+          >
+            回到開頭
+          </button>
+          <button
+            type="button"
+            onClick={() => setRestoredToast(null)}
+            className="p-0.5 rounded hover:opacity-80 cursor-pointer"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}

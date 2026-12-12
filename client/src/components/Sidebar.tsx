@@ -1141,6 +1141,28 @@ export function Sidebar({
                         >
                           {doc.paragraphCount} 段
                         </span>
+                        {doc.readingProgress &&
+                          doc.readingProgress.paragraphIndex > 0 &&
+                          doc.paragraphCount > 1 && (
+                            <span
+                              className="px-1.5 py-0.5 rounded font-mono"
+                              style={{
+                                backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                                color: 'var(--emerald)',
+                              }}
+                              title={`上次讀至第 ${doc.readingProgress.paragraphIndex + 1} 段`}
+                            >
+                              §{doc.readingProgress.paragraphIndex + 1} (
+                              {Math.min(
+                                100,
+                                Math.round(
+                                  (doc.readingProgress.paragraphIndex / (doc.paragraphCount - 1)) *
+                                    100,
+                                ),
+                              )}
+                              %)
+                            </span>
+                          )}
                         {pdfProgress && (
                           <span
                             className="px-1.5 py-0.5 rounded"

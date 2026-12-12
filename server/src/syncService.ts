@@ -249,6 +249,14 @@ export function notifyDataChanged(kind: SyncChangeKind, docId?: string): void {
   broadcastEvent('sync', payload);
 
   // Also schedule automatic background push to Google Cloud Storage bucket if configured locally
+  scheduleQuietCloudPush();
+}
+
+/**
+ * Quietly schedules a debounced GCS bucket push without broadcasting an SSE reload event
+ * (ideal for high-frequency reading position saves so the active reader never flickers).
+ */
+export function scheduleQuietCloudPush(): void {
   if (!IS_CLOUD_RUN && resolveGcsBucket() && findGcloudBin()) {
     if (pushTimer) clearTimeout(pushTimer);
     pushTimer = setTimeout(() => {
