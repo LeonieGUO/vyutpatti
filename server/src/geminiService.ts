@@ -1,0 +1,343 @@
+import { GoogleGenAI } from '@google/genai';
+import { PDFDocument } from 'pdf-lib';
+import { buildParagraphContextPrompt, buildTranslationSystemPrompt, buildTutorSystemPrompt } from './prompts.js';
+import { resolveApiKey } from './storage.js';
+import type { CitationItem, DomainFocus, TutorMode } from './types.js';
+import { recordUsage } from './usageService.js';
+
+function getClient(): GoogleGenAI {
+  const apiKey = resolveApiKey();
+  if (!apiKey) {
+    throw new Error(
+      '尚未設定 Gemini API Key。請點擊右上角「設定」輸入您的 Gemini API Key，或在環境變數中設定 GEMINI_API_KEY。',
+    );
+  }
+  return new GoogleGenAI({ apiKey });
+}
+
+export async function inspectPdfBuffer(buffer: Buffer): Promise<{ totalPages: number; title?: string; author?: string }> {
+  const pdfDoc = await PDFDocument.load(buffer, { ignoreEncryption: true });
+  return {
+    totalPages: pdfDoc.getPageCount(),
+    title: pdfDoc.getTitle() || undefined,
+    author: pdfDoc.getAuthor() || undefined,
+  };
+}
+
+/**
+ * Extracts a 1-indexed inclusive page range [startPage..endPage] into a standalone PDF base64 string.
+ */
+export async function slicePdfToBase64(
+  buffer: Buffer,
+  startPage: number,
+  endPage: number,
+): Promise<{ base64: string; actualStart: number; actualEnd: number; totalPages: number }> {
+  const srcDoc = await PDFDocument.load(buffer, { ignoreEncryption: true });
+  const totalPages = srcDoc.getPageCount();
+  const actualStart = Math.max(1, Math.min(startPage, totalPages));
+  const actualEnd = Math.max(actualStart, Math.min(endPage, totalPages));
+
+  const newDoc = await PDFDocument.create();
+  const pageIndices: number[] = [];
+  for (let p = actualStart - 1; p <= actualEnd - 1; p++) {
+    pageIndices.push(p);
+  }
+  const copiedPages = await newDoc.copyPages(srcDoc, pageIndices);
+  for (const page of copiedPages) {
+    newDoc.addPage(page);
+  }
+
+  const slicedBytes = await newDoc.save();
+  return {
+    base64: Buffer.from(slicedBytes).toString('base64'),
+    actualStart,
+    actualEnd,
+    totalPages,
+  };
+}
+
+export interface StreamCallbacks {
+  onTextDelta?: (text: string) => void;
+  onThoughtDelta?: (thought: string) => void;
+  onCitations?: (citations: CitationItem[]) => void;
+}
+
+function dedupeCitations(list: CitationItem[]): CitationItem[] {
+  const seen = new Set<string>();
+  const out: CitationItem[] = [];
+  for (const item of list) {
+    if (!item.url) continue;
+    if (seen.has(item.url)) continue;
+    seen.add(item.url);
+    out.push(item);
+  }
+  return out;
+}
+
+function extractCitationsFromAnnotations(annotations: unknown): CitationItem[] {
+  if (!Array.isArray(annotations)) return [];
+  const results: CitationItem[] = [];
+  for (const ann of annotations) {
+    if (ann && typeof ann === 'object' && 'type' in ann && (ann as { type: string }).type === 'url_citation') {
+      const urlCit = ann as { title?: string; url?: string };
+      if (urlCit.url) {
+        results.push({ title: urlCit.title, url: urlCit.url });
+      }
+    }
+  }
+  return results;
+}
+
+async function consumeInteractionStream(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  stream: AsyncIterable<any>,
+  callbacks: StreamCallbacks,
+): Promise<{
+  fullText: string;
+  thoughtSummary: string;
+  citations: CitationItem[];
+  interactionId?: string;
+  usage?: {
+    total_input_tokens?: number;
+    total_output_tokens?: number;
+    total_thought_tokens?: number;
+    total_cached_tokens?: number;
+    total_tokens?: number;
+  };
+}> {
+  let fullText = '';
+  let thoughtSummary = '';
+  const rawCitations: CitationItem[] = [];
+  let interactionId: string | undefined;
+  let usage:
+    | {
+        total_input_tokens?: number;
+        total_output_tokens?: number;
+        total_thought_tokens?: number;
+        total_cached_tokens?: number;
+        total_tokens?: number;
+      }
+    | undefined;
+
+  for await (const event of stream) {
+    if (event.event_type === 'interaction.created' && event.interaction?.id) {
+      interactionId = event.interaction.id;
+    } else if (event.event_type === 'step.delta' && event.delta) {
+      const delta = event.delta;
+      if (delta.type === 'text' && typeof delta.text === 'string') {
+        fullText += delta.text;
+        callbacks.onTextDelta?.(delta.text);
+      } else if (delta.type === 'thought_summary') {
+        const thoughtText =
+          typeof delta.content?.text === 'string'
+            ? delta.content.text
+            : typeof delta.text === 'string'
+              ? delta.text
+              : '';
+        if (thoughtText) {
+          thoughtSummary += thoughtText;
+          callbacks.onThoughtDelta?.(thoughtText);
+        }
+      } else if (delta.type === 'text_annotation_delta') {
+        const extracted = extractCitationsFromAnnotations(delta.annotations);
+        if (extracted.length > 0) {
+          rawCitations.push(...extracted);
+          callbacks.onCitations?.(dedupeCitations(rawCitations));
+        }
+      }
+    } else if (event.event_type === 'interaction.completed' && event.interaction) {
+      if (event.interaction.id) {
+        interactionId = event.interaction.id;
+      }
+      if (event.interaction.usage) {
+        usage = event.interaction.usage;
+      }
+      // Scan completed steps for any annotations not emitted via delta
+      const steps = event.interaction.steps;
+      if (Array.isArray(steps)) {
+        for (const step of steps) {
+          if (step?.type === 'model_output' && Array.isArray(step.content)) {
+            for (const part of step.content) {
+              if (part?.type === 'text' && Array.isArray(part.annotations)) {
+                rawCitations.push(...extractCitationsFromAnnotations(part.annotations));
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const citations = dedupeCitations(rawCitations);
+  if (citations.length > 0) {
+    callbacks.onCitations?.(citations);
+  }
+
+  return { fullText, thoughtSummary, citations, interactionId, usage };
+}
+
+export async function streamTranslatePdfBatch(params: {
+  pdfBase64: string;
+  pageRangeLabel: string;
+  domain: DomainFocus;
+  model: string;
+  previousContextHint?: string;
+  callbacks: StreamCallbacks;
+}): Promise<{ fullText: string }> {
+  const ai = getClient();
+  const systemInstruction = buildTranslationSystemPrompt(params.domain);
+
+  const userPrompt = [
+    `請完整提取並逐段雙語翻譯這份 PDF 切片（頁碼範圍：${params.pageRangeLabel}）中的所有文字內容。`,
+    params.previousContextHint
+      ? `【前文末尾參考（確保術語與譯名一致，請勿重複翻譯前文）】\n${params.previousContextHint.slice(0, 800)}`
+      : '',
+    '請務必嚴格使用 <<<PAIR ...>>> <<<SOURCE>>> ... <<<TRANSLATION>>> ... <<<END>>> 格式輸出每一段，完整保留所有正文、引文、梵/藏/西夏專詞與腳註，絕不省略。',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  const stream = await ai.interactions.create({
+    model: params.model,
+    system_instruction: systemInstruction,
+    input: [
+      {
+        type: 'document',
+        data: params.pdfBase64,
+        mime_type: 'application/pdf',
+      },
+      {
+        type: 'text',
+        text: userPrompt,
+      },
+    ],
+    generation_config: {
+      thinking_level: 'low',
+    },
+    stream: true,
+  });
+
+  const result = await consumeInteractionStream(stream, params.callbacks);
+  recordUsage({
+    feature: 'pdf_translate',
+    model: params.model,
+    usage: result.usage,
+    label: `PDF ${params.pageRangeLabel}`,
+  });
+  return { fullText: result.fullText };
+}
+
+export async function streamTranslateTextSection(params: {
+  sectionText: string;
+  sectionIndex: number;
+  totalSections: number;
+  domain: DomainFocus;
+  model: string;
+  previousContextHint?: string;
+  callbacks: StreamCallbacks;
+}): Promise<{ fullText: string }> {
+  const ai = getClient();
+  const systemInstruction = buildTranslationSystemPrompt(params.domain);
+
+  const userPrompt = [
+    `以下是學術論文的第 ${params.sectionIndex + 1} / ${params.totalSections} 節原文內容。請完整保留原文並逐段翻譯成繁體中文，嚴格遵守 <<<PAIR ...>>> 輸出格式，絕不遺漏任何段落或細節。`,
+    params.previousContextHint
+      ? `【前文末尾參考（保持術語一致性，請勿重複翻譯）】\n${params.previousContextHint.slice(0, 600)}`
+      : '',
+    `【待處理原文】\n${params.sectionText}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  const stream = await ai.interactions.create({
+    model: params.model,
+    system_instruction: systemInstruction,
+    input: userPrompt,
+    generation_config: {
+      thinking_level: 'low',
+    },
+    stream: true,
+  });
+
+  const result = await consumeInteractionStream(stream, params.callbacks);
+  recordUsage({
+    feature: 'text_translate',
+    model: params.model,
+    usage: result.usage,
+    label: `分節翻譯 ${params.sectionIndex + 1}/${params.totalSections}`,
+  });
+  return { fullText: result.fullText };
+}
+
+export async function streamParagraphTutor(params: {
+  mode: TutorMode;
+  domain: DomainFocus;
+  model: string;
+  thinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
+  useGoogleSearch: boolean;
+  paperTitle: string;
+  paragraphIndex: number;
+  paragraphSource: string;
+  paragraphTranslation: string;
+  prevParagraph?: { source: string; translation: string };
+  nextParagraph?: { source: string; translation: string };
+  selectedText?: string;
+  userQuestion: string;
+  previousInteractionId?: string;
+  callbacks: StreamCallbacks;
+}): Promise<{
+  fullText: string;
+  thoughtSummary: string;
+  citations: CitationItem[];
+  interactionId?: string;
+}> {
+  const ai = getClient();
+  const systemInstruction = buildTutorSystemPrompt(params.mode, params.domain);
+
+  // If continuing an existing Gemini session on the same paragraph, keep follow-up crisp while still anchoring any new selectedText
+  const inputPrompt = params.previousInteractionId
+    ? [
+        params.selectedText ? `【補充圈選詞句】「${params.selectedText}」` : '',
+        `【接續追問（聚焦段落 §${params.paragraphIndex + 1}）】\n${params.userQuestion}`,
+      ]
+        .filter(Boolean)
+        .join('\n\n')
+    : buildParagraphContextPrompt({
+        paperTitle: params.paperTitle,
+        paragraphIndex: params.paragraphIndex,
+        paragraphSource: params.paragraphSource,
+        paragraphTranslation: params.paragraphTranslation,
+        prevParagraph: params.prevParagraph,
+        nextParagraph: params.nextParagraph,
+        selectedText: params.selectedText,
+        userQuestion: params.userQuestion,
+      });
+
+  const effectiveThinkingLevel =
+    params.mode === 'deep_seminar' ? 'high' : params.thinkingLevel;
+
+  const enableSearch = params.useGoogleSearch || params.mode === 'sourcing';
+
+  const stream = await ai.interactions.create({
+    model: params.model,
+    system_instruction: systemInstruction,
+    input: inputPrompt,
+    previous_interaction_id: params.previousInteractionId,
+    tools: enableSearch ? [{ type: 'google_search' }] : undefined,
+    generation_config: {
+      thinking_level: effectiveThinkingLevel,
+      thinking_summaries: 'auto',
+    },
+    stream: true,
+  });
+
+  const result = await consumeInteractionStream(stream, params.callbacks);
+  recordUsage({
+    feature: 'paragraph_tutor',
+    model: params.model,
+    usage: result.usage,
+    googleSearchUsed: enableSearch,
+    label: `${params.mode} · §${params.paragraphIndex + 1}`,
+  });
+  return result;
+}

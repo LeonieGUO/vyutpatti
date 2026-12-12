@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Build outputs
+client/dist/
+server/dist/
+*.tsbuildinfo
+
+# User personal data, library, API keys, notes & PDFs (NEVER COMMIT)
+data/
+.vyutpatti_data_dir.json
+.env
+.env.*
+!.env.example
+
+# Local macOS launcher bundles with user-specific paths
+Vyutpatti.app/
+*.command
+
+# OS & logs
+.DS_Store
+*.log
+npm-debug.log*

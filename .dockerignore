@@ -1,0 +1,12 @@
+node_modules
+client/node_modules
+server/node_modules
+client/dist
+server/dist
+data
+Vyutpatti.app
+.vyutpatti_data_dir.json
+.env
+*.log
+.DS_Store
+*.command

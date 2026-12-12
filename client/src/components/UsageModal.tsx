@@ -1,0 +1,519 @@
+import { useEffect, useState } from 'react';
+import {
+  Activity,
+  Check,
+  Cloud,
+  Cpu,
+  DollarSign,
+  ExternalLink,
+  HardDrive,
+  RefreshCw,
+  Save,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { fetchUsageSummary, resetUsageLog, updateSettings } from '../api';
+import type { UsageDashboardSummary, UsageFeature } from '../types';
+
+interface UsageModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+const FEATURE_LABELS: Record<UsageFeature, string> = {
+  pdf_translate: 'PDF 批次翻譯',
+  text_translate: '文本／博客翻譯',
+  paragraph_tutor: '段落 Gemini 助教',
+  kb_chat: '知識庫跨文獻問答',
+  hmst_citation: 'HMST 引著生成',
+};
+
+function fmtNum(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return String(n);
+}
+
+function fmtBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+export function UsageModal({ open, onClose }: UsageModalProps) {
+  const [summary, setSummary] = useState<UsageDashboardSummary | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [projectIdInput, setProjectIdInput] = useState('');
+  const [billingIdInput, setBillingIdInput] = useState('');
+  const [savingIds, setSavingIds] = useState(false);
+  const [savedIdsToast, setSavedIdsToast] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const data = await fetchUsageSummary();
+      setSummary(data);
+      setProjectIdInput(data.cloud.gcpProjectId || '');
+      setBillingIdInput(data.cloud.gcpBillingAccountId || '');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (open) {
+      setSavedIdsToast(false);
+      void load();
+    }
+  }, [open]);
+
+  if (!open) return null;
+
+  const handleSaveCloudIds = async () => {
+    setSavingIds(true);
+    try {
+      await updateSettings({
+        gcpProjectId: projectIdInput.trim(),
+        gcpBillingAccountId: billingIdInput.trim(),
+      });
+      await load();
+      setSavedIdsToast(true);
+      setTimeout(() => setSavedIdsToast(false), 1800);
+    } finally {
+      setSavingIds(false);
+    }
+  };
+
+  const handleReset = async () => {
+    if (!window.confirm('確定要清空本機統計的 API 呼叫紀錄嗎？（不會影響 Google 實際帳單）')) {
+      return;
+    }
+    const res = await resetUsageLog();
+    setSummary(res.summary);
+  };
+
+  const projectId = projectIdInput.trim();
+  const billingId = billingIdInput.trim();
+  const billingUrl = billingId
+    ? `https://console.cloud.google.com/billing/${encodeURIComponent(billingId)}`
+    : projectId
+      ? `https://console.cloud.google.com/billing/linkedaccount?project=${encodeURIComponent(projectId)}`
+      : 'https://console.cloud.google.com/billing';
+  const cloudRunUrl = projectId
+    ? `https://console.cloud.google.com/run?project=${encodeURIComponent(projectId)}`
+    : 'https://console.cloud.google.com/run';
+  const storageUrl = projectId
+    ? `https://console.cloud.google.com/storage/browser?project=${encodeURIComponent(projectId)}`
+    : 'https://console.cloud.google.com/storage/browser';
+  const aiStudioUsageUrl = 'https://aistudio.google.com/usage';
+
+  const gcsPct = summary
+    ? Math.min(100, (summary.cloud.storageBytes / summary.cloud.gcsFreeTierBytes) * 100)
+    : 0;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl border overflow-hidden"
+        style={{
+          backgroundColor: 'var(--bg-elevated)',
+          borderColor: 'var(--border-strong)',
+          boxShadow: 'var(--shadow-float)',
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div
+          className="flex items-center justify-between px-5 py-4 border-b shrink-0"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <div className="flex items-center gap-2.5">
+            <div
+              className="w-8 h-8 rounded-xl flex items-center justify-center"
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+            >
+              <Activity className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold m-0" style={{ color: 'var(--text-primary)' }}>
+                Google Cloud 與 Gemini API 用量監控
+              </h2>
+              <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                即時追蹤每次翻譯與問答的 Token 消耗、雲端容量與一鍵直達官方帳單中心
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void load()}
+              className="p-1.5 rounded-full border hover:opacity-80 cursor-pointer"
+              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+              title="重新整理統計"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-lg hover:opacity-75 cursor-pointer"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+          {!summary ? (
+            <div className="py-12 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
+              正在載入用量統計…
+            </div>
+          ) : (
+            <>
+              {/* Top 3 KPI Cards: Today / This Month / All Time */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                  { title: '今日 API 用量', data: summary.today, accent: 'var(--accent)' },
+                  { title: '本月 API 用量', data: summary.month, accent: 'var(--emerald)' },
+                  { title: '累計總用量', data: summary.allTime, accent: 'var(--gold)' },
+                ].map((card) => (
+                  <div
+                    key={card.title}
+                    className="rounded-2xl border p-3.5 space-y-1.5"
+                    style={{
+                      backgroundColor: 'var(--bg-surface)',
+                      borderColor: 'var(--border-subtle)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span style={{ color: 'var(--text-muted)' }}>{card.title}</span>
+                      <span className="font-mono text-[11px]" style={{ color: card.accent }}>
+                        {card.data.calls} 次呼叫
+                      </span>
+                    </div>
+                    <div className="text-xl font-bold font-mono" style={{ color: 'var(--text-primary)' }}>
+                      {fmtNum(card.data.totalTokens)}{' '}
+                      <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>
+                        tokens
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                      <span>
+                        入 {fmtNum(card.data.inputTokens)} / 出 {fmtNum(card.data.outputTokens + card.data.thoughtTokens)}
+                      </span>
+                      <span className="font-mono font-semibold" style={{ color: card.accent }}>
+                        ≈ ${card.data.estimatedCostUsd.toFixed(4)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Google Cloud Status & Direct Billing Links */}
+              <section
+                className="rounded-2xl border p-4 space-y-3"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)',
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3
+                    className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 m-0"
+                    style={{ color: 'var(--accent)' }}
+                  >
+                    <Cloud className="w-4 h-4" />
+                    Google Cloud 運行狀態與官方帳單直達
+                  </h3>
+                  <span
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium"
+                    style={{
+                      backgroundColor: summary.cloud.isCloudRun
+                        ? 'rgba(52, 211, 153, 0.14)'
+                        : 'var(--bg-subtle)',
+                      color: summary.cloud.isCloudRun ? 'var(--emerald)' : 'var(--text-secondary)',
+                    }}
+                  >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full"
+                      style={{
+                        backgroundColor: summary.cloud.isCloudRun ? 'var(--emerald)' : 'var(--accent)',
+                      }}
+                    />
+                    {summary.cloud.isCloudRun
+                      ? `Google Cloud Run 運行中 (${summary.cloud.region || 'Cloud'})`
+                      : 'Mac 本機／Google Drive 模式'}
+                  </span>
+                </div>
+
+                {/* Storage vs GCS 5GB Free Tier Progress */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
+                      <HardDrive className="w-3.5 h-3.5" />
+                      書庫總容量（{summary.cloud.documentCount} 篇文獻 · PDF {fmtBytes(summary.cloud.pdfBytes)} / 文字筆記 {fmtBytes(summary.cloud.textAndNotesBytes)}）
+                    </span>
+                    <span className="font-mono text-[11px]" style={{ color: 'var(--text-primary)' }}>
+                      {fmtBytes(summary.cloud.storageBytes)} / 5 GB 免費額度 ({gcsPct.toFixed(2)}%)
+                    </span>
+                  </div>
+                  <div
+                    className="h-2 rounded-full overflow-hidden"
+                    style={{ backgroundColor: 'var(--bg-subtle)' }}
+                  >
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{
+                        width: `${Math.max(gcsPct, 1)}%`,
+                        background: 'linear-gradient(90deg, #34d399, #e7c98a)',
+                      }}
+                    />
+                  </div>
+                  <p className="text-[10.5px] m-0" style={{ color: 'var(--text-muted)' }}>
+                    Cloud Run 免費額度參考：每月 200 萬次請求、180,000 vCPU 秒、360,000 GiB 秒；無人使用自動休眠為 0 實例不計費。
+                  </p>
+                </div>
+
+                {/* Quick Direct Links to Official Consoles */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                  {[
+                    { label: 'GCP 帳單總覽', url: billingUrl, icon: DollarSign },
+                    { label: 'Gemini API 用量', url: aiStudioUsageUrl, icon: Sparkles },
+                    { label: 'Cloud Run 指標', url: cloudRunUrl, icon: Cpu },
+                    { label: '雲端書庫儲存', url: storageUrl, icon: HardDrive },
+                  ].map((link) => {
+                    const Icon = link.icon;
+                    return (
+                      <a
+                        key={link.label}
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-medium no-underline hover:opacity-85 transition"
+                        style={{
+                          backgroundColor: 'var(--bg-elevated)',
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                        <span className="truncate">{link.label}</span>
+                        <ExternalLink className="w-3 h-3 shrink-0 opacity-60" />
+                      </a>
+                    );
+                  })}
+                </div>
+
+                {/* Optional Project ID & Billing ID Binding for Exact Deep Links */}
+                <div
+                  className="pt-2.5 border-t grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-end"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
+                  <div>
+                    <label className="block text-[10.5px] mb-1" style={{ color: 'var(--text-muted)' }}>
+                      Google Cloud Project ID（直達連結用）
+                    </label>
+                    <input
+                      type="text"
+                      value={projectIdInput}
+                      onChange={(e) => setProjectIdInput(e.target.value)}
+                      placeholder="例：my-gcp-project-id"
+                      className="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none"
+                      style={{
+                        backgroundColor: 'var(--bg-elevated)',
+                        borderColor: 'var(--border-strong)',
+                        color: 'var(--text-primary)',
+                        fontFamily: 'var(--font-mono)',
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10.5px] mb-1" style={{ color: 'var(--text-muted)' }}>
+                      帳單帳戶 ID（選填，直達您的帳單頁）
+                    </label>
+                    <input
+                      type="text"
+                      value={billingIdInput}
+                      onChange={(e) => setBillingIdInput(e.target.value)}
+                      placeholder="例：XXXXXX-XXXXXX-XXXXXX"
+                      className="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none"
+                      style={{
+                        backgroundColor: 'var(--bg-elevated)',
+                        borderColor: 'var(--border-strong)',
+                        color: 'var(--text-primary)',
+                        fontFamily: 'var(--font-mono)',
+                      }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={savingIds}
+                    onClick={() => void handleSaveCloudIds()}
+                    className="inline-flex items-center justify-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                  >
+                    {savedIdsToast ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
+                    <span>{savedIdsToast ? '已儲存' : '綁定連結'}</span>
+                  </button>
+                </div>
+              </section>
+
+              {/* Monthly Breakdown by Model & Feature */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div
+                  className="rounded-2xl border p-3.5 space-y-2"
+                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                >
+                  <h4 className="text-xs font-semibold m-0" style={{ color: 'var(--text-primary)' }}>
+                    本月各模型消耗分布
+                  </h4>
+                  {summary.byModel.length === 0 ? (
+                    <p className="text-xs m-0" style={{ color: 'var(--text-muted)' }}>
+                      本月尚無 API 呼叫紀錄。
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5 text-xs">
+                      {summary.byModel.map((row) => (
+                        <div
+                          key={row.model}
+                          className="flex items-center justify-between py-1 border-b last:border-b-0"
+                          style={{ borderColor: 'var(--border-subtle)' }}
+                        >
+                          <span className="font-mono text-[11px]" style={{ color: 'var(--text-primary)' }}>
+                            {row.model}
+                          </span>
+                          <span className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                            {row.calls}次 · {fmtNum(row.totalTokens)} tok ·{' '}
+                            <strong style={{ color: 'var(--accent)' }}>
+                              ${row.estimatedCostUsd.toFixed(4)}
+                            </strong>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  className="rounded-2xl border p-3.5 space-y-2"
+                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                >
+                  <h4 className="text-xs font-semibold m-0" style={{ color: 'var(--text-primary)' }}>
+                    本月各功能消耗分布
+                  </h4>
+                  {summary.byFeature.length === 0 ? (
+                    <p className="text-xs m-0" style={{ color: 'var(--text-muted)' }}>
+                      本月尚無 API 呼叫紀錄。
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5 text-xs">
+                      {summary.byFeature.map((row) => (
+                        <div
+                          key={row.feature}
+                          className="flex items-center justify-between py-1 border-b last:border-b-0"
+                          style={{ borderColor: 'var(--border-subtle)' }}
+                        >
+                          <span style={{ color: 'var(--text-primary)' }}>
+                            {FEATURE_LABELS[row.feature] || row.feature}
+                          </span>
+                          <span className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                            {row.calls}次 · {fmtNum(row.totalTokens)} tok ·{' '}
+                            <strong style={{ color: 'var(--accent)' }}>
+                              ${row.estimatedCostUsd.toFixed(4)}
+                            </strong>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Recent API Calls Table */}
+              <section
+                className="rounded-2xl border p-3.5 space-y-2"
+                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+              >
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-semibold m-0" style={{ color: 'var(--text-primary)' }}>
+                    最近 API 呼叫明細（最新 {summary.recent.length} 筆）
+                  </h4>
+                  {summary.recent.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => void handleReset()}
+                      className="inline-flex items-center gap-1 text-[11px] hover:opacity-80 cursor-pointer"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>清空本機紀錄</span>
+                    </button>
+                  )}
+                </div>
+
+                {summary.recent.length === 0 ? (
+                  <p className="text-xs m-0 py-2" style={{ color: 'var(--text-muted)' }}>
+                    當您執行 PDF 翻譯、段落問答、HMST 標題整理或知識庫查詢後，這裡會即時記錄每一筆精確 Token 數與估算費用。
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-[11px] border-collapse">
+                      <thead>
+                        <tr style={{ color: 'var(--text-muted)' }}>
+                          <th className="text-left py-1.5 pr-2 font-medium">時間</th>
+                          <th className="text-left py-1.5 pr-2 font-medium">功能</th>
+                          <th className="text-left py-1.5 pr-2 font-medium">模型</th>
+                          <th className="text-right py-1.5 pr-2 font-medium">Tokens (入/出)</th>
+                          <th className="text-right py-1.5 font-medium">估算 USD</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {summary.recent.map((item) => (
+                          <tr
+                            key={item.id}
+                            className="border-t"
+                            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                          >
+                            <td className="py-1.5 pr-2 font-mono whitespace-nowrap">
+                              {new Date(item.timestamp).toLocaleTimeString('zh-Hant', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </td>
+                            <td className="py-1.5 pr-2 truncate max-w-[160px]" title={item.label}>
+                              {FEATURE_LABELS[item.feature] || item.feature}
+                              {item.label ? ` · ${item.label}` : ''}
+                            </td>
+                            <td className="py-1.5 pr-2 font-mono whitespace-nowrap">{item.model}</td>
+                            <td className="py-1.5 pr-2 text-right font-mono whitespace-nowrap">
+                              {fmtNum(item.inputTokens)} / {fmtNum(item.outputTokens + item.thoughtTokens)}
+                            </td>
+                            <td className="py-1.5 text-right font-mono whitespace-nowrap" style={{ color: 'var(--accent)' }}>
+                              ${item.estimatedCostUsd.toFixed(4)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                <p className="text-[10.5px] m-0 pt-1" style={{ color: 'var(--text-muted)' }}>
+                  註：本頁美元金額為依官方定價表換算之即時參考估算；精確帳單與免費抵免額度請點上方「GCP 帳單總覽」或「Gemini API 用量」確認。
+                </p>
+              </section>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

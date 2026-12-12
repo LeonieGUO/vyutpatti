@@ -1,0 +1,208 @@
+export type TutorMode =
+  | 'quick'
+  | 'etymology'
+  | 'deep_seminar'
+  | 'gloss'
+  | 'sourcing';
+
+export type DomainFocus = 'buddhist_philology' | 'linguistics' | 'general';
+
+export type ParagraphKind =
+  | 'heading'
+  | 'paragraph'
+  | 'blockquote'
+  | 'gloss'
+  | 'footnote'
+  | 'list';
+
+export interface ParagraphItem {
+  id: string;
+  index: number;
+  kind: ParagraphKind;
+  headingLevel?: number;
+  source: string;
+  translation: string;
+  bookmarked?: boolean;
+  userNote?: string;
+  userNoteUpdatedAt?: string;
+  tags?: string[];
+  pageRange?: string;
+}
+
+export interface StandaloneNote {
+  id: string;
+  title: string;
+  content: string;
+  tags: string[];
+  linkedDocId?: string;
+  linkedDocTitle?: string;
+  linkedParagraphId?: string;
+  linkedParagraphIndex?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PdfInfo {
+  filename: string;
+  totalPages: number;
+  translatedUntilPage: number;
+  pagesPerBatch: number;
+}
+
+export interface TextQueueInfo {
+  remainingSections: string[];
+  totalSections: number;
+  translatedSections: number;
+}
+
+export interface BookmarkLink {
+  id: string;
+  title: string;
+  url: string;
+  note?: string;
+  createdAt: string;
+}
+
+export interface FolderRecord {
+  id: string;
+  name: string;
+  links: BookmarkLink[];
+  createdAt: string;
+}
+
+export interface DocumentRecord {
+  id: string;
+  title: string;
+  authors?: string;
+  citation?: string;
+  sourceLang: string;
+  domain: DomainFocus;
+  folderId?: string;
+  sourceUrl?: string;
+  cloudSyncedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  originType: 'markdown' | 'pdf' | 'text';
+  pdfInfo?: PdfInfo;
+  textQueue?: TextQueueInfo;
+  paragraphs: ParagraphItem[];
+}
+
+export interface DocumentSummary {
+  id: string;
+  title: string;
+  authors?: string;
+  citation?: string;
+  sourceLang: string;
+  domain: DomainFocus;
+  folderId?: string;
+  sourceUrl?: string;
+  cloudSyncedAt?: string;
+  originType: 'markdown' | 'pdf' | 'text';
+  paragraphCount: number;
+  noteCount: number;
+  userNoteCount: number;
+  bookmarkCount: number;
+  pdfInfo?: PdfInfo;
+  textQueue?: Omit<TextQueueInfo, 'remainingSections'> & { remainingCount: number };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CitationItem {
+  title?: string;
+  url?: string;
+}
+
+export interface NoteMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  mode?: TutorMode;
+  model?: string;
+  selectedText?: string;
+  thoughtSummary?: string;
+  citations?: CitationItem[];
+  interactionId?: string;
+  createdAt: string;
+}
+
+export interface ParagraphNotes {
+  paragraphId: string;
+  lastInteractionId?: string;
+  messages: NoteMessage[];
+}
+
+export type NotesMap = Record<string, ParagraphNotes>;
+
+export interface KbSourceRef {
+  sourceIndex: number;
+  docId: string;
+  docTitle: string;
+  paragraphId?: string;
+  paragraphIndex?: number;
+  snippet?: string;
+  fileName?: string;
+}
+
+export interface KbMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  model?: string;
+  thoughtSummary?: string;
+  sources?: KbSourceRef[];
+  citations?: CitationItem[];
+  usedCloudStore?: boolean;
+  createdAt: string;
+}
+
+export interface KbSession {
+  id: string;
+  title: string;
+  selectedDocIds: string[];
+  lastInteractionId?: string;
+  messages: KbMessage[];
+  updatedAt: string;
+}
+
+export interface AppSettings {
+  apiKey?: string;
+  defaultModel: string;
+  translationModel: string;
+  defaultThinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
+  theme: 'obsidian' | 'ivory' | 'sepia';
+  layout: 'vertical' | 'split' | 'source' | 'translation';
+  fontSize: number;
+  lineHeight: number;
+  autoHmstTitle?: boolean;
+  cloudFileSearchStoreName?: string;
+  gcpProjectId?: string;
+  gcpBillingAccountId?: string;
+  customFonts: {
+    latin: string;
+    cjk: string;
+    tibetan: string;
+    devanagari: string;
+    tangut: string;
+  };
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  apiKey: '',
+  defaultModel: 'gemini-4-neon',
+  translationModel: 'gemini-4-hydrogen',
+  defaultThinkingLevel: 'medium',
+  theme: 'obsidian',
+  layout: 'vertical',
+  fontSize: 17,
+  lineHeight: 1.85,
+  autoHmstTitle: true,
+  customFonts: {
+    latin: "'Gentium Plus', 'Cormorant Garamond', Georgia, serif",
+    cjk: "'Noto Serif TC', 'Songti TC', 'PingFang TC', serif",
+    tibetan: "'VyutpattiTibetan', 'Kailasa', 'QomolangmaUme', serif",
+    devanagari: "'Kohinoor Devanagari', 'Noto Serif Devanagari', serif",
+    tangut: "'TangutN4694', 'BabelStone Tangut', serif",
+  },
+};

@@ -1,0 +1,606 @@
+import type {
+  AppSettings,
+  DocumentRecord,
+  DocumentSummary,
+  DomainFocus,
+  DwBlogSourceId,
+  DwBlogsResponse,
+  FolderRecord,
+  KbSession,
+  LibrarySearchHit,
+  NotesHubResponse,
+  NotesMap,
+  ParagraphItem,
+  StandaloneNote,
+  StorageInfo,
+  TutorMode,
+  UsageDashboardSummary,
+} from './types';
+
+async function handleJson<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    let message = `請求失敗 (${res.status})`;
+    try {
+      const body = await res.json();
+      if (body?.error) message = body.error;
+    } catch {
+      // ignore
+    }
+    throw new Error(message);
+  }
+  return res.json() as Promise<T>;
+}
+
+export async function fetchSettings(): Promise<AppSettings> {
+  const res = await fetch('/api/settings');
+  return handleJson<AppSettings>(res);
+}
+
+export async function updateSettings(
+  patch: Partial<AppSettings> & { apiKey?: string },
+): Promise<AppSettings> {
+  const res = await fetch('/api/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+  return handleJson<AppSettings>(res);
+}
+
+export async function triggerSyncNow(): Promise<{ ok: boolean }> {
+  const res = await fetch('/api/sync/now', { method: 'POST' });
+  return handleJson(res);
+}
+
+export async function fetchUsageSummary(): Promise<UsageDashboardSummary> {
+  const res = await fetch('/api/usage/summary');
+  return handleJson<UsageDashboardSummary>(res);
+}
+
+export async function resetUsageLog(): Promise<{ ok: boolean; summary: UsageDashboardSummary }> {
+  const res = await fetch('/api/usage/reset', { method: 'DELETE' });
+  return handleJson(res);
+}
+
+export async function fetchStorageInfo(): Promise<StorageInfo> {
+  const res = await fetch('/api/storage/info');
+  return handleJson<StorageInfo>(res);
+}
+
+export async function switchStorageDirectory(payload: {
+  targetDir: string;
+  migrateExisting?: boolean;
+  cleanOldLocalPdfs?: boolean;
+}): Promise<{
+  ok: boolean;
+  previousDir: string;
+  currentDir: string;
+  migrated: boolean;
+  storageInfo: StorageInfo;
+}> {
+  const res = await fetch('/api/storage/switch-dir', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson(res);
+}
+
+export async function purgeCompletedPdfs(): Promise<{
+  ok: boolean;
+  purgedCount: number;
+  stats: StorageInfo;
+}> {
+  const res = await fetch('/api/storage/purge-completed-pdfs', { method: 'POST' });
+  return handleJson(res);
+}
+
+export async function formatHmstPreview(payload: {
+  rawText?: string;
+  fallbackTitle?: string;
+  authors?: string;
+  sourceUrl?: string;
+}): Promise<{ hmstTitle: string; authors?: string }> {
+  const res = await fetch('/api/ai/format-hmst', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson(res);
+}
+
+export async function formatDocumentHmst(
+  docId: string,
+): Promise<{ document: DocumentRecord; hmstTitle: string }> {
+  const res = await fetch(`/api/documents/${encodeURIComponent(docId)}/format-hmst`, {
+    method: 'POST',
+  });
+  return handleJson(res);
+}
+
+export async function searchKnowledgeBaseApi(
+  query: string,
+  docIds?: string[],
+): Promise<{ query: string; hits: LibrarySearchHit[] }> {
+  const params = new URLSearchParams({ q: query });
+  if (docIds && docIds.length > 0) {
+    params.set('docIds', docIds.join(','));
+  }
+  const res = await fetch(`/api/kb/search?${params.toString()}`);
+  return handleJson(res);
+}
+
+export async function fetchKbSessions(): Promise<KbSession[]> {
+  const res = await fetch('/api/kb/sessions');
+  const data = await handleJson<{ sessions: KbSession[] }>(res);
+  return data.sessions;
+}
+
+export async function deleteKbSession(id: string): Promise<KbSession[]> {
+  const res = await fetch(`/api/kb/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  const data = await handleJson<{ sessions: KbSession[] }>(res);
+  return data.sessions;
+}
+
+export async function syncKnowledgeBaseCloud(docIds?: string[]): Promise<{
+  storeName: string;
+  syncedCount: number;
+  skippedCount: number;
+  errors: { docId: string; title: string; error: string }[];
+}> {
+  const res = await fetch('/api/kb/sync-cloud', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ docIds }),
+  });
+  return handleJson(res);
+}
+
+export async function askKnowledgeBase(
+  payload: {
+    sessionId?: string;
+    question: string;
+    selectedDocIds: string[];
+    model: string;
+    thinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
+    useCloudStore: boolean;
+    useGoogleSearch: boolean;
+  },
+  onEvent: (eventName: string, data: unknown) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  return streamSsePost('/api/kb/ask', payload, { onEvent, signal });
+}
+
+export async function fetchDwBlogs(refresh = false): Promise<DwBlogsResponse> {
+  const res = await fetch(`/api/dw-blogs${refresh ? '?refresh=1' : ''}`);
+  return handleJson<DwBlogsResponse>(res);
+}
+
+export async function syncDwBlogsApi(payload?: {
+  page?: number;
+  perPage?: number;
+  source?: DwBlogSourceId | 'all';
+  append?: boolean;
+}): Promise<DwBlogsResponse> {
+  const res = await fetch('/api/dw-blogs/sync', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload || {}),
+  });
+  return handleJson<DwBlogsResponse>(res);
+}
+
+export async function prepareDwBlogTranslation(postId: string): Promise<{
+  document: DocumentRecord;
+  alreadyExists: boolean;
+}> {
+  const res = await fetch('/api/dw-blogs/prepare-translation', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ postId }),
+  });
+  return handleJson<{ document: DocumentRecord; alreadyExists: boolean }>(res);
+}
+
+export async function fetchFolders(): Promise<FolderRecord[]> {
+  const res = await fetch('/api/folders');
+  const data = await handleJson<{ folders: FolderRecord[] }>(res);
+  return data.folders;
+}
+
+export async function createFolder(name: string): Promise<FolderRecord[]> {
+  const res = await fetch('/api/folders', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  });
+  const data = await handleJson<{ folders: FolderRecord[] }>(res);
+  return data.folders;
+}
+
+export async function renameFolder(id: string, name: string): Promise<FolderRecord[]> {
+  const res = await fetch(`/api/folders/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  });
+  const data = await handleJson<{ folders: FolderRecord[] }>(res);
+  return data.folders;
+}
+
+export async function deleteFolder(id: string): Promise<FolderRecord[]> {
+  const res = await fetch(`/api/folders/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  const data = await handleJson<{ folders: FolderRecord[] }>(res);
+  return data.folders;
+}
+
+export async function addFolderLink(
+  folderId: string,
+  payload: { title?: string; url: string; note?: string },
+): Promise<FolderRecord[]> {
+  const res = await fetch(`/api/folders/${encodeURIComponent(folderId)}/links`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await handleJson<{ folders: FolderRecord[] }>(res);
+  return data.folders;
+}
+
+export async function deleteFolderLink(
+  folderId: string,
+  linkId: string,
+): Promise<FolderRecord[]> {
+  const res = await fetch(
+    `/api/folders/${encodeURIComponent(folderId)}/links/${encodeURIComponent(linkId)}`,
+    { method: 'DELETE' },
+  );
+  const data = await handleJson<{ folders: FolderRecord[] }>(res);
+  return data.folders;
+}
+
+export async function renameDocument(docId: string, title: string): Promise<DocumentRecord> {
+  const res = await fetch(`/api/documents/${encodeURIComponent(docId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title }),
+  });
+  const data = await handleJson<{ document: DocumentRecord }>(res);
+  return data.document;
+}
+
+export async function moveDocumentToFolder(
+  docId: string,
+  folderId: string | null,
+): Promise<DocumentRecord> {
+  const res = await fetch(`/api/documents/${encodeURIComponent(docId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ folderId: folderId || '' }),
+  });
+  const data = await handleJson<{ document: DocumentRecord }>(res);
+  return data.document;
+}
+
+export async function fetchDocuments(): Promise<DocumentSummary[]> {
+  const res = await fetch('/api/documents');
+  const data = await handleJson<{ documents: DocumentSummary[] }>(res);
+  return data.documents;
+}
+
+export async function fetchDocument(
+  id: string,
+): Promise<{ document: DocumentRecord; notes: NotesMap }> {
+  const res = await fetch(`/api/documents/${encodeURIComponent(id)}`);
+  return handleJson<{ document: DocumentRecord; notes: NotesMap }>(res);
+}
+
+export async function deleteDocument(id: string): Promise<void> {
+  const res = await fetch(`/api/documents/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  await handleJson<{ ok: boolean }>(res);
+}
+
+export async function fetchNotesHub(): Promise<NotesHubResponse> {
+  const res = await fetch('/api/notes-hub');
+  return handleJson<NotesHubResponse>(res);
+}
+
+export function getNotesHubExportUrl(): string {
+  return '/api/notes-hub/export';
+}
+
+export async function createStandaloneNote(payload: {
+  title: string;
+  content: string;
+  tags?: string[];
+  linkedDocId?: string;
+  linkedDocTitle?: string;
+  linkedParagraphId?: string;
+  linkedParagraphIndex?: number;
+}): Promise<{ note: StandaloneNote; standaloneNotes: StandaloneNote[] }> {
+  const res = await fetch('/api/standalone-notes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson(res);
+}
+
+export async function updateStandaloneNote(
+  id: string,
+  patch: { title?: string; content?: string; tags?: string[] },
+): Promise<{ note: StandaloneNote; standaloneNotes: StandaloneNote[] }> {
+  const res = await fetch(`/api/standalone-notes/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+  return handleJson(res);
+}
+
+export async function deleteStandaloneNote(
+  id: string,
+): Promise<{ ok: boolean; standaloneNotes: StandaloneNote[] }> {
+  const res = await fetch(`/api/standalone-notes/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  return handleJson(res);
+}
+
+export async function updateParagraph(
+  docId: string,
+  paragraphId: string,
+  patch: Partial<Pick<ParagraphItem, 'source' | 'translation' | 'bookmarked' | 'userNote' | 'tags'>>,
+): Promise<ParagraphItem> {
+  const res = await fetch(
+    `/api/documents/${encodeURIComponent(docId)}/paragraphs/${encodeURIComponent(paragraphId)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    },
+  );
+  const data = await handleJson<{ paragraph: ParagraphItem }>(res);
+  return data.paragraph;
+}
+
+export async function previewMarkdownImport(markdown: string): Promise<{
+  title?: string;
+  authors?: string;
+  totalParagraphs: number;
+  preview: ParagraphItem[];
+}> {
+  const res = await fetch('/api/import/markdown/preview', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ markdown }),
+  });
+  return handleJson(res);
+}
+
+export async function importMarkdownDocument(payload: {
+  markdown: string;
+  title?: string;
+  authors?: string;
+  sourceLang?: string;
+  domain?: DomainFocus;
+  folderId?: string;
+  autoHmst?: boolean;
+}): Promise<DocumentRecord> {
+  const res = await fetch('/api/import/markdown', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await handleJson<{ document: DocumentRecord }>(res);
+  return data.document;
+}
+
+export async function uploadPdfDocument(payload: {
+  file: File;
+  title?: string;
+  authors?: string;
+  sourceLang?: string;
+  domain?: DomainFocus;
+  folderId?: string;
+  pagesPerBatch?: number;
+  autoHmst?: boolean;
+}): Promise<DocumentRecord> {
+  const form = new FormData();
+  form.append('file', payload.file);
+  if (payload.title) form.append('title', payload.title);
+  if (payload.authors) form.append('authors', payload.authors);
+  if (payload.sourceLang) form.append('sourceLang', payload.sourceLang);
+  if (payload.domain) form.append('domain', payload.domain);
+  if (payload.folderId) form.append('folderId', payload.folderId);
+  if (payload.pagesPerBatch) form.append('pagesPerBatch', String(payload.pagesPerBatch));
+  if (payload.autoHmst !== undefined) form.append('autoHmst', String(payload.autoHmst));
+
+  const res = await fetch('/api/import/pdf/upload', {
+    method: 'POST',
+    body: form,
+  });
+  const data = await handleJson<{ document: DocumentRecord }>(res);
+  return data.document;
+}
+
+export async function uploadWordDocument(payload: {
+  file: File;
+  title?: string;
+  authors?: string;
+  domain?: DomainFocus;
+  folderId?: string;
+  mode?: 'auto' | 'bilingual' | 'translate';
+  autoHmst?: boolean;
+}): Promise<{ document: DocumentRecord; needsTranslation: boolean; detectedBilingual: boolean }> {
+  const form = new FormData();
+  form.append('file', payload.file);
+  if (payload.title) form.append('title', payload.title);
+  if (payload.authors) form.append('authors', payload.authors);
+  if (payload.domain) form.append('domain', payload.domain);
+  if (payload.folderId) form.append('folderId', payload.folderId);
+  if (payload.mode) form.append('mode', payload.mode);
+  if (payload.autoHmst !== undefined) form.append('autoHmst', String(payload.autoHmst));
+
+  const res = await fetch('/api/import/word', {
+    method: 'POST',
+    body: form,
+  });
+  return handleJson(res);
+}
+
+export async function createTextTranslationDocument(payload: {
+  text: string;
+  title?: string;
+  authors?: string;
+  sourceLang?: string;
+  domain?: DomainFocus;
+  folderId?: string;
+  maxCharsPerSection?: number;
+  autoHmst?: boolean;
+}): Promise<DocumentRecord> {
+  const res = await fetch('/api/import/text', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await handleJson<{ document: DocumentRecord }>(res);
+  return data.document;
+}
+
+export async function importUrlDocument(payload: {
+  url: string;
+  title?: string;
+  domain?: DomainFocus;
+  folderId?: string;
+  autoHmst?: boolean;
+}): Promise<DocumentRecord> {
+  const res = await fetch('/api/import/url', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await handleJson<{ document: DocumentRecord }>(res);
+  return data.document;
+}
+
+export async function clearParagraphNotes(docId: string, paragraphId: string): Promise<void> {
+  const res = await fetch(
+    `/api/documents/${encodeURIComponent(docId)}/paragraphs/${encodeURIComponent(paragraphId)}/notes`,
+    { method: 'DELETE' },
+  );
+  await handleJson<{ ok: boolean }>(res);
+}
+
+export async function deleteNoteMessage(
+  docId: string,
+  paragraphId: string,
+  msgId: string,
+): Promise<void> {
+  const res = await fetch(
+    `/api/documents/${encodeURIComponent(docId)}/paragraphs/${encodeURIComponent(paragraphId)}/notes/${encodeURIComponent(msgId)}`,
+    { method: 'DELETE' },
+  );
+  await handleJson(res);
+}
+
+export function getExportUrl(docId: string, type: 'bilingual' | 'obsidian'): string {
+  return `/api/documents/${encodeURIComponent(docId)}/export?type=${type}`;
+}
+
+/**
+ * Generic SSE POST stream parser
+ */
+export async function streamSsePost(
+  url: string,
+  body: Record<string, unknown>,
+  handlers: {
+    onEvent: (eventName: string, data: unknown) => void;
+    signal?: AbortSignal;
+  },
+): Promise<void> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: handlers.signal,
+  });
+
+  if (!res.ok) {
+    let msg = `串流請求失敗 (${res.status})`;
+    try {
+      const errJson = await res.json();
+      if (errJson?.error) msg = errJson.error;
+    } catch {
+      // ignore
+    }
+    throw new Error(msg);
+  }
+
+  if (!res.body) {
+    throw new Error('伺服器未回傳串流主體。');
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    let sepIdx: number;
+    while ((sepIdx = buffer.indexOf('\n\n')) !== -1) {
+      const rawBlock = buffer.slice(0, sepIdx);
+      buffer = buffer.slice(sepIdx + 2);
+
+      let eventName = 'message';
+      const dataLines: string[] = [];
+
+      for (const line of rawBlock.split('\n')) {
+        if (line.startsWith('event:')) {
+          eventName = line.slice(6).trim();
+        } else if (line.startsWith('data:')) {
+          dataLines.push(line.slice(5).trim());
+        }
+      }
+
+      if (dataLines.length > 0) {
+        const joined = dataLines.join('\n');
+        try {
+          handlers.onEvent(eventName, JSON.parse(joined));
+        } catch {
+          handlers.onEvent(eventName, { raw: joined });
+        }
+      }
+    }
+  }
+}
+
+export async function askGeminiOnParagraph(
+  docId: string,
+  paragraphId: string,
+  payload: {
+    question: string;
+    mode: TutorMode;
+    model: string;
+    thinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
+    useGoogleSearch: boolean;
+    selectedText?: string;
+    resetThread?: boolean;
+  },
+  onEvent: (eventName: string, data: unknown) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  return streamSsePost(
+    `/api/documents/${encodeURIComponent(docId)}/paragraphs/${encodeURIComponent(paragraphId)}/ask`,
+    payload,
+    { onEvent, signal },
+  );
+}

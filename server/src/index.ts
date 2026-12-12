@@ -1,0 +1,1958 @@
+import 'dotenv/config';
+import cors from 'cors';
+import express, { type Response } from 'express';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import multer from 'multer';
+import { v4 as uuidv4 } from 'uuid';
+import {
+  authGuardMiddleware,
+  clearSessionCookie,
+  createSessionToken,
+  isAuthEnabled,
+  isRequestAuthenticated,
+  setSessionCookie,
+  verifyPassword,
+} from './auth.js';
+import {
+  exportBilingualMarkdown,
+  exportObsidianNotesMarkdown,
+  parseBilingualMarkdown,
+  parseGeminiPairOutput,
+  splitTextIntoSections,
+} from './bilingualParser.js';
+import {
+  getCachedDwBlogs,
+  htmlToAcademicMarkdown,
+  syncDwBlogs,
+  type DwBlogSourceId,
+} from './dwBlogsService.js';
+import {
+  inspectPdfBuffer,
+  slicePdfToBase64,
+  streamParagraphTutor,
+  streamTranslatePdfBatch,
+  streamTranslateTextSection,
+} from './geminiService.js';
+import {
+  formatDwBlogHmstTitle,
+  generateHmstCitation,
+  searchKnowledgeBase,
+  streamKnowledgeBaseAsk,
+  syncDocumentsToGeminiCloud,
+} from './knowledgeBaseService.js';
+import { AVAILABLE_MODELS } from './prompts.js';
+import {
+  ADVISOR_BLOGS_FOLDER_ID,
+  deleteDocument,
+  deletePdfFile,
+  detectCloudDrives,
+  ensureDataDirs,
+  getDocument,
+  getFolders,
+  getInboxDir,
+  getKbSessions,
+  getLanUrls,
+  getNotes,
+  getPdfPath,
+  getSettings,
+  getStandaloneNotes,
+  getStorageStats,
+  listDocuments,
+  resolveApiKey,
+  saveDocument,
+  saveFolders,
+  saveKbSessions,
+  saveNotes,
+  savePdfBuffer,
+  saveSettings,
+  saveStandaloneNotes,
+  seedSampleIfEmpty,
+  setStorageChangeListener,
+  switchDataDirectory,
+} from './storage.js';
+import {
+  getAutoSyncStatus,
+  notifyDataChanged,
+  registerSyncClient,
+  startPeriodicCloudSync,
+  triggerImmediateSync,
+} from './syncService.js';
+import type {
+  BookmarkLink,
+  DocumentRecord,
+  DomainFocus,
+  FolderRecord,
+  KbMessage,
+  KbSession,
+  NoteMessage,
+  StandaloneNote,
+  TutorMode,
+} from './types.js';
+import { clearUsageLog, getUsageDashboardSummary } from './usageService.js';
+import { extractWordToAcademicMarkdown } from './wordParser.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+ensureDataDirs();
+seedSampleIfEmpty();
+setStorageChangeListener(notifyDataChanged);
+startPeriodicCloudSync();
+
+const app = express();
+const PORT = Number(process.env.PORT) || 3188;
+
+app.use(cors());
+app.use(express.json({ limit: '25mb' }));
+// Prevent stale API caching across iPad/iPhone Safari & multi-device sessions
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
+app.use(authGuardMiddleware);
+
+const IS_CLOUD_RUN = Boolean(process.env.K_SERVICE);
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 80 * 1024 * 1024 },
+});
+
+function initSse(res: Response) {
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders?.();
+}
+
+function sendSse(res: Response, event: string, data: unknown) {
+  res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+// --- Health, Auth & Meta ---
+app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    app: 'vyutpatti',
+    version: '1.10.0',
+    isCloud: IS_CLOUD_RUN,
+    authRequired: isAuthEnabled(),
+    hasApiKey: Boolean(resolveApiKey()),
+    models: AVAILABLE_MODELS,
+  });
+});
+
+// --- Real-Time Multi-Device Sync Stream (SSE) & Auto Cloud Sync ---
+app.get('/api/events', (_req, res) => {
+  registerSyncClient(res);
+});
+
+app.get('/api/sync/status', (_req, res) => {
+  res.json(getAutoSyncStatus());
+});
+
+app.post('/api/sync/now', async (_req, res) => {
+  try {
+    const status = await triggerImmediateSync();
+    res.json({ ok: true, status });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '同步失敗。' });
+  }
+});
+
+// --- Personal Notes & Bookmarks Hub ("我的筆記" Folder) ---
+app.get('/api/notes-hub', (_req, res) => {
+  const summaries = listDocuments();
+  const paragraphNotes: Array<{
+    docId: string;
+    docTitle: string;
+    paragraphId: string;
+    paragraphIndex: number;
+    source: string;
+    translation: string;
+    bookmarked: boolean;
+    userNote: string;
+    tags: string[];
+    geminiReplyCount: number;
+    geminiPreview?: string;
+    updatedAt: string;
+  }> = [];
+
+  for (const s of summaries) {
+    const doc = getDocument(s.id);
+    if (!doc) continue;
+    const aiNotes = getNotes(doc.id);
+    for (const p of doc.paragraphs) {
+      const thread = aiNotes[p.id];
+      const geminiReplyCount = thread
+        ? thread.messages.filter((m) => m.role === 'assistant').length
+        : 0;
+      const hasUserNote = Boolean(p.userNote?.trim());
+      if (hasUserNote || p.bookmarked || geminiReplyCount > 0) {
+        const lastAi = thread?.messages
+          .filter((m) => m.role === 'assistant')
+          .slice(-1)[0];
+        paragraphNotes.push({
+          docId: doc.id,
+          docTitle: doc.title,
+          paragraphId: p.id,
+          paragraphIndex: p.index,
+          source: p.source,
+          translation: p.translation,
+          bookmarked: Boolean(p.bookmarked),
+          userNote: p.userNote || '',
+          tags: p.tags || [],
+          geminiReplyCount,
+          geminiPreview: lastAi?.content.slice(0, 260),
+          updatedAt: p.userNoteUpdatedAt || lastAi?.createdAt || doc.updatedAt,
+        });
+      }
+    }
+  }
+
+  paragraphNotes.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const standaloneNotes = getStandaloneNotes();
+
+  res.json({
+    paragraphNotes,
+    standaloneNotes,
+    counts: {
+      total: paragraphNotes.length + standaloneNotes.length,
+      userNotes: paragraphNotes.filter((n) => Boolean(n.userNote.trim())).length,
+      bookmarks: paragraphNotes.filter((n) => n.bookmarked).length,
+      geminiNotes: paragraphNotes.filter((n) => n.geminiReplyCount > 0).length,
+      standalone: standaloneNotes.length,
+    },
+  });
+});
+
+app.get('/api/notes-hub/export', (_req, res) => {
+  const summaries = listDocuments();
+  const standaloneNotes = getStandaloneNotes();
+  const lines: string[] = [
+    '---',
+    'title: "Vyutpatti 我的研讀筆記與書籤合集"',
+    'tags: [vyutpatti, philology-notes, bookmarks]',
+    `exported_at: ${new Date().toISOString()}`,
+    '---',
+    '',
+    '# Vyutpatti 我的研讀筆記與書籤合集',
+    '',
+  ];
+
+  if (standaloneNotes.length > 0) {
+    lines.push('## 獨立研讀筆記', '');
+    for (const sn of standaloneNotes) {
+      lines.push(`### ${sn.title}`);
+      if (sn.tags.length > 0) lines.push(`標籤：${sn.tags.map((t) => `#${t}`).join(' ')}`);
+      lines.push('', sn.content, '', '---', '');
+    }
+  }
+
+  lines.push('## 各篇論文段落筆記與書籤', '');
+  for (const s of summaries) {
+    const doc = getDocument(s.id);
+    if (!doc) continue;
+    const marked = doc.paragraphs.filter((p) => p.bookmarked || Boolean(p.userNote?.trim()));
+    if (marked.length === 0) continue;
+    lines.push(`### ${doc.title}`, '');
+    for (const p of marked) {
+      const tagStr = p.tags && p.tags.length > 0 ? ` ${p.tags.map((t) => `#${t}`).join(' ')}` : '';
+      lines.push(`#### §${p.index + 1}${p.bookmarked ? ' ★ 書籤' : ''}${tagStr}`, '');
+      if (p.source) lines.push(`> ${p.source.replace(/\n/g, '\n> ')}`, '>');
+      if (p.translation) lines.push(`> ${p.translation.replace(/\n/g, '\n> ')}`, '');
+      if (p.userNote?.trim()) {
+        lines.push('**我的筆記：**', '', p.userNote.trim(), '');
+      }
+    }
+  }
+
+  res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename*=UTF-8''${encodeURIComponent('Vyutpatti_我的筆記與書籤.md')}`,
+  );
+  res.send(lines.join('\n'));
+});
+
+app.post('/api/standalone-notes', (req, res) => {
+  const title = String(req.body?.title || '').trim() || '未命名研讀筆記';
+  const content = String(req.body?.content || '').trim();
+  const tags = Array.isArray(req.body?.tags)
+    ? req.body.tags.map((t: unknown) => String(t).trim()).filter(Boolean)
+    : [];
+  const now = new Date().toISOString();
+  const note: StandaloneNote = {
+    id: `sn-${uuidv4().slice(0, 8)}`,
+    title,
+    content,
+    tags,
+    linkedDocId: req.body?.linkedDocId ? String(req.body.linkedDocId) : undefined,
+    linkedDocTitle: req.body?.linkedDocTitle ? String(req.body.linkedDocTitle) : undefined,
+    linkedParagraphId: req.body?.linkedParagraphId ? String(req.body.linkedParagraphId) : undefined,
+    linkedParagraphIndex:
+      typeof req.body?.linkedParagraphIndex === 'number' ? req.body.linkedParagraphIndex : undefined,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const all = getStandaloneNotes();
+  all.unshift(note);
+  saveStandaloneNotes(all);
+  res.json({ note, standaloneNotes: all });
+});
+
+app.patch('/api/standalone-notes/:id', (req, res) => {
+  const all = getStandaloneNotes();
+  const note = all.find((n) => n.id === req.params.id);
+  if (!note) {
+    res.status(404).json({ error: '找不到此筆記。' });
+    return;
+  }
+  if (typeof req.body?.title === 'string' && req.body.title.trim()) {
+    note.title = req.body.title.trim();
+  }
+  if (typeof req.body?.content === 'string') {
+    note.content = req.body.content;
+  }
+  if (Array.isArray(req.body?.tags)) {
+    note.tags = req.body.tags.map((t: unknown) => String(t).trim()).filter(Boolean);
+  }
+  note.updatedAt = new Date().toISOString();
+  saveStandaloneNotes(all);
+  res.json({ note, standaloneNotes: all });
+});
+
+app.delete('/api/standalone-notes/:id', (req, res) => {
+  const next = getStandaloneNotes().filter((n) => n.id !== req.params.id);
+  saveStandaloneNotes(next);
+  res.json({ ok: true, standaloneNotes: next });
+});
+
+// --- Usage & Google Cloud Monitor ---
+app.get('/api/usage/summary', (_req, res) => {
+  res.json(getUsageDashboardSummary());
+});
+
+app.delete('/api/usage/reset', (_req, res) => {
+  clearUsageLog();
+  res.json({ ok: true, summary: getUsageDashboardSummary() });
+});
+
+app.get('/api/auth/status', (req, res) => {
+  res.json({
+    authRequired: isAuthEnabled(),
+    authenticated: isRequestAuthenticated(req),
+    isCloud: IS_CLOUD_RUN,
+  });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const password = String(req.body?.password || '');
+  if (!verifyPassword(password)) {
+    res.status(401).json({ error: '存取密碼不正確，請重新輸入。' });
+    return;
+  }
+  const token = createSessionToken();
+  setSessionCookie(req, res, token);
+  res.json({ ok: true, authenticated: true });
+});
+
+app.post('/api/auth/logout', (_req, res) => {
+  clearSessionCookie(res);
+  res.json({ ok: true });
+});
+
+app.post('/api/shutdown', (_req, res) => {
+  if (IS_CLOUD_RUN) {
+    res.status(403).json({ error: '雲端模式不允許遠端關閉容器。' });
+    return;
+  }
+  res.json({ ok: true });
+  setTimeout(() => process.exit(0), 120);
+});
+
+// --- Automatic Background Scanners (Inbox PDF/MD drop-folder + DW's Blogs + Cloud Drive) ---
+let inboxScanning = false;
+
+async function scanInboxFolder(): Promise<{ importedCount: number; titles: string[] }> {
+  if (inboxScanning) return { importedCount: 0, titles: [] };
+  inboxScanning = true;
+  const importedTitles: string[] = [];
+  try {
+    const inbox = getInboxDir();
+    const processedDir = path.join(inbox, 'processed');
+    const entries = fs.readdirSync(inbox, { withFileTypes: true });
+
+    for (const entry of entries) {
+      if (!entry.isFile() || entry.name.startsWith('.')) continue;
+      const ext = path.extname(entry.name).toLowerCase();
+      if (
+        ext !== '.md' &&
+        ext !== '.markdown' &&
+        ext !== '.pdf' &&
+        ext !== '.txt' &&
+        ext !== '.docx' &&
+        ext !== '.doc'
+      ) {
+        continue;
+      }
+
+      const fullPath = path.join(inbox, entry.name);
+      const baseTitle = entry.name.replace(/\.(md|markdown|pdf|txt|docx|doc)$/i, '');
+      const now = new Date().toISOString();
+
+      try {
+        if (ext === '.docx' || ext === '.doc') {
+          const buffer = fs.readFileSync(fullPath);
+          const { markdown, isLikelyBilingual } = await extractWordToAcademicMarkdown(
+            buffer,
+            entry.name,
+          );
+          let title = baseTitle;
+          let authors: string | undefined;
+          let citation: string | undefined;
+          if (resolveApiKey()) {
+            try {
+              const hmst = await generateHmstCitation({
+                rawText: markdown.slice(0, 3800),
+                fallbackTitle: title,
+              });
+              title = hmst.hmstTitle;
+              citation = hmst.hmstTitle;
+              if (hmst.authors) authors = hmst.authors;
+            } catch {
+              // keep fallback
+            }
+          }
+          const docId = `doc-${uuidv4().slice(0, 10)}`;
+          if (isLikelyBilingual) {
+            const parsed = parseBilingualMarkdown(markdown);
+            const doc: DocumentRecord = {
+              id: docId,
+              title,
+              authors,
+              citation,
+              sourceLang: 'mixed',
+              domain: 'buddhist_philology',
+              createdAt: now,
+              updatedAt: now,
+              originType: 'markdown',
+              paragraphs: parsed.paragraphs,
+            };
+            saveDocument(doc);
+            saveNotes(doc.id, {});
+            importedTitles.push(doc.title);
+          } else {
+            const sections = splitTextIntoSections(markdown, 4200);
+            const doc: DocumentRecord = {
+              id: docId,
+              title,
+              authors,
+              citation,
+              sourceLang: 'mixed',
+              domain: 'buddhist_philology',
+              createdAt: now,
+              updatedAt: now,
+              originType: 'text',
+              textQueue: {
+                remainingSections: sections,
+                totalSections: sections.length,
+                translatedSections: 0,
+              },
+              paragraphs: [],
+            };
+            saveDocument(doc);
+            saveNotes(doc.id, {});
+            importedTitles.push(doc.title);
+          }
+        } else if (ext === '.pdf') {
+          const buffer = fs.readFileSync(fullPath);
+          const info = await inspectPdfBuffer(buffer);
+          let title = info.title || baseTitle;
+          let authors = info.author || undefined;
+          let citation: string | undefined;
+
+          if (resolveApiKey()) {
+            try {
+              const page1 = await slicePdfToBase64(buffer, 1, 1);
+              const hmst = await generateHmstCitation({
+                pdfFirstPageBase64: page1.base64,
+                fallbackTitle: title,
+                authors,
+              });
+              title = hmst.hmstTitle;
+              citation = hmst.hmstTitle;
+              if (hmst.authors) authors = hmst.authors;
+            } catch {
+              // keep fallback
+            }
+          }
+
+          const docId = `pdf-${uuidv4().slice(0, 10)}`;
+          savePdfBuffer(docId, buffer);
+          const doc: DocumentRecord = {
+            id: docId,
+            title,
+            authors,
+            citation,
+            sourceLang: 'mixed',
+            domain: 'buddhist_philology',
+            createdAt: now,
+            updatedAt: now,
+            originType: 'pdf',
+            pdfInfo: {
+              filename: entry.name,
+              totalPages: info.totalPages,
+              translatedUntilPage: 0,
+              pagesPerBatch: 5,
+            },
+            paragraphs: [],
+          };
+          saveDocument(doc);
+          saveNotes(doc.id, {});
+          importedTitles.push(doc.title);
+        } else {
+          const raw = fs.readFileSync(fullPath, 'utf-8');
+          const parsed = parseBilingualMarkdown(raw);
+          if (parsed.paragraphs.length > 0) {
+            let title = parsed.title || baseTitle;
+            let authors = parsed.authors;
+            let citation: string | undefined;
+
+            if (resolveApiKey()) {
+              try {
+                const hmst = await generateHmstCitation({
+                  rawText: raw.slice(0, 3800),
+                  fallbackTitle: title,
+                  authors,
+                });
+                title = hmst.hmstTitle;
+                citation = hmst.hmstTitle;
+                if (hmst.authors) authors = hmst.authors;
+              } catch {
+                // keep fallback
+              }
+            }
+
+            const doc: DocumentRecord = {
+              id: `doc-${uuidv4().slice(0, 10)}`,
+              title,
+              authors,
+              citation,
+              sourceLang: 'mixed',
+              domain: 'buddhist_philology',
+              createdAt: now,
+              updatedAt: now,
+              originType: 'markdown',
+              paragraphs: parsed.paragraphs,
+            };
+            saveDocument(doc);
+            saveNotes(doc.id, {});
+            importedTitles.push(doc.title);
+          }
+        }
+
+        fs.mkdirSync(processedDir, { recursive: true });
+        fs.renameSync(fullPath, path.join(processedDir, `${Date.now()}_${entry.name}`));
+      } catch {
+        // Leave unreadable file untouched
+      }
+    }
+  } finally {
+    inboxScanning = false;
+  }
+  return { importedCount: importedTitles.length, titles: importedTitles };
+}
+
+// Run inbox scan every 45s & DW's Blogs background sync every 6 hours
+setInterval(() => {
+  void scanInboxFolder().catch(() => {});
+}, 45_000);
+
+setInterval(() => {
+  void syncDwBlogs({ page: 1, perPage: 25, source: 'all', append: true }).catch(() => {});
+}, 6 * 60 * 60 * 1000);
+
+// Initial non-blocking background scans shortly after boot
+setTimeout(() => {
+  void scanInboxFolder().catch(() => {});
+  const cached = getCachedDwBlogs();
+  const stale = !cached || Date.now() - new Date(cached.updatedAt).getTime() > 6 * 60 * 60 * 1000;
+  if (stale) {
+    void syncDwBlogs({ page: 1, perPage: 25, source: 'all', append: true }).catch(() => {});
+  }
+}, 4000);
+
+app.post('/api/storage/scan-inbox', async (_req, res) => {
+  const result = await scanInboxFolder();
+  res.json({ ok: true, ...result, inboxDir: getInboxDir() });
+});
+
+// --- Storage Info, Cloud Drive Detection & Live Directory Migration ---
+app.get('/api/storage/info', (_req, res) => {
+  const stats = getStorageStats();
+  const settings = getSettings();
+  res.json({
+    ...stats,
+    inboxDir: getInboxDir(),
+    lanUrls: getLanUrls(PORT),
+    cloudFileSearchStoreName: settings.cloudFileSearchStoreName || null,
+    detectedCloudDrives: detectCloudDrives(),
+  });
+});
+
+app.post('/api/storage/switch-dir', (req, res) => {
+  try {
+    const targetDir = String(req.body?.targetDir || '').trim();
+    const migrateExisting = req.body?.migrateExisting !== false;
+    const cleanOldLocalPdfs = Boolean(req.body?.cleanOldLocalPdfs);
+    const result = switchDataDirectory(targetDir, { migrateExisting, cleanOldLocalPdfs });
+    const stats = getStorageStats();
+    const settings = getSettings();
+    res.json({
+      ok: true,
+      ...result,
+      storageInfo: {
+        ...stats,
+        inboxDir: getInboxDir(),
+        lanUrls: getLanUrls(PORT),
+        cloudFileSearchStoreName: settings.cloudFileSearchStoreName || null,
+        detectedCloudDrives: detectCloudDrives(),
+      },
+    });
+  } catch (err) {
+    res.status(400).json({
+      error: err instanceof Error ? `切換書庫目錄失敗：${err.message}` : '切換書庫目錄失敗。',
+    });
+  }
+});
+
+app.post('/api/storage/purge-completed-pdfs', (_req, res) => {
+  const docs = listDocuments();
+  let purgedCount = 0;
+  for (const d of docs) {
+    if (d.pdfInfo && d.pdfInfo.translatedUntilPage >= d.pdfInfo.totalPages) {
+      if (deletePdfFile(d.id)) purgedCount += 1;
+    }
+  }
+  res.json({ ok: true, purgedCount, stats: getStorageStats() });
+});
+
+// --- HMST (Hamburg Manual of Style for Tibetology) Auto-Citation ---
+app.post('/api/ai/format-hmst', async (req, res) => {
+  try {
+    const { rawText, fallbackTitle, authors, sourceUrl } = req.body || {};
+    const result = await generateHmstCitation({
+      rawText: typeof rawText === 'string' ? rawText : undefined,
+      fallbackTitle: typeof fallbackTitle === 'string' ? fallbackTitle : undefined,
+      authors: typeof authors === 'string' ? authors : undefined,
+      sourceUrl: typeof sourceUrl === 'string' ? sourceUrl : undefined,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : 'HMST 引著格式生成失敗。',
+    });
+  }
+});
+
+app.post('/api/documents/:id/format-hmst', async (req, res) => {
+  try {
+    const doc = getDocument(req.params.id);
+    if (!doc) {
+      res.status(404).json({ error: '找不到此文獻。' });
+      return;
+    }
+
+    let pdfFirstPageBase64: string | undefined;
+    const pdfPath = getPdfPath(doc.id);
+    if (pdfPath && doc.paragraphs.length < 2) {
+      try {
+        const sliced = await slicePdfToBase64(fs.readFileSync(pdfPath), 1, 1);
+        pdfFirstPageBase64 = sliced.base64;
+      } catch {
+        // ignore
+      }
+    }
+
+    const snippet = doc.paragraphs
+      .slice(0, 6)
+      .map((p) => p.source || p.translation)
+      .join('\n\n');
+
+    const result = await generateHmstCitation({
+      rawText: snippet,
+      pdfFirstPageBase64,
+      fallbackTitle: doc.title,
+      authors: doc.authors,
+      sourceUrl: doc.sourceUrl,
+    });
+
+    doc.title = result.hmstTitle;
+    doc.citation = result.hmstTitle;
+    if (result.authors) doc.authors = result.authors;
+    saveDocument(doc);
+
+    res.json({ document: doc, hmstTitle: result.hmstTitle });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : 'HMST 引著格式化失敗。',
+    });
+  }
+});
+
+// --- NotebookLM Knowledge Base: Search, Sessions, Cloud Sync, Multi-Doc Chat ---
+app.get('/api/kb/search', (req, res) => {
+  const q = String(req.query.q || '').trim();
+  const docIdsParam = String(req.query.docIds || '').trim();
+  const docIds = docIdsParam ? docIdsParam.split(',').filter(Boolean) : undefined;
+  const hits = searchKnowledgeBase(q, docIds, 80);
+  res.json({ query: q, hits });
+});
+
+app.get('/api/kb/sessions', (_req, res) => {
+  res.json({ sessions: getKbSessions() });
+});
+
+app.post('/api/kb/sessions', (req, res) => {
+  const sessions = getKbSessions();
+  const selectedDocIds = Array.isArray(req.body?.selectedDocIds)
+    ? req.body.selectedDocIds.map(String)
+    : listDocuments().map((d) => d.id);
+  const title = String(req.body?.title || '').trim() || '新跨文獻研究對話';
+  const session: KbSession = {
+    id: `kb-${uuidv4().slice(0, 8)}`,
+    title,
+    selectedDocIds,
+    messages: [],
+    updatedAt: new Date().toISOString(),
+  };
+  sessions.unshift(session);
+  saveKbSessions(sessions);
+  res.json({ session, sessions });
+});
+
+app.delete('/api/kb/sessions/:id', (req, res) => {
+  const sessions = getKbSessions().filter((s) => s.id !== req.params.id);
+  saveKbSessions(sessions);
+  res.json({ ok: true, sessions });
+});
+
+app.post('/api/kb/sync-cloud', async (req, res) => {
+  try {
+    const docIds = Array.isArray(req.body?.docIds) ? req.body.docIds.map(String) : undefined;
+    const result = await syncDocumentsToGeminiCloud(docIds);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '同步至 Google 雲端知識庫失敗。',
+    });
+  }
+});
+
+app.post('/api/kb/ask', async (req, res) => {
+  const settings = getSettings();
+  const {
+    sessionId,
+    question,
+    selectedDocIds = [],
+    model = settings.defaultModel || 'gemini-4-neon',
+    thinkingLevel = settings.defaultThinkingLevel || 'medium',
+    useCloudStore = false,
+    useGoogleSearch = false,
+  } = req.body || {};
+
+  if (!question || typeof question !== 'string' || !question.trim()) {
+    res.status(400).json({ error: '請輸入跨文獻提問。' });
+    return;
+  }
+
+  const docIds = Array.isArray(selectedDocIds) ? selectedDocIds.map(String) : [];
+  if (docIds.length === 0 && !useCloudStore) {
+    res.status(400).json({ error: '請先勾選至少一篇知識庫文獻，或啟用 Google 雲端語義索引。' });
+    return;
+  }
+
+  const sessions = getKbSessions();
+  let session = sessions.find((s) => s.id === sessionId);
+  const isNewSession = !session;
+  if (!session) {
+    session = {
+      id: `kb-${uuidv4().slice(0, 8)}`,
+      title: question.trim().slice(0, 32),
+      selectedDocIds: docIds,
+      messages: [],
+      updatedAt: new Date().toISOString(),
+    };
+    sessions.unshift(session);
+  }
+
+  // If selected sources changed, reset interaction chain so Gemini gets the updated source bundle
+  const sameSources =
+    session.selectedDocIds.length === docIds.length &&
+    session.selectedDocIds.every((id) => docIds.includes(id));
+  const previousInteractionId = sameSources ? session.lastInteractionId : undefined;
+  session.selectedDocIds = docIds;
+
+  const userMsg: KbMessage = {
+    id: `kbm-${uuidv4().slice(0, 8)}`,
+    role: 'user',
+    content: question.trim(),
+    createdAt: new Date().toISOString(),
+  };
+
+  initSse(res);
+
+  try {
+    const result = await streamKnowledgeBaseAsk({
+      question: question.trim(),
+      selectedDocIds: docIds,
+      model: String(model),
+      thinkingLevel,
+      useCloudStore: Boolean(useCloudStore),
+      useGoogleSearch: Boolean(useGoogleSearch),
+      previousInteractionId,
+      onTextDelta: (delta) => sendSse(res, 'delta', { text: delta }),
+      onThoughtDelta: (thought) => sendSse(res, 'thought', { text: thought }),
+      onCitations: (citations) => sendSse(res, 'citations', { citations }),
+    });
+
+    const assistantMsg: KbMessage = {
+      id: `kbm-${uuidv4().slice(0, 8)}`,
+      role: 'assistant',
+      content: result.fullText,
+      model: String(model),
+      thoughtSummary: result.thoughtSummary || undefined,
+      sources: result.sources,
+      citations: result.citations.length > 0 ? result.citations : undefined,
+      usedCloudStore: result.usedCloudStore,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (isNewSession || session.messages.length === 0) {
+      session.title = question.trim().slice(0, 36);
+    }
+    session.lastInteractionId = result.interactionId || session.lastInteractionId;
+    session.messages.push(userMsg, assistantMsg);
+    session.updatedAt = new Date().toISOString();
+
+    const ordered = [session, ...sessions.filter((s) => s.id !== session!.id)];
+    saveKbSessions(ordered);
+
+    sendSse(res, 'done', { session, sessions: ordered });
+  } catch (err) {
+    sendSse(res, 'error', {
+      error: err instanceof Error ? err.message : '知識庫檢索問答失敗。',
+    });
+  } finally {
+    res.end();
+  }
+});
+
+// --- Settings ---
+app.get('/api/settings', (_req, res) => {
+  const settings = getSettings();
+  const hasEnvKey = Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
+  const maskedKey = settings.apiKey
+    ? `${settings.apiKey.slice(0, 6)}••••••${settings.apiKey.slice(-4)}`
+    : '';
+  res.json({
+    ...settings,
+    apiKey: undefined,
+    hasStoredApiKey: Boolean(settings.apiKey),
+    hasEnvApiKey: hasEnvKey,
+    hasApiKey: Boolean(resolveApiKey()),
+    maskedApiKey: maskedKey,
+    models: AVAILABLE_MODELS,
+  });
+});
+
+app.put('/api/settings', (req, res) => {
+  const body = req.body || {};
+  const update = { ...body };
+  // If apiKey is omitted or undefined, do not erase existing key; empty string clears it
+  if (update.apiKey === undefined) {
+    delete update.apiKey;
+  }
+  const saved = saveSettings(update);
+  const hasEnvKey = Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
+  const maskedKey = saved.apiKey
+    ? `${saved.apiKey.slice(0, 6)}••••••${saved.apiKey.slice(-4)}`
+    : '';
+  res.json({
+    ...saved,
+    apiKey: undefined,
+    hasStoredApiKey: Boolean(saved.apiKey),
+    hasEnvApiKey: hasEnvKey,
+    hasApiKey: Boolean(resolveApiKey()),
+    maskedApiKey: maskedKey,
+    models: AVAILABLE_MODELS,
+  });
+});
+
+// --- DW's Blogs Feed & 1-Click Translation Pipeline ---
+function enrichDwPosts(cache: ReturnType<typeof getCachedDwBlogs>) {
+  const docs = listDocuments();
+  const docByUrl = new Map(docs.filter((d) => d.sourceUrl).map((d) => [d.sourceUrl!, d]));
+  const posts = (cache?.posts || []).map((post) => {
+    const existing = docByUrl.get(post.url);
+    return {
+      id: post.id,
+      sourceId: post.sourceId,
+      sourceName: post.sourceName,
+      title: post.title,
+      url: post.url,
+      publishedAt: post.publishedAt,
+      excerpt: post.excerpt,
+      hasFullContent: post.markdownContent.length > 120,
+      existingDocId: existing?.id,
+      translatedParagraphCount: existing?.paragraphCount || 0,
+      remainingSections: existing?.textQueue?.remainingCount || 0,
+    };
+  });
+  return {
+    updatedAt: cache?.updatedAt || null,
+    errors: cache?.errors || [],
+    posts,
+  };
+}
+
+app.get('/api/dw-blogs', async (req, res) => {
+  const refresh = req.query.refresh === '1';
+  let cache = getCachedDwBlogs();
+  if (!cache || refresh) {
+    cache = await syncDwBlogs({ page: 1, perPage: 25, source: 'all', append: false });
+  }
+  res.json(enrichDwPosts(cache));
+});
+
+app.post('/api/dw-blogs/sync', async (req, res) => {
+  const page = Math.max(1, Number(req.body?.page) || 1);
+  const perPage = Math.max(5, Math.min(50, Number(req.body?.perPage) || 25));
+  const source = (req.body?.source || 'all') as DwBlogSourceId | 'all';
+  const append = Boolean(req.body?.append);
+
+  const cache = await syncDwBlogs({ page, perPage, source, append });
+  res.json(enrichDwPosts(cache));
+});
+
+app.post('/api/dw-blogs/prepare-translation', async (req, res) => {
+  try {
+    const postId = String(req.body?.postId || '').trim();
+    const cache = getCachedDwBlogs();
+    const post = cache?.posts.find((p) => p.id === postId);
+
+    if (!post) {
+      res.status(404).json({ error: '找不到此博客文章，請先點擊「同步最新文章」。' });
+      return;
+    }
+
+    // Check if this post already has a bilingual document
+    const existingSummary = listDocuments().find((d) => d.sourceUrl === post.url);
+    if (existingSummary) {
+      const existingDoc = getDocument(existingSummary.id);
+      if (existingDoc) {
+        res.json({ document: existingDoc, alreadyExists: true });
+        return;
+      }
+    }
+
+    let contentMd = post.markdownContent;
+    // If feed content looks like a short excerpt, fetch the full article page
+    if (!contentMd || contentMd.length < 220) {
+      try {
+        const pageRes = await fetch(post.url, {
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36',
+          },
+          redirect: 'follow',
+          signal: AbortSignal.timeout(15000),
+        });
+        if (pageRes.ok) {
+          const html = await pageRes.text();
+          const extracted = extractArticleFromHtml(html);
+          if (extracted.text.length > contentMd.length) {
+            contentMd = extracted.text;
+          }
+        }
+      } catch {
+        // Use cached feed content as fallback
+      }
+    }
+
+    if (!contentMd || contentMd.trim().length < 20) {
+      res.status(400).json({ error: '此篇文章正文過短或為純圖片貼文，無法自動擷取文本。' });
+      return;
+    }
+
+    const fullMarkdown = `# ${post.title}\n\n${contentMd}`;
+    const sections = splitTextIntoSections(fullMarkdown, 4200);
+    const now = new Date().toISOString();
+    const hmstTitle = formatDwBlogHmstTitle(post.title, post.sourceName, post.publishedAt);
+
+    const doc: DocumentRecord = {
+      id: `dw-${uuidv4().slice(0, 10)}`,
+      title: hmstTitle,
+      authors: 'Dorji Wangchuk',
+      citation: hmstTitle,
+      sourceLang: 'mixed',
+      domain: 'buddhist_philology',
+      folderId: ADVISOR_BLOGS_FOLDER_ID,
+      sourceUrl: post.url,
+      createdAt: now,
+      updatedAt: now,
+      originType: 'text',
+      textQueue: {
+        remainingSections: sections,
+        totalSections: sections.length,
+        translatedSections: 0,
+      },
+      paragraphs: [],
+    };
+
+    saveDocument(doc);
+    saveNotes(doc.id, {});
+    res.json({ document: doc, alreadyExists: false });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? `準備翻譯失敗：${err.message}` : '準備翻譯失敗。',
+    });
+  }
+});
+
+// --- Folders & Bookmark Collections ---
+app.get('/api/folders', (_req, res) => {
+  res.json({ folders: getFolders() });
+});
+
+app.post('/api/folders', (req, res) => {
+  const name = String(req.body?.name || '').trim();
+  if (!name) {
+    res.status(400).json({ error: '請輸入收藏夾名稱。' });
+    return;
+  }
+  const folders = getFolders();
+  const folder: FolderRecord = {
+    id: `folder-${uuidv4().slice(0, 8)}`,
+    name,
+    links: [],
+    createdAt: new Date().toISOString(),
+  };
+  folders.push(folder);
+  saveFolders(folders);
+  res.json({ folder, folders });
+});
+
+app.patch('/api/folders/:id', (req, res) => {
+  const folders = getFolders();
+  const folder = folders.find((f) => f.id === req.params.id);
+  if (!folder) {
+    res.status(404).json({ error: '找不到此收藏夾。' });
+    return;
+  }
+  const name = String(req.body?.name || '').trim();
+  if (name) folder.name = name;
+  saveFolders(folders);
+  res.json({ folder, folders });
+});
+
+app.delete('/api/folders/:id', (req, res) => {
+  const folders = getFolders();
+  const next = folders.filter((f) => f.id !== req.params.id);
+  if (next.length === folders.length) {
+    res.status(404).json({ error: '找不到此收藏夾。' });
+    return;
+  }
+  saveFolders(next);
+  // Move documents inside deleted folder back to uncategorized
+  for (const summary of listDocuments()) {
+    if (summary.folderId === req.params.id) {
+      const full = getDocument(summary.id);
+      if (full) {
+        delete full.folderId;
+        saveDocument(full);
+      }
+    }
+  }
+  res.json({ ok: true, folders: next });
+});
+
+app.post('/api/folders/:id/links', (req, res) => {
+  const folders = getFolders();
+  const folder = folders.find((f) => f.id === req.params.id);
+  if (!folder) {
+    res.status(404).json({ error: '找不到此收藏夾。' });
+    return;
+  }
+  const rawUrl = String(req.body?.url || '').trim();
+  if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+    res.status(400).json({ error: '請輸入有效的 http:// 或 https:// 網址。' });
+    return;
+  }
+  let fallbackTitle = rawUrl;
+  try {
+    fallbackTitle = new URL(rawUrl).hostname.replace(/^www\./, '');
+  } catch {
+    // ignore
+  }
+  const title = String(req.body?.title || '').trim() || fallbackTitle;
+  const note = String(req.body?.note || '').trim() || undefined;
+  const link: BookmarkLink = {
+    id: `link-${uuidv4().slice(0, 8)}`,
+    title,
+    url: rawUrl,
+    note,
+    createdAt: new Date().toISOString(),
+  };
+  folder.links.push(link);
+  saveFolders(folders);
+  res.json({ link, folders });
+});
+
+app.delete('/api/folders/:id/links/:linkId', (req, res) => {
+  const folders = getFolders();
+  const folder = folders.find((f) => f.id === req.params.id);
+  if (!folder) {
+    res.status(404).json({ error: '找不到此收藏夾。' });
+    return;
+  }
+  folder.links = folder.links.filter((l) => l.id !== req.params.linkId);
+  saveFolders(folders);
+  res.json({ ok: true, folders });
+});
+
+// --- Documents CRUD ---
+app.get('/api/documents', (_req, res) => {
+  res.json({ documents: listDocuments() });
+});
+
+app.get('/api/documents/:id', (req, res) => {
+  const doc = getDocument(req.params.id);
+  if (!doc) {
+    res.status(404).json({ error: '找不到此文獻。' });
+    return;
+  }
+  const notes = getNotes(doc.id);
+  res.json({ document: doc, notes });
+});
+
+app.delete('/api/documents/:id', (req, res) => {
+  const ok = deleteDocument(req.params.id);
+  if (!ok) {
+    res.status(404).json({ error: '找不到此文獻。' });
+    return;
+  }
+  res.json({ ok: true });
+});
+
+// Update document metadata or single paragraph (edit translation/source/bookmark)
+app.patch('/api/documents/:id', (req, res) => {
+  const doc = getDocument(req.params.id);
+  if (!doc) {
+    res.status(404).json({ error: '找不到此文獻。' });
+    return;
+  }
+  const { title, authors, domain, sourceLang, folderId } = req.body || {};
+  if (typeof title === 'string' && title.trim()) {
+    doc.title = title.trim();
+    doc.citation = doc.title;
+  }
+  if (typeof authors === 'string') doc.authors = authors.trim();
+  if (domain) doc.domain = domain;
+  if (sourceLang) doc.sourceLang = sourceLang;
+  if (folderId === null || folderId === '') {
+    delete doc.folderId;
+  } else if (typeof folderId === 'string') {
+    doc.folderId = folderId;
+  }
+  saveDocument(doc);
+  res.json({ document: doc });
+});
+
+app.patch('/api/documents/:id/paragraphs/:pid', (req, res) => {
+  const doc = getDocument(req.params.id);
+  if (!doc) {
+    res.status(404).json({ error: '找不到此文獻。' });
+    return;
+  }
+  const para = doc.paragraphs.find((p) => p.id === req.params.pid);
+  if (!para) {
+    res.status(404).json({ error: '找不到此段落。' });
+    return;
+  }
+  const { source, translation, bookmarked, userNote, tags } = req.body || {};
+  if (typeof source === 'string') para.source = source;
+  if (typeof translation === 'string') para.translation = translation;
+  if (typeof bookmarked === 'boolean') para.bookmarked = bookmarked;
+  if (typeof userNote === 'string') {
+    para.userNote = userNote;
+    para.userNoteUpdatedAt = new Date().toISOString();
+  }
+  if (Array.isArray(tags)) {
+    para.tags = tags.map((t: unknown) => String(t).trim()).filter(Boolean);
+  }
+  saveDocument(doc);
+  res.json({ paragraph: para });
+});
+
+// --- Import 1: Existing Bilingual Markdown ---
+app.post('/api/import/markdown', async (req, res) => {
+  const {
+    markdown,
+    title,
+    authors,
+    sourceLang = 'mixed',
+    domain = 'buddhist_philology',
+    folderId,
+    autoHmst = true,
+  } = req.body || {};
+
+  if (!markdown || typeof markdown !== 'string' || !markdown.trim()) {
+    res.status(400).json({ error: '請提供 Markdown 內容。' });
+    return;
+  }
+
+  const parsed = parseBilingualMarkdown(markdown);
+  if (parsed.paragraphs.length === 0) {
+    res.status(400).json({ error: '未能解析出有效段落。' });
+    return;
+  }
+
+  let finalTitle = (title && title.trim()) || parsed.title || '未命名雙語文獻';
+  let finalAuthors = (authors && authors.trim()) || parsed.authors;
+  let citation: string | undefined;
+
+  if (autoHmst && (!title || !title.trim()) && resolveApiKey()) {
+    try {
+      const hmst = await generateHmstCitation({
+        rawText: markdown.slice(0, 3800),
+        fallbackTitle: finalTitle,
+        authors: finalAuthors,
+      });
+      finalTitle = hmst.hmstTitle;
+      citation = hmst.hmstTitle;
+      if (hmst.authors) finalAuthors = hmst.authors;
+    } catch {
+      // keep fallback title cleanly
+    }
+  }
+
+  const now = new Date().toISOString();
+  const doc: DocumentRecord = {
+    id: `doc-${uuidv4().slice(0, 10)}`,
+    title: finalTitle,
+    authors: finalAuthors,
+    citation,
+    sourceLang,
+    domain: domain as DomainFocus,
+    folderId: typeof folderId === 'string' && folderId.trim() ? folderId.trim() : undefined,
+    createdAt: now,
+    updatedAt: now,
+    originType: 'markdown',
+    paragraphs: parsed.paragraphs,
+  };
+
+  saveDocument(doc);
+  saveNotes(doc.id, {});
+  res.json({ document: doc });
+});
+
+// Preview bilingual Markdown parsing without saving
+app.post('/api/import/markdown/preview', (req, res) => {
+  const { markdown } = req.body || {};
+  if (!markdown || typeof markdown !== 'string') {
+    res.status(400).json({ error: '請提供 Markdown 內容。' });
+    return;
+  }
+  const parsed = parseBilingualMarkdown(markdown);
+  res.json({
+    title: parsed.title,
+    authors: parsed.authors,
+    totalParagraphs: parsed.paragraphs.length,
+    preview: parsed.paragraphs.slice(0, 6),
+  });
+});
+
+// --- Import 2: Upload PDF (register + inspect pages) ---
+app.post('/api/import/pdf/upload', upload.single('file'), async (req, res) => {
+  try {
+    if (!req.file) {
+      res.status(400).json({ error: '請上傳 PDF 檔案。' });
+      return;
+    }
+
+    const info = await inspectPdfBuffer(req.file.buffer);
+    const originalName = Buffer.from(req.file.originalname, 'latin1').toString('utf8');
+    const cleanFilename = originalName.replace(/\.pdf$/i, '');
+    const explicitTitle = req.body?.title ? String(req.body.title).trim() : '';
+    let title = explicitTitle || info.title || cleanFilename;
+    let authors = (req.body?.authors && String(req.body.authors).trim()) || info.author || '';
+    let citation: string | undefined;
+    const autoHmst = req.body?.autoHmst !== 'false';
+    const domain = (req.body?.domain || 'buddhist_philology') as DomainFocus;
+    const sourceLang = String(req.body?.sourceLang || 'mixed');
+    const folderId = req.body?.folderId ? String(req.body.folderId).trim() : undefined;
+    const pagesPerBatch = Math.max(1, Math.min(20, Number(req.body?.pagesPerBatch) || 5));
+
+    if (autoHmst && !explicitTitle && resolveApiKey()) {
+      try {
+        const page1 = await slicePdfToBase64(req.file.buffer, 1, 1);
+        const hmst = await generateHmstCitation({
+          pdfFirstPageBase64: page1.base64,
+          fallbackTitle: title,
+          authors,
+        });
+        title = hmst.hmstTitle;
+        citation = hmst.hmstTitle;
+        if (hmst.authors) authors = hmst.authors;
+      } catch {
+        // fallback gracefully
+      }
+    }
+
+    const now = new Date().toISOString();
+    const docId = `pdf-${uuidv4().slice(0, 10)}`;
+
+    savePdfBuffer(docId, req.file.buffer);
+
+    const doc: DocumentRecord = {
+      id: docId,
+      title,
+      authors: authors || undefined,
+      citation,
+      sourceLang,
+      domain,
+      folderId: folderId || undefined,
+      createdAt: now,
+      updatedAt: now,
+      originType: 'pdf',
+      pdfInfo: {
+        filename: originalName,
+        totalPages: info.totalPages,
+        translatedUntilPage: 0,
+        pagesPerBatch,
+      },
+      paragraphs: [],
+    };
+
+    saveDocument(doc);
+    saveNotes(doc.id, {});
+
+    res.json({ document: doc });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? `PDF 解析失敗：${err.message}` : 'PDF 解析失敗。',
+    });
+  }
+});
+
+// Translate next (or specified) page batch of a PDF document via SSE
+app.post('/api/documents/:id/translate-pdf-batch', async (req, res) => {
+  const doc = getDocument(req.params.id);
+  if (!doc || !doc.pdfInfo) {
+    res.status(404).json({ error: '找不到對應的 PDF 文獻。' });
+    return;
+  }
+
+  const pdfPath = getPdfPath(doc.id);
+  if (!pdfPath) {
+    res.status(404).json({ error: '原始 PDF 檔案不存在。' });
+    return;
+  }
+
+  const settings = getSettings();
+  const model = String(req.body?.model || settings.translationModel || 'gemini-4-hydrogen');
+  const pagesPerBatch = Number(req.body?.pagesPerBatch) || doc.pdfInfo.pagesPerBatch || 5;
+  const startPage =
+    Number(req.body?.startPage) || Math.min(doc.pdfInfo.translatedUntilPage + 1, doc.pdfInfo.totalPages);
+  const endPage = Number(req.body?.endPage) || Math.min(startPage + pagesPerBatch - 1, doc.pdfInfo.totalPages);
+
+  initSse(res);
+
+  try {
+    const buffer = fs.readFileSync(pdfPath);
+    const sliced = await slicePdfToBase64(buffer, startPage, endPage);
+    const pageRangeLabel =
+      sliced.actualStart === sliced.actualEnd
+        ? `p. ${sliced.actualStart}`
+        : `pp. ${sliced.actualStart}–${sliced.actualEnd}`;
+
+    sendSse(res, 'status', {
+      message: `正在透過 ${model} 解析並翻譯 ${pageRangeLabel}（共 ${sliced.totalPages} 頁）…`,
+      startPage: sliced.actualStart,
+      endPage: sliced.actualEnd,
+    });
+
+    const lastPara = doc.paragraphs[doc.paragraphs.length - 1];
+    const previousContextHint = lastPara
+      ? `原文：${lastPara.source}\n譯文：${lastPara.translation}`
+      : undefined;
+
+    const { fullText } = await streamTranslatePdfBatch({
+      pdfBase64: sliced.base64,
+      pageRangeLabel,
+      domain: doc.domain,
+      model,
+      previousContextHint,
+      callbacks: {
+        onTextDelta: (delta) => {
+          sendSse(res, 'delta', { text: delta });
+        },
+      },
+    });
+
+    const newParagraphs = parseGeminiPairOutput(fullText, doc.paragraphs.length, pageRangeLabel);
+    doc.paragraphs.push(...newParagraphs);
+    doc.pdfInfo.translatedUntilPage = Math.max(doc.pdfInfo.translatedUntilPage, sliced.actualEnd);
+    doc.pdfInfo.pagesPerBatch = pagesPerBatch;
+    saveDocument(doc);
+
+    sendSse(res, 'done', {
+      document: doc,
+      addedCount: newParagraphs.length,
+      pageRangeLabel,
+    });
+  } catch (err) {
+    sendSse(res, 'error', {
+      error: err instanceof Error ? err.message : 'PDF 雙語翻譯過程發生錯誤。',
+    });
+  } finally {
+    res.end();
+  }
+});
+
+// --- Import 3: Raw Foreign Text / Markdown -> Chunked Bilingual Translation ---
+app.post('/api/import/text', async (req, res) => {
+  const {
+    text,
+    title = '',
+    authors = '',
+    sourceLang = 'en',
+    domain = 'buddhist_philology',
+    folderId,
+    maxCharsPerSection = 4200,
+    autoHmst = true,
+  } = req.body || {};
+
+  if (!text || typeof text !== 'string' || !text.trim()) {
+    res.status(400).json({ error: '請貼上外語原文內容。' });
+    return;
+  }
+
+  const sections = splitTextIntoSections(text, Number(maxCharsPerSection) || 4200);
+  if (sections.length === 0) {
+    res.status(400).json({ error: '無法切分有效段落。' });
+    return;
+  }
+
+  let finalTitle = String(title || '').trim() || '未命名論文草稿';
+  let finalAuthors = String(authors || '').trim() || undefined;
+  let citation: string | undefined;
+
+  if (autoHmst && !String(title || '').trim() && resolveApiKey()) {
+    try {
+      const hmst = await generateHmstCitation({
+        rawText: text.slice(0, 3800),
+        fallbackTitle: finalTitle,
+        authors: finalAuthors,
+      });
+      finalTitle = hmst.hmstTitle;
+      citation = hmst.hmstTitle;
+      if (hmst.authors) finalAuthors = hmst.authors;
+    } catch {
+      // keep fallback
+    }
+  }
+
+  const now = new Date().toISOString();
+  const doc: DocumentRecord = {
+    id: `txt-${uuidv4().slice(0, 10)}`,
+    title: finalTitle,
+    authors: finalAuthors,
+    citation,
+    sourceLang,
+    domain: domain as DomainFocus,
+    folderId: typeof folderId === 'string' && folderId.trim() ? folderId.trim() : undefined,
+    createdAt: now,
+    updatedAt: now,
+    originType: 'text',
+    textQueue: {
+      remainingSections: sections,
+      totalSections: sections.length,
+      translatedSections: 0,
+    },
+    paragraphs: [],
+  };
+
+  saveDocument(doc);
+  saveNotes(doc.id, {});
+  res.json({ document: doc });
+});
+
+// --- Import 4: Fetch Blog / Web Article URL -> Chunked Bilingual Translation ---
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_m, dec) => String.fromCodePoint(Number(dec)))
+    .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => String.fromCodePoint(parseInt(hex, 16)));
+}
+
+function extractArticleFromHtml(html: string): { title?: string; text: string } {
+  const titleMatch =
+    html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
+    html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title = titleMatch ? decodeHtmlEntities(titleMatch[1]).replace(/\s+/g, ' ').trim() : undefined;
+
+  // Prefer <article>, WordPress entry-content, Blogspot post-body, or <main>
+  const containerMatch =
+    html.match(/<div[^>]+class=["'][^"']*(?:entry-content|post-body)[^"']*["'][^>]*>([\s\S]*?)<\/div>\s*(?:<footer|<div[^>]+class=["'][^"']*(?:post-footer|sharedaddy|entry-footer))/i) ||
+    html.match(/<article[^>]*>([\s\S]*?)<\/article>/i) ||
+    html.match(/<main[^>]*>([\s\S]*?)<\/main>/i) ||
+    html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+
+  const body = containerMatch ? containerMatch[1] : html;
+  return { title, text: htmlToAcademicMarkdown(body) };
+}
+
+app.post('/api/import/url', async (req, res) => {
+  try {
+    const rawUrl = String(req.body?.url || '').trim();
+    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+      res.status(400).json({ error: '請輸入有效的 http:// 或 https:// 文章網址。' });
+      return;
+    }
+
+    const response = await fetch(rawUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      },
+      redirect: 'follow',
+    });
+
+    if (!response.ok) {
+      res.status(400).json({ error: `無法抓取該網頁（HTTP ${response.status}）。` });
+      return;
+    }
+
+    const html = await response.text();
+    const extracted = extractArticleFromHtml(html);
+    if (!extracted.text || extracted.text.length < 40) {
+      res.status(400).json({ error: '未能從該網址解析出正文，建議複製文章內容改用「外語文本翻譯」貼上。' });
+      return;
+    }
+
+    const domain = (req.body?.domain || 'buddhist_philology') as DomainFocus;
+    const customTitle = String(req.body?.title || '').trim();
+    const autoHmst = req.body?.autoHmst !== false;
+    const folderId =
+      typeof req.body?.folderId === 'string' && req.body.folderId.trim()
+        ? req.body.folderId.trim()
+        : rawUrl.includes('sudharmablog.wordpress.com') || rawUrl.includes('philologia-tibetica.blogspot.com')
+          ? ADVISOR_BLOGS_FOLDER_ID
+          : undefined;
+
+    const sections = splitTextIntoSections(extracted.text, 4200);
+    const now = new Date().toISOString();
+    const host = new URL(rawUrl).hostname.replace(/^www\./, '');
+
+    let finalTitle = customTitle || extracted.title || host;
+    let finalAuthors: string | undefined = host;
+    let citation: string | undefined;
+
+    if (autoHmst && !customTitle && resolveApiKey()) {
+      try {
+        const hmst = await generateHmstCitation({
+          rawText: extracted.text.slice(0, 3500),
+          fallbackTitle: finalTitle,
+          sourceUrl: rawUrl,
+        });
+        finalTitle = hmst.hmstTitle;
+        citation = hmst.hmstTitle;
+        if (hmst.authors) finalAuthors = hmst.authors;
+      } catch {
+        // keep fallback
+      }
+    }
+
+    const doc: DocumentRecord = {
+      id: `web-${uuidv4().slice(0, 10)}`,
+      title: finalTitle,
+      authors: finalAuthors,
+      citation,
+      sourceLang: 'mixed',
+      domain,
+      folderId,
+      sourceUrl: rawUrl,
+      createdAt: now,
+      updatedAt: now,
+      originType: 'text',
+      textQueue: {
+        remainingSections: sections,
+        totalSections: sections.length,
+        translatedSections: 0,
+      },
+      paragraphs: [],
+    };
+
+    saveDocument(doc);
+    saveNotes(doc.id, {});
+    res.json({ document: doc });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? `網址抓取失敗：${err.message}` : '網址抓取失敗。',
+    });
+  }
+});
+
+app.post('/api/documents/:id/translate-text-batch', async (req, res) => {
+  const doc = getDocument(req.params.id);
+  if (!doc || !doc.textQueue || doc.textQueue.remainingSections.length === 0) {
+    res.status(400).json({ error: '此文獻已全部翻譯完成或無待翻譯章節。' });
+    return;
+  }
+
+  const settings = getSettings();
+  const model = String(req.body?.model || settings.translationModel || 'gemini-4-hydrogen');
+  const nextSection = doc.textQueue.remainingSections[0];
+  const sectionIdx = doc.textQueue.translatedSections;
+  const totalSections = doc.textQueue.totalSections;
+
+  initSse(res);
+
+  try {
+    sendSse(res, 'status', {
+      message: `正在翻譯第 ${sectionIdx + 1} / ${totalSections} 節…`,
+    });
+
+    const lastPara = doc.paragraphs[doc.paragraphs.length - 1];
+    const previousContextHint = lastPara
+      ? `原文：${lastPara.source}\n譯文：${lastPara.translation}`
+      : undefined;
+
+    const { fullText } = await streamTranslateTextSection({
+      sectionText: nextSection,
+      sectionIndex: sectionIdx,
+      totalSections,
+      domain: doc.domain,
+      model,
+      previousContextHint,
+      callbacks: {
+        onTextDelta: (delta) => sendSse(res, 'delta', { text: delta }),
+      },
+    });
+
+    const newParagraphs = parseGeminiPairOutput(
+      fullText,
+      doc.paragraphs.length,
+      `第 ${sectionIdx + 1} 節`,
+    );
+    doc.paragraphs.push(...newParagraphs);
+    doc.textQueue.remainingSections = doc.textQueue.remainingSections.slice(1);
+    doc.textQueue.translatedSections += 1;
+    saveDocument(doc);
+
+    sendSse(res, 'done', {
+      document: doc,
+      addedCount: newParagraphs.length,
+      remainingSections: doc.textQueue.remainingSections.length,
+    });
+  } catch (err) {
+    sendSse(res, 'error', {
+      error: err instanceof Error ? err.message : '章節翻譯發生錯誤。',
+    });
+  } finally {
+    res.end();
+  }
+});
+
+// --- Import 5: Word Document (.docx / .doc) ---
+app.post('/api/import/word', upload.single('file'), async (req, res) => {
+  try {
+    if (!req.file) {
+      res.status(400).json({ error: '請選擇或拖拽 Word 檔案（.docx / .doc）。' });
+      return;
+    }
+
+    const originalName = Buffer.from(req.file.originalname, 'latin1').toString('utf8');
+    const cleanFilename = originalName.replace(/\.(docx|doc)$/i, '');
+    const { markdown, isLikelyBilingual } = await extractWordToAcademicMarkdown(
+      req.file.buffer,
+      originalName,
+    );
+
+    const mode = String(req.body?.mode || 'auto'); // 'auto' | 'bilingual' | 'translate'
+    const treatAsBilingual = mode === 'bilingual' || (mode === 'auto' && isLikelyBilingual);
+
+    const explicitTitle = req.body?.title ? String(req.body.title).trim() : '';
+    const autoHmst = req.body?.autoHmst !== 'false';
+    const domain = (req.body?.domain || 'buddhist_philology') as DomainFocus;
+    const folderId = req.body?.folderId ? String(req.body.folderId).trim() : undefined;
+
+    let finalTitle = explicitTitle || cleanFilename;
+    let finalAuthors: string | undefined =
+      req.body?.authors ? String(req.body.authors).trim() || undefined : undefined;
+    let citation: string | undefined;
+
+    if (autoHmst && !explicitTitle && resolveApiKey()) {
+      try {
+        const hmst = await generateHmstCitation({
+          rawText: markdown.slice(0, 3800),
+          fallbackTitle: finalTitle,
+          authors: finalAuthors,
+        });
+        finalTitle = hmst.hmstTitle;
+        citation = hmst.hmstTitle;
+        if (hmst.authors) finalAuthors = hmst.authors;
+      } catch {
+        // keep fallback title cleanly
+      }
+    }
+
+    const now = new Date().toISOString();
+    const docId = `word-${uuidv4().slice(0, 10)}`;
+
+    if (treatAsBilingual) {
+      const parsed = parseBilingualMarkdown(markdown);
+      if (parsed.paragraphs.length === 0) {
+        res.status(400).json({ error: '未能從 Word 檔案解析出有效段落。' });
+        return;
+      }
+      const doc: DocumentRecord = {
+        id: docId,
+        title: finalTitle,
+        authors: finalAuthors || parsed.authors,
+        citation,
+        sourceLang: 'mixed',
+        domain,
+        folderId: folderId || undefined,
+        createdAt: now,
+        updatedAt: now,
+        originType: 'markdown',
+        paragraphs: parsed.paragraphs,
+      };
+      saveDocument(doc);
+      saveNotes(doc.id, {});
+      res.json({ document: doc, needsTranslation: false, detectedBilingual: true });
+      return;
+    }
+
+    const sections = splitTextIntoSections(markdown, 4200);
+    if (sections.length === 0) {
+      res.status(400).json({ error: '未能從 Word 檔案切分有效章節。' });
+      return;
+    }
+    const doc: DocumentRecord = {
+      id: docId,
+      title: finalTitle,
+      authors: finalAuthors,
+      citation,
+      sourceLang: 'mixed',
+      domain,
+      folderId: folderId || undefined,
+      createdAt: now,
+      updatedAt: now,
+      originType: 'text',
+      textQueue: {
+        remainingSections: sections,
+        totalSections: sections.length,
+        translatedSections: 0,
+      },
+      paragraphs: [],
+    };
+    saveDocument(doc);
+    saveNotes(doc.id, {});
+    res.json({ document: doc, needsTranslation: true, detectedBilingual: false });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : 'Word 文檔匯入失敗。',
+    });
+  }
+});
+
+// --- Gemini Paragraph Tutor (Streaming SSE) ---
+app.post('/api/documents/:id/paragraphs/:pid/ask', async (req, res) => {
+  const doc = getDocument(req.params.id);
+  if (!doc) {
+    res.status(404).json({ error: '找不到此文獻。' });
+    return;
+  }
+
+  const paraIdx = doc.paragraphs.findIndex((p) => p.id === req.params.pid);
+  if (paraIdx === -1) {
+    res.status(404).json({ error: '找不到此段落。' });
+    return;
+  }
+
+  const para = doc.paragraphs[paraIdx];
+  const settings = getSettings();
+  const {
+    question,
+    mode = 'quick',
+    model = settings.defaultModel || 'gemini-4-neon',
+    thinkingLevel = settings.defaultThinkingLevel || 'medium',
+    useGoogleSearch = false,
+    selectedText = '',
+    resetThread = false,
+  } = req.body || {};
+
+  if (!question || typeof question !== 'string' || !question.trim()) {
+    res.status(400).json({ error: '請輸入提問內容。' });
+    return;
+  }
+
+  const notesMap = getNotes(doc.id);
+  const existingThread = notesMap[para.id] || {
+    paragraphId: para.id,
+    messages: [],
+  };
+
+  // Only chain previous_interaction_id when continuing the same thread & not resetting
+  const previousInteractionId = resetThread ? undefined : existingThread.lastInteractionId;
+
+  const userMsg: NoteMessage = {
+    id: `msg-${uuidv4().slice(0, 10)}`,
+    role: 'user',
+    content: question.trim(),
+    mode: mode as TutorMode,
+    selectedText: selectedText ? String(selectedText).trim() : undefined,
+    createdAt: new Date().toISOString(),
+  };
+
+  initSse(res);
+
+  try {
+    const result = await streamParagraphTutor({
+      mode: mode as TutorMode,
+      domain: doc.domain,
+      model: String(model),
+      thinkingLevel,
+      useGoogleSearch: Boolean(useGoogleSearch),
+      paperTitle: doc.title,
+      paragraphIndex: paraIdx,
+      paragraphSource: para.source,
+      paragraphTranslation: para.translation,
+      prevParagraph: paraIdx > 0 ? doc.paragraphs[paraIdx - 1] : undefined,
+      nextParagraph: paraIdx < doc.paragraphs.length - 1 ? doc.paragraphs[paraIdx + 1] : undefined,
+      selectedText: userMsg.selectedText,
+      userQuestion: userMsg.content,
+      previousInteractionId,
+      callbacks: {
+        onTextDelta: (delta) => sendSse(res, 'delta', { text: delta }),
+        onThoughtDelta: (thought) => sendSse(res, 'thought', { text: thought }),
+        onCitations: (citations) => sendSse(res, 'citations', { citations }),
+      },
+    });
+
+    const assistantMsg: NoteMessage = {
+      id: `msg-${uuidv4().slice(0, 10)}`,
+      role: 'assistant',
+      content: result.fullText,
+      mode: mode as TutorMode,
+      model: String(model),
+      thoughtSummary: result.thoughtSummary || undefined,
+      citations: result.citations.length > 0 ? result.citations : undefined,
+      interactionId: result.interactionId,
+      createdAt: new Date().toISOString(),
+    };
+
+    const updatedThread = {
+      paragraphId: para.id,
+      lastInteractionId: result.interactionId || existingThread.lastInteractionId,
+      messages: [...existingThread.messages, userMsg, assistantMsg],
+    };
+
+    notesMap[para.id] = updatedThread;
+    saveNotes(doc.id, notesMap);
+
+    sendSse(res, 'done', {
+      thread: updatedThread,
+      assistantMessage: assistantMsg,
+    });
+  } catch (err) {
+    sendSse(res, 'error', {
+      error: err instanceof Error ? err.message : 'Gemini 回答時發生錯誤。',
+    });
+  } finally {
+    res.end();
+  }
+});
+
+// Clear or delete a paragraph's Q&A thread
+app.delete('/api/documents/:id/paragraphs/:pid/notes', (req, res) => {
+  const notesMap = getNotes(req.params.id);
+  delete notesMap[req.params.pid];
+  saveNotes(req.params.id, notesMap);
+  res.json({ ok: true });
+});
+
+// Delete a single Q&A message pair or message
+app.delete('/api/documents/:id/paragraphs/:pid/notes/:msgId', (req, res) => {
+  const notesMap = getNotes(req.params.id);
+  const thread = notesMap[req.params.pid];
+  if (!thread) {
+    res.status(404).json({ error: '找不到筆記。' });
+    return;
+  }
+  thread.messages = thread.messages.filter((m) => m.id !== req.params.msgId);
+  if (thread.messages.length === 0) {
+    delete notesMap[req.params.pid];
+  } else {
+    notesMap[req.params.pid] = thread;
+  }
+  saveNotes(req.params.id, notesMap);
+  res.json({ thread: notesMap[req.params.pid] || null });
+});
+
+// --- Export Markdown (Clean Bilingual or Obsidian Annotated Notes) ---
+app.get('/api/documents/:id/export', (req, res) => {
+  const doc = getDocument(req.params.id);
+  if (!doc) {
+    res.status(404).json({ error: '找不到此文獻。' });
+    return;
+  }
+  const type = String(req.query.type || 'bilingual');
+  const notes = getNotes(doc.id);
+  const content =
+    type === 'obsidian'
+      ? exportObsidianNotesMarkdown(doc, notes)
+      : exportBilingualMarkdown(doc);
+
+  const safeTitle = doc.title
+    .replace(/[/\\?%*:|"<>]/g, '-')
+    .replace(/\s+/g, '_')
+    .slice(0, 60);
+  const suffix = type === 'obsidian' ? '_Obsidian筆記' : '_雙語對照';
+  const filename = encodeURIComponent(`${safeTitle}${suffix}.md`);
+
+  res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${filename}`);
+  res.send(content);
+});
+
+// Serve built frontend in production
+const clientDist = path.resolve(__dirname, '../../client/dist');
+if (fs.existsSync(clientDist)) {
+  app.use(express.static(clientDist));
+  app.get('*', (_req, res) => {
+    res.sendFile(path.join(clientDist, 'index.html'));
+  });
+}
+
+app.listen(PORT, '0.0.0.0', () => {
+  const lan = getLanUrls(PORT);
+  console.log(`\n📚 Vyutpatti · Bilingual Philology Reader running on http://localhost:${PORT}`);
+  if (lan.length > 0) {
+    console.log(`📱 Multi-device LAN access: ${lan.join(' | ')}\n`);
+  }
+});
