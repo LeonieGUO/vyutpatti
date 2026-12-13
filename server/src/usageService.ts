@@ -10,7 +10,8 @@ export type UsageFeature =
   | 'kb_chat'
   | 'hmst_citation'
   | 'outline_extract'
-  | 'leipzig_gloss';
+  | 'leipzig_gloss'
+  | 'literature_review';
 
 export interface UsageEntry {
   id: string;

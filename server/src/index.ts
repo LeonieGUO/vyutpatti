@@ -49,6 +49,10 @@ import {
   streamKnowledgeBaseAsk,
   syncDocumentsToGeminiCloud,
 } from './knowledgeBaseService.js';
+import {
+  exportLiteratureReviewMarkdown,
+  streamGenerateLiteratureReview,
+} from './literatureReviewService.js';
 import { extractHeuristicOutline, generateAiOutline } from './outlineService.js';
 import { AVAILABLE_MODELS } from './prompts.js';
 import {
@@ -62,6 +66,7 @@ import {
   getInboxDir,
   getKbSessions,
   getLanUrls,
+  getLiteratureReviews,
   getNotes,
   getPdfPath,
   getSettings,
@@ -75,6 +80,7 @@ import {
   saveDocumentOutline,
   saveFolders,
   saveKbSessions,
+  saveLiteratureReviews,
   saveNotes,
   savePdfBuffer,
   saveReadingProgress,
@@ -99,8 +105,11 @@ import type {
   FolderRecord,
   KbMessage,
   KbSession,
+  LiteratureReviewRecord,
   NoteMessage,
   OutlineItem,
+  ReviewDiscipline,
+  ReviewOrganizationMode,
   StandaloneNote,
   TutorMode,
 } from './types.js';
@@ -152,7 +161,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     app: 'vyutpatti',
-    version: '1.14.0',
+    version: '1.15.0',
     isCloud: IS_CLOUD_RUN,
     authRequired: isAuthEnabled(),
     hasApiKey: Boolean(resolveApiKey()),
@@ -1146,6 +1155,134 @@ app.delete('/api/folders/:id/links/:linkId', (req, res) => {
   folder.links = folder.links.filter((l) => l.id !== req.params.linkId);
   saveFolders(folders);
   res.json({ ok: true, folders });
+});
+
+// --- Literature Review Studio (Chronological Exegetical History, Genealogy & Thematic Synthesis) ---
+app.get('/api/reviews', (_req, res) => {
+  res.json({ reviews: getLiteratureReviews() });
+});
+
+app.post('/api/reviews/generate', async (req, res) => {
+  const settings = getSettings();
+  const {
+    docIds = [],
+    topic = '',
+    title = '',
+    organizationMode = 'both',
+    discipline = 'auto',
+    includeUserNotes = true,
+    useGoogleSearch = false,
+    model = settings.defaultModel || 'gemini-4-neon',
+    thinkingLevel = settings.defaultThinkingLevel || 'medium',
+  } = req.body || {};
+
+  const cleanDocIds = Array.isArray(docIds) ? docIds.map(String).filter(Boolean) : [];
+  if (cleanDocIds.length === 0) {
+    res.status(400).json({ error: '請至少勾選一篇要納入文獻綜述的文章。' });
+    return;
+  }
+
+  const safeOrg: ReviewOrganizationMode =
+    organizationMode === 'chronological' || organizationMode === 'thematic' ? organizationMode : 'both';
+  const safeDiscipline: ReviewDiscipline =
+    discipline === 'buddhist_studies' || discipline === 'linguistics' || discipline === 'general'
+      ? discipline
+      : 'auto';
+
+  initSse(res);
+
+  try {
+    sendSse(res, 'status', {
+      message: `正在彙整 ${cleanDocIds.length} 篇文獻並梳理年代考釋史與學術譜系…`,
+    });
+
+    const result = await streamGenerateLiteratureReview({
+      docIds: cleanDocIds,
+      topic: String(topic || '').trim() || undefined,
+      organizationMode: safeOrg,
+      discipline: safeDiscipline,
+      includeUserNotes: Boolean(includeUserNotes),
+      useGoogleSearch: Boolean(useGoogleSearch),
+      model: String(model),
+      thinkingLevel,
+      onTextDelta: (delta) => sendSse(res, 'delta', { text: delta }),
+      onThoughtDelta: (thought) => sendSse(res, 'thought', { text: thought }),
+      onCitations: (citations) => sendSse(res, 'citations', { citations }),
+    });
+
+    const now = new Date().toISOString();
+    const defaultTitle = String(topic || '').trim()
+      ? `文獻綜述：${String(topic).trim()}`
+      : `文獻綜述（${result.selectedDocTitles.length} 篇 · ${now.slice(0, 10)}）`;
+
+    const record: LiteratureReviewRecord = {
+      id: `rev-${uuidv4().slice(0, 8)}`,
+      title: String(title || '').trim() || defaultTitle,
+      topic: String(topic || '').trim() || undefined,
+      selectedDocIds: cleanDocIds,
+      selectedDocTitles: result.selectedDocTitles,
+      organizationMode: safeOrg,
+      discipline: safeDiscipline,
+      includeUserNotes: Boolean(includeUserNotes),
+      usedGoogleSearch: Boolean(useGoogleSearch),
+      model: String(model),
+      content: result.fullText,
+      thoughtSummary: result.thoughtSummary || undefined,
+      citations: result.citations.length > 0 ? result.citations : undefined,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const existing = getLiteratureReviews();
+    const updated = saveLiteratureReviews([record, ...existing]);
+    sendSse(res, 'done', { review: record, reviews: updated });
+  } catch (err) {
+    sendSse(res, 'error', {
+      error: err instanceof Error ? err.message : '文獻綜述生成失敗。',
+    });
+  } finally {
+    res.end();
+  }
+});
+
+app.patch('/api/reviews/:id', (req, res) => {
+  const all = getLiteratureReviews();
+  const target = all.find((r) => r.id === req.params.id);
+  if (!target) {
+    res.status(404).json({ error: '找不到此文獻綜述。' });
+    return;
+  }
+  if (typeof req.body?.title === 'string' && req.body.title.trim()) {
+    target.title = req.body.title.trim();
+  }
+  if (typeof req.body?.content === 'string') {
+    target.content = req.body.content;
+  }
+  target.updatedAt = new Date().toISOString();
+  const updated = saveLiteratureReviews(all);
+  res.json({ review: target, reviews: updated });
+});
+
+app.delete('/api/reviews/:id', (req, res) => {
+  const next = getLiteratureReviews().filter((r) => r.id !== req.params.id);
+  const updated = saveLiteratureReviews(next);
+  res.json({ ok: true, reviews: updated });
+});
+
+app.get('/api/reviews/:id/export', (req, res) => {
+  const target = getLiteratureReviews().find((r) => r.id === req.params.id);
+  if (!target) {
+    res.status(404).json({ error: '找不到此文獻綜述。' });
+    return;
+  }
+  const md = exportLiteratureReviewMarkdown(target);
+  const safeTitle = target.title.replace(/[/\\?%*:|"<>]/g, '_').slice(0, 80) || 'Vyutpatti_文獻綜述';
+  res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename*=UTF-8''${encodeURIComponent(`${safeTitle}.md`)}`,
+  );
+  res.send(md);
 });
 
 // --- Leipzig Gloss & VākBod OCR-Only Bridge (Zero DharmaMitra Query APIs, Low-Token Gemini) ---

@@ -16,6 +16,7 @@ import {
   Loader2,
   LogOut,
   Moon,
+  Network,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
@@ -63,6 +64,7 @@ import { GeminiPanel } from './components/GeminiPanel';
 import { GlossStudioView } from './components/GlossStudioView';
 import { ImportModal } from './components/ImportModal';
 import { KnowledgeBaseView } from './components/KnowledgeBaseView';
+import { LiteratureReviewView } from './components/LiteratureReviewView';
 import { LoginGate } from './components/LoginGate';
 import { NotesHubView } from './components/NotesHubView';
 import { ParagraphCard } from './components/ParagraphCard';
@@ -185,7 +187,9 @@ export function App() {
     scrollRatio: number;
   } | null>(null);
 
-  const [mainView, setMainView] = useState<'reader' | 'dw-blogs' | 'kb' | 'notes' | 'gloss'>('reader');
+  const [mainView, setMainView] = useState<
+    'reader' | 'dw-blogs' | 'kb' | 'notes' | 'gloss' | 'review'
+  >('reader');
   const [glossingParaIds, setGlossingParaIds] = useState<Record<string, boolean>>({});
   const [notesHubCounts, setNotesHubCounts] = useState({ total: 0, standalone: 0 });
   const [activeParagraphId, setActiveParagraphId] = useState<string | null>(null);
@@ -1567,6 +1571,32 @@ export function App() {
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
+            onClick={() => setMainView((v) => (v === 'review' ? 'reader' : 'review'))}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
+            style={
+              mainView === 'review'
+                ? {
+                    backgroundColor: 'var(--cta-bg)',
+                    borderColor: 'var(--cta-bg)',
+                    color: 'var(--cta-fg)',
+                  }
+                : {
+                    backgroundColor: 'var(--bg-subtle)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }
+            }
+            title="自由選擇文獻範圍，按年代考釋史、學術譜系與研究大主題生成文獻綜述"
+          >
+            <Network
+              className="w-3.5 h-3.5"
+              style={{ color: mainView === 'review' ? 'var(--cta-fg)' : 'var(--accent)' }}
+            />
+            <span className="hidden lg:inline">文獻綜述</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setMainView((v) => (v === 'gloss' ? 'reader' : 'gloss'))}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
             style={
@@ -1943,7 +1973,17 @@ export function App() {
           onScroll={handleReaderScroll}
           className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 relative"
         >
-          {mainView === 'gloss' ? (
+          {mainView === 'review' ? (
+            <LiteratureReviewView
+              documents={documents}
+              folders={folders}
+              settings={settings}
+              syncRevision={syncRevision}
+              onOpenDocument={(docId) => void handleSelectDocument(docId)}
+              onOpenSettings={() => setSettingsOpen(true)}
+              onNotesChanged={() => void refreshNotesCounts()}
+            />
+          ) : mainView === 'gloss' ? (
             <GlossStudioView
               settings={settings}
               onOpenSettings={() => setSettingsOpen(true)}
