@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { v4 as uuidv4 } from 'uuid';
@@ -28,6 +29,16 @@ export interface UsageEntry {
   label?: string;
 }
 
+export interface DetectedGcloudBilling {
+  accountEmail: string;
+  projectId: string;
+  billingAccountId: string;
+  billingAccountName: string;
+  billingCurrency: string;
+  billingEnabled: boolean | null;
+  checkedAt: string;
+}
+
 /**
  * Reference per-1M-token USD pricing estimates for Gemini models (for local reference only;
  * exact billing is always determined by Google Cloud Billing / AI Studio).
@@ -38,6 +49,120 @@ const MODEL_PRICING_PER_1M: Record<string, { input: number; output: number }> = 
   'gemini-4-hydrogen': { input: 0.3, output: 2.5 },
   'gemini-3.5-flash-lite': { input: 0.1, output: 0.4 },
 };
+
+const GCLOUD_CANDIDATES = [
+  '/opt/homebrew/share/google-cloud-sdk/bin/gcloud',
+  '/opt/homebrew/bin/gcloud',
+  '/usr/local/bin/gcloud',
+];
+
+let cachedGcloudInfo: DetectedGcloudBilling | null = null;
+let cachedGcloudAt = 0;
+
+function findGcloudBin(): string | null {
+  for (const c of GCLOUD_CANDIDATES) {
+    if (fs.existsSync(c)) return c;
+  }
+  return null;
+}
+
+function execGcloudJson<T>(bin: string, args: string[], timeoutMs = 12_000): Promise<T | null> {
+  return new Promise((resolve) => {
+    execFile(
+      bin,
+      [...args, '--format=json'],
+      {
+        timeout: timeoutMs,
+        env: {
+          ...process.env,
+          PATH: `/opt/homebrew/share/google-cloud-sdk/bin:/opt/homebrew/bin:/usr/local/bin:${process.env.PATH || ''}`,
+        },
+      },
+      (err, stdout) => {
+        if (err || !stdout.trim()) {
+          resolve(null);
+          return;
+        }
+        try {
+          resolve(JSON.parse(stdout) as T);
+        } catch {
+          resolve(null);
+        }
+      },
+    );
+  });
+}
+
+/**
+ * Dynamically inspects local gcloud CLI configuration & linked billing account at runtime
+ * (zero hardcoded personal IDs in source code!). Cached for 5 minutes unless force=true.
+ */
+export async function detectLocalGcloudBilling(force = false): Promise<DetectedGcloudBilling | null> {
+  if (process.env.K_SERVICE) return null; // Cloud Run uses env vars instead of local gcloud CLI
+  if (!force && cachedGcloudInfo && Date.now() - cachedGcloudAt < 5 * 60_000) {
+    return cachedGcloudInfo;
+  }
+
+  const bin = findGcloudBin();
+  if (!bin) return null;
+
+  const cfg = await execGcloudJson<{ core?: { account?: string; project?: string } }>(bin, [
+    'config',
+    'list',
+  ]);
+  const accountEmail = cfg?.core?.account?.trim() || '';
+  const projectId = cfg?.core?.project?.trim() || '';
+
+  let billingAccountId = '';
+  let billingAccountName = '';
+  let billingCurrency = 'USD';
+  let billingEnabled: boolean | null = null;
+
+  if (projectId) {
+    const projBilling = await execGcloudJson<{
+      billingAccountName?: string;
+      billingEnabled?: boolean;
+    }>(bin, ['billing', 'projects', 'describe', projectId]);
+    if (projBilling) {
+      billingEnabled = Boolean(projBilling.billingEnabled);
+      if (projBilling.billingAccountName) {
+        billingAccountId = projBilling.billingAccountName.replace(/^billingAccounts\//, '').trim();
+      }
+    }
+  }
+
+  const accounts = await execGcloudJson<
+    Array<{ name?: string; displayName?: string; currencyCode?: string; open?: boolean }>
+  >(bin, ['billing', 'accounts', 'list']);
+
+  if (Array.isArray(accounts) && accounts.length > 0) {
+    const matched =
+      (billingAccountId
+        ? accounts.find((a) => a.name?.endsWith(billingAccountId))
+        : accounts.find((a) => a.open)) || accounts[0];
+    if (matched) {
+      if (!billingAccountId && matched.name) {
+        billingAccountId = matched.name.replace(/^billingAccounts\//, '').trim();
+      }
+      billingAccountName = matched.displayName || '';
+      billingCurrency = matched.currencyCode || 'USD';
+    }
+  }
+
+  if (!accountEmail && !projectId && !billingAccountId) return null;
+
+  cachedGcloudInfo = {
+    accountEmail,
+    projectId,
+    billingAccountId,
+    billingAccountName,
+    billingCurrency,
+    billingEnabled,
+    checkedAt: new Date().toISOString(),
+  };
+  cachedGcloudAt = Date.now();
+  return cachedGcloudInfo;
+}
 
 function estimateCostUsd(
   model: string,
@@ -109,7 +234,6 @@ export function recordUsage(params: {
 
   const log = readUsageLog();
   log.unshift(entry);
-  // Retain latest 2,000 entries to keep usage_log.json compact
   const trimmed = log.slice(0, 2000);
   fs.writeFileSync(getUsageLogPath(), JSON.stringify(trimmed, null, 2), 'utf-8');
   return entry;
@@ -147,7 +271,7 @@ function aggregate(entries: UsageEntry[]): BucketTotals {
   return out;
 }
 
-export function getUsageDashboardSummary() {
+export async function getUsageDashboardSummary(forceDetectGcloud = false) {
   const entries = readUsageLog();
   const now = new Date();
   const todayStr = now.toISOString().slice(0, 10);
@@ -156,7 +280,6 @@ export function getUsageDashboardSummary() {
   const todayEntries = entries.filter((e) => e.timestamp.startsWith(todayStr));
   const monthEntries = entries.filter((e) => e.timestamp.startsWith(monthStr));
 
-  // Breakdown by model (this month)
   const byModelMap = new Map<string, UsageEntry[]>();
   for (const e of monthEntries) {
     const arr = byModelMap.get(e.model) || [];
@@ -168,7 +291,6 @@ export function getUsageDashboardSummary() {
     ...aggregate(list),
   }));
 
-  // Breakdown by feature (this month)
   const byFeatureMap = new Map<UsageFeature, UsageEntry[]>();
   for (const e of monthEntries) {
     const arr = byFeatureMap.get(e.feature) || [];
@@ -182,25 +304,70 @@ export function getUsageDashboardSummary() {
 
   const storage = getStorageStats();
   const settings = getSettings();
+  const detected = await detectLocalGcloudBilling(forceDetectGcloud);
+
   const gcpProjectId =
+    settings.gcpProjectId?.trim() ||
     process.env.GCP_PROJECT_ID?.trim() ||
     process.env.GOOGLE_CLOUD_PROJECT?.trim() ||
-    settings.gcpProjectId?.trim() ||
+    detected?.projectId ||
     '';
-  const gcpBillingAccountId = settings.gcpBillingAccountId?.trim() || '';
+  const gcpBillingAccountId =
+    settings.gcpBillingAccountId?.trim() || detected?.billingAccountId || '';
+
+  const todayTotals = aggregate(todayEntries);
+  const monthTotals = aggregate(monthEntries);
+  const allTimeTotals = aggregate(entries);
+
+  const freeCreditUsd =
+    typeof settings.freeCreditUsd === 'number' && Number.isFinite(settings.freeCreditUsd) && settings.freeCreditUsd >= 0
+      ? settings.freeCreditUsd
+      : 0;
+  const monthlyBudgetUsd =
+    typeof settings.monthlyBudgetUsd === 'number' && Number.isFinite(settings.monthlyBudgetUsd) && settings.monthlyBudgetUsd >= 0
+      ? settings.monthlyBudgetUsd
+      : 5;
+
+  const creditRemainingUsd = Number(Math.max(0, freeCreditUsd - allTimeTotals.estimatedCostUsd).toFixed(4));
+  const paidAfterCreditUsd = Number(Math.max(0, allTimeTotals.estimatedCostUsd - freeCreditUsd).toFixed(4));
+  const creditExhausted = freeCreditUsd > 0 ? allTimeTotals.estimatedCostUsd >= freeCreditUsd : true;
+
+  const budgetRemainingUsd = Number(Math.max(0, monthlyBudgetUsd - monthTotals.estimatedCostUsd).toFixed(4));
+  const overBudgetUsd = Number(Math.max(0, monthTotals.estimatedCostUsd - monthlyBudgetUsd).toFixed(4));
 
   return {
-    today: aggregate(todayEntries),
-    month: aggregate(monthEntries),
-    allTime: aggregate(entries),
+    today: todayTotals,
+    month: monthTotals,
+    allTime: allTimeTotals,
     byModel,
     byFeature,
     recent: entries.slice(0, 25),
+    quota: {
+      billingTier:
+        detected?.billingEnabled === true || Boolean(gcpBillingAccountId)
+          ? ('paid' as const)
+          : detected?.billingEnabled === false
+            ? ('free' as const)
+            : ('unknown' as const),
+      freeCreditUsd,
+      creditUsedUsd: Number(Math.min(freeCreditUsd, allTimeTotals.estimatedCostUsd).toFixed(4)),
+      creditRemainingUsd,
+      creditExhausted,
+      paidAfterCreditUsd,
+      monthlyBudgetUsd,
+      budgetRemainingUsd,
+      overBudgetUsd,
+      usdToEurRate: 0.92,
+    },
     cloud: {
       isCloudRun: Boolean(process.env.K_SERVICE),
       serviceName: process.env.K_SERVICE || null,
       revision: process.env.K_REVISION || null,
       region: process.env.CLOUD_RUN_REGION || null,
+      accountEmail: detected?.accountEmail || '',
+      billingAccountName: detected?.billingAccountName || '',
+      billingCurrency: detected?.billingCurrency || 'USD',
+      billingEnabled: detected?.billingEnabled ?? null,
       gcpProjectId,
       gcpBillingAccountId,
       cloudFileSearchStoreName: settings.cloudFileSearchStoreName || null,

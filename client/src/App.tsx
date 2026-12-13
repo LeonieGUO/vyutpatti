@@ -1277,12 +1277,12 @@ export function App() {
   };
 
   const runNextBatchTranslation = useCallback(
-    async (targetDoc: DocumentRecord, translateAllSections = false) => {
+    async (targetDoc: DocumentRecord, translateAll = true) => {
       if (translating) return;
       setTranslating(true);
       setTranslateError('');
       setTranslatePreview('');
-      setTranslateStatus('正在連線 Gemini 啟動章節轉譯…');
+      setTranslateStatus('正在連線 Gemini 啟動全文自動分批轉譯…');
 
       const controller = new AbortController();
       translateAbortRef.current = controller;
@@ -1312,8 +1312,10 @@ export function App() {
                   setTranslatePreview((prev) => prev + payload.text);
                 } else if (eventName === 'done' && payload.document) {
                   updatedDoc = payload.document as DocumentRecord;
-                  setActiveDoc(updatedDoc);
-                  setActiveParagraphId((prev) => prev || updatedDoc?.paragraphs[0]?.id || null);
+                  if (activeDocIdRef.current === updatedDoc.id) {
+                    setActiveDoc(updatedDoc);
+                    setActiveParagraphId((prev) => prev || updatedDoc?.paragraphs[0]?.id || null);
+                  }
                   void fetchDocuments().then(setDocuments);
                 } else if (eventName === 'error' && typeof payload.error === 'string') {
                   streamErr = payload.error;
@@ -1323,11 +1325,29 @@ export function App() {
             },
           );
 
-          if (streamErr || !updatedDoc || !translateAllSections || controller.signal.aborted) {
+          if (streamErr || !updatedDoc || !translateAll || controller.signal.aborted) {
             break;
           }
 
-          currentDoc = updatedDoc;
+          currentDoc = updatedDoc as DocumentRecord;
+
+          // Automatically continue internally for BOTH PDFs (every 5 pages) and Word/Text/URL sections!
+          if (currentDoc.originType === 'pdf') {
+            const pdf = currentDoc.pdfInfo;
+            if (!pdf || pdf.translatedUntilPage >= pdf.totalPages) {
+              break;
+            }
+            const nextStart = pdf.translatedUntilPage + 1;
+            const nextEnd = Math.min(pdf.translatedUntilPage + (pdf.pagesPerBatch || 5), pdf.totalPages);
+            setTranslatePreview('');
+            setTranslateStatus(
+              `已完成至第 ${pdf.translatedUntilPage} / ${pdf.totalPages} 頁，自動接續翻譯第 ${nextStart}–${nextEnd} 頁…`,
+            );
+            await new Promise((r) => setTimeout(r, 350));
+            if (controller.signal.aborted) break;
+            continue;
+          }
+
           const remainingText =
             currentDoc.textQueue?.remainingSections?.length ??
             currentDoc.textQueue?.remainingCount ??
@@ -1336,10 +1356,15 @@ export function App() {
             break;
           }
           setTranslatePreview('');
+          setTranslateStatus(
+            `已完成 ${currentDoc.textQueue?.translatedSections || 0} / ${currentDoc.textQueue?.totalSections || 0} 節，自動接續下一節…`,
+          );
+          await new Promise((r) => setTimeout(r, 350));
+          if (controller.signal.aborted) break;
         }
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
-          setTranslateError(err instanceof Error ? err.message : '批次翻譯失敗。');
+          setTranslateError(err instanceof Error ? err.message : '自動分批翻譯過程發生錯誤，已保存先前譯完的頁面。');
         }
       } finally {
         translateAbortRef.current = null;
@@ -1354,7 +1379,7 @@ export function App() {
   const handleDocumentImported = async (
     doc: DocumentRecord,
     autoTranslateFirstBatch = false,
-    translateAll = false,
+    translateAll = true,
   ) => {
     setMainView('reader');
     await loadLibrary(doc.id);
@@ -2518,7 +2543,7 @@ export function App() {
                 ))
               )}
 
-              {/* Live Streaming Translation Preview */}
+              {/* Live Streaming Auto-Continue Translation Preview */}
               {translating && (
                 <div
                   className="rounded-2xl border p-5 space-y-3"
@@ -2529,18 +2554,52 @@ export function App() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--accent)' }}>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>{translateStatus || '正在串流轉譯雙語段落…'}</span>
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                      <span>{translateStatus || '正在內部自動分批轉譯全文（每批完成會立即儲存）…'}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => translateAbortRef.current?.abort()}
-                      className="px-2.5 py-1 rounded-lg border text-xs cursor-pointer"
+                      className="px-2.5 py-1 rounded-full border text-xs cursor-pointer hover:opacity-80 shrink-0"
                       style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
                     >
-                      中止
+                      暫停翻譯
                     </button>
                   </div>
+                  {(activeDoc.pdfInfo || activeDoc.textQueue) && (
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        <span>內部自動切片續譯中，無需手動點擊下一批</span>
+                        <span className="font-mono">
+                          {activeDoc.pdfInfo
+                            ? `${activeDoc.pdfInfo.translatedUntilPage} / ${activeDoc.pdfInfo.totalPages} 頁`
+                            : `${activeDoc.textQueue?.translatedSections || 0} / ${activeDoc.textQueue?.totalSections || 0} 節`}
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-subtle)' }}>
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${Math.max(
+                              6,
+                              activeDoc.pdfInfo
+                                ? Math.round(
+                                    (activeDoc.pdfInfo.translatedUntilPage /
+                                      Math.max(1, activeDoc.pdfInfo.totalPages)) *
+                                      100,
+                                  )
+                                : Math.round(
+                                    ((activeDoc.textQueue?.translatedSections || 0) /
+                                      Math.max(1, activeDoc.textQueue?.totalSections || 1)) *
+                                      100,
+                                  ),
+                            )}%`,
+                            background: 'linear-gradient(90deg, #e7c98a, #34d399)',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
                   {translatePreview && (
                     <pre
                       className="text-xs leading-relaxed max-h-56 overflow-y-auto whitespace-pre-wrap p-3 rounded-xl m-0"
@@ -2579,7 +2638,7 @@ export function App() {
                 </div>
               )}
 
-              {/* Continue Next Section / PDF Batch Card */}
+              {/* Resume Auto-Continue Card (only shown if paused/interrupted or previously imported partial doc) */}
               {(hasRemainingPdf || hasRemainingText) && !translating && (
                 <div
                   className="rounded-2xl border p-5 flex flex-wrap items-center justify-between gap-4"
@@ -2591,44 +2650,27 @@ export function App() {
                   <div>
                     <h3 className="text-sm font-bold m-0" style={{ color: 'var(--text-primary)' }}>
                       {hasRemainingPdf && activeDoc.pdfInfo
-                        ? `尚有未翻譯的 PDF 頁面（已翻譯至第 ${activeDoc.pdfInfo.translatedUntilPage} / ${activeDoc.pdfInfo.totalPages} 頁）`
-                        : `尚有 ${remainingTextSections} 個章節待翻譯（已完成 ${activeDoc.textQueue?.translatedSections || 0} / ${activeDoc.textQueue?.totalSections || 0} 節）`}
+                        ? `尚餘 ${activeDoc.pdfInfo.totalPages - activeDoc.pdfInfo.translatedUntilPage} 頁待翻譯（已譯完第 ${activeDoc.pdfInfo.translatedUntilPage} / ${activeDoc.pdfInfo.totalPages} 頁）`
+                        : `尚餘 ${remainingTextSections} 節待翻譯（已完成 ${activeDoc.textQueue?.translatedSections || 0} / ${activeDoc.textQueue?.totalSections || 0} 節）`}
                     </h3>
                     <p className="text-xs mt-1 m-0" style={{ color: 'var(--text-muted)' }}>
-                      延續您 skill 的分章節接續翻譯模式：自動承接前文術語，零遺漏接續轉譯下一批並同步更新本機 .md。
+                      點擊下方按鈕後，系統會在內部自動分批接續譯完剩餘全文並即時儲存，無需再次手動點擊。
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => void runNextBatchTranslation(activeDoc, false)}
+                      onClick={() => void runNextBatchTranslation(activeDoc, true)}
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold cursor-pointer hover:opacity-90"
                       style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
                     >
                       <Sparkles className="w-4 h-4" />
                       <span>
                         {hasRemainingPdf && activeDoc.pdfInfo
-                          ? `繼續翻譯下 ${Math.min(
-                              activeDoc.pdfInfo.pagesPerBatch,
-                              activeDoc.pdfInfo.totalPages - activeDoc.pdfInfo.translatedUntilPage,
-                            )} 頁`
-                          : '繼續翻譯下一章節'}
+                          ? `自動續譯剩餘全部 ${activeDoc.pdfInfo.totalPages - activeDoc.pdfInfo.translatedUntilPage} 頁`
+                          : `自動續譯剩餘全部 ${remainingTextSections} 節`}
                       </span>
                     </button>
-                    {hasRemainingText && remainingTextSections > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => void runNextBatchTranslation(activeDoc, true)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border text-xs font-medium cursor-pointer hover:opacity-85"
-                        style={{
-                          backgroundColor: 'var(--accent-soft)',
-                          borderColor: 'rgba(231, 201, 138, 0.35)',
-                          color: 'var(--accent)',
-                        }}
-                      >
-                        <span>一鍵譯完全部剩餘 {remainingTextSections} 節</span>
-                      </button>
-                    )}
                   </div>
                 </div>
               )}

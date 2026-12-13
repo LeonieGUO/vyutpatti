@@ -710,10 +710,10 @@ export function ImportModal({
               >
                 <div>
                   <div className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                    每批次翻譯頁數
+                    內部自動分批大小（背景自動續譯全文）
                   </div>
                   <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                    建議每次 3–5 頁，確保 100% 完整保留原文；讀完可隨時點「繼續翻譯下一批」
+                    建議每批 5 頁以確保零遺漏；系統會自動連續譯完所有頁數，無需手動點擊下一批（可隨時暫停）
                   </div>
                 </div>
                 <select
