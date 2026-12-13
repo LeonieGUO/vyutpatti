@@ -23,6 +23,15 @@ import {
   splitTextIntoSections,
 } from './bilingualParser.js';
 import {
+  applyGeminiWebPasteToTask,
+  createZeroTokenTask,
+  deleteBridgeTask,
+  dispatchTaskToAntigravity,
+  extractPdfPagesLocally,
+  getBridgeCapabilities,
+  listBridgeTasks,
+} from './bridgeService.js';
+import {
   getCachedDwBlogs,
   htmlToAcademicMarkdown,
   syncDwBlogs,
@@ -54,6 +63,13 @@ import {
   streamGenerateLiteratureReview,
 } from './literatureReviewService.js';
 import { extractHeuristicOutline, generateAiOutline } from './outlineService.js';
+import {
+  applyExtractedStyleGuide,
+  detectHmstVersionLabel,
+  getStyleGuide,
+  refreshStyleGuideFromDocumentWithApi,
+  saveStyleGuide,
+} from './styleGuideService.js';
 import { AVAILABLE_MODELS } from './prompts.js';
 import {
   ADVISOR_BLOGS_FOLDER_ID,
@@ -165,7 +181,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     app: 'vyutpatti',
-    version: '1.18.0',
+    version: '1.19.0',
     isCloud: IS_CLOUD_RUN,
     authRequired: isAuthEnabled(),
     hasApiKey: Boolean(resolveApiKey()),
@@ -2459,6 +2475,278 @@ app.get('/api/documents/:id/export', (req, res) => {
   res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${filename}`);
   res.send(content);
+});
+
+// --- Living HMST Style Guide Routes ---
+app.get('/api/style-guide', (_req, res) => {
+  try {
+    const guide = getStyleGuide();
+    res.json({ styleGuide: guide });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取 HMST 規範。' });
+  }
+});
+
+app.put('/api/style-guide', (req, res) => {
+  try {
+    const current = getStyleGuide();
+    const body = req.body || {};
+    const next = {
+      ...current,
+      enabled: typeof body.enabled === 'boolean' ? body.enabled : current.enabled,
+      versionLabel:
+        typeof body.versionLabel === 'string' && body.versionLabel.trim()
+          ? body.versionLabel.trim()
+          : current.versionLabel,
+      linkedDocId:
+        typeof body.linkedDocId === 'string' ? body.linkedDocId || undefined : current.linkedDocId,
+      linkedDocTitle:
+        typeof body.linkedDocTitle === 'string'
+          ? body.linkedDocTitle || undefined
+          : current.linkedDocTitle,
+      customAddendum:
+        typeof body.customAddendum === 'string' ? body.customAddendum : current.customAddendum,
+      promptPacks:
+        body.promptPacks && typeof body.promptPacks === 'object'
+          ? { ...current.promptPacks, ...body.promptPacks }
+          : current.promptPacks,
+      sections:
+        body.sections && typeof body.sections === 'object'
+          ? { ...current.sections, ...body.sections }
+          : current.sections,
+    };
+    const saved = saveStyleGuide(next);
+    notifyDataChanged('all');
+    scheduleQuietCloudPush();
+    res.json({ styleGuide: saved });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '儲存 HMST 規範失敗。' });
+  }
+});
+
+app.post('/api/style-guide/refresh', async (req, res) => {
+  try {
+    const docId = typeof req.body?.docId === 'string' ? req.body.docId : undefined;
+    const saved = await refreshStyleGuideFromDocumentWithApi(docId);
+    notifyDataChanged('all');
+    scheduleQuietCloudPush();
+    res.json({ styleGuide: saved });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '重新萃取 HMST 規範失敗。' });
+  }
+});
+
+app.post('/api/style-guide/import', (req, res) => {
+  try {
+    const extracted = req.body?.styleGuide;
+    if (!extracted || typeof extracted !== 'object') {
+      res.status(400).json({ error: '缺少有效的規範 JSON。' });
+      return;
+    }
+    const saved = applyExtractedStyleGuide(
+      extracted,
+      req.body?.linkedDoc,
+      req.body?.source || 'antigravity',
+      req.body?.note,
+    );
+    notifyDataChanged('all');
+    scheduleQuietCloudPush();
+    res.json({ styleGuide: saved });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '匯入 HMST 規範失敗。' });
+  }
+});
+
+// Replace source PDF on an existing document (ideal for periodic HMST updates without losing bookmarks/notes!)
+app.post('/api/documents/:id/replace-pdf', upload.single('file'), async (req, res) => {
+  try {
+    const doc = getDocument(req.params.id);
+    if (!doc) {
+      res.status(404).json({ error: '找不到指定文獻。' });
+      return;
+    }
+    if (!req.file) {
+      res.status(400).json({ error: '請上傳新的 PDF 檔案。' });
+      return;
+    }
+    const pdfMeta = await inspectPdfBuffer(req.file.buffer);
+    savePdfBuffer(doc.id, req.file.buffer);
+    const pdfPath = getPdfPath(doc.id) || undefined;
+
+    let detectedVersion: string | undefined;
+    if (pdfPath) {
+      try {
+        const pages = extractPdfPagesLocally(pdfPath);
+        if (pages.length > 0) {
+          detectedVersion = detectHmstVersionLabel(
+            pages
+              .slice(0, 2)
+              .map((p) => p.text)
+              .join('\n'),
+          );
+        }
+      } catch {
+        // ignore on non-macOS
+      }
+    }
+
+    const originalName = Buffer.from(req.file.originalname, 'latin1').toString('utf8');
+    doc.pdfInfo = {
+      filename: originalName,
+      totalPages: pdfMeta.totalPages,
+      translatedUntilPage: 0,
+      pagesPerBatch: doc.pdfInfo?.pagesPerBatch || 5,
+    };
+    if (detectedVersion && /HMST|Hamburg Manual of Style/i.test(doc.title)) {
+      doc.title = doc.title.replace(
+        /version of [A-Za-z]+\s+\d{1,2},\s+\d{4}/i,
+        `version of ${detectedVersion}`,
+      );
+      if (doc.citation) {
+        doc.citation = doc.citation.replace(
+          /version of [A-Za-z]+\s+\d{1,2},\s+\d{4}/i,
+          `version of ${detectedVersion}`,
+        );
+      }
+    }
+    doc.updatedAt = new Date().toISOString();
+    saveDocument(doc);
+
+    const zeroToken = String(req.body?.zeroToken || 'true') === 'true';
+    let bridgeTask = null;
+    if (zeroToken) {
+      bridgeTask = createZeroTokenTask({
+        docId: doc.id,
+        title: doc.title,
+        action: 'update_hmst',
+        instruction:
+          String(req.body?.instruction || '').trim() ||
+          `更新新版 HMST（${detectedVersion || originalName}，共 ${pdfMeta.totalPages} 頁）：保留原書籤與筆記，完整對照翻譯全部頁面並標註精確頁碼與腳註，同時重新萃取最新規範同步寫入 style_guide.json。`,
+        uploadedPdfPath: pdfPath,
+      });
+    }
+
+    notifyDataChanged('documents', doc.id);
+    scheduleQuietCloudPush();
+    res.json({
+      document: doc,
+      totalPages: pdfMeta.totalPages,
+      detectedVersion,
+      bridgeTask,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '更新 PDF 檔案失敗。' });
+  }
+});
+
+// --- Zero-Token Bridge Routes (Antigravity + Gemini Web) ---
+app.get('/api/bridge/status', (_req, res) => {
+  try {
+    res.json({
+      capabilities: getBridgeCapabilities(),
+      tasks: listBridgeTasks(),
+    });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取零 Token 橋接狀態。' });
+  }
+});
+
+app.post('/api/bridge/tasks', upload.single('file'), async (req, res) => {
+  try {
+    const docId =
+      typeof req.body?.docId === 'string' && req.body.docId.trim()
+        ? req.body.docId.trim()
+        : undefined;
+    const action = (req.body?.action || 'full_translate') as
+      | 'full_translate'
+      | 'update_hmst'
+      | 'custom_process'
+      | 'literature_review'
+      | 'style_extract';
+    const instruction =
+      String(req.body?.instruction || '').trim() ||
+      '完整逐段翻譯成繁體中文，保留全部梵文 IAST、藏文威利/Unicode、西夏文與腳註，標明每段原始頁碼，並優先遵循現行 HMST 規範。';
+    const startPage = req.body?.startPage ? Number(req.body.startPage) : undefined;
+    const endPage = req.body?.endPage ? Number(req.body.endPage) : undefined;
+    const pagesPerBatch = req.body?.pagesPerBatch ? Number(req.body.pagesPerBatch) : 5;
+
+    let uploadedPdfPath: string | undefined;
+    let rawText = typeof req.body?.rawText === 'string' ? req.body.rawText : undefined;
+    let title = typeof req.body?.title === 'string' ? req.body.title.trim() : undefined;
+
+    if (req.file) {
+      const originalName = Buffer.from(req.file.originalname, 'latin1').toString('utf8');
+      if (!title) title = originalName.replace(/\.[^.]+$/, '');
+      const lower = originalName.toLowerCase();
+      if (lower.endsWith('.pdf')) {
+        const tmpDir = path.join(getInboxDir(), '_bridge_uploads');
+        fs.mkdirSync(tmpDir, { recursive: true });
+        uploadedPdfPath = path.join(
+          tmpDir,
+          `${Date.now()}_${originalName.replace(/[^a-zA-Z0-9._\u4e00-\u9fff-]/g, '_')}`,
+        );
+        fs.writeFileSync(uploadedPdfPath, req.file.buffer);
+      } else if (lower.endsWith('.docx') || lower.endsWith('.doc')) {
+        const parsed = await extractWordToAcademicMarkdown(req.file.buffer, originalName);
+        rawText = parsed.markdown;
+      } else {
+        rawText = req.file.buffer.toString('utf-8');
+      }
+    }
+
+    const task = createZeroTokenTask({
+      docId,
+      title,
+      action,
+      instruction,
+      rawText,
+      uploadedPdfPath,
+      startPage,
+      endPage,
+      pagesPerBatch,
+    });
+    notifyDataChanged('all');
+    res.json({ task });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '建立零 Token 任務失敗。' });
+  }
+});
+
+app.post('/api/bridge/tasks/:id/dispatch-antigravity', async (req, res) => {
+  try {
+    const result = await dispatchTaskToAntigravity(req.params.id);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '派發至 Antigravity 失敗。' });
+  }
+});
+
+app.post('/api/bridge/tasks/:id/apply-paste', (req, res) => {
+  try {
+    const pastedContent = String(req.body?.pastedContent || '');
+    const mode = req.body?.mode === 'replace' ? 'replace' : 'append';
+    const batchIndex = typeof req.body?.batchIndex === 'number' ? req.body.batchIndex : undefined;
+    const result = applyGeminiWebPasteToTask({
+      taskId: req.params.id,
+      batchIndex,
+      pastedContent,
+      mode,
+    });
+    notifyDataChanged('documents', result.doc.id);
+    scheduleQuietCloudPush();
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : '貼回解析失敗。' });
+  }
+});
+
+app.delete('/api/bridge/tasks/:id', (req, res) => {
+  const ok = deleteBridgeTask(req.params.id);
+  if (!ok) {
+    res.status(404).json({ error: '找不到任務。' });
+    return;
+  }
+  res.json({ ok: true });
 });
 
 // Serve built frontend in production

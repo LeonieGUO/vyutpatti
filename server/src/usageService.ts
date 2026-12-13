@@ -12,7 +12,8 @@ export type UsageFeature =
   | 'hmst_citation'
   | 'outline_extract'
   | 'leipzig_gloss'
-  | 'literature_review';
+  | 'literature_review'
+  | 'style_guide_refresh';
 
 export interface UsageEntry {
   id: string;

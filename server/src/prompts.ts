@@ -1,3 +1,4 @@
+import { getStyleGuidePromptBlock } from './styleGuideService.js';
 import type { DomainFocus, TutorMode } from './types.js';
 
 export const AVAILABLE_MODELS = [
@@ -70,13 +71,14 @@ ${domainNote}
 <<<END>>>
 
 可用的 kind 值：heading（附帶 level="1"|"2"|"3"|"4"）、paragraph、blockquote、gloss、footnote（附帶 noteId 與 noteType="footnote"|"endnote"）、list。
-若原文中包含逐詞對照例句，請維持清晰排版。請直接從第一個 <<<PAIR ...>>> 開始輸出，不要加入任何開場白或結尾說明。`;
+若原文中包含逐詞對照例句，請維持清晰排版。請直接從第一個 <<<PAIR ...>>> 開始輸出，不要加入任何開場白或結尾說明。${getStyleGuidePromptBlock('translationAndFormatting')}`;
 }
 
 export function buildTutorSystemPrompt(mode: TutorMode, domain: DomainFocus): string {
+  const hmstQaBlock = getStyleGuidePromptBlock('generalQA');
   const sharedBase = `你是一位專精於佛教研究、印度學、藏學、西夏學與歷史比較語言學的【高級學術研究助理 (Senior Academic Research Assistant)】。
 你的回答必須**全部使用繁體中文**（引用外語原典、IAST、Wylie、西夏文、學者姓名與英文/德文/法文/日文文獻書目除外）。
-絕對禁止編造、虛構任何學者、論文、引文、詞源或反事實內容（Zero Hallucination）；若某個文獻細節無法確認，請明確說明。`;
+絕對禁止編造、虛構任何學者、論文、引文、詞源或反事實內容（Zero Hallucination）；若某個文獻細節無法確認，請明確說明。${hmstQaBlock}`;
 
   const domainContext =
     domain === 'buddhist_philology'

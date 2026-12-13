@@ -1,5 +1,8 @@
 import type {
   AppSettings,
+  BridgeCapabilities,
+  BridgeTaskAction,
+  BridgeTaskRecord,
   DocumentRecord,
   DocumentSummary,
   DomainFocus,
@@ -21,6 +24,7 @@ import type {
   ReviewOrganizationMode,
   StandaloneNote,
   StorageInfo,
+  StyleGuideRecord,
   TagRecord,
   TutorMode,
   UsageDashboardSummary,
@@ -843,4 +847,128 @@ export async function askGeminiOnParagraph(
     payload,
     { onEvent, signal },
   );
+}
+
+// --- Living HMST Style Guide APIs ---
+export async function fetchStyleGuide(): Promise<StyleGuideRecord> {
+  const res = await fetch('/api/style-guide');
+  const data = await handleJson<{ styleGuide: StyleGuideRecord }>(res);
+  return data.styleGuide;
+}
+
+export async function updateStyleGuideApi(
+  patch: Partial<StyleGuideRecord>,
+): Promise<StyleGuideRecord> {
+  const res = await fetch('/api/style-guide', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+  const data = await handleJson<{ styleGuide: StyleGuideRecord }>(res);
+  return data.styleGuide;
+}
+
+export async function refreshStyleGuideApi(docId?: string): Promise<StyleGuideRecord> {
+  const res = await fetch('/api/style-guide/refresh', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ docId }),
+  });
+  const data = await handleJson<{ styleGuide: StyleGuideRecord }>(res);
+  return data.styleGuide;
+}
+
+export async function replaceDocumentPdfApi(
+  docId: string,
+  file: File,
+  options?: { zeroToken?: boolean; instruction?: string },
+): Promise<{
+  document: DocumentRecord;
+  totalPages: number;
+  detectedVersion?: string;
+  bridgeTask?: BridgeTaskRecord | null;
+}> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('zeroToken', String(options?.zeroToken ?? true));
+  if (options?.instruction) form.append('instruction', options.instruction);
+  const res = await fetch(`/api/documents/${encodeURIComponent(docId)}/replace-pdf`, {
+    method: 'POST',
+    body: form,
+  });
+  return handleJson(res);
+}
+
+// --- Zero-Token Bridge APIs (Antigravity + Gemini Web) ---
+export async function fetchBridgeStatus(): Promise<{
+  capabilities: BridgeCapabilities;
+  tasks: BridgeTaskRecord[];
+}> {
+  const res = await fetch('/api/bridge/status');
+  return handleJson(res);
+}
+
+export async function createBridgeTaskApi(payload: {
+  docId?: string;
+  title?: string;
+  action: BridgeTaskAction;
+  instruction: string;
+  rawText?: string;
+  file?: File;
+  startPage?: number;
+  endPage?: number;
+  pagesPerBatch?: number;
+}): Promise<BridgeTaskRecord> {
+  if (payload.file) {
+    const form = new FormData();
+    form.append('file', payload.file);
+    form.append('action', payload.action);
+    form.append('instruction', payload.instruction);
+    if (payload.docId) form.append('docId', payload.docId);
+    if (payload.title) form.append('title', payload.title);
+    if (payload.startPage) form.append('startPage', String(payload.startPage));
+    if (payload.endPage) form.append('endPage', String(payload.endPage));
+    if (payload.pagesPerBatch) form.append('pagesPerBatch', String(payload.pagesPerBatch));
+    const res = await fetch('/api/bridge/tasks', { method: 'POST', body: form });
+    const data = await handleJson<{ task: BridgeTaskRecord }>(res);
+    return data.task;
+  }
+  const res = await fetch('/api/bridge/tasks', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await handleJson<{ task: BridgeTaskRecord }>(res);
+  return data.task;
+}
+
+export async function dispatchBridgeToAntigravityApi(taskId: string): Promise<{
+  dispatched: boolean;
+  conversationId?: string;
+  message: string;
+  task: BridgeTaskRecord;
+}> {
+  const res = await fetch(`/api/bridge/tasks/${encodeURIComponent(taskId)}/dispatch-antigravity`, {
+    method: 'POST',
+  });
+  return handleJson(res);
+}
+
+export async function applyBridgePasteApi(
+  taskId: string,
+  payload: { pastedContent: string; mode: 'append' | 'replace'; batchIndex?: number },
+): Promise<{ doc: DocumentRecord; addedCount: number; task: BridgeTaskRecord }> {
+  const res = await fetch(`/api/bridge/tasks/${encodeURIComponent(taskId)}/apply-paste`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson(res);
+}
+
+export async function deleteBridgeTaskApi(taskId: string): Promise<void> {
+  const res = await fetch(`/api/bridge/tasks/${encodeURIComponent(taskId)}`, {
+    method: 'DELETE',
+  });
+  await handleJson(res);
 }

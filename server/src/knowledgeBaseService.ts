@@ -13,6 +13,7 @@ import {
   saveDocument,
   saveSettings,
 } from './storage.js';
+import { getStyleGuidePromptBlock } from './styleGuideService.js';
 import type { CitationItem, DocumentRecord, KbSourceRef } from './types.js';
 import { recordUsage } from './usageService.js';
 
@@ -92,7 +93,7 @@ export async function generateHmstCitation(params: {
 - 嚴禁捏造原文中未出現的出版地、出版社、年份或頁碼！若部分書目資訊缺失，請優雅省略該欄位並盡量保留已知的作者、標題、版本/期刊與年份。
 - 保留梵文 IAST（ā ī ū ṛ ṃ ḥ ś ṣ ṇ ṭ ḍ ñ ṅ）與藏文威利轉寫大小寫規範。
 - 請只輸出一個 JSON 物件，不要加其他解釋文字：
-{"hmstTitle": "...", "authors": "..."}`;
+{"hmstTitle": "...", "authors": "..."}${getStyleGuidePromptBlock('citationAndTitle')}`;
 
   const hintLines: string[] = [];
   if (params.fallbackTitle) hintLines.push(`檔名／暫定標題：${params.fallbackTitle}`);
@@ -608,7 +609,7 @@ export async function streamKnowledgeBaseAsk(params: {
 1. **嚴格基於書庫來源回答（Grounded Synthesis）**：優先且嚴格根據使用者勾選的知識庫文獻回答；每當引用某篇文獻的論點、原典例句或細節時，必須在句末標註明確的來源編號與段落號，格式例如 \`[S1 §4]\`、\`[S2 §11]\`（若是綜合多篇則寫 \`[S1 §3; S2 §8]\`）。
 2. **清楚區分來源與外部知識**：若某問題在已勾選的文獻中沒有直接提及，請明確說明「在目前已勾選的書庫文獻中未直接討論此點」，再決定是否結合聯網檢索或學界常識補充，絕不張冠李戴或捏造引文。
 3. **全程使用繁體中文**，精準保留梵文 IAST、古典藏文 Unicode/Wylie、西夏文與 HMST 學術引著格式。
-4. **深度整合與批判比較**：不只羅列摘要，請主動進行跨論文的觀點對照、術語對勘、思想譜系梳理與方法論比較。`;
+4. **深度整合與批判比較**：不只羅列摘要，請主動進行跨論文的觀點對照、術語對勘、思想譜系梳理與方法論比較。${getStyleGuidePromptBlock('generalQA')}`;
 
   const inputPrompt = params.previousInteractionId
     ? `【接續跨文獻追問】\n${params.question}`

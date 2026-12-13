@@ -7,7 +7,7 @@
 <p align="center">
   <strong>Bilingual Academic Reader &amp; NotebookLM-Style Knowledge Base for Buddhist Studies, Tibetology, Indology &amp; Historical Linguistics</strong><br/>
   專為梵語、古典藏語、西夏語佛教研究與歷史比較語言學打造的學術閱讀器與知識庫（由 Gemini API 驅動）<br/>
-  <sub>Latest Release: <strong>v1.18.0</strong></sub>
+  <sub>Latest Release: <strong>v1.19.0</strong></sub>
 </p>
 
 ---
@@ -20,6 +20,12 @@
 - **Reader Outline Sidebar, Manual TOC Editing & Reading Position Memory (章節目錄側欄、人工校訂與閱讀進度記憶)**
   - Collapsible left Reader Sidebar with AI hierarchical chapter/subsection recognition (with smart auto-retry & full manual editing/reordering), bookmark list tab, and automatic per-document reading position memory.
   - Drag-and-drop reordering for folders and documents in the library sidebar.
+- **Living HMST Priority Style Guide Engine (動態 HMST 最高優先學術體例標準)**
+  - Links directly to your living *Hamburg Manual of Style for Tibetology (HMST)* document (`style_guide.json`) and automatically enforces HMST as the #1 priority standard across Literature Reviews, bibliography generation, citation titling, Sanskrit/Tibetan transliteration, footnotes, and Q&A.
+  - Supports **periodic in-place PDF updates**: upload a newer HMST version without losing bookmarks/notes, auto-detect the new release date, and refresh all rules across every synced device.
+- **Zero-Token Bridge: Antigravity × Gemini Web (零 API Token 處理橋接中心)**
+  - Extracts PDF pages (macOS native PDFKit) and Word `.docx` text completely locally at $0 API cost.
+  - Hand off full monographs or custom instructions to **Antigravity** (parallel zero-token processing + direct library write-back) or copy pre-packed HMST-aware prompts to **Gemini Web (`gemini.google.com`)** and paste replies straight back into Vyutpatti for automatic bilingual parsing.
 - **Custom User Tag Library & Starred Collections (自訂學術標籤庫與收藏管理)**
   - Replace generic auto-labels with your own curated taxonomy (e.g., `西夏佛教`, `藏地聲明學`, `嘉絨語語言學`, `藏語語言學`, `藏傳佛教-寧瑪派`) with ★ starred pinning, 6 scholarly color tones, global rename synchronization, inline paper tagging, and instant sidebar filtering.
 - **Synchronized Footnotes & Endnotes Box + Exact Original Page Numbers (右側同步腳註／尾注與原始頁碼)**
