@@ -192,6 +192,32 @@ export interface KbSession {
   updatedAt: string;
 }
 
+export type ReviewOrganizationMode = 'both' | 'chronological' | 'thematic';
+
+export type ReviewDiscipline =
+  | 'auto'
+  | 'buddhist_studies'
+  | 'linguistics'
+  | 'general';
+
+export interface LiteratureReviewRecord {
+  id: string;
+  title: string;
+  topic?: string;
+  selectedDocIds: string[];
+  selectedDocTitles: string[];
+  organizationMode: ReviewOrganizationMode;
+  discipline: ReviewDiscipline;
+  includeUserNotes: boolean;
+  usedGoogleSearch: boolean;
+  model: string;
+  content: string;
+  thoughtSummary?: string;
+  citations?: CitationItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AppSettings {
   apiKey?: string;
   defaultModel: string;

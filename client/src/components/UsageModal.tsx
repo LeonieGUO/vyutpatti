@@ -29,6 +29,7 @@ const FEATURE_LABELS: Record<UsageFeature, string> = {
   hmst_citation: 'HMST 引著生成',
   outline_extract: 'AI 章節結構識別',
   leipzig_gloss: '萊比錫逐詞標註',
+  literature_review: '文獻綜述與考釋史',
 };
 
 function fmtNum(n: number): string {

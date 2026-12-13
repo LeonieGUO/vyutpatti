@@ -11,6 +11,7 @@ import {
   type DocumentSummary,
   type FolderRecord,
   type KbSession,
+  type LiteratureReviewRecord,
   type NotesMap,
   type OutlineItem,
   type ReadingProgress,
@@ -80,6 +81,9 @@ function getKbSessionsPath(): string {
 }
 function getStandaloneNotesPath(): string {
   return path.join(getDataDir(), 'standalone_notes.json');
+}
+function getLiteratureReviewsPath(): string {
+  return path.join(getDataDir(), 'literature_reviews.json');
 }
 
 export const ADVISOR_BLOGS_FOLDER_ID = 'folder-advisor-blogs';
@@ -646,6 +650,30 @@ export function saveStandaloneNotes(notes: StandaloneNote[]): StandaloneNote[] {
   const sorted = [...notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   fs.writeFileSync(getStandaloneNotesPath(), JSON.stringify(sorted, null, 2), 'utf-8');
   emitChange('standalone_notes');
+  return sorted;
+}
+
+export function getLiteratureReviews(): LiteratureReviewRecord[] {
+  ensureDataDirs();
+  const fp = getLiteratureReviewsPath();
+  if (!fs.existsSync(fp)) return [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(fp, 'utf-8')) as LiteratureReviewRecord[];
+    return Array.isArray(parsed)
+      ? parsed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLiteratureReviews(
+  reviews: LiteratureReviewRecord[],
+): LiteratureReviewRecord[] {
+  ensureDataDirs();
+  const sorted = [...reviews].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  fs.writeFileSync(getLiteratureReviewsPath(), JSON.stringify(sorted, null, 2), 'utf-8');
+  emitChange('kb');
   return sorted;
 }
 

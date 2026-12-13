@@ -11,11 +11,14 @@ import type {
   KbSession,
   LeipzigGlossResult,
   LibrarySearchHit,
+  LiteratureReviewRecord,
   NotesHubResponse,
   NotesMap,
   OutlineItem,
   ParagraphItem,
   ReadingProgress,
+  ReviewDiscipline,
+  ReviewOrganizationMode,
   StandaloneNote,
   StorageInfo,
   TutorMode,
@@ -432,6 +435,52 @@ export async function updateParagraph(
   );
   const data = await handleJson<{ paragraph: ParagraphItem }>(res);
   return data.paragraph;
+}
+
+export async function fetchLiteratureReviews(): Promise<LiteratureReviewRecord[]> {
+  const res = await fetch('/api/reviews');
+  const data = await handleJson<{ reviews: LiteratureReviewRecord[] }>(res);
+  return data.reviews;
+}
+
+export async function generateLiteratureReviewStream(
+  payload: {
+    docIds: string[];
+    topic?: string;
+    title?: string;
+    organizationMode: ReviewOrganizationMode;
+    discipline: ReviewDiscipline;
+    includeUserNotes: boolean;
+    useGoogleSearch: boolean;
+    model: string;
+    thinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
+  },
+  onEvent: (eventName: string, data: unknown) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  return streamSsePost('/api/reviews/generate', payload, { onEvent, signal });
+}
+
+export async function updateLiteratureReviewApi(
+  id: string,
+  patch: { title?: string; content?: string },
+): Promise<{ review: LiteratureReviewRecord; reviews: LiteratureReviewRecord[] }> {
+  const res = await fetch(`/api/reviews/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+  return handleJson(res);
+}
+
+export async function deleteLiteratureReviewApi(id: string): Promise<LiteratureReviewRecord[]> {
+  const res = await fetch(`/api/reviews/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  const data = await handleJson<{ ok: boolean; reviews: LiteratureReviewRecord[] }>(res);
+  return data.reviews;
+}
+
+export function getLiteratureReviewExportUrl(id: string): string {
+  return `/api/reviews/${encodeURIComponent(id)}/export`;
 }
 
 export async function fetchGlossCapabilities(): Promise<GlossCapabilities> {
