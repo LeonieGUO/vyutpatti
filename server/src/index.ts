@@ -161,7 +161,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     app: 'vyutpatti',
-    version: '1.15.0',
+    version: '1.16.0',
     isCloud: IS_CLOUD_RUN,
     authRequired: isAuthEnabled(),
     hasApiKey: Boolean(resolveApiKey()),
@@ -1799,8 +1799,8 @@ app.post('/api/documents/:id/translate-pdf-batch', async (req, res) => {
     const sliced = await slicePdfToBase64(buffer, startPage, endPage);
     const pageRangeLabel =
       sliced.actualStart === sliced.actualEnd
-        ? `p. ${sliced.actualStart}`
-        : `pp. ${sliced.actualStart}–${sliced.actualEnd}`;
+        ? `第 ${sliced.actualStart} 頁`
+        : `第 ${sliced.actualStart}–${sliced.actualEnd} 頁`;
 
     sendSse(res, 'status', {
       message: `正在透過 ${model} 解析並翻譯 ${pageRangeLabel}（共 ${sliced.totalPages} 頁）…`,
@@ -1816,6 +1816,8 @@ app.post('/api/documents/:id/translate-pdf-batch', async (req, res) => {
     const { fullText } = await streamTranslatePdfBatch({
       pdfBase64: sliced.base64,
       pageRangeLabel,
+      startPage: sliced.actualStart,
+      endPage: sliced.actualEnd,
       domain: doc.domain,
       model,
       previousContextHint,

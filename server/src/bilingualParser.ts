@@ -26,8 +26,67 @@ export function isChineseText(text: string): boolean {
   return cjkRatio >= 0.35;
 }
 
+const PAGE_MARKER_RE = /^<!--PAGE:(.+?)-->$/;
+
+export function normalizePageLabel(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (/^(?:約)?第\s*\d+/.test(trimmed)) return trimmed;
+  // Convert "p. 3", "pp. 3-4", "3", "3–4" into crisp "第 3 頁" / "第 3–4 頁"
+  const rangeM = trimmed.match(/^(?:pp?\.?\s*)?(\d+)\s*[-–—]\s*(\d+)$/i);
+  if (rangeM) {
+    return rangeM[1] === rangeM[2] ? `第 ${rangeM[1]} 頁` : `第 ${rangeM[1]}–${rangeM[2]} 頁`;
+  }
+  const singleM = trimmed.match(/^(?:pp?\.?\s*)?(\d+)$/i);
+  if (singleM) {
+    return `第 ${singleM[1]} 頁`;
+  }
+  return trimmed;
+}
+
+function extractNoteMetaFromText(
+  text: string,
+  explicitId?: string,
+  explicitType?: string,
+): { noteId?: string; noteType?: 'footnote' | 'endnote' } {
+  const cleanedExplicit = explicitId?.trim();
+  const explicitNoteType: 'footnote' | 'endnote' | undefined =
+    explicitType === 'endnote'
+      ? 'endnote'
+      : explicitType === 'footnote'
+        ? 'footnote'
+        : undefined;
+
+  if (cleanedExplicit) {
+    const isEnd = explicitNoteType === 'endnote' || /^e\d+/i.test(cleanedExplicit);
+    return {
+      noteId: cleanedExplicit.replace(/^\[?\^?|\]:?$/g, ''),
+      noteType: explicitNoteType || (isEnd ? 'endnote' : 'footnote'),
+    };
+  }
+
+  const mdFn = text.match(/^\[\^([^\]]+)\]:/);
+  if (mdFn) {
+    const id = mdFn[1].trim();
+    const isEnd = explicitNoteType === 'endnote' || /^e\d+/i.test(id);
+    return { noteId: id, noteType: explicitNoteType || (isEnd ? 'endnote' : 'footnote') };
+  }
+
+  const numLead = text.match(/^(?:\[(\d+)\]|(\d+)[.)：:]|\^(\d+)|(?:Note|Fn\.?|註|注)\s*(\d+)[:.：]?)\s+/i);
+  if (numLead) {
+    const id = numLead[1] || numLead[2] || numLead[3] || numLead[4];
+    if (id) {
+      return { noteId: id, noteType: explicitNoteType || 'footnote' };
+    }
+  }
+
+  return { noteType: explicitNoteType };
+}
+
 /**
- * Splits markdown into logical top-level blocks (preserving fenced code blocks like ```gloss).
+ * Splits markdown into logical top-level blocks (preserving fenced code blocks like ```gloss
+ * and <!--PAGE:...--> markers).
  */
 export function splitMarkdownBlocks(markdown: string): string[] {
   const normalized = markdown.replace(/\r\n/g, '\n').trim();
@@ -67,6 +126,13 @@ export function splitMarkdownBlocks(markdown: string): string[] {
 
     if (trimmed === '') {
       flush();
+      continue;
+    }
+
+    // Preserve explicit page marker comments as standalone tokens
+    if (PAGE_MARKER_RE.test(trimmed)) {
+      flush();
+      blocks.push(trimmed);
       continue;
     }
 
@@ -146,9 +212,22 @@ export function parseBilingualMarkdown(rawMarkdown: string): {
   const rawBlocks = splitMarkdownBlocks(content);
   const paragraphs: ParagraphItem[] = [];
 
+  // Pre-filter <!--PAGE:...--> markers onto each logical block so bilingual pairing stays intact
+  const annotatedBlocks: Array<{ raw: string; pageRange?: string }> = [];
+  let activePageRange: string | undefined;
+  for (const rb of rawBlocks) {
+    const pm = rb.trim().match(PAGE_MARKER_RE);
+    if (pm) {
+      activePageRange = normalizePageLabel(pm[1]);
+      continue;
+    }
+    annotatedBlocks.push({ raw: rb, pageRange: activePageRange });
+  }
+
   let i = 0;
-  while (i < rawBlocks.length) {
-    const curr = classifyBlock(rawBlocks[i]);
+  while (i < annotatedBlocks.length) {
+    const currEntry = annotatedBlocks[i];
+    const curr = classifyBlock(currEntry.raw);
 
     // Gloss block stands alone as source (already contains \ft translation inside)
     if (curr.kind === 'gloss') {
@@ -158,14 +237,15 @@ export function parseBilingualMarkdown(rawMarkdown: string): {
         kind: 'gloss',
         source: curr.text,
         translation: '',
+        pageRange: currEntry.pageRange,
       });
       i += 1;
       continue;
     }
 
     const currIsZh = isChineseText(curr.text);
-    const nextRaw = i + 1 < rawBlocks.length ? rawBlocks[i + 1] : null;
-    const next = nextRaw ? classifyBlock(nextRaw) : null;
+    const nextEntry = i + 1 < annotatedBlocks.length ? annotatedBlocks[i + 1] : null;
+    const next = nextEntry ? classifyBlock(nextEntry.raw) : null;
 
     if (!currIsZh && next && next.kind !== 'gloss') {
       const nextIsZh = isChineseText(next.text);
@@ -174,6 +254,8 @@ export function parseBilingualMarkdown(rawMarkdown: string): {
         if (!title && curr.kind === 'heading' && curr.headingLevel === 1) {
           title = `${curr.text}｜${next.text}`;
         }
+        const noteMeta =
+          curr.kind === 'footnote' ? extractNoteMetaFromText(curr.text) : {};
         paragraphs.push({
           id: uuidv4(),
           index: paragraphs.length,
@@ -181,6 +263,9 @@ export function parseBilingualMarkdown(rawMarkdown: string): {
           headingLevel: curr.headingLevel,
           source: curr.text,
           translation: next.text,
+          pageRange: currEntry.pageRange || nextEntry?.pageRange,
+          noteId: noteMeta.noteId,
+          noteType: noteMeta.noteType,
         });
         i += 2;
         continue;
@@ -200,6 +285,7 @@ export function parseBilingualMarkdown(rawMarkdown: string): {
           headingLevel: curr.headingLevel,
           source: srcPart.trim(),
           translation: zhPart,
+          pageRange: currEntry.pageRange,
         });
         i += 1;
         continue;
@@ -211,6 +297,7 @@ export function parseBilingualMarkdown(rawMarkdown: string): {
     }
 
     // Unpaired block
+    const noteMeta = curr.kind === 'footnote' ? extractNoteMetaFromText(curr.text) : {};
     paragraphs.push({
       id: uuidv4(),
       index: paragraphs.length,
@@ -218,6 +305,9 @@ export function parseBilingualMarkdown(rawMarkdown: string): {
       headingLevel: curr.headingLevel,
       source: currIsZh ? '' : curr.text,
       translation: currIsZh ? curr.text : '',
+      pageRange: currEntry.pageRange,
+      noteId: noteMeta.noteId,
+      noteType: noteMeta.noteType,
     });
     i += 1;
   }
@@ -227,6 +317,7 @@ export function parseBilingualMarkdown(rawMarkdown: string): {
 
 /**
  * Parses Gemini's structured <<<PAIR ...>>> output into ParagraphItem[].
+ * Supports attributes in any order: kind, level, page, noteId, noteType.
  * Falls back to parseBilingualMarkdown if the model didn't emit markers.
  */
 export function parseGeminiPairOutput(
@@ -235,13 +326,21 @@ export function parseGeminiPairOutput(
   pageRange?: string,
 ): ParagraphItem[] {
   const pairRegex =
-    /<<<PAIR(?:\s+kind="([^"]+)")?(?:\s+level="(\d+)")?[^>]*>>>\s*<<<SOURCE>>>([\s\S]*?)<<<TRANSLATION>>>([\s\S]*?)<<<END>>>/g;
+    /<<<PAIR([^>]*)>>>\s*<<<SOURCE>>>([\s\S]*?)<<<TRANSLATION>>>([\s\S]*?)<<<END>>>/g;
 
+  const fallbackPage = normalizePageLabel(pageRange);
   const items: ParagraphItem[] = [];
   let match: RegExpExecArray | null;
 
   while ((match = pairRegex.exec(output)) !== null) {
-    const rawKind = (match[1] || 'paragraph').toLowerCase();
+    const attrs = match[1] || '';
+    const kindM = attrs.match(/\bkind="([^"]+)"/i);
+    const levelM = attrs.match(/\blevel="(\d+)"/i);
+    const pageM = attrs.match(/\bpage="([^"]+)"/i);
+    const noteIdM = attrs.match(/\bnoteId="([^"]+)"/i);
+    const noteTypeM = attrs.match(/\bnoteType="([^"]+)"/i);
+
+    const rawKind = (kindM?.[1] || 'paragraph').toLowerCase();
     const validKinds: ParagraphKind[] = [
       'heading',
       'paragraph',
@@ -253,13 +352,19 @@ export function parseGeminiPairOutput(
     const kind: ParagraphKind = validKinds.includes(rawKind as ParagraphKind)
       ? (rawKind as ParagraphKind)
       : 'paragraph';
-    const headingLevel = match[2] ? parseInt(match[2], 10) : undefined;
-    const source = match[3].trim().replace(/^#{1,6}\s+/, (m) => (kind === 'heading' ? '' : m));
-    const translation = match[4]
+    const headingLevel = levelM?.[1] ? parseInt(levelM[1], 10) : undefined;
+    const source = match[2].trim().replace(/^#{1,6}\s+/, (m) => (kind === 'heading' ? '' : m));
+    const translation = match[3]
       .trim()
       .replace(/^#{1,6}\s+/, (m) => (kind === 'heading' ? '' : m));
 
     if (!source && !translation) continue;
+
+    const resolvedPage = normalizePageLabel(pageM?.[1]) || fallbackPage;
+    const noteMeta =
+      kind === 'footnote'
+        ? extractNoteMetaFromText(source || translation, noteIdM?.[1], noteTypeM?.[1])
+        : {};
 
     items.push({
       id: uuidv4(),
@@ -268,7 +373,9 @@ export function parseGeminiPairOutput(
       headingLevel: kind === 'heading' ? headingLevel || 2 : undefined,
       source,
       translation,
-      pageRange,
+      pageRange: resolvedPage,
+      noteId: noteMeta.noteId,
+      noteType: noteMeta.noteType,
     });
   }
 
@@ -279,12 +386,13 @@ export function parseGeminiPairOutput(
   return fallback.paragraphs.map((p, idx) => ({
     ...p,
     index: startIndex + idx,
-    pageRange,
+    pageRange: p.pageRange || fallbackPage,
   }));
 }
 
 /**
- * Splits long raw foreign text/Markdown into section chunks for sequential translation.
+ * Splits long raw foreign text/Markdown into section chunks for sequential translation,
+ * carrying active <!--PAGE:...--> markers forward across chunk boundaries.
  */
 export function splitTextIntoSections(rawText: string, maxCharsPerSection = 4500): string[] {
   const blocks = splitMarkdownBlocks(rawText);
@@ -293,9 +401,17 @@ export function splitTextIntoSections(rawText: string, maxCharsPerSection = 4500
   const sections: string[] = [];
   let current: string[] = [];
   let currentLen = 0;
+  let currentPageMarker: string | null = null;
 
   for (const block of blocks) {
-    const isMajorHeading = /^#{1,3}\s+/.test(block.trim());
+    const trimmed = block.trim();
+    if (PAGE_MARKER_RE.test(trimmed)) {
+      currentPageMarker = trimmed;
+      current.push(trimmed);
+      continue;
+    }
+
+    const isMajorHeading = /^#{1,3}\s+/.test(trimmed);
 
     if (
       current.length > 0 &&
@@ -303,15 +419,15 @@ export function splitTextIntoSections(rawText: string, maxCharsPerSection = 4500
         currentLen + block.length > maxCharsPerSection)
     ) {
       sections.push(current.join('\n\n'));
-      current = [];
-      currentLen = 0;
+      current = currentPageMarker ? [currentPageMarker] : [];
+      currentLen = currentPageMarker ? currentPageMarker.length : 0;
     }
 
     current.push(block);
     currentLen += block.length + 2;
   }
 
-  if (current.length > 0) {
+  if (current.length > 0 && current.some((b) => !PAGE_MARKER_RE.test(b.trim()))) {
     sections.push(current.join('\n\n'));
   }
 

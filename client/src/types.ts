@@ -28,6 +28,20 @@ export interface ParagraphItem {
   tags?: string[];
   glossMarkdown?: string;
   pageRange?: string;
+  noteId?: string;
+  noteType?: 'footnote' | 'endnote';
+}
+
+export interface FootnoteEntry {
+  paragraphId: string;
+  paragraphIndex: number;
+  noteId: string;
+  noteType: 'footnote' | 'endnote';
+  source: string;
+  translation: string;
+  pageRange?: string;
+  referencedByParaIds: string[];
+  referencedByParaIndices: number[];
 }
 
 export type GlossLang = 'auto' | 'tibetan' | 'sanskrit' | 'tangut';

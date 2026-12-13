@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { GlossBlock } from './GlossBlock';
@@ -5,9 +6,81 @@ import { GlossBlock } from './GlossBlock';
 interface MarkdownRendererProps {
   content: string;
   className?: string;
+  knownNoteIds?: Set<string>;
+  activeNoteId?: string | null;
+  onFootnoteClick?: (noteId: string) => void;
 }
 
-export function MarkdownRenderer({ content, className = '' }: MarkdownRendererProps) {
+const SUPERSCRIPT_DIGITS: Record<string, string> = {
+  '⁰': '0',
+  '¹': '1',
+  '²': '2',
+  '³': '3',
+  '⁴': '4',
+  '⁵': '5',
+  '⁶': '6',
+  '⁷': '7',
+  '⁸': '8',
+  '⁹': '9',
+};
+
+/**
+ * Rewrites inline footnote/endnote citation markers (`[^1]`, `[^e1]`, `[1]`, superscript `¹²`)
+ * outside fenced/inline code blocks into safe internal `#vyutpatti-fn-<id>` links
+ * so ReactMarkdown renders them as interactive superscript badges synced with the right-side Footnote box.
+ */
+function preprocessFootnoteRefs(markdown: string, knownNoteIds?: Set<string>): string {
+  if (!markdown) return markdown;
+
+  // Split by fenced code blocks and inline code spans so code/gloss blocks are never touched
+  const segments = markdown.split(/(```[\s\S]*?```|`[^`\n]+`)/g);
+  return segments
+    .map((seg, idx) => {
+      if (idx % 2 === 1) return seg; // inside code block / inline code
+
+      // 1. Standard Markdown footnote refs `[^1]` or `[^e1]` (not followed by `:` definition)
+      let out = seg.replace(/\[\^([A-Za-z0-9_*†‡-]+)\](?!:)/g, (_m, id: string) => {
+        return `[${id}](#vyutpatti-fn-${encodeURIComponent(id)})`;
+      });
+
+      // 2. If we have known footnote IDs in this document, also link `[1]` (not followed by `(` or `:`)
+      //    and Unicode superscript numbers `¹²` that match an existing footnote!
+      if (knownNoteIds && knownNoteIds.size > 0) {
+        out = out.replace(/(?<!\[)\[(\d{1,3})\](?![(:])/g, (m, num: string) => {
+          if (knownNoteIds.has(num)) {
+            return `[${num}](#vyutpatti-fn-${encodeURIComponent(num)})`;
+          }
+          return m;
+        });
+
+        out = out.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]{1,3}/g, (m) => {
+          const ascii = Array.from(m)
+            .map((ch) => SUPERSCRIPT_DIGITS[ch] ?? '')
+            .join('');
+          if (ascii && knownNoteIds.has(ascii)) {
+            return `[${ascii}](#vyutpatti-fn-${encodeURIComponent(ascii)})`;
+          }
+          return m;
+        });
+      }
+
+      return out;
+    })
+    .join('');
+}
+
+export function MarkdownRenderer({
+  content,
+  className = '',
+  knownNoteIds,
+  activeNoteId,
+  onFootnoteClick,
+}: MarkdownRendererProps) {
+  const processedContent = useMemo(
+    () => (onFootnoteClick ? preprocessFootnoteRefs(content, knownNoteIds) : content),
+    [content, knownNoteIds, onFootnoteClick],
+  );
+
   return (
     <div className={`prose-scholar ${className}`}>
       <ReactMarkdown
@@ -29,7 +102,6 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
             );
           },
           pre({ children }) {
-            // If child is already our custom GlossBlock (rendered via code override), avoid extra <pre> wrapper
             if (
               children &&
               typeof children === 'object' &&
@@ -43,6 +115,51 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
             return <pre>{children}</pre>;
           },
           a({ href, children }) {
+            if (href && href.startsWith('#vyutpatti-fn-')) {
+              const rawId = decodeURIComponent(href.slice('#vyutpatti-fn-'.length));
+              const isEndnote = /^e\d+/i.test(rawId);
+              const displayLabel = isEndnote ? `尾${rawId.slice(1)}` : rawId;
+              const isSelected = activeNoteId === rawId;
+              const hasDefinition = !knownNoteIds || knownNoteIds.size === 0 || knownNoteIds.has(rawId);
+
+              return (
+                <sup className="mx-0.5 inline-block align-super">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      onFootnoteClick?.(rawId);
+                    }}
+                    className="inline-flex items-center justify-center min-w-[1.15rem] h-[1.15rem] px-1 rounded-full text-[10px] font-mono font-semibold leading-none transition cursor-pointer border"
+                    style={
+                      isSelected
+                        ? {
+                            backgroundColor: 'var(--accent)',
+                            borderColor: 'var(--accent)',
+                            color: '#09090b',
+                            boxShadow: '0 0 10px rgba(231, 201, 138, 0.55)',
+                          }
+                        : hasDefinition
+                          ? {
+                              backgroundColor: 'var(--accent-soft)',
+                              borderColor: 'rgba(231, 201, 138, 0.45)',
+                              color: 'var(--accent)',
+                            }
+                          : {
+                              backgroundColor: 'var(--bg-subtle)',
+                              borderColor: 'var(--border-subtle)',
+                              color: 'var(--text-muted)',
+                            }
+                    }
+                    title={`點擊在右側同步檢視${isEndnote ? '尾注' : '頁下注'} [${displayLabel}] 及其翻譯`}
+                  >
+                    {displayLabel}
+                  </button>
+                </sup>
+              );
+            }
+
             return (
               <a href={href} target="_blank" rel="noopener noreferrer">
                 {children}
@@ -51,7 +168,7 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
           },
         }}
       >
-        {content}
+        {processedContent}
       </ReactMarkdown>
     </div>
   );

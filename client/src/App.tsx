@@ -21,6 +21,7 @@ import {
   PanelLeftOpen,
   Pencil,
   Plus,
+  Quote,
   RefreshCw,
   Rows3,
   ScrollText,
@@ -60,6 +61,7 @@ import {
   updateSettings,
 } from './api';
 import { DwBlogsView } from './components/DwBlogsView';
+import { FootnoteSidePanel } from './components/FootnoteSidePanel';
 import { GeminiPanel } from './components/GeminiPanel';
 import { GlossStudioView } from './components/GlossStudioView';
 import { ImportModal } from './components/ImportModal';
@@ -77,6 +79,7 @@ import type {
   DocumentRecord,
   DocumentSummary,
   FolderRecord,
+  FootnoteEntry,
   NotesMap,
   OutlineItem,
   ParagraphNotes,
@@ -119,6 +122,68 @@ function pickFreshestProgress(
       : serverProgress;
   }
   return serverProgress || localProgress || null;
+}
+
+const SUPERSCRIPT_MAP: Record<string, string> = {
+  '⁰': '0',
+  '¹': '1',
+  '²': '2',
+  '³': '3',
+  '⁴': '4',
+  '⁵': '5',
+  '⁶': '6',
+  '⁷': '7',
+  '⁸': '8',
+  '⁹': '9',
+};
+
+function inferFootnoteMeta(
+  p: { kind: string; source: string; translation: string; noteId?: string; noteType?: 'footnote' | 'endnote' },
+  fallbackSeq: number,
+  inEndnotesSection: boolean,
+): { isNote: boolean; noteId: string; noteType: 'footnote' | 'endnote' } {
+  const srcTrim = (p.source || '').trim();
+  const zhTrim = (p.translation || '').trim();
+  const isExplicitFn = p.kind === 'footnote';
+  const mdDefMatch = (srcTrim || zhTrim).match(/^\[\^([^\]]+)\]:/);
+  const isNote = isExplicitFn || Boolean(mdDefMatch);
+  if (!isNote) return { isNote: false, noteId: '', noteType: 'footnote' };
+
+  let noteId = p.noteId?.trim() || mdDefMatch?.[1]?.trim() || '';
+  if (!noteId) {
+    const numLead = (srcTrim || zhTrim).match(
+      /^(?:\[(\d+)\]|(\d+)[.)：:]|\^(\d+)|(?:Note|Fn\.?|註|注)\s*(\d+)[:.：]?)\s+/i,
+    );
+    noteId = numLead?.[1] || numLead?.[2] || numLead?.[3] || numLead?.[4] || String(fallbackSeq);
+  }
+  const noteType: 'footnote' | 'endnote' =
+    p.noteType || (/^e\d+/i.test(noteId) || inEndnotesSection ? 'endnote' : 'footnote');
+
+  return { isNote: true, noteId, noteType };
+}
+
+function findReferencedNoteIdsInText(text: string, knownIds: Set<string>): string[] {
+  if (!text) return [];
+  const found: string[] = [];
+  const add = (id: string) => {
+    if (!found.includes(id)) found.push(id);
+  };
+
+  for (const m of text.matchAll(/\[\^([A-Za-z0-9_*†‡-]+)\](?!:)/g)) {
+    add(m[1]);
+  }
+  if (knownIds.size > 0) {
+    for (const m of text.matchAll(/(?<!\[)\[(\d{1,3})\](?![(:])/g)) {
+      if (knownIds.has(m[1])) add(m[1]);
+    }
+    for (const m of text.matchAll(/[⁰¹²³⁴⁵⁶⁷⁸⁹]{1,3}/g)) {
+      const ascii = Array.from(m[0])
+        .map((ch) => SUPERSCRIPT_MAP[ch] ?? '')
+        .join('');
+      if (ascii && knownIds.has(ascii)) add(ascii);
+    }
+  }
+  return found;
 }
 
 const FALLBACK_SETTINGS: AppSettings = {
@@ -194,6 +259,9 @@ export function App() {
   const [notesHubCounts, setNotesHubCounts] = useState({ total: 0, standalone: 0 });
   const [activeParagraphId, setActiveParagraphId] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [footnotePanelOpen, setFootnotePanelOpen] = useState(false);
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+  const userClosedFootnotesRef = useRef(false);
   const [formattingHmst, setFormattingHmst] = useState(false);
   const [copiedCitation, setCopiedCitation] = useState(false);
   const [editingHeaderTitle, setEditingHeaderTitle] = useState(false);
@@ -1352,10 +1420,113 @@ export function App() {
     }
   };
 
+  // Extract structured footnotes & endnotes for the synchronized right-side Footnote box
+  const { footnoteEntries, footnoteParaIdSet, knownNoteIds, paraToNoteIds } = useMemo(() => {
+    const entries: FootnoteEntry[] = [];
+    const fnParaIds = new Set<string>();
+    const knownIds = new Set<string>();
+    const pToNotes = new Map<string, string[]>();
+
+    if (!activeDoc) {
+      return {
+        footnoteEntries: entries,
+        footnoteParaIdSet: fnParaIds,
+        knownNoteIds: knownIds,
+        paraToNoteIds: pToNotes,
+      };
+    }
+
+    let inEndnotesSection = false;
+    let seq = 1;
+
+    for (const p of activeDoc.paragraphs) {
+      if (
+        p.kind === 'heading' &&
+        /^(?:endnotes?|notes?|尾注|尾註|注釋|註釋)$/i.test(
+          (p.source || p.translation || '').replace(/^#+\s*/, '').trim(),
+        )
+      ) {
+        inEndnotesSection = true;
+      }
+
+      const meta = inferFootnoteMeta(p, seq, inEndnotesSection);
+      if (meta.isNote) {
+        seq += 1;
+        fnParaIds.add(p.id);
+        knownIds.add(meta.noteId);
+        entries.push({
+          paragraphId: p.id,
+          paragraphIndex: p.index,
+          noteId: meta.noteId,
+          noteType: meta.noteType,
+          source: p.source,
+          translation: p.translation,
+          pageRange: p.pageRange,
+          referencedByParaIds: [],
+          referencedByParaIndices: [],
+        });
+      }
+    }
+
+    const entryByNoteId = new Map<string, FootnoteEntry[]>();
+    for (const e of entries) {
+      const list = entryByNoteId.get(e.noteId) || [];
+      list.push(e);
+      entryByNoteId.set(e.noteId, list);
+    }
+
+    // Link body paragraphs <-> footnote IDs bidirectionally
+    for (const p of activeDoc.paragraphs) {
+      if (fnParaIds.has(p.id)) continue;
+      const refs = findReferencedNoteIdsInText(`${p.source}\n${p.translation}`, knownIds);
+      if (refs.length > 0) {
+        pToNotes.set(p.id, refs);
+        for (const nid of refs) {
+          const targets = entryByNoteId.get(nid);
+          if (targets) {
+            for (const t of targets) {
+              if (!t.referencedByParaIds.includes(p.id)) {
+                t.referencedByParaIds.push(p.id);
+                t.referencedByParaIndices.push(p.index);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    return {
+      footnoteEntries: entries,
+      footnoteParaIdSet: fnParaIds,
+      knownNoteIds: knownIds,
+      paraToNoteIds: pToNotes,
+    };
+  }, [activeDoc]);
+
+  // Auto-open right-side Footnote box when opening a document that has footnotes/endnotes
+  useEffect(() => {
+    setActiveNoteId(null);
+    if (footnoteEntries.length > 0 && !userClosedFootnotesRef.current && !panelOpen) {
+      setFootnotePanelOpen(true);
+    } else if (footnoteEntries.length === 0) {
+      setFootnotePanelOpen(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeDoc?.id, footnoteEntries.length > 0]);
+
+  const handleFootnoteClick = useCallback((noteId: string) => {
+    setActiveNoteId(noteId);
+    setPanelOpen(false);
+    userClosedFootnotesRef.current = false;
+    setFootnotePanelOpen(true);
+  }, []);
+
   const filteredParagraphs = useMemo(() => {
     if (!activeDoc) return [];
     const q = searchQuery.trim().toLowerCase();
+    const liftFootnotesToRight = footnoteEntries.length > 0 && filter === 'all' && !q;
     return activeDoc.paragraphs.filter((p) => {
+      if (liftFootnotesToRight && footnoteParaIdSet.has(p.id)) return false;
       if (filter === 'notes' && !(notes[p.id]?.messages.length > 0)) return false;
       if (filter === 'bookmarks' && !p.bookmarked) return false;
       if (q) {
@@ -1366,7 +1537,29 @@ export function App() {
       }
       return true;
     });
-  }, [activeDoc, filter, notes, searchQuery]);
+  }, [activeDoc, filter, notes, searchQuery, footnoteEntries.length, footnoteParaIdSet]);
+
+  // Compute footnotes referenced by currently visible body paragraphs (for real-time right-box sync)
+  const { syncedNoteIds, currentVisiblePageRange } = useMemo(() => {
+    if (!activeDoc || filteredParagraphs.length === 0) {
+      return { syncedNoteIds: [] as string[], currentVisiblePageRange: undefined as string | undefined };
+    }
+    const anchorId = currentVisibleParaId || activeParagraphId || filteredParagraphs[0]?.id;
+    const anchorIdx = filteredParagraphs.findIndex((p) => p.id === anchorId);
+    const start = anchorIdx >= 0 ? anchorIdx : 0;
+    const windowParas = filteredParagraphs.slice(start, start + 2);
+    const ids: string[] = [];
+    for (const wp of windowParas) {
+      const refs = paraToNoteIds.get(wp.id) || [];
+      for (const r of refs) {
+        if (!ids.includes(r)) ids.push(r);
+      }
+    }
+    return {
+      syncedNoteIds: ids,
+      currentVisiblePageRange: windowParas[0]?.pageRange,
+    };
+  }, [activeDoc, filteredParagraphs, currentVisibleParaId, activeParagraphId, paraToNoteIds]);
 
   const activeParagraph = useMemo(
     () => activeDoc?.paragraphs.find((p) => p.id === activeParagraphId) || null,
@@ -1828,6 +2021,49 @@ export function App() {
             )}
           </button>
 
+          {mainView === 'reader' && activeDoc && (
+            <button
+              type="button"
+              onClick={() => {
+                if (footnotePanelOpen && !panelOpen) {
+                  userClosedFootnotesRef.current = true;
+                  setFootnotePanelOpen(false);
+                } else {
+                  userClosedFootnotesRef.current = false;
+                  setPanelOpen(false);
+                  setFootnotePanelOpen(true);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer"
+              style={
+                footnotePanelOpen && !panelOpen
+                  ? {
+                      backgroundColor: 'var(--cta-bg)',
+                      borderColor: 'var(--cta-bg)',
+                      color: 'var(--cta-fg)',
+                    }
+                  : {
+                      backgroundColor: 'var(--bg-subtle)',
+                      borderColor:
+                        footnoteEntries.length > 0
+                          ? 'rgba(231, 201, 138, 0.32)'
+                          : 'var(--border-subtle)',
+                      color:
+                        footnoteEntries.length > 0 ? 'var(--accent)' : 'var(--text-secondary)',
+                    }
+              }
+              title="在右側開啟／關閉頁下注與尾注同步欄"
+            >
+              <Quote className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline">腳註</span>
+              {footnoteEntries.length > 0 && (
+                <span className="font-mono text-[10.5px] opacity-90">
+                  ({footnoteEntries.length})
+                </span>
+              )}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setPanelOpen((v) => !v)}
@@ -2267,6 +2503,10 @@ export function App() {
                     isActive={activeParagraphId === para.id}
                     noteCount={Math.ceil((notes[para.id]?.messages.length || 0) / 2)}
                     glossing={Boolean(glossingParaIds[para.id])}
+                    knownNoteIds={knownNoteIds}
+                    activeNoteId={activeNoteId}
+                    referencedNoteIds={paraToNoteIds.get(para.id) || []}
+                    onFootnoteClick={handleFootnoteClick}
                     onSelectParagraph={handleSelectParagraph}
                     onToggleBookmark={(pid, val) => void handleToggleBookmark(pid, val)}
                     onSaveUserNote={handleSaveUserNote}
@@ -2395,6 +2635,31 @@ export function App() {
             </div>
           )}
         </main>
+
+        {/* Right Pane: Synchronized Footnotes & Endnotes Box OR Gemini Scholar Panel */}
+        {mainView === 'reader' && activeDoc && !panelOpen && footnotePanelOpen && (
+          <FootnoteSidePanel
+            footnotes={footnoteEntries}
+            activeNoteId={activeNoteId}
+            syncedNoteIds={syncedNoteIds}
+            currentVisiblePageRange={currentVisiblePageRange}
+            onSelectNote={(nid) => setActiveNoteId(nid)}
+            onJumpToBodyParagraph={(pid, nid) => {
+              setActiveNoteId(nid);
+              handleJumpToParagraph(pid);
+            }}
+            onSaveFootnoteEdit={handleSaveParagraphEdit}
+            onAskGeminiOnFootnote={(pid) => {
+              setActiveParagraphId(pid);
+              setPanelOpen(true);
+            }}
+            onSwitchToGemini={() => setPanelOpen(true)}
+            onClose={() => {
+              userClosedFootnotesRef.current = true;
+              setFootnotePanelOpen(false);
+            }}
+          />
+        )}
 
         {/* Right Slide-Over Gemini Scholar Panel */}
         {panelOpen && activeDoc && (
