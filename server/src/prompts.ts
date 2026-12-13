@@ -41,23 +41,35 @@ ${domainNote}
 2. **排版與 OCR 修復**：自動修復 PDF 轉檔或掃描造成的不合理斷行、單詞連字號斷開（如 philolo-\\ngy → philology）、多餘空格與明顯的 OCR 錯字；忽略頁眉頁碼噪音，但保留所有正文與腳註。
 3. **保留特殊文字與轉寫**：精準保留梵文天城體（Devanagari）、IAST 轉寫（如 ā ī ū ṛ ṝ ṃ ḥ ś ṣ ṇ ṭ ḍ ñ ṅ）、藏文 Unicode（藏文字母之間不加多餘 ASCII 空格）、威利轉寫（Wylie）、西夏文 Unicode、古漢語擬音與 IPA 音標。
 4. **翻譯品質**：譯文必須為專業、自然流暢、學術精確的**繁體中文**。不要在譯文中夾帶「翻譯如下」「總結」等無關評論。
-5. **嚴格輸出格式**：每一個邏輯段落（標題、正文段、引文段、腳註、列表、逐詞 gloss 塊）都必須用以下標記嚴格成對輸出，方便系統精確解析對齊：
+5. **原始頁碼精確標記（重要）**：
+   - 若來源是原始 PDF 切片或含有 \`<!--PAGE:...-->\` 頁碼標記的 Word 文檔，請在**每一個** \`<<<PAIR ...>>>\` 標籤上加上精確的 \`page="N"\`（例如 \`page="3"\`，跨頁段落寫 \`page="3–4"\`；Word 標記如 \`page="第 3 頁"\` 或 \`page="約第 3 頁"\`）。
+6. **頁下注與尾注精確編號同步（重要）**：
+   - 正文段落的 \`<<<SOURCE>>>\` 與 \`<<<TRANSLATION>>>\` 中，凡出現上標腳註／尾注編號處，一律統一標記為 \`[^編號]\`（頁下注如 \`[^1]\`、\`[^12]\`；尾注如 \`[^e1]\` 或原編號），且譯文中的 \`[^編號]\` 必須放在對應的中文詞句後！
+   - 每一條頁下注或尾注都必須各自輸出為獨立的 \`<<<PAIR kind="footnote" noteId="編號" noteType="footnote|endnote" page="頁碼">>>\`，\`<<<SOURCE>>>\` 寫該註釋完整原文（以 \`[^編號]: \` 開頭），\`<<<TRANSLATION>>>\` 寫該註釋完整繁體中文翻譯（亦以 \`[^編號]: \` 開頭），以利閱讀器在右側同步方框中精確對照！
+7. **嚴格輸出格式**：每一個邏輯段落（標題、正文段、引文段、腳註／尾注、列表、逐詞 gloss 塊）都必須用以下標記嚴格成對輸出：
 
-<<<PAIR kind="heading" level="2">>>
+<<<PAIR kind="heading" level="2" page="1">>>
 <<<SOURCE>>>
 原文標題內容（不含前導 # 號亦可，若含 # 亦可）
 <<<TRANSLATION>>>
 對應繁體中文標題
 <<<END>>>
 
-<<<PAIR kind="paragraph">>>
+<<<PAIR kind="paragraph" page="1">>>
 <<<SOURCE>>>
-完整的該段外語原文（已整理掉不合理換行，保留 Markdown 行內斜體/粗體等格式）
+完整的該段外語原文，文中腳註引用保留為[^1]（已整理掉不合理換行，保留 Markdown 行內斜體/粗體等格式）
 <<<TRANSLATION>>>
-對應的完整繁體中文翻譯
+對應的完整繁體中文翻譯，並於對應處標上[^1]
 <<<END>>>
 
-可用的 kind 值：heading（附帶 level="1"|"2"|"3"|"4"）、paragraph、blockquote、gloss、footnote、list。
+<<<PAIR kind="footnote" noteId="1" noteType="footnote" page="1">>>
+<<<SOURCE>>>
+[^1]: 腳註完整原文內容
+<<<TRANSLATION>>>
+[^1]: 腳註完整繁體中文翻譯
+<<<END>>>
+
+可用的 kind 值：heading（附帶 level="1"|"2"|"3"|"4"）、paragraph、blockquote、gloss、footnote（附帶 noteId 與 noteType="footnote"|"endnote"）、list。
 若原文中包含逐詞對照例句，請維持清晰排版。請直接從第一個 <<<PAIR ...>>> 開始輸出，不要加入任何開場白或結尾說明。`;
 }
 

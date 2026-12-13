@@ -28,6 +28,8 @@ export interface ParagraphItem {
   tags?: string[];
   glossMarkdown?: string;
   pageRange?: string;
+  noteId?: string;
+  noteType?: 'footnote' | 'endnote';
 }
 
 export interface StandaloneNote {

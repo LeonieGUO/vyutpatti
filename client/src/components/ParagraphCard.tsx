@@ -1,6 +1,7 @@
 import { useState, type MouseEvent } from 'react';
 import {
   Bookmark,
+  BookOpen,
   Check,
   Edit3,
   Languages,
@@ -18,12 +19,36 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 
 const ANCIENT_SCRIPT_RE = /[\u0F00-\u0FFF\u0900-\u097F\u{17000}-\u{187FF}\u{18800}-\u{18AFF}\u{18D00}-\u{18D7F}āīūṛṝḷṃḥśṣṇṭḍñṅ]/u;
 
+function formatOriginalPageBadge(raw?: string): string | null {
+  if (!raw) return null;
+  const t = raw.trim();
+  if (!t) return null;
+  if (/^(?:原文\s*)?(?:約)?第\s*\d+/.test(t)) {
+    return t.startsWith('原文') ? t : `原文 ${t}`;
+  }
+  const rangeM = t.match(/^(?:pp?\.?\s*)?(\d+)\s*[-–—]\s*(\d+)$/i);
+  if (rangeM) {
+    return rangeM[1] === rangeM[2]
+      ? `原文 第 ${rangeM[1]} 頁`
+      : `原文 第 ${rangeM[1]}–${rangeM[2]} 頁`;
+  }
+  const singleM = t.match(/^(?:pp?\.?\s*)?(\d+)$/i);
+  if (singleM) {
+    return `原文 第 ${singleM[1]} 頁`;
+  }
+  return `原文 ${t}`;
+}
+
 interface ParagraphCardProps {
   paragraph: ParagraphItem;
   layout: 'vertical' | 'split' | 'source' | 'translation';
   isActive: boolean;
   noteCount: number;
   glossing?: boolean;
+  knownNoteIds?: Set<string>;
+  activeNoteId?: string | null;
+  referencedNoteIds?: string[];
+  onFootnoteClick?: (noteId: string) => void;
   onSelectParagraph: (id: string, openPanel?: boolean) => void;
   onToggleBookmark: (id: string, nextValue: boolean) => void;
   onSaveUserNote: (
@@ -44,6 +69,10 @@ export function ParagraphCard({
   isActive,
   noteCount,
   glossing = false,
+  knownNoteIds,
+  activeNoteId,
+  referencedNoteIds = [],
+  onFootnoteClick,
   onSelectParagraph,
   onToggleBookmark,
   onSaveUserNote,
@@ -124,6 +153,7 @@ export function ParagraphCard({
   const hasUserNote = Boolean(paragraph.userNote?.trim());
   const hasSavedGloss = Boolean(paragraph.glossMarkdown?.trim());
   const hasAncientScript = ANCIENT_SCRIPT_RE.test(paragraph.source || '');
+  const formattedPageBadge = formatOriginalPageBadge(paragraph.pageRange);
 
   const isHeading = paragraph.kind === 'heading';
   const isGloss = paragraph.kind === 'gloss';
@@ -163,13 +193,55 @@ export function ParagraphCard({
           >
             §{paragraph.index + 1}
           </span>
-          {paragraph.pageRange && (
+          {formattedPageBadge && (
             <span
-              className="text-[11px] px-1.5 py-0.5 rounded"
-              style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' }}
+              className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border"
+              style={{
+                backgroundColor: 'var(--bg-subtle)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)',
+              }}
+              title="此段落於原始 PDF／Word 文檔中的頁碼"
             >
-              {paragraph.pageRange}
+              <BookOpen className="w-3 h-3 shrink-0" style={{ color: 'var(--accent)' }} />
+              <span>{formattedPageBadge}</span>
             </span>
+          )}
+          {referencedNoteIds.length > 0 && onFootnoteClick && (
+            <div className="inline-flex items-center gap-1 flex-wrap">
+              {referencedNoteIds.map((nid) => {
+                const isEnd = /^e\d+/i.test(nid);
+                const label = isEnd ? `尾${nid.slice(1)}` : `註 ${nid}`;
+                const selected = activeNoteId === nid;
+                return (
+                  <button
+                    key={nid}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onFootnoteClick(nid);
+                    }}
+                    className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border transition cursor-pointer"
+                    style={
+                      selected
+                        ? {
+                            backgroundColor: 'var(--accent)',
+                            borderColor: 'var(--accent)',
+                            color: '#09090b',
+                          }
+                        : {
+                            backgroundColor: 'var(--accent-soft)',
+                            borderColor: 'rgba(231, 201, 138, 0.35)',
+                            color: 'var(--accent)',
+                          }
+                    }
+                    title={`點擊於右側同步檢視 ${label}`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
           )}
           {paragraph.kind === 'footnote' && (
             <span className="text-[11px] opacity-80">腳註</span>
@@ -358,89 +430,133 @@ export function ParagraphCard({
                     className={`${headingSizeClass} leading-snug`}
                     style={{ fontFamily: 'var(--font-source-stack)', color: 'var(--text-primary)' }}
                   >
-                    <MarkdownRenderer content={paragraph.source} />
-                  </div>
-                ) : (
-                  <MarkdownRenderer content={paragraph.source} className="reader-source-text" />
-                )
+                  <MarkdownRenderer
+                    content={paragraph.source}
+                    knownNoteIds={knownNoteIds}
+                    activeNoteId={activeNoteId}
+                    onFootnoteClick={onFootnoteClick}
+                  />
+                </div>
               ) : (
-                <span className="text-xs italic" style={{ color: 'var(--text-muted)' }}>
-                  （無對應原文）
-                </span>
-              )}
-            </div>
-            <div
-              className="min-w-0 lg:border-l lg:pl-6"
-              style={{ borderColor: 'var(--border-subtle)' }}
-            >
-              {paragraph.translation ? (
-                isHeading ? (
-                  <div
-                    className={`${headingSizeClass} leading-snug`}
-                    style={{ fontFamily: 'var(--font-zh-stack)', color: 'var(--text-primary)' }}
-                  >
-                    <MarkdownRenderer content={paragraph.translation} />
-                  </div>
-                ) : (
-                  <MarkdownRenderer content={paragraph.translation} className="reader-zh-text" />
-                )
-              ) : (
-                <span className="text-xs italic" style={{ color: 'var(--text-muted)' }}>
-                  （尚無譯文）
-                </span>
-              )}
-            </div>
-          </div>
-        ) : (
-          /* Vertical alternating (Default), Source Only, or Translation Only */
-          <div className="space-y-3">
-            {layout !== 'translation' && paragraph.source && (
-              <div>
-                {isHeading ? (
-                  <div
-                    className={`${headingSizeClass} leading-snug`}
-                    style={{ fontFamily: 'var(--font-source-stack)', color: 'var(--text-primary)' }}
-                  >
-                    <MarkdownRenderer content={paragraph.source} />
-                  </div>
-                ) : (
-                  <MarkdownRenderer content={paragraph.source} className="reader-source-text" />
-                )}
-              </div>
+                <MarkdownRenderer
+                  content={paragraph.source}
+                  className="reader-source-text"
+                  knownNoteIds={knownNoteIds}
+                  activeNoteId={activeNoteId}
+                  onFootnoteClick={onFootnoteClick}
+                />
+              )
+            ) : (
+              <span className="text-xs italic" style={{ color: 'var(--text-muted)' }}>
+                （無對應原文）
+              </span>
             )}
+          </div>
+          <div
+            className="min-w-0 lg:border-l lg:pl-6"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            {paragraph.translation ? (
+              isHeading ? (
+                <div
+                  className={`${headingSizeClass} leading-snug`}
+                  style={{ fontFamily: 'var(--font-zh-stack)', color: 'var(--text-primary)' }}
+                >
+                  <MarkdownRenderer
+                    content={paragraph.translation}
+                    knownNoteIds={knownNoteIds}
+                    activeNoteId={activeNoteId}
+                    onFootnoteClick={onFootnoteClick}
+                  />
+                </div>
+              ) : (
+                <MarkdownRenderer
+                  content={paragraph.translation}
+                  className="reader-zh-text"
+                  knownNoteIds={knownNoteIds}
+                  activeNoteId={activeNoteId}
+                  onFootnoteClick={onFootnoteClick}
+                />
+              )
+            ) : (
+              <span className="text-xs italic" style={{ color: 'var(--text-muted)' }}>
+                （尚無譯文）
+              </span>
+            )}
+          </div>
+        </div>
+      ) : (
+        /* Vertical alternating (Default), Source Only, or Translation Only */
+        <div className="space-y-3">
+          {layout !== 'translation' && paragraph.source && (
+            <div>
+              {isHeading ? (
+                <div
+                  className={`${headingSizeClass} leading-snug`}
+                  style={{ fontFamily: 'var(--font-source-stack)', color: 'var(--text-primary)' }}
+                >
+                  <MarkdownRenderer
+                    content={paragraph.source}
+                    knownNoteIds={knownNoteIds}
+                    activeNoteId={activeNoteId}
+                    onFootnoteClick={onFootnoteClick}
+                  />
+                </div>
+              ) : (
+                <MarkdownRenderer
+                  content={paragraph.source}
+                  className="reader-source-text"
+                  knownNoteIds={knownNoteIds}
+                  activeNoteId={activeNoteId}
+                  onFootnoteClick={onFootnoteClick}
+                />
+              )}
+            </div>
+          )}
 
-            {layout !== 'source' && paragraph.translation && (
-              <div
-                className={
-                  layout === 'vertical' && paragraph.source
-                    ? isHeading
-                      ? 'pt-1.5'
-                      : 'rounded-xl px-4 py-3 border-l-2'
-                    : ''
-                }
-                style={
-                  layout === 'vertical' && paragraph.source && !isHeading
-                    ? {
-                        backgroundColor: 'var(--bg-translation)',
-                        borderLeftColor: 'var(--accent)',
-                      }
-                    : undefined
-                }
-              >
-                {isHeading ? (
-                  <div
-                    className={
-                      paragraph.headingLevel === 1
-                        ? 'text-xl font-semibold leading-snug'
-                        : 'text-lg font-medium leading-snug'
+          {layout !== 'source' && paragraph.translation && (
+            <div
+              className={
+                layout === 'vertical' && paragraph.source
+                  ? isHeading
+                    ? 'pt-1.5'
+                    : 'rounded-xl px-4 py-3 border-l-2'
+                  : ''
+              }
+              style={
+                layout === 'vertical' && paragraph.source && !isHeading
+                  ? {
+                      backgroundColor: 'var(--bg-translation)',
+                      borderLeftColor: 'var(--accent)',
                     }
-                    style={{ fontFamily: 'var(--font-zh-stack)', color: 'var(--accent)' }}
-                  >
-                    <MarkdownRenderer content={paragraph.translation} />
-                  </div>
-                ) : (
-                  <MarkdownRenderer content={paragraph.translation} className="reader-zh-text" />
-                )}
+                  : undefined
+              }
+            >
+              {isHeading ? (
+                <div
+                  className={
+                    paragraph.headingLevel === 1
+                      ? 'text-xl font-semibold leading-snug'
+                      : 'text-lg font-medium leading-snug'
+                  }
+                  style={{ fontFamily: 'var(--font-zh-stack)', color: 'var(--accent)' }}
+                >
+                  <MarkdownRenderer
+                    content={paragraph.translation}
+                    knownNoteIds={knownNoteIds}
+                    activeNoteId={activeNoteId}
+                    onFootnoteClick={onFootnoteClick}
+                  />
+                </div>
+              ) : (
+                <MarkdownRenderer
+                  content={paragraph.translation}
+                  className="reader-zh-text"
+                  knownNoteIds={knownNoteIds}
+                  activeNoteId={activeNoteId}
+                  onFootnoteClick={onFootnoteClick}
+                />
+              )}
               </div>
             )}
           </div>
