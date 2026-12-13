@@ -9,7 +9,8 @@ export type UsageFeature =
   | 'paragraph_tutor'
   | 'kb_chat'
   | 'hmst_citation'
-  | 'outline_extract';
+  | 'outline_extract'
+  | 'leipzig_gloss';
 
 export interface UsageEntry {
   id: string;

@@ -28,6 +28,7 @@ const FEATURE_LABELS: Record<UsageFeature, string> = {
   kb_chat: '知識庫跨文獻問答',
   hmst_citation: 'HMST 引著生成',
   outline_extract: 'AI 章節結構識別',
+  leipzig_gloss: '萊比錫逐詞標註',
 };
 
 function fmtNum(n: number): string {

@@ -2,16 +2,22 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
   BookOpen,
+  Check,
   ChevronDown,
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
+  IndentDecrease,
+  IndentIncrease,
   Loader2,
   ListTree,
+  Pencil,
+  Plus,
   RefreshCw,
   Search,
   Sparkles,
   StickyNote,
+  Trash2,
   X,
 } from 'lucide-react';
 import type { DocumentRecord, OutlineItem } from '../types';
@@ -28,12 +34,22 @@ interface ReaderOutlineSidebarProps {
   hasApiKey: boolean;
   generatingOutline: boolean;
   outlineError: string;
-  onGenerateAiOutline: () => Promise<void>;
+  retryCountdownSec: number | null;
+  onCancelAutoRetry: () => void;
+  onGenerateAiOutline: (forceManualClick?: boolean) => Promise<void>;
+  onSaveManualOutline: (outline: OutlineItem[]) => Promise<void>;
   onJumpToParagraph: (paragraphId: string) => void;
   onRemoveBookmark: (paragraphId: string) => Promise<void>;
   onClose: () => void;
   onOpenSettings: () => void;
 }
+
+const LEVEL_LABELS: Record<1 | 2 | 3 | 4, string> = {
+  1: '章',
+  2: '小節',
+  3: '次節',
+  4: '細目',
+};
 
 function cleanText(raw: string): string {
   return raw
@@ -52,7 +68,12 @@ function inferNumberedLevel(text: string): (1 | 2 | 3 | 4) | null {
   if (/^(?:chapter|part|section|appendix|§)\s*[0-9ivxlcdm]+/i.test(s)) return 1;
   if (/^(?:[IVXLCDM]+\.|第[一二三四五六七八九十百\d]+[章部篇])\s*/.test(s)) return 1;
   if (/^(?:[一二三四五六七八九十]+、|\d+\.\s+\S)/.test(s) && s.length <= 90) return 1;
-  if (/^(?:（[一二三四五六七八九十\d]+）|第[一二三四五六七八九十\d]+節|\([a-z0-9]+\)\s+)/i.test(s) && s.length <= 90) {
+  if (
+    /^(?:（[一二三四五六七八九十\d]+）|第[一二三四五六七八九十\d]+節|\([a-z0-9]+\)\s+|[αβγδεζηθ]\.\s+)/i.test(
+      s,
+    ) &&
+    s.length <= 90
+  ) {
     return 2;
   }
   return null;
@@ -137,7 +158,10 @@ export function ReaderOutlineSidebar({
   hasApiKey,
   generatingOutline,
   outlineError,
+  retryCountdownSec,
+  onCancelAutoRetry,
   onGenerateAiOutline,
+  onSaveManualOutline,
   onJumpToParagraph,
   onRemoveBookmark,
   onClose,
@@ -149,9 +173,28 @@ export function ReaderOutlineSidebar({
   const [collapsedIds, setCollapsedIds] = useState<Record<string, boolean>>({});
   const activeTocRef = useRef<HTMLButtonElement | null>(null);
 
-  // Reset collapse map when switching document
+  // Manual outline editing state
+  const [editMode, setEditMode] = useState(false);
+  const [savingManual, setSavingManual] = useState(false);
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [draftTitle, setDraftTitle] = useState('');
+  const [draftSourceTitle, setDraftSourceTitle] = useState('');
+  const [draftLevel, setDraftLevel] = useState<1 | 2 | 3 | 4>(1);
+  const [draftParaNum, setDraftParaNum] = useState(1);
+
+  // Add new outline item form
+  const [addingItem, setAddingItem] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newSourceTitle, setNewSourceTitle] = useState('');
+  const [newLevel, setNewLevel] = useState<1 | 2 | 3 | 4>(2);
+  const [newParaNum, setNewParaNum] = useState(1);
+
+  // Reset per-doc UI state when switching document
   useEffect(() => {
     setCollapsedIds({});
+    setEditMode(false);
+    setEditingItemId(null);
+    setAddingItem(false);
   }, [doc.id]);
 
   const outlineItems = useMemo(() => {
@@ -161,7 +204,12 @@ export function ReaderOutlineSidebar({
     return buildLocalHeuristicOutline(doc);
   }, [doc]);
 
-  const isAiOutline = Boolean(doc.outline && doc.outline.some((i) => i.source === 'ai'));
+  const isManualOutline = Boolean(
+    doc.outlineManuallyEdited || (doc.outline && doc.outline.some((i) => i.source === 'manual')),
+  );
+  const isAiOutline = Boolean(
+    !isManualOutline && doc.outline && doc.outline.some((i) => i.source === 'ai'),
+  );
   const outlineTree = useMemo(() => buildOutlineTree(outlineItems), [outlineItems]);
 
   const hasCollapsibleParents = useMemo(() => {
@@ -180,7 +228,11 @@ export function ReaderOutlineSidebar({
 
   const totalParagraphs = doc.paragraphs.length;
   const progressPercent =
-    totalParagraphs > 1 ? Math.round((currentParaIndex / (totalParagraphs - 1)) * 100) : totalParagraphs === 1 ? 100 : 0;
+    totalParagraphs > 1
+      ? Math.round((currentParaIndex / (totalParagraphs - 1)) * 100)
+      : totalParagraphs === 1
+        ? 100
+        : 0;
 
   // Scroll-Spy: active outline item is the last section whose paragraphIndex <= currentParaIndex
   const activeOutlineId = useMemo(() => {
@@ -214,7 +266,6 @@ export function ReaderOutlineSidebar({
     }
   }, [activeOutlineId, outlineTree]);
 
-  // Helper: find which chapter/section title a paragraph belongs to
   const findSectionLabelForIndex = (paraIndex: number): string | null => {
     let label: string | null = null;
     for (const item of outlineItems) {
@@ -286,104 +337,356 @@ export function ReaderOutlineSidebar({
     setCollapsedIds(next);
   };
 
+  const persistManualList = async (nextList: OutlineItem[]) => {
+    setSavingManual(true);
+    try {
+      const sorted = [...nextList].sort((a, b) => a.paragraphIndex - b.paragraphIndex);
+      await onSaveManualOutline(sorted);
+    } finally {
+      setSavingManual(false);
+    }
+  };
+
+  const startEditingItem = (item: OutlineItem) => {
+    setAddingItem(false);
+    setEditingItemId(item.id);
+    setDraftTitle(item.title);
+    setDraftSourceTitle(item.sourceTitle || '');
+    setDraftLevel(item.level);
+    setDraftParaNum(item.paragraphIndex + 1);
+  };
+
+  const handleSaveEditedItem = async (itemId: string) => {
+    const trimmed = draftTitle.trim();
+    if (!trimmed || totalParagraphs === 0) return;
+    const clampedIdx = Math.max(0, Math.min(draftParaNum - 1, totalParagraphs - 1));
+    const targetPara = doc.paragraphs[clampedIdx];
+    if (!targetPara) return;
+
+    const next = outlineItems.map((it) =>
+      it.id === itemId
+        ? {
+            ...it,
+            title: trimmed,
+            sourceTitle: draftSourceTitle.trim() || undefined,
+            level: draftLevel,
+            paragraphId: targetPara.id,
+            paragraphIndex: targetPara.index,
+            source: 'manual' as const,
+          }
+        : it,
+    );
+    setEditingItemId(null);
+    await persistManualList(next);
+  };
+
+  const handleAdjustLevel = async (itemId: string, delta: -1 | 1) => {
+    const next = outlineItems.map((it) => {
+      if (it.id !== itemId) return it;
+      const nextLvl = Math.min(Math.max(it.level + delta, 1), 4) as 1 | 2 | 3 | 4;
+      return { ...it, level: nextLvl, source: 'manual' as const };
+    });
+    await persistManualList(next);
+  };
+
+  const handleDeleteItem = async (itemId: string) => {
+    const next = outlineItems.filter((it) => it.id !== itemId);
+    if (editingItemId === itemId) setEditingItemId(null);
+    await persistManualList(next);
+  };
+
+  const openAddCurrentParagraphForm = () => {
+    setEditingItemId(null);
+    const para = doc.paragraphs[currentParaIndex] || doc.paragraphs[0];
+    const defaultZh = para ? cleanText(para.translation || para.source).slice(0, 42) : '';
+    const defaultSrc =
+      para && para.source && para.translation ? cleanText(para.source).slice(0, 48) : '';
+    setNewTitle(defaultZh || `段落 §${currentParaIndex + 1}`);
+    setNewSourceTitle(defaultSrc);
+    setNewLevel(outlineItems.length === 0 ? 1 : 2);
+    setNewParaNum(currentParaIndex + 1);
+    setAddingItem(true);
+  };
+
+  const handleCreateNewOutlineItem = async () => {
+    const trimmed = newTitle.trim();
+    if (!trimmed || totalParagraphs === 0) return;
+    const clampedIdx = Math.max(0, Math.min(newParaNum - 1, totalParagraphs - 1));
+    const targetPara = doc.paragraphs[clampedIdx];
+    if (!targetPara) return;
+
+    const created: OutlineItem = {
+      id: `manual-ol-${targetPara.id}-${Date.now().toString(36)}`,
+      paragraphId: targetPara.id,
+      paragraphIndex: targetPara.index,
+      title: trimmed,
+      sourceTitle: newSourceTitle.trim() || undefined,
+      level: newLevel,
+      source: 'manual',
+    };
+    setAddingItem(false);
+    await persistManualList([...outlineItems, created]);
+  };
+
+  const handleRequestAiRecognize = () => {
+    if (
+      isManualOutline &&
+      !window.confirm('此目錄包含您手動修改的內容，確定要由 AI 重新識別並覆蓋嗎？')
+    ) {
+      return;
+    }
+    void onGenerateAiOutline(true);
+  };
+
   const renderTreeNodes = (nodes: OutlineTreeNode[], depth = 0) => {
     return nodes.map((node) => {
       const { item, children } = node;
       const hasChildren = children.length > 0;
       const isCollapsed = Boolean(collapsedIds[item.id]);
       const isActive = activeOutlineId === item.id;
+      const isEditingThis = editingItemId === item.id;
 
       return (
         <div key={item.id} className="select-none">
-          <div
-            className="group flex items-start gap-1 rounded-xl transition"
-            style={{
-              paddingLeft: `${depth * 12 + 4}px`,
-              backgroundColor: isActive ? 'var(--accent-soft)' : 'transparent',
-              borderLeft: isActive ? '2px solid var(--accent)' : '2px solid transparent',
-            }}
-          >
-            {hasChildren ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleCollapseNode(item.id);
+          {isEditingThis ? (
+            <div
+              className="my-1 p-2 rounded-xl border space-y-1.5"
+              style={{
+                backgroundColor: 'var(--bg-elevated)',
+                borderColor: 'var(--accent)',
+              }}
+            >
+              <input
+                type="text"
+                autoFocus
+                value={draftTitle}
+                onChange={(e) => setDraftTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void handleSaveEditedItem(item.id);
+                  if (e.key === 'Escape') setEditingItemId(null);
                 }}
-                className="mt-1.5 p-0.5 rounded hover:opacity-80 cursor-pointer shrink-0"
-                style={{ color: isActive ? 'var(--accent)' : 'var(--text-muted)' }}
-                title={isCollapsed ? '展開小節' : '收合小節'}
+                placeholder="章節／小節標題"
+                className="w-full bg-transparent text-xs px-2 py-1 rounded-lg border focus:outline-none"
+                style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
+              />
+              <input
+                type="text"
+                value={draftSourceTitle}
+                onChange={(e) => setDraftSourceTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void handleSaveEditedItem(item.id);
+                  if (e.key === 'Escape') setEditingItemId(null);
+                }}
+                placeholder="原文標題（選填）"
+                className="w-full bg-transparent text-[11px] px-2 py-1 rounded-lg border focus:outline-none"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+              />
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center gap-0.5">
+                  {([1, 2, 3, 4] as const).map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => setDraftLevel(lvl)}
+                      className="px-1.5 py-0.5 rounded text-[10px] font-medium cursor-pointer border"
+                      style={{
+                        backgroundColor:
+                          draftLevel === lvl ? 'var(--accent-soft)' : 'transparent',
+                        borderColor:
+                          draftLevel === lvl ? 'var(--accent)' : 'var(--border-subtle)',
+                        color: draftLevel === lvl ? 'var(--accent)' : 'var(--text-muted)',
+                      }}
+                    >
+                      {LEVEL_LABELS[lvl]}
+                    </button>
+                  ))}
+                </div>
+                <label className="inline-flex items-center gap-1 text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                  <span>§</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={Math.max(1, totalParagraphs)}
+                    value={draftParaNum}
+                    onChange={(e) => setDraftParaNum(Number(e.target.value) || 1)}
+                    className="w-12 bg-transparent text-[10.5px] font-mono px-1 py-0.5 rounded border text-center focus:outline-none"
+                    style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                  />
+                </label>
+              </div>
+              <div className="flex justify-end gap-1 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => setEditingItemId(null)}
+                  className="px-2 py-0.5 rounded text-[10.5px] cursor-pointer"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  disabled={savingManual || !draftTitle.trim()}
+                  onClick={() => void handleSaveEditedItem(item.id)}
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold cursor-pointer disabled:opacity-50"
+                  style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                >
+                  <Check className="w-3 h-3" />
+                  <span>儲存</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div
+              className="group flex items-start gap-1 rounded-xl transition"
+              style={{
+                paddingLeft: `${depth * 11 + 4}px`,
+                backgroundColor: isActive ? 'var(--accent-soft)' : 'transparent',
+                borderLeft: isActive ? '2px solid var(--accent)' : '2px solid transparent',
+              }}
+            >
+              {hasChildren ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleCollapseNode(item.id);
+                  }}
+                  className="mt-1.5 p-0.5 rounded hover:opacity-80 cursor-pointer shrink-0"
+                  style={{ color: isActive ? 'var(--accent)' : 'var(--text-muted)' }}
+                  title={isCollapsed ? '展開小節' : '收合小節'}
+                >
+                  {isCollapsed ? (
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              ) : (
+                <span
+                  className="mt-2.5 ml-1.5 mr-1 w-1.5 h-1.5 rounded-full shrink-0"
+                  style={{
+                    backgroundColor: isActive
+                      ? 'var(--accent)'
+                      : depth === 0
+                        ? 'var(--border-strong)'
+                        : 'var(--border-subtle)',
+                  }}
+                />
+              )}
+
+              <button
+                ref={isActive ? activeTocRef : undefined}
+                type="button"
+                onClick={() => onJumpToParagraph(item.paragraphId)}
+                className="flex-1 min-w-0 text-left py-1.5 pr-1 cursor-pointer"
+                title={item.summary || item.title}
               >
-                {isCollapsed ? (
-                  <ChevronRight className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
+                <div className="flex items-baseline justify-between gap-1">
+                  <span
+                    className={`script-safe leading-snug line-clamp-2 ${
+                      item.level === 1
+                        ? 'text-[12px] font-semibold'
+                        : item.level === 2
+                          ? 'text-[11.5px] font-medium'
+                          : 'text-[11px]'
+                    }`}
+                    style={{
+                      color: isActive
+                        ? 'var(--accent)'
+                        : item.level === 1
+                          ? 'var(--text-primary)'
+                          : 'var(--text-secondary)',
+                    }}
+                  >
+                    {item.title}
+                  </span>
+                  {!editMode && (
+                    <span
+                      className="text-[9.5px] font-mono shrink-0 opacity-60 group-hover:hidden"
+                      style={{ color: isActive ? 'var(--accent)' : 'var(--text-muted)' }}
+                    >
+                      §{item.paragraphIndex + 1}
+                    </span>
+                  )}
+                </div>
+                {item.sourceTitle && (
+                  <div
+                    className="text-[10px] script-safe truncate mt-0.5 opacity-75"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    {item.sourceTitle}
+                  </div>
+                )}
+                {item.summary && !editMode && (
+                  <div
+                    className="text-[10px] line-clamp-1 mt-0.5 opacity-70"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    {item.summary}
+                  </div>
                 )}
               </button>
-            ) : (
-              <span
-                className="mt-2.5 ml-1.5 mr-1 w-1.5 h-1.5 rounded-full shrink-0"
-                style={{
-                  backgroundColor: isActive
-                    ? 'var(--accent)'
-                    : depth === 0
-                      ? 'var(--border-strong)'
-                      : 'var(--border-subtle)',
-                }}
-              />
-            )}
 
-            <button
-              ref={isActive ? activeTocRef : undefined}
-              type="button"
-              onClick={() => onJumpToParagraph(item.paragraphId)}
-              className="flex-1 min-w-0 text-left py-1.5 pr-2 cursor-pointer"
-              title={item.summary || item.title}
-            >
-              <div className="flex items-baseline justify-between gap-1.5">
-                <span
-                  className={`script-safe leading-snug line-clamp-2 ${
-                    item.level === 1
-                      ? 'text-[12px] font-semibold'
-                      : item.level === 2
-                        ? 'text-[11.5px] font-medium'
-                        : 'text-[11px]'
-                  }`}
-                  style={{
-                    color: isActive
-                      ? 'var(--accent)'
-                      : item.level === 1
-                        ? 'var(--text-primary)'
-                        : 'var(--text-secondary)',
+              {/* Inline Manual Controls (always visible in editMode, on hover otherwise) */}
+              <div
+                className={`${
+                  editMode ? 'flex' : 'hidden group-hover:flex'
+                } items-center gap-0.5 pt-1 pr-1 shrink-0`}
+              >
+                <button
+                  type="button"
+                  disabled={savingManual || item.level <= 1}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleAdjustLevel(item.id, -1);
                   }}
+                  className="p-0.5 rounded hover:opacity-80 cursor-pointer disabled:opacity-25"
+                  style={{ color: 'var(--text-muted)' }}
+                  title="升級層級（例如：小節 → 章）"
                 >
-                  {item.title}
-                </span>
-                <span
-                  className="text-[9.5px] font-mono shrink-0 opacity-60"
-                  style={{ color: isActive ? 'var(--accent)' : 'var(--text-muted)' }}
+                  <IndentDecrease className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  disabled={savingManual || item.level >= 4}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleAdjustLevel(item.id, 1);
+                  }}
+                  className="p-0.5 rounded hover:opacity-80 cursor-pointer disabled:opacity-25"
+                  style={{ color: 'var(--text-muted)' }}
+                  title="降級層級（例如：章 → 小節）"
                 >
-                  §{item.paragraphIndex + 1}
-                </span>
+                  <IndentIncrease className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    startEditingItem(item);
+                  }}
+                  className="p-0.5 rounded hover:opacity-80 cursor-pointer"
+                  style={{ color: 'var(--accent)' }}
+                  title="編輯標題、層級與對應段落"
+                >
+                  <Pencil className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  disabled={savingManual}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleDeleteItem(item.id);
+                  }}
+                  className="p-0.5 rounded hover:opacity-80 cursor-pointer disabled:opacity-30"
+                  style={{ color: 'var(--text-muted)' }}
+                  title="從目錄移除此節點"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
               </div>
-              {item.sourceTitle && (
-                <div
-                  className="text-[10px] script-safe truncate mt-0.5 opacity-75"
-                  style={{ color: 'var(--text-muted)' }}
-                >
-                  {item.sourceTitle}
-                </div>
-              )}
-              {item.summary && (
-                <div
-                  className="text-[10px] line-clamp-1 mt-0.5 opacity-70"
-                  style={{ color: 'var(--text-muted)' }}
-                >
-                  {item.summary}
-                </div>
-              )}
-            </button>
-          </div>
+            </div>
+          )}
 
           {hasChildren && !isCollapsed && (
             <div
@@ -400,7 +703,7 @@ export function ReaderOutlineSidebar({
 
   return (
     <aside
-      className="glass-panel flex flex-col h-full border-r w-[268px] shrink-0"
+      className="glass-panel flex flex-col h-full border-r w-[272px] shrink-0"
       style={{
         backgroundColor: 'var(--bg-surface)',
         borderColor: 'var(--border-subtle)',
@@ -491,83 +794,250 @@ export function ReaderOutlineSidebar({
       {/* Body */}
       {tab === 'toc' ? (
         <div className="flex-1 flex flex-col min-h-0">
-          {/* AI Recognition Action Bar */}
+          {/* AI Recognition & Manual Edit Action Bar */}
           <div
-            className="px-3 py-2 border-b flex items-center justify-between gap-2"
+            className="px-2.5 py-2 border-b space-y-1.5"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span
-                className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0"
-                style={{
-                  backgroundColor: isAiOutline ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-                  color: isAiOutline ? 'var(--accent)' : 'var(--text-muted)',
-                }}
-              >
-                {isAiOutline ? 'AI 層級結構' : '自動偵測'}
-              </span>
-              {hasCollapsibleParents && (
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1 min-w-0">
+                <span
+                  className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0"
+                  style={{
+                    backgroundColor:
+                      isManualOutline || isAiOutline ? 'var(--accent-soft)' : 'var(--bg-subtle)',
+                    color: isManualOutline || isAiOutline ? 'var(--accent)' : 'var(--text-muted)',
+                  }}
+                >
+                  {isManualOutline ? '已手動編輯' : isAiOutline ? 'AI 結構' : '自動偵測'}
+                </span>
+                {hasCollapsibleParents && (
+                  <button
+                    type="button"
+                    onClick={handleToggleAllCollapse}
+                    className="p-1 rounded hover:opacity-80 cursor-pointer"
+                    style={{ color: 'var(--text-muted)' }}
+                    title={allCollapsed ? '展開全部小節' : '收合全部小節'}
+                  >
+                    {allCollapsed ? (
+                      <ChevronsUpDown className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronsDownUp className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
-                  onClick={handleToggleAllCollapse}
-                  className="p-1 rounded hover:opacity-80 cursor-pointer"
-                  style={{ color: 'var(--text-muted)' }}
-                  title={allCollapsed ? '展開全部小節' : '收合全部小節'}
+                  disabled={totalParagraphs === 0}
+                  onClick={() => {
+                    setEditMode((v) => !v);
+                    setEditingItemId(null);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-medium border transition cursor-pointer disabled:opacity-40"
+                  style={
+                    editMode
+                      ? {
+                          backgroundColor: 'var(--accent-soft)',
+                          borderColor: 'rgba(231, 201, 138, 0.5)',
+                          color: 'var(--accent)',
+                        }
+                      : {
+                          backgroundColor: 'var(--bg-subtle)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-secondary)',
+                        }
+                  }
+                  title="手動修改章節名稱、升級／降級小節層級或增刪目錄項目"
                 >
-                  {allCollapsed ? (
-                    <ChevronsUpDown className="w-3.5 h-3.5" />
-                  ) : (
-                    <ChevronsDownUp className="w-3.5 h-3.5" />
-                  )}
+                  <Pencil className="w-2.5 h-2.5" />
+                  <span>{editMode ? '完成' : '編輯'}</span>
                 </button>
-              )}
+
+                <button
+                  type="button"
+                  disabled={generatingOutline || totalParagraphs === 0}
+                  onClick={handleRequestAiRecognize}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold transition cursor-pointer disabled:opacity-50"
+                  style={{
+                    backgroundColor: isAiOutline || isManualOutline ? 'var(--bg-subtle)' : 'var(--cta-bg)',
+                    color: isAiOutline || isManualOutline ? 'var(--accent)' : 'var(--cta-fg)',
+                    border:
+                      isAiOutline || isManualOutline
+                        ? '1px solid rgba(231, 201, 138, 0.3)'
+                        : 'none',
+                  }}
+                  title="使用 Gemini AI 深度分析全文結構，自動建立章節與小節的階層關係"
+                >
+                  {generatingOutline ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : isAiOutline || isManualOutline ? (
+                    <RefreshCw className="w-2.5 h-2.5" />
+                  ) : (
+                    <Sparkles className="w-3 h-3" />
+                  )}
+                  <span>
+                    {generatingOutline ? '識別中…' : isAiOutline || isManualOutline ? 'AI 重識' : 'AI 識別'}
+                  </span>
+                </button>
+              </div>
             </div>
 
-            <button
-              type="button"
-              disabled={generatingOutline || totalParagraphs === 0}
-              onClick={() => void onGenerateAiOutline()}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold transition cursor-pointer disabled:opacity-50 shrink-0"
-              style={{
-                backgroundColor: isAiOutline ? 'var(--bg-subtle)' : 'var(--cta-bg)',
-                color: isAiOutline ? 'var(--accent)' : 'var(--cta-fg)',
-                border: isAiOutline ? '1px solid rgba(231, 201, 138, 0.3)' : 'none',
-              }}
-              title="使用 Gemini AI 深度分析全文結構，自動建立章節與小節的階層關係"
-            >
-              {generatingOutline ? (
-                <Loader2 className="w-3 h-3 animate-spin" />
-              ) : isAiOutline ? (
-                <RefreshCw className="w-3 h-3" />
-              ) : (
-                <Sparkles className="w-3 h-3" />
-              )}
-              <span>
-                {generatingOutline ? '識別中…' : isAiOutline ? '重新識別' : 'AI 識別章節'}
-              </span>
-            </button>
+            {/* Quick Add Current Paragraph Button in Edit Mode */}
+            {editMode && totalParagraphs > 0 && !addingItem && (
+              <button
+                type="button"
+                onClick={openAddCurrentParagraphForm}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-dashed text-[11px] font-medium cursor-pointer hover:opacity-85 transition"
+                style={{
+                  borderColor: 'rgba(231, 201, 138, 0.45)',
+                  backgroundColor: 'var(--accent-soft)',
+                  color: 'var(--accent)',
+                }}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>將目前位置 (§{currentParaIndex + 1}) 新增為章節</span>
+              </button>
+            )}
           </div>
 
-          {outlineError && (
+          {/* Inline Add New Outline Entry Form */}
+          {addingItem && (
             <div
-              className="mx-2.5 mt-2 p-2 rounded-xl border text-[11px] space-y-1"
+              className="mx-2.5 mt-2 p-2.5 rounded-xl border space-y-1.5"
               style={{
-                backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                borderColor: 'rgba(239, 68, 68, 0.3)',
-                color: '#fca5a5',
+                backgroundColor: 'var(--bg-elevated)',
+                borderColor: 'var(--accent)',
               }}
             >
-              <div>{outlineError}</div>
-              {!hasApiKey && (
+              <div className="text-[10.5px] font-semibold" style={{ color: 'var(--accent)' }}>
+                新增章節／小節項目
+              </div>
+              <input
+                type="text"
+                autoFocus
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void handleCreateNewOutlineItem();
+                  if (e.key === 'Escape') setAddingItem(false);
+                }}
+                placeholder="輸入章節標題"
+                className="w-full bg-transparent text-xs px-2 py-1 rounded-lg border focus:outline-none"
+                style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
+              />
+              <input
+                type="text"
+                value={newSourceTitle}
+                onChange={(e) => setNewSourceTitle(e.target.value)}
+                placeholder="原文標題（選填）"
+                className="w-full bg-transparent text-[11px] px-2 py-1 rounded-lg border focus:outline-none"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+              />
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center gap-0.5">
+                  {([1, 2, 3, 4] as const).map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => setNewLevel(lvl)}
+                      className="px-1.5 py-0.5 rounded text-[10px] font-medium cursor-pointer border"
+                      style={{
+                        backgroundColor: newLevel === lvl ? 'var(--accent-soft)' : 'transparent',
+                        borderColor: newLevel === lvl ? 'var(--accent)' : 'var(--border-subtle)',
+                        color: newLevel === lvl ? 'var(--accent)' : 'var(--text-muted)',
+                      }}
+                    >
+                      {LEVEL_LABELS[lvl]}
+                    </button>
+                  ))}
+                </div>
+                <label className="inline-flex items-center gap-1 text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                  <span>§</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={Math.max(1, totalParagraphs)}
+                    value={newParaNum}
+                    onChange={(e) => setNewParaNum(Number(e.target.value) || 1)}
+                    className="w-12 bg-transparent text-[10.5px] font-mono px-1 py-0.5 rounded border text-center focus:outline-none"
+                    style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                  />
+                </label>
+              </div>
+              <div className="flex justify-end gap-1 pt-0.5">
                 <button
                   type="button"
-                  onClick={onOpenSettings}
-                  className="underline cursor-pointer font-semibold"
-                  style={{ color: 'var(--accent)' }}
+                  onClick={() => setAddingItem(false)}
+                  className="px-2 py-0.5 rounded text-[10.5px] cursor-pointer"
+                  style={{ color: 'var(--text-muted)' }}
                 >
-                  前往設定 Gemini API Key
+                  取消
                 </button>
-              )}
+                <button
+                  type="button"
+                  disabled={savingManual || !newTitle.trim()}
+                  onClick={() => void handleCreateNewOutlineItem()}
+                  className="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold cursor-pointer disabled:opacity-50"
+                  style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                >
+                  加入目錄
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Friendly Auto-Retry / Error Banner */}
+          {(outlineError || retryCountdownSec !== null) && !generatingOutline && (
+            <div
+              className="mx-2.5 mt-2 p-2.5 rounded-xl border text-[11px] space-y-1.5"
+              style={{
+                backgroundColor: 'rgba(231, 201, 138, 0.08)',
+                borderColor: 'rgba(231, 201, 138, 0.35)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <div className="leading-snug">
+                {retryCountdownSec !== null
+                  ? `AI 識別暫時遇到波動，將於 ${retryCountdownSec} 秒後自動重試（期間仍可瀏覽或手動編輯目錄）。`
+                  : outlineError}
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                {hasApiKey ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void onGenerateAiOutline(true)}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold cursor-pointer"
+                      style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                    >
+                      <RefreshCw className="w-2.5 h-2.5" />
+                      <span>立即重試</span>
+                    </button>
+                    {retryCountdownSec !== null && (
+                      <button
+                        type="button"
+                        onClick={onCancelAutoRetry}
+                        className="text-[10.5px] cursor-pointer hover:opacity-80"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        暫停自動重試
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onOpenSettings}
+                    className="underline cursor-pointer font-semibold"
+                    style={{ color: 'var(--accent)' }}
+                  >
+                    前往設定 Gemini API Key
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -588,21 +1058,39 @@ export function ReaderOutlineSidebar({
               >
                 <ListTree className="w-6 h-6 mx-auto opacity-60" style={{ color: 'var(--accent)' }} />
                 <div className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
-                  尚未偵測到明確章節標題
+                  尚未建立章節目錄
                 </div>
                 <p className="text-[11px] leading-relaxed m-0" style={{ color: 'var(--text-muted)' }}>
-                  點擊上方「AI 識別章節」，讓 Gemini 自動分析本文脈絡，建立章節與小節階層目錄。
+                  可點擊「AI 識別」讓 Gemini 自動梳理章節與小節，或手動新增自訂章節。
                 </p>
-                <button
-                  type="button"
-                  disabled={generatingOutline || totalParagraphs === 0}
-                  onClick={() => void onGenerateAiOutline()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer disabled:opacity-50"
-                  style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>立即 AI 識別章節</span>
-                </button>
+                <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                  <button
+                    type="button"
+                    disabled={generatingOutline || totalParagraphs === 0}
+                    onClick={() => void onGenerateAiOutline(true)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>AI 識別章節</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={totalParagraphs === 0}
+                    onClick={() => {
+                      setEditMode(true);
+                      openAddCurrentParagraphForm();
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer disabled:opacity-50"
+                    style={{
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>手動新增</span>
+                  </button>
+                </div>
               </div>
             ) : (
               renderTreeNodes(outlineTree, 0)
@@ -716,7 +1204,6 @@ export function ReaderOutlineSidebar({
                         : 'var(--border-subtle)',
                     }}
                   >
-                    {/* Card Header: Para Index + Chapter Label + Remove */}
                     <div className="flex items-center justify-between gap-1.5">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <Bookmark
@@ -758,7 +1245,6 @@ export function ReaderOutlineSidebar({
                       )}
                     </div>
 
-                    {/* User Note Box (if any) */}
                     {p.userNote?.trim() && (
                       <div
                         className="rounded-lg px-2 py-1.5 text-[11px] leading-relaxed script-safe"
@@ -779,7 +1265,6 @@ export function ReaderOutlineSidebar({
                       </div>
                     )}
 
-                    {/* Translation Excerpt */}
                     {p.translation && (
                       <p
                         className="text-[11.5px] leading-relaxed line-clamp-3 m-0 script-safe"
@@ -789,7 +1274,6 @@ export function ReaderOutlineSidebar({
                       </p>
                     )}
 
-                    {/* Original Source Excerpt */}
                     {p.source && (
                       <p
                         className="text-[10.5px] leading-snug line-clamp-2 m-0 script-safe opacity-80"
@@ -799,7 +1283,6 @@ export function ReaderOutlineSidebar({
                       </p>
                     )}
 
-                    {/* Tags */}
                     {p.tags && p.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1 pt-0.5">
                         {p.tags.map((tag) => (

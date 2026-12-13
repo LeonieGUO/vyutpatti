@@ -26,7 +26,35 @@ export interface ParagraphItem {
   userNote?: string;
   userNoteUpdatedAt?: string;
   tags?: string[];
+  glossMarkdown?: string;
   pageRange?: string;
+}
+
+export type GlossLang = 'auto' | 'tibetan' | 'sanskrit' | 'tangut';
+
+export interface GlossCapabilities {
+  vakbodAvailable: boolean;
+  hasDharmamitraOcr: boolean;
+  hasTangutOcr: boolean;
+  hasTangutLocalDb: boolean;
+}
+
+export interface LeipzigGlossResult {
+  markdown: string;
+  sentences: Array<{
+    num?: string;
+    ex: string;
+    tokens: Array<{ gla: string; glb: string; glc: string }>;
+    ft: string;
+  }>;
+  syntaxNote?: string;
+  detectedScript: string;
+  tokenUsage: {
+    inputTokens: number;
+    outputTokens: number;
+    thoughtTokens: number;
+    totalTokens: number;
+  };
 }
 
 export interface StandaloneNote {
@@ -128,7 +156,7 @@ export interface OutlineItem {
   sourceTitle?: string;
   level: 1 | 2 | 3 | 4;
   summary?: string;
-  source: 'ai' | 'heuristic';
+  source: 'ai' | 'heuristic' | 'manual';
 }
 
 export interface ReadingProgress {
@@ -156,6 +184,7 @@ export interface DocumentRecord {
   textQueue?: TextQueueInfo;
   outline?: OutlineItem[];
   outlineGeneratedAt?: string;
+  outlineManuallyEdited?: boolean;
   readingProgress?: ReadingProgress;
   paragraphs: ParagraphItem[];
 }
@@ -289,7 +318,8 @@ export type UsageFeature =
   | 'paragraph_tutor'
   | 'kb_chat'
   | 'hmst_citation'
-  | 'outline_extract';
+  | 'outline_extract'
+  | 'leipzig_gloss';
 
 export interface UsageEntry {
   id: string;

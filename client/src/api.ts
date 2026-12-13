@@ -6,7 +6,10 @@ import type {
   DwBlogSourceId,
   DwBlogsResponse,
   FolderRecord,
+  GlossCapabilities,
+  GlossLang,
   KbSession,
+  LeipzigGlossResult,
   LibrarySearchHit,
   NotesHubResponse,
   NotesMap,
@@ -332,6 +335,18 @@ export async function generateDocumentOutline(
   return handleJson<{ document: DocumentRecord; outline: OutlineItem[] }>(res);
 }
 
+export async function saveManualDocumentOutline(
+  docId: string,
+  outline: OutlineItem[],
+): Promise<{ document: DocumentRecord; outline: OutlineItem[] }> {
+  const res = await fetch(`/api/documents/${encodeURIComponent(docId)}/outline`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ outline }),
+  });
+  return handleJson<{ document: DocumentRecord; outline: OutlineItem[] }>(res);
+}
+
 export async function saveDocumentReadingProgress(
   docId: string,
   payload: { paragraphId: string; paragraphIndex: number; scrollRatio?: number },
@@ -403,7 +418,9 @@ export async function deleteStandaloneNote(
 export async function updateParagraph(
   docId: string,
   paragraphId: string,
-  patch: Partial<Pick<ParagraphItem, 'source' | 'translation' | 'bookmarked' | 'userNote' | 'tags'>>,
+  patch: Partial<
+    Pick<ParagraphItem, 'source' | 'translation' | 'bookmarked' | 'userNote' | 'tags'>
+  > & { glossMarkdown?: string | null },
 ): Promise<ParagraphItem> {
   const res = await fetch(
     `/api/documents/${encodeURIComponent(docId)}/paragraphs/${encodeURIComponent(paragraphId)}`,
@@ -415,6 +432,80 @@ export async function updateParagraph(
   );
   const data = await handleJson<{ paragraph: ParagraphItem }>(res);
   return data.paragraph;
+}
+
+export async function fetchGlossCapabilities(): Promise<GlossCapabilities> {
+  const res = await fetch('/api/gloss/capabilities');
+  return handleJson<GlossCapabilities>(res);
+}
+
+export async function runVakbodOcrApi(
+  file: File,
+  lang: GlossLang = 'auto',
+): Promise<{ text: string; engine: string; lang: GlossLang; uncertainCount?: number }> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('lang', lang);
+  const res = await fetch('/api/gloss/ocr', {
+    method: 'POST',
+    body: form,
+  });
+  return handleJson(res);
+}
+
+export async function translitWithVakbodApi(
+  text: string,
+  lang: GlossLang = 'auto',
+): Promise<{
+  script: string;
+  normalized: string;
+  transliteration: string;
+  tangutHints?: string;
+  usedVakbod: boolean;
+}> {
+  const res = await fetch('/api/gloss/translit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, lang }),
+  });
+  return handleJson(res);
+}
+
+export async function generateLeipzigGlossApi(payload: {
+  text: string;
+  lang?: GlossLang;
+  model?: string;
+  includeSyntaxNote?: boolean;
+  exampleStartNum?: number;
+}): Promise<LeipzigGlossResult> {
+  const res = await fetch('/api/gloss/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<LeipzigGlossResult>(res);
+}
+
+export async function generateParagraphLeipzigGlossApi(
+  docId: string,
+  paragraphId: string,
+  payload?: {
+    selectedText?: string;
+    lang?: GlossLang;
+    model?: string;
+    includeSyntaxNote?: boolean;
+    replace?: boolean;
+  },
+): Promise<{ paragraph: ParagraphItem } & LeipzigGlossResult> {
+  const res = await fetch(
+    `/api/documents/${encodeURIComponent(docId)}/paragraphs/${encodeURIComponent(paragraphId)}/leipzig-gloss`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload || {}),
+    },
+  );
+  return handleJson(res);
 }
 
 export async function previewMarkdownImport(markdown: string): Promise<{

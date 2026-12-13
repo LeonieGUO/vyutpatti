@@ -1,0 +1,549 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowRightLeft,
+  BookPlus,
+  Check,
+  Copy,
+  FileUp,
+  Languages,
+  Loader2,
+  ScanText,
+  Sparkles,
+  Zap,
+} from 'lucide-react';
+import {
+  fetchGlossCapabilities,
+  generateLeipzigGlossApi,
+  importMarkdownDocument,
+  runVakbodOcrApi,
+  translitWithVakbodApi,
+} from '../api';
+import type {
+  AppSettings,
+  DocumentRecord,
+  GlossCapabilities,
+  GlossLang,
+  LeipzigGlossResult,
+} from '../types';
+import { MarkdownRenderer } from './MarkdownRenderer';
+
+interface GlossStudioViewProps {
+  settings: AppSettings;
+  onOpenSettings: () => void;
+  onImportedDoc: (doc: DocumentRecord) => Promise<void>;
+}
+
+const LANG_OPTIONS: Array<{ id: GlossLang; label: string; ocrHint: string }> = [
+  { id: 'auto', label: '自動偵測', ocrHint: 'DharmaMitra 自動 OCR' },
+  { id: 'tibetan', label: '古典藏語', ocrHint: 'MITRA BDRC 藏文 OCR' },
+  { id: 'sanskrit', label: '梵語天城文', ocrHint: 'MITRA Surya 梵文 OCR' },
+  { id: 'tangut', label: '西夏語', ocrHint: 'FlagRain 西夏文 OCR' },
+];
+
+const GLOSS_MODELS = [
+  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen（預設 · 省量精準）' },
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite（極致省 Token）' },
+  { id: 'gemini-4-neon', label: 'Gemini 4 Neon（高難度古籍）' },
+];
+
+export function GlossStudioView({
+  settings,
+  onOpenSettings,
+  onImportedDoc,
+}: GlossStudioViewProps) {
+  const [caps, setCaps] = useState<GlossCapabilities | null>(null);
+  const [lang, setLang] = useState<GlossLang>('auto');
+  const [model, setModel] = useState<string>('gemini-4-hydrogen');
+  const [includeSyntaxNote, setIncludeSyntaxNote] = useState(false);
+  const [startNum, setStartNum] = useState(1);
+
+  const [inputText, setInputText] = useState('');
+  const [translitPreview, setTranslitPreview] = useState('');
+  const [ocrRunning, setOcrRunning] = useState(false);
+  const [ocrStatus, setOcrStatus] = useState('');
+  const [translitRunning, setTranslitRunning] = useState(false);
+
+  const [glossing, setGlossing] = useState(false);
+  const [result, setResult] = useState<LeipzigGlossResult | null>(null);
+  const [error, setError] = useState('');
+  const [copiedAll, setCopiedAll] = useState(false);
+  const [savingToLib, setSavingToLib] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    void fetchGlossCapabilities()
+      .then(setCaps)
+      .catch(() => {});
+  }, []);
+
+  const handleOcrFile = async (file: File) => {
+    setError('');
+    setOcrRunning(true);
+    setOcrStatus(
+      lang === 'tangut'
+        ? `正在呼叫 VākBod · FlagRain 西夏文 OCR 辨識「${file.name}」…`
+        : `正在呼叫 VākBod · DharmaMitra 純 OCR 辨識「${file.name}」（僅執行 OCR，不查詢詞典）…`,
+    );
+    try {
+      const res = await runVakbodOcrApi(file, lang);
+      if (!res.text) {
+        setError('OCR 完成但未擷取到文字，請確認圖片清晰度或切換語言模型。');
+      } else {
+        setInputText(res.text);
+        setOcrStatus(
+          `✓ ${res.engine} 完成` +
+            (res.uncertainCount ? `（含 ${res.uncertainCount} 個低信心度西夏字建議校對）` : ''),
+        );
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'VākBod OCR 執行失敗。');
+      setOcrStatus('');
+    } finally {
+      setOcrRunning(false);
+    }
+  };
+
+  const handleLocalTranslit = async () => {
+    if (!inputText.trim()) return;
+    setError('');
+    setTranslitRunning(true);
+    try {
+      const res = await translitWithVakbodApi(inputText, lang);
+      if (res.normalized) setInputText(res.normalized);
+      setTranslitPreview(res.transliteration || '');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '本機轉寫失敗。');
+    } finally {
+      setTranslitRunning(false);
+    }
+  };
+
+  const handleRunGloss = async () => {
+    if (!inputText.trim()) return;
+    setError('');
+    setGlossing(true);
+    try {
+      const res = await generateLeipzigGlossApi({
+        text: inputText,
+        lang,
+        model,
+        includeSyntaxNote,
+        exampleStartNum: startNum,
+      });
+      setResult(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gemini 萊比錫標註失敗。');
+    } finally {
+      setGlossing(false);
+    }
+  };
+
+  const handleCopyAll = async () => {
+    if (!result?.markdown) return;
+    await navigator.clipboard.writeText(result.markdown);
+    setCopiedAll(true);
+    setTimeout(() => setCopiedAll(false), 1800);
+  };
+
+  const handleSaveAsDocument = async () => {
+    if (!result?.markdown || savingToLib) return;
+    setSavingToLib(true);
+    try {
+      const firstEx = result.sentences[0]?.ex?.slice(0, 36) || '萊比錫逐詞標註';
+      const doc = await importMarkdownDocument({
+        markdown: result.markdown,
+        title: `萊比錫標註：${firstEx}`,
+        sourceLang: lang === 'auto' ? result.detectedScript : lang,
+        domain: 'buddhist_philology',
+        autoHmst: false,
+      });
+      await onImportedDoc(doc);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '匯入書庫失敗。');
+    } finally {
+      setSavingToLib(false);
+    }
+  };
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-5 pb-20">
+      {/* Header Banner */}
+      <div
+        className="glass-panel rounded-2xl border p-5 space-y-3"
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)',
+        }}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Languages className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+              <h1 className="text-lg font-bold m-0" style={{ color: 'var(--text-primary)' }}>
+                萊比錫逐詞標註工作台 · Leipzig Gloss Studio
+              </h1>
+            </div>
+            <p className="text-xs leading-relaxed m-0" style={{ color: 'var(--text-secondary)' }}>
+              整合隔壁 <strong>VākBod</strong> 的<strong>純 OCR 擷取</strong>（梵／藏 DharmaMitra OCR、西夏 FlagRain OCR，
+              <strong>不呼叫 DharmaMitra 查詢 API</strong>）與<strong>本機零 Token 轉寫／西夏擬音庫</strong>，
+              再由 Gemini 以超低耗量結構化模式直接完成標準萊比錫語法標註。
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+            <span
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border font-medium"
+              style={{
+                backgroundColor: 'rgba(52, 211, 153, 0.1)',
+                borderColor: 'rgba(52, 211, 153, 0.3)',
+                color: 'var(--emerald)',
+              }}
+            >
+              <Zap className="w-3 h-3" />
+              <span>極簡思維省 Token 模式</span>
+            </span>
+            {caps?.vakbodAvailable && (
+              <span
+                className="px-2.5 py-1 rounded-full border"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'rgba(231, 201, 138, 0.32)',
+                  color: 'var(--accent)',
+                }}
+              >
+                ✓ 已連接 VākBod OCR{caps.hasTangutLocalDb ? ' + 西夏本地庫' : ''}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Language Selector + OCR Upload */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {LANG_OPTIONS.map((opt) => {
+              const active = lang === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setLang(opt.id)}
+                  className="px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer"
+                  style={
+                    active
+                      ? {
+                          backgroundColor: 'var(--cta-bg)',
+                          borderColor: 'var(--cta-bg)',
+                          color: 'var(--cta-fg)',
+                        }
+                      : {
+                          backgroundColor: 'var(--bg-subtle)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-secondary)',
+                        }
+                  }
+                  title={opt.ocrHint}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) void handleOcrFile(file);
+              }}
+            />
+            <button
+              type="button"
+              disabled={ocrRunning}
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border cursor-pointer hover:opacity-85 disabled:opacity-50 transition"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'rgba(231, 201, 138, 0.38)',
+                color: 'var(--accent)',
+              }}
+              title="呼叫 VākBod 純 OCR 擷取 PDF 或圖片中的梵文、藏文或西夏文"
+            >
+              {ocrRunning ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <ScanText className="w-3.5 h-3.5" />
+              )}
+              <span>{ocrRunning ? 'VākBod OCR 辨識中…' : '上傳圖片 / PDF（純 OCR）'}</span>
+            </button>
+          </div>
+        </div>
+
+        {ocrStatus && (
+          <div
+            className="text-xs px-3 py-1.5 rounded-xl border"
+            style={{
+              backgroundColor: 'var(--bg-elevated)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--accent)',
+            }}
+          >
+            {ocrStatus}
+          </div>
+        )}
+      </div>
+
+      {/* Input & Controls Card */}
+      <div
+        className="glass-panel rounded-2xl border p-5 space-y-3.5"
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)',
+        }}
+        onDragOver={(e) => {
+          if (Array.from(e.dataTransfer.types || []).includes('Files')) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}
+        onDrop={(e) => {
+          const file = e.dataTransfer?.files?.[0];
+          if (file) {
+            e.preventDefault();
+            e.stopPropagation();
+            void handleOcrFile(file);
+          }
+        }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+            輸入或校對原典文本（支援藏文 Unicode / Wylie、梵文天城文 / IAST、西夏文，或直接拖曳圖片至此處 OCR）
+          </span>
+          <button
+            type="button"
+            disabled={translitRunning || !inputText.trim()}
+            onClick={() => void handleLocalTranslit()}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer hover:opacity-85 disabled:opacity-40"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-secondary)',
+            }}
+            title="呼叫 VākBod 本地規則：Wylie 自動轉無空格藏文 Unicode、天城文↔IAST、西夏文查詢本地擬音庫（完全不消耗 Gemini Token）"
+          >
+            {translitRunning ? (
+              <Loader2 className="w-3 h-3 animate-spin" />
+            ) : (
+              <ArrowRightLeft className="w-3 h-3" style={{ color: 'var(--accent)' }} />
+            )}
+            <span>本機轉寫與正規化（0 Token）</span>
+          </button>
+        </div>
+
+        <textarea
+          rows={5}
+          value={inputText}
+          onChange={(e) => setInputText(e.target.value)}
+          placeholder="貼上藏文（如：རབ་ཏུ་བྱུང་བའི་ཆོས་ནི་བདུད་ཀྱི་འཁོར་མེད་པར་བྱེད་ཅིང་...）、Wylie、梵文天城體／IAST 或西夏文…"
+          className="w-full rounded-xl border p-3.5 text-base leading-relaxed focus:outline-none script-safe resize-y"
+          style={{
+            backgroundColor: 'var(--bg-elevated)',
+            borderColor: 'var(--border-strong)',
+            color: 'var(--text-primary)',
+          }}
+        />
+
+        {translitPreview && (
+          <div
+            className="rounded-xl border px-3.5 py-2 text-xs script-safe"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <span className="font-semibold mr-2" style={{ color: 'var(--accent)' }}>
+              本機轉寫參考：
+            </span>
+            {translitPreview}
+          </div>
+        )}
+
+        {/* Controls Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <select
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              className="rounded-full px-3 py-1.5 text-xs border focus:outline-none cursor-pointer"
+              style={{
+                backgroundColor: 'var(--bg-elevated)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              {GLOSS_MODELS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+
+            <label
+              className="inline-flex items-center gap-1.5 cursor-pointer"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              <span>起始編號</span>
+              <input
+                type="number"
+                min={1}
+                value={startNum}
+                onChange={(e) => setStartNum(Math.max(1, Number(e.target.value) || 1))}
+                className="w-12 rounded-lg border px-1.5 py-0.5 text-center font-mono text-xs bg-transparent focus:outline-none"
+                style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
+              />
+            </label>
+
+            <label
+              className="inline-flex items-center gap-1.5 cursor-pointer"
+              style={{ color: 'var(--text-secondary)' }}
+              title="關閉可進一步節省輸出 Token"
+            >
+              <input
+                type="checkbox"
+                checked={includeSyntaxNote}
+                onChange={(e) => setIncludeSyntaxNote(e.target.checked)}
+                className="accent-[#e7c98a]"
+              />
+              <span>附簡要句法備註</span>
+            </label>
+          </div>
+
+          <button
+            type="button"
+            disabled={glossing || !inputText.trim()}
+            onClick={() => void handleRunGloss()}
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs font-semibold cursor-pointer hover:opacity-90 disabled:opacity-45 transition"
+            style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+          >
+            {glossing ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Sparkles className="w-4 h-4" />
+            )}
+            <span>{glossing ? 'Gemini 萊比錫標註中…' : '產生萊比錫逐詞標註'}</span>
+          </button>
+        </div>
+
+        {!settings.hasApiKey && (
+          <div className="text-xs" style={{ color: 'var(--gold)' }}>
+            尚未設定 Gemini API Key，
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="underline font-semibold cursor-pointer ml-1"
+              style={{ color: 'var(--accent)' }}
+            >
+              點此前往設定
+            </button>
+          </div>
+        )}
+
+        {error && (
+          <div
+            className="rounded-xl border px-3.5 py-2.5 text-xs"
+            style={{
+              backgroundColor: 'rgba(239, 68, 68, 0.08)',
+              borderColor: 'rgba(239, 68, 68, 0.35)',
+              color: '#fca5a5',
+            }}
+          >
+            {error}
+          </div>
+        )}
+      </div>
+
+      {/* Rendered Publication-Grade Leipzig Gloss Output */}
+      {result && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                標註結果（共 {result.sentences.length} 句）
+              </span>
+              {result.tokenUsage.totalTokens > 0 && (
+                <span
+                  className="px-2 py-0.5 rounded-full font-mono text-[11px]"
+                  style={{
+                    backgroundColor: 'rgba(52, 211, 153, 0.12)',
+                    color: 'var(--emerald)',
+                  }}
+                  title={`輸入 ${result.tokenUsage.inputTokens} / 輸出 ${result.tokenUsage.outputTokens} / 思考 ${result.tokenUsage.thoughtTokens}`}
+                >
+                  本次僅耗 {result.tokenUsage.totalTokens.toLocaleString()} tokens
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCopyAll()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer hover:opacity-85"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                {copiedAll ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                <span>{copiedAll ? '已複製全部 Gloss' : '複製全部 Obsidian .md'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={savingToLib}
+                onClick={() => void handleSaveAsDocument()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer hover:opacity-90 disabled:opacity-50"
+                style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+              >
+                {savingToLib ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <BookPlus className="w-3.5 h-3.5" />
+                )}
+                <span>存入文獻書庫</span>
+              </button>
+            </div>
+          </div>
+
+          <MarkdownRenderer content={result.markdown} />
+        </div>
+      )}
+
+      {!result && !inputText && (
+        <div
+          className="rounded-2xl border border-dashed p-8 text-center space-y-2"
+          style={{
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--text-muted)',
+          }}
+        >
+          <FileUp className="w-7 h-7 mx-auto opacity-55" style={{ color: 'var(--accent)' }} />
+          <div className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+            貼上梵語／藏語／西夏語段落，或直接拖曳古籍掃描圖／PDF 進行純 OCR ＋ 省 Token 萊比錫標註
+          </div>
+          <div className="text-[11px] opacity-80">
+            在閱讀論文時，也可直接點擊任一段落右上角的「萊比錫 Gloss」或圈選原典句子一鍵內嵌標註。
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
