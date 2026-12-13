@@ -140,6 +140,60 @@ export interface FolderRecord {
   createdAt: string;
 }
 
+export interface TagRecord {
+  id: string;
+  name: string;
+  starred?: boolean;
+  color?: string;
+  createdAt: string;
+}
+
+export const TAG_COLORS: Record<
+  string,
+  { label: string; bg: string; border: string; text: string }
+> = {
+  gold: {
+    label: '古金',
+    bg: 'rgba(231, 201, 138, 0.14)',
+    border: 'rgba(231, 201, 138, 0.38)',
+    text: '#e7c98a',
+  },
+  emerald: {
+    label: '翡翠',
+    bg: 'rgba(52, 211, 153, 0.13)',
+    border: 'rgba(52, 211, 153, 0.35)',
+    text: '#34d399',
+  },
+  indigo: {
+    label: '靛藍',
+    bg: 'rgba(129, 140, 248, 0.15)',
+    border: 'rgba(129, 140, 248, 0.38)',
+    text: '#a5b4fc',
+  },
+  teal: {
+    label: '青黛',
+    bg: 'rgba(45, 212, 191, 0.13)',
+    border: 'rgba(45, 212, 191, 0.35)',
+    text: '#5eead4',
+  },
+  crimson: {
+    label: '硃砂',
+    bg: 'rgba(248, 113, 113, 0.14)',
+    border: 'rgba(248, 113, 113, 0.36)',
+    text: '#fca5a5',
+  },
+  plum: {
+    label: '紫檀',
+    bg: 'rgba(192, 132, 252, 0.14)',
+    border: 'rgba(192, 132, 252, 0.36)',
+    text: '#d8b4fe',
+  },
+};
+
+export function getTagStyle(color?: string) {
+  return TAG_COLORS[color || 'gold'] || TAG_COLORS.gold;
+}
+
 export type DwBlogSourceId = 'sudharmablog' | 'philologia-tibetica';
 
 export interface DwBlogPostSummary {
@@ -187,6 +241,7 @@ export interface DocumentRecord {
   citation?: string;
   sourceLang: string;
   domain: DomainFocus;
+  tags?: string[];
   folderId?: string;
   sortOrder?: number;
   sourceUrl?: string;
@@ -210,6 +265,7 @@ export interface DocumentSummary {
   citation?: string;
   sourceLang: string;
   domain: DomainFocus;
+  tags?: string[];
   folderId?: string;
   sortOrder?: number;
   sourceUrl?: string;

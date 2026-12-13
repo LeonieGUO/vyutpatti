@@ -21,6 +21,7 @@ import type {
   ReviewOrganizationMode,
   StandaloneNote,
   StorageInfo,
+  TagRecord,
   TutorMode,
   UsageDashboardSummary,
 } from './types';
@@ -301,6 +302,57 @@ export async function moveDocumentToFolder(
   });
   const data = await handleJson<{ document: DocumentRecord }>(res);
   return data.document;
+}
+
+export async function updateDocumentTagsApi(
+  docId: string,
+  tags: string[],
+): Promise<{ document: DocumentRecord; tags: TagRecord[] }> {
+  const res = await fetch(`/api/documents/${encodeURIComponent(docId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tags }),
+  });
+  return handleJson<{ document: DocumentRecord; tags: TagRecord[] }>(res);
+}
+
+export async function fetchTags(): Promise<TagRecord[]> {
+  const res = await fetch('/api/tags');
+  const data = await handleJson<{ tags: TagRecord[] }>(res);
+  return data.tags;
+}
+
+export async function createTagApi(payload: {
+  name: string;
+  starred?: boolean;
+  color?: string;
+}): Promise<{ tag: TagRecord; tags: TagRecord[] }> {
+  const res = await fetch('/api/tags', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<{ tag: TagRecord; tags: TagRecord[] }>(res);
+}
+
+export async function updateTagApi(
+  id: string,
+  patch: { name?: string; starred?: boolean; color?: string },
+): Promise<{ tag: TagRecord; tags: TagRecord[] }> {
+  const res = await fetch(`/api/tags/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+  return handleJson<{ tag: TagRecord; tags: TagRecord[] }>(res);
+}
+
+export async function deleteTagApi(id: string): Promise<TagRecord[]> {
+  const res = await fetch(`/api/tags/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  const data = await handleJson<{ ok: boolean; tags: TagRecord[] }>(res);
+  return data.tags;
 }
 
 export async function fetchDocuments(): Promise<DocumentSummary[]> {

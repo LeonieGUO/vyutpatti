@@ -27,22 +27,27 @@ import {
   ScrollText,
   Settings,
   Sparkles,
+  Star,
   StickyNote,
   Sun,
+  Tag,
   X,
 } from 'lucide-react';
 import {
   addFolderLink,
   createFolder,
+  createTagApi,
   deleteDocument,
   deleteFolder,
   deleteFolderLink,
+  deleteTagApi,
   fetchDocument,
   fetchDocuments,
   fetchFolders,
   fetchNotesHub,
   fetchSettings,
   fetchStorageInfo,
+  fetchTags,
   formatDocumentHmst,
   generateDocumentOutline,
   generateParagraphLeipzigGlossApi,
@@ -57,8 +62,10 @@ import {
   streamSsePost,
   switchStorageDirectory,
   triggerSyncNow,
+  updateDocumentTagsApi,
   updateParagraph,
   updateSettings,
+  updateTagApi,
 } from './api';
 import { DwBlogsView } from './components/DwBlogsView';
 import { FootnoteSidePanel } from './components/FootnoteSidePanel';
@@ -73,18 +80,21 @@ import { ParagraphCard } from './components/ParagraphCard';
 import { ReaderOutlineSidebar } from './components/ReaderOutlineSidebar';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar, type ParagraphFilter } from './components/Sidebar';
+import { TagManagerModal } from './components/TagManagerModal';
 import { UsageModal } from './components/UsageModal';
-import type {
-  AppSettings,
-  DocumentRecord,
-  DocumentSummary,
-  FolderRecord,
-  FootnoteEntry,
-  NotesMap,
-  OutlineItem,
-  ParagraphNotes,
-  ReadingProgress,
-  TutorMode,
+import {
+  getTagStyle,
+  type AppSettings,
+  type DocumentRecord,
+  type DocumentSummary,
+  type FolderRecord,
+  type FootnoteEntry,
+  type NotesMap,
+  type OutlineItem,
+  type ParagraphNotes,
+  type ReadingProgress,
+  type TagRecord,
+  type TutorMode,
 } from './types';
 
 const LAST_OPENED_DOC_KEY = 'vyutpatti:last-doc-id';
@@ -211,8 +221,12 @@ export function App() {
   const [settings, setSettings] = useState<AppSettings>(FALLBACK_SETTINGS);
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [folders, setFolders] = useState<FolderRecord[]>([]);
+  const [tags, setTags] = useState<TagRecord[]>([]);
   const [activeDoc, setActiveDoc] = useState<DocumentRecord | null>(null);
   const [notes, setNotes] = useState<NotesMap>({});
+  const [tagManagerOpen, setTagManagerOpen] = useState(false);
+  const [docTagPickerOpen, setDocTagPickerOpen] = useState(false);
+  const [quickTagDraft, setQuickTagDraft] = useState('');
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [outlineSidebarOpen, setOutlineSidebarOpen] = useState(() => {
@@ -348,9 +362,14 @@ export function App() {
   }, []);
 
   const loadLibrary = useCallback(async (selectDocId?: string) => {
-    const [list, folderList] = await Promise.all([fetchDocuments(), fetchFolders()]);
+    const [list, folderList, tagList] = await Promise.all([
+      fetchDocuments(),
+      fetchFolders(),
+      fetchTags(),
+    ]);
     setDocuments(list);
     setFolders(folderList);
+    setTags(tagList);
     void refreshNotesCounts();
 
     let rememberedDocId: string | undefined;
@@ -874,9 +893,14 @@ export function App() {
     const pullLatest = async (kind: string, changedDocId?: string) => {
       try {
         setSyncState('syncing');
-        const [list, folderList] = await Promise.all([fetchDocuments(), fetchFolders()]);
+        const [list, folderList, tagList] = await Promise.all([
+          fetchDocuments(),
+          fetchFolders(),
+          fetchTags(),
+        ]);
         setDocuments(list);
         setFolders(folderList);
+        setTags(tagList);
         void refreshNotesCounts();
 
         const currentId = activeDocIdRef.current;
@@ -1101,6 +1125,61 @@ export function App() {
   const handleDeleteFolderLink = async (folderId: string, linkId: string) => {
     const updated = await deleteFolderLink(folderId, linkId);
     setFolders(updated);
+  };
+
+  const handleToggleDocTag = async (tagName: string) => {
+    if (!activeDoc) return;
+    const current = activeDoc.tags || [];
+    const nextTags = current.includes(tagName)
+      ? current.filter((t) => t !== tagName)
+      : [...current, tagName];
+    setActiveDoc((prev) => (prev ? { ...prev, tags: nextTags } : prev));
+    const res = await updateDocumentTagsApi(activeDoc.id, nextTags);
+    setActiveDoc(res.document);
+    setTags(res.tags);
+    void fetchDocuments().then(setDocuments).catch(() => {});
+  };
+
+  const handleQuickCreateDocTag = async () => {
+    const clean = quickTagDraft.replace(/^#+/, '').trim();
+    if (!clean || !activeDoc) return;
+    setQuickTagDraft('');
+    const current = activeDoc.tags || [];
+    const nextTags = current.includes(clean) ? current : [...current, clean];
+    const res = await updateDocumentTagsApi(activeDoc.id, nextTags);
+    setActiveDoc(res.document);
+    setTags(res.tags);
+    void fetchDocuments().then(setDocuments).catch(() => {});
+  };
+
+  const handleCreateTag = async (payload: { name: string; starred?: boolean; color?: string }) => {
+    const res = await createTagApi(payload);
+    setTags(res.tags);
+  };
+
+  const handleUpdateTag = async (
+    id: string,
+    patch: { name?: string; starred?: boolean; color?: string },
+  ) => {
+    const res = await updateTagApi(id, patch);
+    setTags(res.tags);
+    const list = await fetchDocuments();
+    setDocuments(list);
+    if (activeDoc) {
+      const { document } = await fetchDocument(activeDoc.id);
+      setActiveDoc(document);
+    }
+  };
+
+  const handleDeleteTag = async (id: string) => {
+    const updated = await deleteTagApi(id);
+    setTags(updated);
+    const list = await fetchDocuments();
+    setDocuments(list);
+    if (activeDoc) {
+      const { document } = await fetchDocument(activeDoc.id);
+      setActiveDoc(document);
+    }
   };
 
   const handleLayoutChange = async (layout: AppSettings['layout']) => {
@@ -1628,6 +1707,7 @@ export function App() {
       className="h-screen flex flex-col overflow-hidden relative"
       onClick={() => {
         if (exportMenuOpen) setExportMenuOpen(false);
+        if (docTagPickerOpen) setDocTagPickerOpen(false);
       }}
     >
       {/* Global Drag-and-Drop File Import Overlay */}
@@ -1661,22 +1741,22 @@ export function App() {
         <div className="bg-aurora" />
       </div>
 
-      {/* Top Toolbar (VākBod Frosted Glass Navbar) */}
+      {/* Minimalist Top Navigation Bar (Primary Workspace & Reading Actions Only) */}
       <header
-        className="glass-panel h-14 px-3 sm:px-5 border-b flex items-center justify-between gap-3 shrink-0 z-20"
+        className="glass-panel h-13 px-3 sm:px-5 border-b flex items-center justify-between gap-3 shrink-0 z-20"
         style={{
           backgroundColor: 'var(--bg-elevated)',
           borderColor: 'var(--border-subtle)',
         }}
       >
-        {/* Left: Sidebar Toggle + Vyutpatti Brand + Doc Title */}
+        {/* Left: Library Toggle + Vyutpatti Brand + Subtle Active Title */}
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
             className="p-1.5 rounded-full hover:opacity-80 cursor-pointer shrink-0 transition"
             style={{ color: 'var(--text-secondary)' }}
-            title={sidebarOpen ? '收合側邊欄' : '展開書庫與大綱'}
+            title={sidebarOpen ? '收合左側書庫欄' : '展開左側書庫欄'}
           >
             {sidebarOpen ? (
               <PanelLeftClose className="w-4 h-4" />
@@ -1685,61 +1765,41 @@ export function App() {
             )}
           </button>
 
-          {mainView === 'reader' && activeDoc && (
-            <button
-              type="button"
-              onClick={() => setOutlineSidebarOpen((v) => !v)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer shrink-0 transition"
-              style={
-                outlineSidebarOpen
-                  ? {
-                      backgroundColor: 'var(--accent-soft)',
-                      borderColor: 'rgba(231, 201, 138, 0.4)',
-                      color: 'var(--accent)',
-                    }
-                  : {
-                      backgroundColor: 'var(--bg-subtle)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-secondary)',
-                    }
-              }
-              title={outlineSidebarOpen ? '收合閱讀器左側目錄與書籤欄' : '展開閱讀器左側目錄與書籤欄'}
-            >
-              <ListTree className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">目錄書籤</span>
-            </button>
-          )}
-
-          <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setMainView('reader')}
+            className="flex items-center gap-2 shrink-0 cursor-pointer hover:opacity-90 transition"
+            title="回到閱讀視圖"
+          >
             <img
               src="/vyutpatti-cover.jpg"
               alt="Vyutpatti"
-              className="w-8 h-8 rounded-lg object-cover shadow-md border"
+              className="w-7 h-7 rounded-lg object-cover shadow-md border"
               style={{ borderColor: 'rgba(231, 201, 138, 0.35)' }}
             />
             <div className="hidden sm:flex items-baseline gap-1.5">
               <span
-                className="font-bold text-[16px] tracking-tight"
+                className="font-bold text-[15px] tracking-tight"
                 style={{ fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}
               >
                 Vyutpatti
               </span>
               <span
-                className="text-[11px] script-safe hidden xl:inline"
+                className="text-[11px] script-safe hidden 2xl:inline"
                 style={{ color: 'var(--accent)' }}
               >
                 व्युत्पत्ति
               </span>
             </div>
-          </div>
+          </button>
 
-          {activeDoc && (
+          {activeDoc && mainView === 'reader' && (
             <>
-              <span style={{ color: 'var(--border-strong)' }} className="hidden lg:inline">
+              <span style={{ color: 'var(--border-strong)' }} className="hidden xl:inline">
                 /
               </span>
               <span
-                className="text-xs font-medium truncate max-w-[160px] xl:max-w-[300px] hidden lg:inline"
+                className="text-xs font-medium truncate max-w-[180px] 2xl:max-w-[300px] hidden xl:inline"
                 style={{ color: 'var(--text-muted)' }}
                 title={activeDoc.title}
               >
@@ -1749,9 +1809,9 @@ export function App() {
           )}
         </div>
 
-        {/* Center: Layout Mode Switcher */}
-        <div
-          className="hidden md:flex items-center p-0.5 rounded-full border text-xs shrink-0"
+        {/* Center: Unified Workspace Switcher Pill */}
+        <nav
+          className="flex items-center p-0.5 rounded-full border text-xs shrink-0"
           style={{
             backgroundColor: 'var(--bg-subtle)',
             borderColor: 'var(--border-subtle)',
@@ -1759,135 +1819,42 @@ export function App() {
         >
           {(
             [
-              { id: 'vertical', label: '一段一譯', icon: Rows3 },
-              { id: 'split', label: '左右雙欄', icon: Columns2 },
-              { id: 'source', label: '僅原文', icon: ScrollText },
-              { id: 'translation', label: '僅譯文', icon: BookOpenText },
+              { id: 'reader', label: '閱讀', icon: BookOpenText, title: '雙語精讀閱讀器' },
+              { id: 'notes', label: '筆記', icon: StickyNote, title: '我的筆記與書籤資料夾' },
+              { id: 'kb', label: '知識庫', icon: Database, title: 'NotebookLM 級跨文獻知識庫' },
+              { id: 'review', label: '文獻綜述', icon: Network, title: '考釋史與學術譜系綜述工作室' },
+              { id: 'gloss', label: 'Gloss', icon: Languages, title: 'VākBod 純 OCR 與萊比錫標註工作台' },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
-            const active = settings.layout === item.id;
+            const active =
+              item.id === 'reader'
+                ? mainView === 'reader' || mainView === 'dw-blogs'
+                : mainView === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => void handleLayoutChange(item.id)}
+                onClick={() => setMainView(item.id)}
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-medium transition cursor-pointer"
                 style={{
                   backgroundColor: active ? 'var(--cta-bg)' : 'transparent',
                   color: active ? 'var(--cta-fg)' : 'var(--text-muted)',
                 }}
+                title={item.title}
               >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{item.label}</span>
+                <Icon
+                  className="w-3.5 h-3.5"
+                  style={{ color: active ? 'var(--cta-fg)' : 'var(--accent)' }}
+                />
+                <span className="hidden sm:inline">{item.label}</span>
               </button>
             );
           })}
-        </div>
+        </nav>
 
-        {/* Right Actions */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setMainView((v) => (v === 'review' ? 'reader' : 'review'))}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
-            style={
-              mainView === 'review'
-                ? {
-                    backgroundColor: 'var(--cta-bg)',
-                    borderColor: 'var(--cta-bg)',
-                    color: 'var(--cta-fg)',
-                  }
-                : {
-                    backgroundColor: 'var(--bg-subtle)',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-primary)',
-                  }
-            }
-            title="自由選擇文獻範圍，按年代考釋史、學術譜系與研究大主題生成文獻綜述"
-          >
-            <Network
-              className="w-3.5 h-3.5"
-              style={{ color: mainView === 'review' ? 'var(--cta-fg)' : 'var(--accent)' }}
-            />
-            <span className="hidden lg:inline">文獻綜述</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMainView((v) => (v === 'gloss' ? 'reader' : 'gloss'))}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
-            style={
-              mainView === 'gloss'
-                ? {
-                    backgroundColor: 'var(--cta-bg)',
-                    borderColor: 'var(--cta-bg)',
-                    color: 'var(--cta-fg)',
-                  }
-                : {
-                    backgroundColor: 'var(--bg-subtle)',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-primary)',
-                  }
-            }
-            title="萊比錫逐詞標註工作台（整合 VākBod 純 OCR 與省 Token Gemini 語法標註）"
-          >
-            <Languages
-              className="w-3.5 h-3.5"
-              style={{ color: mainView === 'gloss' ? 'var(--cta-fg)' : 'var(--accent)' }}
-            />
-            <span className="hidden lg:inline">Gloss</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMainView((v) => (v === 'notes' ? 'reader' : 'notes'))}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
-            style={
-              mainView === 'notes'
-                ? {
-                    backgroundColor: 'var(--cta-bg)',
-                    borderColor: 'var(--cta-bg)',
-                    color: 'var(--cta-fg)',
-                  }
-                : {
-                    backgroundColor: 'var(--bg-subtle)',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-primary)',
-                  }
-            }
-            title="打開「我的筆記與書籤」資料夾"
-          >
-            <StickyNote
-              className="w-3.5 h-3.5"
-              style={{ color: mainView === 'notes' ? 'var(--cta-fg)' : 'var(--accent)' }}
-            />
-            <span className="hidden lg:inline">筆記</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMainView((v) => (v === 'kb' ? 'reader' : 'kb'))}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
-            style={
-              mainView === 'kb'
-                ? {
-                    backgroundColor: 'var(--cta-bg)',
-                    borderColor: 'var(--cta-bg)',
-                    color: 'var(--cta-fg)',
-                  }
-                : {
-                    backgroundColor: 'var(--bg-subtle)',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-primary)',
-                  }
-            }
-            title="NotebookLM 級跨文獻知識庫與全文檢索"
-          >
-            <Database className="w-3.5 h-3.5" style={{ color: mainView === 'kb' ? 'var(--cta-fg)' : 'var(--accent)' }} />
-            <span className="hidden md:inline">知識庫</span>
-          </button>
-
+        {/* Right: Clean High-Frequency Actions (Import, Export, Gemini Tutor) */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setImportOpen(true)}
@@ -1897,9 +1864,10 @@ export function App() {
               borderColor: 'var(--border-subtle)',
               color: 'var(--text-primary)',
             }}
+            title="匯入論文 PDF、Word、Markdown 或網址"
           >
             <Plus className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-            <span className="hidden lg:inline">匯入</span>
+            <span className="hidden md:inline">匯入</span>
           </button>
 
           {activeDoc && (
@@ -1907,16 +1875,16 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setExportMenuOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
                 style={{
                   backgroundColor: 'var(--bg-subtle)',
                   borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-primary)',
+                  color: 'var(--text-secondary)',
                 }}
                 title="匯出雙語 Markdown 或 Obsidian 研讀筆記"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span className="hidden lg:inline">匯出 .md</span>
+                <span className="hidden lg:inline">匯出</span>
               </button>
 
               {exportMenuOpen && (
@@ -1949,7 +1917,7 @@ export function App() {
                       Obsidian 研讀筆記 (.md)
                     </div>
                     <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                      雙語全文 + 內嵌所有 Gemini 問答 Callout 與引文
+                      雙語全文 + 萊比錫標註 + 所有筆記與問答
                     </div>
                   </a>
                 </div>
@@ -1959,165 +1927,17 @@ export function App() {
 
           <button
             type="button"
-            onClick={() => void handleCycleTheme()}
-            className="p-2 rounded-full border hover:opacity-85 cursor-pointer transition"
-            style={{
-              backgroundColor: 'var(--bg-subtle)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-secondary)',
-            }}
-            title={`切換閱讀主題（目前：${settings.theme === 'obsidian' ? '曜石流金 (VākBod)' : settings.theme === 'ivory' ? '宣紙象牙' : '古籍羊皮'}）`}
-          >
-            {settings.theme === 'obsidian' ? (
-              <Sun className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-            ) : (
-              <Moon className="w-3.5 h-3.5" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleManualSyncNow()}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium border hover:opacity-85 cursor-pointer transition"
-            style={{
-              backgroundColor: 'var(--bg-subtle)',
-              borderColor: 'var(--border-subtle)',
-              color:
-                syncState === 'reconnecting'
-                  ? 'var(--gold)'
-                  : syncState === 'syncing'
-                    ? 'var(--accent)'
-                    : 'var(--emerald)',
-            }}
-            title="所有書籤、筆記、文獻與資料夾變更皆會自動即時同步至所有設備（點擊可立即手動刷新同步）"
-          >
-            {syncState === 'syncing' ? (
-              <RefreshCw className="w-3 h-3 animate-spin" />
-            ) : (
-              <span
-                className="w-2 h-2 rounded-full"
-                style={{
-                  backgroundColor:
-                    syncState === 'reconnecting' ? 'var(--gold)' : 'var(--emerald)',
-                }}
-              />
-            )}
-            <span className="hidden xl:inline">
-              {syncState === 'syncing'
-                ? '同步中'
-                : syncState === 'reconnecting'
-                  ? '重連中'
-                  : '已同步'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setUsageOpen(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
-            style={{
-              backgroundColor: 'var(--bg-subtle)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-secondary)',
-            }}
-            title="查看 Google Cloud 運行狀態與 Gemini API 即時用量"
-          >
-            <Activity className="w-3.5 h-3.5" style={{ color: 'var(--emerald)' }} />
-            <span className="hidden xl:inline">用量</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="relative p-2 rounded-full border hover:opacity-85 cursor-pointer transition"
-            style={{
-              backgroundColor: 'var(--bg-subtle)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-secondary)',
-            }}
-            title="設定 Gemini API Key、模型與古文字字體"
-          >
-            <Settings className="w-3.5 h-3.5" />
-            {settings.hasApiKey === false && (
-              <span
-                className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full"
-                style={{ backgroundColor: 'var(--gold)' }}
-              />
-            )}
-          </button>
-
-          {mainView === 'reader' && activeDoc && (
-            <button
-              type="button"
-              onClick={() => {
-                if (footnotePanelOpen && !panelOpen) {
-                  userClosedFootnotesRef.current = true;
-                  setFootnotePanelOpen(false);
-                } else {
-                  userClosedFootnotesRef.current = false;
-                  setPanelOpen(false);
-                  setFootnotePanelOpen(true);
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer"
-              style={
-                footnotePanelOpen && !panelOpen
-                  ? {
-                      backgroundColor: 'var(--cta-bg)',
-                      borderColor: 'var(--cta-bg)',
-                      color: 'var(--cta-fg)',
-                    }
-                  : {
-                      backgroundColor: 'var(--bg-subtle)',
-                      borderColor:
-                        footnoteEntries.length > 0
-                          ? 'rgba(231, 201, 138, 0.32)'
-                          : 'var(--border-subtle)',
-                      color:
-                        footnoteEntries.length > 0 ? 'var(--accent)' : 'var(--text-secondary)',
-                    }
-              }
-              title="在右側開啟／關閉頁下注與尾注同步欄"
-            >
-              <Quote className="w-3.5 h-3.5" />
-              <span className="hidden xl:inline">腳註</span>
-              {footnoteEntries.length > 0 && (
-                <span className="font-mono text-[10.5px] opacity-90">
-                  ({footnoteEntries.length})
-                </span>
-              )}
-            </button>
-          )}
-
-          <button
-            type="button"
             onClick={() => setPanelOpen((v) => !v)}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer"
             style={{
               backgroundColor: panelOpen ? 'var(--cta-bg)' : 'var(--accent-soft)',
               color: panelOpen ? 'var(--cta-fg)' : 'var(--accent)',
-              border: panelOpen ? '1px solid var(--cta-bg)' : '1px solid rgba(231, 201, 138, 0.25)',
+              border: panelOpen ? '1px solid var(--cta-bg)' : '1px solid rgba(231, 201, 138, 0.28)',
             }}
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Gemini 助教</span>
           </button>
-
-          {authRequired && (
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              className="p-2 rounded-full border hover:opacity-85 cursor-pointer transition"
-              style={{
-                backgroundColor: 'var(--bg-subtle)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-muted)',
-              }}
-              title="鎖定並登出雲端書庫"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-            </button>
-          )}
         </div>
       </header>
 
@@ -2178,6 +1998,7 @@ export function App() {
           <Sidebar
             documents={documents}
             folders={folders}
+            tags={tags}
             activeDoc={activeDoc}
             notes={notes}
             searchQuery={searchQuery}
@@ -2205,6 +2026,7 @@ export function App() {
             onOpenNotesHub={() => setMainView('notes')}
             isNotesHubView={mainView === 'notes'}
             notesHubTotalCount={notesHubCounts.total}
+            onOpenTagManager={() => setTagManagerOpen(true)}
           />
         )}
 
@@ -2410,22 +2232,155 @@ export function App() {
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      <span
-                        className="px-2 py-0.5 rounded-full font-medium"
-                        style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-                      >
-                        {activeDoc.domain === 'buddhist_philology'
-                          ? '佛教研究與語文學'
-                          : activeDoc.domain === 'linguistics'
-                            ? '歷史比較語言學'
-                            : '學術論文'}
-                      </span>
-                      <span>共 {activeDoc.paragraphs.length} 個對齊單元</span>
+                  <div className="space-y-1.5 min-w-0">
+                    {/* User Custom Tags Row (replaces machine auto-domain badges!) */}
+                    <div
+                      className="flex flex-wrap items-center gap-1.5 text-[11px]"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      {(activeDoc.tags || []).map((tagName) => {
+                        const matched = tags.find((t) => t.name === tagName);
+                        const st = getTagStyle(matched?.color);
+                        return (
+                          <span
+                            key={tagName}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-medium"
+                            style={{
+                              backgroundColor: st.bg,
+                              borderColor: st.border,
+                              color: st.text,
+                            }}
+                          >
+                            <span>#{tagName}</span>
+                            <button
+                              type="button"
+                              onClick={() => void handleToggleDocTag(tagName)}
+                              className="opacity-70 hover:opacity-100 cursor-pointer"
+                              title={`移除「#${tagName}」標籤`}
+                            >
+                              <X className="w-2.5 h-2.5" />
+                            </button>
+                          </span>
+                        );
+                      })}
+
+                      {/* Inline Custom Tag Picker Trigger */}
+                      <div className="relative" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => setDocTagPickerOpen((v) => !v)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-dashed cursor-pointer hover:opacity-85 transition"
+                          style={{
+                            borderColor: 'rgba(231, 201, 138, 0.4)',
+                            color: 'var(--accent)',
+                            backgroundColor: 'var(--accent-soft)',
+                          }}
+                          title="為本文獻新增或選擇您的自訂研究標籤"
+                        >
+                          <Tag className="w-2.5 h-2.5" />
+                          <span>＋ 標籤</span>
+                        </button>
+
+                        {docTagPickerOpen && (
+                          <div
+                            className="glass-panel absolute left-0 mt-1.5 w-64 rounded-2xl border p-2.5 z-40 space-y-2"
+                            style={{
+                              backgroundColor: 'var(--bg-elevated)',
+                              borderColor: 'var(--border-strong)',
+                              boxShadow: 'var(--shadow-float)',
+                            }}
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="text"
+                                autoFocus
+                                value={quickTagDraft}
+                                onChange={(e) => setQuickTagDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') void handleQuickCreateDocTag();
+                                  if (e.key === 'Escape') setDocTagPickerOpen(false);
+                                }}
+                                placeholder="輸入新標籤按 Enter…"
+                                className="flex-1 min-w-0 rounded-lg border px-2 py-1 text-[11px] bg-transparent focus:outline-none"
+                                style={{
+                                  borderColor: 'var(--border-strong)',
+                                  color: 'var(--text-primary)',
+                                }}
+                              />
+                              <button
+                                type="button"
+                                disabled={!quickTagDraft.trim()}
+                                onClick={() => void handleQuickCreateDocTag()}
+                                className="px-2 py-1 rounded-lg text-[10.5px] font-semibold cursor-pointer disabled:opacity-40"
+                                style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                              >
+                                新增
+                              </button>
+                            </div>
+
+                            <div className="max-h-44 overflow-y-auto space-y-1">
+                              {tags.map((t) => {
+                                const st = getTagStyle(t.color);
+                                const attached = (activeDoc.tags || []).includes(t.name);
+                                return (
+                                  <button
+                                    key={t.id}
+                                    type="button"
+                                    onClick={() => void handleToggleDocTag(t.name)}
+                                    className="w-full flex items-center justify-between gap-2 px-2 py-1 rounded-lg text-[11px] transition cursor-pointer hover:opacity-90"
+                                    style={{
+                                      backgroundColor: attached ? st.bg : 'transparent',
+                                      color: attached ? st.text : 'var(--text-secondary)',
+                                    }}
+                                  >
+                                    <span className="inline-flex items-center gap-1.5 truncate">
+                                      {t.starred && (
+                                        <Star
+                                          className="w-2.5 h-2.5 shrink-0"
+                                          fill="currentColor"
+                                          style={{ color: 'var(--gold)' }}
+                                        />
+                                      )}
+                                      <span className="truncate">#{t.name}</span>
+                                    </span>
+                                    {attached && <Check className="w-3 h-3 shrink-0" />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            <div
+                              className="pt-1.5 border-t flex justify-between items-center text-[10.5px]"
+                              style={{ borderColor: 'var(--border-subtle)' }}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDocTagPickerOpen(false);
+                                  setTagManagerOpen(true);
+                                }}
+                                className="hover:underline cursor-pointer"
+                                style={{ color: 'var(--accent)' }}
+                              >
+                                管理／收藏我的標籤庫…
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDocTagPickerOpen(false)}
+                                className="cursor-pointer"
+                                style={{ color: 'var(--text-muted)' }}
+                              >
+                                關閉
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <span>· 共 {activeDoc.paragraphs.length} 段</span>
                       {activeDoc.pdfInfo && (
                         <span>
-                          PDF 進度：{activeDoc.pdfInfo.translatedUntilPage} / {activeDoc.pdfInfo.totalPages} 頁
+                          · PDF {activeDoc.pdfInfo.translatedUntilPage}/{activeDoc.pdfInfo.totalPages} 頁
                         </span>
                       )}
                       {activeDoc.authors && <span>· {activeDoc.authors}</span>}
@@ -2718,6 +2673,229 @@ export function App() {
         )}
       </div>
 
+      {/* Sleek Bottom Reading Control & System Utility Bar */}
+      <footer
+        className="glass-panel h-10 px-3 sm:px-5 border-t flex items-center justify-between gap-3 shrink-0 z-20 text-[11px]"
+        style={{
+          backgroundColor: 'var(--bg-elevated)',
+          borderColor: 'var(--border-subtle)',
+          color: 'var(--text-secondary)',
+        }}
+      >
+        {/* Bottom-Left: Reader Auxiliary Panels (Outline/Bookmarks + Footnotes) */}
+        <div className="flex items-center gap-1.5 min-w-0">
+          {mainView === 'reader' && activeDoc ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setOutlineSidebarOpen((v) => !v)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border transition cursor-pointer hover:opacity-85"
+                style={
+                  outlineSidebarOpen
+                    ? {
+                        backgroundColor: 'var(--accent-soft)',
+                        borderColor: 'rgba(231, 201, 138, 0.4)',
+                        color: 'var(--accent)',
+                      }
+                    : {
+                        backgroundColor: 'transparent',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-muted)',
+                      }
+                }
+                title={outlineSidebarOpen ? '收合左側目錄與書籤欄' : '展開左側目錄與書籤欄'}
+              >
+                <ListTree className="w-3 h-3" />
+                <span>目錄書籤</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (footnotePanelOpen && !panelOpen) {
+                    userClosedFootnotesRef.current = true;
+                    setFootnotePanelOpen(false);
+                  } else {
+                    userClosedFootnotesRef.current = false;
+                    setPanelOpen(false);
+                    setFootnotePanelOpen(true);
+                  }
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border transition cursor-pointer hover:opacity-85"
+                style={
+                  footnotePanelOpen && !panelOpen
+                    ? {
+                        backgroundColor: 'var(--accent-soft)',
+                        borderColor: 'rgba(231, 201, 138, 0.45)',
+                        color: 'var(--accent)',
+                      }
+                    : {
+                        backgroundColor: 'transparent',
+                        borderColor: 'var(--border-subtle)',
+                        color:
+                          footnoteEntries.length > 0 ? 'var(--text-secondary)' : 'var(--text-muted)',
+                      }
+                }
+                title="開啟／關閉右側頁下注與尾注同步欄"
+              >
+                <Quote className="w-3 h-3" />
+                <span>腳註</span>
+                {footnoteEntries.length > 0 && (
+                  <span className="font-mono text-[10px]">({footnoteEntries.length})</span>
+                )}
+              </button>
+            </>
+          ) : (
+            <span className="text-[11px] opacity-65" style={{ color: 'var(--text-muted)' }}>
+              Vyutpatti · 語文學雙語研讀空間
+            </span>
+          )}
+        </div>
+
+        {/* Bottom-Center: Reading Layout Mode Switcher (only shown in Reader) */}
+        {mainView === 'reader' && (
+          <div
+            className="hidden md:flex items-center p-0.5 rounded-full border"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-subtle)',
+            }}
+          >
+            {(
+              [
+                { id: 'vertical', label: '一段一譯', icon: Rows3 },
+                { id: 'split', label: '左右雙欄', icon: Columns2 },
+                { id: 'source', label: '僅原文', icon: ScrollText },
+                { id: 'translation', label: '僅譯文', icon: BookOpenText },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              const active = settings.layout === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => void handleLayoutChange(item.id)}
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-medium transition cursor-pointer"
+                  style={{
+                    backgroundColor: active ? 'var(--cta-bg)' : 'transparent',
+                    color: active ? 'var(--cta-fg)' : 'var(--text-muted)',
+                  }}
+                >
+                  <Icon className="w-3 h-3" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Bottom-Right: System Utilities (Theme, Sync, Usage, Tags, Settings, Logout) */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => void handleCycleTheme()}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:opacity-85 cursor-pointer transition"
+            style={{ color: 'var(--text-secondary)' }}
+            title={`切換閱讀主題（目前：${settings.theme === 'obsidian' ? '曜石流金' : settings.theme === 'ivory' ? '宣紙象牙' : '古籍羊皮'}）`}
+          >
+            {settings.theme === 'obsidian' ? (
+              <Sun className="w-3 h-3" style={{ color: 'var(--accent)' }} />
+            ) : (
+              <Moon className="w-3 h-3" />
+            )}
+            <span className="hidden lg:inline">
+              {settings.theme === 'obsidian' ? '曜石' : settings.theme === 'ivory' ? '象牙' : '羊皮'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleManualSyncNow()}
+            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full hover:opacity-85 cursor-pointer transition"
+            style={{
+              color:
+                syncState === 'reconnecting'
+                  ? 'var(--gold)'
+                  : syncState === 'syncing'
+                    ? 'var(--accent)'
+                    : 'var(--emerald)',
+            }}
+            title="即時跨設備同步狀態（點擊立即手動同步）"
+          >
+            {syncState === 'syncing' ? (
+              <RefreshCw className="w-3 h-3 animate-spin" />
+            ) : (
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{
+                  backgroundColor:
+                    syncState === 'reconnecting' ? 'var(--gold)' : 'var(--emerald)',
+                }}
+              />
+            )}
+            <span className="hidden sm:inline">
+              {syncState === 'syncing'
+                ? '同步中'
+                : syncState === 'reconnecting'
+                  ? '重連中'
+                  : '已同步'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setUsageOpen(true)}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:opacity-85 cursor-pointer transition"
+            style={{ color: 'var(--text-secondary)' }}
+            title="查看 Google Cloud 帳單、免費額度與 Gemini API 即時用量"
+          >
+            <Activity className="w-3 h-3" style={{ color: 'var(--emerald)' }} />
+            <span className="hidden sm:inline">用量</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTagManagerOpen(true)}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:opacity-85 cursor-pointer transition"
+            style={{ color: 'var(--text-secondary)' }}
+            title="管理與收藏我的自訂標籤庫"
+          >
+            <Tag className="w-3 h-3" style={{ color: 'var(--accent)' }} />
+            <span className="hidden lg:inline">標籤</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="relative inline-flex items-center gap-1 px-2 py-1 rounded-full hover:opacity-85 cursor-pointer transition"
+            style={{ color: 'var(--text-secondary)' }}
+            title="設定 Gemini API Key、模型與字體"
+          >
+            <Settings className="w-3 h-3" />
+            <span className="hidden sm:inline">設定</span>
+            {settings.hasApiKey === false && (
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: 'var(--gold)' }}
+              />
+            )}
+          </button>
+
+          {authRequired && (
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="p-1 rounded-full hover:opacity-85 cursor-pointer transition"
+              style={{ color: 'var(--text-muted)' }}
+              title="鎖定並登出雲端書庫"
+            >
+              <LogOut className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+      </footer>
+
       {/* Floating Text-Selection Quick-Ask Popover */}
       {selectionPopover && (
         <div
@@ -2794,7 +2972,7 @@ export function App() {
       {/* Reading Position Restored Toast */}
       {restoredToast && mainView === 'reader' && activeDoc && (
         <div
-          className="glass-panel fixed bottom-5 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2.5 px-4 py-2 rounded-full border text-xs shadow-2xl"
+          className="glass-panel fixed bottom-14 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2.5 px-4 py-2 rounded-full border text-xs shadow-2xl"
           style={{
             backgroundColor: 'var(--bg-elevated)',
             borderColor: 'rgba(231, 201, 138, 0.45)',
@@ -2850,6 +3028,16 @@ export function App() {
       />
 
       <UsageModal open={usageOpen} onClose={() => setUsageOpen(false)} />
+
+      <TagManagerModal
+        open={tagManagerOpen}
+        tags={tags}
+        documents={documents}
+        onClose={() => setTagManagerOpen(false)}
+        onCreateTag={handleCreateTag}
+        onUpdateTag={handleUpdateTag}
+        onDeleteTag={handleDeleteTag}
+      />
 
       <SettingsModal
         open={settingsOpen}

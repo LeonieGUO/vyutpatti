@@ -19,12 +19,22 @@ import {
   Pencil,
   Plus,
   Search,
+  SlidersHorizontal,
   Sparkles,
+  Star,
   StickyNote,
+  Tag,
   Trash2,
   X,
 } from 'lucide-react';
-import type { DocumentRecord, DocumentSummary, FolderRecord, NotesMap } from '../types';
+import {
+  getTagStyle,
+  type DocumentRecord,
+  type DocumentSummary,
+  type FolderRecord,
+  type NotesMap,
+  type TagRecord,
+} from '../types';
 
 export type ParagraphFilter = 'all' | 'notes' | 'bookmarks';
 
@@ -52,6 +62,7 @@ function computeReorderedIds(
 interface SidebarProps {
   documents: DocumentSummary[];
   folders: FolderRecord[];
+  tags: TagRecord[];
   activeDoc: DocumentRecord | null;
   notes: NotesMap;
   searchQuery: string;
@@ -76,11 +87,13 @@ interface SidebarProps {
   onOpenNotesHub: () => void;
   isNotesHubView: boolean;
   notesHubTotalCount: number;
+  onOpenTagManager: () => void;
 }
 
 export function Sidebar({
   documents,
   folders,
+  tags,
   activeDoc,
   notes,
   searchQuery,
@@ -105,9 +118,11 @@ export function Sidebar({
   onOpenNotesHub,
   isNotesHubView,
   notesHubTotalCount,
+  onOpenTagManager,
 }: SidebarProps) {
   const [tab, setTab] = useState<'library' | 'outline'>('library');
   const [selectedFolderFilter, setSelectedFolderFilter] = useState<string>('all'); // 'all' | 'uncategorized' | folderId
+  const [selectedTagFilter, setSelectedTagFilter] = useState<string | null>(null);
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({
     'folder-advisor-blogs': true,
   });
@@ -310,7 +325,16 @@ export function Sidebar({
 
   const uncategorizedCount = documents.filter((d) => !d.folderId).length;
 
+  const tagColorByName = new Map(tags.map((t) => [t.name, t.color]));
+  const docCountByTag = new Map<string, number>();
+  for (const d of documents) {
+    for (const t of d.tags || []) {
+      docCountByTag.set(t, (docCountByTag.get(t) || 0) + 1);
+    }
+  }
+
   const visibleDocuments = documents.filter((d) => {
+    if (selectedTagFilter && !(d.tags || []).includes(selectedTagFilter)) return false;
     if (selectedFolderFilter === 'all') return true;
     if (selectedFolderFilter === 'uncategorized') return !d.folderId;
     return d.folderId === selectedFolderFilter;
@@ -942,22 +966,113 @@ export function Sidebar({
             </div>
           </div>
 
-          {/* Documents List */}
+          {/* Custom User Tags Section */}
           <div
             className="pt-2.5 border-t space-y-1.5"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
             <div className="flex items-center justify-between px-1.5">
               <span
-                className="text-[11px] font-semibold tracking-wide"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wide"
                 style={{ color: 'var(--text-muted)' }}
               >
-                {selectedFolderFilter === 'all'
-                  ? `全部文獻 (${visibleDocuments.length})`
-                  : selectedFolderFilter === 'uncategorized'
-                    ? `未分類文獻 (${visibleDocuments.length})`
-                    : `${folders.find((f) => f.id === selectedFolderFilter)?.name || '資料夾'} (${visibleDocuments.length})`}
+                <Tag className="w-3 h-3" style={{ color: 'var(--accent)' }} />
+                <span>我的標籤</span>
               </span>
+              <button
+                type="button"
+                onClick={onOpenTagManager}
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10.5px] hover:opacity-80 cursor-pointer"
+                style={{ color: 'var(--accent)' }}
+                title="管理、新增、收藏與編輯自訂標籤"
+              >
+                <SlidersHorizontal className="w-3 h-3" />
+                <span>管理</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-1 px-0.5">
+              {tags.map((t) => {
+                const st = getTagStyle(t.color);
+                const active = selectedTagFilter === t.name;
+                const count = docCountByTag.get(t.name) || 0;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setSelectedTagFilter((prev) => (prev === t.name ? null : t.name))}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] transition cursor-pointer"
+                    style={
+                      active
+                        ? {
+                            backgroundColor: st.text,
+                            borderColor: st.text,
+                            color: '#09090b',
+                            fontWeight: 600,
+                          }
+                        : {
+                            backgroundColor: st.bg,
+                            borderColor: st.border,
+                            color: st.text,
+                          }
+                    }
+                    title={`點擊篩選「#${t.name}」標籤文獻（${count} 篇）`}
+                  >
+                    {t.starred && (
+                      <Star
+                        className="w-2.5 h-2.5 shrink-0"
+                        fill="currentColor"
+                      />
+                    )}
+                    <span className="truncate max-w-[140px]">#{t.name}</span>
+                    {count > 0 && <span className="opacity-75 font-mono text-[9.5px]">{count}</span>}
+                  </button>
+                );
+              })}
+              {tags.length === 0 && (
+                <button
+                  type="button"
+                  onClick={onOpenTagManager}
+                  className="text-[11px] px-2 py-1 rounded-lg border border-dashed cursor-pointer"
+                  style={{ borderColor: 'var(--border-strong)', color: 'var(--text-muted)' }}
+                >
+                  ＋ 建立第一個自訂標籤
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Documents List */}
+          <div
+            className="pt-2.5 border-t space-y-1.5"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="flex items-center justify-between px-1.5 gap-1">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span
+                  className="text-[11px] font-semibold tracking-wide truncate"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  {selectedTagFilter
+                    ? `#${selectedTagFilter} (${visibleDocuments.length})`
+                    : selectedFolderFilter === 'all'
+                      ? `全部文獻 (${visibleDocuments.length})`
+                      : selectedFolderFilter === 'uncategorized'
+                        ? `未分類文獻 (${visibleDocuments.length})`
+                        : `${folders.find((f) => f.id === selectedFolderFilter)?.name || '資料夾'} (${visibleDocuments.length})`}
+                </span>
+                {selectedTagFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTagFilter(null)}
+                    className="p-0.5 rounded hover:opacity-80 cursor-pointer shrink-0"
+                    style={{ color: 'var(--accent)' }}
+                    title="清除標籤篩選"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
               {visibleDocuments.length > 1 && (
                 <span className="text-[10px] opacity-60" style={{ color: 'var(--text-muted)' }}>
                   拖動排序
@@ -1222,6 +1337,32 @@ export function Sidebar({
                         ))}
                       </select>
                     </div>
+
+                    {/* Custom User Tags on Document Card */}
+                    {doc.tags && doc.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1.5">
+                        {doc.tags.map((tagName) => {
+                          const st = getTagStyle(tagColorByName.get(tagName));
+                          return (
+                            <span
+                              key={tagName}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedTagFilter((prev) => (prev === tagName ? null : tagName));
+                              }}
+                              className="px-1.5 py-0.2 rounded-full border text-[9.5px] leading-tight cursor-pointer hover:opacity-85"
+                              style={{
+                                backgroundColor: st.bg,
+                                borderColor: st.border,
+                                color: st.text,
+                              }}
+                            >
+                              #{tagName}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 );
               })
