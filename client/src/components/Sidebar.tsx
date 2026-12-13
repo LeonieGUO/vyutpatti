@@ -385,45 +385,16 @@ export function Sidebar({
 
   return (
     <aside
-      className="glass-panel flex flex-col h-full border-r w-[285px] shrink-0 select-none"
+      className="chrome-surface flex flex-col h-full border-r w-[276px] shrink-0 select-none"
       style={{
-        backgroundColor: 'var(--bg-surface)',
-        borderColor: 'var(--border-subtle)',
+        borderColor: 'var(--border-hairline)',
       }}
     >
-      {/* Vyutpatti App Cover Banner + CTA */}
-      <div className="p-3.5 border-b space-y-3" style={{ borderColor: 'var(--border-subtle)' }}>
-        <div
-          className="relative rounded-2xl overflow-hidden border"
-          style={{
-            borderColor: 'rgba(231, 201, 138, 0.25)',
-            backgroundColor: '#0b1020',
-          }}
-        >
-          <div className="flex items-center gap-3 p-2.5">
-            <img
-              src="/vyutpatti-cover.jpg"
-              alt="Vyutpatti Cover"
-              className="w-14 h-14 rounded-xl object-cover shrink-0 border"
-              style={{ borderColor: 'rgba(231, 201, 138, 0.35)' }}
-            />
-            <div className="min-w-0">
-              <div
-                className="text-sm font-bold tracking-tight"
-                style={{ fontFamily: 'var(--font-display)', color: '#fafafa' }}
-              >
-                Vyutpatti
-              </div>
-              <div
-                className="text-[11px] script-safe truncate mt-0.5"
-                style={{ color: '#e7c98a' }}
-              >
-                संस्कृत · བོད་ཡིག · 𗼇𗟲
-              </div>
-            </div>
-          </div>
-        </div>
-
+      {/* Minimalist Top Controls (No duplicate brand card — space returned to content) */}
+      <div
+        className="px-3 pt-3 pb-2.5 border-b space-y-2.5"
+        style={{ borderColor: 'var(--border-hairline)' }}
+      >
         <button
           type="button"
           onClick={() =>
@@ -433,40 +404,31 @@ export function Sidebar({
                 : undefined,
             )
           }
-          className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-full text-xs font-semibold transition hover:opacity-90 cursor-pointer"
-          style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+          className="soft-cta w-full h-8 inline-flex items-center justify-center gap-1.5 px-3 text-[12px] font-medium cursor-pointer"
         >
-          <Plus className="w-4 h-4" />
-          <span>匯入論文 / PDF 翻譯</span>
+          <Plus className="w-3.5 h-3.5" />
+          <span>匯入論文 / PDF</span>
         </button>
 
-        {/* Tabs */}
-        <div
-          className="grid grid-cols-2 p-1 rounded-full text-xs border"
-          style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
-        >
+        {/* Apple-Style Segmented Control */}
+        <div className="apple-segmented grid grid-cols-2 text-[11.5px]">
           <button
             type="button"
             onClick={() => setTab('library')}
-            className="inline-flex items-center justify-center gap-1.5 py-1.5 rounded-full font-medium transition cursor-pointer"
-            style={{
-              backgroundColor: tab === 'library' ? 'var(--bg-elevated)' : 'transparent',
-              color: tab === 'library' ? 'var(--text-primary)' : 'var(--text-muted)',
-            }}
+            data-active={tab === 'library'}
+            className="apple-segmented-item inline-flex items-center justify-center gap-1.5 py-1 font-medium cursor-pointer"
           >
-            <Library className="w-3.5 h-3.5" />
-            <span>文獻書庫 ({documents.length})</span>
+            <Library className="w-3.5 h-3.5 opacity-80" />
+            <span>書庫</span>
+            <span className="text-[10.5px] opacity-60 font-mono">{documents.length}</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('outline')}
-            className="inline-flex items-center justify-center gap-1.5 py-1.5 rounded-full font-medium transition cursor-pointer"
-            style={{
-              backgroundColor: tab === 'outline' ? 'var(--bg-elevated)' : 'transparent',
-              color: tab === 'outline' ? 'var(--text-primary)' : 'var(--text-muted)',
-            }}
+            data-active={tab === 'outline'}
+            className="apple-segmented-item inline-flex items-center justify-center gap-1.5 py-1 font-medium cursor-pointer"
           >
-            <ListTree className="w-3.5 h-3.5" />
+            <ListTree className="w-3.5 h-3.5 opacity-80" />
             <span>大綱與篩選</span>
           </button>
         </div>
@@ -474,12 +436,12 @@ export function Sidebar({
 
       {/* Content */}
       {tab === 'library' ? (
-        <div className="flex-1 overflow-y-auto p-2.5 space-y-3">
-          {/* Folders / Collections Section */}
+        <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+          {/* Folders / Collections Section (Borderless Apple Finder × Linear Hierarchy) */}
           <div className="space-y-1">
-            <div className="flex items-center justify-between px-1.5 pb-0.5">
+            <div className="flex items-center justify-between px-2 pb-1">
               <span
-                className="text-[11px] font-semibold tracking-wide"
+                className="text-[10.5px] font-medium uppercase tracking-wider"
                 style={{ color: 'var(--text-muted)' }}
               >
                 分類收藏夾
@@ -487,18 +449,17 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={() => setCreatingFolder((v) => !v)}
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] hover:opacity-80 cursor-pointer"
-                style={{ color: 'var(--accent)' }}
+                className="ghost-btn inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] cursor-pointer"
                 title="新建文獻分類收藏夾"
               >
-                <FolderPlus className="w-3.5 h-3.5" />
+                <FolderPlus className="w-3 h-3" />
                 <span>新建</span>
               </button>
             </div>
 
             {creatingFolder && (
               <div
-                className="flex items-center gap-1 p-1.5 rounded-xl border"
+                className="flex items-center gap-1 px-2 py-1 rounded-lg border"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
                   borderColor: 'var(--border-strong)',
@@ -513,46 +474,43 @@ export function Sidebar({
                     if (e.key === 'Enter') void handleCreateFolderSubmit();
                     if (e.key === 'Escape') setCreatingFolder(false);
                   }}
-                  placeholder="輸入資料夾名稱（如：中觀、西夏）"
-                  className="flex-1 min-w-0 bg-transparent text-xs px-1.5 py-1 focus:outline-none"
+                  placeholder="資料夾名稱（如：中觀、西夏）"
+                  className="flex-1 min-w-0 bg-transparent text-xs px-1 py-0.5 focus:outline-none"
                   style={{ color: 'var(--text-primary)' }}
                 />
                 <button
                   type="button"
                   onClick={() => void handleCreateFolderSubmit()}
-                  className="p-1 rounded-md cursor-pointer"
-                  style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                  className="soft-cta p-1 cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setCreatingFolder(false)}
-                  className="p-1 rounded-md cursor-pointer"
-                  style={{ color: 'var(--text-muted)' }}
+                  className="ghost-btn p-1 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
             )}
 
-            {/* All Documents & Uncategorized Filter Pills */}
+            {/* All Documents & Uncategorized — Borderless Rows */}
             <div className="grid grid-cols-2 gap-1">
               <button
                 type="button"
                 onClick={() => setSelectedFolderFilter('all')}
-                className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs transition cursor-pointer border"
+                data-active={selectedFolderFilter === 'all'}
+                className="nav-row flex items-center justify-between px-2.5 py-1.5 text-[12px] cursor-pointer"
                 style={{
-                  backgroundColor:
-                    selectedFolderFilter === 'all' ? 'var(--bg-active)' : 'transparent',
-                  borderColor:
-                    selectedFolderFilter === 'all' ? 'var(--border-strong)' : 'transparent',
                   color:
                     selectedFolderFilter === 'all' ? 'var(--text-primary)' : 'var(--text-secondary)',
                 }}
               >
                 <span className="truncate font-medium">全部文獻</span>
-                <span className="text-[10px] opacity-75">{documents.length}</span>
+                <span className="text-[10.5px] font-mono" style={{ color: 'var(--text-muted)' }}>
+                  {documents.length}
+                </span>
               </button>
               <button
                 type="button"
@@ -562,20 +520,11 @@ export function Sidebar({
                   if (folderDocTargetId === 'uncategorized') setFolderDocTargetId(null);
                 }}
                 onDrop={handleUncategorizedDrop}
-                className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs transition cursor-pointer border"
+                data-active={selectedFolderFilter === 'uncategorized'}
+                className="nav-row flex items-center justify-between px-2.5 py-1.5 text-[12px] cursor-pointer"
                 style={{
                   backgroundColor:
-                    folderDocTargetId === 'uncategorized'
-                      ? 'var(--accent-soft)'
-                      : selectedFolderFilter === 'uncategorized'
-                        ? 'var(--bg-active)'
-                        : 'transparent',
-                  borderColor:
-                    folderDocTargetId === 'uncategorized'
-                      ? 'rgba(231, 201, 138, 0.85)'
-                      : selectedFolderFilter === 'uncategorized'
-                        ? 'var(--border-strong)'
-                        : 'transparent',
+                    folderDocTargetId === 'uncategorized' ? 'var(--accent-soft)' : undefined,
                   color:
                     folderDocTargetId === 'uncategorized'
                       ? 'var(--accent)'
@@ -588,37 +537,34 @@ export function Sidebar({
                 <span className="truncate font-medium">
                   {folderDocTargetId === 'uncategorized' ? '放開移出' : '未分類'}
                 </span>
-                <span className="text-[10px] opacity-75">{uncategorizedCount}</span>
+                <span className="text-[10.5px] font-mono" style={{ color: 'var(--text-muted)' }}>
+                  {uncategorizedCount}
+                </span>
               </button>
             </div>
 
-            {/* Folder Tree Items */}
-            <div className="space-y-1 pt-0.5">
-              {/* Pinned Dedicated Notes & Bookmarks Folder */}
+            {/* Folder Tree Items — Completely Borderless */}
+            <div className="space-y-0.5 pt-0.5">
+              {/* Pinned Dedicated Notes & Bookmarks Item */}
               <button
                 type="button"
                 onClick={onOpenNotesHub}
-                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition cursor-pointer"
-                style={{
-                  backgroundColor: isNotesHubView ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-                  borderColor: isNotesHubView
-                    ? 'rgba(231, 201, 138, 0.45)'
-                    : 'var(--border-subtle)',
-                }}
+                data-active={isNotesHubView}
+                className="nav-row w-full flex items-center gap-2 px-2.5 py-2 text-left cursor-pointer"
               >
-                <StickyNote className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                <StickyNote
+                  className="w-3.5 h-3.5 shrink-0"
+                  style={{ color: isNotesHubView ? 'var(--accent)' : 'var(--text-muted)' }}
+                />
                 <span
-                  className="text-xs font-semibold truncate flex-1"
-                  style={{ color: isNotesHubView ? 'var(--accent)' : 'var(--text-primary)' }}
+                  className="text-[12.5px] font-medium truncate flex-1"
+                  style={{ color: isNotesHubView ? 'var(--text-primary)' : 'var(--text-secondary)' }}
                 >
                   我的筆記與書籤
                 </span>
                 <span
-                  className="text-[10px] px-1.5 py-0.5 rounded-full font-mono"
-                  style={{
-                    backgroundColor: isNotesHubView ? 'var(--cta-bg)' : 'var(--bg-elevated)',
-                    color: isNotesHubView ? 'var(--cta-fg)' : 'var(--accent)',
-                  }}
+                  className="text-[10.5px] font-mono"
+                  style={{ color: isNotesHubView ? 'var(--accent)' : 'var(--text-muted)' }}
                 >
                   {notesHubTotalCount}
                 </span>
@@ -646,24 +592,15 @@ export function Sidebar({
                       }
                     }}
                     onDrop={(e) => handleFolderDrop(e, folder.id)}
-                    className="rounded-xl border transition"
+                    className="rounded-lg transition"
                     style={{
                       opacity: isDraggingThis ? 0.45 : 1,
-                      backgroundColor: isDocHovering
-                        ? 'var(--accent-soft)'
-                        : isSelected
-                          ? 'var(--bg-active)'
-                          : 'var(--bg-subtle)',
-                      borderColor: isDocHovering
-                        ? 'rgba(231, 201, 138, 0.85)'
-                        : isSelected
-                          ? 'rgba(231, 201, 138, 0.35)'
-                          : 'var(--border-subtle)',
+                      backgroundColor: isDocHovering ? 'var(--accent-soft)' : 'transparent',
                       boxShadow:
                         dropPos === 'before'
-                          ? '0 -2px 0 0 #e7c98a'
+                          ? '0 -2px 0 0 var(--accent)'
                           : dropPos === 'after'
-                            ? '0 2px 0 0 #e7c98a'
+                            ? '0 2px 0 0 var(--accent)'
                             : undefined,
                     }}
                   >
@@ -671,12 +608,13 @@ export function Sidebar({
                       draggable={!isRenaming}
                       onDragStart={(e) => handleFolderDragStart(e, folder.id)}
                       onDragEnd={clearDragState}
-                      className="group flex items-center gap-1 px-1.5 py-1.5"
+                      data-active={isSelected}
+                      className="nav-row group flex items-center gap-1 px-1.5 py-1.5"
                       title={isRenaming ? undefined : '上下拖動可調整資料夾順序，亦可將下方文獻拖入'}
                     >
                       {!isRenaming && (
                         <span
-                          className="cursor-grab active:cursor-grabbing opacity-35 group-hover:opacity-85 transition-opacity shrink-0"
+                          className="cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-60 transition-opacity shrink-0"
                           style={{ color: 'var(--text-muted)' }}
                         >
                           <GripVertical className="w-3 h-3" />
@@ -729,27 +667,29 @@ export function Sidebar({
                             setSelectedFolderFilter(folder.id);
                             setExpandedFolders((prev) => ({ ...prev, [folder.id]: true }));
                           }}
-                          className="flex-1 flex items-center gap-1.5 min-w-0 text-left cursor-pointer"
+                          className="flex-1 flex items-center gap-2 min-w-0 text-left cursor-pointer"
                         >
                           {isExpanded ? (
                             <FolderOpen
                               className="w-3.5 h-3.5 shrink-0"
-                              style={{ color: 'var(--accent)' }}
+                              style={{ color: isSelected ? 'var(--accent)' : 'var(--text-muted)' }}
                             />
                           ) : (
                             <Folder
                               className="w-3.5 h-3.5 shrink-0"
-                              style={{ color: 'var(--accent)' }}
+                              style={{ color: isSelected ? 'var(--accent)' : 'var(--text-muted)' }}
                             />
                           )}
                           <span
-                            className="text-xs font-medium truncate"
-                            style={{ color: 'var(--text-primary)' }}
+                            className="text-[12.5px] font-medium truncate"
+                            style={{
+                              color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
+                            }}
                           >
                             {folder.name}
                           </span>
                           <span
-                            className="text-[10px] ml-auto shrink-0 pr-0.5"
+                            className="text-[10.5px] font-mono ml-auto shrink-0 pr-0.5"
                             style={{ color: 'var(--text-muted)' }}
                           >
                             {totalItems}
@@ -767,8 +707,7 @@ export function Sidebar({
                               );
                               setExpandedFolders((prev) => ({ ...prev, [folder.id]: true }));
                             }}
-                            className="p-1 rounded hover:opacity-80 cursor-pointer"
-                            style={{ color: 'var(--accent)' }}
+                            className="ghost-btn p-1 cursor-pointer"
                             title="收藏網站／博客連結至此資料夾"
                           >
                             <Link2 className="w-3 h-3" />
@@ -779,8 +718,7 @@ export function Sidebar({
                               setRenamingFolderId(folder.id);
                               setRenameDraft(folder.name);
                             }}
-                            className="p-1 rounded hover:opacity-80 cursor-pointer"
-                            style={{ color: 'var(--text-muted)' }}
+                            className="ghost-btn p-1 cursor-pointer"
                             title="重新命名資料夾"
                           >
                             <Pencil className="w-3 h-3" />
@@ -799,8 +737,7 @@ export function Sidebar({
                                 void onDeleteFolder(folder.id);
                               }
                             }}
-                            className="p-1 rounded hover:opacity-80 cursor-pointer"
-                            style={{ color: 'var(--text-muted)' }}
+                            className="ghost-btn p-1 cursor-pointer"
                             title="刪除資料夾"
                           >
                             <Trash2 className="w-3 h-3" />
@@ -809,40 +746,33 @@ export function Sidebar({
                       )}
                     </div>
 
-                    {/* Expanded Folder Body: DW's Blogs Translation Entry + External Links */}
+                    {/* Expanded Folder Body: Indented Hairline Guide, Zero Heavy Borders */}
                     {isExpanded && (
                       <div
-                        className="px-2 pb-2 pt-1 space-y-1.5 border-t"
-                        style={{ borderColor: 'var(--border-subtle)' }}
+                        className="ml-4 pl-2.5 pr-1 py-1 space-y-1 border-l"
+                        style={{ borderColor: 'var(--border-hairline)' }}
                       >
                         {folder.id === 'folder-advisor-blogs' && (
                           <button
                             type="button"
                             onClick={onOpenDwBlogs}
-                            className="w-full flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[11.5px] font-semibold transition cursor-pointer border"
-                            style={
-                              isDwBlogsView
-                                ? {
-                                    backgroundColor: 'var(--cta-bg)',
-                                    color: 'var(--cta-fg)',
-                                    borderColor: 'var(--cta-bg)',
-                                  }
-                                : {
-                                    backgroundColor: 'var(--accent-soft)',
-                                    color: 'var(--accent)',
-                                    borderColor: 'rgba(231, 201, 138, 0.32)',
-                                  }
-                            }
+                            data-active={isDwBlogsView}
+                            className="nav-row w-full flex items-center gap-2 px-2 py-1.5 text-[11.5px] font-medium cursor-pointer"
+                            style={{
+                              color: isDwBlogsView ? 'var(--accent)' : 'var(--text-secondary)',
+                            }}
                           >
-                            <Sparkles className="w-3.5 h-3.5" />
-                            <span>瀏覽並一鍵翻譯博客文章</span>
+                            <Sparkles
+                              className="w-3.5 h-3.5 shrink-0"
+                              style={{ color: 'var(--accent)' }}
+                            />
+                            <span className="truncate">瀏覽並一鍵翻譯博客文章</span>
                           </button>
                         )}
                         {folder.links.map((link) => (
                           <div
                             key={link.id}
-                            className="group/link flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg hover:opacity-95 transition"
-                            style={{ backgroundColor: 'var(--bg-elevated)' }}
+                            className="nav-row group/link flex items-center justify-between gap-1.5 px-2 py-1.5"
                           >
                             <a
                               href={link.url}
@@ -852,13 +782,13 @@ export function Sidebar({
                               title={link.url}
                             >
                               <Globe
-                                className="w-3.5 h-3.5 shrink-0"
-                                style={{ color: 'var(--accent)' }}
+                                className="w-3 h-3 shrink-0"
+                                style={{ color: 'var(--text-muted)' }}
                               />
                               <div className="min-w-0">
                                 <div
                                   className="text-[11.5px] font-medium truncate"
-                                  style={{ color: 'var(--text-primary)' }}
+                                  style={{ color: 'var(--text-secondary)' }}
                                 >
                                   {link.title}
                                 </div>
@@ -870,13 +800,12 @@ export function Sidebar({
                                 </div>
                               </div>
                             </a>
-                            <div className="flex items-center gap-0.5 shrink-0">
+                            <div className="opacity-0 group-hover/link:opacity-100 flex items-center gap-0.5 shrink-0 transition-opacity">
                               <a
                                 href={link.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="p-1 rounded hover:opacity-80"
-                                style={{ color: 'var(--text-muted)' }}
+                                className="ghost-btn p-1"
                                 title="在新分頁打開網站"
                               >
                                 <ExternalLink className="w-3 h-3" />
@@ -884,8 +813,7 @@ export function Sidebar({
                               <button
                                 type="button"
                                 onClick={() => void onDeleteFolderLink(folder.id, link.id)}
-                                className="opacity-0 group-hover/link:opacity-100 p-1 rounded hover:opacity-80 cursor-pointer"
-                                style={{ color: 'var(--text-muted)' }}
+                                className="ghost-btn p-1 cursor-pointer"
                                 title="移除此連結"
                               >
                                 <X className="w-3 h-3" />
@@ -931,16 +859,14 @@ export function Sidebar({
                               <button
                                 type="button"
                                 onClick={() => setAddingLinkFolderId(null)}
-                                className="px-2 py-0.5 rounded text-[10px] cursor-pointer"
-                                style={{ color: 'var(--text-muted)' }}
+                                className="ghost-btn px-2 py-0.5 text-[10.5px] cursor-pointer"
                               >
                                 取消
                               </button>
                               <button
                                 type="button"
                                 onClick={() => void handleAddLinkSubmit(folder.id)}
-                                className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold cursor-pointer"
-                                style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                                className="soft-cta px-2.5 py-0.5 text-[10.5px] font-medium cursor-pointer"
                               >
                                 加入收藏
                               </button>
@@ -955,7 +881,7 @@ export function Sidebar({
                               className="text-[10.5px] px-2 py-1"
                               style={{ color: 'var(--text-muted)' }}
                             >
-                              尚無文獻或網址，可從下方文獻選單移入。
+                              尚無文獻或網址，可從下方拖入。
                             </div>
                           )}
                       </div>
@@ -966,24 +892,23 @@ export function Sidebar({
             </div>
           </div>
 
-          {/* Custom User Tags Section */}
+          {/* Custom User Tags Section — Unified Quiet Dark Pill + Colored Dot Indicator */}
           <div
-            className="pt-2.5 border-t space-y-1.5"
-            style={{ borderColor: 'var(--border-subtle)' }}
+            className="pt-3 border-t space-y-2"
+            style={{ borderColor: 'var(--border-hairline)' }}
           >
-            <div className="flex items-center justify-between px-1.5">
+            <div className="flex items-center justify-between px-2">
               <span
-                className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wide"
+                className="inline-flex items-center gap-1.5 text-[10.5px] font-medium uppercase tracking-wider"
                 style={{ color: 'var(--text-muted)' }}
               >
-                <Tag className="w-3 h-3" style={{ color: 'var(--accent)' }} />
+                <Tag className="w-3 h-3 opacity-75" />
                 <span>我的標籤</span>
               </span>
               <button
                 type="button"
                 onClick={onOpenTagManager}
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10.5px] hover:opacity-80 cursor-pointer"
-                style={{ color: 'var(--accent)' }}
+                className="ghost-btn inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] cursor-pointer"
                 title="管理、新增、收藏與編輯自訂標籤"
               >
                 <SlidersHorizontal className="w-3 h-3" />
@@ -991,7 +916,7 @@ export function Sidebar({
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-1 px-0.5">
+            <div className="flex flex-wrap gap-1.5 px-1">
               {tags.map((t) => {
                 const st = getTagStyle(t.color);
                 const active = selectedTagFilter === t.name;
@@ -1001,31 +926,30 @@ export function Sidebar({
                     key={t.id}
                     type="button"
                     onClick={() => setSelectedTagFilter((prev) => (prev === t.name ? null : t.name))}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] transition cursor-pointer"
-                    style={
-                      active
-                        ? {
-                            backgroundColor: st.text,
-                            borderColor: st.text,
-                            color: '#09090b',
-                            fontWeight: 600,
-                          }
-                        : {
-                            backgroundColor: st.bg,
-                            borderColor: st.border,
-                            color: st.text,
-                          }
-                    }
+                    data-active={active}
+                    className="dot-tag inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-medium cursor-pointer"
                     title={`點擊篩選「#${t.name}」標籤文獻（${count} 篇）`}
                   >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: st.text }}
+                    />
+                    <span className="truncate max-w-[138px]">{t.name}</span>
                     {t.starred && (
                       <Star
-                        className="w-2.5 h-2.5 shrink-0"
+                        className="w-2.5 h-2.5 shrink-0 opacity-60"
                         fill="currentColor"
+                        style={{ color: 'var(--accent)' }}
                       />
                     )}
-                    <span className="truncate max-w-[140px]">#{t.name}</span>
-                    {count > 0 && <span className="opacity-75 font-mono text-[9.5px]">{count}</span>}
+                    {count > 0 && (
+                      <span
+                        className="font-mono text-[10px]"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        {count}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -1033,8 +957,7 @@ export function Sidebar({
                 <button
                   type="button"
                   onClick={onOpenTagManager}
-                  className="text-[11px] px-2 py-1 rounded-lg border border-dashed cursor-pointer"
-                  style={{ borderColor: 'var(--border-strong)', color: 'var(--text-muted)' }}
+                  className="ghost-btn text-[11px] px-2 py-1 cursor-pointer"
                 >
                   ＋ 建立第一個自訂標籤
                 </button>
@@ -1042,31 +965,30 @@ export function Sidebar({
             </div>
           </div>
 
-          {/* Documents List */}
+          {/* Documents List — Clean Borderless Rows */}
           <div
-            className="pt-2.5 border-t space-y-1.5"
-            style={{ borderColor: 'var(--border-subtle)' }}
+            className="pt-3 border-t space-y-1"
+            style={{ borderColor: 'var(--border-hairline)' }}
           >
-            <div className="flex items-center justify-between px-1.5 gap-1">
+            <div className="flex items-center justify-between px-2 pb-1 gap-1">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span
-                  className="text-[11px] font-semibold tracking-wide truncate"
+                  className="text-[10.5px] font-medium uppercase tracking-wider truncate"
                   style={{ color: 'var(--text-muted)' }}
                 >
                   {selectedTagFilter
-                    ? `#${selectedTagFilter} (${visibleDocuments.length})`
+                    ? `#${selectedTagFilter} · ${visibleDocuments.length}`
                     : selectedFolderFilter === 'all'
-                      ? `全部文獻 (${visibleDocuments.length})`
+                      ? `全部文獻 · ${visibleDocuments.length}`
                       : selectedFolderFilter === 'uncategorized'
-                        ? `未分類文獻 (${visibleDocuments.length})`
-                        : `${folders.find((f) => f.id === selectedFolderFilter)?.name || '資料夾'} (${visibleDocuments.length})`}
+                        ? `未分類 · ${visibleDocuments.length}`
+                        : `${folders.find((f) => f.id === selectedFolderFilter)?.name || '資料夾'} · ${visibleDocuments.length}`}
                 </span>
                 {selectedTagFilter && (
                   <button
                     type="button"
                     onClick={() => setSelectedTagFilter(null)}
-                    className="p-0.5 rounded hover:opacity-80 cursor-pointer shrink-0"
-                    style={{ color: 'var(--accent)' }}
+                    className="ghost-btn p-0.5 cursor-pointer shrink-0"
                     title="清除標籤篩選"
                   >
                     <X className="w-3 h-3" />
@@ -1074,7 +996,7 @@ export function Sidebar({
                 )}
               </div>
               {visibleDocuments.length > 1 && (
-                <span className="text-[10px] opacity-60" style={{ color: 'var(--text-muted)' }}>
+                <span className="text-[10px] opacity-55" style={{ color: 'var(--text-muted)' }}>
                   拖動排序
                 </span>
               )}
@@ -1082,13 +1004,10 @@ export function Sidebar({
 
             {visibleDocuments.length === 0 ? (
               <div
-                className="rounded-xl border p-3.5 text-center text-[11px]"
-                style={{
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-muted)',
-                }}
+                className="rounded-lg py-5 px-3 text-center text-[11.5px]"
+                style={{ color: 'var(--text-muted)' }}
               >
-                此分類尚無已匯入論文。
+                此分類尚無已匯入論文
               </div>
             ) : (
               visibleDocuments.map((doc) => {
@@ -1097,7 +1016,7 @@ export function Sidebar({
                 const docDropPos =
                   docDropState?.targetId === doc.id ? docDropState.position : null;
                 const pdfProgress = doc.pdfInfo
-                  ? `${doc.pdfInfo.translatedUntilPage}/${doc.pdfInfo.totalPages}頁`
+                  ? `${doc.pdfInfo.translatedUntilPage}/${doc.pdfInfo.totalPages}p`
                   : null;
                 const textProgress =
                   doc.textQueue && doc.textQueue.totalSections > 0
@@ -1118,16 +1037,15 @@ export function Sidebar({
                     onDrop={(e) => handleDocDrop(e, doc.id)}
                     onDragEnd={clearDragState}
                     onClick={() => onSelectDocument(doc.id)}
-                    className="group relative rounded-xl p-2.5 border transition cursor-pointer"
+                    data-active={isSelected}
+                    className="nav-row group relative px-2.5 py-2 cursor-pointer"
                     style={{
                       opacity: isDraggingDoc ? 0.45 : 1,
-                      backgroundColor: isSelected ? 'var(--bg-active)' : 'transparent',
-                      borderColor: isSelected ? 'var(--border-strong)' : 'transparent',
                       boxShadow:
                         docDropPos === 'before'
-                          ? '0 -2px 0 0 #e7c98a'
+                          ? '0 -2px 0 0 var(--accent)'
                           : docDropPos === 'after'
-                            ? '0 2px 0 0 #e7c98a'
+                            ? '0 2px 0 0 var(--accent)'
                             : undefined,
                     }}
                     title={
@@ -1137,17 +1055,9 @@ export function Sidebar({
                     }
                   >
                     <div className="flex items-start justify-between gap-1.5">
-                      <div className="flex items-start gap-1.5 min-w-0 flex-1">
-                        {renamingDocId !== doc.id && (
-                          <span
-                            className="mt-0.5 cursor-grab active:cursor-grabbing opacity-30 group-hover:opacity-85 transition-opacity shrink-0"
-                            style={{ color: 'var(--text-muted)' }}
-                          >
-                            <GripVertical className="w-3.5 h-3.5" />
-                          </span>
-                        )}
+                      <div className="flex items-start gap-2 min-w-0 flex-1">
                         <FileText
-                          className="w-4 h-4 mt-0.5 shrink-0"
+                          className="w-3.5 h-3.5 mt-0.5 shrink-0"
                           style={{ color: isSelected ? 'var(--accent)' : 'var(--text-muted)' }}
                         />
                         {renamingDocId === doc.id ? (
@@ -1178,16 +1088,14 @@ export function Sidebar({
                               <button
                                 type="button"
                                 onClick={() => setRenamingDocId(null)}
-                                className="px-2 py-0.5 rounded text-[10px] cursor-pointer"
-                                style={{ color: 'var(--text-muted)' }}
+                                className="ghost-btn px-2 py-0.5 text-[10.5px] cursor-pointer"
                               >
                                 取消
                               </button>
                               <button
                                 type="button"
                                 onClick={() => void handleDocRenameSubmit(doc.id)}
-                                className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold cursor-pointer"
-                                style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                                className="soft-cta px-2.5 py-0.5 text-[10.5px] font-medium cursor-pointer"
                               >
                                 儲存
                               </button>
@@ -1196,8 +1104,10 @@ export function Sidebar({
                         ) : (
                           <div className="min-w-0">
                             <h3
-                              className="text-xs font-semibold leading-snug line-clamp-2 m-0"
-                              style={{ color: 'var(--text-primary)' }}
+                              className="text-[12.5px] font-medium leading-snug line-clamp-2 m-0"
+                              style={{
+                                color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
+                              }}
                             >
                               {doc.title}
                             </h3>
@@ -1221,11 +1131,10 @@ export function Sidebar({
                               setRenamingDocId(doc.id);
                               setDocRenameDraft(doc.title);
                             }}
-                            className="p-1 rounded hover:opacity-80 cursor-pointer"
-                            style={{ color: 'var(--accent)' }}
+                            className="ghost-btn p-1 cursor-pointer"
                             title="手動修改文獻命名"
                           >
-                            <Pencil className="w-3.5 h-3.5" />
+                            <Pencil className="w-3 h-3" />
                           </button>
                           <button
                             type="button"
@@ -1235,39 +1144,34 @@ export function Sidebar({
                                 onDeleteDocument(doc.id);
                               }
                             }}
-                            className="p-1 rounded hover:opacity-80 cursor-pointer"
-                            style={{ color: 'var(--text-muted)' }}
+                            className="ghost-btn p-1 cursor-pointer"
                             title="刪除此文獻"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3 h-3" />
                           </button>
                         </div>
                       )}
                     </div>
 
                     <div
-                      className="flex flex-wrap items-center justify-between gap-1.5 mt-2 text-[10px]"
+                      className="flex items-center justify-between gap-2 mt-1.5 pl-5.5 text-[10.5px]"
                       style={{ color: 'var(--text-muted)' }}
                     >
-                      <div className="flex flex-wrap items-center gap-1">
-                        <span
-                          className="px-1.5 py-0.5 rounded"
-                          style={{ backgroundColor: 'var(--bg-subtle)' }}
-                        >
-                          {doc.paragraphCount} 段
-                        </span>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0 font-mono">
+                        <span>{doc.paragraphCount}段</span>
+                        {pdfProgress && (
+                          <span style={{ color: isSelected ? 'var(--accent)' : 'var(--text-muted)' }}>
+                            {pdfProgress}
+                          </span>
+                        )}
+                        {textProgress && <span>{textProgress}</span>}
                         {doc.readingProgress &&
                           doc.readingProgress.paragraphIndex > 0 &&
                           doc.paragraphCount > 1 && (
                             <span
-                              className="px-1.5 py-0.5 rounded font-mono"
-                              style={{
-                                backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                                color: 'var(--emerald)',
-                              }}
+                              style={{ color: 'var(--emerald)' }}
                               title={`上次讀至第 ${doc.readingProgress.paragraphIndex + 1} 段`}
                             >
-                              §{doc.readingProgress.paragraphIndex + 1} (
                               {Math.min(
                                 100,
                                 Math.round(
@@ -1275,43 +1179,18 @@ export function Sidebar({
                                     100,
                                 ),
                               )}
-                              %)
+                              %
                             </span>
                           )}
-                        {pdfProgress && (
-                          <span
-                            className="px-1.5 py-0.5 rounded"
-                            style={{
-                              backgroundColor: 'var(--accent-soft)',
-                              color: 'var(--accent)',
-                            }}
-                          >
-                            PDF {pdfProgress}
-                          </span>
-                        )}
-                        {textProgress && (
-                          <span
-                            className="px-1.5 py-0.5 rounded"
-                            style={{
-                              backgroundColor: 'var(--accent-soft)',
-                              color: 'var(--accent)',
-                            }}
-                          >
-                            分節 {textProgress}
-                          </span>
-                        )}
                         {doc.noteCount > 0 && (
-                          <span
-                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded"
-                            style={{ backgroundColor: 'var(--gold-soft)', color: 'var(--gold)' }}
-                          >
+                          <span className="inline-flex items-center gap-0.5">
                             <MessageSquareText className="w-2.5 h-2.5" />
                             {doc.noteCount}
                           </span>
                         )}
                       </div>
 
-                      {/* Quick Move-to-Folder Dropdown */}
+                      {/* Subtle Ghost Move-to-Folder Dropdown */}
                       <select
                         value={doc.folderId || ''}
                         draggable={false}
@@ -1321,26 +1200,28 @@ export function Sidebar({
                           e.stopPropagation();
                           void onMoveDocumentToFolder(doc.id, e.target.value || null);
                         }}
-                        className="max-w-[96px] truncate rounded px-1.5 py-0.5 text-[10px] border focus:outline-none cursor-pointer"
-                        style={{
-                          backgroundColor: 'var(--bg-subtle)',
-                          borderColor: 'var(--border-subtle)',
-                          color: 'var(--text-secondary)',
-                        }}
+                        className="opacity-65 hover:opacity-100 max-w-[84px] truncate rounded px-1 py-0.5 text-[10px] bg-transparent focus:outline-none cursor-pointer transition-opacity"
+                        style={{ color: 'var(--text-muted)' }}
                         title="移至分類收藏夾"
                       >
-                        <option value="">未分類</option>
+                        <option value="" style={{ background: '#141416', color: '#e4e4e7' }}>
+                          未分類
+                        </option>
                         {folders.map((f) => (
-                          <option key={f.id} value={f.id}>
-                            📁 {f.name}
+                          <option
+                            key={f.id}
+                            value={f.id}
+                            style={{ background: '#141416', color: '#e4e4e7' }}
+                          >
+                            {f.name}
                           </option>
                         ))}
                       </select>
                     </div>
 
-                    {/* Custom User Tags on Document Card */}
+                    {/* Minimalist Dot-Indicator Tags on Document Row */}
                     {doc.tags && doc.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-1.5">
+                      <div className="flex flex-wrap gap-1 mt-1.5 pl-5.5">
                         {doc.tags.map((tagName) => {
                           const st = getTagStyle(tagColorByName.get(tagName));
                           return (
@@ -1350,14 +1231,13 @@ export function Sidebar({
                                 e.stopPropagation();
                                 setSelectedTagFilter((prev) => (prev === tagName ? null : tagName));
                               }}
-                              className="px-1.5 py-0.2 rounded-full border text-[9.5px] leading-tight cursor-pointer hover:opacity-85"
-                              style={{
-                                backgroundColor: st.bg,
-                                borderColor: st.border,
-                                color: st.text,
-                              }}
+                              className="dot-tag inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] leading-tight cursor-pointer"
                             >
-                              #{tagName}
+                              <span
+                                className="w-1.5 h-1.5 rounded-full shrink-0"
+                                style={{ backgroundColor: st.text }}
+                              />
+                              <span>{tagName}</span>
                             </span>
                           );
                         })}
@@ -1370,14 +1250,11 @@ export function Sidebar({
           </div>
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto p-3 space-y-4">
+        <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
           {/* Search box */}
           <div
-            className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border"
-            style={{
-              backgroundColor: 'var(--bg-elevated)',
-              borderColor: 'var(--border-strong)',
-            }}
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg"
+            style={{ backgroundColor: 'var(--bg-subtle)' }}
           >
             <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
             <input
@@ -1391,8 +1268,11 @@ export function Sidebar({
           </div>
 
           {/* Filters */}
-          <div className="space-y-1">
-            <div className="text-[11px] font-medium px-1" style={{ color: 'var(--text-muted)' }}>
+          <div className="space-y-0.5">
+            <div
+              className="text-[10.5px] font-medium uppercase tracking-wider px-2 pb-1"
+              style={{ color: 'var(--text-muted)' }}
+            >
               段落篩選
             </div>
             {(
@@ -1421,14 +1301,17 @@ export function Sidebar({
                   key={item.id}
                   type="button"
                   onClick={() => onFilterChange(item.id)}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer"
+                  data-active={active}
+                  className="nav-row w-full flex items-center gap-2 px-2.5 py-1.5 text-xs cursor-pointer"
                   style={{
-                    backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                    color: active ? 'var(--accent)' : 'var(--text-secondary)',
-                    fontWeight: active ? 600 : 400,
+                    color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    fontWeight: active ? 500 : 400,
                   }}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon
+                    className="w-3.5 h-3.5"
+                    style={{ color: active ? 'var(--accent)' : 'var(--text-muted)' }}
+                  />
                   <span>{item.label}</span>
                 </button>
               );
@@ -1436,12 +1319,15 @@ export function Sidebar({
           </div>
 
           {/* Headings Outline */}
-          <div className="space-y-1">
-            <div className="text-[11px] font-medium px-1" style={{ color: 'var(--text-muted)' }}>
+          <div className="space-y-0.5">
+            <div
+              className="text-[10.5px] font-medium uppercase tracking-wider px-2 pb-1"
+              style={{ color: 'var(--text-muted)' }}
+            >
               章節目錄
             </div>
             {headings.length === 0 ? (
-              <p className="text-xs px-1" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-xs px-2" style={{ color: 'var(--text-muted)' }}>
                 本篇尚無章節標題。
               </p>
             ) : (
@@ -1450,10 +1336,10 @@ export function Sidebar({
                   key={h.id}
                   type="button"
                   onClick={() => onJumpToParagraph(h.id)}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs leading-snug hover:opacity-80 transition cursor-pointer"
+                  className="nav-row w-full text-left px-2.5 py-1.5 text-xs leading-snug cursor-pointer"
                   style={{
                     paddingLeft: `${Math.min((h.headingLevel || 1) - 1, 3) * 12 + 10}px`,
-                    color: 'var(--text-primary)',
+                    color: 'var(--text-secondary)',
                   }}
                 >
                   <div className="line-clamp-2">{h.translation || h.source}</div>

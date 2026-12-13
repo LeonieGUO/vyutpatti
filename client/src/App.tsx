@@ -1753,21 +1753,19 @@ export function App() {
         <div className="bg-aurora" />
       </div>
 
-      {/* Minimalist Top Navigation Bar (Primary Workspace & Reading Actions Only) */}
+      {/* Minimalist Top Navigation Bar — Apple macOS HIG × Linear (44px) */}
       <header
-        className="glass-panel h-13 px-3 sm:px-5 border-b flex items-center justify-between gap-3 shrink-0 z-20"
+        className="chrome-surface h-11 px-3 sm:px-4 border-b flex items-center justify-between gap-3 shrink-0 z-20"
         style={{
-          backgroundColor: 'var(--bg-elevated)',
-          borderColor: 'var(--border-subtle)',
+          borderColor: 'var(--border-hairline)',
         }}
       >
-        {/* Left: Library Toggle + Vyutpatti Brand + Subtle Active Title */}
-        <div className="flex items-center gap-2.5 min-w-0">
+        {/* Left: Ghost Library Toggle + Vyutpatti Brand + Quiet Active Title */}
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
-            className="p-1.5 rounded-full hover:opacity-80 cursor-pointer shrink-0 transition"
-            style={{ color: 'var(--text-secondary)' }}
+            className="ghost-btn p-1.5 cursor-pointer shrink-0"
             title={sidebarOpen ? '收合左側書庫欄' : '展開左側書庫欄'}
           >
             {sidebarOpen ? (
@@ -1780,24 +1778,23 @@ export function App() {
           <button
             type="button"
             onClick={() => setMainView('reader')}
-            className="flex items-center gap-2 shrink-0 cursor-pointer hover:opacity-90 transition"
+            className="ghost-btn flex items-center gap-2 px-1.5 py-1 shrink-0 cursor-pointer"
             title="回到閱讀視圖"
           >
             <img
               src="/vyutpatti-cover.jpg"
               alt="Vyutpatti"
-              className="w-7 h-7 rounded-lg object-cover shadow-md border"
-              style={{ borderColor: 'rgba(231, 201, 138, 0.35)' }}
+              className="w-6 h-6 rounded-md object-cover"
             />
             <div className="hidden sm:flex items-baseline gap-1.5">
               <span
-                className="font-bold text-[15px] tracking-tight"
+                className="font-semibold text-[13.5px] tracking-tight"
                 style={{ fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}
               >
                 Vyutpatti
               </span>
               <span
-                className="text-[11px] script-safe hidden 2xl:inline"
+                className="text-[11px] script-safe hidden 2xl:inline opacity-75"
                 style={{ color: 'var(--accent)' }}
               >
                 व्युत्पत्ति
@@ -1807,11 +1804,11 @@ export function App() {
 
           {activeDoc && mainView === 'reader' && (
             <>
-              <span style={{ color: 'var(--border-strong)' }} className="hidden xl:inline">
+              <span className="hidden xl:inline text-xs opacity-30" style={{ color: 'var(--text-muted)' }}>
                 /
               </span>
               <span
-                className="text-xs font-medium truncate max-w-[180px] 2xl:max-w-[300px] hidden xl:inline"
+                className="text-[12px] font-normal truncate max-w-[180px] 2xl:max-w-[300px] hidden xl:inline"
                 style={{ color: 'var(--text-muted)' }}
                 title={activeDoc.title}
               >
@@ -1821,14 +1818,8 @@ export function App() {
           )}
         </div>
 
-        {/* Center: Unified Workspace Switcher Pill */}
-        <nav
-          className="flex items-center p-0.5 rounded-full border text-xs shrink-0"
-          style={{
-            backgroundColor: 'var(--bg-subtle)',
-            borderColor: 'var(--border-subtle)',
-          }}
-        >
+        {/* Center: Apple Native Segmented Control */}
+        <nav className="apple-segmented flex items-center text-[12px] shrink-0">
           {(
             [
               { id: 'reader', label: '閱讀', icon: BookOpenText, title: '雙語精讀閱讀器' },
@@ -1848,16 +1839,13 @@ export function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setMainView(item.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-medium transition cursor-pointer"
-                style={{
-                  backgroundColor: active ? 'var(--cta-bg)' : 'transparent',
-                  color: active ? 'var(--cta-fg)' : 'var(--text-muted)',
-                }}
+                data-active={active}
+                className="apple-segmented-item inline-flex items-center gap-1.5 px-2.5 py-1 font-medium cursor-pointer"
                 title={item.title}
               >
                 <Icon
                   className="w-3.5 h-3.5"
-                  style={{ color: active ? 'var(--cta-fg)' : 'var(--accent)' }}
+                  style={{ color: active ? 'var(--accent)' : 'currentColor', opacity: active ? 1 : 0.72 }}
                 />
                 <span className="hidden sm:inline">{item.label}</span>
               </button>
@@ -1865,20 +1853,15 @@ export function App() {
           })}
         </nav>
 
-        {/* Right: Clean High-Frequency Actions (Import, Export, Gemini Tutor) */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Right: Borderless Ghost Actions + Restrained Accent Gemini Tutor */}
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={() => setImportOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
-            style={{
-              backgroundColor: 'var(--bg-subtle)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-primary)',
-            }}
+            className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[12px] font-medium cursor-pointer"
             title="匯入論文 PDF、Word、Markdown 或網址"
           >
-            <Plus className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+            <Plus className="w-3.5 h-3.5" />
             <span className="hidden md:inline">匯入</span>
           </button>
 
@@ -1887,12 +1870,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setExportMenuOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
-                style={{
-                  backgroundColor: 'var(--bg-subtle)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-secondary)',
-                }}
+                className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[12px] font-medium cursor-pointer"
                 title="匯出雙語 Markdown 或 Obsidian 研讀筆記"
               >
                 <Download className="w-3.5 h-3.5" />
@@ -1901,20 +1879,19 @@ export function App() {
 
               {exportMenuOpen && (
                 <div
-                  className="glass-panel absolute right-0 mt-2 w-64 rounded-2xl border p-1.5 z-40"
+                  className="chrome-surface absolute right-0 mt-2 w-64 rounded-xl border p-1.5 z-40"
                   style={{
-                    backgroundColor: 'var(--bg-elevated)',
-                    borderColor: 'var(--border-strong)',
+                    borderColor: 'var(--border-subtle)',
                     boxShadow: 'var(--shadow-float)',
                   }}
                 >
                   <a
                     href={getExportUrl(activeDoc.id, 'bilingual')}
                     onClick={() => setExportMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-xs hover:opacity-85 no-underline"
+                    className="nav-row block px-3 py-2 text-xs no-underline"
                     style={{ color: 'var(--text-primary)' }}
                   >
-                    <div className="font-semibold">純雙語對照 (.md)</div>
+                    <div className="font-medium">純雙語對照 (.md)</div>
                     <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
                       一段原文、一段繁中交替，乾淨無註解
                     </div>
@@ -1922,10 +1899,10 @@ export function App() {
                   <a
                     href={getExportUrl(activeDoc.id, 'obsidian')}
                     onClick={() => setExportMenuOpen(false)}
-                    className="block px-3 py-2 rounded-xl text-xs hover:opacity-85 no-underline"
+                    className="nav-row block px-3 py-2 text-xs no-underline"
                     style={{ color: 'var(--text-primary)' }}
                   >
-                    <div className="font-semibold" style={{ color: 'var(--accent)' }}>
+                    <div className="font-medium" style={{ color: 'var(--accent)' }}>
                       Obsidian 研讀筆記 (.md)
                     </div>
                     <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
@@ -1940,11 +1917,10 @@ export function App() {
           <button
             type="button"
             onClick={() => setPanelOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-medium transition cursor-pointer"
             style={{
-              backgroundColor: panelOpen ? 'var(--cta-bg)' : 'var(--accent-soft)',
-              color: panelOpen ? 'var(--cta-fg)' : 'var(--accent)',
-              border: panelOpen ? '1px solid var(--cta-bg)' : '1px solid rgba(231, 201, 138, 0.28)',
+              backgroundColor: panelOpen ? 'var(--cta-bg-hover)' : 'var(--cta-bg)',
+              color: 'var(--cta-fg)',
             }}
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -2256,18 +2232,17 @@ export function App() {
                         return (
                           <span
                             key={tagName}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-medium"
-                            style={{
-                              backgroundColor: st.bg,
-                              borderColor: st.border,
-                              color: st.text,
-                            }}
+                            className="dot-tag inline-flex items-center gap-1.5 px-2 py-0.5 font-medium"
                           >
-                            <span>#{tagName}</span>
+                            <span
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                              style={{ backgroundColor: st.text }}
+                            />
+                            <span>{tagName}</span>
                             <button
                               type="button"
                               onClick={() => void handleToggleDocTag(tagName)}
-                              className="opacity-70 hover:opacity-100 cursor-pointer"
+                              className="opacity-55 hover:opacity-100 cursor-pointer"
                               title={`移除「#${tagName}」標籤`}
                             >
                               <X className="w-2.5 h-2.5" />
@@ -2281,12 +2256,7 @@ export function App() {
                         <button
                           type="button"
                           onClick={() => setDocTagPickerOpen((v) => !v)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-dashed cursor-pointer hover:opacity-85 transition"
-                          style={{
-                            borderColor: 'rgba(231, 201, 138, 0.4)',
-                            color: 'var(--accent)',
-                            backgroundColor: 'var(--accent-soft)',
-                          }}
+                          className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 cursor-pointer"
                           title="為本文獻新增或選擇您的自訂研究標籤"
                         >
                           <Tag className="w-2.5 h-2.5" />
@@ -2719,39 +2689,29 @@ export function App() {
         )}
       </div>
 
-      {/* Sleek Bottom Reading Control & System Utility Bar */}
+      {/* Minimalist Bottom Utility Bar — Apple macOS HIG × Linear (44px) */}
       <footer
-        className="glass-panel h-10 px-3 sm:px-5 border-t flex items-center justify-between gap-3 shrink-0 z-20 text-[11px]"
+        className="chrome-surface h-11 px-3 sm:px-4 border-t flex items-center justify-between gap-3 shrink-0 z-20 text-[11.5px]"
         style={{
-          backgroundColor: 'var(--bg-elevated)',
-          borderColor: 'var(--border-subtle)',
+          borderColor: 'var(--border-hairline)',
           color: 'var(--text-secondary)',
         }}
       >
-        {/* Bottom-Left: Reader Auxiliary Panels (Outline/Bookmarks + Footnotes) */}
-        <div className="flex items-center gap-1.5 min-w-0">
+        {/* Bottom-Left: Borderless Ghost Reader Auxiliary Toggles */}
+        <div className="flex items-center gap-1 min-w-0">
           {mainView === 'reader' && activeDoc ? (
             <>
               <button
                 type="button"
                 onClick={() => setOutlineSidebarOpen((v) => !v)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border transition cursor-pointer hover:opacity-85"
-                style={
-                  outlineSidebarOpen
-                    ? {
-                        backgroundColor: 'var(--accent-soft)',
-                        borderColor: 'rgba(231, 201, 138, 0.4)',
-                        color: 'var(--accent)',
-                      }
-                    : {
-                        backgroundColor: 'transparent',
-                        borderColor: 'var(--border-subtle)',
-                        color: 'var(--text-muted)',
-                      }
-                }
+                data-active={outlineSidebarOpen}
+                className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1 font-medium cursor-pointer"
                 title={outlineSidebarOpen ? '收合左側目錄與書籤欄' : '展開左側目錄與書籤欄'}
               >
-                <ListTree className="w-3 h-3" />
+                <ListTree
+                  className="w-3.5 h-3.5"
+                  style={{ color: outlineSidebarOpen ? 'var(--accent)' : 'currentColor' }}
+                />
                 <span>目錄書籤</span>
               </button>
 
@@ -2767,46 +2727,34 @@ export function App() {
                     setFootnotePanelOpen(true);
                   }
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border transition cursor-pointer hover:opacity-85"
-                style={
-                  footnotePanelOpen && !panelOpen
-                    ? {
-                        backgroundColor: 'var(--accent-soft)',
-                        borderColor: 'rgba(231, 201, 138, 0.45)',
-                        color: 'var(--accent)',
-                      }
-                    : {
-                        backgroundColor: 'transparent',
-                        borderColor: 'var(--border-subtle)',
-                        color:
-                          footnoteEntries.length > 0 ? 'var(--text-secondary)' : 'var(--text-muted)',
-                      }
-                }
+                data-active={footnotePanelOpen && !panelOpen}
+                className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1 font-medium cursor-pointer"
                 title="開啟／關閉右側頁下注與尾注同步欄"
               >
-                <Quote className="w-3 h-3" />
+                <Quote
+                  className="w-3.5 h-3.5"
+                  style={{
+                    color: footnotePanelOpen && !panelOpen ? 'var(--accent)' : 'currentColor',
+                  }}
+                />
                 <span>腳註</span>
                 {footnoteEntries.length > 0 && (
-                  <span className="font-mono text-[10px]">({footnoteEntries.length})</span>
+                  <span className="font-mono text-[10.5px] opacity-65">
+                    {footnoteEntries.length}
+                  </span>
                 )}
               </button>
             </>
           ) : (
-            <span className="text-[11px] opacity-65" style={{ color: 'var(--text-muted)' }}>
+            <span className="text-[11px] opacity-55 px-1" style={{ color: 'var(--text-muted)' }}>
               Vyutpatti · 語文學雙語研讀空間
             </span>
           )}
         </div>
 
-        {/* Bottom-Center: Reading Layout Mode Switcher (only shown in Reader) */}
+        {/* Bottom-Center: Apple Segmented Control for Reading Layout */}
         {mainView === 'reader' && (
-          <div
-            className="hidden md:flex items-center p-0.5 rounded-full border"
-            style={{
-              backgroundColor: 'var(--bg-subtle)',
-              borderColor: 'var(--border-subtle)',
-            }}
-          >
+          <div className="apple-segmented hidden md:flex items-center text-[11.5px]">
             {(
               [
                 { id: 'vertical', label: '一段一譯', icon: Rows3 },
@@ -2822,13 +2770,10 @@ export function App() {
                   key={item.id}
                   type="button"
                   onClick={() => void handleLayoutChange(item.id)}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-medium transition cursor-pointer"
-                  style={{
-                    backgroundColor: active ? 'var(--cta-bg)' : 'transparent',
-                    color: active ? 'var(--cta-fg)' : 'var(--text-muted)',
-                  }}
+                  data-active={active}
+                  className="apple-segmented-item inline-flex items-center gap-1.5 px-2.5 py-1 font-medium cursor-pointer"
                 >
-                  <Icon className="w-3 h-3" />
+                  <Icon className="w-3 h-3 opacity-80" />
                   <span>{item.label}</span>
                 </button>
               );
@@ -2836,21 +2781,20 @@ export function App() {
           </div>
         )}
 
-        {/* Bottom-Right: System Utilities (Theme, Sync, Usage, Tags, Settings, Logout) */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Bottom-Right: Borderless Ghost System Utilities */}
+        <div className="flex items-center gap-0.5 shrink-0">
           <button
             type="button"
             onClick={() => void handleCycleTheme()}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:opacity-85 cursor-pointer transition"
-            style={{ color: 'var(--text-secondary)' }}
+            className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
             title={`切換閱讀主題（目前：${settings.theme === 'obsidian' ? '曜石流金' : settings.theme === 'ivory' ? '宣紙象牙' : '古籍羊皮'}）`}
           >
             {settings.theme === 'obsidian' ? (
-              <Sun className="w-3 h-3" style={{ color: 'var(--accent)' }} />
+              <Sun className="w-3.5 h-3.5 opacity-75" />
             ) : (
-              <Moon className="w-3 h-3" />
+              <Moon className="w-3.5 h-3.5 opacity-75" />
             )}
-            <span className="hidden lg:inline">
+            <span className="hidden xl:inline">
               {settings.theme === 'obsidian' ? '曜石' : settings.theme === 'ivory' ? '象牙' : '羊皮'}
             </span>
           </button>
@@ -2858,19 +2802,11 @@ export function App() {
           <button
             type="button"
             onClick={() => void handleManualSyncNow()}
-            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full hover:opacity-85 cursor-pointer transition"
-            style={{
-              color:
-                syncState === 'reconnecting'
-                  ? 'var(--gold)'
-                  : syncState === 'syncing'
-                    ? 'var(--accent)'
-                    : 'var(--emerald)',
-            }}
+            className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
             title="即時跨設備同步狀態（點擊立即手動同步）"
           >
             {syncState === 'syncing' ? (
-              <RefreshCw className="w-3 h-3 animate-spin" />
+              <RefreshCw className="w-3 h-3 animate-spin" style={{ color: 'var(--accent)' }} />
             ) : (
               <span
                 className="w-1.5 h-1.5 rounded-full"
@@ -2892,12 +2828,17 @@ export function App() {
           <button
             type="button"
             onClick={() => setStyleGuideOpen(true)}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:opacity-85 cursor-pointer transition"
-            style={{ color: styleGuide?.enabled !== false ? 'var(--accent)' : 'var(--text-secondary)' }}
+            className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
             title={`HMST 動態學術規範標準（現行版本：${styleGuide?.versionLabel || 'HMST'}，點擊檢視規則或上傳新版 PDF）`}
           >
-            <BookCheck className="w-3 h-3" />
-            <span className="hidden md:inline">HMST 規範</span>
+            <BookCheck
+              className="w-3.5 h-3.5"
+              style={{
+                color: styleGuide?.enabled !== false ? 'var(--accent)' : 'currentColor',
+                opacity: styleGuide?.enabled !== false ? 0.9 : 0.65,
+              }}
+            />
+            <span className="hidden md:inline">HMST</span>
           </button>
 
           <button
@@ -2906,44 +2847,40 @@ export function App() {
               setBridgeInitialTask(null);
               setBridgeOpen(true);
             }}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:opacity-85 cursor-pointer transition"
-            style={{ color: 'var(--emerald)' }}
+            className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
             title="零 Token 橋接中心：連接 Antigravity 與 Gemini 網頁版免費處理文章（$0 API 費用）"
           >
-            <Zap className="w-3 h-3" />
+            <Zap className="w-3.5 h-3.5 opacity-80" style={{ color: 'var(--emerald)' }} />
             <span className="hidden sm:inline">零 Token</span>
           </button>
 
           <button
             type="button"
             onClick={() => setUsageOpen(true)}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:opacity-85 cursor-pointer transition"
-            style={{ color: 'var(--text-secondary)' }}
+            className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
             title="查看 Google Cloud 帳單、免費額度與 Gemini API 即時用量"
           >
-            <Activity className="w-3 h-3" style={{ color: 'var(--emerald)' }} />
-            <span className="hidden sm:inline">用量</span>
+            <Activity className="w-3.5 h-3.5 opacity-75" />
+            <span className="hidden lg:inline">用量</span>
           </button>
 
           <button
             type="button"
             onClick={() => setTagManagerOpen(true)}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:opacity-85 cursor-pointer transition"
-            style={{ color: 'var(--text-secondary)' }}
+            className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
             title="管理與收藏我的自訂標籤庫"
           >
-            <Tag className="w-3 h-3" style={{ color: 'var(--accent)' }} />
-            <span className="hidden lg:inline">標籤</span>
+            <Tag className="w-3.5 h-3.5 opacity-75" />
+            <span className="hidden xl:inline">標籤</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="relative inline-flex items-center gap-1 px-2 py-1 rounded-full hover:opacity-85 cursor-pointer transition"
-            style={{ color: 'var(--text-secondary)' }}
+            className="ghost-btn relative inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
             title="設定 Gemini API Key、模型與字體"
           >
-            <Settings className="w-3 h-3" />
+            <Settings className="w-3.5 h-3.5 opacity-75" />
             <span className="hidden sm:inline">設定</span>
             {settings.hasApiKey === false && (
               <span
@@ -2957,11 +2894,10 @@ export function App() {
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="p-1 rounded-full hover:opacity-85 cursor-pointer transition"
-              style={{ color: 'var(--text-muted)' }}
+              className="ghost-btn p-1.5 cursor-pointer"
               title="鎖定並登出雲端書庫"
             >
-              <LogOut className="w-3 h-3" />
+              <LogOut className="w-3.5 h-3.5 opacity-70" />
             </button>
           )}
         </div>
