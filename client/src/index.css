@@ -38,6 +38,20 @@
 }
 
 @font-face {
+  font-family: "VyutpattiDevanagari";
+  src:
+    local("Kohinoor Devanagari"),
+    local("Kohinoor Devanagari Regular"),
+    local("Devanagari Sangam MN"),
+    local("Noto Serif Devanagari"),
+    local("Siddhanta");
+  unicode-range: U+0900-097F, U+A8E0-A8FF, U+1CD0-1CFF;
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "TangutN4694";
   src: url("/fonts/Tangut_N4694_V17.ttf") format("truetype");
   unicode-range: U+17000-187FF, U+18800-18AFF, U+18D00-18D7F;
@@ -136,9 +150,9 @@
   --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
   --font-editorial: "Cormorant Garamond", "Baskerville", "Georgia", "Noto Serif TC", "Songti TC", serif;
   --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-source-stack: "VyutpattiTibetan", "TangutN4694", "Gentium Plus", "Cormorant Garamond", "Kohinoor Devanagari", "Noto Serif Devanagari", "Kailasa", "Noto Serif TC", Georgia, serif;
-  --font-zh-stack: "VyutpattiTibetan", "TangutN4694", "Noto Serif TC", "Songti TC", "Gentium Plus", "Kohinoor Devanagari", "Kailasa", serif;
+  --font-mono: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-source-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "Gentium Plus", "Cormorant Garamond", "Kohinoor Devanagari", "Noto Serif Devanagari", "Kailasa", "Noto Serif TC", Georgia, serif;
+  --font-zh-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "Noto Serif TC", "Songti TC", "Gentium Plus", "Kohinoor Devanagari", "Kailasa", serif;
   --reader-font-size: 17px;
   --reader-line-height: 1.85;
 }
@@ -302,6 +316,85 @@ body,
 .prose-scholar {
   letter-spacing: 0 !important;
   font-variant-ligatures: normal;
+  text-rendering: optimizeLegibility;
+}
+
+/* =========================================================================
+   Publication-Grade Leipzig Interlinear Gloss (Obsidian ling-gloss / expex)
+   ========================================================================= */
+.leipzig-gloss-ex {
+  font-family: var(--font-source-stack);
+  letter-spacing: 0 !important;
+  font-variant-ligatures: normal;
+  text-rendering: optimizeLegibility;
+  line-height: 1.85;
+}
+
+.leipzig-gloss-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 1.25rem;
+  row-gap: 1.35rem;
+}
+
+.leipzig-gloss-col {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.14rem;
+  max-width: 100%;
+  padding: 0.15rem 0.25rem;
+  margin: -0.15rem -0.25rem;
+  border-radius: 0.45rem;
+  transition: background-color 0.15s ease;
+}
+
+.leipzig-gloss-col:hover {
+  background-color: var(--bg-hover);
+}
+
+.leipzig-gla {
+  font-family: var(--font-source-stack);
+  font-size: 1.12rem;
+  line-height: 1.55;
+  color: var(--text-primary);
+  letter-spacing: 0 !important;
+  font-variant-ligatures: normal;
+  text-rendering: optimizeLegibility;
+}
+
+.leipzig-glb {
+  font-family: var(--font-source-stack);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+  opacity: 0.9;
+  letter-spacing: 0 !important;
+}
+
+.leipzig-glc {
+  font-family: var(--font-zh-stack);
+  font-size: 0.83rem;
+  line-height: 1.42;
+  color: var(--text-secondary);
+  letter-spacing: 0 !important;
+}
+
+.leipzig-tag {
+  color: var(--accent);
+  font-weight: 500;
+  font-size: 0.88em;
+}
+
+.leipzig-ft {
+  font-family: var(--font-zh-stack);
+  font-style: italic;
+  font-size: 0.94rem;
+  line-height: 1.75;
+  color: var(--text-primary);
+  opacity: 0.92;
+  letter-spacing: 0 !important;
 }
 
 .prose-scholar p {

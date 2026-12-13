@@ -506,11 +506,20 @@ export function reorderDocuments(orderedIds: string[]): DocumentSummary[] {
   return listDocuments();
 }
 
-export function saveDocumentOutline(id: string, outline: OutlineItem[]): DocumentRecord | null {
+export function saveDocumentOutline(
+  id: string,
+  outline: OutlineItem[],
+  options?: { manual?: boolean },
+): DocumentRecord | null {
   const doc = getDocument(id);
   if (!doc) return null;
   doc.outline = outline;
-  doc.outlineGeneratedAt = new Date().toISOString();
+  if (options?.manual) {
+    doc.outlineManuallyEdited = true;
+  } else {
+    doc.outlineGeneratedAt = new Date().toISOString();
+    doc.outlineManuallyEdited = false;
+  }
   const dir = docDir(doc.id);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'doc.json'), JSON.stringify(doc, null, 2), 'utf-8');

@@ -387,6 +387,10 @@ export function exportObsidianNotesMarkdown(doc: DocumentRecord, notesMap: Notes
       if (p.translation) lines.push(p.translation, '');
     }
 
+    if (p.glossMarkdown && p.glossMarkdown.trim()) {
+      lines.push(p.glossMarkdown.trim(), '');
+    }
+
     if (p.userNote && p.userNote.trim()) {
       const tagStr = p.tags && p.tags.length > 0 ? ` · ${p.tags.map((t) => `#${t}`).join(' ')}` : '';
       lines.push(`> [!tip] 我的研讀筆記（§${p.index + 1}${p.bookmarked ? ' · ★ 書籤' : ''}${tagStr}）`);

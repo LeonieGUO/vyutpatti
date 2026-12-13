@@ -26,6 +26,7 @@ export interface ParagraphItem {
   userNote?: string;
   userNoteUpdatedAt?: string;
   tags?: string[];
+  glossMarkdown?: string;
   pageRange?: string;
 }
 
@@ -78,7 +79,7 @@ export interface OutlineItem {
   sourceTitle?: string;
   level: 1 | 2 | 3 | 4;
   summary?: string;
-  source: 'ai' | 'heuristic';
+  source: 'ai' | 'heuristic' | 'manual';
 }
 
 export interface ReadingProgress {
@@ -106,6 +107,7 @@ export interface DocumentRecord {
   textQueue?: TextQueueInfo;
   outline?: OutlineItem[];
   outlineGeneratedAt?: string;
+  outlineManuallyEdited?: boolean;
   readingProgress?: ReadingProgress;
   paragraphs: ParagraphItem[];
 }

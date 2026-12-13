@@ -43,6 +43,7 @@ import {
   fetchStorageInfo,
   formatDocumentHmst,
   generateDocumentOutline,
+  generateParagraphLeipzigGlossApi,
   getExportUrl,
   moveDocumentToFolder,
   renameDocument,
@@ -50,6 +51,7 @@ import {
   reorderDocumentsApi,
   reorderFoldersApi,
   saveDocumentReadingProgress,
+  saveManualDocumentOutline,
   streamSsePost,
   switchStorageDirectory,
   triggerSyncNow,
@@ -58,6 +60,7 @@ import {
 } from './api';
 import { DwBlogsView } from './components/DwBlogsView';
 import { GeminiPanel } from './components/GeminiPanel';
+import { GlossStudioView } from './components/GlossStudioView';
 import { ImportModal } from './components/ImportModal';
 import { KnowledgeBaseView } from './components/KnowledgeBaseView';
 import { LoginGate } from './components/LoginGate';
@@ -73,6 +76,7 @@ import type {
   DocumentSummary,
   FolderRecord,
   NotesMap,
+  OutlineItem,
   ParagraphNotes,
   ReadingProgress,
   TutorMode,
@@ -156,6 +160,7 @@ export function App() {
   });
   const [generatingOutline, setGeneratingOutline] = useState(false);
   const [outlineError, setOutlineError] = useState('');
+  const [retryCountdownSec, setRetryCountdownSec] = useState<number | null>(null);
   const [currentVisibleParaId, setCurrentVisibleParaId] = useState<string | null>(null);
   const [restoredToast, setRestoredToast] = useState<{
     paragraphIndex: number;
@@ -166,6 +171,10 @@ export function App() {
   const isRestoringScrollRef = useRef(false);
   const explicitJumpTargetRef = useRef<{ docId: string; paragraphId: string } | null>(null);
   const autoOutlineAttemptedRef = useRef<Set<string>>(new Set());
+  const outlineRetryCountRef = useRef<Record<string, number>>({});
+  const outlineRetryPausedRef = useRef<Set<string>>(new Set());
+  const outlineFailedDocsRef = useRef<Set<string>>(new Set());
+  const outlineRetryIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const progressSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollSpyRafRef = useRef<number | null>(null);
   const restoredToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -176,7 +185,8 @@ export function App() {
     scrollRatio: number;
   } | null>(null);
 
-  const [mainView, setMainView] = useState<'reader' | 'dw-blogs' | 'kb' | 'notes'>('reader');
+  const [mainView, setMainView] = useState<'reader' | 'dw-blogs' | 'kb' | 'notes' | 'gloss'>('reader');
+  const [glossingParaIds, setGlossingParaIds] = useState<Record<string, boolean>>({});
   const [notesHubCounts, setNotesHubCounts] = useState({ total: 0, standalone: 0 });
   const [activeParagraphId, setActiveParagraphId] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -240,15 +250,15 @@ export function App() {
     root.setProperty('--reader-line-height', String(settings.lineHeight || 1.85));
     const f = settings.customFonts;
     if (f) {
-      // Always place unicode-range-scoped Tibetan & Tangut fonts first so complex script shaping is never hijacked
+      // Always place unicode-range-scoped Tibetan, Devanagari & Tangut fonts first so complex script shaping is never hijacked
       const tib = f.tibetan.replace(/['"]?Noto Serif Tibetan['"]?\s*,?\s*/gi, '').trim() || "'Kailasa', 'QomolangmaUme'";
       root.setProperty(
         '--font-source-stack',
-        `'VyutpattiTibetan', 'TangutN4694', ${f.latin}, ${f.devanagari}, ${tib}, ${f.tangut}, ${f.cjk}, serif`,
+        `'VyutpattiTibetan', 'VyutpattiDevanagari', 'TangutN4694', ${f.latin}, ${f.devanagari}, ${tib}, ${f.tangut}, ${f.cjk}, serif`,
       );
       root.setProperty(
         '--font-zh-stack',
-        `'VyutpattiTibetan', 'TangutN4694', ${f.cjk}, ${f.latin}, ${f.devanagari}, ${tib}, ${f.tangut}, serif`,
+        `'VyutpattiTibetan', 'VyutpattiDevanagari', 'TangutN4694', ${f.cjk}, ${f.latin}, ${f.devanagari}, ${tib}, ${f.tangut}, serif`,
       );
     }
   }, [settings]);
@@ -528,27 +538,162 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDoc?.id, mainView]);
 
+  const clearOutlineRetryTimer = useCallback(() => {
+    if (outlineRetryIntervalRef.current) {
+      clearInterval(outlineRetryIntervalRef.current);
+      outlineRetryIntervalRef.current = null;
+    }
+    setRetryCountdownSec(null);
+  }, []);
+
+  const handleCancelAutoRetry = useCallback(() => {
+    clearOutlineRetryTimer();
+    if (activeDocIdRef.current) {
+      outlineRetryPausedRef.current.add(activeDocIdRef.current);
+    }
+  }, [clearOutlineRetryTimer]);
+
   const handleGenerateAiOutline = useCallback(
-    async (docId?: string) => {
+    async (docId?: string, forceManualClick = false) => {
       const targetId = docId || activeDoc?.id;
       if (!targetId || generatingOutline) return;
+
+      clearOutlineRetryTimer();
+      if (forceManualClick) {
+        outlineRetryPausedRef.current.delete(targetId);
+        outlineRetryCountRef.current[targetId] = 0;
+      }
+
       setGeneratingOutline(true);
       setOutlineError('');
       try {
         const res = await generateDocumentOutline(targetId, {
           model: settings.translationModel || 'gemini-4-hydrogen',
         });
+        outlineFailedDocsRef.current.delete(targetId);
+        outlineRetryCountRef.current[targetId] = 0;
         if (activeDocIdRef.current === targetId) {
           setActiveDoc(res.document);
         }
       } catch (err) {
-        setOutlineError(err instanceof Error ? err.message : 'AI 章節結構識別失敗。');
+        const msg = err instanceof Error ? err.message : 'AI 章節結構識別失敗。';
+        setOutlineError(msg);
+        outlineFailedDocsRef.current.add(targetId);
+
+        const isMissingKey = /API Key/i.test(msg);
+        const attemptsSoFar = outlineRetryCountRef.current[targetId] || 0;
+        const retryDelaysSec = [15, 45, 90];
+
+        if (
+          !isMissingKey &&
+          settings.hasApiKey &&
+          !outlineRetryPausedRef.current.has(targetId) &&
+          attemptsSoFar < retryDelaysSec.length &&
+          activeDocIdRef.current === targetId
+        ) {
+          const delaySec = retryDelaysSec[attemptsSoFar];
+          outlineRetryCountRef.current[targetId] = attemptsSoFar + 1;
+          let remaining = delaySec;
+          setRetryCountdownSec(remaining);
+          outlineRetryIntervalRef.current = setInterval(() => {
+            remaining -= 1;
+            if (activeDocIdRef.current !== targetId || outlineRetryPausedRef.current.has(targetId)) {
+              clearOutlineRetryTimer();
+              return;
+            }
+            if (remaining <= 0) {
+              clearOutlineRetryTimer();
+              if (document.visibilityState === 'visible' && navigator.onLine !== false) {
+                void handleGenerateAiOutline(targetId, false);
+              }
+            } else {
+              setRetryCountdownSec(remaining);
+            }
+          }, 1000);
+        }
       } finally {
         setGeneratingOutline(false);
       }
     },
-    [activeDoc?.id, generatingOutline, settings.translationModel],
+    [
+      activeDoc?.id,
+      clearOutlineRetryTimer,
+      generatingOutline,
+      settings.hasApiKey,
+      settings.translationModel,
+    ],
   );
+
+  const handleSaveManualOutline = useCallback(
+    async (nextOutline: OutlineItem[]) => {
+      if (!activeDoc) return;
+      const targetId = activeDoc.id;
+      clearOutlineRetryTimer();
+      setOutlineError('');
+      outlineFailedDocsRef.current.delete(targetId);
+      outlineRetryPausedRef.current.add(targetId);
+
+      // Optimistic UI update
+      setActiveDoc((prev) =>
+        prev && prev.id === targetId
+          ? { ...prev, outline: nextOutline, outlineManuallyEdited: true }
+          : prev,
+      );
+
+      const res = await saveManualDocumentOutline(targetId, nextOutline);
+      if (activeDocIdRef.current === targetId) {
+        setActiveDoc(res.document);
+      }
+    },
+    [activeDoc, clearOutlineRetryTimer],
+  );
+
+  // Opportunistic auto-retry when network reconnects or user returns to tab after a failed outline
+  useEffect(() => {
+    const maybeRetryCurrent = () => {
+      const targetId = activeDocIdRef.current;
+      if (
+        mainView !== 'reader' ||
+        !targetId ||
+        !settings.hasApiKey ||
+        generatingOutline ||
+        translating ||
+        !outlineFailedDocsRef.current.has(targetId) ||
+        outlineRetryPausedRef.current.has(targetId) ||
+        activeDoc?.outlineManuallyEdited
+      ) {
+        return;
+      }
+      if (outlineRetryIntervalRef.current) return; // already counting down
+      void handleGenerateAiOutline(targetId, false);
+    };
+
+    const onOnline = () => maybeRetryCurrent();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        maybeRetryCurrent();
+      }
+    };
+    window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [
+    activeDoc?.outlineManuallyEdited,
+    generatingOutline,
+    handleGenerateAiOutline,
+    mainView,
+    settings.hasApiKey,
+    translating,
+  ]);
+
+  // Clear countdown timer when switching documents or unmounting
+  useEffect(() => {
+    clearOutlineRetryTimer();
+    return () => clearOutlineRetryTimer();
+  }, [activeDoc?.id, clearOutlineRetryTimer]);
 
   // Auto-recognize chapter/subsection hierarchy once on first open when API Key is configured
   useEffect(() => {
@@ -558,6 +703,7 @@ export function App() {
       !settings.hasApiKey ||
       generatingOutline ||
       translating ||
+      activeDoc.outlineManuallyEdited ||
       activeDoc.paragraphs.length < 3 ||
       (activeDoc.outline && activeDoc.outline.length > 0) ||
       autoOutlineAttemptedRef.current.has(activeDoc.id)
@@ -565,7 +711,7 @@ export function App() {
       return;
     }
     autoOutlineAttemptedRef.current.add(activeDoc.id);
-    void handleGenerateAiOutline(activeDoc.id);
+    void handleGenerateAiOutline(activeDoc.id, false);
   }, [
     activeDoc,
     mainView,
@@ -979,6 +1125,54 @@ export function App() {
     );
   };
 
+  const handleGenerateParagraphGloss = async (
+    pid: string,
+    selectedText?: string,
+    replace = true,
+  ) => {
+    if (!activeDoc) return;
+    const docId = activeDoc.id;
+    setGlossingParaIds((prev) => ({ ...prev, [pid]: true }));
+    setTranslateError('');
+    try {
+      const res = await generateParagraphLeipzigGlossApi(docId, pid, {
+        selectedText,
+        model: settings.translationModel || 'gemini-4-hydrogen',
+        includeSyntaxNote: false,
+        replace,
+      });
+      setActiveDoc((prev) =>
+        prev && prev.id === docId
+          ? {
+              ...prev,
+              paragraphs: prev.paragraphs.map((p) => (p.id === pid ? res.paragraph : p)),
+            }
+          : prev,
+      );
+    } catch (err) {
+      setTranslateError(err instanceof Error ? err.message : '萊比錫逐詞標註失敗。');
+    } finally {
+      setGlossingParaIds((prev) => {
+        const next = { ...prev };
+        delete next[pid];
+        return next;
+      });
+    }
+  };
+
+  const handleClearParagraphGloss = async (pid: string) => {
+    if (!activeDoc) return;
+    const updatedPara = await updateParagraph(activeDoc.id, pid, { glossMarkdown: null });
+    setActiveDoc((prev) =>
+      prev
+        ? {
+            ...prev,
+            paragraphs: prev.paragraphs.map((p) => (p.id === pid ? updatedPara : p)),
+          }
+        : prev,
+    );
+  };
+
   const handleThreadUpdated = (paragraphId: string, thread: ParagraphNotes | undefined) => {
     setNotes((prev) => {
       const next = { ...prev };
@@ -1373,6 +1567,32 @@ export function App() {
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
+            onClick={() => setMainView((v) => (v === 'gloss' ? 'reader' : 'gloss'))}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
+            style={
+              mainView === 'gloss'
+                ? {
+                    backgroundColor: 'var(--cta-bg)',
+                    borderColor: 'var(--cta-bg)',
+                    color: 'var(--cta-fg)',
+                  }
+                : {
+                    backgroundColor: 'var(--bg-subtle)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }
+            }
+            title="萊比錫逐詞標註工作台（整合 VākBod 純 OCR 與省 Token Gemini 語法標註）"
+          >
+            <Languages
+              className="w-3.5 h-3.5"
+              style={{ color: mainView === 'gloss' ? 'var(--cta-fg)' : 'var(--accent)' }}
+            />
+            <span className="hidden lg:inline">Gloss</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setMainView((v) => (v === 'notes' ? 'reader' : 'notes'))}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border hover:opacity-85 cursor-pointer transition"
             style={
@@ -1706,7 +1926,10 @@ export function App() {
             hasApiKey={Boolean(settings.hasApiKey)}
             generatingOutline={generatingOutline}
             outlineError={outlineError}
-            onGenerateAiOutline={() => handleGenerateAiOutline(activeDoc.id)}
+            retryCountdownSec={retryCountdownSec}
+            onCancelAutoRetry={handleCancelAutoRetry}
+            onGenerateAiOutline={(force) => handleGenerateAiOutline(activeDoc.id, Boolean(force))}
+            onSaveManualOutline={handleSaveManualOutline}
             onJumpToParagraph={handleJumpToParagraph}
             onRemoveBookmark={(pid) => handleToggleBookmark(pid, false)}
             onClose={() => setOutlineSidebarOpen(false)}
@@ -1720,7 +1943,16 @@ export function App() {
           onScroll={handleReaderScroll}
           className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 relative"
         >
-          {mainView === 'notes' ? (
+          {mainView === 'gloss' ? (
+            <GlossStudioView
+              settings={settings}
+              onOpenSettings={() => setSettingsOpen(true)}
+              onImportedDoc={async (doc) => {
+                setMainView('reader');
+                await loadLibrary(doc.id);
+              }}
+            />
+          ) : mainView === 'notes' ? (
             <NotesHubView
               syncRevision={syncRevision}
               onJumpToParagraph={(docId, pid) => void handleJumpToDocAndParagraph(docId, pid)}
@@ -1994,10 +2226,13 @@ export function App() {
                     layout={settings.layout}
                     isActive={activeParagraphId === para.id}
                     noteCount={Math.ceil((notes[para.id]?.messages.length || 0) / 2)}
+                    glossing={Boolean(glossingParaIds[para.id])}
                     onSelectParagraph={handleSelectParagraph}
                     onToggleBookmark={(pid, val) => void handleToggleBookmark(pid, val)}
                     onSaveUserNote={handleSaveUserNote}
                     onSaveEdit={handleSaveParagraphEdit}
+                    onGenerateParagraphGloss={handleGenerateParagraphGloss}
+                    onClearParagraphGloss={handleClearParagraphGloss}
                     onTextSelected={handleTextSelected}
                   />
                 ))
@@ -2165,17 +2400,19 @@ export function App() {
           </button>
           <button
             type="button"
-            onClick={() =>
-              triggerQuickAskFromSelection(
-                'gloss',
-                `請對圈選內容「${selectionPopover.text}」生成嚴格對齊的 5 行 \`\`\`gloss 逐詞語法對照與句法結構分析。`,
-              )
-            }
+            onClick={() => {
+              const pid = selectionPopover.paragraphId;
+              const txt = selectionPopover.text;
+              setSelectionPopover(null);
+              window.getSelection()?.removeAllRanges();
+              void handleGenerateParagraphGloss(pid, txt, false);
+            }}
             className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium hover:opacity-85 cursor-pointer"
-            style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-primary)' }}
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+            title="直接在段落下方產生省 Token 萊比錫逐詞標註並保存"
           >
             <Languages className="w-3 h-3" />
-            逐詞 Gloss
+            萊比錫 Gloss
           </button>
           <button
             type="button"
@@ -2271,7 +2508,14 @@ export function App() {
         open={settingsOpen}
         settings={settings}
         onClose={() => setSettingsOpen(false)}
-        onSaved={(next) => setSettings(next)}
+        onSaved={(next) => {
+          setSettings(next);
+          if (next.hasApiKey && activeDocIdRef.current) {
+            autoOutlineAttemptedRef.current.delete(activeDocIdRef.current);
+            outlineRetryPausedRef.current.delete(activeDocIdRef.current);
+            outlineRetryCountRef.current[activeDocIdRef.current] = 0;
+          }
+        }}
         onStorageSwitched={() => {
           void loadLibrary();
           void fetchSettings().then(setSettings).catch(() => {});

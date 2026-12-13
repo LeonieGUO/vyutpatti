@@ -3,20 +3,27 @@ import {
   Bookmark,
   Check,
   Edit3,
+  Languages,
+  Loader2,
   MessageSquareText,
+  RefreshCw,
   Sparkles,
   StickyNote,
   Tag,
+  Trash2,
   X,
 } from 'lucide-react';
 import type { ParagraphItem } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
+
+const ANCIENT_SCRIPT_RE = /[\u0F00-\u0FFF\u0900-\u097F\u{17000}-\u{187FF}\u{18800}-\u{18AFF}\u{18D00}-\u{18D7F}āīūṛṝḷṃḥśṣṇṭḍñṅ]/u;
 
 interface ParagraphCardProps {
   paragraph: ParagraphItem;
   layout: 'vertical' | 'split' | 'source' | 'translation';
   isActive: boolean;
   noteCount: number;
+  glossing?: boolean;
   onSelectParagraph: (id: string, openPanel?: boolean) => void;
   onToggleBookmark: (id: string, nextValue: boolean) => void;
   onSaveUserNote: (
@@ -26,6 +33,8 @@ interface ParagraphCardProps {
     bookmarked?: boolean,
   ) => Promise<void>;
   onSaveEdit: (id: string, source: string, translation: string) => Promise<void>;
+  onGenerateParagraphGloss: (id: string, selectedText?: string, replace?: boolean) => Promise<void>;
+  onClearParagraphGloss: (id: string) => Promise<void>;
   onTextSelected: (paragraphId: string, text: string, rect: DOMRect) => void;
 }
 
@@ -34,10 +43,13 @@ export function ParagraphCard({
   layout,
   isActive,
   noteCount,
+  glossing = false,
   onSelectParagraph,
   onToggleBookmark,
   onSaveUserNote,
   onSaveEdit,
+  onGenerateParagraphGloss,
+  onClearParagraphGloss,
   onTextSelected,
 }: ParagraphCardProps) {
   const [editing, setEditing] = useState(false);
@@ -110,12 +122,14 @@ export function ParagraphCard({
   };
 
   const hasUserNote = Boolean(paragraph.userNote?.trim());
+  const hasSavedGloss = Boolean(paragraph.glossMarkdown?.trim());
+  const hasAncientScript = ANCIENT_SCRIPT_RE.test(paragraph.source || '');
 
   const isHeading = paragraph.kind === 'heading';
   const isGloss = paragraph.kind === 'gloss';
   const headingSizeClass =
     paragraph.headingLevel === 1
-      ? 'text-2xl sm:text-[1.65rem] font-bold tracking-tight'
+      ? 'text-2xl sm:text-[1.65rem] font-bold'
       : paragraph.headingLevel === 2
         ? 'text-xl font-bold'
         : 'text-lg font-semibold';
@@ -186,7 +200,7 @@ export function ParagraphCard({
         {/* Hover / Active Controls */}
         <div
           className={`flex items-center gap-1 transition-opacity ${
-            isActive || paragraph.bookmarked || noteCount > 0 || hasUserNote || editingNote
+            isActive || paragraph.bookmarked || noteCount > 0 || hasUserNote || editingNote || hasSavedGloss || glossing
               ? 'opacity-100'
               : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
           }`}
@@ -220,6 +234,28 @@ export function ParagraphCard({
           >
             <StickyNote className="w-3.5 h-3.5" />
             <span>{hasUserNote ? '編輯筆記' : '記筆記'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={glossing}
+            onClick={(e) => {
+              e.stopPropagation();
+              void onGenerateParagraphGloss(paragraph.id, undefined, true);
+            }}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium transition hover:opacity-85 cursor-pointer disabled:opacity-50"
+            style={{
+              color: hasSavedGloss || hasAncientScript ? 'var(--accent)' : 'var(--text-muted)',
+              backgroundColor: hasSavedGloss ? 'var(--accent-soft)' : 'transparent',
+            }}
+            title="省 Token 萊比錫逐詞語法標註（支援梵語／藏語／西夏語，結果自動儲存於本段）"
+          >
+            {glossing ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Languages className="w-3.5 h-3.5" />
+            )}
+            <span className="hidden sm:inline">{glossing ? '標註中…' : '萊比錫 Gloss'}</span>
           </button>
 
           <button
@@ -407,6 +443,42 @@ export function ParagraphCard({
                 )}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Inline Saved Leipzig Interlinear Gloss */}
+        {hasSavedGloss && !editing && (
+          <div className="mt-3.5 space-y-1.5" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              <span className="inline-flex items-center gap-1 font-medium" style={{ color: 'var(--accent)' }}>
+                <Languages className="w-3 h-3" />
+                <span>本段萊比錫標註（已自動保存）</span>
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={glossing}
+                  onClick={() => void onGenerateParagraphGloss(paragraph.id, undefined, true)}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full hover:opacity-80 cursor-pointer disabled:opacity-40"
+                  style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
+                  title="重新用 Gemini 生成萊比錫標註"
+                >
+                  <RefreshCw className={`w-2.5 h-2.5 ${glossing ? 'animate-spin' : ''}`} />
+                  <span>重標</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void onClearParagraphGloss(paragraph.id)}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full hover:opacity-80 cursor-pointer"
+                  style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' }}
+                  title="移除此段萊比錫標註"
+                >
+                  <Trash2 className="w-2.5 h-2.5" />
+                  <span>清除</span>
+                </button>
+              </div>
+            </div>
+            <MarkdownRenderer content={paragraph.glossMarkdown || ''} />
           </div>
         )}
 

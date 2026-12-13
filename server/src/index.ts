@@ -36,6 +36,13 @@ import {
   streamTranslateTextSection,
 } from './geminiService.js';
 import {
+  generateLeipzigGloss,
+  getGlossCapabilities,
+  preprocessWithVakbod,
+  runVakbodOcrOnly,
+  type GlossLang,
+} from './glossService.js';
+import {
   formatDwBlogHmstTitle,
   generateHmstCitation,
   searchKnowledgeBase,
@@ -93,6 +100,7 @@ import type {
   KbMessage,
   KbSession,
   NoteMessage,
+  OutlineItem,
   StandaloneNote,
   TutorMode,
 } from './types.js';
@@ -144,7 +152,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     app: 'vyutpatti',
-    version: '1.12.0',
+    version: '1.14.0',
     isCloud: IS_CLOUD_RUN,
     authRequired: isAuthEnabled(),
     hasApiKey: Boolean(resolveApiKey()),
@@ -1140,6 +1148,142 @@ app.delete('/api/folders/:id/links/:linkId', (req, res) => {
   res.json({ ok: true, folders });
 });
 
+// --- Leipzig Gloss & VākBod OCR-Only Bridge (Zero DharmaMitra Query APIs, Low-Token Gemini) ---
+app.get('/api/gloss/capabilities', (_req, res) => {
+  res.json(getGlossCapabilities());
+});
+
+app.post('/api/gloss/ocr', upload.single('file'), async (req, res) => {
+  if (!req.file) {
+    res.status(400).json({ error: '請上傳 PDF 或圖片檔案。' });
+    return;
+  }
+  const rawLang = String(req.body?.lang || 'auto').toLowerCase();
+  const lang: GlossLang =
+    rawLang === 'tibetan' || rawLang === 'sanskrit' || rawLang === 'tangut' ? rawLang : 'auto';
+  try {
+    const result = await runVakbodOcrOnly({
+      buffer: req.file.buffer,
+      filename: req.file.originalname || 'upload.png',
+      lang,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : 'VākBod OCR 執行失敗。',
+    });
+  }
+});
+
+app.post('/api/gloss/translit', async (req, res) => {
+  const text = String(req.body?.text || '');
+  const rawLang = String(req.body?.lang || 'auto').toLowerCase();
+  const lang: GlossLang =
+    rawLang === 'tibetan' || rawLang === 'sanskrit' || rawLang === 'tangut' ? rawLang : 'auto';
+  try {
+    const result = await preprocessWithVakbod(text, lang);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '本機轉寫處理失敗。',
+    });
+  }
+});
+
+app.post('/api/gloss/generate', async (req, res) => {
+  const text = String(req.body?.text || '').trim();
+  if (!text) {
+    res.status(400).json({ error: '請先輸入或 OCR 擷取梵語、藏語或西夏語文本。' });
+    return;
+  }
+  const rawLang = String(req.body?.lang || 'auto').toLowerCase();
+  const lang: GlossLang =
+    rawLang === 'tibetan' || rawLang === 'sanskrit' || rawLang === 'tangut' ? rawLang : 'auto';
+  const settings = getSettings();
+  const model =
+    (typeof req.body?.model === 'string' && req.body.model.trim()) ||
+    settings.translationModel ||
+    'gemini-4-hydrogen';
+  const includeSyntaxNote = Boolean(req.body?.includeSyntaxNote);
+  const exampleStartNum =
+    typeof req.body?.exampleStartNum === 'number' && Number.isFinite(req.body.exampleStartNum)
+      ? Math.max(1, Math.round(req.body.exampleStartNum))
+      : undefined;
+
+  try {
+    const result = await generateLeipzigGloss({
+      text,
+      lang,
+      model,
+      includeSyntaxNote,
+      exampleStartNum,
+      label: `工作台萊比錫標註 (${lang})`,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : 'Gemini 萊比錫標註失敗。',
+    });
+  }
+});
+
+app.post('/api/documents/:id/paragraphs/:pid/leipzig-gloss', async (req, res) => {
+  const doc = getDocument(req.params.id);
+  if (!doc) {
+    res.status(404).json({ error: '找不到此文獻。' });
+    return;
+  }
+  const para = doc.paragraphs.find((p) => p.id === req.params.pid);
+  if (!para) {
+    res.status(404).json({ error: '找不到此段落。' });
+    return;
+  }
+
+  const selectedText = typeof req.body?.selectedText === 'string' ? req.body.selectedText.trim() : '';
+  const targetText = selectedText || para.source || para.translation;
+  if (!targetText.trim()) {
+    res.status(400).json({ error: '此段落沒有可標註的原文內容。' });
+    return;
+  }
+
+  const rawLang = String(req.body?.lang || 'auto').toLowerCase();
+  const lang: GlossLang =
+    rawLang === 'tibetan' || rawLang === 'sanskrit' || rawLang === 'tangut' ? rawLang : 'auto';
+  const settings = getSettings();
+  const model =
+    (typeof req.body?.model === 'string' && req.body.model.trim()) ||
+    settings.translationModel ||
+    'gemini-4-hydrogen';
+  const includeSyntaxNote = Boolean(req.body?.includeSyntaxNote);
+
+  try {
+    const result = await generateLeipzigGloss({
+      text: targetText,
+      lang,
+      model,
+      includeSyntaxNote,
+      exampleStartNum: para.index + 1,
+      label: `${doc.title.slice(0, 24)} · §${para.index + 1}`,
+    });
+
+    // Persist inline Leipzig gloss directly on the paragraph (append if user glossed a second selection)
+    para.glossMarkdown =
+      selectedText && para.glossMarkdown && !req.body?.replace
+        ? `${para.glossMarkdown.trim()}\n\n${result.markdown}`
+        : result.markdown;
+    saveDocument(doc);
+
+    res.json({
+      paragraph: para,
+      ...result,
+    });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '段落萊比錫標註失敗。',
+    });
+  }
+});
+
 // --- Documents CRUD ---
 app.get('/api/documents', (_req, res) => {
   res.json({ documents: listDocuments() });
@@ -1179,13 +1323,69 @@ app.post('/api/documents/:id/outline', async (req, res) => {
     const outline = useHeuristicOnly
       ? extractHeuristicOutline(doc)
       : await generateAiOutline(doc, model);
-    const updated = saveDocumentOutline(doc.id, outline);
+    const updated = saveDocumentOutline(doc.id, outline, { manual: false });
     res.json({ document: updated || doc, outline });
   } catch (err) {
     res.status(500).json({
       error: err instanceof Error ? err.message : 'AI 章節結構識別失敗。',
     });
   }
+});
+
+app.put('/api/documents/:id/outline', (req, res) => {
+  const doc = getDocument(req.params.id);
+  if (!doc) {
+    res.status(404).json({ error: '找不到此文獻。' });
+    return;
+  }
+  const rawItems = Array.isArray(req.body?.outline) ? req.body.outline : null;
+  if (!rawItems) {
+    res.status(400).json({ error: '請提供有效的目錄陣列。' });
+    return;
+  }
+
+  const paraById = new Map(doc.paragraphs.map((p) => [p.id, p]));
+  const sanitized: OutlineItem[] = [];
+
+  for (const raw of rawItems) {
+    if (!raw || typeof raw !== 'object') continue;
+    const r = raw as Record<string, unknown>;
+    let para = typeof r.paragraphId === 'string' ? paraById.get(r.paragraphId) : undefined;
+    if (!para && typeof r.paragraphIndex === 'number' && Number.isFinite(r.paragraphIndex)) {
+      const idx = Math.max(0, Math.min(Math.round(r.paragraphIndex), Math.max(0, doc.paragraphs.length - 1)));
+      para = doc.paragraphs[idx];
+    }
+    if (!para) continue;
+
+    const title = String(r.title || '').replace(/\s+/g, ' ').trim();
+    if (!title) continue;
+
+    const rawLevel = typeof r.level === 'number' && Number.isFinite(r.level) ? Math.round(r.level) : 1;
+    const level = Math.min(Math.max(rawLevel, 1), 4) as 1 | 2 | 3 | 4;
+    const sourceTitle = typeof r.sourceTitle === 'string' ? r.sourceTitle.trim() || undefined : undefined;
+    const summary = typeof r.summary === 'string' ? r.summary.trim() || undefined : undefined;
+    const id =
+      typeof r.id === 'string' && r.id.trim()
+        ? r.id.trim()
+        : `manual-ol-${uuidv4().slice(0, 8)}`;
+    const source: OutlineItem['source'] =
+      r.source === 'ai' || r.source === 'heuristic' || r.source === 'manual' ? r.source : 'manual';
+
+    sanitized.push({
+      id,
+      paragraphId: para.id,
+      paragraphIndex: para.index,
+      title,
+      sourceTitle,
+      level,
+      summary,
+      source,
+    });
+  }
+
+  sanitized.sort((a, b) => a.paragraphIndex - b.paragraphIndex);
+  const updated = saveDocumentOutline(doc.id, sanitized, { manual: true });
+  res.json({ document: updated || doc, outline: sanitized });
 });
 
 app.put('/api/documents/:id/progress', (req, res) => {
@@ -1263,10 +1463,15 @@ app.patch('/api/documents/:id/paragraphs/:pid', (req, res) => {
     res.status(404).json({ error: '找不到此段落。' });
     return;
   }
-  const { source, translation, bookmarked, userNote, tags } = req.body || {};
+  const { source, translation, bookmarked, userNote, tags, glossMarkdown } = req.body || {};
   if (typeof source === 'string') para.source = source;
   if (typeof translation === 'string') para.translation = translation;
   if (typeof bookmarked === 'boolean') para.bookmarked = bookmarked;
+  if (typeof glossMarkdown === 'string') {
+    para.glossMarkdown = glossMarkdown.trim() || undefined;
+  } else if (glossMarkdown === null) {
+    delete para.glossMarkdown;
+  }
   if (typeof userNote === 'string') {
     para.userNote = userNote;
     para.userNoteUpdatedAt = new Date().toISOString();
