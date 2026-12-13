@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
+  BookCheck,
   BookOpenText,
   Check,
   Cloud,
@@ -32,6 +33,7 @@ import {
   Sun,
   Tag,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   addFolderLink,
@@ -47,6 +49,7 @@ import {
   fetchNotesHub,
   fetchSettings,
   fetchStorageInfo,
+  fetchStyleGuide,
   fetchTags,
   formatDocumentHmst,
   generateDocumentOutline,
@@ -80,11 +83,14 @@ import { ParagraphCard } from './components/ParagraphCard';
 import { ReaderOutlineSidebar } from './components/ReaderOutlineSidebar';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar, type ParagraphFilter } from './components/Sidebar';
+import { StyleGuideModal } from './components/StyleGuideModal';
 import { TagManagerModal } from './components/TagManagerModal';
 import { UsageModal } from './components/UsageModal';
+import { ZeroTokenBridgeModal } from './components/ZeroTokenBridgeModal';
 import {
   getTagStyle,
   type AppSettings,
+  type BridgeTaskRecord,
   type DocumentRecord,
   type DocumentSummary,
   type FolderRecord,
@@ -93,6 +99,7 @@ import {
   type OutlineItem,
   type ParagraphNotes,
   type ReadingProgress,
+  type StyleGuideRecord,
   type TagRecord,
   type TutorMode,
 } from './types';
@@ -225,6 +232,10 @@ export function App() {
   const [activeDoc, setActiveDoc] = useState<DocumentRecord | null>(null);
   const [notes, setNotes] = useState<NotesMap>({});
   const [tagManagerOpen, setTagManagerOpen] = useState(false);
+  const [styleGuideOpen, setStyleGuideOpen] = useState(false);
+  const [styleGuide, setStyleGuide] = useState<StyleGuideRecord | null>(null);
+  const [bridgeOpen, setBridgeOpen] = useState(false);
+  const [bridgeInitialTask, setBridgeInitialTask] = useState<BridgeTaskRecord | null>(null);
   const [docTagPickerOpen, setDocTagPickerOpen] = useState(false);
   const [quickTagDraft, setQuickTagDraft] = useState('');
 
@@ -370,6 +381,7 @@ export function App() {
     setDocuments(list);
     setFolders(folderList);
     setTags(tagList);
+    void fetchStyleGuide().then(setStyleGuide).catch(() => {});
     void refreshNotesCounts();
 
     let rememberedDocId: string | undefined;
@@ -2377,6 +2389,23 @@ export function App() {
                         )}
                       </div>
 
+                      {styleGuide?.linkedDocId === activeDoc.id && (
+                        <button
+                          type="button"
+                          onClick={() => setStyleGuideOpen(true)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-medium cursor-pointer hover:opacity-85"
+                          style={{
+                            backgroundColor: 'var(--accent-soft)',
+                            borderColor: 'var(--border-accent)',
+                            color: 'var(--accent)',
+                          }}
+                          title="此文件為全站現行 HMST 最高優先標準，點擊檢視規則或上傳新版 PDF 更新"
+                        >
+                          <BookCheck className="w-2.5 h-2.5" />
+                          <span>現行 HMST 標準 · v. {styleGuide.versionLabel}</span>
+                        </button>
+                      )}
+
                       <span>· 共 {activeDoc.paragraphs.length} 段</span>
                       {activeDoc.pdfInfo && (
                         <span>
@@ -2402,6 +2431,23 @@ export function App() {
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBridgeInitialTask(null);
+                        setBridgeOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border cursor-pointer hover:opacity-85"
+                      style={{
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        borderColor: 'rgba(16, 185, 129, 0.3)',
+                        color: '#34d399',
+                      }}
+                      title="透過 Antigravity 或 Gemini 網頁版零 Token 處理此文獻"
+                    >
+                      <Zap className="w-3 h-3" />
+                      <span>零 Token 處理</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -2845,6 +2891,31 @@ export function App() {
 
           <button
             type="button"
+            onClick={() => setStyleGuideOpen(true)}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:opacity-85 cursor-pointer transition"
+            style={{ color: styleGuide?.enabled !== false ? 'var(--accent)' : 'var(--text-secondary)' }}
+            title={`HMST 動態學術規範標準（現行版本：${styleGuide?.versionLabel || 'HMST'}，點擊檢視規則或上傳新版 PDF）`}
+          >
+            <BookCheck className="w-3 h-3" />
+            <span className="hidden md:inline">HMST 規範</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setBridgeInitialTask(null);
+              setBridgeOpen(true);
+            }}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:opacity-85 cursor-pointer transition"
+            style={{ color: 'var(--emerald)' }}
+            title="零 Token 橋接中心：連接 Antigravity 與 Gemini 網頁版免費處理文章（$0 API 費用）"
+          >
+            <Zap className="w-3 h-3" />
+            <span className="hidden sm:inline">零 Token</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setUsageOpen(true)}
             className="inline-flex items-center gap-1 px-2 py-1 rounded-full hover:opacity-85 cursor-pointer transition"
             style={{ color: 'var(--text-secondary)' }}
@@ -3028,6 +3099,29 @@ export function App() {
       />
 
       <UsageModal open={usageOpen} onClose={() => setUsageOpen(false)} />
+
+      <StyleGuideModal
+        open={styleGuideOpen}
+        onClose={() => setStyleGuideOpen(false)}
+        documents={documents}
+        onOpenDocument={(docId) => void handleSelectDocument(docId)}
+        onOpenBridgeWithTask={(task) => {
+          setBridgeInitialTask(task);
+          setBridgeOpen(true);
+        }}
+        onStyleGuideChanged={setStyleGuide}
+      />
+
+      <ZeroTokenBridgeModal
+        open={bridgeOpen}
+        onClose={() => setBridgeOpen(false)}
+        documents={documents}
+        activeDocId={activeDoc?.id}
+        initialTask={bridgeInitialTask}
+        onDocumentUpdated={(docId) => {
+          void loadLibrary(docId);
+        }}
+      />
 
       <TagManagerModal
         open={tagManagerOpen}

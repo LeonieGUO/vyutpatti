@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { getDocument, resolveApiKey } from './storage.js';
+import { getStyleGuidePromptBlock } from './styleGuideService.js';
 import type {
   CitationItem,
   DocumentRecord,
@@ -153,7 +154,8 @@ function buildStructureGuide(mode: ReviewOrganizationMode): string {
 2. **一、按年代鋪排的考釋史與學者核心觀點拆解**（嚴格由早到晚依時間軸展開；每位學者／每篇研究以俐落條列寫明：核心觀點、強調了什麼、批判了什麼、證據強度）
 3. **二、學術譜系與繼承發展脈絡**（清晰標出師承／流派繼承鏈條，如 \`A ──[修正/反駁]──▶ B\` 與方法論演進）
 4. **三、學界共識、核心分歧與證據強度對照表**（先條列學界共識與核心分歧焦點，再附一張精煉 Markdown 矩陣總表）
-5. **四、研究空白與可切入方向**（2–4 點精準指出目前證據薄弱或待深挖處）`;
+5. **四、研究空白與可切入方向**（2–4 點精準指出目前證據薄弱或待深挖處）
+6. **五、參考文獻（優先遵循 HMST 體例）**（分「一手原典」與「二手研究」整理本次綜述引用的全部核心文獻，嚴格按現行 HMST 規範排版）`;
   }
 
   if (mode === 'thematic') {
@@ -162,7 +164,8 @@ function buildStructureGuide(mode: ReviewOrganizationMode): string {
 2. **一、按研究方向大主題分類評述**（分主題立節，各主題內部仍按年代由早到晚串連；每位學者俐落給出：核心觀點、強調了什麼、批判了什麼、證據強度）
 3. **二、跨主題學術譜系與繼承發展**（呈現不同研究路徑如何彼此借鏡或交鋒）
 4. **三、學界共識、核心分歧與證據強度對照表**（明確列出共識、分歧與證據強弱矩陣表）
-5. **四、研究空白與後續推進建議**（2–4 點精要提煉）`;
+5. **四、研究空白與後續推進建議**（2–4 點精要提煉）
+6. **五、參考文獻（優先遵循 HMST 體例）**（分「一手原典」與「二手研究」，嚴格按現行 HMST 規範排版）`;
   }
 
   // 'both' (Default comprehensive yet crisp dual-lens synthesis)
@@ -175,7 +178,8 @@ function buildStructureGuide(mode: ReviewOrganizationMode): string {
    - **已形成之學界共識**（條列定論）
    - **尚未解決的核心分歧**（逐項列出爭點、各派代表與勝負關鍵）
    - **學者觀點與證據強度總表**（Markdown 表格：年代｜學者｜研究主題｜核心立論｜強調重點｜批判對象｜證據強度）
-6. **五、現有研究盲點與可突破方向**（2–4 條直擊要害的建議）`;
+6. **五、現有研究盲點與可突破方向**（2–4 條直擊要害的建議）
+7. **六、參考文獻（優先遵循 HMST 體例）**（分「一手原典／Primary Sources」與「二手研究／Secondary Sources」，嚴格依現行 HMST 規範排列）`;
 }
 
 export function buildLiteratureReviewSystemPrompt(params: {
@@ -215,7 +219,7 @@ export function buildLiteratureReviewSystemPrompt(params: {
 4. **大主題分類指引**：
 ${taxonomyGuide}
 
-${structureGuide}`;
+${structureGuide}${getStyleGuidePromptBlock('literatureReview')}`;
 }
 
 function dedupeCitations(list: CitationItem[]): CitationItem[] {
