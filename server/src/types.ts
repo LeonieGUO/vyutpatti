@@ -73,6 +73,14 @@ export interface FolderRecord {
   createdAt: string;
 }
 
+export interface TagRecord {
+  id: string;
+  name: string;
+  starred?: boolean;
+  color?: string;
+  createdAt: string;
+}
+
 export interface OutlineItem {
   id: string;
   paragraphId: string;
@@ -98,6 +106,7 @@ export interface DocumentRecord {
   citation?: string;
   sourceLang: string;
   domain: DomainFocus;
+  tags?: string[];
   folderId?: string;
   sortOrder?: number;
   sourceUrl?: string;
@@ -121,6 +130,7 @@ export interface DocumentSummary {
   citation?: string;
   sourceLang: string;
   domain: DomainFocus;
+  tags?: string[];
   folderId?: string;
   sortOrder?: number;
   sourceUrl?: string;

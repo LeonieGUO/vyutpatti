@@ -16,6 +16,7 @@ import {
   type OutlineItem,
   type ReadingProgress,
   type StandaloneNote,
+  type TagRecord,
 } from './types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -75,6 +76,9 @@ function getSettingsPath(): string {
 }
 function getFoldersPath(): string {
   return path.join(getDataDir(), 'folders.json');
+}
+function getTagsPath(): string {
+  return path.join(getDataDir(), 'tags.json');
 }
 function getKbSessionsPath(): string {
   return path.join(getDataDir(), 'kb_sessions.json');
@@ -308,6 +312,76 @@ export function saveFolders(folders: FolderRecord[]): FolderRecord[] {
   return folders;
 }
 
+function defaultTags(): TagRecord[] {
+  const now = new Date().toISOString();
+  return [
+    { id: 'tag-tangut-buddhism', name: '西夏佛教', starred: true, color: 'gold', createdAt: now },
+    { id: 'tag-tibetan-grammar', name: '藏地聲明學', starred: true, color: 'emerald', createdAt: now },
+    { id: 'tag-rgyalrong-ling', name: '嘉絨語語言學', starred: true, color: 'indigo', createdAt: now },
+    { id: 'tag-tibetan-ling', name: '藏語語言學', starred: true, color: 'teal', createdAt: now },
+    { id: 'tag-nyingma', name: '藏傳佛教-寧瑪派', starred: true, color: 'crimson', createdAt: now },
+  ];
+}
+
+export function getTags(): TagRecord[] {
+  ensureDataDirs();
+  const tp = getTagsPath();
+  if (!fs.existsSync(tp)) {
+    const seeded = defaultTags();
+    saveTags(seeded);
+    return seeded;
+  }
+  try {
+    const raw = JSON.parse(fs.readFileSync(tp, 'utf-8')) as TagRecord[];
+    if (!Array.isArray(raw)) {
+      const seeded = defaultTags();
+      saveTags(seeded);
+      return seeded;
+    }
+    return raw.sort((a, b) => {
+      const sa = a.starred ? 0 : 1;
+      const sb = b.starred ? 0 : 1;
+      if (sa !== sb) return sa - sb;
+      return (a.createdAt || '').localeCompare(b.createdAt || '');
+    });
+  } catch {
+    const seeded = defaultTags();
+    saveTags(seeded);
+    return seeded;
+  }
+}
+
+export function saveTags(tags: TagRecord[]): TagRecord[] {
+  ensureDataDirs();
+  fs.writeFileSync(getTagsPath(), JSON.stringify(tags, null, 2), 'utf-8');
+  emitChange('folders');
+  return tags;
+}
+
+export function ensureTagsRegistered(tagNames: string[]): TagRecord[] {
+  const clean = Array.from(
+    new Set(tagNames.map((t) => t.replace(/^#+/, '').trim()).filter(Boolean)),
+  );
+  const existing = getTags();
+  const byName = new Set(existing.map((t) => t.name.toLowerCase()));
+  let changed = false;
+  const now = new Date().toISOString();
+  for (const name of clean) {
+    if (!byName.has(name.toLowerCase())) {
+      existing.push({
+        id: `tag-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        starred: false,
+        color: 'gold',
+        createdAt: now,
+      });
+      byName.add(name.toLowerCase());
+      changed = true;
+    }
+  }
+  return changed ? saveTags(existing) : existing;
+}
+
 export function ensureDataDirs(): void {
   fs.mkdirSync(getDocsDir(), { recursive: true });
   fs.mkdirSync(path.join(getDataDir(), 'inbox'), { recursive: true });
@@ -425,6 +499,7 @@ export function listDocuments(): DocumentSummary[] {
         citation: doc.citation,
         sourceLang: doc.sourceLang,
         domain: doc.domain,
+        tags: Array.isArray(doc.tags) ? doc.tags : [],
         folderId: doc.folderId,
         sortOrder: doc.sortOrder,
         sourceUrl: doc.sourceUrl,

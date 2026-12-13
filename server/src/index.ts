@@ -61,6 +61,7 @@ import {
   deletePdfFile,
   detectCloudDrives,
   ensureDataDirs,
+  ensureTagsRegistered,
   getDocument,
   getFolders,
   getInboxDir,
@@ -72,6 +73,7 @@ import {
   getSettings,
   getStandaloneNotes,
   getStorageStats,
+  getTags,
   listDocuments,
   reorderDocuments,
   reorderFolders,
@@ -86,6 +88,7 @@ import {
   saveReadingProgress,
   saveSettings,
   saveStandaloneNotes,
+  saveTags,
   seedSampleIfEmpty,
   setStorageChangeListener,
   switchDataDirectory,
@@ -111,6 +114,7 @@ import type {
   ReviewDiscipline,
   ReviewOrganizationMode,
   StandaloneNote,
+  TagRecord,
   TutorMode,
 } from './types.js';
 import { clearUsageLog, getUsageDashboardSummary } from './usageService.js';
@@ -161,7 +165,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     app: 'vyutpatti',
-    version: '1.17.0',
+    version: '1.18.0',
     isCloud: IS_CLOUD_RUN,
     authRequired: isAuthEnabled(),
     hasApiKey: Boolean(resolveApiKey()),
@@ -1573,7 +1577,7 @@ app.patch('/api/documents/:id', (req, res) => {
     res.status(404).json({ error: '找不到此文獻。' });
     return;
   }
-  const { title, authors, domain, sourceLang, folderId } = req.body || {};
+  const { title, authors, domain, sourceLang, folderId, tags } = req.body || {};
   if (typeof title === 'string' && title.trim()) {
     doc.title = title.trim();
     doc.citation = doc.title;
@@ -1581,13 +1585,107 @@ app.patch('/api/documents/:id', (req, res) => {
   if (typeof authors === 'string') doc.authors = authors.trim();
   if (domain) doc.domain = domain;
   if (sourceLang) doc.sourceLang = sourceLang;
+  if (Array.isArray(tags)) {
+    const cleanTags = Array.from(
+      new Set(tags.map((t: unknown) => String(t).replace(/^#+/, '').trim()).filter(Boolean)),
+    );
+    doc.tags = cleanTags;
+    ensureTagsRegistered(cleanTags);
+  }
   if (folderId === null || folderId === '') {
     delete doc.folderId;
   } else if (typeof folderId === 'string') {
     doc.folderId = folderId;
   }
   saveDocument(doc);
-  res.json({ document: doc });
+  res.json({ document: doc, tags: getTags() });
+});
+
+// --- Custom User Tags Library (Create, Star/Favorite, Rename, Recolor, Delete) ---
+app.get('/api/tags', (_req, res) => {
+  res.json({ tags: getTags() });
+});
+
+app.post('/api/tags', (req, res) => {
+  const name = String(req.body?.name || '').replace(/^#+/, '').trim();
+  if (!name) {
+    res.status(400).json({ error: '請輸入標籤名稱。' });
+    return;
+  }
+  const tags = getTags();
+  const duplicate = tags.find((t) => t.name.toLowerCase() === name.toLowerCase());
+  if (duplicate) {
+    res.json({ tag: duplicate, tags });
+    return;
+  }
+  const tag: TagRecord = {
+    id: `tag-${uuidv4().slice(0, 8)}`,
+    name,
+    starred: Boolean(req.body?.starred),
+    color: typeof req.body?.color === 'string' && req.body.color.trim() ? req.body.color.trim() : 'gold',
+    createdAt: new Date().toISOString(),
+  };
+  tags.push(tag);
+  saveTags(tags);
+  res.json({ tag, tags: getTags() });
+});
+
+app.patch('/api/tags/:id', (req, res) => {
+  const tags = getTags();
+  const target = tags.find((t) => t.id === req.params.id);
+  if (!target) {
+    res.status(404).json({ error: '找不到此標籤。' });
+    return;
+  }
+  const oldName = target.name;
+  if (typeof req.body?.name === 'string') {
+    const nextName = req.body.name.replace(/^#+/, '').trim();
+    if (nextName && nextName !== oldName) {
+      target.name = nextName;
+      // Propagate renamed tag across all documents that carry it
+      for (const summary of listDocuments()) {
+        if (summary.tags?.includes(oldName)) {
+          const full = getDocument(summary.id);
+          if (full && Array.isArray(full.tags)) {
+            full.tags = Array.from(
+              new Set(full.tags.map((t) => (t === oldName ? nextName : t))),
+            );
+            saveDocument(full);
+          }
+        }
+      }
+    }
+  }
+  if (typeof req.body?.starred === 'boolean') {
+    target.starred = req.body.starred;
+  }
+  if (typeof req.body?.color === 'string' && req.body.color.trim()) {
+    target.color = req.body.color.trim();
+  }
+  saveTags(tags);
+  res.json({ tag: target, tags: getTags() });
+});
+
+app.delete('/api/tags/:id', (req, res) => {
+  const tags = getTags();
+  const target = tags.find((t) => t.id === req.params.id);
+  if (!target) {
+    res.status(404).json({ error: '找不到此標籤。' });
+    return;
+  }
+  const next = tags.filter((t) => t.id !== req.params.id);
+  saveTags(next);
+  // Remove deleted tag from documents
+  for (const summary of listDocuments()) {
+    if (summary.tags?.includes(target.name)) {
+      const full = getDocument(summary.id);
+      if (full && Array.isArray(full.tags)) {
+        full.tags = full.tags.filter((t) => t !== target.name);
+        saveDocument(full);
+      }
+    }
+  }
+  res.json({ ok: true, tags: getTags() });
 });
 
 app.patch('/api/documents/:id/paragraphs/:pid', (req, res) => {
