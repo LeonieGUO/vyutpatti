@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
 import {
   Activity,
+  AlertTriangle,
   Check,
+  CheckCircle2,
   Cloud,
   Cpu,
   DollarSign,
   ExternalLink,
+  Gift,
   HardDrive,
   RefreshCw,
   Save,
   Sparkles,
   Trash2,
+  Wallet,
   X,
 } from 'lucide-react';
 import { fetchUsageSummary, resetUsageLog, updateSettings } from '../api';
@@ -50,16 +54,20 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
   const [loading, setLoading] = useState(false);
   const [projectIdInput, setProjectIdInput] = useState('');
   const [billingIdInput, setBillingIdInput] = useState('');
+  const [freeCreditInput, setFreeCreditInput] = useState('0');
+  const [monthlyBudgetInput, setMonthlyBudgetInput] = useState('5');
   const [savingIds, setSavingIds] = useState(false);
   const [savedIdsToast, setSavedIdsToast] = useState(false);
 
-  const load = async () => {
+  const load = async (forceDetect = false) => {
     setLoading(true);
     try {
-      const data = await fetchUsageSummary();
+      const data = await fetchUsageSummary(forceDetect);
       setSummary(data);
       setProjectIdInput(data.cloud.gcpProjectId || '');
       setBillingIdInput(data.cloud.gcpBillingAccountId || '');
+      setFreeCreditInput(String(data.quota?.freeCreditUsd ?? 0));
+      setMonthlyBudgetInput(String(data.quota?.monthlyBudgetUsd ?? 5));
     } finally {
       setLoading(false);
     }
@@ -68,7 +76,7 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
   useEffect(() => {
     if (open) {
       setSavedIdsToast(false);
-      void load();
+      void load(false);
     }
   }, [open]);
 
@@ -77,11 +85,15 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
   const handleSaveCloudIds = async () => {
     setSavingIds(true);
     try {
+      const parsedCredit = Math.max(0, Number(freeCreditInput) || 0);
+      const parsedBudget = Math.max(0, Number(monthlyBudgetInput) || 0);
       await updateSettings({
         gcpProjectId: projectIdInput.trim(),
         gcpBillingAccountId: billingIdInput.trim(),
+        freeCreditUsd: parsedCredit,
+        monthlyBudgetUsd: parsedBudget,
       });
-      await load();
+      await load(false);
       setSavedIdsToast(true);
       setTimeout(() => setSavedIdsToast(false), 1800);
     } finally {
@@ -100,21 +112,27 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
   const projectId = projectIdInput.trim();
   const billingId = billingIdInput.trim();
   const billingUrl = billingId
-    ? `https://console.cloud.google.com/billing/${encodeURIComponent(billingId)}`
+    ? `https://console.cloud.google.com/billing/${encodeURIComponent(billingId)}/reports`
     : projectId
       ? `https://console.cloud.google.com/billing/linkedaccount?project=${encodeURIComponent(projectId)}`
       : 'https://console.cloud.google.com/billing';
+  const creditsUrl = billingId
+    ? `https://console.cloud.google.com/billing/${encodeURIComponent(billingId)}/credits`
+    : 'https://console.cloud.google.com/billing';
   const cloudRunUrl = projectId
     ? `https://console.cloud.google.com/run?project=${encodeURIComponent(projectId)}`
     : 'https://console.cloud.google.com/run';
-  const storageUrl = projectId
-    ? `https://console.cloud.google.com/storage/browser?project=${encodeURIComponent(projectId)}`
-    : 'https://console.cloud.google.com/storage/browser';
   const aiStudioUsageUrl = 'https://aistudio.google.com/usage';
 
   const gcsPct = summary
     ? Math.min(100, (summary.cloud.storageBytes / summary.cloud.gcsFreeTierBytes) * 100)
     : 0;
+  const eurRate = summary?.quota?.usdToEurRate || 0.92;
+  const isEurBilling = summary?.cloud.billingCurrency === 'EUR';
+  const fmtMoney = (usd: number) =>
+    isEurBilling
+      ? `$${usd.toFixed(4)}（≈ €${(usd * eurRate).toFixed(4)}）`
+      : `$${usd.toFixed(4)}`;
 
   return (
     <div
@@ -155,10 +173,10 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
             <button
               type="button"
               disabled={loading}
-              onClick={() => void load()}
+              onClick={() => void load(true)}
               className="p-1.5 rounded-full border hover:opacity-80 cursor-pointer"
               style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-              title="重新整理統計"
+              title="重新整理統計並重新偵測本機 gcloud 帳戶"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -219,6 +237,232 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
                   </div>
                 ))}
               </div>
+
+              {/* Free Quota, Trial Credits & Post-Free-Tier Spend Tracker */}
+              {summary.quota && (
+                <section
+                  className="rounded-2xl border p-4 space-y-3"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'rgba(231, 201, 138, 0.35)',
+                  }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3
+                      className="text-xs font-bold tracking-wider flex items-center gap-1.5 m-0"
+                      style={{ color: 'var(--accent)' }}
+                    >
+                      <Wallet className="w-4 h-4" />
+                      免費額度、贈金扣抵與實際花費狀態
+                    </h3>
+                    <span
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                      style={
+                        summary.quota.billingTier === 'paid'
+                          ? {
+                              backgroundColor: 'var(--accent-soft)',
+                              color: 'var(--accent)',
+                            }
+                          : summary.quota.billingTier === 'free'
+                            ? {
+                                backgroundColor: 'rgba(52, 211, 153, 0.14)',
+                                color: 'var(--emerald)',
+                              }
+                            : {
+                                backgroundColor: 'var(--bg-subtle)',
+                                color: 'var(--text-secondary)',
+                              }
+                      }
+                    >
+                      {summary.quota.billingTier === 'paid'
+                        ? `付費層級 Paid Tier${summary.cloud.billingCurrency ? ` (${summary.cloud.billingCurrency})` : ''}`
+                        : summary.quota.billingTier === 'free'
+                          ? '免費層級 Free Tier（不綁定信用卡）'
+                          : '尚未偵測到計費層級'}
+                    </span>
+                  </div>
+
+                  {/* Plain-language explanation of Gemini Free Tier vs Paid Tier + GCP $300 Credits */}
+                  <div
+                    className="rounded-xl px-3 py-2 text-[11px] leading-relaxed"
+                    style={{
+                      backgroundColor: 'var(--bg-subtle)',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    {summary.quota.billingTier === 'paid' ? (
+                      <>
+                        您的專案已啟用 Google Cloud 帳單帳戶，屬於 <strong>Gemini API 付費層級（按量計費，無每月固定免費 Token 額度）</strong>。
+                        若您享有 <strong>Google Cloud 新戶試用贈金（通常為 90 天 $300 USD）</strong>，在贈金用完或到期前會先從贈金扣抵，實際扣款為 0；
+                        請在下方填入您的贈金餘額（或點右側「贈金餘額頁」查詢官方精確餘額）即可即時追蹤是否用完及超額花費。
+                      </>
+                    ) : (
+                      <>
+                        Gemini API <strong>免費層級（未綁定帳單）</strong>係採每日／每分鐘速率限制（而非每月固定金額），用完當日上限只會暫時限流、不會扣款；
+                        一旦綁定 GCP 帳單帳戶則轉為按量付費層級（若有新戶 $300 贈金會優先扣抵）。
+                      </>
+                    )}
+                  </div>
+
+                  {/* 3 Crisp Quota / Overage Status Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <div
+                      className="rounded-xl border p-3 space-y-1"
+                      style={{
+                        backgroundColor: 'var(--bg-elevated)',
+                        borderColor: 'var(--border-subtle)',
+                      }}
+                    >
+                      <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        免費贈金是否用完
+                      </div>
+                      {summary.quota.freeCreditUsd > 0 ? (
+                        <>
+                          <div
+                            className="text-sm font-bold inline-flex items-center gap-1"
+                            style={{
+                              color: summary.quota.creditExhausted ? '#fca5a5' : 'var(--emerald)',
+                            }}
+                          >
+                            {summary.quota.creditExhausted ? (
+                              <>
+                                <AlertTriangle className="w-3.5 h-3.5" />
+                                <span>已用完</span>
+                              </>
+                            ) : (
+                              <>
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>尚未用完</span>
+                              </>
+                            )}
+                          </div>
+                          <div className="text-[10.5px] font-mono" style={{ color: 'var(--text-secondary)' }}>
+                            剩餘 {fmtMoney(summary.quota.creditRemainingUsd)}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="text-sm font-bold" style={{ color: 'var(--accent)' }}>
+                            未設定贈金（直接計費）
+                          </div>
+                          <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                            如有 $300 試用贈金可在下方填入
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    <div
+                      className="rounded-xl border p-3 space-y-1"
+                      style={{
+                        backgroundColor: 'var(--bg-elevated)',
+                        borderColor:
+                          summary.quota.paidAfterCreditUsd > 0
+                            ? 'rgba(231, 201, 138, 0.45)'
+                            : 'var(--border-subtle)',
+                      }}
+                    >
+                      <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        免費額度用完後已花費
+                      </div>
+                      <div
+                        className="text-sm font-bold font-mono"
+                        style={{
+                          color:
+                            summary.quota.paidAfterCreditUsd > 0
+                              ? 'var(--gold)'
+                              : 'var(--emerald)',
+                        }}
+                      >
+                        {fmtMoney(summary.quota.paidAfterCreditUsd)}
+                      </div>
+                      <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                        {summary.quota.freeCreditUsd > 0
+                          ? `累計 $${summary.allTime.estimatedCostUsd.toFixed(4)} − 贈金 $${summary.quota.freeCreditUsd}`
+                          : '依本機記錄推估之累計 API 花費'}
+                      </div>
+                    </div>
+
+                    <div
+                      className="rounded-xl border p-3 space-y-1"
+                      style={{
+                        backgroundColor: 'var(--bg-elevated)',
+                        borderColor: 'var(--border-subtle)',
+                      }}
+                    >
+                      <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        本月預估花費 vs 月度上限
+                      </div>
+                      <div
+                        className="text-sm font-bold font-mono"
+                        style={{
+                          color:
+                            summary.quota.overBudgetUsd > 0 ? '#fca5a5' : 'var(--text-primary)',
+                        }}
+                      >
+                        {fmtMoney(summary.month.estimatedCostUsd)}
+                      </div>
+                      <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                        {summary.quota.monthlyBudgetUsd > 0
+                          ? summary.quota.overBudgetUsd > 0
+                            ? `超出月度上限 $${summary.quota.overBudgetUsd.toFixed(4)}`
+                            : `距離 $${summary.quota.monthlyBudgetUsd} 上限尚餘 $${summary.quota.budgetRemainingUsd.toFixed(2)}`
+                          : '未設定月度提醒上限'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quick Editable Credit & Monthly Budget Row */}
+                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-end pt-1">
+                    <div>
+                      <label className="block text-[10.5px] mb-1" style={{ color: 'var(--text-muted)' }}>
+                        我的免費試用贈金總額 USD（如新戶 $300，無則填 0）
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="1"
+                        value={freeCreditInput}
+                        onChange={(e) => setFreeCreditInput(e.target.value)}
+                        className="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none font-mono"
+                        style={{
+                          backgroundColor: 'var(--bg-elevated)',
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--text-primary)',
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10.5px] mb-1" style={{ color: 'var(--text-muted)' }}>
+                        每月花費提醒上限 USD（例：5）
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="1"
+                        value={monthlyBudgetInput}
+                        onChange={(e) => setMonthlyBudgetInput(e.target.value)}
+                        className="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none font-mono"
+                        style={{
+                          backgroundColor: 'var(--bg-elevated)',
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--text-primary)',
+                        }}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingIds}
+                      onClick={() => void handleSaveCloudIds()}
+                      className="inline-flex items-center justify-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                    >
+                      {savedIdsToast ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
+                      <span>{savedIdsToast ? '已更新' : '儲存額度'}</span>
+                    </button>
+                  </div>
+                </section>
+              )}
 
               {/* Google Cloud Status & Direct Billing Links */}
               <section
@@ -285,13 +529,36 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
                   </p>
                 </div>
 
+                {/* Detected Account Summary Pill */}
+                {(summary.cloud.accountEmail || summary.cloud.billingAccountName) && (
+                  <div
+                    className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] px-3 py-1.5 rounded-xl border"
+                    style={{
+                      backgroundColor: 'var(--bg-elevated)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    {summary.cloud.accountEmail && (
+                      <span>
+                        已自動偵測 GCP 帳號：<strong style={{ color: 'var(--text-primary)' }}>{summary.cloud.accountEmail}</strong>
+                      </span>
+                    )}
+                    {summary.cloud.billingAccountName && (
+                      <span>
+                        帳單帳戶：<strong style={{ color: 'var(--accent)' }}>{summary.cloud.billingAccountName}</strong> ({summary.cloud.billingCurrency || 'USD'})
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 {/* Quick Direct Links to Official Consoles */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                   {[
-                    { label: 'GCP 帳單總覽', url: billingUrl, icon: DollarSign },
-                    { label: 'Gemini API 用量', url: aiStudioUsageUrl, icon: Sparkles },
+                    { label: '官方帳單明細', url: billingUrl, icon: DollarSign },
+                    { label: '試用贈金餘額', url: creditsUrl, icon: Gift },
+                    { label: 'AI Studio 用量', url: aiStudioUsageUrl, icon: Sparkles },
                     { label: 'Cloud Run 指標', url: cloudRunUrl, icon: Cpu },
-                    { label: '雲端書庫儲存', url: storageUrl, icon: HardDrive },
                   ].map((link) => {
                     const Icon = link.icon;
                     return (

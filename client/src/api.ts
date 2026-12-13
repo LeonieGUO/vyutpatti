@@ -60,8 +60,8 @@ export async function triggerSyncNow(): Promise<{ ok: boolean }> {
   return handleJson(res);
 }
 
-export async function fetchUsageSummary(): Promise<UsageDashboardSummary> {
-  const res = await fetch('/api/usage/summary');
+export async function fetchUsageSummary(forceDetect = false): Promise<UsageDashboardSummary> {
+  const res = await fetch(`/api/usage/summary${forceDetect ? '?detect=1' : ''}`);
   return handleJson<UsageDashboardSummary>(res);
 }
 

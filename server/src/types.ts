@@ -233,6 +233,8 @@ export interface AppSettings {
   cloudFileSearchStoreName?: string;
   gcpProjectId?: string;
   gcpBillingAccountId?: string;
+  freeCreditUsd?: number;
+  monthlyBudgetUsd?: number;
   customFonts: {
     latin: string;
     cjk: string;

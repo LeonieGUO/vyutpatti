@@ -161,7 +161,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     app: 'vyutpatti',
-    version: '1.16.0',
+    version: '1.17.0',
     isCloud: IS_CLOUD_RUN,
     authRequired: isAuthEnabled(),
     hasApiKey: Boolean(resolveApiKey()),
@@ -356,13 +356,14 @@ app.delete('/api/standalone-notes/:id', (req, res) => {
 });
 
 // --- Usage & Google Cloud Monitor ---
-app.get('/api/usage/summary', (_req, res) => {
-  res.json(getUsageDashboardSummary());
+app.get('/api/usage/summary', async (req, res) => {
+  const force = req.query.detect === '1';
+  res.json(await getUsageDashboardSummary(force));
 });
 
-app.delete('/api/usage/reset', (_req, res) => {
+app.delete('/api/usage/reset', async (_req, res) => {
   clearUsageLog();
-  res.json({ ok: true, summary: getUsageDashboardSummary() });
+  res.json({ ok: true, summary: await getUsageDashboardSummary(false) });
 });
 
 app.get('/api/auth/status', (req, res) => {

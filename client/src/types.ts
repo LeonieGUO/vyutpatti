@@ -394,11 +394,27 @@ export interface UsageDashboardSummary {
   byModel: (UsageTotals & { model: string })[];
   byFeature: (UsageTotals & { feature: UsageFeature })[];
   recent: UsageEntry[];
+  quota: {
+    billingTier: 'paid' | 'free' | 'unknown';
+    freeCreditUsd: number;
+    creditUsedUsd: number;
+    creditRemainingUsd: number;
+    creditExhausted: boolean;
+    paidAfterCreditUsd: number;
+    monthlyBudgetUsd: number;
+    budgetRemainingUsd: number;
+    overBudgetUsd: number;
+    usdToEurRate: number;
+  };
   cloud: {
     isCloudRun: boolean;
     serviceName: string | null;
     revision: string | null;
     region: string | null;
+    accountEmail?: string;
+    billingAccountName?: string;
+    billingCurrency?: string;
+    billingEnabled?: boolean | null;
     gcpProjectId: string;
     gcpBillingAccountId: string;
     cloudFileSearchStoreName: string | null;
@@ -423,6 +439,8 @@ export interface AppSettings {
   cloudFileSearchStoreName?: string;
   gcpProjectId?: string;
   gcpBillingAccountId?: string;
+  freeCreditUsd?: number;
+  monthlyBudgetUsd?: number;
   customFonts: {
     latin: string;
     cjk: string;
