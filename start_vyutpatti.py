@@ -20,7 +20,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 PREFERRED_PORT = 3188
-REQUIRED_VERSION = "1.19.0"
+REQUIRED_VERSION = "1.20.0"
 
 
 def find_node() -> str:

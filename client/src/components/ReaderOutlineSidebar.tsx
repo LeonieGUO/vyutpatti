@@ -537,11 +537,10 @@ export function ReaderOutlineSidebar({
             </div>
           ) : (
             <div
-              className="group flex items-start gap-1 rounded-xl transition"
+              data-active={isActive}
+              className="nav-row group flex items-start gap-1"
               style={{
-                paddingLeft: `${depth * 11 + 4}px`,
-                backgroundColor: isActive ? 'var(--accent-soft)' : 'transparent',
-                borderLeft: isActive ? '2px solid var(--accent)' : '2px solid transparent',
+                paddingLeft: `${depth * 11 + 6}px`,
               }}
             >
               {hasChildren ? (
@@ -703,19 +702,21 @@ export function ReaderOutlineSidebar({
 
   return (
     <aside
-      className="glass-panel flex flex-col h-full border-r w-[272px] shrink-0"
+      className="chrome-surface flex flex-col h-full border-r w-[268px] shrink-0"
       style={{
-        backgroundColor: 'var(--bg-surface)',
-        borderColor: 'var(--border-subtle)',
+        borderColor: 'var(--border-hairline)',
       }}
     >
-      {/* Header + Tabs */}
-      <div className="p-3 border-b space-y-2.5" style={{ borderColor: 'var(--border-subtle)' }}>
+      {/* Header + Apple Segmented Tabs */}
+      <div
+        className="px-3 pt-3 pb-2.5 border-b space-y-2.5"
+        style={{ borderColor: 'var(--border-hairline)' }}
+      >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
-            <BookOpen className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+            <BookOpen className="w-3.5 h-3.5 shrink-0 opacity-80" style={{ color: 'var(--accent)' }} />
             <span
-              className="text-xs font-semibold tracking-wide truncate"
+              className="text-[12px] font-medium tracking-wide truncate"
               style={{ color: 'var(--text-primary)' }}
             >
               本文導覽與書籤
@@ -724,42 +725,34 @@ export function ReaderOutlineSidebar({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg hover:opacity-80 cursor-pointer"
-            style={{ color: 'var(--text-muted)' }}
+            className="ghost-btn p-1 cursor-pointer"
             title="收合本文側邊欄"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {/* Tab Switcher */}
-        <div
-          className="grid grid-cols-2 p-0.5 rounded-full text-[11px] border"
-          style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
-        >
+        {/* Apple Segmented Control */}
+        <div className="apple-segmented grid grid-cols-2 text-[11px]">
           <button
             type="button"
             onClick={() => setTab('toc')}
-            className="inline-flex items-center justify-center gap-1 py-1.5 rounded-full font-medium transition cursor-pointer"
-            style={{
-              backgroundColor: tab === 'toc' ? 'var(--bg-elevated)' : 'transparent',
-              color: tab === 'toc' ? 'var(--text-primary)' : 'var(--text-muted)',
-            }}
+            data-active={tab === 'toc'}
+            className="apple-segmented-item inline-flex items-center justify-center gap-1 py-1 font-medium cursor-pointer"
           >
-            <ListTree className="w-3 h-3" />
-            <span>章節目錄 ({outlineItems.length})</span>
+            <ListTree className="w-3 h-3 opacity-80" />
+            <span>目錄</span>
+            <span className="font-mono text-[10px] opacity-60">{outlineItems.length}</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('bookmarks')}
-            className="inline-flex items-center justify-center gap-1 py-1.5 rounded-full font-medium transition cursor-pointer"
-            style={{
-              backgroundColor: tab === 'bookmarks' ? 'var(--bg-elevated)' : 'transparent',
-              color: tab === 'bookmarks' ? 'var(--text-primary)' : 'var(--text-muted)',
-            }}
+            data-active={tab === 'bookmarks'}
+            className="apple-segmented-item inline-flex items-center justify-center gap-1 py-1 font-medium cursor-pointer"
           >
-            <Bookmark className="w-3 h-3" />
-            <span>書籤 ({bookmarkedParagraphs.length})</span>
+            <Bookmark className="w-3 h-3 opacity-80" />
+            <span>書籤</span>
+            <span className="font-mono text-[10px] opacity-60">{bookmarkedParagraphs.length}</span>
           </button>
         </div>
 
