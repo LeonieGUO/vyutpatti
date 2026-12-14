@@ -487,6 +487,8 @@ export interface AppSettings {
   defaultModel: string;
   translationModel: string;
   defaultThinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
+  adaptiveThinking?: boolean;
+  ecoTokenMode?: boolean;
   theme: 'obsidian' | 'ivory' | 'sepia';
   layout: 'vertical' | 'split' | 'source' | 'translation';
   fontSize: number;

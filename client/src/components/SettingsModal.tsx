@@ -42,6 +42,8 @@ export function SettingsModal({
   const [defaultModel, setDefaultModel] = useState(settings.defaultModel);
   const [translationModel, setTranslationModel] = useState(settings.translationModel);
   const [thinkingLevel, setThinkingLevel] = useState(settings.defaultThinkingLevel);
+  const [adaptiveThinking, setAdaptiveThinking] = useState(settings.adaptiveThinking !== false);
+  const [ecoTokenMode, setEcoTokenMode] = useState(settings.ecoTokenMode !== false);
   const [theme, setTheme] = useState(settings.theme);
   const [fontSize, setFontSize] = useState(settings.fontSize);
   const [lineHeight, setLineHeight] = useState(settings.lineHeight);
@@ -77,6 +79,8 @@ export function SettingsModal({
     setDefaultModel(settings.defaultModel);
     setTranslationModel(settings.translationModel);
     setThinkingLevel(settings.defaultThinkingLevel);
+    setAdaptiveThinking(settings.adaptiveThinking !== false);
+    setEcoTokenMode(settings.ecoTokenMode !== false);
     setTheme(settings.theme);
     setFontSize(settings.fontSize);
     setLineHeight(settings.lineHeight);
@@ -140,6 +144,8 @@ export function SettingsModal({
         defaultModel,
         translationModel,
         defaultThinkingLevel: thinkingLevel,
+        adaptiveThinking,
+        ecoTokenMode,
         theme,
         fontSize,
         lineHeight,
@@ -272,7 +278,7 @@ export function SettingsModal({
 
             <div>
               <label className="block text-xs font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
-                預設思考深度（深度學術輔導模式會自動啟用「深度」）
+                手動基準思考深度（關閉「智慧自適應」時生效）
               </label>
               <select
                 value={thinkingLevel}
@@ -286,10 +292,52 @@ export function SettingsModal({
                   color: 'var(--text-primary)',
                 }}
               >
-                <option value="low">快速（Low）</option>
-                <option value="medium">標準（Medium）</option>
-                <option value="high">深度（High）</option>
+                <option value="low">低（Low · 最省 Token）</option>
+                <option value="medium">中（Medium · 均衡）</option>
+                <option value="high">高（High · 最深推理）</option>
               </select>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <label
+                className="flex items-start gap-2.5 p-2.5 rounded-lg cursor-pointer"
+                style={{ backgroundColor: 'var(--bg-subtle)' }}
+              >
+                <input
+                  type="checkbox"
+                  checked={adaptiveThinking}
+                  onChange={(e) => setAdaptiveThinking(e.target.checked)}
+                  className="mt-0.5 accent-[var(--accent)]"
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
+                    智慧難度自適應思考（預設開啟 · 優先 Gemini 4 Neon）
+                  </div>
+                  <div className="text-[11px] mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    自動辨識段落難度：一般英文／法文散文與書目採「低」思考大幅省 Token；含藏梵西夏術語採「中」；高密度原典校勘與深度輔導自動升至「高」。
+                  </div>
+                </div>
+              </label>
+
+              <label
+                className="flex items-start gap-2.5 p-2.5 rounded-lg cursor-pointer"
+                style={{ backgroundColor: 'var(--bg-subtle)' }}
+              >
+                <input
+                  type="checkbox"
+                  checked={ecoTokenMode}
+                  onChange={(e) => setEcoTokenMode(e.target.checked)}
+                  className="mt-0.5 accent-[var(--accent)]"
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
+                    省 Token 精簡模式（為 90 天免費額度後長期低費使用優化）
+                  </div>
+                  <div className="text-[11px] mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                    自動精簡前後文與 HMST 規則注入體積、低思考時關閉額外思考摘要輸出，每次請求平均節省 35%–60% Token；長文仍建議優先用「零 Token 橋接」。
+                  </div>
+                </div>
+              </label>
             </div>
           </section>
 

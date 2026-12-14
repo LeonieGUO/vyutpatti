@@ -205,8 +205,10 @@ function findReferencedNoteIdsInText(text: string, knownIds: Set<string>): strin
 
 const FALLBACK_SETTINGS: AppSettings = {
   defaultModel: 'gemini-4-neon',
-  translationModel: 'gemini-4-hydrogen',
-  defaultThinkingLevel: 'medium',
+  translationModel: 'gemini-4-neon',
+  defaultThinkingLevel: 'low',
+  adaptiveThinking: true,
+  ecoTokenMode: true,
   theme: 'obsidian',
   layout: 'vertical',
   fontSize: 17,
@@ -1392,7 +1394,7 @@ export function App() {
 
           await streamSsePost(
             endpoint,
-            { model: settings.translationModel || 'gemini-4-hydrogen' },
+            { model: settings.translationModel || 'gemini-4-neon' },
             {
               signal: controller.signal,
               onEvent: (eventName, data) => {
