@@ -484,6 +484,8 @@ export interface UsageDashboardSummary {
 }
 
 export interface AppSettings {
+  geminiAccountEmail?: string;
+  preferGeminiAccountCli?: boolean;
   defaultModel: string;
   translationModel: string;
   defaultThinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
@@ -640,10 +642,30 @@ export interface StyleGuideRecord {
 
 export type BridgeTaskAction =
   | 'full_translate'
+  | 'leipzig_gloss'
   | 'update_hmst'
   | 'custom_process'
   | 'literature_review'
   | 'style_extract';
+
+export type GeminiAccountEngine = 'gemini-cli' | 'agy-cli' | 'gemini-api';
+
+export interface GeminiAccountStatus {
+  accountEmail: string;
+  detectedGcloudEmail?: string;
+  detectedGeminiCliEmail?: string;
+  preferGeminiAccountCli: boolean;
+  geminiCliInstalled: boolean;
+  geminiCliPath?: string;
+  geminiCliLoggedIn: boolean;
+  agyCliInstalled: boolean;
+  agyCliPath?: string;
+  agyCliLoggedIn: boolean;
+  hasApiKey: boolean;
+  activeEngine: GeminiAccountEngine | 'none';
+  activeEngineLabel: string;
+  platform: string;
+}
 
 export type BridgeTaskStatus = 'pending' | 'in_progress' | 'completed' | 'failed';
 

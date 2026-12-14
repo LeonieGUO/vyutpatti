@@ -95,7 +95,7 @@ function isHeadingStyleNum(num: string): boolean {
   return /^第\s*\d+\s*句|^Clause\s+\d+/i.test(num.trim());
 }
 
-function toLatexExpex(parsed: ParsedGloss): string {
+export function toLatexExpex(parsed: ParsedGloss): string {
   const lines = ['\\ex'];
   if (parsed.ex) lines.push(`% ${parsed.ex}`);
   lines.push('\\begingl');
@@ -110,6 +110,68 @@ function toLatexExpex(parsed: ParsedGloss): string {
   if (parsed.ft) lines.push(`\\glft 「${parsed.ft.replace(/^[“「]|[”」]$/g, '')}」 //`);
   lines.push('\\endgl');
   lines.push('\\xe');
+  return lines.join('\n');
+}
+
+function escapeTypstContent(text: string): string {
+  return text.replace(/([\\#$*_<>@\[\]`])/g, '\\$1');
+}
+
+function formatTypstGlcToken(raw: string): string {
+  const parts: string[] = [];
+  let lastIndex = 0;
+  LEIPZIG_ABBR_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = LEIPZIG_ABBR_RE.exec(raw)) !== null) {
+    const prefix = match[1];
+    const abbr = match[2];
+    const abbrStart = match.index + prefix.length;
+    if (abbrStart > lastIndex) {
+      parts.push(escapeTypstContent(raw.slice(lastIndex, abbrStart)));
+    }
+    parts.push(`#smallcaps[${abbr.toLowerCase()}]`);
+    lastIndex = abbrStart + abbr.length;
+  }
+  if (lastIndex < raw.length) {
+    parts.push(escapeTypstContent(raw.slice(lastIndex)));
+  }
+  return parts.join('') || escapeTypstContent(raw);
+}
+
+/**
+ * Generates publication-ready Typst code compatible with `@preview/leipzig-glossing:0.5.0`
+ * (ready to paste directly into typst.app or local Typst manuscripts).
+ */
+export function toTypstLeipzig(parsed: ParsedGloss, includeImport = true): string {
+  const lines: string[] = [];
+  if (includeImport) {
+    lines.push('#import "@preview/leipzig-glossing:0.5.0": example', '');
+  }
+  lines.push('#example((');
+  if (parsed.ex) {
+    const headerPrefix = parsed.num ? `${parsed.num}: ` : '';
+    lines.push(`  header: [${escapeTypstContent(headerPrefix + parsed.ex)}],`);
+  }
+  if (parsed.glaTokens.length) {
+    lines.push(
+      `  source: (${parsed.glaTokens.map((t) => `[${escapeTypstContent(t)}]`).join(', ')}),`,
+    );
+  }
+  if (parsed.glbTokens.length) {
+    lines.push(
+      `  transliteration: (${parsed.glbTokens.map((t) => `[${escapeTypstContent(t)}]`).join(', ')}),`,
+    );
+  }
+  if (parsed.glcTokens.length) {
+    lines.push(
+      `  morphemes: (${parsed.glcTokens.map((t) => `[${formatTypstGlcToken(t)}]`).join(', ')}),`,
+    );
+  }
+  if (parsed.ft) {
+    const cleanFt = parsed.ft.replace(/^[“「]|[”」]$/g, '');
+    lines.push(`  translation: [“${escapeTypstContent(cleanFt)}”],`);
+  }
+  lines.push('))');
   return lines.join('\n');
 }
 
@@ -170,6 +232,7 @@ export function GlossBlock({
   const [showRaw, setShowRaw] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copiedTex, setCopiedTex] = useState(false);
+  const [copiedTypst, setCopiedTypst] = useState(false);
 
   const parsed = parseGlossContent(code);
   const displayNum = exampleNumber ? formatExampleNum(exampleNumber) : parsed.num;
@@ -190,6 +253,12 @@ export function GlossBlock({
     await navigator.clipboard.writeText(toLatexExpex(parsed));
     setCopiedTex(true);
     setTimeout(() => setCopiedTex(false), 1800);
+  };
+
+  const handleCopyTypst = async () => {
+    await navigator.clipboard.writeText(toTypstLeipzig(parsed, true));
+    setCopiedTypst(true);
+    setTimeout(() => setCopiedTypst(false), 1800);
   };
 
   const headingStyleNum = Boolean(displayNum && isHeadingStyleNum(displayNum));
@@ -246,6 +315,15 @@ export function GlossBlock({
           </button>
           <button
             type="button"
+            onClick={() => void handleCopy()}
+            className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 cursor-pointer whitespace-nowrap"
+            title="複製 Obsidian 相容 ```gloss 程式碼塊"
+          >
+            {copied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+            <span>{copied ? '已複製' : 'Obsidian'}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => void handleCopyTex()}
             className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 cursor-pointer whitespace-nowrap"
             title="複製 LaTeX ExPex 行間注釋代碼"
@@ -255,12 +333,12 @@ export function GlossBlock({
           </button>
           <button
             type="button"
-            onClick={() => void handleCopy()}
+            onClick={() => void handleCopyTypst()}
             className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 cursor-pointer whitespace-nowrap"
-            title="複製 Obsidian ```gloss 程式碼塊"
+            title="複製 Typst (@preview/leipzig-glossing) 代碼，可直接貼入 typst.app"
           >
-            {copied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-            <span>{copied ? '已複製' : '複製'}</span>
+            {copiedTypst ? <Check className="w-3 h-3 text-emerald-500" /> : <FileCode className="w-3 h-3" />}
+            <span>{copiedTypst ? '已複製' : 'Typst'}</span>
           </button>
         </div>
       </div>

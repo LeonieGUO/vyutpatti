@@ -38,6 +38,11 @@ import {
   type DwBlogSourceId,
 } from './dwBlogsService.js';
 import {
+  autoRunBridgeTask,
+  getGeminiAccountStatus,
+  launchGeminiAccountLogin,
+} from './geminiAccountService.js';
+import {
   inspectPdfBuffer,
   slicePdfToBase64,
   streamParagraphTutor,
@@ -2681,15 +2686,52 @@ app.post('/api/documents/:id/replace-pdf', upload.single('file'), async (req, re
   }
 });
 
-// --- Zero-Token Bridge Routes (Antigravity + Gemini Web) ---
+// --- Direct Google / Gemini Account OAuth CLI & @Gemini Auto-Runner ---
+app.get('/api/gemini-account/status', (_req, res) => {
+  try {
+    res.json({ status: getGeminiAccountStatus() });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法偵測 Gemini 帳號狀態。' });
+  }
+});
+
+app.post('/api/gemini-account/config', (req, res) => {
+  try {
+    const patch: Record<string, unknown> = {};
+    if (typeof req.body?.geminiAccountEmail === 'string') {
+      patch.geminiAccountEmail = req.body.geminiAccountEmail.trim();
+    }
+    if (typeof req.body?.preferGeminiAccountCli === 'boolean') {
+      patch.preferGeminiAccountCli = req.body.preferGeminiAccountCli;
+    }
+    saveSettings(patch);
+    res.json({ status: getGeminiAccountStatus() });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '儲存帳號設定失敗。' });
+  }
+});
+
+app.post('/api/gemini-account/login', (req, res) => {
+  try {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim() : undefined;
+    const provider = req.body?.provider === 'agy-cli' ? 'agy-cli' : 'gemini-cli';
+    const result = launchGeminiAccountLogin({ email, provider });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '啟動 Google 帳號登入流程失敗。' });
+  }
+});
+
+// --- Zero-Token Bridge & @Gemini Auto-Execution Routes ---
 app.get('/api/bridge/status', (_req, res) => {
   try {
     res.json({
       capabilities: getBridgeCapabilities(),
+      geminiAccount: getGeminiAccountStatus(),
       tasks: listBridgeTasks(),
     });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取零 Token 橋接狀態。' });
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取 @Gemini 任務狀態。' });
   }
 });
 
@@ -2701,6 +2743,7 @@ app.post('/api/bridge/tasks', upload.single('file'), async (req, res) => {
         : undefined;
     const action = (req.body?.action || 'full_translate') as
       | 'full_translate'
+      | 'leipzig_gloss'
       | 'update_hmst'
       | 'custom_process'
       | 'literature_review'
@@ -2751,6 +2794,66 @@ app.post('/api/bridge/tasks', upload.single('file'), async (req, res) => {
     res.json({ task });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '建立零 Token 任務失敗。' });
+  }
+});
+
+app.post('/api/bridge/tasks/:id/auto-run', async (req, res) => {
+  const controller = new AbortController();
+  req.on('close', () => {
+    if (!res.writableEnded) controller.abort();
+  });
+
+  initSse(res);
+  try {
+    const preferredEngine =
+      req.body?.preferredEngine === 'gemini-cli' ||
+      req.body?.preferredEngine === 'agy-cli' ||
+      req.body?.preferredEngine === 'gemini-api'
+        ? req.body.preferredEngine
+        : 'auto';
+    const allowApiFallback = Boolean(req.body?.allowApiFallback);
+    const geminiCliModel =
+      typeof req.body?.geminiCliModel === 'string' ? req.body.geminiCliModel.trim() : undefined;
+    const mode = req.body?.mode === 'replace' ? 'replace' : 'append';
+
+    const result = await autoRunBridgeTask({
+      taskId: req.params.id,
+      preferredEngine,
+      allowApiFallback,
+      geminiCliModel,
+      mode,
+      signal: controller.signal,
+      callbacks: {
+        onStatus: (message, progress) => sendSse(res, 'status', { message, progress }),
+        onDelta: (text) => sendSse(res, 'delta', { text }),
+        onBatchDone: (info) => {
+          notifyDataChanged('documents', info.docId);
+          scheduleQuietCloudPush();
+          sendSse(res, 'batch_done', info);
+        },
+      },
+    });
+
+    if (result.doc) {
+      notifyDataChanged('documents', result.doc.id);
+    } else {
+      notifyDataChanged('all');
+    }
+    scheduleQuietCloudPush();
+    sendSse(res, 'done', {
+      task: result.task,
+      docId: result.doc?.id,
+      reviewId: result.review?.id,
+      engineUsed: result.engineUsed,
+      modelUsed: result.modelUsed,
+      processedCount: result.processedCount,
+    });
+  } catch (err) {
+    sendSse(res, 'error', {
+      error: err instanceof Error ? err.message : '@Gemini 自動執行失敗。',
+    });
+  } finally {
+    res.end();
   }
 });
 

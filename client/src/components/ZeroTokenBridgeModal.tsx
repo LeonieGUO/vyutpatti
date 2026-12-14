@@ -1,30 +1,36 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
+  ChevronDown,
   ClipboardCheck,
   Copy,
   ExternalLink,
   FileUp,
   Loader2,
+  LogIn,
+  Play,
   RefreshCw,
-  Send,
   Sparkles,
+  Square,
   Trash2,
+  UserCheck,
   X,
-  Zap,
 } from 'lucide-react';
 import {
   applyBridgePasteApi,
+  autoRunBridgeTaskStream,
   createBridgeTaskApi,
   deleteBridgeTaskApi,
-  dispatchBridgeToAntigravityApi,
   fetchBridgeStatus,
+  launchGeminiAccountLoginApi,
+  updateGeminiAccountConfigApi,
 } from '../api';
 import type {
   BridgeCapabilities,
   BridgeTaskAction,
   BridgeTaskRecord,
   DocumentSummary,
+  GeminiAccountStatus,
 } from '../types';
 
 interface ZeroTokenBridgeModalProps {
@@ -36,26 +42,39 @@ interface ZeroTokenBridgeModalProps {
   onDocumentUpdated?: (docId: string) => void;
 }
 
-const PRESET_INSTRUCTIONS: Array<{ label: string; action: BridgeTaskAction; text: string }> = [
+const QUICK_COMMANDS: Array<{
+  id: string;
+  label: string;
+  action: BridgeTaskAction;
+  prompt: string;
+}> = [
   {
-    label: '全文逐段翻譯＋原頁碼＋腳註',
+    id: 'translate',
+    label: '全文翻譯＋頁碼腳註',
     action: 'full_translate',
-    text: '完整逐段翻譯成繁體中文，保留全部梵文 IAST、藏文威利/Unicode 與西夏文，正文與腳註以 [^編號] 精確同步，每段標註原始頁碼，並優先遵循現行 HMST 規範。',
+    prompt:
+      '完整逐段翻譯成繁體中文，保留全部梵文 IAST、藏文威利/Unicode 與西夏文，正文與腳註以 [^編號] 精確同步，每段標註原始頁碼，並優先遵循現行 HMST 規範。',
   },
   {
-    label: '更新新版 HMST 並同步萃取規則',
-    action: 'update_hmst',
-    text: '完整更新全部頁面的中英對照翻譯、原始頁碼與腳註，保留原書籤與筆記，並從最新版 HMST 同步重新萃取 style_guide.json。',
+    id: 'gloss',
+    label: '梵藏西夏萊比錫 Gloss',
+    action: 'leipzig_gloss',
+    prompt:
+      '自動偵測文中所有梵語、古典藏語（Unicode 或 Wylie）與西夏語原典段落，嚴格依萊比錫標注規則生成可複製至 LaTeX / Obsidian / Typst 的 ```gloss 逐詞對照。',
   },
   {
-    label: '依 HMST 精修格式／引文與參考文獻',
+    id: 'hmst_polish',
+    label: '依 HMST 精修引文',
     action: 'custom_process',
-    text: '依據現行 HMST 規範精修本文的梵藏轉寫、學派宗派命名、書名斜體、引著格式與參考文獻條目，保留所有原有段落結構與筆記。',
+    prompt:
+      '依據現行 HMST（Hamburg Manual of Style for Tibetology）規範精修本文的梵藏轉寫、書名斜體、引著格式與參考文獻條目，保留所有原有筆記與書籤。',
   },
   {
-    label: '長篇文獻綜述（零 Token）',
-    action: 'literature_review',
-    text: '依照 HMST 體例與考釋史脈絡整理文獻綜述：外國學者採「中文通行譯名（外文原名）」，明確指出核心觀點、強調重點、批判對象與證據強度，文末附 HMST 格式參考文獻。',
+    id: 'hmst_update',
+    label: '更新 HMST 規範',
+    action: 'update_hmst',
+    prompt:
+      '完整更新全部頁面的中英對照翻譯、原始頁碼與腳註，保留原書籤與筆記，並同步整理最新 HMST 體例規則。',
   },
 ];
 
@@ -67,50 +86,67 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
   initialTask,
   onDocumentUpdated,
 }) => {
-  const [tab, setTab] = useState<'create' | 'queue'>('create');
-  const [caps, setCaps] = useState<BridgeCapabilities | null>(null);
+  const [account, setAccount] = useState<GeminiAccountStatus | null>(null);
+  const [, setCaps] = useState<BridgeCapabilities | null>(null);
   const [tasks, setTasks] = useState<BridgeTaskRecord[]>([]);
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
 
-  // Create form state
+  // Account bar state
+  const [emailInput, setEmailInput] = useState('');
+  const [allowApiFallback, setAllowApiFallback] = useState(false);
+  const [cliModel, setCliModel] = useState('auto');
+  const [loginLaunching, setLoginLaunching] = useState(false);
+  const [loginCmd, setLoginCmd] = useState<string | null>(null);
+
+  // @Gemini direct command state
   const [sourceMode, setSourceMode] = useState<'doc' | 'file' | 'text'>('doc');
   const [targetDocId, setTargetDocId] = useState<string>('');
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [rawText, setRawText] = useState('');
-  const [customTitle, setCustomTitle] = useState('');
   const [action, setAction] = useState<BridgeTaskAction>('full_translate');
-  const [instruction, setInstruction] = useState(PRESET_INSTRUCTIONS[0].text);
+  const [instruction, setInstruction] = useState(QUICK_COMMANDS[0].prompt);
   const [startPage, setStartPage] = useState('');
   const [endPage, setEndPage] = useState('');
-  const [pagesPerBatch, setPagesPerBatch] = useState(5);
+  const [replaceExisting, setReplaceExisting] = useState(false);
 
-  // Queue / Paste-back state
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [dispatching, setDispatching] = useState(false);
-  const [activeBatchIdx, setActiveBatchIdx] = useState<number>(1);
+  // Running / streaming state
+  const [runningTaskId, setRunningTaskId] = useState<string | null>(null);
+  const [runStatus, setRunStatus] = useState('');
+  const [runProgress, setRunProgress] = useState<{ current: number; total: number } | null>(null);
+  const [streamPreview, setStreamPreview] = useState('');
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Feedback & fallback state
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [fallbackTaskId, setFallbackTaskId] = useState<string | null>(null);
   const [pasteText, setPasteText] = useState('');
-  const [pasteMode, setPasteMode] = useState<'append' | 'replace'>('append');
   const [applyingPaste, setApplyingPaste] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(null), 4500);
+  };
 
   const loadStatus = async (focusTaskId?: string) => {
     setLoading(true);
     try {
       const res = await fetchBridgeStatus();
       setCaps(res.capabilities);
+      setAccount(res.geminiAccount);
       setTasks(res.tasks);
+      if (res.geminiAccount.accountEmail) {
+        setEmailInput((prev) => prev || res.geminiAccount.accountEmail);
+      }
       if (focusTaskId) {
-        setSelectedTaskId(focusTaskId);
-        setTab('queue');
-      } else if (!selectedTaskId && res.tasks.length > 0) {
-        setSelectedTaskId(res.tasks[0].id);
+        setFallbackTaskId(focusTaskId);
+      } else if (!fallbackTaskId && res.tasks.length > 0) {
+        setFallbackTaskId(res.tasks[0].id);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : '無法讀取零 Token 橋接狀態。');
+      setError(err instanceof Error ? err.message : '無法讀取 @Gemini 連線狀態。');
     } finally {
       setLoading(false);
     }
@@ -119,129 +155,199 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
   useEffect(() => {
     if (!open) return;
     setError(null);
-    if (activeDocId && !targetDocId) setTargetDocId(activeDocId);
-    if (initialTask) {
-      loadStatus(initialTask.id);
-    } else {
-      loadStatus();
-    }
-  }, [open, initialTask?.id]);
+    if (activeDocId) setTargetDocId(activeDocId);
+    void loadStatus(initialTask?.id);
+  }, [open, activeDocId, initialTask?.id]);
 
   if (!open) return null;
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 4000);
-  };
+  const isAccountReady = Boolean(account && (account.geminiCliLoggedIn || account.agyCliLoggedIn));
+  const canAutoRun = isAccountReady || (allowApiFallback && Boolean(account?.hasApiKey));
 
   const copyText = async (text: string, key: string, msg: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopiedId(key);
+      setCopiedKey(key);
       showToast(msg);
-      setTimeout(() => setCopiedId(null), 2200);
+      window.setTimeout(() => setCopiedKey(null), 2000);
     } catch {
-      setError('瀏覽器剪貼簿權限受限，請手動選取複製。');
+      setError('剪貼簿權限受限，請手動複製。');
     }
   };
 
-  const handleCreateTask = async () => {
-    setCreating(true);
+  const handleSaveEmail = async () => {
+    const clean = emailInput.trim();
+    try {
+      const res = await updateGeminiAccountConfigApi({
+        geminiAccountEmail: clean,
+        preferGeminiAccountCli: true,
+      });
+      setAccount(res.status);
+      showToast(clean ? `已設定優先使用 Gemini 帳號：${clean}` : '已更新帳號偏好設定。');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '儲存帳號失敗。');
+    }
+  };
+
+  const handleLaunchLogin = async () => {
+    setLoginLaunching(true);
     setError(null);
     try {
+      const res = await launchGeminiAccountLoginApi({
+        email: emailInput.trim() || account?.accountEmail || undefined,
+        provider: 'gemini-cli',
+      });
+      setAccount(res.status);
+      setLoginCmd(res.launched ? null : res.command);
+      showToast(res.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '啟動 Google 帳號登入失敗。');
+    } finally {
+      setLoginLaunching(false);
+    }
+  };
+
+  const executeTaskAuto = async (task: BridgeTaskRecord, mode: 'append' | 'replace' = 'append') => {
+    if (runningTaskId) return;
+    setError(null);
+    setRunningTaskId(task.id);
+    setRunStatus(`正在呼叫 @Gemini 自動處理《${task.title}》…`);
+    setRunProgress(null);
+    setStreamPreview('');
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      await autoRunBridgeTaskStream(
+        task.id,
+        {
+          preferredEngine: 'auto',
+          allowApiFallback,
+          geminiCliModel: cliModel,
+          mode,
+        },
+        (eventName, data) => {
+          const payload = data as Record<string, unknown>;
+          if (eventName === 'status') {
+            if (typeof payload.message === 'string') setRunStatus(payload.message);
+            if (payload.progress && typeof payload.progress === 'object') {
+              const pr = payload.progress as { current?: number; total?: number };
+              if (typeof pr.current === 'number' && typeof pr.total === 'number') {
+                setRunProgress({ current: pr.current, total: pr.total });
+              }
+            }
+          } else if (eventName === 'delta' && typeof payload.text === 'string') {
+            setStreamPreview((prev) => (prev + payload.text).slice(-2400));
+          } else if (eventName === 'batch_done') {
+            const docId = typeof payload.docId === 'string' ? payload.docId : '';
+            if (docId) onDocumentUpdated?.(docId);
+          } else if (eventName === 'done') {
+            const updatedTask = payload.task as BridgeTaskRecord | undefined;
+            if (updatedTask) {
+              setTasks((prev) => [updatedTask, ...prev.filter((t) => t.id !== updatedTask.id)]);
+            }
+            const docId = typeof payload.docId === 'string' ? payload.docId : '';
+            if (docId) onDocumentUpdated?.(docId);
+            const count = typeof payload.processedCount === 'number' ? payload.processedCount : 0;
+            const eng = typeof payload.engineUsed === 'string' ? payload.engineUsed : 'gemini';
+            showToast(`@Gemini（${eng}）自動處理完成，共寫入 ${count} 項結果並同步書庫！`);
+            setRunStatus('');
+            setRunProgress(null);
+            setStreamPreview('');
+          } else if (eventName === 'error' && typeof payload.error === 'string') {
+            setError(payload.error);
+          }
+        },
+        controller.signal,
+      );
+      await loadStatus(task.id);
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') {
+        setError(err instanceof Error ? err.message : '@Gemini 自動執行失敗。');
+      }
+      await loadStatus(task.id);
+    } finally {
+      abortRef.current = null;
+      setRunningTaskId(null);
+      setRunStatus('');
+    }
+  };
+
+  const handleInstantAtGemini = async () => {
+    if (runningTaskId) return;
+    setError(null);
+
+    try {
       if (sourceMode === 'doc' && !targetDocId) {
-        throw new Error('請先選擇一篇書庫文獻。');
+        throw new Error('請先選擇一篇要交給 @Gemini 處理的書庫文獻。');
       }
       if (sourceMode === 'file' && !uploadFile) {
-        throw new Error('請先選擇要處理的 PDF / Word / Markdown / TXT 檔案。');
+        throw new Error('請先選擇 PDF / Word / Markdown 檔案。');
       }
       if (sourceMode === 'text' && !rawText.trim()) {
-        throw new Error('請貼上欲處理的原文內容。');
+        throw new Error('請先貼上要交給 @Gemini 處理的原文內容。');
       }
 
+      setRunStatus('正在本機免費提取原文並建立 @Gemini 任務…');
       const task = await createBridgeTaskApi({
         docId: sourceMode === 'doc' ? targetDocId : undefined,
         file: sourceMode === 'file' ? uploadFile || undefined : undefined,
         rawText: sourceMode === 'text' ? rawText : undefined,
-        title: customTitle.trim() || undefined,
         action,
-        instruction,
+        instruction: instruction.trim() || QUICK_COMMANDS[0].prompt,
         startPage: startPage ? Number(startPage) : undefined,
         endPage: endPage ? Number(endPage) : undefined,
-        pagesPerBatch,
+        pagesPerBatch: 5,
       });
 
       setTasks((prev) => [task, ...prev.filter((t) => t.id !== task.id)]);
-      setSelectedTaskId(task.id);
-      setActiveBatchIdx(1);
-      setTab('queue');
-      showToast(`已於本機免費提取 ${task.totalPages || 0} 頁並建立零 Token 任務（消耗 0 API Token）！`);
+      setFallbackTaskId(task.id);
+
+      await executeTaskAuto(task, replaceExisting ? 'replace' : 'append');
     } catch (err) {
-      setError(err instanceof Error ? err.message : '建立零 Token 任務失敗。');
-    } finally {
-      setCreating(false);
+      setRunStatus('');
+      setError(err instanceof Error ? err.message : '建立並執行 @Gemini 任務失敗。');
     }
   };
 
-  const selectedTask = tasks.find((t) => t.id === selectedTaskId) || tasks[0] || null;
-  const currentBatch =
-    selectedTask?.geminiWebBatches.find((b) => b.batchIndex === activeBatchIdx) ||
-    selectedTask?.geminiWebBatches[0] ||
-    null;
-
-  const handleDispatchAntigravity = async (task: BridgeTaskRecord) => {
-    setDispatching(true);
-    setError(null);
-    try {
-      const res = await dispatchBridgeToAntigravityApi(task.id);
-      setTasks((prev) => prev.map((t) => (t.id === res.task.id ? res.task : t)));
-      if (res.dispatched) {
-        showToast(res.message);
-      } else {
-        await copyText(
-          task.antigravityPrompt,
-          `ag-${task.id}`,
-          '已自動複製 Antigravity 專屬指令！請直接貼入 Antigravity 對話框即可零 Token 全自動處理並回寫書庫。',
-        );
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '派發失敗。');
-    } finally {
-      setDispatching(false);
-    }
-  };
-
-  const handleApplyPaste = async () => {
-    if (!selectedTask || !pasteText.trim()) return;
-    setApplyingPaste(true);
-    setError(null);
-    try {
-      const res = await applyBridgePasteApi(selectedTask.id, {
-        pastedContent: pasteText,
-        mode: pasteMode,
-        batchIndex: currentBatch?.batchIndex,
-      });
-      setTasks((prev) => prev.map((t) => (t.id === res.task.id ? res.task : t)));
-      setPasteText('');
-      showToast(`成功解析並寫入 ${res.addedCount} 段雙語內容（消耗 0 API Token）！`);
-      onDocumentUpdated?.(res.doc.id);
-      // Advance to next unapplied batch automatically
-      const nextUnapplied = res.task.geminiWebBatches.find((b) => !b.applied);
-      if (nextUnapplied) setActiveBatchIdx(nextUnapplied.batchIndex);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '貼回解析失敗。');
-    } finally {
-      setApplyingPaste(false);
-    }
+  const handleAbort = () => {
+    abortRef.current?.abort();
+    setRunningTaskId(null);
+    setRunStatus('');
+    setRunProgress(null);
+    showToast('已中止 @Gemini 處理，已完成之批次皆已安全寫入書庫。');
   };
 
   const handleDeleteTask = async (id: string) => {
     try {
       await deleteBridgeTaskApi(id);
       setTasks((prev) => prev.filter((t) => t.id !== id));
-      if (selectedTaskId === id) setSelectedTaskId(null);
+      if (fallbackTaskId === id) setFallbackTaskId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '刪除失敗。');
+      setError(err instanceof Error ? err.message : '刪除任務失敗。');
+    }
+  };
+
+  const fallbackTask = tasks.find((t) => t.id === fallbackTaskId) || tasks[0] || null;
+
+  const handleApplyFallbackPaste = async () => {
+    if (!fallbackTask || !pasteText.trim()) return;
+    setApplyingPaste(true);
+    setError(null);
+    try {
+      const res = await applyBridgePasteApi(fallbackTask.id, {
+        pastedContent: pasteText,
+        mode: 'append',
+      });
+      setTasks((prev) => prev.map((t) => (t.id === res.task.id ? res.task : t)));
+      setPasteText('');
+      showToast(`已解析並寫入 ${res.addedCount} 段雙語內容。`);
+      onDocumentUpdated?.(res.doc.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '貼回解析失敗。');
+    } finally {
+      setApplyingPaste(false);
     }
   };
 
@@ -251,7 +357,7 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden"
+        className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden"
         style={{
           background: 'var(--bg-elevated)',
           borderColor: 'var(--border-strong)',
@@ -259,192 +365,242 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
+        {/* Minimalist Header */}
         <div
-          className="flex items-center justify-between px-5 py-4 border-b"
-          style={{ borderColor: 'var(--border-subtle)' }}
+          className="flex items-center justify-between px-5 py-3.5 border-b"
+          style={{ borderColor: 'var(--border-hairline)' }}
         >
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+              className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
               style={{
                 background: 'rgba(16, 185, 129, 0.14)',
                 color: '#34d399',
-                border: '1px solid rgba(16, 185, 129, 0.35)',
               }}
             >
-              <Zap className="w-4.5 h-4.5" />
+              <Sparkles className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-[15px] font-semibold tracking-tight">
-                  零 Token 橋接中心（Antigravity × Gemini 網頁版）
+              <div className="flex items-center gap-2">
+                <h2 className="text-[14.5px] font-semibold tracking-tight m-0">
+                  @Gemini 帳號直連自動處理
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                  $0 API 費用
+                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-emerald-500/12 text-emerald-300">
+                  優先調用 Gemini
                 </span>
               </div>
-              <p className="text-[12px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>
-                本機免費提取 PDF/Word 原文，交由 Antigravity 全自動平行處理或 Gemini 網頁版貼回入庫
+              <p className="text-[11.5px] mt-0.5 m-0 truncate" style={{ color: 'var(--text-muted)' }}>
+                直連您的 Google / Gemini 帳號自動翻譯、生成萊比錫 Gloss 並寫回書庫，無需手動複製貼上
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-white/10 transition-colors"
-            style={{ color: 'var(--text-muted)' }}
+            className="ghost-btn p-1.5 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Tabs & Capabilities */}
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 border-b"
-          style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)' }}
-        >
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setTab('create')}
-              className="px-3 py-1.5 rounded-lg text-[12px] font-medium transition-colors"
-              style={
-                tab === 'create'
-                  ? {
-                      background: 'var(--accent-soft)',
-                      color: 'var(--accent)',
-                      border: '1px solid var(--border-accent)',
-                    }
-                  : { color: 'var(--text-muted)', border: '1px solid transparent' }
-              }
-            >
-              ＋ 建立零 Token 任務
-            </button>
-            <button
-              onClick={() => setTab('queue')}
-              className="px-3 py-1.5 rounded-lg text-[12px] font-medium transition-colors"
-              style={
-                tab === 'queue'
-                  ? {
-                      background: 'var(--accent-soft)',
-                      color: 'var(--accent)',
-                      border: '1px solid var(--border-accent)',
-                    }
-                  : { color: 'var(--text-muted)', border: '1px solid transparent' }
-              }
-            >
-              執行與貼回佇列 ({tasks.length})
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            {caps?.localPdfExtractSupported && (
-              <span className="px-2 py-0.5 rounded-md bg-white/5">✓ macOS PDFKit 本地零費提取</span>
-            )}
-            {caps?.skillInstalled && (
-              <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-300">
-                ✓ Antigravity Skill 已安裝
-              </span>
-            )}
-            <button
-              onClick={() => loadStatus()}
-              className="p-1 rounded-md hover:bg-white/10"
-              title="刷新任務狀態"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
-        </div>
-
-        {/* Content */}
+        {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          {/* 1. Direct Google / Gemini Account Bar */}
+          <div
+            className="rounded-xl p-3.5 space-y-2.5"
+            style={{
+              background: 'rgba(255, 255, 255, 0.03)',
+              border: '1px solid var(--border-hairline)',
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[12px]">
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    isAccountReady
+                      ? 'bg-emerald-400'
+                      : account?.hasApiKey && allowApiFallback
+                        ? 'bg-amber-400'
+                        : 'bg-zinc-500'
+                  }`}
+                />
+                <span className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                  {account?.activeEngineLabel || '偵測本機 Gemini 帳號中…'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void handleLaunchLogin()}
+                  disabled={loginLaunching}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium cursor-pointer transition"
+                  style={
+                    isAccountReady
+                      ? { background: 'rgba(255,255,255,0.06)', color: 'var(--text-primary)' }
+                      : { background: 'var(--accent)', color: '#09090b' }
+                  }
+                >
+                  {loginLaunching ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : isAccountReady ? (
+                    <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  ) : (
+                    <LogIn className="w-3.5 h-3.5" />
+                  )}
+                  <span>{isAccountReady ? '切換 Google 帳號' : '登入我的 Gemini 帳號'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void loadStatus()}
+                  className="ghost-btn p-1.5 cursor-pointer"
+                  title="刷新 Google 帳號連線狀態"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="email"
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                onBlur={() => void handleSaveEmail()}
+                placeholder="輸入您的 Google / Gemini 帳號（如 name@uni.edu）"
+                className="flex-1 min-w-[220px] rounded-lg px-3 py-1.5 text-[12px] bg-black/20 outline-none"
+                style={{
+                  border: '1px solid var(--border-hairline)',
+                  color: 'var(--text-primary)',
+                }}
+              />
+              <select
+                value={cliModel}
+                onChange={(e) => setCliModel(e.target.value)}
+                className="rounded-lg px-2.5 py-1.5 text-[11.5px] bg-black/20 outline-none cursor-pointer"
+                style={{
+                  border: '1px solid var(--border-hairline)',
+                  color: 'var(--text-secondary)',
+                }}
+                title="優先調用的 Gemini 模型"
+              >
+                <option value="auto" style={{ background: '#111114' }}>
+                  Gemini 自動最佳模型
+                </option>
+                <option value="gemini-2.5-pro" style={{ background: '#111114' }}>
+                  Gemini 2.5 Pro（語文學精度優先）
+                </option>
+                <option value="gemini-2.5-flash" style={{ background: '#111114' }}>
+                  Gemini 2.5 Flash（長文高速）
+                </option>
+              </select>
+              <label
+                className="inline-flex items-center gap-1.5 text-[11.5px] cursor-pointer select-none px-1"
+                style={{ color: 'var(--text-muted)' }}
+                title="預設僅用 Google 帳號免費額度（$0 計費）；勾選後若本機未登入 OAuth 才會改用設定中的 Gemini API Key"
+              >
+                <input
+                  type="checkbox"
+                  checked={allowApiFallback}
+                  onChange={(e) => setAllowApiFallback(e.target.checked)}
+                  className="accent-[#e7c98a]"
+                />
+                <span>未登入時允許備援 API</span>
+              </label>
+            </div>
+
+            {loginCmd && (
+              <div className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 bg-black/30 text-[11px] font-mono">
+                <span className="truncate text-emerald-300">{loginCmd}</span>
+                <button
+                  type="button"
+                  onClick={() => void copyText(loginCmd, 'login-cmd', '已複製登入指令，請貼入終端機執行。')}
+                  className="ghost-btn px-2 py-0.5 shrink-0 cursor-pointer"
+                >
+                  複製指令
+                </button>
+              </div>
+            )}
+          </div>
+
           {error && (
-            <div className="p-3 rounded-xl text-[12.5px] bg-red-500/10 border border-red-500/30 text-red-300">
+            <div className="p-3 rounded-xl text-[12px] bg-red-500/10 border border-red-500/25 text-red-300">
               {error}
             </div>
           )}
           {toast && (
-            <div className="p-3 rounded-xl text-[12.5px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center gap-2">
+            <div className="p-3 rounded-xl text-[12px] bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 flex items-center gap-2">
               <Check className="w-4 h-4 shrink-0" />
-              {toast}
+              <span>{toast}</span>
             </div>
           )}
 
-          {tab === 'create' ? (
-            <div className="space-y-4">
-              {/* Source selector */}
-              <div className="grid grid-cols-3 gap-2">
+          {/* 2. Main @Gemini Command Composer */}
+          <div
+            className="rounded-xl p-4 space-y-3"
+            style={{
+              background: 'rgba(255, 255, 255, 0.025)',
+              border: '1px solid var(--border-hairline)',
+            }}
+          >
+            {/* Target picker row */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="segmented-control text-[11.5px]">
                 {(
                   [
-                    { id: 'doc', label: '書庫現有文獻', desc: '直接提取已匯入的 PDF 或文章' },
-                    { id: 'file', label: '上傳新檔案', desc: 'PDF / Word (.docx) / MD / TXT' },
-                    { id: 'text', label: '貼上外語原文', desc: '直接分段打包給 Antigravity / Gemini' },
+                    { id: 'doc', label: '書庫文獻' },
+                    { id: 'file', label: '上傳檔案' },
+                    { id: 'text', label: '貼上原文' },
                   ] as const
                 ).map((m) => (
                   <button
                     key={m.id}
+                    type="button"
                     onClick={() => setSourceMode(m.id)}
-                    className="p-3 rounded-xl border text-left transition-all"
-                    style={
-                      sourceMode === m.id
-                        ? {
-                            background: 'var(--accent-soft)',
-                            borderColor: 'var(--border-accent)',
-                          }
-                        : {
-                            background: 'var(--bg-card)',
-                            borderColor: 'var(--border-subtle)',
-                          }
-                    }
+                    className={`segmented-item px-2.5 py-1 cursor-pointer ${
+                      sourceMode === m.id ? 'active' : ''
+                    }`}
                   >
-                    <div className="text-[12.5px] font-medium">{m.label}</div>
-                    <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                      {m.desc}
-                    </div>
+                    {m.label}
                   </button>
                 ))}
               </div>
 
               {sourceMode === 'doc' && (
-                <div className="space-y-1.5">
-                  <label className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                    選擇書庫文獻
-                  </label>
-                  <select
-                    value={targetDocId}
-                    onChange={(e) => setTargetDocId(e.target.value)}
-                    className="w-full rounded-xl px-3 py-2 text-[13px] border bg-transparent outline-none"
-                    style={{ borderColor: 'var(--border-subtle)' }}
-                  >
-                    <option value="" style={{ background: '#111114' }}>
-                      — 請選擇文獻 —
+                <select
+                  value={targetDocId}
+                  onChange={(e) => setTargetDocId(e.target.value)}
+                  className="flex-1 min-w-[200px] rounded-lg px-3 py-1.5 text-[12.5px] bg-black/20 outline-none"
+                  style={{
+                    border: '1px solid var(--border-hairline)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <option value="" style={{ background: '#111114' }}>
+                    — 選擇文獻 —
+                  </option>
+                  {documents.map((d) => (
+                    <option key={d.id} value={d.id} style={{ background: '#111114' }}>
+                      {d.title}
+                      {d.pdfInfo
+                        ? ` (${d.pdfInfo.translatedUntilPage}/${d.pdfInfo.totalPages} 頁)`
+                        : ` (${d.paragraphCount} 段)`}
                     </option>
-                    {documents.map((d) => (
-                      <option key={d.id} value={d.id} style={{ background: '#111114' }}>
-                        {d.title}
-                        {d.pdfInfo ? ` (${d.pdfInfo.totalPages} 頁 PDF)` : ` (${d.paragraphCount} 段)`}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                  ))}
+                </select>
               )}
 
               {sourceMode === 'file' && (
-                <div
-                  className="p-4 rounded-xl border border-dashed flex items-center justify-between gap-3 cursor-pointer hover:bg-white/[0.02]"
-                  style={{ borderColor: 'var(--border-strong)' }}
+                <button
+                  type="button"
                   onClick={() => fileInputRef.current?.click()}
+                  className="flex-1 min-w-[200px] flex items-center gap-2 rounded-lg px-3 py-1.5 text-[12px] bg-black/20 cursor-pointer hover:bg-white/[0.04]"
+                  style={{ border: '1px dashed var(--border-strong)' }}
                 >
-                  <div className="flex items-center gap-3">
-                    <FileUp className="w-5 h-5" style={{ color: 'var(--accent)' }} />
-                    <div>
-                      <div className="text-[13px] font-medium">
-                        {uploadFile ? uploadFile.name : '點擊選擇 PDF / Word / Markdown / TXT 檔案'}
-                      </div>
-                      <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
-                        僅於本機提取文字，絕不呼叫計費 API
-                      </div>
-                    </div>
-                  </div>
+                  <FileUp className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                  <span className="truncate">
+                    {uploadFile ? uploadFile.name : '選擇 PDF / Word (.docx) / MD 檔案…'}
+                  </span>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -452,405 +608,341 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
                     className="hidden"
                     onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
                   />
-                </div>
+                </button>
               )}
+            </div>
 
-              {sourceMode === 'text' && (
-                <div className="space-y-2">
-                  <input
-                    value={customTitle}
-                    onChange={(e) => setCustomTitle(e.target.value)}
-                    placeholder="文獻標題（選填）"
-                    className="w-full rounded-xl px-3 py-2 text-[13px] border bg-transparent outline-none"
-                    style={{ borderColor: 'var(--border-subtle)' }}
-                  />
-                  <textarea
-                    value={rawText}
-                    onChange={(e) => setRawText(e.target.value)}
-                    rows={5}
-                    placeholder="貼上外語論文、藏文/梵文/西夏文段落…"
-                    className="w-full rounded-xl p-3 text-[12.5px] border bg-transparent outline-none resize-y"
-                    style={{ borderColor: 'var(--border-subtle)' }}
-                  />
-                </div>
-              )}
+            {sourceMode === 'text' && (
+              <textarea
+                value={rawText}
+                onChange={(e) => setRawText(e.target.value)}
+                rows={3}
+                placeholder="貼上外語論文段落，或梵／藏／西夏原典引文…"
+                className="w-full rounded-lg p-2.5 text-[12.5px] bg-black/20 outline-none resize-y script-safe"
+                style={{ border: '1px solid var(--border-hairline)' }}
+              />
+            )}
 
-              {/* Presets + custom instruction */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <label className="text-[12px] font-medium" style={{ color: 'var(--text-secondary)' }}>
-                    處理要求（Antigravity 與 Gemini 網頁版皆會嚴格遵守）
-                  </label>
-                  <div className="flex flex-wrap gap-1">
-                    {PRESET_INSTRUCTIONS.map((p) => (
-                      <button
-                        key={p.label}
-                        onClick={() => {
-                          setAction(p.action);
-                          setInstruction(p.text);
-                        }}
-                        className="px-2 py-0.5 rounded-md text-[11px] border hover:bg-white/5 transition-colors"
-                        style={{
-                          borderColor:
-                            action === p.action ? 'var(--border-accent)' : 'var(--border-subtle)',
-                          color: action === p.action ? 'var(--accent)' : 'var(--text-muted)',
-                        }}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+            {/* Quick action chips */}
+            <div className="flex flex-wrap gap-1.5">
+              {QUICK_COMMANDS.map((cmd) => {
+                const active = action === cmd.action;
+                return (
+                  <button
+                    key={cmd.id}
+                    type="button"
+                    onClick={() => {
+                      setAction(cmd.action);
+                      setInstruction(cmd.prompt);
+                    }}
+                    className="px-2.5 py-1 rounded-lg text-[11.5px] cursor-pointer transition"
+                    style={
+                      active
+                        ? {
+                            background: 'var(--accent-soft)',
+                            color: 'var(--accent)',
+                          }
+                        : {
+                            background: 'rgba(255,255,255,0.04)',
+                            color: 'var(--text-muted)',
+                          }
+                    }
+                  >
+                    {cmd.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* @Gemini prompt box */}
+            <div
+              className="rounded-xl p-2.5 space-y-2"
+              style={{
+                background: 'rgba(0, 0, 0, 0.24)',
+                border: '1px solid var(--border-hairline)',
+              }}
+            >
+              <div className="flex items-start gap-2">
+                <span
+                  className="px-2 py-0.5 rounded-md text-[11.5px] font-semibold shrink-0 mt-0.5"
+                  style={{ background: 'rgba(52, 211, 153, 0.14)', color: '#34d399' }}
+                >
+                  @Gemini
+                </span>
                 <textarea
                   value={instruction}
                   onChange={(e) => setInstruction(e.target.value)}
-                  rows={3}
-                  className="w-full rounded-xl p-3 text-[12.5px] border bg-transparent outline-none resize-y"
-                  style={{ borderColor: 'var(--border-subtle)' }}
+                  rows={2}
+                  placeholder="直接對 @Gemini 下達處理指令（例如：翻譯第 1–10 頁並將文中所有藏文 Wylie 生成萊比錫 Gloss）…"
+                  className="flex-1 bg-transparent text-[12.5px] leading-relaxed outline-none resize-y"
+                  style={{ color: 'var(--text-primary)' }}
                 />
               </div>
 
-              {/* Optional page range & batch size */}
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="text-[11.5px] block mb-1" style={{ color: 'var(--text-muted)' }}>
-                    起始頁（留空＝從頭）
-                  </label>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/[0.05]">
+                <div className="flex flex-wrap items-center gap-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  <span>頁碼範圍（選填）</span>
                   <input
                     type="number"
                     min={1}
                     value={startPage}
                     onChange={(e) => setStartPage(e.target.value)}
-                    placeholder="例：16"
-                    className="w-full rounded-lg px-2.5 py-1.5 text-[12.5px] border bg-transparent outline-none"
-                    style={{ borderColor: 'var(--border-subtle)' }}
+                    placeholder="起"
+                    className="w-12 rounded px-1.5 py-0.5 text-center bg-white/[0.04] outline-none"
                   />
-                </div>
-                <div>
-                  <label className="text-[11.5px] block mb-1" style={{ color: 'var(--text-muted)' }}>
-                    結束頁（留空＝至末頁）
-                  </label>
+                  <span>–</span>
                   <input
                     type="number"
                     min={1}
                     value={endPage}
                     onChange={(e) => setEndPage(e.target.value)}
-                    placeholder="例：87"
-                    className="w-full rounded-lg px-2.5 py-1.5 text-[12.5px] border bg-transparent outline-none"
-                    style={{ borderColor: 'var(--border-subtle)' }}
+                    placeholder="迄"
+                    className="w-12 rounded px-1.5 py-0.5 text-center bg-white/[0.04] outline-none"
                   />
-                </div>
-                <div>
-                  <label className="text-[11.5px] block mb-1" style={{ color: 'var(--text-muted)' }}>
-                    Gemini 網頁版每批頁數
+                  <label className="inline-flex items-center gap-1 ml-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={replaceExisting}
+                      onChange={(e) => setReplaceExisting(e.target.checked)}
+                      className="accent-[#e7c98a]"
+                    />
+                    <span>覆蓋原段落</span>
                   </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={12}
-                    value={pagesPerBatch}
-                    onChange={(e) => setPagesPerBatch(Number(e.target.value) || 5)}
-                    className="w-full rounded-lg px-2.5 py-1.5 text-[12.5px] border bg-transparent outline-none"
-                    style={{ borderColor: 'var(--border-subtle)' }}
-                  />
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {runningTaskId && (
+                    <button
+                      type="button"
+                      onClick={handleAbort}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-red-500/15 text-red-300 cursor-pointer hover:bg-red-500/25"
+                    >
+                      <Square className="w-3 h-3 fill-current" />
+                      <span>中止</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={Boolean(runningTaskId)}
+                    onClick={() => void handleInstantAtGemini()}
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[12.5px] font-semibold cursor-pointer disabled:opacity-50 transition"
+                    style={{
+                      background: canAutoRun ? 'var(--accent)' : 'rgba(231, 201, 138, 0.75)',
+                      color: '#09090b',
+                    }}
+                  >
+                    {runningTaskId ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5" />
+                    )}
+                    <span>{runningTaskId ? '自動處理中…' : '@Gemini 立即自動處理'}</span>
+                  </button>
                 </div>
               </div>
+            </div>
 
-              <button
-                onClick={handleCreateTask}
-                disabled={creating}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-[13px] font-semibold transition-all"
-                style={{ background: 'var(--accent)', color: '#09090b' }}
-              >
-                {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-                本機免費提取原文並建立零 Token 任務
-              </button>
-            </div>
-          ) : tasks.length === 0 ? (
-            <div className="py-12 text-center space-y-2" style={{ color: 'var(--text-muted)' }}>
-              <p className="text-[13px]">目前尚無零 Token 處理任務。</p>
-              <button
-                onClick={() => setTab('create')}
-                className="px-3 py-1.5 rounded-lg text-[12px] border"
-                style={{ borderColor: 'var(--border-accent)', color: 'var(--accent)' }}
-              >
-                立即建立第一個任務
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-              {/* Task list */}
-              <div className="md:col-span-4 space-y-2">
+            {/* Live Progress Bar & Stream Log */}
+            {(runningTaskId || runStatus) && (
+              <div className="rounded-xl p-3 bg-emerald-500/[0.06] border border-emerald-500/20 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-[12px]">
+                  <div className="flex items-center gap-2 text-emerald-300">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    <span>{runStatus || '正在透過您的 Gemini 帳號執行…'}</span>
+                  </div>
+                  {runProgress && (
+                    <span className="font-mono text-[11px] text-emerald-300/80">
+                      {runProgress.current} / {runProgress.total}
+                    </span>
+                  )}
+                </div>
+                {runProgress && runProgress.total > 0 && (
+                  <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full bg-emerald-400 transition-all duration-300"
+                      style={{
+                        width: `${Math.min(100, Math.round((runProgress.current / runProgress.total) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                )}
+                {streamPreview && (
+                  <pre
+                    className="text-[11px] max-h-28 overflow-y-auto whitespace-pre-wrap break-words m-0 p-2 rounded-lg bg-black/30"
+                    style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}
+                  >
+                    {streamPreview}
+                  </pre>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 3. Compact Task Queue with 1-Click @Gemini Run */}
+          {tasks.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-[11.5px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                  任務佇列（{tasks.length}）
+                </span>
+              </div>
+              <div className="space-y-1.5">
                 {tasks.map((t) => {
-                  const active = selectedTask?.id === t.id;
+                  const isRunning = runningTaskId === t.id;
                   return (
                     <div
                       key={t.id}
-                      onClick={() => {
-                        setSelectedTaskId(t.id);
-                        setActiveBatchIdx(1);
+                      onClick={() => setFallbackTaskId(t.id)}
+                      className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl transition cursor-pointer"
+                      style={{
+                        background:
+                          fallbackTask?.id === t.id
+                            ? 'rgba(255, 255, 255, 0.06)'
+                            : 'rgba(255, 255, 255, 0.025)',
                       }}
-                      className="p-3 rounded-xl border cursor-pointer transition-all"
-                      style={
-                        active
-                          ? {
-                              background: 'var(--accent-soft)',
-                              borderColor: 'var(--border-accent)',
-                            }
-                          : {
-                              background: 'var(--bg-card)',
-                              borderColor: 'var(--border-subtle)',
-                            }
-                      }
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="text-[12.5px] font-medium line-clamp-2">{t.title}</div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[12.5px] font-medium truncate">{t.title}</span>
+                          <span
+                            className="px-1.5 py-0.5 rounded text-[10px] shrink-0"
+                            style={{
+                              background:
+                                t.status === 'completed'
+                                  ? 'rgba(16,185,129,0.15)'
+                                  : t.status === 'failed'
+                                    ? 'rgba(239,68,68,0.15)'
+                                    : 'rgba(231,201,138,0.14)',
+                              color:
+                                t.status === 'completed'
+                                  ? '#34d399'
+                                  : t.status === 'failed'
+                                    ? '#fca5a5'
+                                    : 'var(--accent)',
+                            }}
+                          >
+                            {t.status === 'completed'
+                              ? '已完成'
+                              : t.status === 'in_progress'
+                                ? '執行中'
+                                : t.status === 'failed'
+                                  ? '中斷'
+                                  : '待處理'}
+                          </span>
+                          {t.pageRange && (
+                            <span className="text-[11px] shrink-0" style={{ color: 'var(--text-muted)' }}>
+                              {t.pageRange}
+                            </span>
+                          )}
+                        </div>
+                        {t.resultSummary && (
+                          <div className="text-[11px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>
+                            {t.resultSummary}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
+                          type="button"
+                          disabled={Boolean(runningTaskId)}
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleDeleteTask(t.id);
+                            void executeTaskAuto(t, 'append');
                           }}
-                          className="p-1 rounded hover:bg-red-500/20 text-zinc-400 hover:text-red-300 shrink-0"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-medium cursor-pointer disabled:opacity-40 transition"
+                          style={{
+                            background: 'rgba(52, 211, 153, 0.14)',
+                            color: '#34d399',
+                          }}
+                        >
+                          {isRunning ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Play className="w-3 h-3 fill-current" />
+                          )}
+                          <span>@Gemini 執行</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleDeleteTask(t.id);
+                          }}
+                          className="ghost-btn p-1.5 text-zinc-500 hover:text-red-300 cursor-pointer"
+                          title="刪除任務"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                      <div className="flex items-center gap-2 mt-1.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                        <span
-                          className="px-1.5 py-0.5 rounded"
-                          style={{
-                            background:
-                              t.status === 'completed'
-                                ? 'rgba(16,185,129,0.18)'
-                                : 'rgba(231,201,138,0.14)',
-                            color: t.status === 'completed' ? '#34d399' : 'var(--accent)',
-                          }}
-                        >
-                          {t.status === 'completed'
-                            ? '已完成'
-                            : t.status === 'in_progress'
-                              ? '進行中'
-                              : '待處理'}
-                        </span>
-                        {t.pageRange && <span>{t.pageRange}</span>}
-                      </div>
-                      {t.resultSummary && (
-                        <div className="text-[11px] mt-1 text-emerald-300/90 line-clamp-2">
-                          {t.resultSummary}
-                        </div>
-                      )}
                     </div>
                   );
                 })}
               </div>
-
-              {/* Selected task execution panel */}
-              {selectedTask && (
-                <div className="md:col-span-8 space-y-4">
-                  {/* Channel 1: Antigravity */}
-                  <div
-                    className="p-4 rounded-xl border space-y-3"
-                    style={{
-                      background: 'var(--bg-card)',
-                      borderColor: 'var(--border-accent)',
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Sparkles className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                        <h3 className="text-[13px] font-semibold">
-                          通道 A：Antigravity 全自動平行處理（最推薦長文／整本 PDF）
-                        </h3>
-                      </div>
-                    </div>
-                    <p className="text-[12px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                      Antigravity 會直接讀取已提取的本機頁面檔案、平行處理全文並自動回寫進您的 Vyutpatti 書庫與 HMST 規範庫——
-                      <strong style={{ color: 'var(--text-primary)' }}>完全不消耗 Gemini API Token</strong>。
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {caps?.antigravityApiReachable && (
-                        <button
-                          onClick={() => handleDispatchAntigravity(selectedTask)}
-                          disabled={dispatching}
-                          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold"
-                          style={{ background: 'var(--accent)', color: '#09090b' }}
-                        >
-                          {dispatching ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Send className="w-3.5 h-3.5" />
-                          )}
-                          直接派發至 Antigravity 執行
-                        </button>
-                      )}
-                      <button
-                        onClick={() =>
-                          copyText(
-                            selectedTask.antigravityPrompt,
-                            `ag-${selectedTask.id}`,
-                            '已複製 Antigravity 任務指令！請貼到您的 Antigravity 對話框即可自動處理並寫回書庫。',
-                          )
-                        }
-                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-medium border transition-colors"
-                        style={
-                          caps?.antigravityApiReachable
-                            ? { borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }
-                            : { background: 'var(--accent)', color: '#09090b', borderColor: 'transparent' }
-                        }
-                      >
-                        {copiedId === `ag-${selectedTask.id}` ? (
-                          <ClipboardCheck className="w-3.5 h-3.5" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                        一鍵複製 Antigravity 任務指令
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Channel 2: Gemini Web */}
-                  <div
-                    className="p-4 rounded-xl border space-y-3"
-                    style={{
-                      background: 'var(--bg-card)',
-                      borderColor: 'var(--border-subtle)',
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <h3 className="text-[13px] font-semibold">
-                        通道 B：Gemini 網頁版零 Token 橋接（複製提示詞 → 貼回自動入庫）
-                      </h3>
-                      <a
-                        href="https://gemini.google.com/app"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-1 text-[11.5px] hover:underline"
-                        style={{ color: 'var(--accent)' }}
-                      >
-                        開啟 gemini.google.com <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </div>
-
-                    {selectedTask.geminiWebBatches.length > 0 && (
-                      <>
-                        <div className="flex flex-wrap gap-1.5">
-                          {selectedTask.geminiWebBatches.map((b) => (
-                            <button
-                              key={b.batchIndex}
-                              onClick={() => setActiveBatchIdx(b.batchIndex)}
-                              className="px-2.5 py-1 rounded-lg text-[11.5px] border transition-colors"
-                              style={
-                                currentBatch?.batchIndex === b.batchIndex
-                                  ? {
-                                      background: 'var(--accent-soft)',
-                                      borderColor: 'var(--border-accent)',
-                                      color: 'var(--accent)',
-                                    }
-                                  : b.applied
-                                    ? {
-                                        background: 'rgba(16,185,129,0.12)',
-                                        borderColor: 'rgba(16,185,129,0.3)',
-                                        color: '#34d399',
-                                      }
-                                    : {
-                                        background: 'var(--bg-subtle)',
-                                        borderColor: 'var(--border-subtle)',
-                                        color: 'var(--text-muted)',
-                                      }
-                              }
-                            >
-                              {b.applied ? '✓ ' : ''}#{b.batchIndex} {b.label}
-                            </button>
-                          ))}
-                        </div>
-
-                        {currentBatch && (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <button
-                              onClick={() =>
-                                copyText(
-                                  currentBatch.prompt,
-                                  `gem-${selectedTask.id}-${currentBatch.batchIndex}`,
-                                  `已複製 #${currentBatch.batchIndex}（${currentBatch.label}）完整提示詞（含 HMST 規則），請貼入 Gemini 網頁版！`,
-                                )
-                              }
-                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium border hover:bg-white/5"
-                              style={{ borderColor: 'var(--border-accent)', color: 'var(--accent)' }}
-                            >
-                              {copiedId === `gem-${selectedTask.id}-${currentBatch.batchIndex}` ? (
-                                <ClipboardCheck className="w-3.5 h-3.5" />
-                              ) : (
-                                <Copy className="w-3.5 h-3.5" />
-                              )}
-                              複製本批提示詞（{(currentBatch.charCount / 1000).toFixed(1)}K 字元）
-                            </button>
-                            <button
-                              onClick={async () => {
-                                await copyText(
-                                  currentBatch.prompt,
-                                  `gem-${selectedTask.id}-${currentBatch.batchIndex}`,
-                                  '已複製提示詞並為您開啟 Gemini 網頁版！',
-                                );
-                                window.open('https://gemini.google.com/app', '_blank', 'noopener');
-                              }}
-                              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] border hover:bg-white/5"
-                              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" /> 複製並開啟 Gemini
-                            </button>
-                          </div>
-                        )}
-                      </>
-                    )}
-
-                    {/* Paste back area */}
-                    <div className="space-y-2 pt-1">
-                      <textarea
-                        value={pasteText}
-                        onChange={(e) => setPasteText(e.target.value)}
-                        rows={5}
-                        placeholder="將 Gemini 網頁版回覆的 <<<PAIR ...>>>（或中英交替 Markdown / JSON）完整貼回此處…"
-                        className="w-full rounded-xl p-2.5 text-[12px] font-mono border bg-transparent outline-none resize-y"
-                        style={{ borderColor: 'var(--border-subtle)' }}
-                      />
-                      <div className="flex items-center justify-between flex-wrap gap-2">
-                        <div className="flex items-center gap-3 text-[12px]">
-                          <label className="flex items-center gap-1.5 cursor-pointer">
-                            <input
-                              type="radio"
-                              checked={pasteMode === 'append'}
-                              onChange={() => setPasteMode('append')}
-                            />
-                            附加到文檔後方
-                          </label>
-                          <label className="flex items-center gap-1.5 cursor-pointer">
-                            <input
-                              type="radio"
-                              checked={pasteMode === 'replace'}
-                              onChange={() => setPasteMode('replace')}
-                            />
-                            覆蓋整個文檔段落
-                          </label>
-                        </div>
-                        <button
-                          onClick={handleApplyPaste}
-                          disabled={applyingPaste || !pasteText.trim()}
-                          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[12px] font-semibold disabled:opacity-40"
-                          style={{ background: '#10b981', color: '#052e16' }}
-                        >
-                          {applyingPaste ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Check className="w-3.5 h-3.5" />
-                          )}
-                          解析並零 Token 寫入閱讀器
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
+          )}
+
+          {/* 4. Collapsible Manual Fallback (Antigravity / Gemini Web) */}
+          {fallbackTask && (
+            <details className="rounded-xl bg-white/[0.02] border border-white/[0.05] px-3.5 py-2.5">
+              <summary
+                className="flex items-center justify-between text-[11.5px] cursor-pointer select-none list-none"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                <span>備用工具：複製給 Antigravity 或手動貼回 Gemini 網頁版回覆（{fallbackTask.title.slice(0, 26)}）</span>
+                <ChevronDown className="w-3.5 h-3.5" />
+              </summary>
+              <div className="mt-3 pt-3 border-t border-white/[0.05] space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyText(
+                        fallbackTask.antigravityPrompt,
+                        `ag-${fallbackTask.id}`,
+                        '已複製 Antigravity 任務指令。',
+                      )
+                    }
+                    className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-[11.5px] cursor-pointer"
+                  >
+                    {copiedKey === `ag-${fallbackTask.id}` ? (
+                      <ClipboardCheck className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                    <span>複製 Antigravity 指令</span>
+                  </button>
+                  <a
+                    href="https://gemini.google.com/app"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="ghost-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11.5px]"
+                  >
+                    <span>開啟 gemini.google.com</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+                <textarea
+                  value={pasteText}
+                  onChange={(e) => setPasteText(e.target.value)}
+                  rows={3}
+                  placeholder="若手動於 Gemini 網頁版取得回覆，可貼回此處自動解析入庫…"
+                  className="w-full rounded-lg p-2.5 text-[12px] bg-black/20 outline-none resize-y"
+                  style={{ border: '1px solid var(--border-hairline)' }}
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={applyingPaste || !pasteText.trim()}
+                    onClick={() => void handleApplyFallbackPaste()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11.5px] font-medium bg-emerald-500/20 text-emerald-300 disabled:opacity-40 cursor-pointer"
+                  >
+                    {applyingPaste ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
+                    <span>解析寫入閱讀器</span>
+                  </button>
+                </div>
+              </div>
+            </details>
           )}
         </div>
       </div>
