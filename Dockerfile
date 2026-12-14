@@ -24,11 +24,15 @@ ENV NODE_ENV=production
 ENV PORT=8080
 ENV VYUTPATTI_DATA_DIR=/data
 
+RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
+
+COPY package.json ./package.json
 COPY server/package*.json ./server/
 RUN npm --prefix server ci --omit=dev
 
 COPY --from=builder /app/server/dist ./server/dist
 COPY --from=builder /app/client/dist ./client/dist
+COPY server/philology ./server/philology
 
 RUN mkdir -p /data
 
