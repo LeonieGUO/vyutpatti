@@ -20,7 +20,17 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 PREFERRED_PORT = 3188
-REQUIRED_VERSION = "1.23.0"
+
+
+def read_package_version() -> str:
+    try:
+        pkg = json.loads((PROJECT_ROOT / "package.json").read_text(encoding="utf-8"))
+        return str(pkg.get("version") or "1.25.0")
+    except Exception:
+        return "1.25.0"
+
+
+REQUIRED_VERSION = read_package_version()
 
 
 def find_node() -> str:

@@ -58,6 +58,12 @@ import {
   type GlossLang,
 } from './glossService.js';
 import {
+  getGrammarKb,
+  mergeGrammarRules,
+  saveGrammarKb,
+  type GrammarLanguage,
+} from './grammarKbService.js';
+import {
   formatDwBlogHmstTitle,
   generateHmstCitation,
   searchKnowledgeBase,
@@ -145,6 +151,18 @@ import { extractWordToAcademicMarkdown } from './wordParser.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+function readAppVersion(): string {
+  try {
+    const pkgPath = path.resolve(__dirname, '../../package.json');
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as { version?: string };
+    return pkg.version || '1.25.0';
+  } catch {
+    return '1.25.0';
+  }
+}
+
+const APP_VERSION = readAppVersion();
+
 ensureDataDirs();
 seedSampleIfEmpty();
 setStorageChangeListener(notifyDataChanged);
@@ -187,7 +205,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     app: 'vyutpatti',
-    version: '1.23.0',
+    version: APP_VERSION,
     isCloud: IS_CLOUD_RUN,
     authRequired: isAuthEnabled(),
     hasApiKey: Boolean(resolveApiKey()),
@@ -1406,6 +1424,8 @@ app.post('/api/gloss/generate-stream', async (req, res) => {
     settings.translationModel ||
     'gemini-4-neon';
   const includeSyntaxNote = Boolean(req.body?.includeSyntaxNote);
+  const forceRefresh = Boolean(req.body?.forceRefresh);
+  const preferAccountOAuth = req.body?.preferAccountOAuth !== false;
   const exampleStartNum =
     typeof req.body?.exampleStartNum === 'number' && Number.isFinite(req.body.exampleStartNum)
       ? Math.max(1, Math.round(req.body.exampleStartNum))
@@ -1419,6 +1439,8 @@ app.post('/api/gloss/generate-stream', async (req, res) => {
       model,
       includeSyntaxNote,
       exampleStartNum,
+      forceRefresh,
+      preferAccountOAuth,
       label: `工作台萊比錫標註 (${lang})`,
       onStatus: (message) => sendSse(res, 'status', { message }),
       onTextDelta: (delta) => sendSse(res, 'delta', { text: delta }),
@@ -2683,6 +2705,47 @@ app.post('/api/documents/:id/replace-pdf', upload.single('file'), async (req, re
     });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '更新 PDF 檔案失敗。' });
+  }
+});
+
+// --- Built-in Philological Grammar Knowledge Base (Tangut / Tibetan / Sanskrit) ---
+app.get('/api/grammar-kb', (_req, res) => {
+  res.json({ grammarKb: getGrammarKb() });
+});
+
+app.post('/api/grammar-kb/merge', (req, res) => {
+  try {
+    const rawLang = String(req.body?.language || 'tangut').toLowerCase();
+    const language: GrammarLanguage =
+      rawLang === 'tibetan' || rawLang === 'sanskrit' ? rawLang : 'tangut';
+    const sourceTitle = String(req.body?.sourceTitle || '').trim() || '未命名語法教材';
+    const author = typeof req.body?.author === 'string' ? req.body.author.trim() : undefined;
+    const rules = Array.isArray(req.body?.rules) ? req.body.rules : [];
+    if (rules.length === 0) {
+      res.status(400).json({ error: '請提供至少一條語法規則。' });
+      return;
+    }
+    const updated = mergeGrammarRules({ language, sourceTitle, author, rules });
+    notifyDataChanged('all');
+    scheduleQuietCloudPush();
+    res.json({ grammarKb: updated });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '寫入語法知識庫失敗。' });
+  }
+});
+
+app.put('/api/grammar-kb', (req, res) => {
+  try {
+    if (!req.body || !Array.isArray(req.body.rules)) {
+      res.status(400).json({ error: '無效的語法知識庫格式。' });
+      return;
+    }
+    const saved = saveGrammarKb(req.body);
+    notifyDataChanged('all');
+    scheduleQuietCloudPush();
+    res.json({ grammarKb: saved });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '儲存語法知識庫失敗。' });
   }
 });
 

@@ -135,14 +135,18 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
     try {
       const res = await fetchBridgeStatus();
       setCaps(res.capabilities);
-      setAccount(res.geminiAccount);
-      setTasks(res.tasks);
-      if (res.geminiAccount.accountEmail) {
-        setEmailInput((prev) => prev || res.geminiAccount.accountEmail);
+      if (res.geminiAccount) {
+        setAccount(res.geminiAccount);
+        if (res.geminiAccount.accountEmail) {
+          setEmailInput((prev) => prev || res.geminiAccount.accountEmail);
+        }
+      } else {
+        setError('本機後端尚未重啟至最新版本，請重新開啟 Vyutpatti.app 後再試。');
       }
+      setTasks(res.tasks || []);
       if (focusTaskId) {
         setFallbackTaskId(focusTaskId);
-      } else if (!fallbackTaskId && res.tasks.length > 0) {
+      } else if (!fallbackTaskId && (res.tasks?.length || 0) > 0) {
         setFallbackTaskId(res.tasks[0].id);
       }
     } catch (err) {

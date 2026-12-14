@@ -141,8 +141,8 @@ export function GlossStudioView({
     abortRef.current = controller;
     const timeoutId = window.setTimeout(() => {
       controller.abort();
-      setError('請求超過 45 秒未回應，已自動中止；請檢查網路或嘗試縮短單次輸入段落。');
-    }, 45_000);
+      setError('請求超過 90 秒未回應，已自動中止；請檢查網路或嘗試縮短單次輸入段落。');
+    }, 90_000);
 
     try {
       await streamLeipzigGlossApi(
@@ -586,6 +586,21 @@ export function GlossStudioView({
               <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
                 標註結果（共 {result.sentences.length} 句）
               </span>
+              {result.tokenUsage.totalTokens === 0 && result.engineUsed && (
+                <span
+                  className="px-2 py-0.5 rounded-full font-mono text-[11px]"
+                  style={{
+                    backgroundColor: 'rgba(52, 211, 153, 0.14)',
+                    color: 'var(--emerald)',
+                  }}
+                >
+                  {result.engineUsed === 'cache'
+                    ? '0 Token · 命中本機記憶庫'
+                    : result.engineUsed === 'gemini-cli' || result.engineUsed === 'agy-cli'
+                      ? '0 API Token · @Gemini 帳號直連'
+                      : '0 Token · 本機直接渲染'}
+                </span>
+              )}
               {result.tokenUsage.totalTokens > 0 && (
                 <span
                   className="px-2 py-0.5 rounded-full font-mono text-[11px]"

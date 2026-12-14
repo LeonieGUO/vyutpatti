@@ -63,6 +63,7 @@ export interface LeipzigGlossResult {
   }>;
   syntaxNote?: string;
   detectedScript: string;
+  engineUsed?: 'cache' | 'direct-paste' | 'gemini-cli' | 'agy-cli' | 'gemini-api';
   tokenUsage: {
     inputTokens: number;
     outputTokens: number;
