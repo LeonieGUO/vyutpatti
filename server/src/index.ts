@@ -59,6 +59,7 @@ import {
 } from './glossService.js';
 import {
   getGrammarKb,
+  listGlossCorpus,
   mergeGrammarRules,
   saveGrammarKb,
   type GrammarLanguage,
@@ -145,7 +146,11 @@ import type {
   TagRecord,
   TutorMode,
 } from './types.js';
-import { clearUsageLog, getUsageDashboardSummary } from './usageService.js';
+import {
+  clearUsageLog,
+  getUsageDashboardSummary,
+  startPeriodicPlanMonitor,
+} from './usageService.js';
 import { extractWordToAcademicMarkdown } from './wordParser.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -167,6 +172,7 @@ ensureDataDirs();
 seedSampleIfEmpty();
 setStorageChangeListener(notifyDataChanged);
 startPeriodicCloudSync();
+startPeriodicPlanMonitor();
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3188;
@@ -2708,7 +2714,21 @@ app.post('/api/documents/:id/replace-pdf', upload.single('file'), async (req, re
   }
 });
 
-// --- Built-in Philological Grammar Knowledge Base (Tangut / Tibetan / Sanskrit) ---
+// --- Built-in Philological Grammar Knowledge Base & Gloss Corpus ---
+app.get('/api/corpus', (req, res) => {
+  try {
+    const lang = typeof req.query.lang === 'string' ? req.query.lang : 'tangut';
+    const query = typeof req.query.q === 'string' ? req.query.q : '';
+    const source = typeof req.query.source === 'string' ? req.query.source : 'all';
+    const limit = Number(req.query.limit) || 40;
+    const offset = Number(req.query.offset) || 0;
+    const data = listGlossCorpus({ lang, query, source, limit, offset });
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取語料庫。' });
+  }
+});
+
 app.get('/api/grammar-kb', (_req, res) => {
   res.json({ grammarKb: getGrammarKb() });
 });

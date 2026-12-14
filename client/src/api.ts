@@ -12,7 +12,9 @@ import type {
   GeminiAccountEngine,
   GeminiAccountStatus,
   GlossCapabilities,
+  GlossCorpusResponse,
   GlossLang,
+  GrammarKbRecord,
   KbSession,
   LeipzigGlossResult,
   LibrarySearchHit,
@@ -1036,4 +1038,28 @@ export async function deleteBridgeTaskApi(taskId: string): Promise<void> {
     method: 'DELETE',
   });
   await handleJson(res);
+}
+
+// --- Built-in Philological Gloss Corpus & Grammar Knowledge Base ---
+export async function fetchGlossCorpus(params?: {
+  lang?: string;
+  q?: string;
+  source?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<GlossCorpusResponse> {
+  const sp = new URLSearchParams();
+  if (params?.lang) sp.set('lang', params.lang);
+  if (params?.q) sp.set('q', params.q);
+  if (params?.source) sp.set('source', params.source);
+  if (params?.limit) sp.set('limit', String(params.limit));
+  if (params?.offset) sp.set('offset', String(params.offset));
+  const res = await fetch(`/api/corpus?${sp.toString()}`);
+  return handleJson<GlossCorpusResponse>(res);
+}
+
+export async function fetchGrammarKb(): Promise<GrammarKbRecord> {
+  const res = await fetch('/api/grammar-kb');
+  const data = await handleJson<{ grammarKb: GrammarKbRecord }>(res);
+  return data.grammarKb;
 }

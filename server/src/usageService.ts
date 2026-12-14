@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { v4 as uuidv4 } from 'uuid';
-import { ensureDataDirs, getDataDir, getSettings, getStorageStats } from './storage.js';
+import { ensureDataDirs, getDataDir, getSettings, getStorageStats, saveSettings } from './storage.js';
 
 export type UsageFeature =
   | 'pdf_translate'
@@ -38,6 +39,163 @@ export interface DetectedGcloudBilling {
   billingCurrency: string;
   billingEnabled: boolean | null;
   checkedAt: string;
+}
+
+export interface SubscriptionQuotaSummary {
+  planId: 'google_ai_ultra' | 'google_ai_pro' | 'google_ai_free' | 'gcp_paid' | 'auto';
+  planLabel: string;
+  accountEmail: string;
+  verifiedSource: string;
+  lastCheckedAt: string;
+  nextCheckAt: string;
+  agyConnected: boolean;
+  geminiWeeklyRemainingPct: number | null;
+  geminiWeeklyResetAt: string | null;
+  geminiFiveHourRemainingPct: number | null;
+  geminiFiveHourResetAt: string | null;
+  claudeWeeklyRemainingPct: number | null;
+  claudeWeeklyResetAt: string | null;
+  claudeFiveHourRemainingPct: number | null;
+  claudeFiveHourResetAt: string | null;
+  googleOneUrl: string;
+  aiStudioPlanUrl: string;
+}
+
+const PLAN_LABELS: Record<SubscriptionQuotaSummary['planId'], string> = {
+  google_ai_ultra: 'Google AI Ultra',
+  google_ai_pro: 'Google AI Pro',
+  google_ai_free: 'Google AI Free Tier',
+  gcp_paid: 'Google Cloud Pay-as-you-go',
+  auto: '自動偵測方案',
+};
+
+let cachedAgyQuota: {
+  checkedAtMs: number;
+  agyConnected: boolean;
+  geminiWeeklyRemainingPct: number | null;
+  geminiWeeklyResetAt: string | null;
+  geminiFiveHourRemainingPct: number | null;
+  geminiFiveHourResetAt: string | null;
+  claudeWeeklyRemainingPct: number | null;
+  claudeWeeklyResetAt: string | null;
+  claudeFiveHourRemainingPct: number | null;
+  claudeFiveHourResetAt: string | null;
+} | null = null;
+
+function findAgyBin(): string | null {
+  const home = os.homedir();
+  const cands = [
+    path.join(home, '.gemini', 'bin', 'agy'),
+    '/opt/homebrew/bin/agy',
+    '/usr/local/bin/agy',
+  ];
+  for (const c of cands) {
+    if (fs.existsSync(c)) return c;
+  }
+  return null;
+}
+
+function parseAgyUsageText(raw: string) {
+  const clean = raw.replace(/\u001b\[[0-9;]*[A-Za-z]/g, '').replace(/\r/g, '\n');
+  const connected = /Quota:|Gemini Models/i.test(clean);
+  const gWk = clean.match(/Gemini Models\s+Weekly Limit Remaining\s+(\d+)%\s*([^\n]*)/i);
+  const g5h = clean.match(/Gemini Models\s+Five Hour Limit Remaining\s+(\d+)%\s*([^\n]*)/i);
+  const cWk = clean.match(/Claude and GPT models\s+Weekly Limit Remaining\s+(\d+)%\s*([^\n]*)/i);
+  const c5h = clean.match(/Claude and GPT models\s+Five Hour Limit Remaining\s+(\d+)%\s*([^\n]*)/i);
+  return {
+    agyConnected: connected,
+    geminiWeeklyRemainingPct: gWk ? Number(gWk[1]) : null,
+    geminiWeeklyResetAt: gWk?.[2]?.trim() || null,
+    geminiFiveHourRemainingPct: g5h ? Number(g5h[1]) : null,
+    geminiFiveHourResetAt: g5h?.[2]?.trim() || null,
+    claudeWeeklyRemainingPct: cWk ? Number(cWk[1]) : null,
+    claudeWeeklyResetAt: cWk?.[2]?.trim() || null,
+    claudeFiveHourRemainingPct: c5h ? Number(c5h[1]) : null,
+    claudeFiveHourResetAt: c5h?.[2]?.trim() || null,
+  };
+}
+
+export async function detectSubscriptionAndQuota(force = false): Promise<SubscriptionQuotaSummary> {
+  const settings = getSettings();
+  const refreshIntervalMs = 15 * 60_000;
+  const agyBin = process.env.K_SERVICE ? null : findAgyBin();
+
+  if (agyBin && (force || !cachedAgyQuota || Date.now() - cachedAgyQuota.checkedAtMs > refreshIntervalMs)) {
+    const parsed = await new Promise<ReturnType<typeof parseAgyUsageText>>((resolve) => {
+      execFile(agyBin, ['usage'], { timeout: 8000 }, (err, stdout) => {
+        if (err || !stdout) {
+          resolve({
+            agyConnected: false,
+            geminiWeeklyRemainingPct: null,
+            geminiWeeklyResetAt: null,
+            geminiFiveHourRemainingPct: null,
+            geminiFiveHourResetAt: null,
+            claudeWeeklyRemainingPct: null,
+            claudeWeeklyResetAt: null,
+            claudeFiveHourRemainingPct: null,
+            claudeFiveHourResetAt: null,
+          });
+          return;
+        }
+        resolve(parseAgyUsageText(stdout));
+      });
+    });
+    cachedAgyQuota = { checkedAtMs: Date.now(), ...parsed };
+    try {
+      saveSettings({ subscriptionCheckedAt: new Date(cachedAgyQuota.checkedAtMs).toISOString() });
+    } catch {
+      // ignore
+    }
+  }
+
+  const detectedGcloud = await detectLocalGcloudBilling(force);
+  const configuredPlan = settings.subscriptionPlan || 'auto';
+  const effectivePlanId: SubscriptionQuotaSummary['planId'] =
+    configuredPlan !== 'auto'
+      ? configuredPlan
+      : cachedAgyQuota?.agyConnected
+        ? 'google_ai_pro'
+        : detectedGcloud?.billingEnabled
+          ? 'gcp_paid'
+          : 'google_ai_free';
+
+  const checkedAtMs = cachedAgyQuota?.checkedAtMs || Date.now();
+  return {
+    planId: effectivePlanId,
+    planLabel: PLAN_LABELS[effectivePlanId] || 'Google AI',
+    accountEmail: settings.geminiAccountEmail?.trim() || detectedGcloud?.accountEmail || '',
+    verifiedSource: cachedAgyQuota?.agyConnected
+      ? 'Antigravity CLI (agy usage) · 每 15 分鐘自動校驗額度'
+      : detectedGcloud
+        ? 'Google Cloud CLI (gcloud billing) · 自動偵測'
+        : '本機方案紀錄（可手動刷新）',
+    lastCheckedAt: new Date(checkedAtMs).toISOString(),
+    nextCheckAt: new Date(checkedAtMs + refreshIntervalMs).toISOString(),
+    agyConnected: Boolean(cachedAgyQuota?.agyConnected),
+    geminiWeeklyRemainingPct: cachedAgyQuota?.geminiWeeklyRemainingPct ?? null,
+    geminiWeeklyResetAt: cachedAgyQuota?.geminiWeeklyResetAt ?? null,
+    geminiFiveHourRemainingPct: cachedAgyQuota?.geminiFiveHourRemainingPct ?? null,
+    geminiFiveHourResetAt: cachedAgyQuota?.geminiFiveHourResetAt ?? null,
+    claudeWeeklyRemainingPct: cachedAgyQuota?.claudeWeeklyRemainingPct ?? null,
+    claudeWeeklyResetAt: cachedAgyQuota?.claudeWeeklyResetAt ?? null,
+    claudeFiveHourRemainingPct: cachedAgyQuota?.claudeFiveHourRemainingPct ?? null,
+    claudeFiveHourResetAt: cachedAgyQuota?.claudeFiveHourResetAt ?? null,
+    googleOneUrl: 'https://one.google.com/ai',
+    aiStudioPlanUrl: 'https://aistudio.google.com/plan_information',
+  };
+}
+
+let periodicPlanMonitorStarted = false;
+export function startPeriodicPlanMonitor(): void {
+  if (periodicPlanMonitorStarted || process.env.K_SERVICE) return;
+  periodicPlanMonitorStarted = true;
+  // Warm up shortly after startup and refresh every 30 minutes automatically
+  setTimeout(() => {
+    void detectSubscriptionAndQuota(false).catch(() => {});
+  }, 5_000);
+  setInterval(() => {
+    void detectSubscriptionAndQuota(true).catch(() => {});
+  }, 30 * 60_000).unref();
 }
 
 /**
@@ -306,6 +464,7 @@ export async function getUsageDashboardSummary(forceDetectGcloud = false) {
   const storage = getStorageStats();
   const settings = getSettings();
   const detected = await detectLocalGcloudBilling(forceDetectGcloud);
+  const subscription = await detectSubscriptionAndQuota(forceDetectGcloud);
 
   const gcpProjectId =
     settings.gcpProjectId?.trim() ||
@@ -342,6 +501,7 @@ export async function getUsageDashboardSummary(forceDetectGcloud = false) {
     allTime: allTimeTotals,
     byModel,
     byFeature,
+    subscription,
     recent: entries.slice(0, 25),
     quota: {
       billingTier:

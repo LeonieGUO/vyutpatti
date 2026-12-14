@@ -56,6 +56,9 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
   const [billingIdInput, setBillingIdInput] = useState('');
   const [freeCreditInput, setFreeCreditInput] = useState('0');
   const [monthlyBudgetInput, setMonthlyBudgetInput] = useState('5');
+  const [planInput, setPlanInput] = useState<
+    'google_ai_ultra' | 'google_ai_pro' | 'google_ai_free' | 'gcp_paid' | 'auto'
+  >('google_ai_ultra');
   const [savingIds, setSavingIds] = useState(false);
   const [savedIdsToast, setSavedIdsToast] = useState(false);
 
@@ -68,9 +71,20 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
       setBillingIdInput(data.cloud.gcpBillingAccountId || '');
       setFreeCreditInput(String(data.quota?.freeCreditUsd ?? 0));
       setMonthlyBudgetInput(String(data.quota?.monthlyBudgetUsd ?? 5));
+      if (data.subscription?.planId) {
+        setPlanInput(data.subscription.planId);
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  const handlePlanChange = async (
+    nextPlan: 'google_ai_ultra' | 'google_ai_pro' | 'google_ai_free' | 'gcp_paid' | 'auto',
+  ) => {
+    setPlanInput(nextPlan);
+    await updateSettings({ subscriptionPlan: nextPlan });
+    await load(true);
   };
 
   useEffect(() => {
@@ -199,6 +213,163 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
             </div>
           ) : (
             <>
+              {/* Google AI Ultra / Paid Subscription & Periodic Live Quota Monitor */}
+              {summary.subscription && (
+                <section
+                  className="rounded-2xl border p-4 space-y-3"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.025)',
+                    borderColor: 'rgba(231, 201, 138, 0.25)',
+                  }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                      <h3 className="text-xs font-bold tracking-wider m-0" style={{ color: 'var(--text-primary)' }}>
+                        Google 付費方案與即時帳號額度（$0 API 計費通道）
+                      </h3>
+                      <span
+                        className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold"
+                        style={{
+                          backgroundColor: 'rgba(231, 201, 138, 0.16)',
+                          color: 'var(--accent)',
+                        }}
+                      >
+                        {summary.subscription.planLabel}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <select
+                        value={planInput}
+                        onChange={(e) =>
+                          void handlePlanChange(
+                            e.target.value as
+                              | 'google_ai_ultra'
+                              | 'google_ai_pro'
+                              | 'google_ai_free'
+                              | 'gcp_paid'
+                              | 'auto',
+                          )
+                        }
+                        className="rounded-lg px-2 py-1 text-[11px] bg-black/25 outline-none cursor-pointer"
+                        style={{
+                          border: '1px solid var(--border-subtle)',
+                          color: 'var(--text-secondary)',
+                        }}
+                        title="目前綁定的 Google 訂閱套餐（系統每 30 分鐘定期校驗額度與帳單狀態）"
+                      >
+                        <option value="google_ai_ultra" style={{ background: '#111114' }}>
+                          Google AI Ultra
+                        </option>
+                        <option value="google_ai_pro" style={{ background: '#111114' }}>
+                          Google AI Pro
+                        </option>
+                        <option value="google_ai_free" style={{ background: '#111114' }}>
+                          Google AI Free
+                        </option>
+                        <option value="gcp_paid" style={{ background: '#111114' }}>
+                          GCP Pay-as-you-go
+                        </option>
+                        <option value="auto" style={{ background: '#111114' }}>
+                          自動偵測
+                        </option>
+                      </select>
+                      <a
+                        href={summary.subscription.googleOneUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] no-underline hover:opacity-80"
+                        style={{
+                          backgroundColor: 'rgba(255,255,255,0.05)',
+                          color: 'var(--text-secondary)',
+                        }}
+                        title="開啟 Google One / Google AI 訂閱管理頁確認最新套餐"
+                      >
+                        <span>查核套餐</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div
+                      className="rounded-xl p-3 space-y-2"
+                      style={{
+                        backgroundColor: 'rgba(255,255,255,0.025)',
+                        border: '1px solid var(--border-hairline)',
+                      }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                          Gemini 4 模型額度
+                        </span>
+                        <span className="font-mono text-[11px]" style={{ color: 'var(--emerald)' }}>
+                          {summary.subscription.geminiWeeklyRemainingPct != null
+                            ? `週餘 ${summary.subscription.geminiWeeklyRemainingPct}% · 5h 餘 ${summary.subscription.geminiFiveHourRemainingPct ?? '—'}%`
+                            : '未偵測到本機 CLI'}
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded-full overflow-hidden bg-white/10">
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{
+                            width: `${summary.subscription.geminiWeeklyRemainingPct ?? 0}%`,
+                            backgroundColor: 'var(--emerald)',
+                          }}
+                        />
+                      </div>
+                      {summary.subscription.geminiWeeklyResetAt && (
+                        <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                          重置時間：{summary.subscription.geminiWeeklyResetAt}
+                        </div>
+                      )}
+                    </div>
+
+                    <div
+                      className="rounded-xl p-3 space-y-2"
+                      style={{
+                        backgroundColor: 'rgba(255,255,255,0.025)',
+                        border: '1px solid var(--border-hairline)',
+                      }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                          Claude / GPT 模型額度
+                        </span>
+                        <span className="font-mono text-[11px]" style={{ color: 'var(--accent)' }}>
+                          {summary.subscription.claudeWeeklyRemainingPct != null
+                            ? `週餘 ${summary.subscription.claudeWeeklyRemainingPct}% · 5h 餘 ${summary.subscription.claudeFiveHourRemainingPct ?? '—'}%`
+                            : '未偵測到本機 CLI'}
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded-full overflow-hidden bg-white/10">
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{
+                            width: `${summary.subscription.claudeWeeklyRemainingPct ?? 0}%`,
+                            backgroundColor: 'var(--accent)',
+                          }}
+                        />
+                      </div>
+                      {summary.subscription.claudeWeeklyResetAt && (
+                        <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                          重置時間：{summary.subscription.claudeWeeklyResetAt}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                    <span>
+                      帳號：{summary.subscription.accountEmail || '本機已登入'} · {summary.subscription.verifiedSource}
+                    </span>
+                    <span>
+                      上次校驗：{new Date(summary.subscription.lastCheckedAt).toLocaleString()}
+                    </span>
+                  </div>
+                </section>
+              )}
+
               {/* Top 3 KPI Cards: Today / This Month / All Time */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[

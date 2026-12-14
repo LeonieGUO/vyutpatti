@@ -30,6 +30,8 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface GlossStudioViewProps {
   settings: AppSettings;
+  initialLang?: GlossLang;
+  presetMode?: 'tangut' | 'other';
   onOpenSettings: () => void;
   onImportedDoc: (doc: DocumentRecord) => Promise<void>;
 }
@@ -51,12 +53,22 @@ const GLOSS_MODELS = [
 
 export function GlossStudioView({
   settings,
+  initialLang,
+  presetMode,
   onOpenSettings,
   onImportedDoc,
 }: GlossStudioViewProps) {
   const [caps, setCaps] = useState<GlossCapabilities | null>(null);
-  const [lang, setLang] = useState<GlossLang>('auto');
-  const [model, setModel] = useState<string>(settings.translationModel || 'gemini-4-neon');
+  const [lang, setLang] = useState<GlossLang>(
+    initialLang || (presetMode === 'tangut' ? 'tangut' : 'auto'),
+  );
+  const [model, setModel] = useState<string>('agy:gemini-4-neon-low');
+
+  useEffect(() => {
+    if (initialLang) setLang(initialLang);
+    else if (presetMode === 'tangut') setLang('tangut');
+    else if (presetMode === 'other') setLang('auto');
+  }, [initialLang, presetMode]);
   const [includeSyntaxNote, setIncludeSyntaxNote] = useState(false);
   const [startNum, setStartNum] = useState(1);
 
@@ -250,7 +262,11 @@ export function GlossStudioView({
             <div className="flex items-center gap-2">
               <Languages className="w-5 h-5" style={{ color: 'var(--accent)' }} />
               <h1 className="text-lg font-bold m-0" style={{ color: 'var(--text-primary)' }}>
-                萊比錫逐詞標註工作台 · Leipzig Gloss Studio
+                {presetMode === 'tangut'
+                  ? '西夏語自動萊比錫標注法 · Tangut Leipzig Gloss Studio'
+                  : presetMode === 'other'
+                    ? '佛教語文學常用語言文字自動萊比錫標注法 · Sanskrit & Tibetan Gloss'
+                    : '萊比錫逐詞標註工作台 · Leipzig Gloss Studio'}
               </h1>
             </div>
             <p className="text-xs leading-relaxed m-0" style={{ color: 'var(--text-secondary)' }}>

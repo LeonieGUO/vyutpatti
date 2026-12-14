@@ -50,6 +50,7 @@ export interface GrammarKbRecord {
 export interface GlossCacheEntry {
   key: string;
   lang: string;
+  sourceDoc?: string;
   textSnippet: string;
   markdown: string;
   sentences: Array<{
@@ -370,4 +371,78 @@ export function extractPersonalGlossHints(text: string, maxItems = 12): string {
   return `【個人已標註語料慣例】${Array.from(matched.entries())
     .map(([k, v]) => `${k}=${v}`)
     .join(' | ')}`;
+}
+
+export function listGlossCorpus(params?: {
+  lang?: string;
+  query?: string;
+  source?: string;
+  limit?: number;
+  offset?: number;
+}): {
+  totalEntries: number;
+  totalSentences: number;
+  filteredEntries: number;
+  sources: Array<{ name: string; count: number }>;
+  entries: GlossCacheEntry[];
+} {
+  const map = loadGlossCacheMap();
+  const all = Object.values(map);
+  const langFilter = (params?.lang || '').trim().toLowerCase();
+  const sourceFilter = (params?.source || '').trim();
+  const q = (params?.query || '').trim().toLowerCase();
+
+  const langScoped = langFilter && langFilter !== 'all'
+    ? all.filter((e) => (e.lang || e.detectedScript || '').toLowerCase().includes(langFilter))
+    : all;
+
+  const sourceCountMap = new Map<string, number>();
+  let totalSentences = 0;
+  for (const e of langScoped) {
+    totalSentences += Array.isArray(e.sentences) ? e.sentences.length : 0;
+    const src = (e.sourceDoc || '工作台即時標註').trim();
+    sourceCountMap.set(src, (sourceCountMap.get(src) || 0) + 1);
+  }
+
+  let filtered = langScoped;
+  if (sourceFilter && sourceFilter !== 'all') {
+    filtered = filtered.filter((e) => (e.sourceDoc || '工作台即時標註').trim() === sourceFilter);
+  }
+  if (q) {
+    filtered = filtered.filter((e) => {
+      if ((e.textSnippet || '').toLowerCase().includes(q)) return true;
+      if ((e.sourceDoc || '').toLowerCase().includes(q)) return true;
+      if ((e.markdown || '').toLowerCase().includes(q)) return true;
+      for (const s of e.sentences || []) {
+        if ((s.ex || '').toLowerCase().includes(q) || (s.ft || '').toLowerCase().includes(q)) {
+          return true;
+        }
+        for (const t of s.tokens || []) {
+          if (
+            (t.gla || '').toLowerCase().includes(q) ||
+            (t.glb || '').toLowerCase().includes(q) ||
+            (t.glc || '').toLowerCase().includes(q)
+          ) {
+            return true;
+          }
+        }
+      }
+      return false;
+    });
+  }
+
+  filtered.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+
+  const offset = Math.max(0, Number(params?.offset) || 0);
+  const limit = Math.min(200, Math.max(1, Number(params?.limit) || 40));
+
+  return {
+    totalEntries: langScoped.length,
+    totalSentences,
+    filteredEntries: filtered.length,
+    sources: Array.from(sourceCountMap.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count),
+    entries: filtered.slice(offset, offset + limit),
+  };
 }
