@@ -314,6 +314,7 @@ export async function runPromptWithGeminiAccount(params: {
   allowApiFallback?: boolean;
   geminiCliModel?: string;
   apiModel?: string;
+  thinkingMode?: 'auto' | 'low' | 'medium' | 'high';
   signal?: AbortSignal;
   onDelta?: (chunk: string) => void;
   onStatus?: (msg: string) => void;
@@ -322,40 +323,65 @@ export async function runPromptWithGeminiAccount(params: {
   let engine: GeminiAccountEngine | 'none' =
     params.preferredEngine && params.preferredEngine !== 'auto'
       ? params.preferredEngine
-      : status.activeEngine;
+      : status.hasApiKey
+        ? 'gemini-api'
+        : status.activeEngine;
 
-  // Enforce Antigravity-Gemini-first chain (Google migrated individual Gemini CLI OAuth to Antigravity!)
+  // Helper to resolve adaptive thinking effort ('low' | 'medium' | 'high') from prompt complexity
+  const resolveEffort = (): 'low' | 'medium' | 'high' => {
+    if (params.thinkingMode === 'low' || params.thinkingMode === 'medium' || params.thinkingMode === 'high') {
+      return params.thinkingMode;
+    }
+    const hasHeavyPhilology =
+      /[\u0F00-\u0FFF\u0900-\u097F]|\uD81C[\uDC00-\uDFFF]|\uD81D[\uDC00-\uDFFF]|\uD81E[\uDC00-\uDFFF]|\uD820[\uDC00-\uDFFF]/.test(
+        params.prompt,
+      );
+    if (params.prompt.length > 14_000 || (hasHeavyPhilology && params.prompt.length > 5_000)) {
+      return 'medium';
+    }
+    return 'low';
+  };
+  const effort = resolveEffort();
+
+  // Respect explicit user choice cleanly; only fall back if unavailable and fallback is allowed
+  if (engine === 'gemini-api' && !status.hasApiKey) {
+    if (status.agyCliInstalled && status.agyCliLoggedIn) engine = 'agy-cli';
+    else if (status.geminiCliInstalled && status.geminiCliLoggedIn) engine = 'gemini-cli';
+    else {
+      throw new Error('尚未設定 Gemini API Key，請於底部「設定」填入，或切換為 Antigravity 帳號引擎。');
+    }
+  }
   if (engine === 'agy-cli' && (!status.agyCliInstalled || !status.agyCliLoggedIn)) {
-    if (status.geminiCliInstalled && status.geminiCliLoggedIn) engine = 'gemini-cli';
-    else if (params.allowApiFallback && status.hasApiKey) engine = 'gemini-api';
+    if (params.allowApiFallback && status.hasApiKey) engine = 'gemini-api';
+    else if (status.geminiCliInstalled && status.geminiCliLoggedIn) engine = 'gemini-cli';
     else {
       throw new Error(
-        '尚未完成 Antigravity / Google 帳號登入。請先點擊上方「登入我的 Gemini 帳號」完成授權（$0 API 計費），或勾選「未登入時允許備援 API」。',
+        '尚未完成 Antigravity 帳號登入。請先點擊「登入/切換帳號」，或切換為「Gemini API 直連」。',
       );
     }
   }
   if (engine === 'gemini-cli' && (!status.geminiCliInstalled || !status.geminiCliLoggedIn)) {
-    if (status.agyCliInstalled && status.agyCliLoggedIn) engine = 'agy-cli';
-    else if (params.allowApiFallback && status.hasApiKey) engine = 'gemini-api';
+    if (params.allowApiFallback && status.hasApiKey) engine = 'gemini-api';
+    else if (status.agyCliInstalled && status.agyCliLoggedIn) engine = 'agy-cli';
     else {
       throw new Error(
-        'Google 已停止個人帳號直接登入舊版 Gemini CLI，請改用 Antigravity 帳號（點上方「登入我的 Gemini 帳號」即可直連 Gemini 4 Neon）。',
+        'Google 已停止個人帳號登入舊版 Gemini CLI。請改選「Gemini API 直連」或「Antigravity 帳號」。',
       );
     }
   }
   if (engine === 'none') {
-    if (params.allowApiFallback && status.hasApiKey) {
+    if (status.hasApiKey) {
       engine = 'gemini-api';
     } else {
       throw new Error(
-        '尚未連結本機 Antigravity / Gemini 帳號。請點擊上方「登入我的 Gemini 帳號」，或勾選「未登入時允許備援 API」。',
+        '尚未設定 Gemini API Key 或連結帳號。請設定 API Key 或登入 Antigravity 帳號。',
       );
     }
   }
 
-  // Engine 1: Official Google Antigravity CLI (`agy`) pinned to Gemini 4 Neon / Hydrogen ($0 API billing!)
+  // Engine: Official Google Antigravity CLI (`agy`) pinned to chosen Gemini 4 model + thinking effort
   if (engine === 'agy-cli' && status.agyCliPath) {
-    const rawRequested = params.geminiCliModel?.trim() || '';
+    const rawRequested = (params.geminiCliModel || params.apiModel || '').trim();
     const validAgyModels = new Set([
       'gemini-4-neon-low',
       'gemini-4-neon-medium',
@@ -368,15 +394,19 @@ export async function runPromptWithGeminiAccount(params: {
       'gemini-4-carbon-medium',
       'gemini-4-carbon-high',
     ]);
-    // Adaptive Gemini 4 Neon effort by prompt size/complexity when set to 'auto'
-    const agyModel = validAgyModels.has(rawRequested)
-      ? rawRequested
-      : params.prompt.length > 9000
-        ? 'gemini-4-neon-medium'
-        : 'gemini-4-neon-low';
+    let agyModel = `gemini-4-neon-${effort}`;
+    if (validAgyModels.has(rawRequested)) {
+      agyModel = rawRequested;
+    } else if (
+      rawRequested === 'gemini-4-neon' ||
+      rawRequested === 'gemini-4-hydrogen' ||
+      rawRequested === 'gemini-4-carbon'
+    ) {
+      agyModel = `${rawRequested}-${effort}`;
+    }
 
     params.onStatus?.(
-      `正在透過您的 Google / Antigravity 帳號調用 ${agyModel}（$0 API 計費）…`,
+      `正在透過 Antigravity 帳號調用 ${agyModel}（思考：${effort} · $0 API 計費）…`,
     );
     const output = await spawnAndCollect({
       bin: status.agyCliPath,
@@ -443,15 +473,23 @@ export async function runPromptWithGeminiAccount(params: {
     };
   }
 
-  // Engine 3: Direct Gemini API fallback (only if allowed / selected)
+  // Engine: Direct Official Gemini API
   const apiKey = resolveApiKey();
   if (!apiKey) {
-    throw new Error('找不到可用的 Gemini API Key。請連結您的 Google 帳號或於設定中填入 API Key。');
+    throw new Error('找不到可用的 Gemini API Key。請於底部「設定」填入 API Key，或切換為 Antigravity 引擎。');
   }
   const settings = getSettings();
-  const model = params.apiModel || settings.translationModel || 'gemini-4-neon';
-  const thinkingLevel = sanitizeThinkingLevelForModel(model, 'low');
-  params.onStatus?.(`正在透過 Gemini API（${model}）處理…`);
+  const rawApiModel = (params.apiModel || params.geminiCliModel || '').trim();
+  // Strip any agy effort suffix like -low/-medium/-high if passed
+  const normalizedApiModel = rawApiModel
+    .replace(/-(?:low|medium|high|xhigh)$/i, '')
+    .trim();
+  const model =
+    normalizedApiModel && normalizedApiModel !== 'auto'
+      ? normalizedApiModel
+      : settings.translationModel || 'gemini-4-neon';
+  const thinkingLevel = sanitizeThinkingLevelForModel(model, effort);
+  params.onStatus?.(`正在直連官方 Gemini API（${model} · 思考：${thinkingLevel}）處理…`);
 
   const ai = new GoogleGenAI({ apiKey });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -709,6 +747,8 @@ export async function autoRunBridgeTask(params: {
   preferredEngine?: GeminiAccountEngine | 'auto';
   allowApiFallback?: boolean;
   geminiCliModel?: string;
+  apiModel?: string;
+  thinkingMode?: 'auto' | 'low' | 'medium' | 'high';
   mode?: 'append' | 'replace';
   signal?: AbortSignal;
   callbacks: AutoRunProgressCallbacks;
@@ -795,8 +835,11 @@ export async function autoRunBridgeTask(params: {
             preferredEngine: params.preferredEngine,
             allowApiFallback: params.allowApiFallback,
             geminiCliModel: params.geminiCliModel,
+            apiModel: params.apiModel,
+            thinkingMode: params.thinkingMode,
             signal: params.signal,
             onDelta: params.callbacks.onDelta,
+            onStatus: (msg) => params.callbacks.onStatus(msg, { current: i + 1, total }),
           });
           engineUsed = res.engine;
           modelUsed = res.modelUsed;
@@ -851,8 +894,11 @@ export async function autoRunBridgeTask(params: {
         preferredEngine: params.preferredEngine,
         allowApiFallback: params.allowApiFallback,
         geminiCliModel: params.geminiCliModel,
+        apiModel: params.apiModel,
+        thinkingMode: params.thinkingMode,
         signal: params.signal,
         onDelta: params.callbacks.onDelta,
+        onStatus: (msg) => params.callbacks.onStatus(msg, { current: 1, total: 1 }),
       });
       engineUsed = res.engine;
       modelUsed = res.modelUsed;
@@ -948,8 +994,11 @@ export async function autoRunBridgeTask(params: {
         preferredEngine: params.preferredEngine,
         allowApiFallback: params.allowApiFallback,
         geminiCliModel: params.geminiCliModel,
+        apiModel: params.apiModel,
+        thinkingMode: params.thinkingMode,
         signal: params.signal,
         onDelta: params.callbacks.onDelta,
+        onStatus: (msg) => params.callbacks.onStatus(msg, { current: i + 1, total: totalBatches }),
       });
       engineUsed = res.engine;
       modelUsed = res.modelUsed;

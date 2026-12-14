@@ -42,9 +42,11 @@ const LANG_OPTIONS: Array<{ id: GlossLang; label: string; ocrHint: string }> = [
 ];
 
 const GLOSS_MODELS = [
-  { id: 'gemini-4-neon', label: 'Gemini 4 Neon（首選 · 極速高精度）' },
-  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen（快速輕量）' },
-  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite（極致省 Token）' },
+  { id: 'gemini-4-neon', label: 'Gemini API · Gemini 4 Neon（優先主力）' },
+  { id: 'gemini-4-hydrogen', label: 'Gemini API · Gemini 4 Hydrogen（快速輕量）' },
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini API · Gemini 3.5 Flash-Lite（極致省 Token）' },
+  { id: 'agy:gemini-4-neon-low', label: 'Antigravity · Gemini 4 Neon Low（$0 API 費）' },
+  { id: 'agy:gemini-4-neon-medium', label: 'Antigravity · Gemini 4 Neon Medium（$0 API 費）' },
 ];
 
 export function GlossStudioView({

@@ -737,24 +737,31 @@ export async function streamGenerateLeipzigGloss(params: {
     exampleStartNum: params.exampleStartNum,
   });
 
-  // 3. Zero-Token Google / Gemini Account OAuth CLI priority!
+  // 3. Optional Zero-API-Token Antigravity CLI mode ONLY when explicitly requested (or when no API key exists)
   const account = getGeminiAccountStatus();
   const accountCliEngine =
     account.activeEngine === 'gemini-cli' || account.activeEngine === 'agy-cli'
       ? account.activeEngine
       : null;
+  const hasApiKey = Boolean(resolveApiKey());
   const shouldUseAccountCli =
-    params.preferAccountOAuth !== false &&
-    settings.preferGeminiAccountCli !== false &&
-    accountCliEngine !== null;
+    accountCliEngine !== null &&
+    (params.preferAccountOAuth === true ||
+      params.model === 'agy:gemini-4-neon-low' ||
+      params.model === 'agy:gemini-4-neon-medium' ||
+      !hasApiKey);
 
   if (shouldUseAccountCli && accountCliEngine) {
     try {
-      params.onStatus?.(`透過 @Gemini 帳號直連生成萊比錫標註（$0 API Token）…`);
+      const requestedAgyModel = params.model?.startsWith('agy:')
+        ? params.model.slice(4)
+        : 'gemini-4-neon-low';
+      params.onStatus?.(`透過 Antigravity（${requestedAgyModel} · $0 API 費）生成萊比錫標註…`);
       const combinedPrompt = `${systemInstruction}\n\n${userPrompt}`;
       const cliRes = await runPromptWithGeminiAccount({
         prompt: combinedPrompt,
         preferredEngine: accountCliEngine,
+        geminiCliModel: requestedAgyModel,
         allowApiFallback: false,
         onDelta: params.onTextDelta,
         onStatus: params.onStatus,
