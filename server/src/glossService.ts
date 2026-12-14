@@ -58,8 +58,9 @@ export interface LeipzigGlossResult {
   };
 }
 
-function findVakbodRoot(): string | null {
+function findPhilologyRoot(): string | null {
   const candidates = [
+    path.resolve(PROJECT_ROOT, 'server', 'philology'),
     process.env.VAKBOD_DIR?.trim(),
     path.resolve(PROJECT_ROOT, '../sanskrit-tibetan-pipeline'),
   ].filter((p): p is string => Boolean(p));
@@ -72,9 +73,17 @@ function findVakbodRoot(): string | null {
   return null;
 }
 
-function findVakbodPython(vakbodRoot: string): string {
-  const venvPy = path.join(vakbodRoot, '.venv', 'bin', 'python3');
-  if (fs.existsSync(venvPy)) return venvPy;
+function findPhilologyPython(philologyRoot: string): string {
+  const candidates = [
+    path.join(philologyRoot, '.venv', 'bin', 'python3'),
+    path.resolve(PROJECT_ROOT, '.venv', 'bin', 'python3'),
+    path.resolve(PROJECT_ROOT, '../sanskrit-tibetan-pipeline/.venv/bin/python3'),
+    '/opt/homebrew/bin/python3',
+    'python3',
+  ];
+  for (const p of candidates) {
+    if (p === 'python3' || fs.existsSync(p)) return p;
+  }
   return 'python3';
 }
 
@@ -97,7 +106,7 @@ function runPythonJson<T>(
       },
       (err, stdout, stderr) => {
         if (err) {
-          reject(new Error(stderr?.trim() || err.message || 'VākBod Python 腳本執行失敗。'));
+          reject(new Error(stderr?.trim() || err.message || 'Vyutpatti 內建語文學引擎執行失敗。'));
           return;
         }
         const trimmed = stdout.trim();
@@ -108,7 +117,7 @@ function runPythonJson<T>(
           try {
             resolve(JSON.parse(trimmed) as T);
           } catch {
-            reject(new Error(`無法解析 VākBod 回傳資料：${trimmed.slice(0, 200)}`));
+            reject(new Error(`無法解析內建語文學引擎回傳資料：${trimmed.slice(0, 200)}`));
           }
         }
       },
@@ -117,7 +126,7 @@ function runPythonJson<T>(
 }
 
 export function getGlossCapabilities(): GlossCapabilities {
-  const root = findVakbodRoot();
+  const root = findPhilologyRoot();
   if (!root) {
     return {
       vakbodAvailable: false,
@@ -126,7 +135,6 @@ export function getGlossCapabilities(): GlossCapabilities {
       hasTangutLocalDb: false,
     };
   }
-  const hasVenv = fs.existsSync(path.join(root, '.venv', 'bin', 'python3'));
   const hasOcrDm = fs.existsSync(path.join(root, 'src', 'ocr_dharmamitra.py'));
   const hasOcrTgt = fs.existsSync(path.join(root, 'src', 'ocr_tangut.py'));
   const hasTangutDb =
@@ -135,7 +143,7 @@ export function getGlossCapabilities(): GlossCapabilities {
 
   return {
     vakbodAvailable: true,
-    hasDharmamitraOcr: hasVenv && hasOcrDm,
+    hasDharmamitraOcr: hasOcrDm,
     hasTangutOcr: hasOcrTgt,
     hasTangutLocalDb: hasTangutDb,
   };
@@ -183,7 +191,7 @@ export async function preprocessWithVakbod(
     return { script: 'unknown', normalized: '', transliteration: '', usedVakbod: false };
   }
 
-  const root = findVakbodRoot();
+  const root = findPhilologyRoot();
   if (!root) {
     const script = lang === 'auto' ? detectScriptJs(trimmed) : lang;
     return {
@@ -194,7 +202,7 @@ export async function preprocessWithVakbod(
     };
   }
 
-  const pythonBin = findVakbodPython(root);
+  const pythonBin = findPhilologyPython(root);
   const pyScript = `
 import json, re, sys
 from src.translit import detect_script, devanagari_to_iast, iast_to_devanagari, normalize_tibetan_spacing, tibetan_to_wylie, wylie_to_tibetan
@@ -304,10 +312,10 @@ export async function runVakbodOcrOnly(params: {
   lang: GlossLang;
   uncertainCount?: number;
 }> {
-  const root = findVakbodRoot();
+  const root = findPhilologyRoot();
   if (!root) {
     throw new Error(
-      '找不到隔壁的 VākBod (sanskrit-tibetan-pipeline) 目錄，無法執行本機 OCR。請確認 VākBod 位於同層工作目錄或設定 VAKBOD_DIR。',
+      '找不到 Vyutpatti 內建語文學模組（server/philology），請確認專案檔案完整。',
     );
   }
 
@@ -317,7 +325,7 @@ export async function runVakbodOcrOnly(params: {
   const outDir = path.join(tmpDir, 'out');
   fs.writeFileSync(inputPath, params.buffer);
 
-  const pythonBin = findVakbodPython(root);
+  const pythonBin = findPhilologyPython(root);
 
   try {
     if (params.lang === 'tangut') {
@@ -329,7 +337,7 @@ from src.ocr_tangut import run_flagrain_tangut_ocr
 res = run_flagrain_tangut_ocr(Path(sys.argv[1]), Path(sys.argv[2]))
 print(json.dumps({
     "text": res.get("text", ""),
-    "engine": "FlagRain 西夏文 OCR (VākBod)",
+    "engine": "FlagRain 西夏文 OCR (Vyutpatti 內建引擎)",
     "uncertainCount": len(res.get("uncertain_chars", []))
 }, ensure_ascii=False))
 `;

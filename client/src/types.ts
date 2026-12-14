@@ -137,6 +137,7 @@ export interface BookmarkLink {
 export interface FolderRecord {
   id: string;
   name: string;
+  parentId?: string;
   links: BookmarkLink[];
   createdAt: string;
 }
