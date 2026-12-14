@@ -28,56 +28,17 @@ All primary-text glosses embedded in papers or generated in the dedicated **Leip
 
 | Language / Script | Orthographic & Transliteration Representation | Morphological & Reconstruction Layer |
 | :--- | :--- | :--- |
-| **Classical Tibetan** (`U+0F00–U+0FFF`) | EWTS (Extended Wylie Transliteration Scheme) ↔ space-free Unicode Tibetan with standard *tsheg* (`་`) and clause-final *shad* (`།`); zero dotted-circle rendering defects via `Kailasa` / `Qomolangma-Betsu.ttf`. | Hyphenated word-level EWTS (`rab-tu-byung-ba'i`), case enclitics (`GEN`, `ERG`, `DAT`, `LOC`, `ABL`, `TERM`), nominalizers (`NP`), topic/focus (`TOP`, `FOC`), converbs (`CVB`), auxiliaries (`AUX`), and sentence-final particles (`SFP`). |
+| **Classical Tibetan** (`U+0F00–U+0FFF`) | EWTS (Extended Wylie Transliteration Scheme) ↔ space-free Unicode Tibetan with standard *tsheg* (`་`) and clause-final *shad* (`།`); zero dotted-circle rendering defects via `Kailasa` / `Qomolangma-Betsu.ttf`. | Hyphenated word-level EWTS segmentation, case enclitics (`GEN`, `ERG`, `DAT`, `LOC`, `ABL`, `TERM`), nominalizers (`NP`), topic/focus (`TOP`, `FOC`), converbs (`CVB`), auxiliaries (`AUX`), and sentence-final particles (`SFP`). |
 | **Sanskrit** (`U+0900–U+097F` & IAST) | Devanāgarī and IAST with full diacritics (`ā ī ū ṛ ṝ ḷ ṃ ḥ ṅ ñ ṭ ḍ ṇ ś ṣ`). | External/internal *sandhi* resolution, nominal compound (*samāsa*) segmentation (*tatpuruṣa*, *bahuvrīhi*, *karmadhāraya*, *dvandva*), and verbal root/voice/tense-mood morphology. |
 | **Tangut / 西夏語** (`U+17000–U+187FF`) | Unicode Tangut rendered with bundled `Tangut_N4694_V17.ttf`; compatible with local Tangut lexicon lookup and Tibetan–Tangut–Chinese parallel collation. | Phonological reconstructions following Gong Xun (`GX2024.11`) / Gong Hwang-cherng (`GHC`), directional verbal prefixes, agreement suffixes, and grammatical postpositions. |
 
 ### One-Click Export to LaTeX, Obsidian & Typst
 
-Every rendered interlinear gloss block includes single-click copy targets for standard linguistic typesetting and note-taking pipelines:
+Every rendered interlinear gloss block (and multi-clause batch in Gloss Studio) provides single-click export formatted directly for standard academic typesetting and note-taking environments:
 
-#### 1) Obsidian (`obsidian-ling-gloss` fenced `gloss` block)
-
-````markdown
-```gloss
-\num 第 1 句
-\ex རབ་ཏུ་བྱུང་བའི་ཆོས་ནི་བདུད་ཀྱི་འཁོར་མེད་པར་བྱེད་ཅིང་།
-\gla རབ་ཏུ་བྱུང་བའི་ ཆོས་ ནི་ བདུད་ ཀྱི་ འཁོར་ མེད་པར་ བྱེད་ ཅིང་།
-\glb rab-tu-byung-ba'i chos ni bdud kyi 'khor med-par byed cing/
-\glc 出家(pra-vraj)-GEN 法 -TOP 魔羅 -GEN 眷屬 無-NP-TERM 作 -CVB
-\ft “出家之法能令魔羅眷屬消滅，”
-```
-````
-
-#### 2) LaTeX (`ExPex` package)
-
-```latex
-\ex
-% རབ་ཏུ་བྱུང་བའི་ཆོས་ནི་བདུད་ཀྱི་འཁོར་མེད་པར་བྱེད་ཅིང་།
-\begingl
-\gla རབ་ཏུ་བྱུང་བའི་ ཆོས་ ནི་ བདུད་ ཀྱི་ འཁོར་ མེད་པར་ བྱེད་ ཅིང་། //
-\glb rab-tu-byung-ba'i chos ni bdud kyi 'khor med-par byed cing/ //
-\glc 出家(pra-vraj)-GEN 法 -TOP 魔羅 -GEN 眷屬 無-NP-TERM 作 -CVB //
-\glft 「出家之法能令魔羅眷屬消滅，」 //
-\endgl
-\xe
-```
-
-#### 3) Typst (`typst.app` & local Typst via `@preview/leipzig-glossing:0.5.0`)
-
-```typst
-#import "@preview/leipzig-glossing:0.5.0": example
-
-#example((
-  header: [第 1 句: རབ་ཏུ་བྱུང་བའི་ཆོས་ནི་བདུད་ཀྱི་འཁོར་མེད་པར་བྱེད་ཅིང་།],
-  source: ([རབ་ཏུ་བྱུང་བའི་], [ཆོས་], [ནི་], [བདུད་], [ཀྱི་], [འཁོར་], [མེད་པར་], [བྱེད་], [ཅིང་།]),
-  transliteration: ([rab-tu-byung-ba'i], [chos], [ni], [bdud], [kyi], ['khor], [med-par], [byed], [cing/]),
-  morphemes: ([出家(pra-vraj)-#smallcaps[gen]], [法], [-#smallcaps[top]], [魔羅], [-#smallcaps[gen]], [眷屬], [無-#smallcaps[np]-#smallcaps[term]], [作], [-#smallcaps[cvb]]),
-  translation: [“出家之法能令魔羅眷屬消滅，”],
-))
-```
-
-*(Multi-clause passages automatically split into numbered gloss units and can be exported individually per clause or batched across an entire passage from Gloss Studio.)*
+- **LaTeX (`ExPex`)**: Exports ready-to-compile `\ex \begingl \gla ... \glb ... \glc ... \glft ... \endgl \xe` interlinear environments.
+- **Obsidian**: Exports fenced ```` ```gloss ```` blocks (`\num`, `\ex`, `\gla`, `\glb`, `\glc`, `\ft`) compatible with `obsidian-ling-gloss`.
+- **Typst (`typst.app` & local Typst)**: Exports `@preview/leipzig-glossing:0.5.0` `#example((...))` structures with automatic `#smallcaps[...]` formatting on Leipzig grammatical category labels.
 
 ---
 
