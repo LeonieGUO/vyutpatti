@@ -4,7 +4,16 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
-import { resolveApiKey } from './storage.js';
+import { getGeminiAccountStatus, runPromptWithGeminiAccount } from './geminiAccountService.js';
+import {
+  buildGlossCacheKey,
+  extractPersonalGlossHints,
+  getRelevantGrammarPromptBlock,
+  lookupGlossCache,
+  storeGlossCache,
+} from './grammarKbService.js';
+import { getSettings, resolveApiKey } from './storage.js';
+import { sanitizeThinkingLevelForModel } from './thinkingRouter.js';
 import { recordUsage } from './usageService.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -40,6 +49,7 @@ export interface LeipzigGlossResult {
   sentences: LeipzigSentence[];
   syntaxNote?: string;
   detectedScript: string;
+  engineUsed?: 'cache' | 'direct-paste' | 'gemini-cli' | 'agy-cli' | 'gemini-api';
   tokenUsage: {
     inputTokens: number;
     outputTokens: number;
@@ -588,68 +598,77 @@ export function compileLeipzigSentencesToMarkdown(
   return out;
 }
 
-function buildFastGlossPrompts(params: {
+function buildCompactGlossPrompts(params: {
   raw: string;
   pre: GlossPreprocessResult;
   includeSyntaxNote?: boolean;
   exampleStartNum?: number;
 }): { systemInstruction: string; userPrompt: string } {
-  const systemInstruction = `你是專精古典藏語、梵語與西夏語的語文學家，嚴格遵循萊比錫語法標註規則（Leipzig Glossing Rules）直接輸出 Obsidian / LaTeX 行間對齊 \`\`\`gloss 區塊。
+  const script = params.pre.script || 'mixed';
+  const startNum = params.exampleStartNum || 1;
 
-## 嚴格輸出規格（逐句拆分 · 藏文 Unicode 還原 · 1 對 1 詞數精確對齊）
-1. **按分句拆分成獨立區塊**：
-   - 若輸入包含多個分句（例如藏文以 \`།\` / \`།།\` 或 Wylie 以 \`/\` / \`//\` 斷句，或梵文以 \`।\` / \`॥\` 斷句），**請務必按分句逐一拆開**，分別輸出多個 \`\`\`gloss 區塊，編號依序寫作 \`\\num 第 1 句\`、\`\\num 第 2 句\`、\`\\num 第 3 句\`…（若僅 1 句亦標 \`\\num 第 1 句\`）。
-   - 忽略開頭的頁碼標記（如 \`P. 151:\`、\`fol. 12a:\`），不要把頁碼當成待標註詞彙。
-2. **藏文 Wylie 必須自動還原為藏文 Unicode**：
-   - 即使輸入是威利轉寫（Wylie，例如 \`de nas lo tstsha ba rgya brtson 'grus seng ge...\`），\`\\ex\` 與 \`\\gla\` **一律必須輸出正確的藏文 Unicode**（且 \`\\ex\` 藏文字母之間絕不加 ASCII 空格，句末帶 \`།\`）；\`\\glb\` 輸出多音節以 \`-\` 連接的 EWTS Wylie（如 \`yang-thog-lha-khang\`、\`bzhugs\`、\`yod-pa'i\`、\`byas/\`）。
-   - 梵語：\`\\ex\` 與 \`\\gla\` 用天城文（Devanagari）；\`\\glb\` 用 IAST（複合詞以 \`-\` 連接）。
-   - 西夏語：\`\\ex\` 與 \`\\gla\` 用西夏文 Unicode；\`\\glb\` 用龔勳 GX2024.11（或 GHC）擬音。
-3. **\`\\glc\` 風格（簡明繁體中文語義 ＋ 精準萊比錫語法縮寫）**：
-   - 與 \`\\gla\`、\`\\glb\` **詞數 100% 嚴格一致**！
-   - 實詞用精簡繁體中文（敬語可註 \`(敬)\`、謙詞 \`(謙)\`、古雅 \`(古雅)\`、過去式 \`(PST)\`），語法詞與格助詞用標準縮寫（如 \`-LOC\`、\`-NP-GEN\`、\`-PL\`、\`-ERG\`、\`-DAT\`、\`-ABL\`、\`-ALL/TERM\`、\`-TOP\`、\`-CONV(之後)\`、\`-CONV(因為/之後)\`、\`-CAUS\`、\`-AUX\`、\`-SFP\`、\`-NegP\`、\`-COORD\`）。
-   - 單詞標註不加方括號（如 \`央托佛殿\`、\`-LOC\`、\`安住(敬)\`、\`存在-NP-GEN\`）；僅當某詞標註內含空格時才用方括號 \`[...]\` 包裹。
-4. **\`\\ft\` 譯文**：提供流暢忠實的繁體中文翻譯，以雙引號 \`“……”\` 包裹，嚴禁出現 \`**\` 粗體符號。
-5. ${
+  // Emit ONLY the 1-line rule for the detected script (saves ~450 input tokens per call!)
+  let scriptRule =
+    '藏文 \\ex/\\gla 用無空格藏文 Unicode、\\glb 用 EWTS Wylie（多音節以 - 連）；梵文 \\ex/\\gla 用天城文、\\glb 用 IAST；西夏文 \\ex/\\gla 用西夏文 Unicode、\\glb 用 GX2024.11。';
+  if (script.startsWith('tibetan')) {
+    scriptRule =
+      '古典藏語：\\ex 與 \\gla 輸出藏文 Unicode（\\ex 字母間絕不加空格，句末帶 །）；\\glb 輸出多音節以 - 連接之 EWTS Wylie；按 ། / །། 分句拆塊。';
+  } else if (script.startsWith('sanskrit')) {
+    scriptRule =
+      '梵語：\\ex 與 \\gla 用天城文 Devanagari（\\gla 按連聲切分）；\\glb 用 IAST（複合詞以 - 連接）；按 । / ॥ 分句拆塊。';
+  } else if (script === 'tangut') {
+    scriptRule =
+      '西夏語：\\ex 與 \\gla 用西夏文 Unicode；\\glb 優先採用提供之龔勳 GX2024.11 擬音（多音節詞以 - 連接）；標註趨向前綴(PFV/DIR/IMP)、動詞詞幹與格助詞。';
+  }
+
+  const systemInstruction = `你是梵藏西夏語文學家，嚴格依萊比錫規則輸出 \`\`\`gloss 區塊（從 \\num 第 ${startNum} 句 起按分句拆分；忽略開頭頁碼如 P.151:）。
+規格：
+1. ${scriptRule}
+2. \\gla / \\glb / \\glc 詞數須 100% 一一對應；\\glc 用簡明繁體中文語義＋標準縮寫（如 -ERG/-GEN/-DAT/-LOC/-ABL/-ALL/-TOP/-NP/-CONV/-PFV/-CAUS/-AUX/-SFP/-NEG，敬語註(敬)），含空格詞項才加 [...]。
+3. \\ft 輸出流暢繁體中文譯文（雙引號包裹，禁 ** 粗體）。
+4. ${
     params.includeSyntaxNote
-      ? '在最後一個 ```gloss 區塊後方，用 2–3 句繁體中文簡明點出核心句法結構。'
-      : '只輸出 ```gloss 區塊，不要加任何開場白或結尾說明。'
-  }
+      ? '末塊後附 2 句繁體中文核心句法說明。'
+      : '僅輸出 ```gloss 區塊，零廢話。'
+  }`;
 
-範例格式：
-\`\`\`gloss
-\\num 第 1 句
-\\ex ཡང་ཐོག་ལྷ་ཁང་ན་བཞུགས་ཡོད་པའི་དུས་སུ་མི་ཆོས་རྣམས་ཀྱིས་ལྷ་བླ་མ་ལ་ཡང་བྱོན་ནས་ཡོད་བྱས།
-\\gla ཡང་ཐོག་ལྷ་ཁང་ ན་ བཞུགས་ ཡོད་པའི་ དུས་ སུ་ མི་ཆོས་ རྣམས་ ཀྱིས་ ལྷ་བླ་མ་ ལ་ ཡང་ བྱོན་ ནས་ ཡོད་ བྱས།
-\\glb yang-thog-lha-khang na bzhugs yod-pa'i dus su mi-chos rnams kyis lha-bla-ma la yang byon nas yod byas/
-\\glc 央托佛殿 -LOC 安住(敬) 存在-NP-GEN 時間 -LOC 俗人/世人 -PL -ERG 拉喇嘛 -DAT 也 來到(敬) -CONV(之後) 存在(完成體助動詞) 說/做(PST)
-\\ft “在（他）安住於央托佛殿的時候，世人們向拉喇嘛也稟報說：「（他）已經來了。」”
-\`\`\``;
+  // Avoid sending duplicate copies of the same text!
+  const canonicalText = (params.pre.normalized || params.raw).trim();
+  const blocks: string[] = [`【原文 (${script})】\n${canonicalText}`];
 
-  const hintLines: string[] = [];
-  if (params.pre.normalized && params.pre.normalized !== params.raw) {
-    hintLines.push(`【本機 VākBod 已預轉為標準藏／梵／西夏原文（請直接參考以確保拼寫零誤）】\n${params.pre.normalized}`);
-  }
-  if (params.pre.transliteration) {
-    hintLines.push(`【原始轉寫／擬音對照】\n${params.pre.transliteration}`);
+  // Only include transliteration if it adds distinct information (not identical to canonicalText)
+  if (
+    params.pre.transliteration &&
+    params.pre.transliteration.trim() !== canonicalText &&
+    !params.pre.tangutHints
+  ) {
+    blocks.push(`【轉寫參考】\n${params.pre.transliteration.trim()}`);
   }
   if (params.pre.tangutHints) {
-    hintLines.push(`【本機西夏詞典與 GX 擬音參考】\n${params.pre.tangutHints}`);
+    blocks.push(`【西夏 GX2024.11 詞典】\n${params.pre.tangutHints}`);
   }
 
-  const userPrompt = [
-    `【待標註文本（偵測系統：${params.pre.script}）】\n${params.raw}`,
-    ...hintLines,
-    '請按分句拆分並直接輸出 1 對 1 精確對齊的 ```gloss 區塊（第 1 句、第 2 句…）：',
-  ].join('\n\n');
+  const grammarBlock = getRelevantGrammarPromptBlock(script, canonicalText, 12);
+  if (grammarBlock) {
+    blocks.push(grammarBlock);
+  }
+  const personalHints = extractPersonalGlossHints(canonicalText, 10);
+  if (personalHints) {
+    blocks.push(personalHints);
+  }
 
-  return { systemInstruction, userPrompt };
+  return {
+    systemInstruction,
+    userPrompt: blocks.join('\n\n'),
+  };
 }
 
 /**
- * Fast, streaming, low-token Leipzig Interlinear Gloss generator:
- * - Zero DharmaMitra dictionary/tagging queries!
- * - Zero nested JSON-schema compilation latency — streams direct ```gloss format immediately!
- * - Defaults to Gemini 4 Neon with minimal/low thinking for 2-5s response & minimal token spend.
+ * Ultra-low-token / Zero-token Leipzig Interlinear Gloss generator:
+ * 1. Direct ```gloss paste -> 0 tokens
+ * 2. Local Gloss Cache hit (gloss_cache.json) -> 0 tokens
+ * 3. Logged-in Google/Gemini Account OAuth CLI (`gemini-cli` / `agy-cli`) -> $0 API tokens!
+ * 4. Compact language-targeted Gemini API fallback (no duplicate inputs, adaptive minimal/low thinking, ~60% fewer tokens)
  */
 export async function streamGenerateLeipzigGloss(params: {
   text: string;
@@ -658,6 +677,8 @@ export async function streamGenerateLeipzigGloss(params: {
   includeSyntaxNote?: boolean;
   exampleStartNum?: number;
   label?: string;
+  forceRefresh?: boolean;
+  preferAccountOAuth?: boolean;
   onTextDelta?: (delta: string) => void;
   onStatus?: (message: string) => void;
 }): Promise<LeipzigGlossResult> {
@@ -666,12 +687,7 @@ export async function streamGenerateLeipzigGloss(params: {
     throw new Error('請提供需要進行萊比錫語法標註的梵語、藏語或西夏語文本。');
   }
 
-  const apiKey = resolveApiKey();
-  if (!apiKey) {
-    throw new Error('尚未設定 Gemini API Key。請先點擊底部「設定」填入您的 Gemini API Key。');
-  }
-
-  // Shortcut: if user already pasted a valid ```gloss block, render instantly at 0 tokens!
+  // 1. Shortcut: if user already pasted a valid ```gloss block, render instantly at 0 tokens!
   if (/\\gla\b/.test(raw) && /\\glc\b/.test(raw)) {
     const parsedDirect = parseGlossBlocksFromOutput(raw);
     if (parsedDirect.sentences.length > 0) {
@@ -682,23 +698,117 @@ export async function streamGenerateLeipzigGloss(params: {
         sentences: parsedDirect.sentences,
         syntaxNote: parsedDirect.syntaxNote,
         detectedScript: detectScriptJs(raw),
+        engineUsed: 'direct-paste',
         tokenUsage: { inputTokens: 0, outputTokens: 0, thoughtTokens: 0, totalTokens: 0 },
       };
     }
   }
 
-  params.onStatus?.('本機零 Token 預處理（分詞／轉寫參考）…');
+  params.onStatus?.('本機零 Token 預處理（分詞／轉寫／語法庫比對）…');
   const pre = await preprocessWithVakbod(raw, params.lang || 'auto');
-  const model = params.model || 'gemini-4-neon';
 
-  const { systemInstruction, userPrompt } = buildFastGlossPrompts({
+  // 2. Local Gloss Cache hit -> instant 0-token response!
+  const cacheKey = buildGlossCacheKey({
+    text: pre.normalized || raw,
+    lang: pre.script,
+    includeSyntaxNote: params.includeSyntaxNote,
+  });
+  if (!params.forceRefresh) {
+    const cached = lookupGlossCache(cacheKey);
+    if (cached && cached.sentences.length > 0) {
+      params.onStatus?.('✓ 命中本機 Gloss 記憶庫（0 Token）');
+      params.onTextDelta?.(cached.markdown);
+      return {
+        markdown: cached.markdown,
+        sentences: cached.sentences,
+        syntaxNote: cached.syntaxNote,
+        detectedScript: cached.detectedScript || pre.script,
+        engineUsed: 'cache',
+        tokenUsage: { inputTokens: 0, outputTokens: 0, thoughtTokens: 0, totalTokens: 0 },
+      };
+    }
+  }
+
+  const settings = getSettings();
+  const { systemInstruction, userPrompt } = buildCompactGlossPrompts({
     raw,
     pre,
     includeSyntaxNote: params.includeSyntaxNote,
     exampleStartNum: params.exampleStartNum,
   });
 
-  params.onStatus?.(`連線 ${model} 串流生成萊比錫逐詞標註…`);
+  // 3. Zero-Token Google / Gemini Account OAuth CLI priority!
+  const account = getGeminiAccountStatus();
+  const accountCliEngine =
+    account.activeEngine === 'gemini-cli' || account.activeEngine === 'agy-cli'
+      ? account.activeEngine
+      : null;
+  const shouldUseAccountCli =
+    params.preferAccountOAuth !== false &&
+    settings.preferGeminiAccountCli !== false &&
+    accountCliEngine !== null;
+
+  if (shouldUseAccountCli && accountCliEngine) {
+    try {
+      params.onStatus?.(`透過 @Gemini 帳號直連生成萊比錫標註（$0 API Token）…`);
+      const combinedPrompt = `${systemInstruction}\n\n${userPrompt}`;
+      const cliRes = await runPromptWithGeminiAccount({
+        prompt: combinedPrompt,
+        preferredEngine: accountCliEngine,
+        allowApiFallback: false,
+        onDelta: params.onTextDelta,
+        onStatus: params.onStatus,
+      });
+
+      const parsed = parseGlossBlocksFromOutput(cliRes.text);
+      if (parsed.sentences.length > 0) {
+        const syntaxNote = params.includeSyntaxNote && parsed.syntaxNote ? parsed.syntaxNote : undefined;
+        const markdown = compileLeipzigSentencesToMarkdown(parsed.sentences, syntaxNote);
+        storeGlossCache({
+          key: cacheKey,
+          lang: pre.script,
+          textSnippet: (pre.normalized || raw).slice(0, 120),
+          markdown,
+          sentences: parsed.sentences,
+          syntaxNote,
+          detectedScript: pre.script,
+          updatedAt: new Date().toISOString(),
+        });
+        return {
+          markdown,
+          sentences: parsed.sentences,
+          syntaxNote,
+          detectedScript: pre.script,
+          engineUsed: cliRes.engine,
+          tokenUsage: { inputTokens: 0, outputTokens: 0, thoughtTokens: 0, totalTokens: 0 },
+        };
+      }
+    } catch {
+      // Seamlessly fall back to Gemini API if API key is configured
+      if (!resolveApiKey()) {
+        throw new Error(
+          '本機 @Gemini 帳號執行失敗，且尚未設定備援 Gemini API Key。請先點底部「@Gemini」檢查登入狀態。',
+        );
+      }
+      params.onStatus?.('@Gemini 帳號暫時無回應，改用精簡省 Token Gemini API…');
+    }
+  }
+
+  // 4. Compact Low-Token Gemini API Fallback
+  const apiKey = resolveApiKey();
+  if (!apiKey) {
+    throw new Error(
+      '尚未登入 @Gemini 帳號，也未設定 Gemini API Key。建議點擊底部「@Gemini」登入您的 Google 帳號（$0 計費）。',
+    );
+  }
+
+  const ecoPreferred = settings.ecoTokenMode !== false;
+  const model =
+    params.model ||
+    (ecoPreferred ? 'gemini-3.5-flash-lite' : settings.translationModel || 'gemini-4-neon');
+  const thinkingLevel = sanitizeThinkingLevelForModel(model, ecoPreferred ? 'minimal' : 'low');
+
+  params.onStatus?.(`連線 ${model}（精簡省 Token · thinking=${thinkingLevel}）串流生成…`);
   const ai = new GoogleGenAI({ apiKey });
 
   const stream = await ai.interactions.create({
@@ -706,9 +816,9 @@ export async function streamGenerateLeipzigGloss(params: {
     system_instruction: systemInstruction,
     input: userPrompt,
     generation_config: {
-      thinking_level: 'low',
-      temperature: 0.15,
-      max_output_tokens: 4096,
+      thinking_level: thinkingLevel,
+      temperature: 0.1,
+      max_output_tokens: 3072,
     },
     stream: true,
   });
@@ -750,11 +860,23 @@ export async function streamGenerateLeipzigGloss(params: {
   const syntaxNote = params.includeSyntaxNote && parsed.syntaxNote ? parsed.syntaxNote : undefined;
   const markdown = compileLeipzigSentencesToMarkdown(parsed.sentences, syntaxNote);
 
+  storeGlossCache({
+    key: cacheKey,
+    lang: pre.script,
+    textSnippet: (pre.normalized || raw).slice(0, 120),
+    markdown,
+    sentences: parsed.sentences,
+    syntaxNote,
+    detectedScript: pre.script,
+    updatedAt: new Date().toISOString(),
+  });
+
   return {
     markdown,
     sentences: parsed.sentences,
     syntaxNote,
     detectedScript: pre.script,
+    engineUsed: 'gemini-api',
     tokenUsage: {
       inputTokens: usage?.total_input_tokens || 0,
       outputTokens: usage?.total_output_tokens || 0,
