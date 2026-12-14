@@ -247,15 +247,25 @@ export function parseBilingualMarkdown(rawMarkdown: string): {
     const nextEntry = i + 1 < annotatedBlocks.length ? annotatedBlocks[i + 1] : null;
     const next = nextEntry ? classifyBlock(nextEntry.raw) : null;
 
-    if (!currIsZh && next && next.kind !== 'gloss') {
+    // NEVER merge two different footnote/endnote definitions (e.g. [^1]: ... and [^2]: ...) into one paragraph!
+    const currNoteMeta = curr.kind === 'footnote' ? extractNoteMetaFromText(curr.text) : {};
+    const nextNoteMeta = next?.kind === 'footnote' ? extractNoteMetaFromText(next.text) : {};
+    const canPairAsBilingual =
+      !currIsZh &&
+      next &&
+      next.kind !== 'gloss' &&
+      (curr.kind !== 'footnote' ||
+        (next.kind === 'footnote' &&
+          Boolean(currNoteMeta.noteId) &&
+          currNoteMeta.noteId === nextNoteMeta.noteId));
+
+    if (canPairAsBilingual && next) {
       const nextIsZh = isChineseText(next.text);
       // Pair foreign block with following Chinese block
       if (nextIsZh) {
         if (!title && curr.kind === 'heading' && curr.headingLevel === 1) {
           title = `${curr.text}｜${next.text}`;
         }
-        const noteMeta =
-          curr.kind === 'footnote' ? extractNoteMetaFromText(curr.text) : {};
         paragraphs.push({
           id: uuidv4(),
           index: paragraphs.length,
@@ -264,8 +274,8 @@ export function parseBilingualMarkdown(rawMarkdown: string): {
           source: curr.text,
           translation: next.text,
           pageRange: currEntry.pageRange || nextEntry?.pageRange,
-          noteId: noteMeta.noteId,
-          noteType: noteMeta.noteType,
+          noteId: currNoteMeta.noteId,
+          noteType: currNoteMeta.noteType,
         });
         i += 2;
         continue;

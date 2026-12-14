@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Check, Code2, Copy, Languages } from 'lucide-react';
+import { Check, Code2, Copy, FileCode, Languages } from 'lucide-react';
 
 interface ParsedGloss {
   num: string;
@@ -43,42 +43,74 @@ function renderLeipzigGlossText(raw: string): ReactNode {
   return parts.length > 0 ? parts : raw;
 }
 
-function parseGlcTokens(raw: string): string[] {
+/**
+ * Parses a \glc line supporting BOTH bare tokens AND bracketed multi-word tokens `[...]`,
+ * e.g. `出家(pra-vraj)-GEN Dharma -TOP [to be a deputy-NP-補語標記] -AUX SFP`.
+ * Handles non-breaking spaces (\u00A0) and nested brackets cleanly.
+ */
+export function parseGlcTokens(raw: string): string[] {
+  const cleaned = raw.replace(/\u00a0/g, ' ').trim();
+  if (!cleaned) return [];
+
   const items: string[] = [];
   let i = 0;
-  const n = raw.length;
-  let foundBracket = false;
+  const n = cleaned.length;
 
   while (i < n) {
-    if (raw[i] === '[') {
-      foundBracket = true;
+    while (i < n && /\s/.test(cleaned[i])) i += 1;
+    if (i >= n) break;
+
+    if (cleaned[i] === '[') {
       let depth = 1;
       const start = i + 1;
       i += 1;
       while (i < n && depth > 0) {
-        if (raw[i] === '[') depth += 1;
-        else if (raw[i] === ']') depth -= 1;
+        if (cleaned[i] === '[') depth += 1;
+        else if (cleaned[i] === ']') depth -= 1;
         i += 1;
       }
-      if (depth === 0) {
-        items.push(raw.slice(start, i - 1).trim());
-      } else {
-        items.push(raw.slice(start).trim());
-      }
+      const inside = depth === 0 ? cleaned.slice(start, i - 1).trim() : cleaned.slice(start).trim();
+      if (inside) items.push(inside);
     } else {
-      i += 1;
+      const start = i;
+      while (i < n && !/\s/.test(cleaned[i])) i += 1;
+      const tok = cleaned.slice(start, i).trim();
+      if (tok) items.push(tok);
     }
   }
 
-  if (foundBracket && items.length > 0) {
-    return items;
-  }
-  return raw.trim() ? raw.trim().split(/\s+/) : [];
+  return items;
 }
 
-function parseGlossContent(raw: string): ParsedGloss {
+function formatExampleNum(rawNum: string): string {
+  const t = rawNum.trim();
+  if (!t) return '';
+  if (/^\(.*\)$/.test(t)) return t;
+  return `(${t})`;
+}
+
+function toLatexExpex(parsed: ParsedGloss): string {
+  const lines = ['\\ex'];
+  if (parsed.ex) lines.push(`% ${parsed.ex}`);
+  lines.push('\\begingl');
+  if (parsed.glaTokens.length) lines.push(`\\gla ${parsed.glaTokens.join(' ')} //`);
+  if (parsed.glbTokens.length) lines.push(`\\glb ${parsed.glbTokens.join(' ')} //`);
+  if (parsed.glcTokens.length) {
+    const glcTex = parsed.glcTokens
+      .map((t) => (/\s/.test(t) ? `{${t}}` : t))
+      .join(' ');
+    lines.push(`\\glc ${glcTex} //`);
+  }
+  if (parsed.ft) lines.push(`\\glft 「${parsed.ft.replace(/^[“「]|[”」]$/g, '')}」 //`);
+  lines.push('\\endgl');
+  lines.push('\\xe');
+  return lines.join('\n');
+}
+
+export function parseGlossContent(raw: string): ParsedGloss {
   const lines = raw
     .replace(/\r\n/g, '\n')
+    .replace(/\u00a0/g, ' ')
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean);
@@ -108,8 +140,8 @@ function parseGlossContent(raw: string): ParsedGloss {
     }
   }
 
-  const glaTokens = gla ? gla.split(/\s+/) : [];
-  const glbTokens = glb ? glb.split(/\s+/) : [];
+  const glaTokens = gla ? gla.trim().split(/\s+/).filter(Boolean) : [];
+  const glbTokens = glb ? glb.trim().split(/\s+/).filter(Boolean) : [];
   const glcTokens = glc ? parseGlcTokens(glc) : [];
 
   const aligned =
@@ -117,7 +149,7 @@ function parseGlossContent(raw: string): ParsedGloss {
     glaTokens.length === glbTokens.length &&
     glaTokens.length === glcTokens.length;
 
-  return { num, ex, glaTokens, glbTokens, glcTokens, ft, aligned };
+  return { num: formatExampleNum(num), ex, glaTokens, glbTokens, glcTokens, ft, aligned };
 }
 
 export function GlossBlock({
@@ -131,9 +163,10 @@ export function GlossBlock({
 }) {
   const [showRaw, setShowRaw] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedTex, setCopiedTex] = useState(false);
 
   const parsed = parseGlossContent(code);
-  const displayNum = exampleNumber || parsed.num;
+  const displayNum = exampleNumber ? formatExampleNum(exampleNumber) : parsed.num;
   const maxCols = Math.max(
     parsed.glaTokens.length,
     parsed.glbTokens.length,
@@ -145,6 +178,12 @@ export function GlossBlock({
     await navigator.clipboard.writeText(fenced);
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
+  };
+
+  const handleCopyTex = async () => {
+    await navigator.clipboard.writeText(toLatexExpex(parsed));
+    setCopiedTex(true);
+    setTimeout(() => setCopiedTex(false), 1800);
   };
 
   return (
@@ -191,6 +230,16 @@ export function GlossBlock({
           >
             <Code2 className="w-3 h-3" />
             <span>{showRaw ? '萊比錫排版' : '原始碼'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleCopyTex()}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md hover:opacity-85 transition cursor-pointer whitespace-nowrap"
+            style={{ backgroundColor: 'var(--bg-surface)', color: 'var(--text-secondary)' }}
+            title="複製 LaTeX ExPex 行間注釋代碼"
+          >
+            {copiedTex ? <Check className="w-3 h-3 text-emerald-500" /> : <FileCode className="w-3 h-3" />}
+            <span>{copiedTex ? '已複製 TeX' : 'LaTeX'}</span>
           </button>
           <button
             type="button"

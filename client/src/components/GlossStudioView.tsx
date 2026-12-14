@@ -13,9 +13,9 @@ import {
 } from 'lucide-react';
 import {
   fetchGlossCapabilities,
-  generateLeipzigGlossApi,
   importMarkdownDocument,
   runVakbodOcrApi,
+  streamLeipzigGlossApi,
   translitWithVakbodApi,
 } from '../api';
 import type {
@@ -41,9 +41,9 @@ const LANG_OPTIONS: Array<{ id: GlossLang; label: string; ocrHint: string }> = [
 ];
 
 const GLOSS_MODELS = [
-  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen（預設 · 省量精準）' },
+  { id: 'gemini-4-neon', label: 'Gemini 4 Neon（首選 · 極速高精度）' },
+  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen（快速輕量）' },
   { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite（極致省 Token）' },
-  { id: 'gemini-4-neon', label: 'Gemini 4 Neon（高難度古籍）' },
 ];
 
 export function GlossStudioView({
@@ -53,7 +53,7 @@ export function GlossStudioView({
 }: GlossStudioViewProps) {
   const [caps, setCaps] = useState<GlossCapabilities | null>(null);
   const [lang, setLang] = useState<GlossLang>('auto');
-  const [model, setModel] = useState<string>('gemini-4-hydrogen');
+  const [model, setModel] = useState<string>(settings.translationModel || 'gemini-4-neon');
   const [includeSyntaxNote, setIncludeSyntaxNote] = useState(false);
   const [startNum, setStartNum] = useState(1);
 
@@ -64,12 +64,22 @@ export function GlossStudioView({
   const [translitRunning, setTranslitRunning] = useState(false);
 
   const [glossing, setGlossing] = useState(false);
+  const [glossStatus, setGlossStatus] = useState('');
+  const [streamPreview, setStreamPreview] = useState('');
   const [result, setResult] = useState<LeipzigGlossResult | null>(null);
   const [error, setError] = useState('');
   const [copiedAll, setCopiedAll] = useState(false);
   const [savingToLib, setSavingToLib] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Instant zero-token live preview when user pastes an existing ```gloss or \gla/\glc block
+  const instantGlossMarkdown = (() => {
+    const trimmed = inputText.trim();
+    if (!trimmed || !/\\gla\b/.test(trimmed) || !/\\glc\b/.test(trimmed)) return '';
+    return trimmed.includes('```gloss') ? trimmed : `\`\`\`gloss\n${trimmed}\n\`\`\``;
+  })();
 
   useEffect(() => {
     void fetchGlossCapabilities()
@@ -120,23 +130,60 @@ export function GlossStudioView({
   };
 
   const handleRunGloss = async () => {
-    if (!inputText.trim()) return;
+    if (!inputText.trim() || glossing) return;
     setError('');
     setGlossing(true);
+    setGlossStatus('正在啟動萊比錫串流標註…');
+    setStreamPreview('');
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const timeoutId = window.setTimeout(() => {
+      controller.abort();
+      setError('請求超過 45 秒未回應，已自動中止；請檢查網路或嘗試縮短單次輸入段落。');
+    }, 45_000);
+
     try {
-      const res = await generateLeipzigGlossApi({
-        text: inputText,
-        lang,
-        model,
-        includeSyntaxNote,
-        exampleStartNum: startNum,
-      });
-      setResult(res);
+      await streamLeipzigGlossApi(
+        {
+          text: inputText,
+          lang,
+          model,
+          includeSyntaxNote,
+          exampleStartNum: startNum,
+        },
+        (eventName, data) => {
+          const payload = data as Record<string, unknown>;
+          if (eventName === 'status' && typeof payload.message === 'string') {
+            setGlossStatus(payload.message);
+          } else if (eventName === 'delta' && typeof payload.text === 'string') {
+            setStreamPreview((prev) => prev + payload.text);
+          } else if (eventName === 'done') {
+            setResult(data as LeipzigGlossResult);
+            setStreamPreview('');
+            setGlossStatus('');
+          } else if (eventName === 'error' && typeof payload.error === 'string') {
+            setError(payload.error);
+          }
+        },
+        controller.signal,
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gemini 萊比錫標註失敗。');
+      if ((err as Error).name !== 'AbortError') {
+        setError(err instanceof Error ? err.message : 'Gemini 萊比錫標註失敗。');
+      }
     } finally {
+      window.clearTimeout(timeoutId);
+      abortRef.current = null;
       setGlossing(false);
+      setGlossStatus('');
     }
+  };
+
+  const handleAbortGloss = () => {
+    abortRef.current?.abort();
+    setGlossing(false);
+    setGlossStatus('');
   };
 
   const handleCopyAll = async () => {
@@ -423,21 +470,53 @@ export function GlossStudioView({
             </label>
           </div>
 
-          <button
-            type="button"
-            disabled={glossing || !inputText.trim()}
-            onClick={() => void handleRunGloss()}
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs font-semibold cursor-pointer hover:opacity-90 disabled:opacity-45 transition"
-            style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
-          >
-            {glossing ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Sparkles className="w-4 h-4" />
+          <div className="flex items-center gap-2">
+            {glossing && (
+              <button
+                type="button"
+                onClick={handleAbortGloss}
+                className="ghost-btn px-3 py-2 text-xs font-medium cursor-pointer"
+              >
+                停止
+              </button>
             )}
-            <span>{glossing ? 'Gemini 萊比錫標註中…' : '產生萊比錫逐詞標註'}</span>
-          </button>
+            <button
+              type="button"
+              disabled={glossing || !inputText.trim()}
+              onClick={() => void handleRunGloss()}
+              className="soft-cta inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold cursor-pointer disabled:opacity-45 transition"
+            >
+              {glossing ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Sparkles className="w-4 h-4" />
+              )}
+              <span>{glossing ? (glossStatus || '串流標註中…') : '產生萊比錫逐詞標註'}</span>
+            </button>
+          </div>
         </div>
+
+        {/* Live streaming preview while generating */}
+        {glossing && streamPreview && (
+          <div
+            className="rounded-xl border p-3.5 space-y-2"
+            style={{
+              backgroundColor: 'var(--bg-elevated)',
+              borderColor: 'var(--border-subtle)',
+            }}
+          >
+            <div className="flex items-center gap-2 text-[11px]" style={{ color: 'var(--accent)' }}>
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span>即時接收萊比錫標註串流…</span>
+            </div>
+            <pre
+              className="text-xs whitespace-pre-wrap break-words m-0 leading-relaxed max-h-56 overflow-y-auto"
+              style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}
+            >
+              {streamPreview}
+            </pre>
+          </div>
+        )}
 
         {!settings.hasApiKey && (
           <div className="text-xs" style={{ color: 'var(--gold)' }}>
@@ -466,6 +545,18 @@ export function GlossStudioView({
           </div>
         )}
       </div>
+
+      {/* Instant Zero-Token Live Preview if user pasted raw ```gloss syntax */}
+      {instantGlossMarkdown && !result && !glossing && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between px-1 text-xs">
+            <span className="font-semibold" style={{ color: 'var(--accent)' }}>
+              即時 LaTeX 風格行間注釋預覽（0 Token 本地渲染）
+            </span>
+          </div>
+          <MarkdownRenderer content={instantGlossMarkdown} />
+        </div>
+      )}
 
       {/* Rendered Publication-Grade Leipzig Gloss Output */}
       {result && (

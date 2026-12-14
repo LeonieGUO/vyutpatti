@@ -49,6 +49,7 @@ import {
   getGlossCapabilities,
   preprocessWithVakbod,
   runVakbodOcrOnly,
+  streamGenerateLeipzigGloss,
   type GlossLang,
 } from './glossService.js';
 import {
@@ -181,7 +182,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     app: 'vyutpatti',
-    version: '1.21.0',
+    version: '1.22.0',
     isCloud: IS_CLOUD_RUN,
     authRequired: isAuthEnabled(),
     hasApiKey: Boolean(resolveApiKey()),
@@ -1361,7 +1362,7 @@ app.post('/api/gloss/generate', async (req, res) => {
   const model =
     (typeof req.body?.model === 'string' && req.body.model.trim()) ||
     settings.translationModel ||
-    'gemini-4-hydrogen';
+    'gemini-4-neon';
   const includeSyntaxNote = Boolean(req.body?.includeSyntaxNote);
   const exampleStartNum =
     typeof req.body?.exampleStartNum === 'number' && Number.isFinite(req.body.exampleStartNum)
@@ -1382,6 +1383,48 @@ app.post('/api/gloss/generate', async (req, res) => {
     res.status(500).json({
       error: err instanceof Error ? err.message : 'Gemini 萊比錫標註失敗。',
     });
+  }
+});
+
+app.post('/api/gloss/generate-stream', async (req, res) => {
+  const text = String(req.body?.text || '').trim();
+  if (!text) {
+    res.status(400).json({ error: '請先輸入或 OCR 擷取梵語、藏語或西夏語文本。' });
+    return;
+  }
+  const rawLang = String(req.body?.lang || 'auto').toLowerCase();
+  const lang: GlossLang =
+    rawLang === 'tibetan' || rawLang === 'sanskrit' || rawLang === 'tangut' ? rawLang : 'auto';
+  const settings = getSettings();
+  const model =
+    (typeof req.body?.model === 'string' && req.body.model.trim()) ||
+    settings.translationModel ||
+    'gemini-4-neon';
+  const includeSyntaxNote = Boolean(req.body?.includeSyntaxNote);
+  const exampleStartNum =
+    typeof req.body?.exampleStartNum === 'number' && Number.isFinite(req.body.exampleStartNum)
+      ? Math.max(1, Math.round(req.body.exampleStartNum))
+      : undefined;
+
+  initSse(res);
+  try {
+    const result = await streamGenerateLeipzigGloss({
+      text,
+      lang,
+      model,
+      includeSyntaxNote,
+      exampleStartNum,
+      label: `工作台萊比錫標註 (${lang})`,
+      onStatus: (message) => sendSse(res, 'status', { message }),
+      onTextDelta: (delta) => sendSse(res, 'delta', { text: delta }),
+    });
+    sendSse(res, 'done', result);
+  } catch (err) {
+    sendSse(res, 'error', {
+      error: err instanceof Error ? err.message : 'Gemini 萊比錫標註失敗。',
+    });
+  } finally {
+    res.end();
   }
 });
 

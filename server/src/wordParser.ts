@@ -7,6 +7,24 @@ import mammoth from 'mammoth';
 import { isChineseText, splitMarkdownBlocks } from './bilingualParser.js';
 import { htmlToAcademicMarkdown } from './dwBlogsService.js';
 
+const CIRCLED_NUM_MAP: Record<string, string> = {
+  '①': '1', '②': '2', '③': '3', '④': '4', '⑤': '5',
+  '⑥': '6', '⑦': '7', '⑧': '8', '⑨': '9', '⑩': '10',
+  '⑪': '11', '⑫': '12', '⑬': '13', '⑭': '14', '⑮': '15',
+  '⑯': '16', '⑰': '17', '⑱': '18', '⑲': '19', '⑳': '20',
+};
+
+const UNICODE_SUPER_DIGITS: Record<string, string> = {
+  '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+  '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+};
+
+function toUnicodeSuperscript(digits: string): string {
+  return Array.from(digits)
+    .map((c) => UNICODE_SUPER_DIGITS[c] || c)
+    .join('');
+}
+
 /**
  * Zero-dependency ZIP entry extractor using Node's built-in zlib.
  * Reads UTF-8 XML files directly from OOXML .docx archives (document.xml, footnotes.xml, endnotes.xml).
@@ -81,22 +99,159 @@ function decodeXmlEntities(str: string): string {
     .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => String.fromCodePoint(parseInt(hex, 16)));
 }
 
-interface ParsedWordNote {
-  id: string;
+interface RawWordNote {
+  rawId: string;
+  type: 'footnote' | 'endnote';
+  text: string;
+}
+
+interface OrderedWordNote {
+  rawId: string;
   displayNum: string;
   type: 'footnote' | 'endnote';
   text: string;
   pageLabel?: string;
 }
 
+function isRunPropEnabled(rPr: string, tag: 'i' | 'b'): boolean {
+  const re = new RegExp(`<w:${tag}(?:\\s+([^>]*))?\\/?>`, 'i');
+  const m = rPr.match(re);
+  if (!m) return false;
+  const attrs = m[1] || '';
+  if (/w:val="(?:0|false|off|none)"/i.test(attrs)) return false;
+  return true;
+}
+
+function isRunSuperscript(rPr: string): boolean {
+  return /<w:vertAlign\b[^>]*w:val="superscript"/i.test(rPr);
+}
+
+function extractSuperscriptNum(rawText: string): string | null {
+  const t = rawText.trim();
+  if (!t) return null;
+  if (CIRCLED_NUM_MAP[t]) return CIRCLED_NUM_MAP[t];
+  const m = t.match(/^(?:\[|（|\()?(\d{1,3})(?:\]|）|\))?$/);
+  return m ? m[1] : null;
+}
+
 /**
- * Extracts text from a single <w:p> XML fragment while preserving inline footnote/endnote refs
- * and detecting page breaks (<w:lastRenderedPageBreak/>, <w:br w:type="page"/>, <w:pageBreakBefore/>).
+ * Renders run-level XML (<w:r>) inside a footnote/endnote paragraph while preserving
+ * italics/bold (crucial for Sanskrit/Tibetan book titles & HMST!) and skipping <w:footnoteRef/>.
+ */
+function renderNoteParagraphXml(pXml: string): string {
+  const runRe = /<w:r\b[^>]*>([\s\S]*?)<\/w:r>/gi;
+  const segments: Array<{ text: string; italic: boolean; bold: boolean }> = [];
+  let rm: RegExpExecArray | null;
+
+  while ((rm = runRe.exec(pXml)) !== null) {
+    const runXml = rm[1];
+    // Skip Word's auto-inserted footnote/endnote number ref inside the note body
+    if (/<w:(?:footnoteRef|endnoteRef)\b/i.test(runXml)) continue;
+
+    const rPrMatch = runXml.match(/<w:rPr\b[^>]*>([\s\S]*?)<\/w:rPr>/i);
+    const rPr = rPrMatch ? rPrMatch[1] : '';
+    const italic = isRunPropEnabled(rPr, 'i');
+    const bold = isRunPropEnabled(rPr, 'b');
+
+    const tokenRe = /<w:br\b[^>]*\/?>|<w:tab\b[^>]*\/?>|<w:t(?:\s+[^>]*)?>([\s\S]*?)<\/w:t>/gi;
+    let txt = '';
+    let tm: RegExpExecArray | null;
+    while ((tm = tokenRe.exec(runXml)) !== null) {
+      if (/^<w:br/i.test(tm[0])) txt += '\n';
+      else if (/^<w:tab/i.test(tm[0])) txt += ' ';
+      else if (tm[1] !== undefined) txt += decodeXmlEntities(tm[1]);
+    }
+    if (!txt) continue;
+
+    const prev = segments[segments.length - 1];
+    if (prev && prev.italic === italic && prev.bold === bold) {
+      prev.text += txt;
+    } else {
+      segments.push({ text: txt, italic, bold });
+    }
+  }
+
+  return segments
+    .map((seg) => {
+      if (!seg.text.trim()) return seg.text;
+      const lead = seg.text.match(/^\s*/)?.[0] || '';
+      const trail = seg.text.match(/\s*$/)?.[0] || '';
+      const core = seg.text.trim();
+      if (seg.bold && seg.italic) return `${lead}***${core}***${trail}`;
+      if (seg.bold) return `${lead}**${core}**${trail}`;
+      if (seg.italic) return `${lead}*${core}*${trail}`;
+      return seg.text;
+    })
+    .join('')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+}
+
+/**
+ * Extracts raw footnote/endnote bodies indexed by XML w:id (NOT assigning sequential numbers yet —
+ * sequential numbering MUST follow exact appearance order in word/document.xml!).
+ */
+function extractRawWordNotesXml(
+  xml: string | undefined,
+  type: 'footnote' | 'endnote',
+): { byRawId: Map<string, RawWordNote>; xmlOrder: RawWordNote[] } {
+  const byRawId = new Map<string, RawWordNote>();
+  const xmlOrder: RawWordNote[] = [];
+  if (!xml) return { byRawId, xmlOrder };
+
+  const cleanXml = xml.replace(/<mc:Fallback\b[\s\S]*?<\/mc:Fallback>/gi, '');
+  const tag = type === 'footnote' ? 'w:footnote' : 'w:endnote';
+  const noteRe = new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)<\\/${tag}>`, 'gi');
+  let m: RegExpExecArray | null;
+
+  while ((m = noteRe.exec(cleanXml)) !== null) {
+    const attrs = m[1];
+    const body = m[2];
+    const idMatch = attrs.match(/w:id="([^"]+)"/i);
+    if (!idMatch) continue;
+    const rawId = idMatch[1];
+
+    // Skip Word's internal separator / continuationSeparator items (usually id -1 or 0)
+    if (
+      /w:type="(?:separator|continuationSeparator|continuationNotice)"/i.test(attrs) ||
+      Number(rawId) <= 0
+    ) {
+      continue;
+    }
+
+    const paraMatches = body.match(/<w:p\b[\s\S]*?<\/w:p>/gi) || [];
+    const textChunks: string[] = [];
+    for (const pXml of paraMatches) {
+      const rendered = renderNoteParagraphXml(pXml);
+      if (rendered) textChunks.push(rendered);
+    }
+
+    // Strip redundant leading footnote number if Word/WPS duplicated it right after <w:footnoteRef/>
+    const noteText = textChunks
+      .join('\n')
+      .replace(/^(?:\[\d+\]|\(\d+\)|（\d+）|[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳])\s+/, '')
+      .trim();
+    if (!noteText) continue;
+
+    const entry: RawWordNote = { rawId, type, text: noteText };
+    byRawId.set(rawId, entry);
+    xmlOrder.push(entry);
+  }
+
+  return { byRawId, xmlOrder };
+}
+
+/**
+ * Extracts text from a single <w:p> XML fragment while:
+ *  - Assigning sequential visible numbers (1, 2, 3... / e1, e2, e3...) in exact body-appearance order!
+ *  - Preserving inline italics (*...*) and bold (**...**)
+ *  - Detecting manual superscript numeric references (`{{SUP:N}}`) for post-pass reconciliation
+ *  - Detecting page breaks (<w:lastRenderedPageBreak/>, <w:br w:type="page"/>, <w:pageBreakBefore/>)
  */
 function parseWordParagraphXml(
   pXml: string,
-  footnoteNumMap: Map<string, string>,
-  endnoteNumMap: Map<string, string>,
+  allocFootnoteNum: (rawId: string) => string,
+  allocEndnoteNum: (rawId: string) => string,
 ): {
   text: string;
   headingLevel?: number;
@@ -120,49 +275,109 @@ function parseWordParagraphXml(
   const citedFootnotes: string[] = [];
   const citedEndnotes: string[] = [];
 
-  // Tokenize meaningful inline elements in document order
-  const tokenRe =
-    /<w:lastRenderedPageBreak\b[^>]*\/?>|<w:br\b[^>]*\/?>|<w:tab\b[^>]*\/?>|<w:footnoteReference\b[^>]*w:id="([^"]+)"[^>]*\/?>|<w:endnoteReference\b[^>]*w:id="([^"]+)"[^>]*\/?>|<w:t(?:\s+[^>]*)?>([\s\S]*?)<\/w:t>/gi;
+  // Process run-by-run (<w:r>) so we capture rPr formatting (italic/bold/superscript) accurately!
+  const runRe = /<w:r\b[^>]*>([\s\S]*?)<\/w:r>/gi;
+  const segments: Array<{
+    kind: 'text' | 'raw';
+    text: string;
+    italic?: boolean;
+    bold?: boolean;
+  }> = [];
 
-  const parts: string[] = [];
   let seenText = false;
   let pageBreakAtStart = pageBreakBefore;
-  let m: RegExpExecArray | null;
+  let rm: RegExpExecArray | null;
 
-  while ((m = tokenRe.exec(pXml)) !== null) {
-    const full = m[0];
-    if (/^<w:lastRenderedPageBreak/i.test(full)) {
-      if (!seenText) pageBreakAtStart = true;
-      else midPageBreaks += 1;
-    } else if (/^<w:br/i.test(full)) {
-      if (/w:type="page"/i.test(full)) {
+  while ((rm = runRe.exec(pXml)) !== null) {
+    const runXml = rm[1];
+    const rPrMatch = runXml.match(/<w:rPr\b[^>]*>([\s\S]*?)<\/w:rPr>/i);
+    const rPr = rPrMatch ? rPrMatch[1] : '';
+    const italic = isRunPropEnabled(rPr, 'i');
+    const bold = isRunPropEnabled(rPr, 'b');
+    const superscript = isRunSuperscript(rPr);
+
+    const tokenRe =
+      /<w:lastRenderedPageBreak\b[^>]*\/?>|<w:br\b[^>]*\/?>|<w:tab\b[^>]*\/?>|<w:footnoteReference\b[^>]*w:id="([^"]+)"[^>]*\/?>|<w:endnoteReference\b[^>]*w:id="([^"]+)"[^>]*\/?>|<w:t(?:\s+[^>]*)?>([\s\S]*?)<\/w:t>/gi;
+
+    let runTextBuf = '';
+    let tm: RegExpExecArray | null;
+
+    const flushRunText = () => {
+      if (!runTextBuf) return;
+      if (superscript) {
+        const supNum = extractSuperscriptNum(runTextBuf);
+        if (supNum) {
+          segments.push({ kind: 'raw', text: `{{SUP:${supNum}}}` });
+          seenText = true;
+          runTextBuf = '';
+          return;
+        }
+      }
+      if (runTextBuf.trim()) seenText = true;
+      const prev = segments[segments.length - 1];
+      if (
+        prev &&
+        prev.kind === 'text' &&
+        prev.italic === italic &&
+        prev.bold === bold
+      ) {
+        prev.text += runTextBuf;
+      } else {
+        segments.push({ kind: 'text', text: runTextBuf, italic, bold });
+      }
+      runTextBuf = '';
+    };
+
+    while ((tm = tokenRe.exec(runXml)) !== null) {
+      const full = tm[0];
+      if (/^<w:lastRenderedPageBreak/i.test(full)) {
+        flushRunText();
         if (!seenText) pageBreakAtStart = true;
         else midPageBreaks += 1;
-      } else {
-        parts.push('\n');
+      } else if (/^<w:br/i.test(full)) {
+        if (/w:type="page"/i.test(full)) {
+          flushRunText();
+          if (!seenText) pageBreakAtStart = true;
+          else midPageBreaks += 1;
+        } else {
+          runTextBuf += '\n';
+        }
+      } else if (/^<w:tab/i.test(full)) {
+        runTextBuf += ' ';
+      } else if (tm[1]) {
+        flushRunText();
+        const displayNum = allocFootnoteNum(tm[1]);
+        segments.push({ kind: 'raw', text: `[^${displayNum}]` });
+        citedFootnotes.push(displayNum);
+        seenText = true;
+      } else if (tm[2]) {
+        flushRunText();
+        const displayNum = allocEndnoteNum(tm[2]);
+        segments.push({ kind: 'raw', text: `[^${displayNum}]` });
+        citedEndnotes.push(displayNum);
+        seenText = true;
+      } else if (tm[3] !== undefined) {
+        runTextBuf += decodeXmlEntities(tm[3]);
       }
-    } else if (/^<w:tab/i.test(full)) {
-      parts.push(' ');
-    } else if (m[1]) {
-      const rawId = m[1];
-      const displayNum = footnoteNumMap.get(rawId) || rawId;
-      parts.push(`[^${displayNum}]`);
-      citedFootnotes.push(displayNum);
-      seenText = true;
-    } else if (m[2]) {
-      const rawId = m[2];
-      const displayNum = endnoteNumMap.get(rawId) || `e${rawId}`;
-      parts.push(`[^${displayNum}]`);
-      citedEndnotes.push(displayNum);
-      seenText = true;
-    } else if (m[3] !== undefined) {
-      const decoded = decodeXmlEntities(m[3]);
-      if (decoded.trim()) seenText = true;
-      parts.push(decoded);
     }
+    flushRunText();
   }
 
-  const text = parts
+  const text = segments
+    .map((seg) => {
+      if (seg.kind === 'raw') return seg.text;
+      if (!seg.text.trim()) return seg.text;
+      // Don't wrap heading text in redundant bold markers
+      const useBold = Boolean(seg.bold && !headingLevel);
+      const useItalic = Boolean(seg.italic);
+      if (!useBold && !useItalic) return seg.text;
+      const lead = seg.text.match(/^\s*/)?.[0] || '';
+      const trail = seg.text.match(/\s*$/)?.[0] || '';
+      const core = seg.text.trim();
+      if (useBold && useItalic) return `${lead}***${core}***${trail}`;
+      if (useBold) return `${lead}**${core}**${trail}`;
+      return `${lead}*${core}*${trail}`;
+    })
     .join('')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
@@ -178,70 +393,174 @@ function parseWordParagraphXml(
   };
 }
 
-function extractWordNotesXml(
-  xml: string | undefined,
-  type: 'footnote' | 'endnote',
-): { notes: ParsedWordNote[]; idToDisplay: Map<string, string> } {
-  const notes: ParsedWordNote[] = [];
-  const idToDisplay = new Map<string, string>();
-  if (!xml) return { notes, idToDisplay };
+interface BodyBlock {
+  text: string;
+  headingLevel?: number;
+  pageLabel: string;
+}
 
-  const tag = type === 'footnote' ? 'w:footnote' : 'w:endnote';
-  const noteRe = new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)<\\/${tag}>`, 'gi');
-  let seq = 1;
-  let m: RegExpExecArray | null;
+const NOTES_SECTION_HEADING_RE =
+  /^(?:註釋|注释|腳註|脚注|尾注|尾註|附註|附注|註解|注解|Footnotes?|Endnotes?|Notes?)\s*$/i;
+const ENDNOTES_SECTION_HEADING_RE = /^(?:尾注|尾註|Endnotes?)\s*$/i;
 
-  while ((m = noteRe.exec(xml)) !== null) {
-    const attrs = m[1];
-    const body = m[2];
-    const idMatch = attrs.match(/w:id="([^"]+)"/i);
-    if (!idMatch) continue;
-    const rawId = idMatch[1];
+/**
+ * Reconciles manual/plain-text footnotes & endnotes (common in WPS, Chinese theses, and Pandoc Word files)
+ * where superscript numbers `{{SUP:N}}`, `[N]`, or `①`–`⑳` in the body correspond to numbered note definitions
+ * at the bottom of the document (or under a 註釋/尾注/Footnotes/Endnotes heading).
+ */
+function reconcileManualWordNotes(
+  bodyBlocks: BodyBlock[],
+  existingFootnoteCount: number,
+  existingEndnoteCount: number,
+): { blocks: BodyBlock[]; manualNotes: OrderedWordNote[] } {
+  // Collect candidate manual note definitions (only if native XML notes weren't already covering them)
+  const manualNotes: OrderedWordNote[] = [];
+  const noteBlockIndices = new Set<number>();
 
-    // Skip Word's internal separator / continuationSeparator items (usually id -1 or 0)
-    if (
-      /w:type="(?:separator|continuationSeparator|continuationNotice)"/i.test(attrs) ||
-      Number(rawId) <= 0
-    ) {
-      continue;
+  // 1. Check if there is an explicit Notes / Footnotes / Endnotes section heading near the tail
+  let notesSectionStart = -1;
+  let notesSectionIsEndnote = false;
+  for (let i = Math.floor(bodyBlocks.length * 0.45); i < bodyBlocks.length; i++) {
+    const plain = bodyBlocks[i].text.replace(/^#{1,6}\s+|\*\*/g, '').trim();
+    if (NOTES_SECTION_HEADING_RE.test(plain)) {
+      notesSectionStart = i;
+      notesSectionIsEndnote = ENDNOTES_SECTION_HEADING_RE.test(plain);
+      break;
     }
-
-    const paraMatches = body.match(/<w:p\b[\s\S]*?<\/w:p>/gi) || [];
-    const textChunks: string[] = [];
-    for (const pXml of paraMatches) {
-      const tMatches = pXml.matchAll(/<w:t(?:\s+[^>]*)?>([\s\S]*?)<\/w:t>/gi);
-      let line = '';
-      for (const tm of tMatches) {
-        line += decodeXmlEntities(tm[1]);
-      }
-      const cleaned = line.trim();
-      if (cleaned) textChunks.push(cleaned);
-    }
-
-    const noteText = textChunks.join('\n').trim();
-    if (!noteText) continue;
-
-    const displayNum = type === 'footnote' ? String(seq) : `e${seq}`;
-    seq += 1;
-    idToDisplay.set(rawId, displayNum);
-    notes.push({
-      id: rawId,
-      displayNum,
-      type,
-      text: noteText,
-    });
   }
 
-  return { notes, idToDisplay };
+  // Collect all `{{SUP:N}}` and circled/bracketed numbers referenced in the main body
+  const scanEnd = notesSectionStart >= 0 ? notesSectionStart : bodyBlocks.length;
+  const bodySupNums = new Set<string>();
+  for (let i = 0; i < scanEnd; i++) {
+    const t = bodyBlocks[i].text;
+    for (const m of t.matchAll(/\{\{SUP:(\d{1,3})\}\}/g)) bodySupNums.add(m[1]);
+    for (const m of t.matchAll(/[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]/g)) {
+      const n = CIRCLED_NUM_MAP[m[0]];
+      if (n) bodySupNums.add(n);
+    }
+    for (const m of t.matchAll(/(?<!\[)\[(\d{1,3})\](?![(:])/g)) bodySupNums.add(m[1]);
+  }
+
+  const parseLeadingManualNote = (
+    raw: string,
+    inExplicitNotesSection: boolean,
+  ): { num: string; body: string } | null => {
+    const trimmed = raw.trim();
+    // [1] ..., ① ..., 註1：..., ^1 ..., (1) ...
+    const explicitLead = trimmed.match(
+      /^(?:\[(\d{1,3})\]|([①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳])|(?:註|注|Note|Fn\.?)\s*(\d{1,3})[:.：]?|\^(\d{1,3}))\s*([\s\S]+)$/i,
+    );
+    if (explicitLead) {
+      const num =
+        explicitLead[1] ||
+        (explicitLead[2] ? CIRCLED_NUM_MAP[explicitLead[2]] : '') ||
+        explicitLead[3] ||
+        explicitLead[4];
+      const body = explicitLead[5]?.trim();
+      if (num && body) return { num, body };
+    }
+    // `1. ...` or `1 ...` ONLY inside an explicit Notes/Endnotes section (to avoid hijacking normal numbered lists!)
+    if (inExplicitNotesSection) {
+      const numLead = trimmed.match(/^(\d{1,3})[.)、:：\s]\s*([\s\S]+)$/);
+      if (numLead && numLead[2].trim()) {
+        return { num: numLead[1], body: numLead[2].trim() };
+      }
+    }
+    return null;
+  };
+
+  if (existingFootnoteCount === 0 && existingEndnoteCount === 0 && bodySupNums.size > 0) {
+    const seenNums = new Set<string>();
+    const startIdx = notesSectionStart >= 0 ? notesSectionStart + 1 : 0;
+
+    for (let i = startIdx; i < bodyBlocks.length; i++) {
+      const parsed = parseLeadingManualNote(bodyBlocks[i].text, notesSectionStart >= 0);
+      if (!parsed) continue;
+      if (!bodySupNums.has(parsed.num) || seenNums.has(parsed.num)) continue;
+
+      seenNums.add(parsed.num);
+      noteBlockIndices.add(i);
+      const isEndnote = notesSectionIsEndnote;
+      manualNotes.push({
+        rawId: `manual-${parsed.num}`,
+        displayNum: isEndnote ? `e${parsed.num}` : parsed.num,
+        type: isEndnote ? 'endnote' : 'footnote',
+        text: parsed.body,
+      });
+    }
+
+    // If we extracted all notes under the explicit Notes heading, also drop the now-redundant heading
+    if (notesSectionStart >= 0 && manualNotes.length > 0) {
+      noteBlockIndices.add(notesSectionStart);
+    }
+  }
+
+  const matchedNumToDisplay = new Map<string, string>();
+  const noteByDisplay = new Map<string, OrderedWordNote>();
+  for (const n of manualNotes) {
+    const plainNum = n.displayNum.replace(/^e/i, '');
+    matchedNumToDisplay.set(plainNum, n.displayNum);
+    noteByDisplay.set(n.displayNum, n);
+  }
+
+  const cleanedBlocks: BodyBlock[] = [];
+  for (let i = 0; i < bodyBlocks.length; i++) {
+    if (noteBlockIndices.has(i)) continue;
+    let text = bodyBlocks[i].text;
+
+    if (matchedNumToDisplay.size > 0) {
+      // Replace matched {{SUP:N}}, [N], and ①–⑳ with canonical [^displayNum]
+      text = text.replace(/\{\{SUP:(\d{1,3})\}\}/g, (_m, num: string) => {
+        const disp = matchedNumToDisplay.get(num);
+        if (disp) {
+          const note = noteByDisplay.get(disp);
+          if (note && !note.pageLabel) note.pageLabel = bodyBlocks[i].pageLabel;
+          return `[^${disp}]`;
+        }
+        return toUnicodeSuperscript(num);
+      });
+      text = text.replace(/[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]/g, (ch) => {
+        const num = CIRCLED_NUM_MAP[ch];
+        const disp = num ? matchedNumToDisplay.get(num) : undefined;
+        if (disp) {
+          const note = noteByDisplay.get(disp);
+          if (note && !note.pageLabel) note.pageLabel = bodyBlocks[i].pageLabel;
+          return `[^${disp}]`;
+        }
+        return ch;
+      });
+      text = text.replace(/(?<!\[)\[(\d{1,3})\](?![(:])/g, (m, num: string) => {
+        const disp = matchedNumToDisplay.get(num);
+        if (disp) {
+          const note = noteByDisplay.get(disp);
+          if (note && !note.pageLabel) note.pageLabel = bodyBlocks[i].pageLabel;
+          return `[^${disp}]`;
+        }
+        return m;
+      });
+    } else {
+      // Restore unmatched {{SUP:N}} back to crisp Unicode superscript digits (e.g. 10², x¹)
+      text = text.replace(/\{\{SUP:(\d{1,3})\}\}/g, (_m, num: string) =>
+        toUnicodeSuperscript(num),
+      );
+    }
+
+    cleanedBlocks.push({ ...bodyBlocks[i], text });
+  }
+
+  return { blocks: cleanedBlocks, manualNotes };
 }
 
 /**
  * Extracts rich academic Markdown directly from OOXML .docx, preserving:
  *  - Exact Word page numbers (via <w:lastRenderedPageBreak/> / <w:br w:type="page"/>, with clean estimate fallback)
- *  - Inline [^1] footnote refs & [^e1] endnote refs
+ *  - Exact Microsoft Word visible footnote & endnote numbering (1, 2, 3... / e1, e2, e3...) in body-appearance order
+ *  - Inline italics & bold formatting (crucial for Sanskrit/Tibetan titles & HMST!)
+ *  - Manual/WPS superscript footnotes & endnotes auto-linked to `[^N]` / `[^eN]`
  *  - Full footnote & endnote texts tagged with their originating page!
  */
-function extractDocxOoxmlToMarkdown(buffer: Buffer): {
+export function extractDocxOoxmlToMarkdown(buffer: Buffer): {
   markdown: string;
   totalPages: number;
   hasExactPageBreaks: boolean;
@@ -253,35 +572,63 @@ function extractDocxOoxmlToMarkdown(buffer: Buffer): {
     'word/footnotes.xml',
     'word/endnotes.xml',
   ]);
-  const docXml = entries.get('word/document.xml');
-  if (!docXml) return null;
+  const rawDocXml = entries.get('word/document.xml');
+  if (!rawDocXml) return null;
 
-  const { notes: footnotes, idToDisplay: fnMap } = extractWordNotesXml(
-    entries.get('word/footnotes.xml'),
-    'footnote',
-  );
-  const { notes: endnotes, idToDisplay: enMap } = extractWordNotesXml(
-    entries.get('word/endnotes.xml'),
-    'endnote',
-  );
+  // Strip <mc:Fallback> to avoid duplicating paragraphs inside Word shapes/textboxes
+  const docXml = rawDocXml.replace(/<mc:Fallback\b[\s\S]*?<\/mc:Fallback>/gi, '');
+
+  const rawFootnotes = extractRawWordNotesXml(entries.get('word/footnotes.xml'), 'footnote');
+  const rawEndnotes = extractRawWordNotesXml(entries.get('word/endnotes.xml'), 'endnote');
+
+  // Dynamic body-order numbering maps so Vyutpatti's numbers ALWAYS match Microsoft Word's visible numbers!
+  const fnRawToDisplay = new Map<string, string>();
+  const enRawToDisplay = new Map<string, string>();
+  const orderedFootnotes: OrderedWordNote[] = [];
+  const orderedEndnotes: OrderedWordNote[] = [];
+  const fnByDisplay = new Map<string, OrderedWordNote>();
+  const enByDisplay = new Map<string, OrderedWordNote>();
+
+  let fnSeq = 1;
+  const allocFootnoteNum = (rawId: string): string => {
+    const existing = fnRawToDisplay.get(rawId);
+    if (existing) return existing;
+    const disp = String(fnSeq++);
+    fnRawToDisplay.set(rawId, disp);
+    const raw = rawFootnotes.byRawId.get(rawId);
+    if (raw) {
+      const note: OrderedWordNote = { rawId, displayNum: disp, type: 'footnote', text: raw.text };
+      orderedFootnotes.push(note);
+      fnByDisplay.set(disp, note);
+    }
+    return disp;
+  };
+
+  let enSeq = 1;
+  const allocEndnoteNum = (rawId: string): string => {
+    const existing = enRawToDisplay.get(rawId);
+    if (existing) return existing;
+    const disp = `e${enSeq++}`;
+    enRawToDisplay.set(rawId, disp);
+    const raw = rawEndnotes.byRawId.get(rawId);
+    if (raw) {
+      const note: OrderedWordNote = { rawId, displayNum: disp, type: 'endnote', text: raw.text };
+      orderedEndnotes.push(note);
+      enByDisplay.set(disp, note);
+    }
+    return disp;
+  };
 
   const hasExactPageBreaks =
     /<w:lastRenderedPageBreak\b|<w:br\b[^>]*w:type="page"|<w:pageBreakBefore\b/i.test(docXml);
 
-  // Extract body paragraphs (preserve order)
   const bodyMatch = docXml.match(/<w:body\b[^>]*>([\s\S]*?)<\/w:body>/i);
   const bodyXml = bodyMatch ? bodyMatch[1] : docXml;
   const paraXmls = bodyXml.match(/<w:p\b[\s\S]*?<\/w:p>/gi) || [];
 
-  const fnByDisplay = new Map(footnotes.map((n) => [n.displayNum, n]));
-  const enByDisplay = new Map(endnotes.map((n) => [n.displayNum, n]));
-
   let currentPage = 1;
   let charsOnEstimatedPage = 0;
   const ESTIMATED_CHARS_PER_PAGE = 2100;
-
-  const outBlocks: string[] = [];
-  let lastEmittedPageLabel = '';
 
   const formatPageLabel = (pageNum: number, endPageNum?: number): string => {
     const prefix = hasExactPageBreaks ? '第' : '約第';
@@ -291,8 +638,10 @@ function extractDocxOoxmlToMarkdown(buffer: Buffer): {
     return `${prefix} ${pageNum} 頁`;
   };
 
+  const bodyBlocks: BodyBlock[] = [];
+
   for (const pXml of paraXmls) {
-    const parsed = parseWordParagraphXml(pXml, fnMap, enMap);
+    const parsed = parseWordParagraphXml(pXml, allocFootnoteNum, allocEndnoteNum);
 
     if (hasExactPageBreaks && parsed.pageBreakBefore) {
       currentPage += 1;
@@ -317,12 +666,8 @@ function extractDocxOoxmlToMarkdown(buffer: Buffer): {
     const endPage = currentPage;
 
     const pageLabel = formatPageLabel(startPage, endPage > startPage ? endPage : undefined);
-    if (pageLabel !== lastEmittedPageLabel) {
-      outBlocks.push(`<!--PAGE:${pageLabel}-->`);
-      lastEmittedPageLabel = pageLabel;
-    }
 
-    // Record originating page for cited footnotes/endnotes
+    // Record originating page for cited native footnotes/endnotes
     for (const fnId of parsed.citedFootnotes) {
       const fn = fnByDisplay.get(fnId);
       if (fn && !fn.pageLabel) fn.pageLabel = formatPageLabel(startPage);
@@ -332,19 +677,62 @@ function extractDocxOoxmlToMarkdown(buffer: Buffer): {
       if (en && !en.pageLabel) en.pageLabel = formatPageLabel(startPage);
     }
 
-    if (parsed.headingLevel) {
-      outBlocks.push(`${'#'.repeat(parsed.headingLevel)} ${parsed.text}`);
-    } else {
-      outBlocks.push(parsed.text);
-    }
+    bodyBlocks.push({
+      text: parsed.text,
+      headingLevel: parsed.headingLevel,
+      pageLabel,
+    });
 
     if (!hasExactPageBreaks) {
       charsOnEstimatedPage += parsed.text.length + 80;
     }
   }
 
-  // Append all footnotes & endnotes with explicit page markers so both bilingual & Gemini translation preserve them
-  for (const fn of footnotes) {
+  // Append any unreferenced footnotes/endnotes present in footnotes.xml/endnotes.xml so nothing is ever lost
+  for (const raw of rawFootnotes.xmlOrder) {
+    if (!fnRawToDisplay.has(raw.rawId)) {
+      allocFootnoteNum(raw.rawId);
+    }
+  }
+  for (const raw of rawEndnotes.xmlOrder) {
+    if (!enRawToDisplay.has(raw.rawId)) {
+      allocEndnoteNum(raw.rawId);
+    }
+  }
+
+  // Reconcile manual/WPS superscript footnotes & endnotes (when native XML notes aren't used)
+  const reconciled = reconcileManualWordNotes(
+    bodyBlocks,
+    orderedFootnotes.length,
+    orderedEndnotes.length,
+  );
+
+  const allFootnotes = [
+    ...orderedFootnotes,
+    ...reconciled.manualNotes.filter((n) => n.type === 'footnote'),
+  ];
+  const allEndnotes = [
+    ...orderedEndnotes,
+    ...reconciled.manualNotes.filter((n) => n.type === 'endnote'),
+  ];
+
+  const outBlocks: string[] = [];
+  let lastEmittedPageLabel = '';
+
+  for (const blk of reconciled.blocks) {
+    if (blk.pageLabel !== lastEmittedPageLabel) {
+      outBlocks.push(`<!--PAGE:${blk.pageLabel}-->`);
+      lastEmittedPageLabel = blk.pageLabel;
+    }
+    if (blk.headingLevel) {
+      outBlocks.push(`${'#'.repeat(blk.headingLevel)} ${blk.text}`);
+    } else {
+      outBlocks.push(blk.text);
+    }
+  }
+
+  // Emit all footnotes & endnotes with explicit page markers so both direct import & Gemini translation sync 100%
+  for (const fn of allFootnotes) {
     if (fn.pageLabel && fn.pageLabel !== lastEmittedPageLabel) {
       outBlocks.push(`<!--PAGE:${fn.pageLabel}-->`);
       lastEmittedPageLabel = fn.pageLabel;
@@ -352,7 +740,7 @@ function extractDocxOoxmlToMarkdown(buffer: Buffer): {
     outBlocks.push(`[^${fn.displayNum}]: ${fn.text.replace(/\n+/g, ' ')}`);
   }
 
-  for (const en of endnotes) {
+  for (const en of allEndnotes) {
     if (en.pageLabel && en.pageLabel !== lastEmittedPageLabel) {
       outBlocks.push(`<!--PAGE:${en.pageLabel}-->`);
       lastEmittedPageLabel = en.pageLabel;
@@ -367,8 +755,8 @@ function extractDocxOoxmlToMarkdown(buffer: Buffer): {
     markdown,
     totalPages: currentPage,
     hasExactPageBreaks,
-    footnoteCount: footnotes.length,
-    endnoteCount: endnotes.length,
+    footnoteCount: allFootnotes.length,
+    endnoteCount: allEndnotes.length,
   };
 }
 
@@ -400,7 +788,10 @@ function injectEstimatedPageMarkers(rawMarkdown: string): string {
 
 function convertLegacyDocWithTextutil(buffer: Buffer): Promise<string> {
   return new Promise((resolve, reject) => {
-    const tmpFile = path.join(os.tmpdir(), `vyutpatti_doc_${Date.now()}_${Math.random().toString(36).slice(2)}.doc`);
+    const tmpFile = path.join(
+      os.tmpdir(),
+      `vyutpatti_doc_${Date.now()}_${Math.random().toString(36).slice(2)}.doc`,
+    );
     fs.writeFileSync(tmpFile, buffer);
     execFile(
       '/usr/bin/textutil',
@@ -429,14 +820,26 @@ function convertLegacyDocWithTextutil(buffer: Buffer): Promise<string> {
 export async function extractWordToAcademicMarkdown(
   buffer: Buffer,
   filename: string,
-): Promise<{ markdown: string; isLikelyBilingual: boolean }> {
+): Promise<{
+  markdown: string;
+  isLikelyBilingual: boolean;
+  footnoteCount?: number;
+  endnoteCount?: number;
+  totalPages?: number;
+}> {
   const lower = filename.toLowerCase();
   let markdown = '';
+  let footnoteCount: number | undefined;
+  let endnoteCount: number | undefined;
+  let totalPages: number | undefined;
 
   if (lower.endsWith('.docx')) {
     const ooxml = extractDocxOoxmlToMarkdown(buffer);
     if (ooxml && ooxml.markdown.length >= 20) {
       markdown = ooxml.markdown;
+      footnoteCount = ooxml.footnoteCount;
+      endnoteCount = ooxml.endnoteCount;
+      totalPages = ooxml.totalPages;
     } else {
       const result = await mammoth.convertToHtml({ buffer });
       markdown = injectEstimatedPageMarkers(htmlToAcademicMarkdown(result.value || ''));
@@ -453,7 +856,9 @@ export async function extractWordToAcademicMarkdown(
   }
 
   // Heuristic: detect if the Word document already contains alternating foreign & Chinese blocks
-  const blocks = splitMarkdownBlocks(markdown).filter((b) => !/^<!--PAGE:[\s\S]*-->$/.test(b.trim()));
+  const blocks = splitMarkdownBlocks(markdown).filter(
+    (b) => !/^<!--PAGE:[\s\S]*-->$/.test(b.trim()) && !/^\[\^[^\]]+\]:/.test(b.trim()),
+  );
   let zhCount = 0;
   let foreignCount = 0;
   for (const b of blocks) {
@@ -465,5 +870,5 @@ export async function extractWordToAcademicMarkdown(
     foreignCount >= 2 &&
     Math.min(zhCount, foreignCount) / Math.max(zhCount, foreignCount) >= 0.35;
 
-  return { markdown, isLikelyBilingual };
+  return { markdown, isLikelyBilingual, footnoteCount, endnoteCount, totalPages };
 }
