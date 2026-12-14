@@ -2833,7 +2833,7 @@ app.post('/api/bridge/tasks', upload.single('file'), async (req, res) => {
       | 'style_extract';
     const instruction =
       String(req.body?.instruction || '').trim() ||
-      '完整逐段翻譯成繁體中文，保留全部梵文 IAST、藏文威利/Unicode、西夏文與腳註，標明每段原始頁碼，並優先遵循現行 HMST 規範。';
+      '外語文獻逐段翻譯成中文；凡原文已是中文（無論簡體或繁體）皆原樣保留中文不作簡繁轉換。完整保留梵文 IAST、藏文威利/Unicode、西夏文與腳註，標明每段原始頁碼，並優先遵循現行 HMST 規範。';
     const startPage = req.body?.startPage ? Number(req.body.startPage) : undefined;
     const endPage = req.body?.endPage ? Number(req.body.endPage) : undefined;
     const pagesPerBatch = req.body?.pagesPerBatch ? Number(req.body.pagesPerBatch) : 5;
