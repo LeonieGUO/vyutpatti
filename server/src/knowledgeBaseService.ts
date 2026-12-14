@@ -14,6 +14,7 @@ import {
   saveSettings,
 } from './storage.js';
 import { getStyleGuidePromptBlock } from './styleGuideService.js';
+import { sanitizeThinkingLevelForModel } from './thinkingRouter.js';
 import type { CitationItem, DocumentRecord, KbSourceRef } from './types.js';
 import { recordUsage } from './usageService.js';
 
@@ -115,17 +116,17 @@ export async function generateHmstCitation(params: {
     : promptText;
 
   const interaction = await ai.interactions.create({
-    model: 'gemini-4-hydrogen',
+    model: 'gemini-4-neon',
     system_instruction: systemInstruction,
     input,
     generation_config: {
-      thinking_level: 'minimal',
+      thinking_level: 'low',
     },
   });
 
   recordUsage({
     feature: 'hmst_citation',
-    model: 'gemini-4-hydrogen',
+    model: 'gemini-4-neon',
     usage: interaction.usage,
     label: params.fallbackTitle || 'HMST 引著整理',
   });
@@ -641,7 +642,7 @@ export async function streamKnowledgeBaseAsk(params: {
     previous_interaction_id: params.previousInteractionId,
     tools: tools.length > 0 ? tools : undefined,
     generation_config: {
-      thinking_level: params.thinkingLevel,
+      thinking_level: sanitizeThinkingLevelForModel(params.model, params.thinkingLevel),
       thinking_summaries: 'auto',
     },
     stream: true,

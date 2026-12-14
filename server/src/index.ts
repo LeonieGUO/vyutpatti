@@ -182,7 +182,7 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     app: 'vyutpatti',
-    version: '1.22.0',
+    version: '1.23.0',
     isCloud: IS_CLOUD_RUN,
     authRequired: isAuthEnabled(),
     hasApiKey: Boolean(resolveApiKey()),
@@ -1454,7 +1454,7 @@ app.post('/api/documents/:id/paragraphs/:pid/leipzig-gloss', async (req, res) =>
   const model =
     (typeof req.body?.model === 'string' && req.body.model.trim()) ||
     settings.translationModel ||
-    'gemini-4-hydrogen';
+    'gemini-4-neon';
   const includeSyntaxNote = Boolean(req.body?.includeSyntaxNote);
 
   try {
@@ -1463,7 +1463,6 @@ app.post('/api/documents/:id/paragraphs/:pid/leipzig-gloss', async (req, res) =>
       lang,
       model,
       includeSyntaxNote,
-      exampleStartNum: para.index + 1,
       label: `${doc.title.slice(0, 24)} · §${para.index + 1}`,
     });
 
@@ -1520,7 +1519,7 @@ app.post('/api/documents/:id/outline', async (req, res) => {
     const model =
       (typeof req.body?.model === 'string' && req.body.model.trim()) ||
       settings.translationModel ||
-      'gemini-4-hydrogen';
+      'gemini-4-neon';
     const outline = useHeuristicOnly
       ? extractHeuristicOutline(doc)
       : await generateAiOutline(doc, model);

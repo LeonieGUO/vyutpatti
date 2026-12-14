@@ -139,12 +139,23 @@ export function normalizeTibetanUnicodeSpacing(text: string): string {
   return text.replace(/([\u0F00-\u0F0C\u0F10-\u0FFF])[ \t]+([\u0F00-\u0FFF])/g, '$1$2');
 }
 
+function isLikelyTibetanWylie(text: string): boolean {
+  if (/[\u0F00-\u0FFF\u0900-\u097F\u{17000}-\u{18AFF}]/u.test(text)) return false;
+  // Strip optional leading page/folio reference like "P. 151:" or "fol. 12a:"
+  const body = text.replace(/^(?:pp?\.|fols?\.?)\s*\d+[a-z\d–-]*\s*[:.]?\s*/i, '').trim();
+  const hits = body.match(
+    /\b(?:rgya|brtson|'grus|seng|tshur|gser|rgyal|gtad|spyan|'dren|gnyer|khums|rgyus|snyan|gsol|zhal|dka'|bsdos|srog|btang|byon|thugs|btags|'drongs|thabs|dgos|gsung|bzhugs|bshad|bsgom|rnam|sangs|rgyas|chos|bdud|'khor|dge|sdig|bsod|nams|kyi|gyi|gyis|kyis|nas|las|dang|pa'i|ba'i|po'i|bo'i|pas|bas|lo|tstsha|jo|bo|bla|ma|dgon|lha|btsun|zhus|bdog)\b/gi,
+  );
+  return (hits?.length || 0) >= 4;
+}
+
 function detectScriptJs(text: string): string {
   if (/[\u{17000}-\u{187FF}\u{18800}-\u{18AFF}\u{18D00}-\u{18D7F}]/u.test(text)) {
     return 'tangut';
   }
   if (/[\u0F00-\u0FFF]/.test(text)) return 'tibetan_unicode';
   if (/[\u0900-\u097F]/.test(text)) return 'sanskrit_deva';
+  if (isLikelyTibetanWylie(text)) return 'tibetan_wylie';
   if (/[āīūṛṝḷṃḥśṣṇṭḍñṅ]/i.test(text)) return 'sanskrit_iast';
   return 'mixed';
 }
@@ -175,14 +186,25 @@ export async function preprocessWithVakbod(
 
   const pythonBin = findVakbodPython(root);
   const pyScript = `
-import json, sys
+import json, re, sys
 from src.translit import detect_script, devanagari_to_iast, iast_to_devanagari, normalize_tibetan_spacing, tibetan_to_wylie, wylie_to_tibetan
 
 text = sys.argv[1]
 lang = sys.argv[2]
-script = detect_script(text)
+# Strip leading editorial page prefix like "P. 151:" / "fol. 12a:" before script detection & conversion
+cleaned_text = re.sub(r"^(?:pp?\\.|fols?\\.?)\\s*\\d+[a-z\\d–-]*\\s*[:.]?\\s*", "", text.strip(), flags=re.I)
+script = detect_script(cleaned_text)
 
-normalized = text
+# Robust fallback detector for Tibetan Wylie passages (even with occasional IAST like pa ṇḍi ta)
+wylie_markers = re.findall(
+    r"\\b(?:rgya|brtson|'grus|seng|tshur|gser|rgyal|gtad|spyan|'dren|gnyer|khums|rgyus|snyan|gsol|zhal|dka'|bsdos|srog|btang|byon|thugs|btags|'drongs|thabs|dgos|gsung|bzhugs|bshad|bsgom|rnam|sangs|rgyas|chos|bdud|'khor|dge|sdig|bsod|nams|kyi|gyi|gyis|kyis|nas|las|dang|pa'i|ba'i|po'i|bo'i|pas|bas|lo|tstsha|jo|bo|bla|ma|lha|btsun|zhus|bdog)\\b",
+    cleaned_text,
+    flags=re.I,
+)
+if script not in ("tangut", "tibetan_unicode", "sanskrit_deva") and len(wylie_markers) >= 4:
+    script = "tibetan_wylie"
+
+normalized = cleaned_text
 translit = ""
 tangut_hints = ""
 
@@ -191,8 +213,8 @@ if lang == "tangut" or script == "tangut":
     try:
         from src.tangut import get_tangut_db
         tdb = get_tangut_db()
-        ann = tdb.segment_and_annotate(text, system="GX")
-        normalized = ann.get("ex") or text
+        ann = tdb.segment_and_annotate(cleaned_text, system="GX")
+        normalized = ann.get("ex") or cleaned_text
         translit = ann.get("glb") or ""
         toks = ann.get("tokens") or []
         hint_parts = []
@@ -208,26 +230,31 @@ if lang == "tangut" or script == "tangut":
                 hint_parts.append(f"{form}={pron}({meaning[:24]})" if meaning else f"{form}={pron}")
         tangut_hints = " | ".join(hint_parts)
     except Exception:
-        normalized = text
+        normalized = cleaned_text
 elif lang == "tibetan" or script in ("tibetan_unicode", "tibetan_wylie"):
-    has_tib_chars = any("\\u0F00" <= ch <= "\\u0FFF" for ch in text)
+    has_tib_chars = any("\\u0F00" <= ch <= "\\u0FFF" for ch in cleaned_text)
     if script == "tibetan_wylie" or not has_tib_chars:
-        normalized = wylie_to_tibetan(text, keep_word_spaces=False)
-        translit = text
+        # Normalize curly apostrophes & Sanskrit loanword stacks in Wylie so Unicode output is 100% orthographic
+        wylie_prep = cleaned_text.replace("\\u2019", "'").replace("\\u2018", "'")
+        wylie_prep = re.sub(r"\\btstsha\\b", "ts+tsha", wylie_prep)
+        wylie_prep = re.sub(r"pa\\s*ṇḍi\\s*ta", "__PANDITA__", wylie_prep, flags=re.I)
+        normalized = wylie_to_tibetan(wylie_prep, keep_word_spaces=False)
+        normalized = normalized.replace("__PANDITA__", "པཎྜི་ཏ")
+        translit = cleaned_text
         script = "tibetan_unicode"
     else:
-        normalized = normalize_tibetan_spacing(text)
+        normalized = normalize_tibetan_spacing(cleaned_text)
         translit = tibetan_to_wylie(normalized, multi_syllable_sep="-")
         script = "tibetan_unicode"
 elif lang == "sanskrit" or script in ("sanskrit_deva", "sanskrit_iast"):
-    has_deva_chars = any("\\u0900" <= ch <= "\\u097F" for ch in text)
+    has_deva_chars = any("\\u0900" <= ch <= "\\u097F" for ch in cleaned_text)
     if has_deva_chars:
-        normalized = text
-        translit = devanagari_to_iast(text)
+        normalized = cleaned_text
+        translit = devanagari_to_iast(cleaned_text)
         script = "sanskrit_deva"
     else:
-        normalized = iast_to_devanagari(text)
-        translit = text
+        normalized = iast_to_devanagari(cleaned_text)
+        translit = cleaned_text
         script = "sanskrit_deva"
 
 print(json.dumps({
@@ -567,56 +594,52 @@ function buildFastGlossPrompts(params: {
   includeSyntaxNote?: boolean;
   exampleStartNum?: number;
 }): { systemInstruction: string; userPrompt: string } {
-  const numLine =
-    typeof params.exampleStartNum === 'number'
-      ? `\\num ${params.exampleStartNum}`
-      : '\\num 1';
+  const systemInstruction = `你是專精古典藏語、梵語與西夏語的語文學家，嚴格遵循萊比錫語法標註規則（Leipzig Glossing Rules）直接輸出 Obsidian / LaTeX 行間對齊 \`\`\`gloss 區塊。
 
-  const systemInstruction = `你是專精古典藏語、梵語與西夏語的語言學家，嚴格遵循萊比錫語法標註規則（Leipzig Glossing Rules）直接輸出 Obsidian / LaTeX 行間對齊 \`\`\`gloss 區塊。
-
-## 嚴格輸出規格（極速省 Token · 1 對 1 詞數精確對齊）
-1. 直接輸出一個或多個 \`\`\`gloss 程式碼塊，不要加任何開場白。每個區塊包含：
-   - \`\\num\`（例句編號，如 \`\\num 2\`）
-   - \`\\ex\`（無多餘空格的完整原典句子；藏文詞間不加 ASCII 空格）
-   - \`\\gla\`（按語法詞以單一空格切分的原文）
-   - \`\\glb\`（與 \`\\gla\` **詞數完全相同**的轉寫／擬音：藏語用 EWTS Wylie 且多音節詞內用 \`-\` 連接如 \`rab-tu-byung-ba'i\`、\`med-par\`、句末 \`།\` 標 \`/\`；梵語用 IAST；西夏語用 GX2024.11/GHC 擬音）
-   - \`\\glc\`（與 \`\\gla\`、\`\\glb\` **詞數完全相同**的萊比錫逐詞標註：單一詞組直接寫如 \`出家(pra-vraj)-GEN\`、\`Dharma\`、\`-TOP\`、\`-CAUS\`、\`-AUX\`、\`SFP\`、\`-NegP\`、\`-COORD\`；若某詞標註內含空格，必須用方括號包起來如 \`[to be a deputy-NP-補語標記]\`、\`[無上的；unsurpassed.highest-NP-GEN]\`）
-   - \`\\ft\`（流暢忠實的繁體中文翻譯，可附括號直譯如 \`（lit. ...）\`，嚴禁出現 \`**\` 粗體符號）
-2. 務必確保 \`\\gla\`、\`\\glb\`、\`\\glc\` 三行的詞項數量**嚴格一致**！
-3. ${
+## 嚴格輸出規格（逐句拆分 · 藏文 Unicode 還原 · 1 對 1 詞數精確對齊）
+1. **按分句拆分成獨立區塊**：
+   - 若輸入包含多個分句（例如藏文以 \`།\` / \`།།\` 或 Wylie 以 \`/\` / \`//\` 斷句，或梵文以 \`।\` / \`॥\` 斷句），**請務必按分句逐一拆開**，分別輸出多個 \`\`\`gloss 區塊，編號依序寫作 \`\\num 第 1 句\`、\`\\num 第 2 句\`、\`\\num 第 3 句\`…（若僅 1 句亦標 \`\\num 第 1 句\`）。
+   - 忽略開頭的頁碼標記（如 \`P. 151:\`、\`fol. 12a:\`），不要把頁碼當成待標註詞彙。
+2. **藏文 Wylie 必須自動還原為藏文 Unicode**：
+   - 即使輸入是威利轉寫（Wylie，例如 \`de nas lo tstsha ba rgya brtson 'grus seng ge...\`），\`\\ex\` 與 \`\\gla\` **一律必須輸出正確的藏文 Unicode**（且 \`\\ex\` 藏文字母之間絕不加 ASCII 空格，句末帶 \`།\`）；\`\\glb\` 輸出多音節以 \`-\` 連接的 EWTS Wylie（如 \`yang-thog-lha-khang\`、\`bzhugs\`、\`yod-pa'i\`、\`byas/\`）。
+   - 梵語：\`\\ex\` 與 \`\\gla\` 用天城文（Devanagari）；\`\\glb\` 用 IAST（複合詞以 \`-\` 連接）。
+   - 西夏語：\`\\ex\` 與 \`\\gla\` 用西夏文 Unicode；\`\\glb\` 用龔勳 GX2024.11（或 GHC）擬音。
+3. **\`\\glc\` 風格（簡明繁體中文語義 ＋ 精準萊比錫語法縮寫）**：
+   - 與 \`\\gla\`、\`\\glb\` **詞數 100% 嚴格一致**！
+   - 實詞用精簡繁體中文（敬語可註 \`(敬)\`、謙詞 \`(謙)\`、古雅 \`(古雅)\`、過去式 \`(PST)\`），語法詞與格助詞用標準縮寫（如 \`-LOC\`、\`-NP-GEN\`、\`-PL\`、\`-ERG\`、\`-DAT\`、\`-ABL\`、\`-ALL/TERM\`、\`-TOP\`、\`-CONV(之後)\`、\`-CONV(因為/之後)\`、\`-CAUS\`、\`-AUX\`、\`-SFP\`、\`-NegP\`、\`-COORD\`）。
+   - 單詞標註不加方括號（如 \`央托佛殿\`、\`-LOC\`、\`安住(敬)\`、\`存在-NP-GEN\`）；僅當某詞標註內含空格時才用方括號 \`[...]\` 包裹。
+4. **\`\\ft\` 譯文**：提供流暢忠實的繁體中文翻譯，以雙引號 \`“……”\` 包裹，嚴禁出現 \`**\` 粗體符號。
+5. ${
     params.includeSyntaxNote
       ? '在最後一個 ```gloss 區塊後方，用 2–3 句繁體中文簡明點出核心句法結構。'
-      : '只輸出 ```gloss 區塊，不加任何額外解說以極致節省 Token。'
+      : '只輸出 ```gloss 區塊，不要加任何開場白或結尾說明。'
   }
 
 範例格式：
 \`\`\`gloss
-${numLine}
-\\ex རབ་ཏུ་བྱུང་བའི་ཆོས་ནི་བདུད་ཀྱི་འཁོར་མེད་པར་བྱེད་ཅིང་།
-\\gla རབ་ཏུ་བྱུང་བའི་ ཆོས་ ནི་ བདུད་ ཀྱི་ འཁོར་ མེད་པར་ བྱེད་ ཅིང་།
-\\glb rab-tu-byung-ba'i chos ni bdud kyi 'khor med-par byed cing/
-\\glc 出家(pra-vraj)-GEN Dharma -TOP Māra.天魔 -GEN 眷屬 不存在-補語標記 -CAUS -COORD
-\\ft 出家的法使天魔的眷屬消失（lit.不存在）。
+\\num 第 1 句
+\\ex ཡང་ཐོག་ལྷ་ཁང་ན་བཞུགས་ཡོད་པའི་དུས་སུ་མི་ཆོས་རྣམས་ཀྱིས་ལྷ་བླ་མ་ལ་ཡང་བྱོན་ནས་ཡོད་བྱས།
+\\gla ཡང་ཐོག་ལྷ་ཁང་ ན་ བཞུགས་ ཡོད་པའི་ དུས་ སུ་ མི་ཆོས་ རྣམས་ ཀྱིས་ ལྷ་བླ་མ་ ལ་ ཡང་ བྱོན་ ནས་ ཡོད་ བྱས།
+\\glb yang-thog-lha-khang na bzhugs yod-pa'i dus su mi-chos rnams kyis lha-bla-ma la yang byon nas yod byas/
+\\glc 央托佛殿 -LOC 安住(敬) 存在-NP-GEN 時間 -LOC 俗人/世人 -PL -ERG 拉喇嘛 -DAT 也 來到(敬) -CONV(之後) 存在(完成體助動詞) 說/做(PST)
+\\ft “在（他）安住於央托佛殿的時候，世人們向拉喇嘛也稟報說：「（他）已經來了。」”
 \`\`\``;
 
   const hintLines: string[] = [];
   if (params.pre.normalized && params.pre.normalized !== params.raw) {
-    hintLines.push(`【本機正規化原文】\n${params.pre.normalized}`);
+    hintLines.push(`【本機 VākBod 已預轉為標準藏／梵／西夏原文（請直接參考以確保拼寫零誤）】\n${params.pre.normalized}`);
   }
   if (params.pre.transliteration) {
-    hintLines.push(`【本機轉寫參考（零 Token）】\n${params.pre.transliteration}`);
+    hintLines.push(`【原始轉寫／擬音對照】\n${params.pre.transliteration}`);
   }
   if (params.pre.tangutHints) {
     hintLines.push(`【本機西夏詞典與 GX 擬音參考】\n${params.pre.tangutHints}`);
   }
-  if (typeof params.exampleStartNum === 'number') {
-    hintLines.push(`【起始編號】\\num ${params.exampleStartNum}（多句請依序遞增）`);
-  }
 
   const userPrompt = [
-    `【待標註文本（${params.pre.script}）】\n${params.raw}`,
+    `【待標註文本（偵測系統：${params.pre.script}）】\n${params.raw}`,
     ...hintLines,
-    '請直接輸出精確對齊的 ```gloss 區塊：',
+    '請按分句拆分並直接輸出 1 對 1 精確對齊的 ```gloss 區塊（第 1 句、第 2 句…）：',
   ].join('\n\n');
 
   return { systemInstruction, userPrompt };

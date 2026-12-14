@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { getDocument, resolveApiKey } from './storage.js';
 import { getStyleGuidePromptBlock } from './styleGuideService.js';
+import { sanitizeThinkingLevelForModel } from './thinkingRouter.js';
 import type {
   CitationItem,
   DocumentRecord,
@@ -277,7 +278,7 @@ export async function streamGenerateLiteratureReview(params: {
     input: userPrompt,
     tools: params.useGoogleSearch ? [{ type: 'google_search' }] : undefined,
     generation_config: {
-      thinking_level: params.thinkingLevel,
+      thinking_level: sanitizeThinkingLevelForModel(params.model, params.thinkingLevel),
       thinking_summaries: 'auto',
       temperature: 0.25,
     },
