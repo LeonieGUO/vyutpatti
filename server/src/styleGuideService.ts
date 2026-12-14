@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { GoogleGenAI } from '@google/genai';
-import { getDataDir, getDocument, listDocuments, resolveApiKey } from './storage.js';
+import { getDataDir, getDocument, getSettings, listDocuments, resolveApiKey } from './storage.js';
 import type {
   DocumentRecord,
   StyleGuidePromptContext,
@@ -223,10 +223,23 @@ export function getStyleGuidePromptBlock(context: StyleGuidePromptContext): stri
   const basePack = guide.promptPacks?.[context] || '';
   if (!basePack.trim()) return '';
 
+  // In Eco Token Mode, keep HMST directive compact on high-frequency translation/QA calls to save ~400-600 input tokens per request
+  const ecoMode = getSettings().ecoTokenMode !== false;
+  const maxLen =
+    ecoMode && (context === 'translationAndFormatting' || context === 'generalQA')
+      ? 900
+      : ecoMode && context === 'citationAndTitle'
+        ? 1100
+        : 2400;
+  const trimmedPack =
+    basePack.trim().length > maxLen
+      ? `${basePack.trim().slice(0, maxLen).trim()}…`
+      : basePack.trim();
+
   const parts = [
     `\n\n## 【最高優先級學術規範：${guide.title}（現行版本：${guide.versionLabel}）】`,
     '凡 HMST 對文獻綜述、格式書寫、轉寫、腳註、參考文獻或引著標題有明文規定者，**一律優先遵循 HMST 作為最高標準**（覆蓋一般慣例）：',
-    basePack.trim(),
+    trimmedPack,
   ];
 
   if (guide.customAddendum?.trim()) {

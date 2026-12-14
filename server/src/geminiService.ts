@@ -2,6 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import { PDFDocument } from 'pdf-lib';
 import { buildParagraphContextPrompt, buildTranslationSystemPrompt, buildTutorSystemPrompt } from './prompts.js';
 import { resolveApiKey } from './storage.js';
+import { selectAdaptiveThinkingLevel } from './thinkingRouter.js';
 import type { CitationItem, DomainFocus, TutorMode } from './types.js';
 import { recordUsage } from './usageService.js';
 
@@ -183,11 +184,17 @@ export async function streamTranslatePdfBatch(params: {
   endPage?: number;
   domain: DomainFocus;
   model: string;
+  sampleText?: string;
   previousContextHint?: string;
   callbacks: StreamCallbacks;
-}): Promise<{ fullText: string }> {
+}): Promise<{ fullText: string; thinkingLevel: string; thinkingReason: string }> {
   const ai = getClient();
   const systemInstruction = buildTranslationSystemPrompt(params.domain);
+  const decision = selectAdaptiveThinkingLevel({
+    task: 'pdf_translate',
+    text: params.sampleText || params.previousContextHint,
+    domain: params.domain,
+  });
 
   const exactPageGuide =
     params.startPage && params.endPage
@@ -222,7 +229,7 @@ export async function streamTranslatePdfBatch(params: {
       },
     ],
     generation_config: {
-      thinking_level: 'low',
+      thinking_level: decision.thinkingLevel,
     },
     stream: true,
   });
@@ -232,9 +239,13 @@ export async function streamTranslatePdfBatch(params: {
     feature: 'pdf_translate',
     model: params.model,
     usage: result.usage,
-    label: `PDF ${params.pageRangeLabel}`,
+    label: `PDF ${params.pageRangeLabel} (${decision.thinkingLevel})`,
   });
-  return { fullText: result.fullText };
+  return {
+    fullText: result.fullText,
+    thinkingLevel: decision.thinkingLevel,
+    thinkingReason: decision.reason,
+  };
 }
 
 export async function streamTranslateTextSection(params: {
@@ -245,9 +256,14 @@ export async function streamTranslateTextSection(params: {
   model: string;
   previousContextHint?: string;
   callbacks: StreamCallbacks;
-}): Promise<{ fullText: string }> {
+}): Promise<{ fullText: string; thinkingLevel: string; thinkingReason: string }> {
   const ai = getClient();
   const systemInstruction = buildTranslationSystemPrompt(params.domain);
+  const decision = selectAdaptiveThinkingLevel({
+    task: 'text_translate',
+    text: params.sectionText,
+    domain: params.domain,
+  });
 
   const userPrompt = [
     `以下是學術論文的第 ${params.sectionIndex + 1} / ${params.totalSections} 節原文內容。請完整保留原文並逐段翻譯成繁體中文，嚴格遵守 <<<PAIR ...>>> 輸出格式，絕不遺漏任何段落或細節。若原文中含有 <!--PAGE:...--> 頁碼標記，請在每個 <<<PAIR ...>>> 加上對應的 page="..." 屬性；若含有 [^編號] 腳註／尾注引用與定義，請在譯文中保留 [^編號] 並將每條腳註單獨輸出為 <<<PAIR kind="footnote" noteId="編號" noteType="footnote|endnote" page="...">>>。`,
@@ -264,7 +280,7 @@ export async function streamTranslateTextSection(params: {
     system_instruction: systemInstruction,
     input: userPrompt,
     generation_config: {
-      thinking_level: 'low',
+      thinking_level: decision.thinkingLevel,
     },
     stream: true,
   });
@@ -274,9 +290,13 @@ export async function streamTranslateTextSection(params: {
     feature: 'text_translate',
     model: params.model,
     usage: result.usage,
-    label: `分節翻譯 ${params.sectionIndex + 1}/${params.totalSections}`,
+    label: `分節翻譯 ${params.sectionIndex + 1}/${params.totalSections} (${decision.thinkingLevel})`,
   });
-  return { fullText: result.fullText };
+  return {
+    fullText: result.fullText,
+    thinkingLevel: decision.thinkingLevel,
+    thinkingReason: decision.reason,
+  };
 }
 
 export async function streamParagraphTutor(params: {
@@ -323,8 +343,14 @@ export async function streamParagraphTutor(params: {
         userQuestion: params.userQuestion,
       });
 
-  const effectiveThinkingLevel =
-    params.mode === 'deep_seminar' ? 'high' : params.thinkingLevel;
+  const decision = selectAdaptiveThinkingLevel({
+    task: 'tutor',
+    text: `${params.paragraphSource}\n${params.selectedText || ''}\n${params.userQuestion}`,
+    domain: params.domain,
+    tutorMode: params.mode,
+    requestedLevel: params.thinkingLevel,
+  });
+  const effectiveThinkingLevel = decision.thinkingLevel;
 
   const enableSearch = params.useGoogleSearch || params.mode === 'sourcing';
 
@@ -336,7 +362,10 @@ export async function streamParagraphTutor(params: {
     tools: enableSearch ? [{ type: 'google_search' }] : undefined,
     generation_config: {
       thinking_level: effectiveThinkingLevel,
-      thinking_summaries: 'auto',
+      thinking_summaries:
+        effectiveThinkingLevel === 'medium' || effectiveThinkingLevel === 'high'
+          ? 'auto'
+          : undefined,
     },
     stream: true,
   });

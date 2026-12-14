@@ -7,7 +7,7 @@
 <p align="center">
   <strong>Bilingual Academic Reader &amp; NotebookLM-Style Knowledge Base for Buddhist Studies, Tibetology, Indology &amp; Historical Linguistics</strong><br/>
   專為梵語、古典藏語、西夏語佛教研究與歷史比較語言學打造的學術閱讀器與知識庫（由 Gemini API 驅動）<br/>
-  <sub>Latest Release: <strong>v1.20.0</strong></sub>
+  <sub>Latest Release: <strong>v1.21.0</strong></sub>
 </p>
 
 ---

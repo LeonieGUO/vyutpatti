@@ -324,6 +324,8 @@ export interface AppSettings {
   defaultModel: string;
   translationModel: string;
   defaultThinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
+  adaptiveThinking?: boolean;
+  ecoTokenMode?: boolean;
   theme: 'obsidian' | 'ivory' | 'sepia';
   layout: 'vertical' | 'split' | 'source' | 'translation';
   fontSize: number;
@@ -346,8 +348,10 @@ export interface AppSettings {
 export const DEFAULT_SETTINGS: AppSettings = {
   apiKey: '',
   defaultModel: 'gemini-4-neon',
-  translationModel: 'gemini-4-hydrogen',
-  defaultThinkingLevel: 'medium',
+  translationModel: 'gemini-4-neon',
+  defaultThinkingLevel: 'low',
+  adaptiveThinking: true,
+  ecoTokenMode: true,
   theme: 'obsidian',
   layout: 'vertical',
   fontSize: 17,

@@ -4,23 +4,23 @@ import type { DomainFocus, TutorMode } from './types.js';
 export const AVAILABLE_MODELS = [
   {
     id: 'gemini-4-neon',
-    label: 'Gemini 4 Neon',
-    desc: '前沿深度推理，速度與品質均衡（預設問答）',
-  },
-  {
-    id: 'gemini-4-carbon',
-    label: 'Gemini 4 Carbon',
-    desc: '最強前沿推理模型（適合極致深度學術剖析）',
+    label: 'Gemini 4 Neon（首選主力）',
+    desc: '翻譯與問答皆優先使用，搭配智慧難度自適應思考（低/中/高）最省 Token',
   },
   {
     id: 'gemini-4-hydrogen',
     label: 'Gemini 4 Hydrogen',
-    desc: '快速高效多模態模型（預設論文翻譯與 PDF 處理）',
+    desc: '輕量快速多模態模型（適合大量基礎批次掃描）',
+  },
+  {
+    id: 'gemini-4-carbon',
+    label: 'Gemini 4 Carbon',
+    desc: '頂級重推理模型（Token 單價較高，僅極深難題建議手動切換）',
   },
   {
     id: 'gemini-3.5-flash-lite',
     label: 'Gemini 3.5 Flash-Lite',
-    desc: '超快速輕量模型（適合快速段落解惑）',
+    desc: '超低成本輕量模型（90 天免費額度到期後最經濟的日常解惑選擇）',
   },
 ] as const;
 
@@ -185,7 +185,7 @@ export function buildParagraphContextPrompt(params: {
 
   if (params.prevParagraph) {
     parts.push(
-      `\n【上一段上下文 (僅供脈絡參考)】\n原文：${params.prevParagraph.source.slice(0, 600)}\n譯文：${params.prevParagraph.translation.slice(0, 600)}`,
+      `\n【上一段上下文 (僅供脈絡參考)】\n原文：${params.prevParagraph.source.slice(0, 320)}\n譯文：${params.prevParagraph.translation.slice(0, 320)}`,
     );
   }
 
@@ -195,7 +195,7 @@ export function buildParagraphContextPrompt(params: {
 
   if (params.nextParagraph) {
     parts.push(
-      `\n【下一段上下文 (僅供脈絡參考)】\n原文：${params.nextParagraph.source.slice(0, 400)}\n譯文：${params.nextParagraph.translation.slice(0, 400)}`,
+      `\n【下一段上下文 (僅供脈絡參考)】\n原文：${params.nextParagraph.source.slice(0, 240)}\n譯文：${params.nextParagraph.translation.slice(0, 240)}`,
     );
   }
 
