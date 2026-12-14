@@ -2777,7 +2777,7 @@ app.post('/api/gemini-account/config', (req, res) => {
 app.post('/api/gemini-account/login', (req, res) => {
   try {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim() : undefined;
-    const provider = req.body?.provider === 'agy-cli' ? 'agy-cli' : 'gemini-cli';
+    const provider = req.body?.provider === 'gemini-cli' ? 'gemini-cli' : 'agy-cli';
     const result = launchGeminiAccountLogin({ email, provider });
     res.json(result);
   } catch (err) {

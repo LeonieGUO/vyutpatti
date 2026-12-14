@@ -199,7 +199,7 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
     try {
       const res = await launchGeminiAccountLoginApi({
         email: emailInput.trim() || account?.accountEmail || undefined,
-        provider: 'gemini-cli',
+        provider: 'agy-cli',
       });
       setAccount(res.status);
       setLoginCmd(res.launched ? null : res.command);
@@ -489,13 +489,19 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
                 title="優先調用的 Gemini 模型"
               >
                 <option value="auto" style={{ background: '#111114' }}>
-                  Gemini 自動最佳模型
+                  Gemini 4 Neon（自動低/中思考）
                 </option>
-                <option value="gemini-2.5-pro" style={{ background: '#111114' }}>
-                  Gemini 2.5 Pro（語文學精度優先）
+                <option value="gemini-4-neon-low" style={{ background: '#111114' }}>
+                  Gemini 4 Neon · Low（極速省額度）
                 </option>
-                <option value="gemini-2.5-flash" style={{ background: '#111114' }}>
-                  Gemini 2.5 Flash（長文高速）
+                <option value="gemini-4-neon-medium" style={{ background: '#111114' }}>
+                  Gemini 4 Neon · Medium（語文學主力）
+                </option>
+                <option value="gemini-4-neon-high" style={{ background: '#111114' }}>
+                  Gemini 4 Neon · High（深層考釋/西夏文）
+                </option>
+                <option value="gemini-4-hydrogen-low" style={{ background: '#111114' }}>
+                  Gemini 4 Hydrogen · Low（長文高速）
                 </option>
               </select>
               <label
