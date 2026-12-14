@@ -344,6 +344,8 @@ export interface AppSettings {
   apiKey?: string;
   geminiAccountEmail?: string;
   preferGeminiAccountCli?: boolean;
+  subscriptionPlan?: 'google_ai_ultra' | 'google_ai_pro' | 'google_ai_free' | 'gcp_paid' | 'auto';
+  subscriptionCheckedAt?: string;
   defaultModel: string;
   translationModel: string;
   defaultThinkingLevel: 'minimal' | 'low' | 'medium' | 'high';

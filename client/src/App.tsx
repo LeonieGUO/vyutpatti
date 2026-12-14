@@ -12,7 +12,9 @@ import {
   ExternalLink,
   FileUp,
   Globe,
+  Home,
   Languages,
+  Library,
   ListTree,
   Loader2,
   LogOut,
@@ -74,6 +76,7 @@ import { DwBlogsView } from './components/DwBlogsView';
 import { FootnoteSidePanel } from './components/FootnoteSidePanel';
 import { GeminiPanel } from './components/GeminiPanel';
 import { GlossStudioView } from './components/GlossStudioView';
+import { HomePortalView } from './components/HomePortalView';
 import { ImportModal } from './components/ImportModal';
 import { KnowledgeBaseView } from './components/KnowledgeBaseView';
 import { LiteratureReviewView } from './components/LiteratureReviewView';
@@ -85,6 +88,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { Sidebar, type ParagraphFilter } from './components/Sidebar';
 import { StyleGuideModal } from './components/StyleGuideModal';
 import { TagManagerModal } from './components/TagManagerModal';
+import { TangutCorpusView } from './components/TangutCorpusView';
 import { UsageModal } from './components/UsageModal';
 import { ZeroTokenBridgeModal } from './components/ZeroTokenBridgeModal';
 import {
@@ -280,8 +284,9 @@ export function App() {
   } | null>(null);
 
   const [mainView, setMainView] = useState<
-    'reader' | 'dw-blogs' | 'kb' | 'notes' | 'gloss' | 'review'
-  >('reader');
+    'home' | 'reader' | 'corpus' | 'dw-blogs' | 'kb' | 'notes' | 'gloss' | 'review'
+  >('home');
+  const [glossPresetMode, setGlossPresetMode] = useState<'tangut' | 'other' | undefined>(undefined);
   const [glossingParaIds, setGlossingParaIds] = useState<Record<string, boolean>>({});
   const [notesHubCounts, setNotesHubCounts] = useState({ total: 0, standalone: 0 });
   const [activeParagraphId, setActiveParagraphId] = useState<string | null>(null);
@@ -1764,24 +1769,26 @@ export function App() {
       >
         {/* Left: Ghost Library Toggle + Vyutpatti Brand + Quiet Active Title */}
         <div className="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            onClick={() => setSidebarOpen((v) => !v)}
-            className="ghost-btn p-1.5 cursor-pointer shrink-0"
-            title={sidebarOpen ? '收合左側書庫欄' : '展開左側書庫欄'}
-          >
-            {sidebarOpen ? (
-              <PanelLeftClose className="w-4 h-4" />
-            ) : (
-              <PanelLeftOpen className="w-4 h-4" />
-            )}
-          </button>
+          {mainView !== 'home' && (
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((v) => !v)}
+              className="ghost-btn p-1.5 cursor-pointer shrink-0"
+              title={sidebarOpen ? '收合左側書庫欄' : '展開左側書庫欄'}
+            >
+              {sidebarOpen ? (
+                <PanelLeftClose className="w-4 h-4" />
+              ) : (
+                <PanelLeftOpen className="w-4 h-4" />
+              )}
+            </button>
+          )}
 
           <button
             type="button"
-            onClick={() => setMainView('reader')}
+            onClick={() => setMainView('home')}
             className="ghost-btn flex items-center gap-2 px-1.5 py-1 shrink-0 cursor-pointer"
-            title="回到閱讀視圖"
+            title="回到 Vyutpatti 首頁"
           >
             <img
               src="/vyutpatti-cover.jpg"
@@ -1824,11 +1831,13 @@ export function App() {
         <nav className="apple-segmented flex items-center text-[12px] shrink-0">
           {(
             [
+              { id: 'home', label: '首頁', icon: Home, title: 'Vyutpatti 語文學首頁' },
               { id: 'reader', label: '閱讀', icon: BookOpenText, title: '雙語精讀閱讀器' },
+              { id: 'corpus', label: '西夏語料庫', icon: Library, title: '西夏語對齊語料庫與內建語法知識庫' },
+              { id: 'gloss', label: 'Gloss', icon: Languages, title: '內建純 OCR 與萊比錫標註工作台' },
               { id: 'notes', label: '筆記', icon: StickyNote, title: '我的筆記與書籤資料夾' },
               { id: 'kb', label: '知識庫', icon: Database, title: 'NotebookLM 級跨文獻知識庫' },
-              { id: 'review', label: '文獻綜述', icon: Network, title: '考釋史與學術譜系綜述工作室' },
-              { id: 'gloss', label: 'Gloss', icon: Languages, title: 'VākBod 純 OCR 與萊比錫標註工作台' },
+              { id: 'review', label: '綜述', icon: Network, title: '考釋史與學術譜系綜述工作室' },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -1840,7 +1849,10 @@ export function App() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setMainView(item.id)}
+                onClick={() => {
+                  if (item.id === 'gloss') setGlossPresetMode(undefined);
+                  setMainView(item.id);
+                }}
                 data-active={active}
                 className="apple-segmented-item inline-flex items-center gap-1.5 px-2.5 py-1 font-medium cursor-pointer"
                 title={item.title}
@@ -1849,7 +1861,7 @@ export function App() {
                   className="w-3.5 h-3.5"
                   style={{ color: active ? 'var(--accent)' : 'currentColor', opacity: active ? 1 : 0.72 }}
                 />
-                <span className="hidden sm:inline">{item.label}</span>
+                <span className="hidden md:inline">{item.label}</span>
               </button>
             );
           })}
@@ -1984,7 +1996,7 @@ export function App() {
 
       {/* Main 3-Pane Workspace */}
       <div className="flex-1 flex min-h-0 overflow-hidden relative z-10">
-        {sidebarOpen && (
+        {sidebarOpen && mainView !== 'home' && (
           <Sidebar
             documents={documents}
             folders={folders}
@@ -2046,7 +2058,44 @@ export function App() {
           onScroll={handleReaderScroll}
           className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 relative"
         >
-          {mainView === 'review' ? (
+          {mainView === 'home' ? (
+            <HomePortalView
+              documentCount={documents.length}
+              notesCount={notesHubCounts.total}
+              hmstRuleCount={
+                styleGuide?.sections
+                  ? Object.values(styleGuide.sections).reduce(
+                      (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
+                      0,
+                    )
+                  : 0
+              }
+              onEnterReader={() => {
+                setSidebarOpen(true);
+                setMainView('reader');
+              }}
+              onEnterTangutCorpus={() => setMainView('corpus')}
+              onEnterTangutGloss={() => {
+                setGlossPresetMode('tangut');
+                setMainView('gloss');
+              }}
+              onEnterOtherGloss={() => {
+                setGlossPresetMode('other');
+                setMainView('gloss');
+              }}
+              onEnterKnowledgeBase={() => setMainView('kb')}
+              onEnterReview={() => setMainView('review')}
+              onEnterNotes={() => setMainView('notes')}
+              onOpenUsage={() => setUsageOpen(true)}
+            />
+          ) : mainView === 'corpus' ? (
+            <TangutCorpusView
+              onOpenTangutGloss={() => {
+                setGlossPresetMode('tangut');
+                setMainView('gloss');
+              }}
+            />
+          ) : mainView === 'review' ? (
             <LiteratureReviewView
               documents={documents}
               folders={folders}
@@ -2059,6 +2108,7 @@ export function App() {
           ) : mainView === 'gloss' ? (
             <GlossStudioView
               settings={settings}
+              presetMode={glossPresetMode}
               onOpenSettings={() => setSettingsOpen(true)}
               onImportedDoc={async (doc) => {
                 setMainView('reader');

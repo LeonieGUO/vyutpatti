@@ -445,12 +445,84 @@ export interface UsageTotals {
   estimatedCostUsd: number;
 }
 
+export interface SubscriptionQuotaSummary {
+  planId: 'google_ai_ultra' | 'google_ai_pro' | 'google_ai_free' | 'gcp_paid' | 'auto';
+  planLabel: string;
+  accountEmail: string;
+  verifiedSource: string;
+  lastCheckedAt: string;
+  nextCheckAt: string;
+  agyConnected: boolean;
+  geminiWeeklyRemainingPct: number | null;
+  geminiWeeklyResetAt: string | null;
+  geminiFiveHourRemainingPct: number | null;
+  geminiFiveHourResetAt: string | null;
+  claudeWeeklyRemainingPct: number | null;
+  claudeWeeklyResetAt: string | null;
+  claudeFiveHourRemainingPct: number | null;
+  claudeFiveHourResetAt: string | null;
+  googleOneUrl: string;
+  aiStudioPlanUrl: string;
+}
+
+export interface GlossCorpusEntry {
+  key: string;
+  lang: string;
+  sourceDoc?: string;
+  textSnippet: string;
+  markdown: string;
+  sentences: Array<{
+    num?: string;
+    ex: string;
+    tokens: Array<{ gla: string; glb: string; glc: string }>;
+    ft: string;
+  }>;
+  syntaxNote?: string;
+  detectedScript: string;
+  updatedAt: string;
+}
+
+export interface GlossCorpusResponse {
+  totalEntries: number;
+  totalSentences: number;
+  filteredEntries: number;
+  sources: Array<{ name: string; count: number }>;
+  entries: GlossCorpusEntry[];
+}
+
+export interface GrammarRuleEntry {
+  id: string;
+  language: 'tangut' | 'tibetan' | 'sanskrit';
+  category: string;
+  title: string;
+  patterns?: string[];
+  core?: boolean;
+  rule: string;
+  glossTag?: string;
+  source?: string;
+}
+
+export interface GrammarKbRecord {
+  version: string;
+  updatedAt: string;
+  sources: Array<{
+    id: string;
+    language: 'tangut' | 'tibetan' | 'sanskrit';
+    title: string;
+    author?: string;
+    importedAt: string;
+    ruleCount: number;
+  }>;
+  rules: GrammarRuleEntry[];
+}
+
 export interface UsageDashboardSummary {
   today: UsageTotals;
   month: UsageTotals;
   allTime: UsageTotals;
   byModel: (UsageTotals & { model: string })[];
   byFeature: (UsageTotals & { feature: UsageFeature })[];
+  subscription?: SubscriptionQuotaSummary;
   recent: UsageEntry[];
   quota: {
     billingTier: 'paid' | 'free' | 'unknown';
@@ -488,6 +560,8 @@ export interface UsageDashboardSummary {
 export interface AppSettings {
   geminiAccountEmail?: string;
   preferGeminiAccountCli?: boolean;
+  subscriptionPlan?: 'google_ai_ultra' | 'google_ai_pro' | 'google_ai_free' | 'gcp_paid' | 'auto';
+  subscriptionCheckedAt?: string;
   defaultModel: string;
   translationModel: string;
   defaultThinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
