@@ -444,25 +444,25 @@ body,
   letter-spacing: 0 !important;
   font-variant-ligatures: normal;
   text-rendering: optimizeLegibility;
-  line-height: 1.85;
+  line-height: 1.9;
 }
 
 .leipzig-gloss-grid {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  column-gap: 1.25rem;
-  row-gap: 1.35rem;
+  column-gap: 1.15rem;
+  row-gap: 1.55rem;
 }
 
 .leipzig-gloss-col {
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.14rem;
+  gap: 0.18rem;
   max-width: 100%;
-  padding: 0.15rem 0.25rem;
-  margin: -0.15rem -0.25rem;
+  padding: 0.16rem 0.28rem;
+  margin: -0.16rem -0.28rem;
   border-radius: 0.45rem;
   transition: background-color 0.15s ease;
 }
@@ -473,8 +473,8 @@ body,
 
 .leipzig-gla {
   font-family: var(--font-source-stack);
-  font-size: 1.12rem;
-  line-height: 1.55;
+  font-size: 1.14rem;
+  line-height: 1.6;
   color: var(--text-primary);
   letter-spacing: 0 !important;
   font-variant-ligatures: normal;
@@ -482,17 +482,17 @@ body,
 }
 
 .leipzig-glb {
-  font-family: var(--font-source-stack);
-  font-size: 0.88rem;
-  line-height: 1.4;
+  font-family: "Gentium Plus", "Cormorant Garamond", Georgia, serif;
+  font-size: 0.9rem;
+  line-height: 1.38;
   color: var(--text-primary);
-  opacity: 0.9;
+  opacity: 0.88;
   letter-spacing: 0 !important;
 }
 
 .leipzig-glc {
   font-family: var(--font-zh-stack);
-  font-size: 0.83rem;
+  font-size: 0.84rem;
   line-height: 1.42;
   color: var(--text-secondary);
   letter-spacing: 0 !important;
@@ -500,15 +500,17 @@ body,
 
 .leipzig-tag {
   color: var(--accent);
-  font-weight: 500;
-  font-size: 0.88em;
+  font-variant-caps: all-small-caps;
+  font-weight: 600;
+  font-size: 0.96em;
+  letter-spacing: 0.02em;
 }
 
 .leipzig-ft {
   font-family: var(--font-zh-stack);
   font-style: italic;
-  font-size: 0.94rem;
-  line-height: 1.75;
+  font-size: 0.95rem;
+  line-height: 1.8;
   color: var(--text-primary);
   opacity: 0.92;
   letter-spacing: 0 !important;

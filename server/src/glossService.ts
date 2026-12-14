@@ -240,7 +240,7 @@ print(json.dumps({
 `;
 
   try {
-    return await runPythonJson<GlossPreprocessResult>(pythonBin, root, pyScript, [trimmed, lang], 15_000);
+    return await runPythonJson<GlossPreprocessResult>(pythonBin, root, pyScript, [trimmed, lang], 3_500);
   } catch {
     const script = lang === 'auto' ? detectScriptJs(trimmed) : lang;
     return {
@@ -406,6 +406,125 @@ function cleanSingleToken(raw: string): string {
   return raw.replace(/\s+/g, '-').trim();
 }
 
+function parseGlcLineServer(raw: string): string[] {
+  const cleaned = raw.replace(/\u00a0/g, ' ').trim();
+  if (!cleaned) return [];
+  const items: string[] = [];
+  let i = 0;
+  const n = cleaned.length;
+  while (i < n) {
+    while (i < n && /\s/.test(cleaned[i])) i += 1;
+    if (i >= n) break;
+    if (cleaned[i] === '[') {
+      let depth = 1;
+      const start = i + 1;
+      i += 1;
+      while (i < n && depth > 0) {
+        if (cleaned[i] === '[') depth += 1;
+        else if (cleaned[i] === ']') depth -= 1;
+        i += 1;
+      }
+      const inside = depth === 0 ? cleaned.slice(start, i - 1).trim() : cleaned.slice(start).trim();
+      if (inside) items.push(inside);
+    } else {
+      const start = i;
+      while (i < n && !/\s/.test(cleaned[i])) i += 1;
+      const tok = cleaned.slice(start, i).trim();
+      if (tok) items.push(tok);
+    }
+  }
+  return items;
+}
+
+/**
+ * Parses direct ```gloss blocks (or raw \ex / \gla / \glb / \glc / \ft lines) into LeipzigSentence[].
+ */
+export function parseGlossBlocksFromOutput(rawOutput: string): {
+  sentences: LeipzigSentence[];
+  syntaxNote?: string;
+} {
+  const sentences: LeipzigSentence[] = [];
+  const blockRe = /```(?:gloss)?\s*([\s\S]*?)```/gi;
+  const blocks: string[] = [];
+  let lastEnd = 0;
+  let m: RegExpExecArray | null;
+  while ((m = blockRe.exec(rawOutput)) !== null) {
+    if (/\\gla\b/.test(m[1])) {
+      blocks.push(m[1].trim());
+      lastEnd = blockRe.lastIndex;
+    }
+  }
+  let trailing = lastEnd > 0 ? rawOutput.slice(lastEnd).trim() : '';
+
+  if (blocks.length === 0 && /\\gla\b/.test(rawOutput)) {
+    // Model emitted bare \ex / \gla / \glb / \glc / \ft without fences
+    blocks.push(rawOutput.trim());
+    trailing = '';
+  }
+
+  for (const blk of blocks) {
+    const lines = blk
+      .replace(/\r\n/g, '\n')
+      .replace(/\u00a0/g, ' ')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    let num = '';
+    let ex = '';
+    let gla = '';
+    let glb = '';
+    let glc = '';
+    let ft = '';
+
+    for (const line of lines) {
+      if (line.startsWith('\\num')) num = line.replace(/^\\num\s*/, '').trim();
+      else if (line.startsWith('\\ex')) ex = line.replace(/^\\ex\s*/, '').trim();
+      else if (line.startsWith('\\gla')) gla = line.replace(/^\\gla\s*/, '').trim();
+      else if (line.startsWith('\\glb')) glb = line.replace(/^\\glb\s*/, '').trim();
+      else if (line.startsWith('\\glc')) glc = line.replace(/^\\glc\s*/, '').trim();
+      else if (line.startsWith('\\ft')) ft = line.replace(/^\\ft\s*/, '').trim();
+    }
+
+    const glaTokens = gla ? gla.split(/\s+/).filter(Boolean) : [];
+    const glbTokens = glb ? glb.split(/\s+/).filter(Boolean) : [];
+    const glcTokens = glc ? parseGlcLineServer(glc) : [];
+    const len = Math.max(glaTokens.length, glbTokens.length, glcTokens.length);
+    if (len === 0) continue;
+
+    const tokens = Array.from({ length: len }, (_, idx) => ({
+      gla: glaTokens[idx] || '—',
+      glb: glbTokens[idx] || '—',
+      glc: glcTokens[idx] || '—',
+    }));
+
+    const cleanEx =
+      ex ||
+      (/[\u0F00-\u0FFF]/.test(gla)
+        ? normalizeTibetanUnicodeSpacing(gla)
+        : gla);
+
+    sentences.push({
+      num: num || undefined,
+      ex: /[\u0F00-\u0FFF]/.test(cleanEx) ? normalizeTibetanUnicodeSpacing(cleanEx) : cleanEx,
+      tokens,
+      ft: ft.replace(/\*\*/g, '').trim(),
+    });
+  }
+
+  return {
+    sentences,
+    syntaxNote: trailing && !trailing.startsWith('\\') ? trailing : undefined,
+  };
+}
+
+function formatGlcTokenOut(raw: string): string {
+  const clean = raw.replace(/[\[\]]/g, '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!clean) return '—';
+  // Keep single-word tokens bare (clean LaTeX/Obsidian style), wrap multi-word tokens in [...]
+  return /\s/.test(clean) ? `[${clean}]` : clean;
+}
+
 export function compileLeipzigSentencesToMarkdown(
   sentences: LeipzigSentence[],
   syntaxNote?: string,
@@ -415,15 +534,11 @@ export function compileLeipzigSentencesToMarkdown(
   for (const s of sentences) {
     if (!s.tokens || s.tokens.length === 0) continue;
 
-    // Normalize Tibetan \ex so there are zero interior ASCII spaces inside Tibetan words
     const hasTibetan = /[\u0F00-\u0FFF]/.test(s.ex);
     const cleanEx = (hasTibetan ? normalizeTibetanUnicodeSpacing(s.ex) : s.ex).trim();
     const glaLine = s.tokens.map((t) => cleanSingleToken(t.gla)).join(' ');
     const glbLine = s.tokens.map((t) => cleanSingleToken(t.glb)).join(' ');
-    const glcLine = s.tokens
-      .map((t) => `[${t.glc.replace(/[\[\]]/g, '').replace(/\s+/g, ' ').trim()}]`)
-      .join(' ');
-    // Strictly forbid `**` in \ft
+    const glcLine = s.tokens.map((t) => formatGlcTokenOut(t.glc)).join(' ');
     const cleanFt = s.ft.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
 
     const lines = [
@@ -446,20 +561,82 @@ export function compileLeipzigSentencesToMarkdown(
   return out;
 }
 
+function buildFastGlossPrompts(params: {
+  raw: string;
+  pre: GlossPreprocessResult;
+  includeSyntaxNote?: boolean;
+  exampleStartNum?: number;
+}): { systemInstruction: string; userPrompt: string } {
+  const numLine =
+    typeof params.exampleStartNum === 'number'
+      ? `\\num ${params.exampleStartNum}`
+      : '\\num 1';
+
+  const systemInstruction = `你是專精古典藏語、梵語與西夏語的語言學家，嚴格遵循萊比錫語法標註規則（Leipzig Glossing Rules）直接輸出 Obsidian / LaTeX 行間對齊 \`\`\`gloss 區塊。
+
+## 嚴格輸出規格（極速省 Token · 1 對 1 詞數精確對齊）
+1. 直接輸出一個或多個 \`\`\`gloss 程式碼塊，不要加任何開場白。每個區塊包含：
+   - \`\\num\`（例句編號，如 \`\\num 2\`）
+   - \`\\ex\`（無多餘空格的完整原典句子；藏文詞間不加 ASCII 空格）
+   - \`\\gla\`（按語法詞以單一空格切分的原文）
+   - \`\\glb\`（與 \`\\gla\` **詞數完全相同**的轉寫／擬音：藏語用 EWTS Wylie 且多音節詞內用 \`-\` 連接如 \`rab-tu-byung-ba'i\`、\`med-par\`、句末 \`།\` 標 \`/\`；梵語用 IAST；西夏語用 GX2024.11/GHC 擬音）
+   - \`\\glc\`（與 \`\\gla\`、\`\\glb\` **詞數完全相同**的萊比錫逐詞標註：單一詞組直接寫如 \`出家(pra-vraj)-GEN\`、\`Dharma\`、\`-TOP\`、\`-CAUS\`、\`-AUX\`、\`SFP\`、\`-NegP\`、\`-COORD\`；若某詞標註內含空格，必須用方括號包起來如 \`[to be a deputy-NP-補語標記]\`、\`[無上的；unsurpassed.highest-NP-GEN]\`）
+   - \`\\ft\`（流暢忠實的繁體中文翻譯，可附括號直譯如 \`（lit. ...）\`，嚴禁出現 \`**\` 粗體符號）
+2. 務必確保 \`\\gla\`、\`\\glb\`、\`\\glc\` 三行的詞項數量**嚴格一致**！
+3. ${
+    params.includeSyntaxNote
+      ? '在最後一個 ```gloss 區塊後方，用 2–3 句繁體中文簡明點出核心句法結構。'
+      : '只輸出 ```gloss 區塊，不加任何額外解說以極致節省 Token。'
+  }
+
+範例格式：
+\`\`\`gloss
+${numLine}
+\\ex རབ་ཏུ་བྱུང་བའི་ཆོས་ནི་བདུད་ཀྱི་འཁོར་མེད་པར་བྱེད་ཅིང་།
+\\gla རབ་ཏུ་བྱུང་བའི་ ཆོས་ ནི་ བདུད་ ཀྱི་ འཁོར་ མེད་པར་ བྱེད་ ཅིང་།
+\\glb rab-tu-byung-ba'i chos ni bdud kyi 'khor med-par byed cing/
+\\glc 出家(pra-vraj)-GEN Dharma -TOP Māra.天魔 -GEN 眷屬 不存在-補語標記 -CAUS -COORD
+\\ft 出家的法使天魔的眷屬消失（lit.不存在）。
+\`\`\``;
+
+  const hintLines: string[] = [];
+  if (params.pre.normalized && params.pre.normalized !== params.raw) {
+    hintLines.push(`【本機正規化原文】\n${params.pre.normalized}`);
+  }
+  if (params.pre.transliteration) {
+    hintLines.push(`【本機轉寫參考（零 Token）】\n${params.pre.transliteration}`);
+  }
+  if (params.pre.tangutHints) {
+    hintLines.push(`【本機西夏詞典與 GX 擬音參考】\n${params.pre.tangutHints}`);
+  }
+  if (typeof params.exampleStartNum === 'number') {
+    hintLines.push(`【起始編號】\\num ${params.exampleStartNum}（多句請依序遞增）`);
+  }
+
+  const userPrompt = [
+    `【待標註文本（${params.pre.script}）】\n${params.raw}`,
+    ...hintLines,
+    '請直接輸出精確對齊的 ```gloss 區塊：',
+  ].join('\n\n');
+
+  return { systemInstruction, userPrompt };
+}
+
 /**
- * Low-token Gemini Leipzig Interlinear Gloss generator:
+ * Fast, streaming, low-token Leipzig Interlinear Gloss generator:
  * - Zero DharmaMitra dictionary/tagging queries!
- * - Uses zero-token local VākBod transliteration & offline Tangut GX/GHC hints
- * - Uses gemini-4-hydrogen (or flash-lite) with thinking_level='minimal' and strict JSON tuple schema
- *   so token usage is minimal AND 1-to-1 alignment across \gla/\glb/\glc is guaranteed by construction.
+ * - Zero nested JSON-schema compilation latency — streams direct ```gloss format immediately!
+ * - Defaults to Gemini 4 Neon with minimal/low thinking for 2-5s response & minimal token spend.
  */
-export async function generateLeipzigGloss(params: {
+export async function streamGenerateLeipzigGloss(params: {
   text: string;
   lang?: GlossLang;
   model?: string;
   includeSyntaxNote?: boolean;
   exampleStartNum?: number;
   label?: string;
+  onTextDelta?: (delta: string) => void;
+  onStatus?: (message: string) => void;
 }): Promise<LeipzigGlossResult> {
   const raw = params.text.trim();
   if (!raw) {
@@ -468,69 +645,73 @@ export async function generateLeipzigGloss(params: {
 
   const apiKey = resolveApiKey();
   if (!apiKey) {
-    throw new Error('尚未設定 Gemini API Key。請先點擊右上角「設定」填入您的 Gemini API Key。');
+    throw new Error('尚未設定 Gemini API Key。請先點擊底部「設定」填入您的 Gemini API Key。');
   }
 
-  // Zero-token local preprocessing via VākBod (translit.py & offline tangut.py DB)
+  // Shortcut: if user already pasted a valid ```gloss block, render instantly at 0 tokens!
+  if (/\\gla\b/.test(raw) && /\\glc\b/.test(raw)) {
+    const parsedDirect = parseGlossBlocksFromOutput(raw);
+    if (parsedDirect.sentences.length > 0) {
+      const md = compileLeipzigSentencesToMarkdown(parsedDirect.sentences, parsedDirect.syntaxNote);
+      params.onTextDelta?.(md);
+      return {
+        markdown: md,
+        sentences: parsedDirect.sentences,
+        syntaxNote: parsedDirect.syntaxNote,
+        detectedScript: detectScriptJs(raw),
+        tokenUsage: { inputTokens: 0, outputTokens: 0, thoughtTokens: 0, totalTokens: 0 },
+      };
+    }
+  }
+
+  params.onStatus?.('本機零 Token 預處理（分詞／轉寫參考）…');
   const pre = await preprocessWithVakbod(raw, params.lang || 'auto');
-  const model = params.model || 'gemini-4-hydrogen';
+  const model = params.model || 'gemini-4-neon';
 
-  const systemInstruction = `你是專精梵語、古典藏語與西夏語的語言學家，嚴格遵循萊比錫語法標註規則（Leipzig Glossing Rules）進行省 Token、高精度逐詞語法標註。
+  const { systemInstruction, userPrompt } = buildFastGlossPrompts({
+    raw,
+    pre,
+    includeSyntaxNote: params.includeSyntaxNote,
+    exampleStartNum: params.exampleStartNum,
+  });
 
-核心規範：
-1. 若輸入是學術論文段落（含英文/中文夾雜原典引句），僅提取其中的梵語、古典藏語或西夏語例句／短語進行逐詞標註；若整段皆為原典，則逐句完整標註，絕不遺漏任何詞句。
-2. 每個詞項以 { "gla": 原文分詞, "glb": 轉寫或擬音, "glc": 萊比錫語法標註 } 三元組輸出，確保 1 對 1 精確對齊：
-   - 藏語：ex 用無多餘空格的藏文 Unicode；gla 按語法詞切分（如 རབ་ཏུ་བྱུང་བའི་、ཆོས་、ནི་、བདུད་、ཀྱི་）；glb 用 EWTS Wylie 轉寫，**多音節詞內用 \`-\` 連接**（如 \`rab-tu-byung-ba'i\`、\`med-par\`、\`bla-na-med-pa'i\`），句末 shad 標 \`/\`。
-   - 梵語：ex 與 gla 用天城文（Devanagari）；glb 用 IAST，複合詞以 \`-\` 連接，\`।\` 轉 \`/\`。
-   - 西夏語：ex 與 gla 用西夏文 Unicode；glb 用龔勳 GX2024.11（或 GHC）擬音，多字詞用 \`-\` 連接。
-3. glc 嚴格採萊比錫風格：實詞給繁體中文（可簡附關鍵原詞如 \`出家(pra-vraj)-GEN\`、\`Māra.天魔\`），語法標記用標準縮寫（如 \`-GEN\`, \`-TOP\`, \`-ERG\`, \`-LOC\`, \`-ABL\`, \`-ALL\`, \`-TERM\`, \`-NP\`, \`-CAUS\`, \`-AUX\`, \`-SFP\`, \`-COORD\`, \`-NegP\`, \`-IMP\`, \`-NOM\`, \`-ACC\`, \`-INST\`, \`-PPP\`, \`-3SG.PRS.ACT\` 等），簡明精準，不寫冗長句子。
-4. ft 提供流暢忠實的繁體中文翻譯（可加括號直譯如 \`(lit. ...)\`），嚴禁出現 \`**\` 符號。
-5. ${
-    params.includeSyntaxNote
-      ? 'syntaxNote 請用 2–3 句繁體中文精煉點出主謂結構與關鍵形態語法（勿冗長）。'
-      : 'syntaxNote 留空字串 "" 以節省 token。'
-  }
-6. 嚴格輸出 JSON 物件（無多餘前後綴文字）。`;
-
-  const hintLines: string[] = [];
-  if (pre.normalized && pre.normalized !== raw) {
-    hintLines.push(`【本機正規化原文】\n${pre.normalized}`);
-  }
-  if (pre.transliteration) {
-    hintLines.push(`【本機轉寫／擬音參考（零 Token 生成）】\n${pre.transliteration}`);
-  }
-  if (pre.tangutHints) {
-    hintLines.push(`【本機西夏文詞典與 GX 擬音參考】\n${pre.tangutHints}`);
-  }
-  if (typeof params.exampleStartNum === 'number') {
-    hintLines.push(`【例句起始編號】從 (${params.exampleStartNum}) 開始（若原文已有編號則保留原編號）。`);
-  }
-
-  const userPrompt = [
-    `【待標註文本（偵測文字系統：${pre.script}）】\n${raw}`,
-    ...hintLines,
-    '請輸出精簡精準的萊比錫逐詞標註 JSON。',
-  ].join('\n\n');
-
+  params.onStatus?.(`連線 ${model} 串流生成萊比錫逐詞標註…`);
   const ai = new GoogleGenAI({ apiKey });
 
-  const interaction = await ai.interactions.create({
+  const stream = await ai.interactions.create({
     model,
     system_instruction: systemInstruction,
     input: userPrompt,
-    response_format: {
-      type: 'text' as const,
-      mime_type: 'application/json' as const,
-      schema: LEIPZIG_RESPONSE_SCHEMA,
-    },
     generation_config: {
-      thinking_level: 'minimal',
+      thinking_level: 'low',
       temperature: 0.15,
       max_output_tokens: 4096,
     },
+    stream: true,
   });
 
-  const usage = interaction.usage;
+  let fullText = '';
+  let usage:
+    | {
+        total_input_tokens?: number;
+        total_output_tokens?: number;
+        total_thought_tokens?: number;
+        total_cached_tokens?: number;
+        total_tokens?: number;
+      }
+    | undefined;
+
+  for await (const event of stream) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ev = event as any;
+    if (ev.event_type === 'step.delta' && ev.delta?.type === 'text' && typeof ev.delta.text === 'string') {
+      fullText += ev.delta.text;
+      params.onTextDelta?.(ev.delta.text);
+    } else if (ev.event_type === 'interaction.completed' && ev.interaction?.usage) {
+      usage = ev.interaction.usage;
+    }
+  }
+
   recordUsage({
     feature: 'leipzig_gloss',
     model,
@@ -538,51 +719,17 @@ export async function generateLeipzigGloss(params: {
     label: params.label || `萊比錫標註 (${pre.script})`,
   });
 
-  const rawJsonText = extractInteractionText(interaction);
-  const fenced = rawJsonText.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = (fenced ? fenced[1] : rawJsonText).trim();
-
-  let parsed: { sentences?: LeipzigSentence[]; syntaxNote?: string };
-  try {
-    parsed = JSON.parse(candidate) as { sentences?: LeipzigSentence[]; syntaxNote?: string };
-  } catch {
-    const start = candidate.indexOf('{');
-    const end = candidate.lastIndexOf('}');
-    if (start !== -1 && end > start) {
-      parsed = JSON.parse(candidate.slice(start, end + 1)) as {
-        sentences?: LeipzigSentence[];
-        syntaxNote?: string;
-      };
-    } else {
-      throw new Error('Gemini 回傳的萊比錫標註 JSON 格式異常，請重試。');
-    }
+  const parsed = parseGlossBlocksFromOutput(fullText);
+  if (parsed.sentences.length === 0) {
+    throw new Error('模型未輸出有效的萊比錫 \\gla / \\glb / \\glc 結構，請重試。');
   }
 
-  const sentences: LeipzigSentence[] = (parsed.sentences || [])
-    .filter((s) => s && typeof s.ex === 'string' && Array.isArray(s.tokens) && s.tokens.length > 0)
-    .map((s) => ({
-      num: typeof s.num === 'string' && s.num.trim() ? s.num.trim() : undefined,
-      ex: /[\u0F00-\u0FFF]/.test(s.ex) ? normalizeTibetanUnicodeSpacing(s.ex) : s.ex.trim(),
-      tokens: s.tokens
-        .filter((t) => t && (t.gla || t.glb || t.glc))
-        .map((t) => ({
-          gla: String(t.gla || '').trim(),
-          glb: String(t.glb || '').trim(),
-          glc: String(t.glc || '').trim(),
-        })),
-      ft: String(s.ft || '').replace(/\*\*/g, '').trim(),
-    }));
-
-  if (sentences.length === 0) {
-    throw new Error('未在文本中偵測到可標註的梵語、藏語或西夏語例句。');
-  }
-
-  const syntaxNote = params.includeSyntaxNote && parsed.syntaxNote ? parsed.syntaxNote.trim() : undefined;
-  const markdown = compileLeipzigSentencesToMarkdown(sentences, syntaxNote);
+  const syntaxNote = params.includeSyntaxNote && parsed.syntaxNote ? parsed.syntaxNote : undefined;
+  const markdown = compileLeipzigSentencesToMarkdown(parsed.sentences, syntaxNote);
 
   return {
     markdown,
-    sentences,
+    sentences: parsed.sentences,
     syntaxNote,
     detectedScript: pre.script,
     tokenUsage: {
@@ -592,4 +739,15 @@ export async function generateLeipzigGloss(params: {
       totalTokens: usage?.total_tokens || 0,
     },
   };
+}
+
+export async function generateLeipzigGloss(params: {
+  text: string;
+  lang?: GlossLang;
+  model?: string;
+  includeSyntaxNote?: boolean;
+  exampleStartNum?: number;
+  label?: string;
+}): Promise<LeipzigGlossResult> {
+  return streamGenerateLeipzigGloss(params);
 }

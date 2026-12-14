@@ -11,6 +11,13 @@ interface MarkdownRendererProps {
   onFootnoteClick?: (noteId: string) => void;
 }
 
+const CIRCLED_NUM_MAP: Record<string, string> = {
+  '①': '1', '②': '2', '③': '3', '④': '4', '⑤': '5',
+  '⑥': '6', '⑦': '7', '⑧': '8', '⑨': '9', '⑩': '10',
+  '⑪': '11', '⑫': '12', '⑬': '13', '⑭': '14', '⑮': '15',
+  '⑯': '16', '⑰': '17', '⑱': '18', '⑲': '19', '⑳': '20',
+};
+
 const SUPERSCRIPT_DIGITS: Record<string, string> = {
   '⁰': '0',
   '¹': '1',
@@ -61,6 +68,17 @@ function preprocessFootnoteRefs(markdown: string, knownNoteIds?: Set<string>): s
             return `[${ascii}](#vyutpatti-fn-${encodeURIComponent(ascii)})`;
           }
           return m;
+        });
+
+        out = out.replace(/[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]/g, (ch) => {
+          const ascii = CIRCLED_NUM_MAP[ch];
+          if (ascii && knownNoteIds.has(ascii)) {
+            return `[${ascii}](#vyutpatti-fn-${encodeURIComponent(ascii)})`;
+          }
+          if (ascii && knownNoteIds.has(`e${ascii}`)) {
+            return `[e${ascii}](#vyutpatti-fn-${encodeURIComponent(`e${ascii}`)})`;
+          }
+          return ch;
         });
       }
 

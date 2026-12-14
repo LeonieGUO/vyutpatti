@@ -591,6 +591,20 @@ export async function generateLeipzigGlossApi(payload: {
   return handleJson<LeipzigGlossResult>(res);
 }
 
+export async function streamLeipzigGlossApi(
+  payload: {
+    text: string;
+    lang?: GlossLang;
+    model?: string;
+    includeSyntaxNote?: boolean;
+    exampleStartNum?: number;
+  },
+  onEvent: (eventName: string, data: unknown) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  return streamSsePost('/api/gloss/generate-stream', payload, { onEvent, signal });
+}
+
 export async function generateParagraphLeipzigGlossApi(
   docId: string,
   paragraphId: string,
