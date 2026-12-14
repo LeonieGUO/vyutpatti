@@ -9,6 +9,8 @@ import type {
   DwBlogSourceId,
   DwBlogsResponse,
   FolderRecord,
+  GeminiAccountEngine,
+  GeminiAccountStatus,
   GlossCapabilities,
   GlossLang,
   KbSession,
@@ -913,13 +915,60 @@ export async function replaceDocumentPdfApi(
   return handleJson(res);
 }
 
-// --- Zero-Token Bridge APIs (Antigravity + Gemini Web) ---
+// --- Direct Google / Gemini Account & @Gemini Auto-Run APIs ---
 export async function fetchBridgeStatus(): Promise<{
   capabilities: BridgeCapabilities;
+  geminiAccount: GeminiAccountStatus;
   tasks: BridgeTaskRecord[];
 }> {
   const res = await fetch('/api/bridge/status');
   return handleJson(res);
+}
+
+export async function updateGeminiAccountConfigApi(payload: {
+  geminiAccountEmail?: string;
+  preferGeminiAccountCli?: boolean;
+}): Promise<{ status: GeminiAccountStatus }> {
+  const res = await fetch('/api/gemini-account/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson(res);
+}
+
+export async function launchGeminiAccountLoginApi(payload: {
+  email?: string;
+  provider?: 'gemini-cli' | 'agy-cli';
+}): Promise<{
+  launched: boolean;
+  command: string;
+  message: string;
+  status: GeminiAccountStatus;
+}> {
+  const res = await fetch('/api/gemini-account/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson(res);
+}
+
+export async function autoRunBridgeTaskStream(
+  taskId: string,
+  payload: {
+    preferredEngine?: GeminiAccountEngine | 'auto';
+    allowApiFallback?: boolean;
+    geminiCliModel?: string;
+    mode?: 'append' | 'replace';
+  },
+  onEvent: (eventName: string, data: unknown) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  return streamSsePost(`/api/bridge/tasks/${encodeURIComponent(taskId)}/auto-run`, payload, {
+    onEvent,
+    signal,
+  });
 }
 
 export async function createBridgeTaskApi(payload: {

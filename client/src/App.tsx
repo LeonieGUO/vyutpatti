@@ -2850,10 +2850,10 @@ export function App() {
               setBridgeOpen(true);
             }}
             className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-            title="零 Token 橋接中心：連接 Antigravity 與 Gemini 網頁版免費處理文章（$0 API 費用）"
+            title="@Gemini 帳號直連自動處理：使用您的 Google / Gemini 帳號自動翻譯與生成萊比錫 Gloss（$0 API 計費）"
           >
             <Zap className="w-3.5 h-3.5 opacity-80" style={{ color: 'var(--emerald)' }} />
-            <span className="hidden sm:inline">零 Token</span>
+            <span className="hidden sm:inline">@Gemini</span>
           </button>
 
           <button

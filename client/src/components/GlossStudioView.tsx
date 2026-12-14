@@ -25,6 +25,7 @@ import type {
   GlossLang,
   LeipzigGlossResult,
 } from '../types';
+import { parseGlossContent, toLatexExpex, toTypstLeipzig } from './GlossBlock';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface GlossStudioViewProps {
@@ -68,7 +69,7 @@ export function GlossStudioView({
   const [streamPreview, setStreamPreview] = useState('');
   const [result, setResult] = useState<LeipzigGlossResult | null>(null);
   const [error, setError] = useState('');
-  const [copiedAll, setCopiedAll] = useState(false);
+  const [copiedAll, setCopiedAll] = useState<'obsidian' | 'latex' | 'typst' | null>(null);
   const [savingToLib, setSavingToLib] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -186,11 +187,30 @@ export function GlossStudioView({
     setGlossStatus('');
   };
 
-  const handleCopyAll = async () => {
+  const extractAllGlossBlocks = (md: string): string[] => {
+    const blocks: string[] = [];
+    const re = /```gloss\s*\n([\s\S]*?)```/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(md)) !== null) {
+      if (m[1]?.trim()) blocks.push(m[1].trim());
+    }
+    return blocks;
+  };
+
+  const handleCopyAll = async (format: 'obsidian' | 'latex' | 'typst') => {
     if (!result?.markdown) return;
-    await navigator.clipboard.writeText(result.markdown);
-    setCopiedAll(true);
-    setTimeout(() => setCopiedAll(false), 1800);
+    let text = result.markdown;
+    if (format === 'latex') {
+      const blocks = extractAllGlossBlocks(result.markdown);
+      text = blocks.map((b) => toLatexExpex(parseGlossContent(b))).join('\n\n');
+    } else if (format === 'typst') {
+      const blocks = extractAllGlossBlocks(result.markdown);
+      const header = '#import "@preview/leipzig-glossing:0.5.0": example\n\n';
+      text = header + blocks.map((b) => toTypstLeipzig(parseGlossContent(b), false)).join('\n\n');
+    }
+    await navigator.clipboard.writeText(text);
+    setCopiedAll(format);
+    setTimeout(() => setCopiedAll(null), 1800);
   };
 
   const handleSaveAsDocument = async () => {
@@ -579,10 +599,10 @@ export function GlossStudioView({
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => void handleCopyAll()}
+                onClick={() => void handleCopyAll('obsidian')}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer hover:opacity-85"
                 style={{
                   backgroundColor: 'var(--bg-subtle)',
@@ -590,12 +610,48 @@ export function GlossStudioView({
                   color: 'var(--text-primary)',
                 }}
               >
-                {copiedAll ? (
+                {copiedAll === 'obsidian' ? (
                   <Check className="w-3.5 h-3.5 text-emerald-500" />
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}
-                <span>{copiedAll ? '已複製全部 Gloss' : '複製全部 Obsidian .md'}</span>
+                <span>{copiedAll === 'obsidian' ? '已複製' : 'Obsidian'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyAll('latex')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer hover:opacity-85"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+                title="複製全部為 LaTeX ExPex 語法"
+              >
+                {copiedAll === 'latex' ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                <span>{copiedAll === 'latex' ? '已複製' : 'LaTeX'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyAll('typst')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer hover:opacity-85"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+                title="複製全部為 Typst (@preview/leipzig-glossing) 語法，可直接貼入 typst.app"
+              >
+                {copiedAll === 'typst' ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                <span>{copiedAll === 'typst' ? '已複製' : 'Typst'}</span>
               </button>
               <button
                 type="button"

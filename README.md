@@ -1,70 +1,130 @@
 <p align="center">
-  <img src="client/public/vyutpatti-cover.jpg" alt="Vyutpatti" width="140" style="border-radius: 24px;" />
+  <img src="client/public/vyutpatti-cover.jpg" alt="Vyutpatti" width="120" style="border-radius: 20px;" />
 </p>
 
-<h1 align="center">Vyutpatti (व्युत्पत्ति)</h1>
+<h1 align="center">Vyutpatti · व्युत्पत्ति · ངེས་ཚིག</h1>
 
 <p align="center">
-  <strong>Bilingual Academic Reader &amp; NotebookLM-Style Knowledge Base for Buddhist Studies, Tibetology, Indology &amp; Historical Linguistics</strong><br/>
-  專為梵語、古典藏語、西夏語佛教研究與歷史比較語言學打造的學術閱讀器與知識庫（由 Gemini API 驅動）<br/>
-  <sub>Latest Release: <strong>v1.23.0</strong></sub>
+  <strong>Philological Reading Environment, Leipzig Interlinear Glossing Workbench &amp; Research Corpus for Indology, Tibetology, Tangutology &amp; Historical-Comparative Linguistics</strong><br/>
+  面向梵語、古典藏語、西夏語文獻學、佛教研究與歷史比較語言學的雙語對照閱讀與語法標註工具<br/>
+  <sub>Version <strong>1.24.0</strong> · MIT License</sub>
 </p>
 
 ---
 
-## ✨ Core Features / 核心功能
+## Scope & Philological Design
 
-- **Strict Paragraph-by-Paragraph Bilingual Reading & Minimalist Dual-Bar UI (嚴格一段一譯與清爽雙工具列)**
-  - Vertical alternating layout by default, with 1-click toggle to Side-by-Side (左右雙欄), Source Only, or Translation Only in the sleek **Bottom Reading Control & System Utility Bar** — keeping the top header calm and distraction-free.
-  - Inline editing of both source & translation with automatic Markdown sync, plus **Obsidian-glass dark** (*VākBod* aesthetic), **Ivory**, and **Sepia** paper themes.
-- **Reader Outline Sidebar, Manual TOC Editing & Reading Position Memory (章節目錄側欄、人工校訂與閱讀進度記憶)**
-  - Collapsible left Reader Sidebar with AI hierarchical chapter/subsection recognition (with smart auto-retry & full manual editing/reordering), bookmark list tab, and automatic per-document reading position memory.
-  - Drag-and-drop reordering for folders and documents in the library sidebar.
-- **Living HMST Priority Style Guide Engine (動態 HMST 最高優先學術體例標準)**
-  - Links directly to your living *Hamburg Manual of Style for Tibetology (HMST)* document (`style_guide.json`) and automatically enforces HMST as the #1 priority standard across Literature Reviews, bibliography generation, citation titling, Sanskrit/Tibetan transliteration, footnotes, and Q&A.
-  - Supports **periodic in-place PDF updates**: upload a newer HMST version without losing bookmarks/notes, auto-detect the new release date, and refresh all rules across every synced device.
-- **Zero-Token Bridge: Antigravity × Gemini Web (零 API Token 處理橋接中心)**
-  - Extracts PDF pages (macOS native PDFKit) and Word `.docx` text completely locally at $0 API cost.
-  - Hand off full monographs or custom instructions to **Antigravity** (parallel zero-token processing + direct library write-back) or copy pre-packed HMST-aware prompts to **Gemini Web (`gemini.google.com`)** and paste replies straight back into Vyutpatti for automatic bilingual parsing.
-- **Custom User Tag Library & Starred Collections (自訂學術標籤庫與收藏管理)**
-  - Replace generic auto-labels with your own curated taxonomy (e.g., `西夏佛教`, `藏地聲明學`, `嘉絨語語言學`, `藏語語言學`, `藏傳佛教-寧瑪派`) with ★ starred pinning, 6 scholarly color tones, global rename synchronization, inline paper tagging, and instant sidebar filtering.
-- **Synchronized Footnotes & Endnotes Box + Exact Original Page Numbers (右側同步腳註／尾注與原始頁碼)**
-  - Dedicated right-side synchronized Footnotes & Endnotes panel with clickable inline superscript badges and bidirectional body ↔ note scrolling.
-  - Automatic `原文 第 N 頁` page badges on every paragraph for both **PDF** and native **OOXML `.docx`** (parsing native page breaks, `footnotes.xml`, and `endnotes.xml`).
-- **Native Complex-Script Typography, VākBod OCR & Low-Token Leipzig Gloss (古文字排版、OCR 與萊比錫語法標註)**
-  - Exact `unicode-range` routing & zero-letter-spacing shaping for **Classical Tibetan** (`Kailasa` / bundled `Qomolangma-Betsu.ttf`), **Sanskrit Devanagari & IAST**, and **Tangut** (bundled `Tangut_N4694_V17.ttf`) — zero dotted-circle rendering glitches.
-  - Publication-grade borderless auto-wrapping **Leipzig Interlinear Gloss** (` ```gloss ` with `\ex`, `\gla`, `\glb`, `\glc`, `\ft`), integrating OCR-only pipelines (MITRA BDRC / Surya / FlagRain Tangut OCR), local zero-token transliteration + offline Tangut lexicon lookup, and ultra-low-token Gemini morphological glossing right inside any paragraph or in the dedicated **Gloss Studio**.
-- **Seamless Auto-Continue Full-Document Import & Translation (全格式拖拽匯入與內部自動續譯)**
-  - Drag and drop **PDF (`.pdf`)**, **Word (`.docx` / `.doc`)**, **Bilingual Markdown (`.md`)**, or **Foreign Plain Text (`.txt`)** directly onto the window.
-  - Internal automatic 5-page PDF batch continuation (`pdf-lib`) and chunked Word/Text/URL translation — translates an entire academic monograph end-to-end without manual clicking.
-  - **HMST Academic Citation Auto-Titling**: AI formats imported papers following Dorji Wangchuk’s *Hamburg Manual of Style for Tibetology (HMST)*, with manual inline renaming anytime.
-  - Built-in **DW's Blogs** RSS/JSON feed reader & 1-click bilingual translator (*Sudharma Blog* & *Philologia Tibetica*).
-- **Literature Review & Exegetical History Studio (文獻綜述與考釋史工作台)**
-  - Select any subset of papers or folders to generate a chronological exegetical history (考釋史), academic genealogy (學術譜系), scholar-by-scholar core arguments (what they critique vs. emphasize), consensus vs. divergences, evidence strength, and thematic classifications (Buddhist Studies / Linguistics) with standard `中文通行譯名（外文原名）` naming.
-- **5 Specialized Gemini Scholar Tutor Modes (五大 Gemini 學術助教模式)**
-  - Click any paragraph or highlight any Sanskrit/Tibetan/Tangut phrase to ask Gemini with automatic surrounding context:
-    1. **快速段落解惑 (Quick Breakdown)**
-    2. **語文學與詞源剖析 (Philology & Historical-Comparative Etymology)**
-    3. **深度學術輔導模式 (Exhaustive Graduate-Seminar Exposition)**
-    4. **原典逐詞 Gloss (Strict 5-line ` ```gloss ` + Syntactic Analysis)**
-    5. **聯網學術溯源 (Google Search Grounding with verifiable citations)**
-- **Bookmarks, Handwritten Notes & NotebookLM-Style Knowledge Base (書籤筆記與全書庫知識庫)**
-  - Bookmark & annotate any paragraph with Markdown + `#tags`, write standalone notes inside **「我的筆記與書籤」**, and export clean bilingual `.md` or Obsidian study notes.
-  - Multi-document NotebookLM-style synthesis with `[S1 §4]` inline source links, instant full-text search across Sanskrit/Tibetan/Tangut/Chinese/notes, and optional 1-click sync to **Google Cloud Gemini File Search Store** (`models/gemini-embedding-2`).
-- **Cloud Storage, Real-Time Sync & Smart Billing/Quota Monitor (雲端託管、即時同步與帳單額度監控)**
-  - Real-time SSE sync (`/api/events`) across all devices + automatic `inbox/` drop-folder scanning + macOS Google Drive / iCloud Drive 1-click library binding.
-  - Built-in **Google Cloud & Gemini API Usage Monitor** with runtime `gcloud` billing auto-detection, monthly free-credit / budget progress bar, and post-credit overage calculation.
-  - Production **Dockerfile** & 1-click **Google Cloud Run** deployment with passcode protection (`VYUTPATTI_ACCESS_PASSWORD`) and persistent GCS volume mount (see [CLOUD_DEPLOY.md](./CLOUD_DEPLOY.md)).
+*Vyutpatti* (Skt. *vyutpatti*, Tib. *nges tshig* / *sbyar ba*, "etymological derivation and grammatical analysis") is a local-first, cloud-syncable reading and annotation environment designed for working with primary sources and secondary scholarship in **Sanskrit**, **Classical Tibetan**, and **Tangut (西夏語)** within Buddhist Studies, Tibetology, Indology, and Sino-Tibetan / Indo-European historical linguistics.
+
+Rather than treating academic PDFs and Word manuscripts as flat text, Vyutpatti preserves **paragraph-level source–translation correspondence**, **original page foliation/pagination (`p. N`)**, **synchronized footnote/endnote apparatus**, **strict Leipzig Interlinear Glossing**, and **Hamburg Manual of Style for Tibetology (HMST)** orthographic and bibliographic conventions.
 
 ---
 
-## 🚀 Quick Start / 本地啟動
+## 1. Leipzig Interlinear Glossing (Sanskrit · Classical Tibetan · Tangut)
+
+All primary-text glosses embedded in papers or generated in the dedicated **Leipzig Gloss Studio** conform strictly to the **Leipzig Glossing Rules** (Comrie, Haspelmath & Bickel), maintaining verified 1:1 token alignment across original script (`\gla`), transliteration or phonological reconstruction (`\glb`), morphological gloss (`\glc`), and idiomatic translation (`\ft`).
+
+### Script & Philological Conventions
+
+| Language / Script | Orthographic & Transliteration Representation | Morphological & Reconstruction Layer |
+| :--- | :--- | :--- |
+| **Classical Tibetan** (`U+0F00–U+0FFF`) | EWTS (Extended Wylie Transliteration Scheme) ↔ space-free Unicode Tibetan with standard *tsheg* (`་`) and clause-final *shad* (`།`); zero dotted-circle rendering defects via `Kailasa` / `Qomolangma-Betsu.ttf`. | Hyphenated word-level EWTS (`rab-tu-byung-ba'i`), case enclitics (`GEN`, `ERG`, `DAT`, `LOC`, `ABL`, `TERM`), nominalizers (`NP`), topic/focus (`TOP`, `FOC`), converbs (`CVB`), auxiliaries (`AUX`), and sentence-final particles (`SFP`). |
+| **Sanskrit** (`U+0900–U+097F` & IAST) | Devanāgarī and IAST with full diacritics (`ā ī ū ṛ ṝ ḷ ṃ ḥ ṅ ñ ṭ ḍ ṇ ś ṣ`). | External/internal *sandhi* resolution, nominal compound (*samāsa*) segmentation (*tatpuruṣa*, *bahuvrīhi*, *karmadhāraya*, *dvandva*), and verbal root/voice/tense-mood morphology. |
+| **Tangut / 西夏語** (`U+17000–U+187FF`) | Unicode Tangut rendered with bundled `Tangut_N4694_V17.ttf`; compatible with local Tangut lexicon lookup and Tibetan–Tangut–Chinese parallel collation. | Phonological reconstructions following Gong Xun (`GX2024.11`) / Gong Hwang-cherng (`GHC`), directional verbal prefixes, agreement suffixes, and grammatical postpositions. |
+
+### One-Click Export to LaTeX, Obsidian & Typst
+
+Every rendered interlinear gloss block includes single-click copy targets for standard linguistic typesetting and note-taking pipelines:
+
+#### 1) Obsidian (`obsidian-ling-gloss` fenced `gloss` block)
+
+````markdown
+```gloss
+\num 第 1 句
+\ex རབ་ཏུ་བྱུང་བའི་ཆོས་ནི་བདུད་ཀྱི་འཁོར་མེད་པར་བྱེད་ཅིང་།
+\gla རབ་ཏུ་བྱུང་བའི་ ཆོས་ ནི་ བདུད་ ཀྱི་ འཁོར་ མེད་པར་ བྱེད་ ཅིང་།
+\glb rab-tu-byung-ba'i chos ni bdud kyi 'khor med-par byed cing/
+\glc 出家(pra-vraj)-GEN 法 -TOP 魔羅 -GEN 眷屬 無-NP-TERM 作 -CVB
+\ft “出家之法能令魔羅眷屬消滅，”
+```
+````
+
+#### 2) LaTeX (`ExPex` package)
+
+```latex
+\ex
+% རབ་ཏུ་བྱུང་བའི་ཆོས་ནི་བདུད་ཀྱི་འཁོར་མེད་པར་བྱེད་ཅིང་།
+\begingl
+\gla རབ་ཏུ་བྱུང་བའི་ ཆོས་ ནི་ བདུད་ ཀྱི་ འཁོར་ མེད་པར་ བྱེད་ ཅིང་། //
+\glb rab-tu-byung-ba'i chos ni bdud kyi 'khor med-par byed cing/ //
+\glc 出家(pra-vraj)-GEN 法 -TOP 魔羅 -GEN 眷屬 無-NP-TERM 作 -CVB //
+\glft 「出家之法能令魔羅眷屬消滅，」 //
+\endgl
+\xe
+```
+
+#### 3) Typst (`typst.app` & local Typst via `@preview/leipzig-glossing:0.5.0`)
+
+```typst
+#import "@preview/leipzig-glossing:0.5.0": example
+
+#example((
+  header: [第 1 句: རབ་ཏུ་བྱུང་བའི་ཆོས་ནི་བདུད་ཀྱི་འཁོར་མེད་པར་བྱེད་ཅིང་།],
+  source: ([རབ་ཏུ་བྱུང་བའི་], [ཆོས་], [ནི་], [བདུད་], [ཀྱི་], [འཁོར་], [མེད་པར་], [བྱེད་], [ཅིང་།]),
+  transliteration: ([rab-tu-byung-ba'i], [chos], [ni], [bdud], [kyi], ['khor], [med-par], [byed], [cing/]),
+  morphemes: ([出家(pra-vraj)-#smallcaps[gen]], [法], [-#smallcaps[top]], [魔羅], [-#smallcaps[gen]], [眷屬], [無-#smallcaps[np]-#smallcaps[term]], [作], [-#smallcaps[cvb]]),
+  translation: [“出家之法能令魔羅眷屬消滅，”],
+))
+```
+
+*(Multi-clause passages automatically split into numbered gloss units and can be exported individually per clause or batched across an entire passage from Gloss Studio.)*
+
+---
+
+## 2. HMST Style Enforcement (Hamburg Manual of Style for Tibetology)
+
+Vyutpatti maintains a structured, editable style sheet (`style_guide.json`) derived from Dorji Wangchuk's *Hamburg Manual of Style for Tibetology (HMST)* and enforces it as the primary normative reference across:
+
+- **Citation & Title Formatting**: Imported monographs, articles, and blog essays are titled in HMST bibliographic style, with inline manual override.
+- **Transliteration & Orthography**: Enforces HMST conventions for Tibetan EWTS capitalization, Sanskrit IAST, text titles, primary-source sigla, and critical apparatus notation.
+- **Periodic In-Place Updates**: Newer revisions of the HMST PDF can be uploaded in place (`replace-pdf`) without losing existing bookmarks, notes, or cross-references, automatically refreshing extracted rules.
+
+---
+
+## 3. Textual Apparatus, Pagination & Reading Interface
+
+- **Strict Paragraph-by-Paragraph Alignment**: Alternating vertical layout (`vertical`) with instant switching to side-by-side (`split`), source-only, or translation-only views, plus inline editing synchronized to `bilingual.md`.
+- **Exact Source Pagination**: Retains original `原文 第 N 頁` page badges on each paragraph for both PDF documents and native OOXML `.docx` manuscripts (parsing Word explicit/rendered page breaks).
+- **Synchronized Footnotes & Endnotes Panel**: Extracts OOXML `word/footnotes.xml` and `word/endnotes.xml` as well as PDF page-bottom notes into a right-hand synchronized apparatus column linked bi-directionally to inline markers (`[^1]`, `[^e1]`).
+- **Outline Navigation & Reading State**: Collapsible left outline panel supporting AI structural heading detection with manual hierarchical editing, bookmark index, and per-document reading position persistence.
+- **Complex-Script Typography**: Isolated `unicode-range` font routing with zero letter-spacing for Indic, Tibetan, and Tangut clusters (`Gentium Plus`, `Noto Serif TC`, `Kailasa` / `Qomolangma-Betsu.ttf`, `Kohinoor Devanagari`, `Tangut_N4694_V17.ttf`).
+
+---
+
+## 4. Philological Querying, Exegetical History & Research Corpus
+
+- **Paragraph-Level Analysis**: Five domain-specific query modes with surrounding paragraph context:
+  1. **Quick Breakdown** — syntactic and argumentative structure.
+  2. **Philology & Historical-Comparative Etymology** — root/stem derivation, *Mahāvyutpatti* Sanskrit–Tibetan equivalences, and Tangut–Tibetan–Chinese cognate comparison.
+  3. **Seminar Commentary** — exhaustive conceptual and doxographical exposition.
+  4. **Interlinear Gloss** — on-demand 5-line Leipzig ```` ```gloss ```` generation.
+  5. **Grounded Verification** — citation and secondary-literature verification via Google Search grounding.
+- **Exegetical History & Literature Review Studio (考釋史與文獻綜述)**: Compiles chronological and thematic syntheses across selected papers (translation studies, philology, doctrinal analysis, or historical linguistics), summarizing each scholar's core thesis, objects of critique, evidentiary weight, and consensus vs. open debates, with standard `中文通行譯名（Original Name）` author formatting and HMST bibliography.
+- **Corpus Indexing, Notes & Custom Taxonomy**: User-defined disciplinary tag library (e.g., `西夏佛教`, `藏地聲明學`, `嘉絨語語言學`, `藏語語言學`, `藏傳佛教-寧瑪派`), paragraph bookmarks and Markdown notes, standalone research notes, full-text corpus search, and optional Google Gemini File Search Store synchronization.
+- **Direct `@Gemini` Account Execution**: Connects directly to your Google/Gemini account via official `@google/gemini-cli` OAuth (or Antigravity CLI `agy`), prioritizing Gemini models at zero API token billing for full-document translation and batch Leipzig glossing, with optional fallback to the Gemini Interactions API (`gemini-4-neon`) and adaptive thinking depth (`low` / `medium` / `high`).
+
+---
+
+## 5. Installation & Usage
 
 ### Prerequisites
-- Node.js >= 20
-- A Google Gemini API Key from [Google AI Studio](https://aistudio.google.com/)
 
-### Install & Run
+- **Node.js** `>= 20`
+- Either:
+  - **Direct Google / Gemini Account (Zero API Billing)**: Official [`@google/gemini-cli`](https://github.com/google-gemini/gemini-cli) signed in via Google OAuth (`npm install -g @google/gemini-cli && gemini`), **or**
+  - **Gemini API Key**: Obtain a key from [Google AI Studio](https://aistudio.google.com/) and enter it in Settings (or `.env` as `GEMINI_API_KEY`).
+
+### Local Build & Run
 
 ```bash
 git clone https://github.com/LeonieGUO/vyutpatti.git
@@ -74,36 +134,33 @@ npm install
 npm --prefix server install
 npm --prefix client install
 
-# Build & Start (http://localhost:3188)
 npm run build
 npm start
 ```
 
-For development with hot reload (`http://localhost:5173`):
+Open `http://localhost:3188` in your browser. For hot-reload development (`http://localhost:5173`):
+
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:3188`, click the **Settings (⚙️)** icon in the top right, and enter your **Gemini API Key** (or set `GEMINI_API_KEY` in `.env`).
+### Multi-Device Storage & Cloud Deployment
+
+- **Local / Cloud Drive Sync**: Bind the library directory (`Vyutpatti-Library/`) to Google Drive, iCloud Drive, or a local folder; supports automatic `inbox/` folder scanning, real-time SSE synchronization (`/api/events`), and timestamp-aware bidirectional Google Cloud Storage sync with downgrade protection.
+- **Google Cloud Run**: Deploy a passcode-protected (`VYUTPATTI_ACCESS_PASSWORD`) instance backed by a GCS bucket; see [CLOUD_DEPLOY.md](./CLOUD_DEPLOY.md).
 
 ---
 
-## ☁️ 24/7 Cloud Deployment (Google Cloud Run)
-
-Deploy your own password-protected 24/7 cloud instance accessible from iPad, iPhone, and any browser — backed by a persistent Google Cloud Storage bucket:
-
-See [CLOUD_DEPLOY.md](./CLOUD_DEPLOY.md) for the 3-minute setup with `./deploy_cloud_run.sh`.
-
----
-
-## 🛠️ Tech Stack
+## Technical Architecture
 
 - **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, `react-markdown`, `remark-gfm`, `lucide-react`
-- **Backend**: Node.js, Express, TypeScript, `@google/genai` (Interactions API + Google Search Grounding + File Search Stores), `pdf-lib`, `mammoth`
+- **Backend**: Node.js, Express, TypeScript, `@google/genai` (Interactions API, Search Grounding, File Search Stores), `@google/gemini-cli` OAuth runner, `pdf-lib`, `mammoth` + native OOXML XML parser (`word/document.xml`, `word/footnotes.xml`, `word/endnotes.xml`)
 
-## 📄 License & Font Attribution
+---
 
-- Source code is licensed under the [MIT License](./LICENSE).
-- Bundled open philological fonts under `client/public/fonts/`:
+## License & Font Attribution
+
+- Source code: [MIT License](./LICENSE)
+- Bundled open philological fonts (`client/public/fonts/`):
   - `Qomolangma-Betsu.ttf` (Tibetan Umê script)
   - `Tangut_N4694_V17.ttf` (Tangut Unicode script)
