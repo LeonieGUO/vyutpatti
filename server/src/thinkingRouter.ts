@@ -12,6 +12,21 @@ export interface AdaptiveThinkingDecision {
 export const PREFERRED_GEMINI_MODEL = 'gemini-4-neon';
 
 /**
+ * Gemini 4 models (gemini-4-neon, gemini-4-hydrogen, gemini-4-carbon) do NOT support
+ * thinking_level: "minimal" (API returns HTTP 400 INVALID_ARGUMENT).
+ * Coerces "minimal" -> "low" automatically on any Gemini 4 model.
+ */
+export function sanitizeThinkingLevelForModel(
+  model: string,
+  level: ThinkingLevel,
+): ThinkingLevel {
+  if (level === 'minimal' && /^gemini-4/i.test(model || '')) {
+    return 'low';
+  }
+  return level;
+}
+
+/**
  * Deterministic, zero-token difficulty estimator for Sanskrit, Classical Tibetan,
  * Tangut, and historical-comparative linguistics texts.
  * Picks 'low' | 'medium' | 'high' thinking_level to maximize quality while

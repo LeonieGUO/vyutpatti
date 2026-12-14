@@ -85,8 +85,14 @@ export function parseGlcTokens(raw: string): string[] {
 function formatExampleNum(rawNum: string): string {
   const t = rawNum.trim();
   if (!t) return '';
-  if (/^\(.*\)$/.test(t)) return t;
-  return `(${t})`;
+  // Preserve human-readable clause headings like "第 1 句" / "Clause 1" as-is!
+  if (/^第\s*\d+\s*句|^Clause\s+\d+|^\(.*\)$/i.test(t)) return t;
+  if (/^\d+[a-z]?$/i.test(t)) return `(${t})`;
+  return t;
+}
+
+function isHeadingStyleNum(num: string): boolean {
+  return /^第\s*\d+\s*句|^Clause\s+\d+/i.test(num.trim());
 }
 
 function toLatexExpex(parsed: ParsedGloss): string {
@@ -186,91 +192,96 @@ export function GlossBlock({
     setTimeout(() => setCopiedTex(false), 1800);
   };
 
+  const headingStyleNum = Boolean(displayNum && isHeadingStyleNum(displayNum));
+
   return (
     <div
-      className="my-2.5 rounded-2xl border overflow-hidden"
-      style={{
-        backgroundColor: 'var(--bg-elevated)',
-        borderColor: 'var(--border-subtle)',
-      }}
+      className="group/gloss my-4 pb-5 border-b last:border-b-0"
+      style={{ borderColor: 'var(--border-hairline)' }}
     >
-      {/* Subtle Utility Bar */}
-      <div
-        className={`flex flex-wrap items-center justify-between gap-2 px-3.5 ${
-          compactHeader ? 'py-1.5' : 'py-2'
-        } border-b text-[11px]`}
-        style={{
-          backgroundColor: 'var(--bg-subtle)',
-          borderColor: 'var(--border-subtle)',
-          color: 'var(--text-muted)',
-        }}
-      >
-        <div className="flex flex-wrap items-center gap-2 font-medium">
-          <Languages className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
-          <span style={{ color: 'var(--text-secondary)' }}>萊比錫逐詞標註 · Leipzig Gloss</span>
+      {/* Minimalist Heading & Hover-Reveal Utility Controls (LaTeX / Obsidian ling-gloss aesthetic) */}
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex items-center gap-2 min-w-0">
+          {headingStyleNum ? (
+            <h4
+              className="text-[14.5px] font-semibold tracking-wide m-0"
+              style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-zh-stack)' }}
+            >
+              {displayNum}
+            </h4>
+          ) : (
+            <span
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <Languages className="w-3 h-3 opacity-70" style={{ color: 'var(--accent)' }} />
+              <span>Leipzig Gloss</span>
+            </span>
+          )}
           {maxCols > 0 && (
             <span
-              className="px-1.5 py-0.5 rounded-full text-[10px] font-mono whitespace-nowrap"
+              className="text-[10px] font-mono opacity-0 group-hover/gloss:opacity-75 transition-opacity whitespace-nowrap"
               style={{
-                backgroundColor: parsed.aligned ? 'rgba(52, 211, 153, 0.12)' : 'var(--accent-soft)',
                 color: parsed.aligned ? 'var(--emerald)' : 'var(--accent)',
               }}
             >
-              {parsed.aligned ? `✓ ${maxCols} 詞精確對齊` : `${maxCols} 詞項`}
+              {parsed.aligned ? `✓ ${maxCols} 詞對齊` : `${maxCols} 詞`}
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+
+        <div
+          className={`flex items-center gap-1 shrink-0 text-[11px] transition-opacity ${
+            compactHeader ? 'opacity-70 group-hover/gloss:opacity-100' : 'opacity-45 group-hover/gloss:opacity-100'
+          }`}
+        >
           <button
             type="button"
             onClick={() => setShowRaw((v) => !v)}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md hover:opacity-85 transition cursor-pointer whitespace-nowrap"
-            style={{ backgroundColor: 'var(--bg-surface)', color: 'var(--text-secondary)' }}
+            className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 cursor-pointer whitespace-nowrap"
             title="切換 Obsidian 相容 ```gloss 原始語法"
           >
             <Code2 className="w-3 h-3" />
-            <span>{showRaw ? '萊比錫排版' : '原始碼'}</span>
+            <span>{showRaw ? '排版' : '原始碼'}</span>
           </button>
           <button
             type="button"
             onClick={() => void handleCopyTex()}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md hover:opacity-85 transition cursor-pointer whitespace-nowrap"
-            style={{ backgroundColor: 'var(--bg-surface)', color: 'var(--text-secondary)' }}
+            className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 cursor-pointer whitespace-nowrap"
             title="複製 LaTeX ExPex 行間注釋代碼"
           >
             {copiedTex ? <Check className="w-3 h-3 text-emerald-500" /> : <FileCode className="w-3 h-3" />}
-            <span>{copiedTex ? '已複製 TeX' : 'LaTeX'}</span>
+            <span>{copiedTex ? '已複製' : 'LaTeX'}</span>
           </button>
           <button
             type="button"
             onClick={() => void handleCopy()}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md hover:opacity-85 transition cursor-pointer whitespace-nowrap"
-            style={{ backgroundColor: 'var(--bg-surface)', color: 'var(--text-secondary)' }}
+            className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 cursor-pointer whitespace-nowrap"
             title="複製 Obsidian ```gloss 程式碼塊"
           >
             {copied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-            <span>{copied ? '已複製' : '複製 Gloss'}</span>
+            <span>{copied ? '已複製' : '複製'}</span>
           </button>
         </div>
       </div>
 
       {showRaw ? (
         <pre
-          className="p-4 text-xs overflow-x-auto m-0 leading-relaxed"
+          className="p-3.5 rounded-xl text-xs overflow-x-auto m-0 leading-relaxed"
           style={{
             fontFamily: 'var(--font-mono)',
-            backgroundColor: 'var(--bg-surface)',
+            backgroundColor: 'var(--bg-subtle)',
             color: 'var(--text-primary)',
           }}
         >
           {`\`\`\`gloss\n${code.trim()}\n\`\`\``}
         </pre>
       ) : (
-        <div className="px-5 py-4 sm:px-6 sm:py-5 space-y-5">
-          {/* Example Number + Full Proofread Original Line (\ex) */}
+        <div className={`${headingStyleNum ? 'pl-3 sm:pl-5' : ''} space-y-3.5`}>
+          {/* Full Proofread Original Line (\ex) */}
           {parsed.ex && (
-            <div className="flex items-baseline gap-3.5">
-              {displayNum && (
+            <div className="flex items-baseline gap-3">
+              {displayNum && !headingStyleNum && (
                 <span
                   className="text-sm font-serif shrink-0 select-none"
                   style={{ color: 'var(--text-muted)' }}
@@ -289,7 +300,7 @@ export function GlossBlock({
 
           {/* Borderless Wrapping Leipzig Interlinear Columns (\gla / \glb / \glc) */}
           {maxCols > 0 && (
-            <div className={`leipzig-gloss-grid ${displayNum ? 'pl-7 sm:pl-8' : ''}`}>
+            <div className={`leipzig-gloss-grid ${displayNum && !headingStyleNum ? 'pl-7 sm:pl-8' : ''}`}>
               {Array.from({ length: maxCols }).map((_, idx) => (
                 <div key={idx} className="leipzig-gloss-col">
                   <span className="leipzig-gla">{parsed.glaTokens[idx] || '—'}</span>
@@ -304,7 +315,7 @@ export function GlossBlock({
 
           {/* Free Translation (\ft) in refined scholarly italics */}
           {parsed.ft && (
-            <div className={`leipzig-ft ${displayNum ? 'pl-7 sm:pl-8' : ''}`}>
+            <div className={`leipzig-ft ${displayNum && !headingStyleNum ? 'pl-7 sm:pl-8' : ''}`}>
               {parsed.ft}
             </div>
           )}

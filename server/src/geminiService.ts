@@ -2,7 +2,10 @@ import { GoogleGenAI } from '@google/genai';
 import { PDFDocument } from 'pdf-lib';
 import { buildParagraphContextPrompt, buildTranslationSystemPrompt, buildTutorSystemPrompt } from './prompts.js';
 import { resolveApiKey } from './storage.js';
-import { selectAdaptiveThinkingLevel } from './thinkingRouter.js';
+import {
+  sanitizeThinkingLevelForModel,
+  selectAdaptiveThinkingLevel,
+} from './thinkingRouter.js';
 import type { CitationItem, DomainFocus, TutorMode } from './types.js';
 import { recordUsage } from './usageService.js';
 
@@ -229,7 +232,7 @@ export async function streamTranslatePdfBatch(params: {
       },
     ],
     generation_config: {
-      thinking_level: decision.thinkingLevel,
+      thinking_level: sanitizeThinkingLevelForModel(params.model, decision.thinkingLevel),
     },
     stream: true,
   });
@@ -280,7 +283,7 @@ export async function streamTranslateTextSection(params: {
     system_instruction: systemInstruction,
     input: userPrompt,
     generation_config: {
-      thinking_level: decision.thinkingLevel,
+      thinking_level: sanitizeThinkingLevelForModel(params.model, decision.thinkingLevel),
     },
     stream: true,
   });
@@ -350,7 +353,10 @@ export async function streamParagraphTutor(params: {
     tutorMode: params.mode,
     requestedLevel: params.thinkingLevel,
   });
-  const effectiveThinkingLevel = decision.thinkingLevel;
+  const effectiveThinkingLevel = sanitizeThinkingLevelForModel(
+    params.model,
+    decision.thinkingLevel,
+  );
 
   const enableSearch = params.useGoogleSearch || params.mode === 'sourcing';
 

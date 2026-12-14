@@ -321,7 +321,7 @@ function validateRawOutlineItems(doc: DocumentRecord, rawItems: unknown[]): Outl
  */
 export async function generateAiOutline(
   doc: DocumentRecord,
-  model = 'gemini-4-hydrogen',
+  model = 'gemini-4-neon',
 ): Promise<OutlineItem[]> {
   if (!doc.paragraphs || doc.paragraphs.length === 0) {
     return [];
@@ -376,7 +376,7 @@ ${digest}
             }
           : {}),
         generation_config: {
-          thinking_level: attempt.compact ? 'minimal' : 'low',
+          thinking_level: 'low',
           temperature: 0.15,
           max_output_tokens: 4096,
         },
