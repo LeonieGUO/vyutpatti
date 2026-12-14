@@ -130,7 +130,7 @@ export function getAutoSyncStatus(): AutoSyncStatus {
   };
 }
 
-function runGcloudRsync(args: string[]): Promise<void> {
+function runGcloud(args: string[], timeoutMs = 60_000): Promise<string> {
   return new Promise((resolve, reject) => {
     const gcloud = findGcloudBin();
     if (!gcloud) {
@@ -145,27 +145,129 @@ function runGcloudRsync(args: string[]): Promise<void> {
           ...process.env,
           PATH: `/opt/homebrew/share/google-cloud-sdk/bin:/opt/homebrew/bin:/usr/local/bin:${process.env.PATH || ''}`,
         },
-        timeout: 60_000,
+        timeout: timeoutMs,
+        maxBuffer: 16 * 1024 * 1024,
       },
-      (err, _stdout, stderr) => {
+      (err, stdout, stderr) => {
         if (err) {
           reject(new Error(stderr?.trim() || err.message));
         } else {
-          resolve();
+          resolve(stdout || '');
         }
       },
     );
   });
 }
 
-async function executeGcsPush(): Promise<void> {
+function isIgnoredSyncFile(relPath: string): boolean {
+  const base = path.basename(relPath);
+  return (
+    base === '.DS_Store' ||
+    base === 'vyutpatti_server.log' ||
+    base.endsWith('.tmp') ||
+    base.startsWith('._')
+  );
+}
+
+function collectLocalFiles(
+  rootDir: string,
+  currentDir = rootDir,
+  acc = new Map<string, { fullPath: string; mtimeMs: number; size: number }>(),
+): Map<string, { fullPath: string; mtimeMs: number; size: number }> {
+  if (!fs.existsSync(currentDir)) return acc;
+  for (const entry of fs.readdirSync(currentDir, { withFileTypes: true })) {
+    const fullPath = path.join(currentDir, entry.name);
+    const relPath = path.relative(rootDir, fullPath).split(path.sep).join('/');
+    if (isIgnoredSyncFile(relPath)) continue;
+    if (entry.isDirectory()) {
+      collectLocalFiles(rootDir, fullPath, acc);
+    } else if (entry.isFile()) {
+      try {
+        const st = fs.statSync(fullPath);
+        acc.set(relPath, { fullPath, mtimeMs: st.mtimeMs, size: st.size });
+      } catch {
+        // ignore transient file disappearing
+      }
+    }
+  }
+  return acc;
+}
+
+async function listRemoteGcsFiles(
+  bucket: string,
+): Promise<Map<string, { uri: string; updatedMs: number; size: number }>> {
+  const map = new Map<string, { uri: string; updatedMs: number; size: number }>();
+  const prefix = bucket.endsWith('/') ? bucket : `${bucket}/`;
+  let stdout = '';
+  try {
+    stdout = await runGcloud(['storage', 'ls', '-l', '-r', `${prefix}**`], 45_000);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    // Empty bucket or no objects yet
+    if (/matched no objects|not found|404/i.test(msg)) return map;
+    throw err;
+  }
+  for (const line of stdout.split(/\r?\n/)) {
+    const m = line.match(/^\s*(\d+)\s+(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)\s+(gs:\/\/.+)$/);
+    if (!m) continue;
+    const size = Number(m[1]);
+    const updatedMs = Date.parse(m[2]);
+    const uri = m[3].trim();
+    if (!uri.startsWith(prefix) || uri.endsWith('/')) continue;
+    const relPath = uri.slice(prefix.length);
+    if (!relPath || isIgnoredSyncFile(relPath)) continue;
+    if (Number.isFinite(updatedMs)) {
+      map.set(relPath, { uri, updatedMs, size });
+    }
+  }
+  return map;
+}
+
+function shouldSkipDocDowngrade(localPath: string, downloadedTmpPath: string): boolean {
+  if (path.basename(localPath) !== 'doc.json' || !fs.existsSync(localPath)) return false;
+  try {
+    const localDoc = JSON.parse(fs.readFileSync(localPath, 'utf-8')) as {
+      updatedAt?: string;
+      paragraphs?: Array<{ glossMarkdown?: string }>;
+      pdfInfo?: { translatedUntilPage?: number };
+    };
+    const remoteDoc = JSON.parse(fs.readFileSync(downloadedTmpPath, 'utf-8')) as {
+      updatedAt?: string;
+      paragraphs?: Array<{ glossMarkdown?: string }>;
+      pdfInfo?: { translatedUntilPage?: number };
+    };
+    const localUpdated = Date.parse(localDoc.updatedAt || '') || 0;
+    const remoteUpdated = Date.parse(remoteDoc.updatedAt || '') || 0;
+    // Never overwrite a doc.json whose internal updatedAt is newer
+    if (localUpdated > remoteUpdated) return true;
+    // Also guard against regressing translated pages or gloss count when timestamps are close
+    const localPages = localDoc.pdfInfo?.translatedUntilPage ?? 0;
+    const remotePages = remoteDoc.pdfInfo?.translatedUntilPage ?? 0;
+    const localGlosses = (localDoc.paragraphs || []).filter((p) => Boolean(p.glossMarkdown?.trim())).length;
+    const remoteGlosses = (remoteDoc.paragraphs || []).filter((p) => Boolean(p.glossMarkdown?.trim())).length;
+    if (localPages > remotePages || localGlosses > remoteGlosses) {
+      return true;
+    }
+  } catch {
+    // If either file cannot be parsed, don't block
+  }
+  return false;
+}
+
+/**
+ * Timestamp-aware bidirectional GCS sync:
+ * - Newer local files (including external Antigravity zero-token edits) are PUSHED up to GCS.
+ * - Strictly newer remote files (edited on another device via Cloud Run) are PULLED down safely.
+ * - Never blindly clobbers newer local files or regresses translated pages / Leipzig glosses.
+ */
+async function syncWithGcsBidirectional(mode: 'push_prefer' | 'periodic'): Promise<boolean> {
   const bucket = resolveGcsBucket();
   const gcloud = findGcloudBin();
-  if (IS_CLOUD_RUN || !bucket || !gcloud) return;
+  if (IS_CLOUD_RUN || !bucket || !gcloud) return false;
 
   if (pushInFlight) {
-    pushQueued = true;
-    return;
+    if (mode === 'push_prefer') pushQueued = true;
+    return false;
   }
   pushInFlight = true;
   pushQueued = false;
@@ -173,62 +275,108 @@ async function executeGcsPush(): Promise<void> {
   gcsLastError = null;
   broadcastEvent('status', getAutoSyncStatus());
 
+  const localDir = getDataDir();
+  const prefix = bucket.endsWith('/') ? bucket : `${bucket}/`;
+  const CLOCK_SKEW_MS = 3_000;
+  let pulledCount = 0;
+  let pushedCount = 0;
+
   try {
-    const localDir = getDataDir();
-    await runGcloudRsync([
-      'storage',
-      'rsync',
-      localDir,
-      bucket,
-      '--recursive',
-      '--exclude=\\.DS_Store$|vyutpatti_server\\.log$',
+    const [localFiles, remoteFiles] = await Promise.all([
+      Promise.resolve(collectLocalFiles(localDir)),
+      listRemoteGcsFiles(bucket),
     ]);
+
+    const toPush: Array<{ relPath: string; localPath: string; remoteUri: string }> = [];
+    const toPull: Array<{ relPath: string; localPath: string; remoteUri: string }> = [];
+
+    for (const [relPath, loc] of localFiles.entries()) {
+      const rem = remoteFiles.get(relPath);
+      const remoteUri = `${prefix}${relPath}`;
+      if (!rem) {
+        toPush.push({ relPath, localPath: loc.fullPath, remoteUri });
+      } else if (loc.mtimeMs > rem.updatedMs + CLOCK_SKEW_MS) {
+        toPush.push({ relPath, localPath: loc.fullPath, remoteUri });
+      } else if (rem.updatedMs > loc.mtimeMs + CLOCK_SKEW_MS && loc.size !== rem.size) {
+        toPull.push({ relPath, localPath: loc.fullPath, remoteUri });
+      } else if (mode === 'push_prefer' && loc.size !== rem.size && loc.mtimeMs >= rem.updatedMs - CLOCK_SKEW_MS) {
+        toPush.push({ relPath, localPath: loc.fullPath, remoteUri });
+      }
+    }
+
+    for (const [relPath, rem] of remoteFiles.entries()) {
+      if (!localFiles.has(relPath)) {
+        const localPath = path.join(localDir, ...relPath.split('/'));
+        toPull.push({ relPath, localPath, remoteUri: rem.uri });
+      }
+    }
+
+    // 1. Safe pull for strictly newer or missing remote files
+    for (const item of toPull) {
+      try {
+        fs.mkdirSync(path.dirname(item.localPath), { recursive: true });
+        const tmpPath = `${item.localPath}.gcs_pull.tmp`;
+        await runGcloud(['storage', 'cp', item.remoteUri, tmpPath], 45_000);
+        if (shouldSkipDocDowngrade(item.localPath, tmpPath)) {
+          try {
+            fs.unlinkSync(tmpPath);
+          } catch {
+            // ignore
+          }
+          // Local doc actually has richer/newer content: push it up instead!
+          toPush.push({ relPath: item.relPath, localPath: item.localPath, remoteUri: item.remoteUri });
+          continue;
+        }
+        fs.renameSync(tmpPath, item.localPath);
+        pulledCount += 1;
+      } catch {
+        // continue syncing other files
+      }
+    }
+
+    // 2. Push newer or local-only files up to GCS
+    for (const item of toPush) {
+      try {
+        await runGcloud(['storage', 'cp', item.localPath, item.remoteUri], 45_000);
+        pushedCount += 1;
+      } catch {
+        // continue syncing other files
+      }
+    }
+
     gcsSyncState = 'ok';
     gcsLastSyncedAt = new Date().toISOString();
     gcsLastError = null;
+
+    if (pulledCount > 0) {
+      revision += 1;
+      broadcastEvent('sync', {
+        revision,
+        kind: 'all',
+        timestamp: new Date().toISOString(),
+      } satisfies SyncEventPayload);
+    }
+    return pulledCount > 0 || pushedCount > 0;
   } catch (err) {
     gcsSyncState = 'error';
     gcsLastError = err instanceof Error ? err.message.slice(0, 180) : '雲端同步失敗';
+    return false;
   } finally {
     pushInFlight = false;
     broadcastEvent('status', getAutoSyncStatus());
     if (pushQueued) {
       pushQueued = false;
-      void executeGcsPush();
+      void syncWithGcsBidirectional('push_prefer');
     }
   }
 }
 
-export async function pullFromGcsIfConfigured(): Promise<boolean> {
-  const bucket = resolveGcsBucket();
-  const gcloud = findGcloudBin();
-  if (IS_CLOUD_RUN || !bucket || !gcloud || pushInFlight) return false;
+async function executeGcsPush(): Promise<void> {
+  await syncWithGcsBidirectional('push_prefer');
+}
 
-  try {
-    const localDir = getDataDir();
-    // Safe pull: only downloads newer or missing files from GCS without deleting local files
-    await runGcloudRsync([
-      'storage',
-      'rsync',
-      bucket,
-      localDir,
-      '--recursive',
-      '--exclude=\\.DS_Store$|vyutpatti_server\\.log$',
-    ]);
-    gcsSyncState = 'ok';
-    gcsLastSyncedAt = new Date().toISOString();
-    gcsLastError = null;
-    revision += 1;
-    broadcastEvent('sync', {
-      revision,
-      kind: 'all',
-      timestamp: new Date().toISOString(),
-    } satisfies SyncEventPayload);
-    broadcastEvent('status', getAutoSyncStatus());
-    return true;
-  } catch {
-    return false;
-  }
+export async function pullFromGcsIfConfigured(): Promise<boolean> {
+  return syncWithGcsBidirectional('periodic');
 }
 
 /**
