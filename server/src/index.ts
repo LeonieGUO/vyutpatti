@@ -1425,7 +1425,7 @@ app.post('/api/gloss/generate-stream', async (req, res) => {
     'gemini-4-neon';
   const includeSyntaxNote = Boolean(req.body?.includeSyntaxNote);
   const forceRefresh = Boolean(req.body?.forceRefresh);
-  const preferAccountOAuth = req.body?.preferAccountOAuth !== false;
+  const preferAccountOAuth = Boolean(req.body?.preferAccountOAuth);
   const exampleStartNum =
     typeof req.body?.exampleStartNum === 'number' && Number.isFinite(req.body.exampleStartNum)
       ? Math.max(1, Math.round(req.body.exampleStartNum))
@@ -2862,7 +2862,9 @@ app.post('/api/bridge/tasks', upload.single('file'), async (req, res) => {
 
 app.post('/api/bridge/tasks/:id/auto-run', async (req, res) => {
   const controller = new AbortController();
-  req.on('close', () => {
+  // IMPORTANT: Listen on `res.on('close')`, NOT `req.on('close')`!
+  // In Node.js 18+, `req.on('close')` fires immediately once express.json() finishes reading the POST body.
+  res.on('close', () => {
     if (!res.writableEnded) controller.abort();
   });
 
@@ -2873,10 +2875,19 @@ app.post('/api/bridge/tasks/:id/auto-run', async (req, res) => {
       req.body?.preferredEngine === 'agy-cli' ||
       req.body?.preferredEngine === 'gemini-api'
         ? req.body.preferredEngine
-        : 'auto';
-    const allowApiFallback = Boolean(req.body?.allowApiFallback);
+        : 'gemini-api';
+    const allowApiFallback = req.body?.allowApiFallback !== false;
     const geminiCliModel =
       typeof req.body?.geminiCliModel === 'string' ? req.body.geminiCliModel.trim() : undefined;
+    const apiModel =
+      typeof req.body?.apiModel === 'string' && req.body.apiModel.trim()
+        ? req.body.apiModel.trim()
+        : geminiCliModel;
+    const rawThinking = String(req.body?.thinkingMode || 'auto').toLowerCase();
+    const thinkingMode: 'auto' | 'low' | 'medium' | 'high' =
+      rawThinking === 'low' || rawThinking === 'medium' || rawThinking === 'high'
+        ? rawThinking
+        : 'auto';
     const mode = req.body?.mode === 'replace' ? 'replace' : 'append';
 
     const result = await autoRunBridgeTask({
@@ -2884,6 +2895,8 @@ app.post('/api/bridge/tasks/:id/auto-run', async (req, res) => {
       preferredEngine,
       allowApiFallback,
       geminiCliModel,
+      apiModel,
+      thinkingMode,
       mode,
       signal: controller.signal,
       callbacks: {

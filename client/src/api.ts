@@ -960,6 +960,8 @@ export async function autoRunBridgeTaskStream(
     preferredEngine?: GeminiAccountEngine | 'auto';
     allowApiFallback?: boolean;
     geminiCliModel?: string;
+    apiModel?: string;
+    thinkingMode?: 'auto' | 'low' | 'medium' | 'high';
     mode?: 'append' | 'replace';
   },
   onEvent: (eventName: string, data: unknown) => void,

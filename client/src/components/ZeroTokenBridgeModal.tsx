@@ -91,12 +91,43 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
   const [tasks, setTasks] = useState<BridgeTaskRecord[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Account bar state
+  // Engine, Model & Thinking Mode selectors (persisted locally — defaults to Gemini API first!)
   const [emailInput, setEmailInput] = useState('');
-  const [allowApiFallback, setAllowApiFallback] = useState(false);
-  const [cliModel, setCliModel] = useState('auto');
+  const [selectedEngine, setSelectedEngine] = useState<'gemini-api' | 'agy-cli' | 'gemini-cli'>(() => {
+    const saved = window.localStorage.getItem('vyutpatti_at_engine');
+    if (saved === 'agy-cli' || saved === 'gemini-cli' || saved === 'gemini-api') return saved;
+    return 'gemini-api';
+  });
+  const [selectedModel, setSelectedModel] = useState<string>(() => {
+    return window.localStorage.getItem('vyutpatti_at_model') || 'gemini-4-neon';
+  });
+  const [thinkingMode, setThinkingMode] = useState<'auto' | 'low' | 'medium' | 'high'>(() => {
+    const saved = window.localStorage.getItem('vyutpatti_at_thinking');
+    if (saved === 'low' || saved === 'medium' || saved === 'high' || saved === 'auto') return saved;
+    return 'auto';
+  });
+  const [allowApiFallback, setAllowApiFallback] = useState(true);
   const [loginLaunching, setLoginLaunching] = useState(false);
   const [loginCmd, setLoginCmd] = useState<string | null>(null);
+
+  const handleEngineChange = (eng: 'gemini-api' | 'agy-cli' | 'gemini-cli') => {
+    setSelectedEngine(eng);
+    window.localStorage.setItem('vyutpatti_at_engine', eng);
+    if (eng === 'agy-cli' && selectedModel === 'gemini-3.5-flash-lite') {
+      setSelectedModel('gemini-4-neon');
+      window.localStorage.setItem('vyutpatti_at_model', 'gemini-4-neon');
+    }
+  };
+
+  const handleModelChange = (m: string) => {
+    setSelectedModel(m);
+    window.localStorage.setItem('vyutpatti_at_model', m);
+  };
+
+  const handleThinkingChange = (mode: 'auto' | 'low' | 'medium' | 'high') => {
+    setThinkingMode(mode);
+    window.localStorage.setItem('vyutpatti_at_thinking', mode);
+  };
 
   // @Gemini direct command state
   const [sourceMode, setSourceMode] = useState<'doc' | 'file' | 'text'>('doc');
@@ -166,7 +197,13 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
   if (!open) return null;
 
   const isAccountReady = Boolean(account && (account.geminiCliLoggedIn || account.agyCliLoggedIn));
-  const canAutoRun = isAccountReady || (allowApiFallback && Boolean(account?.hasApiKey));
+  const isSelectedEngineReady =
+    selectedEngine === 'gemini-api'
+      ? Boolean(account?.hasApiKey)
+      : selectedEngine === 'agy-cli'
+        ? Boolean(account?.agyCliLoggedIn)
+        : Boolean(account?.geminiCliLoggedIn);
+  const canAutoRun = isSelectedEngineReady || Boolean(account?.hasApiKey) || isAccountReady;
 
   const copyText = async (text: string, key: string, msg: string) => {
     try {
@@ -226,9 +263,11 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
       await autoRunBridgeTaskStream(
         task.id,
         {
-          preferredEngine: 'auto',
+          preferredEngine: selectedEngine,
           allowApiFallback,
-          geminiCliModel: cliModel,
+          geminiCliModel: selectedModel,
+          apiModel: selectedModel,
+          thinkingMode,
           mode,
         },
         (eventName, data) => {
@@ -409,105 +448,163 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-          {/* 1. Direct Google / Gemini Account Bar */}
+          {/* 1. Autonomous Engine, Model & Mode Control Panel */}
           <div
-            className="rounded-xl p-3.5 space-y-2.5"
+            className="rounded-xl p-3.5 space-y-3"
             style={{
               background: 'rgba(255, 255, 255, 0.03)',
               border: '1px solid var(--border-hairline)',
             }}
           >
+            {/* Row 1: Autonomous Engine Switcher (User chooses Gemini API vs Antigravity vs Gemini CLI) */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[12px]">
-                <span
-                  className={`w-2 h-2 rounded-full shrink-0 ${
-                    isAccountReady
-                      ? 'bg-emerald-400'
-                      : account?.hasApiKey && allowApiFallback
-                        ? 'bg-amber-400'
-                        : 'bg-zinc-500'
-                  }`}
-                />
-                <span className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                  {account?.activeEngineLabel || '偵測本機 Gemini 帳號中…'}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                  調用引擎
                 </span>
+                <div
+                  className="inline-flex items-center p-0.5 rounded-lg gap-0.5"
+                  style={{ background: 'rgba(255,255,255,0.04)' }}
+                >
+                  {(
+                    [
+                      {
+                        id: 'gemini-api',
+                        label: 'Gemini API（優先）',
+                        ready: Boolean(account?.hasApiKey),
+                      },
+                      {
+                        id: 'agy-cli',
+                        label: 'Antigravity（$0 額度）',
+                        ready: Boolean(account?.agyCliLoggedIn),
+                      },
+                      {
+                        id: 'gemini-cli',
+                        label: 'Gemini CLI (GCP)',
+                        ready: Boolean(account?.geminiCliLoggedIn),
+                      },
+                    ] as const
+                  ).map((opt) => {
+                    const active = selectedEngine === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleEngineChange(opt.id)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11.5px] font-medium cursor-pointer transition"
+                        style={
+                          active
+                            ? {
+                                background: 'rgba(255,255,255,0.12)',
+                                color: 'var(--text-primary)',
+                              }
+                            : { color: 'var(--text-muted)' }
+                        }
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            opt.ready ? 'bg-emerald-400' : 'bg-zinc-600'
+                          }`}
+                        />
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => void handleLaunchLogin()}
-                  disabled={loginLaunching}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium cursor-pointer transition"
-                  style={
-                    isAccountReady
-                      ? { background: 'rgba(255,255,255,0.06)', color: 'var(--text-primary)' }
-                      : { background: 'var(--accent)', color: '#09090b' }
-                  }
-                >
-                  {loginLaunching ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : isAccountReady ? (
-                    <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  ) : (
-                    <LogIn className="w-3.5 h-3.5" />
-                  )}
-                  <span>{isAccountReady ? '切換 Google 帳號' : '登入我的 Gemini 帳號'}</span>
-                </button>
+                {selectedEngine !== 'gemini-api' && (
+                  <button
+                    type="button"
+                    onClick={() => void handleLaunchLogin()}
+                    disabled={loginLaunching}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer transition"
+                    style={
+                      isAccountReady
+                        ? { background: 'rgba(255,255,255,0.06)', color: 'var(--text-primary)' }
+                        : { background: 'var(--accent)', color: '#09090b' }
+                    }
+                  >
+                    {loginLaunching ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : isAccountReady ? (
+                      <UserCheck className="w-3 h-3 text-emerald-400" />
+                    ) : (
+                      <LogIn className="w-3 h-3" />
+                    )}
+                    <span>{isAccountReady ? '切換帳號' : '登入帳號'}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => void loadStatus()}
                   className="ghost-btn p-1.5 cursor-pointer"
-                  title="刷新 Google 帳號連線狀態"
+                  title="刷新引擎與額度狀態"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                 </button>
               </div>
             </div>
 
+            {/* Row 2: Model + Thinking Mode + Live Status */}
             <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="email"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                onBlur={() => void handleSaveEmail()}
-                placeholder="輸入您的 Google / Gemini 帳號（如 name@uni.edu）"
-                className="flex-1 min-w-[220px] rounded-lg px-3 py-1.5 text-[12px] bg-black/20 outline-none"
+              <select
+                value={selectedModel}
+                onChange={(e) => handleModelChange(e.target.value)}
+                className="flex-1 min-w-[190px] rounded-lg px-2.5 py-1.5 text-[11.5px] bg-black/25 outline-none cursor-pointer"
                 style={{
                   border: '1px solid var(--border-hairline)',
                   color: 'var(--text-primary)',
                 }}
-              />
+                title="選擇要調用的 Gemini 模型"
+              >
+                <option value="gemini-4-neon" style={{ background: '#111114' }}>
+                  Gemini 4 Neon（主力首選）
+                </option>
+                <option value="gemini-4-hydrogen" style={{ background: '#111114' }}>
+                  Gemini 4 Hydrogen（輕量高速）
+                </option>
+                <option value="gemini-4-carbon" style={{ background: '#111114' }}>
+                  Gemini 4 Carbon（頂級深推理）
+                </option>
+                {selectedEngine === 'gemini-api' && (
+                  <option value="gemini-3.5-flash-lite" style={{ background: '#111114' }}>
+                    Gemini 3.5 Flash-Lite（極致省 Token）
+                  </option>
+                )}
+              </select>
+
               <select
-                value={cliModel}
-                onChange={(e) => setCliModel(e.target.value)}
-                className="rounded-lg px-2.5 py-1.5 text-[11.5px] bg-black/20 outline-none cursor-pointer"
+                value={thinkingMode}
+                onChange={(e) =>
+                  handleThinkingChange(e.target.value as 'auto' | 'low' | 'medium' | 'high')
+                }
+                className="rounded-lg px-2.5 py-1.5 text-[11.5px] bg-black/25 outline-none cursor-pointer"
                 style={{
                   border: '1px solid var(--border-hairline)',
                   color: 'var(--text-secondary)',
                 }}
-                title="優先調用的 Gemini 模型"
+                title="選擇思考強度模式"
               >
                 <option value="auto" style={{ background: '#111114' }}>
-                  Gemini 4 Neon（自動低/中思考）
+                  思考模式：自動自適應（低/中/高）
                 </option>
-                <option value="gemini-4-neon-low" style={{ background: '#111114' }}>
-                  Gemini 4 Neon · Low（極速省額度）
+                <option value="low" style={{ background: '#111114' }}>
+                  思考模式：Low（極速省額度）
                 </option>
-                <option value="gemini-4-neon-medium" style={{ background: '#111114' }}>
-                  Gemini 4 Neon · Medium（語文學主力）
+                <option value="medium" style={{ background: '#111114' }}>
+                  思考模式：Medium（語文學主力）
                 </option>
-                <option value="gemini-4-neon-high" style={{ background: '#111114' }}>
-                  Gemini 4 Neon · High（深層考釋/西夏文）
-                </option>
-                <option value="gemini-4-hydrogen-low" style={{ background: '#111114' }}>
-                  Gemini 4 Hydrogen · Low（長文高速）
+                <option value="high" style={{ background: '#111114' }}>
+                  思考模式：High（深層考釋/西夏文）
                 </option>
               </select>
+
               <label
-                className="inline-flex items-center gap-1.5 text-[11.5px] cursor-pointer select-none px-1"
+                className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer select-none px-1"
                 style={{ color: 'var(--text-muted)' }}
-                title="預設僅用 Google 帳號免費額度（$0 計費）；勾選後若本機未登入 OAuth 才會改用設定中的 Gemini API Key"
+                title="若當前所選引擎暫時不可用，自動切換備援通道"
               >
                 <input
                   type="checkbox"
@@ -515,8 +612,43 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
                   onChange={(e) => setAllowApiFallback(e.target.checked)}
                   className="accent-[#e7c98a]"
                 />
-                <span>未登入時允許備援 API</span>
+                <span>自動備援</span>
               </label>
+            </div>
+
+            {/* Compact Live Status Line */}
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-0.5"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    isSelectedEngineReady ? 'bg-emerald-400' : 'bg-amber-400'
+                  }`}
+                />
+                <span className="truncate">
+                  {selectedEngine === 'gemini-api'
+                    ? account?.hasApiKey
+                      ? `就緒：直連官方 Gemini API（${selectedModel} · 思考 ${thinkingMode}）`
+                      : '尚未設定 Gemini API Key，請先至「設定」填入，或切至 Antigravity（$0 額度）'
+                    : account?.activeEngineLabel || '偵測本機帳號狀態中…'}
+                </span>
+              </div>
+              {selectedEngine !== 'gemini-api' && (
+                <input
+                  type="email"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  onBlur={() => void handleSaveEmail()}
+                  placeholder="Google 帳號"
+                  className="w-[210px] rounded-md px-2 py-0.5 text-[11px] bg-black/20 outline-none"
+                  style={{
+                    border: '1px solid var(--border-hairline)',
+                    color: 'var(--text-secondary)',
+                  }}
+                />
+              )}
             </div>
 
             {loginCmd && (
