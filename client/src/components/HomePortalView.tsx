@@ -70,8 +70,7 @@ export function HomePortalView({
       id: 'reader',
       title: '文本閱讀器',
       subtitle: 'Philological Bilingual Reader',
-      description:
-        '雙語一段一譯精讀、左右同步腳註與原始頁碼追蹤、個人書籤筆記、NotebookLM 跨文獻知識庫與考釋史綜述。',
+      description: '多語言論文、專著精讀；個人讀書筆記；知識庫；文獻綜述',
       icon: BookOpenText,
       metric: `${documentCount} 篇文獻 · ${notesCount} 筆筆記`,
       badge: hmstRuleCount > 0 ? `HMST ${hmstRuleCount} 條規範` : 'Vyutpatti 主工作台',
@@ -83,7 +82,7 @@ export function HomePortalView({
       title: '西夏語語料庫',
       subtitle: 'Tangut Corpus & Grammar Knowledge Base',
       description:
-        '檢索已對齊之西夏文萊比錫例句（跨馬洲洋、姬越、索羅寧等文獻）與內建西夏語語法知識庫（詞幹交替、趨向前綴與虛詞句法）。',
+        '檢索已經過核查的西夏語語料，格式採取萊比錫標注法；內建有西夏語句法學、音系學、形態學等知識庫',
       icon: Library,
       metric:
         corpusStats.sentences > 0
@@ -97,8 +96,7 @@ export function HomePortalView({
       id: 'tangut-gloss',
       title: '西夏語自動萊比錫標注法',
       subtitle: 'Automated Tangut Interlinear Glossing',
-      description:
-        '結合離線 GX2024.11 擬音詞庫、內建西夏語語法知識庫按需注入與純 OCR，自動輸出可複製至 LaTeX / Obsidian / Typst 之標準標注。',
+      description: '自動輸出可複製至LaTex/Obsidian/ Typst等主流排版系統或筆記軟件',
       icon: ScrollText,
       metric: `${corpusStats.tangutRules || 236} 條語法規則就緒`,
       badge: 'Leipzig · LaTeX / Obsidian / Typst',
@@ -109,8 +107,7 @@ export function HomePortalView({
       id: 'other-gloss',
       title: '其它佛教語文學常用語言文字自動萊比錫標注法',
       subtitle: 'Sanskrit · Classical Tibetan · Buddhist Philology',
-      description:
-        '專為梵語（天城體↔IAST、連聲切分）、古典藏語（無空格 Unicode↔EWTS Wylie）等佛教語文學原典打造之自動逐詞標注與純 OCR 工作台。',
+      description: '梵語、古典藏語等',
       icon: Languages,
       metric: '梵語 · 古典藏語 · 混排原典',
       badge: 'DharmaMitra 純 OCR · 0 額外詞典費',
@@ -121,58 +118,35 @@ export function HomePortalView({
 
   return (
     <div className="min-h-full flex flex-col justify-between max-w-5xl mx-auto px-2 sm:px-4 py-8 sm:py-12">
-      {/* VākBod-inspired Calm Philological Hero */}
-      <div className="text-center max-w-3xl mx-auto space-y-5">
+      {/* VākBod Replicated Hero (Qomolangma Ume + Cormorant Garamond Epigraph) */}
+      <div className="text-center max-w-4xl mx-auto">
         <div
-          className="inline-flex items-center gap-2.5 px-3 py-1 rounded-full text-[11.5px] tracking-wide"
+          className="inline-flex items-center gap-2.5 px-3 py-1 rounded-full text-[12px] tracking-wide mb-5"
           style={{
             backgroundColor: 'rgba(255, 255, 255, 0.035)',
             border: '1px solid var(--border-hairline)',
             color: 'var(--text-muted)',
           }}
         >
-          <span className="script-safe tracking-normal" style={{ color: 'var(--accent)' }}>
+          <span className="script-safe tracking-normal text-[14px]" style={{ color: 'var(--accent)' }}>
             व्युत्पत्ति · བོད་ཡིག · 𗼇𗟲
           </span>
           <span className="opacity-30">|</span>
-          <span>Vyutpatti Philological Suite</span>
+          <span>Vyutpatti · Philological Suite (HMST)</span>
         </div>
 
-        <p
-          lang="bo"
-          title="tshig don rig pa"
-          className="script-safe text-xl sm:text-2xl font-normal tracking-wide m-0"
-          style={{
-            color: 'var(--accent)',
-            fontFamily: 'var(--font-tibetan)',
-            lineHeight: 1.75,
-          }}
-        >
+        <p lang="bo" title="tshig don rig pa" className="vakbod-hero-eyebrow">
           ཚིག་དོན་རིག་པ།
         </p>
 
-        <h1
-          className="text-2xl sm:text-[34px] font-medium tracking-tight leading-[1.32] m-0"
-          style={{
-            fontFamily: 'var(--font-display)',
-            color: 'var(--text-primary)',
-          }}
-        >
-          <span className="block">Man treibt Philosophie, weil man es will.</span>
-          <span className="block mt-1" style={{ color: 'var(--accent)' }}>
-            Man treibt Philologie, weil man es muss.
-          </span>
+        <h1 className="vakbod-hero-headline">
+          Man treibt Philosophie, weil man es will.
+          <span className="line-philology">Man treibt Philologie, weil man es muss.</span>
         </h1>
 
-        <p
-          className="text-[12.5px] sm:text-[13px] leading-relaxed max-w-2xl mx-auto m-0"
-          style={{ color: 'var(--text-muted)' }}
-        >
-          語文學標準依據 Dorji Wangchuk,{' '}
-          <em className="italic" style={{ color: 'var(--text-secondary)' }}>
-            Hamburg Manual of Style for Tibetology (HMST)
-          </em>
-          , version of November 3, 2026 (Hamburg: Universität Hamburg, 2026).
+        <p className="vakbod-hero-subtitle">
+          語文學標準依據 Dorji Wangchuk, <em>Hamburg Manual of Style for Tibetology (HMST)</em>,
+          version of November 3, 2026 (Hamburg: Universität Hamburg, 2026).
         </p>
       </div>
 
