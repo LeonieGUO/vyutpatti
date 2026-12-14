@@ -172,27 +172,28 @@ ${params.instruction}
 ${hmstBlock}
 
 【Vyutpatti 嚴格輸出格式（請直接輸出，不要加開場白或結尾說明）】
-每一個標題、段落、引文、腳註都必須嚴格成對輸出，並在每個標籤標明原始頁碼 page="p. N"：
+每一個標題、段落、引文、腳註都必須嚴格成對輸出，並在每個標籤標明原始頁碼 page="p. N"。
+**重要：凡原文已是中文（無論簡體或繁體），一律原樣保留中文、絕不做簡繁轉換，將原中文置於 <<<SOURCE>>> 並將 <<<TRANSLATION>>> 留空即可；僅外語原文需翻譯為中文。**
 
 <<<PAIR kind="heading" level="2" page="p. ${pStart}">>>
 <<<SOURCE>>>
 原文標題
 <<<TRANSLATION>>>
-繁體中文標題
+對應中文標題（若原文已是中文則留空）
 <<<END>>>
 
 <<<PAIR kind="paragraph" page="p. ${pStart}">>>
 <<<SOURCE>>>
-完整外語原文（保留梵文 IAST、藏文 Wylie/Unicode、西夏文，正文腳註標記為 [^1]）
+完整原文（保留梵文 IAST、藏文 Wylie/Unicode、西夏文，正文腳註標記為 [^1]；中文原樣保留不轉繁簡）
 <<<TRANSLATION>>>
-完整繁體中文學術翻譯（對應處標記 [^1]）
+外語原文之中文翻譯（對應處標記 [^1]；若原文已是中文則留空）
 <<<END>>>
 
 <<<PAIR kind="footnote" noteId="1" noteType="footnote" page="p. ${pStart}">>>
 <<<SOURCE>>>
 [^1]: 腳註完整原文
 <<<TRANSLATION>>>
-[^1]: 腳註完整繁體中文翻譯
+[^1]: 腳註中文翻譯（若原文已是中文則留空）
 <<<END>>>
 
 以下是 ${label} 原文內容：

@@ -50,10 +50,10 @@ const QUICK_COMMANDS: Array<{
 }> = [
   {
     id: 'translate',
-    label: '全文翻譯＋頁碼腳註',
+    label: '全文處理＋頁碼腳註',
     action: 'full_translate',
     prompt:
-      '完整逐段翻譯成繁體中文，保留全部梵文 IAST、藏文威利/Unicode 與西夏文，正文與腳註以 [^編號] 精確同步，每段標註原始頁碼，並優先遵循現行 HMST 規範。',
+      '外語文獻逐段翻譯成中文；凡原文已是中文（無論簡體或繁體）一律原樣保留不作簡繁轉換。完整保留梵文 IAST、藏文威利/Unicode 與西夏文，正文與腳註以 [^編號] 精確同步，每段標註原始頁碼，並優先遵循現行 HMST 規範。',
   },
   {
     id: 'gloss',

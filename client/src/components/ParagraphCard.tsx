@@ -157,6 +157,10 @@ export function ParagraphCard({
 
   const isHeading = paragraph.kind === 'heading';
   const isGloss = paragraph.kind === 'gloss';
+  const hasDistinctTranslation = Boolean(
+    paragraph.translation?.trim() &&
+      paragraph.source?.replace(/\s+/g, '') !== paragraph.translation.replace(/\s+/g, ''),
+  );
   const headingSizeClass =
     paragraph.headingLevel === 1
       ? 'text-2xl sm:text-[1.65rem] font-bold'
@@ -421,7 +425,7 @@ export function ParagraphCard({
           </div>
         ) : isGloss ? (
           <MarkdownRenderer content={paragraph.source} />
-        ) : layout === 'split' ? (
+        ) : layout === 'split' && hasDistinctTranslation ? (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-7">
             <div className="min-w-0">
               {paragraph.source ? (
@@ -486,9 +490,9 @@ export function ParagraphCard({
           </div>
         </div>
       ) : (
-        /* Vertical alternating (Default), Source Only, or Translation Only */
+        /* Vertical alternating (Default), Source Only, Translation Only, or Native Chinese Single-Text */
         <div className="space-y-3">
-          {layout !== 'translation' && paragraph.source && (
+          {(layout !== 'translation' || !hasDistinctTranslation) && paragraph.source && (
             <div>
               {isHeading ? (
                 <div
@@ -514,7 +518,7 @@ export function ParagraphCard({
             </div>
           )}
 
-          {layout !== 'source' && paragraph.translation && (
+          {layout !== 'source' && hasDistinctTranslation && paragraph.translation && (
             <div
               className={
                 layout === 'vertical' && paragraph.source
