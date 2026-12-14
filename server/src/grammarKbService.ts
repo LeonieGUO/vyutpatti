@@ -308,11 +308,11 @@ function loadGlossCacheMap(): Record<string, GlossCacheEntry> {
 function saveGlossCacheMap(map: Record<string, GlossCacheEntry>): void {
   const filePath = getGlossCachePath();
   const entries = Object.values(map);
-  // Keep up to 600 most recent cached gloss entries (~1-2 MB max)
-  if (entries.length > 600) {
+  // Keep up to 5000 corpus & cached gloss entries (~5-10 MB max)
+  if (entries.length > 5000) {
     entries.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
     const trimmed: Record<string, GlossCacheEntry> = {};
-    for (const e of entries.slice(0, 600)) {
+    for (const e of entries.slice(0, 5000)) {
       trimmed[e.key] = e;
     }
     fs.writeFileSync(filePath, JSON.stringify(trimmed, null, 2), 'utf-8');

@@ -95,8 +95,8 @@ export function GlossStudioView({
     setOcrRunning(true);
     setOcrStatus(
       lang === 'tangut'
-        ? `正在呼叫 VākBod · FlagRain 西夏文 OCR 辨識「${file.name}」…`
-        : `正在呼叫 VākBod · DharmaMitra 純 OCR 辨識「${file.name}」（僅執行 OCR，不查詢詞典）…`,
+        ? `正在呼叫內建 FlagRain 西夏文 OCR 辨識「${file.name}」…`
+        : `正在呼叫內建 DharmaMitra 純 OCR 辨識「${file.name}」（僅執行 OCR，不查詢詞典）…`,
     );
     try {
       const res = await runVakbodOcrApi(file, lang);
@@ -110,7 +110,7 @@ export function GlossStudioView({
         );
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'VākBod OCR 執行失敗。');
+      setError(err instanceof Error ? err.message : '內建 OCR 執行失敗。');
       setOcrStatus('');
     } finally {
       setOcrRunning(false);
@@ -254,7 +254,7 @@ export function GlossStudioView({
               </h1>
             </div>
             <p className="text-xs leading-relaxed m-0" style={{ color: 'var(--text-secondary)' }}>
-              整合隔壁 <strong>VākBod</strong> 的<strong>純 OCR 擷取</strong>（梵／藏 DharmaMitra OCR、西夏 FlagRain OCR，
+              內建 <strong>Vyutpatti 語文學引擎</strong>：支援<strong>純 OCR 擷取</strong>（梵／藏 DharmaMitra OCR、西夏 FlagRain OCR，
               <strong>不呼叫 DharmaMitra 查詢 API</strong>）與<strong>本機零 Token 轉寫／西夏擬音庫</strong>，
               再由 Gemini 以超低耗量結構化模式直接完成標準萊比錫語法標註。
             </p>
@@ -280,7 +280,7 @@ export function GlossStudioView({
                   color: 'var(--accent)',
                 }}
               >
-                ✓ 已連接 VākBod OCR{caps.hasTangutLocalDb ? ' + 西夏本地庫' : ''}
+                ✓ Vyutpatti 內建引擎就緒{caps.hasTangutLocalDb ? ' · 西夏 GX2024.11 離線庫' : ''}
               </span>
             )}
           </div>
@@ -340,14 +340,14 @@ export function GlossStudioView({
                 borderColor: 'rgba(231, 201, 138, 0.38)',
                 color: 'var(--accent)',
               }}
-              title="呼叫 VākBod 純 OCR 擷取 PDF 或圖片中的梵文、藏文或西夏文"
+              title="呼叫 Vyutpatti 內建純 OCR 擷取 PDF 或圖片中的梵文、藏文或西夏文"
             >
               {ocrRunning ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <ScanText className="w-3.5 h-3.5" />
               )}
-              <span>{ocrRunning ? 'VākBod OCR 辨識中…' : '上傳圖片 / PDF（純 OCR）'}</span>
+              <span>{ocrRunning ? '內建 OCR 辨識中…' : '上傳圖片 / PDF（純 OCR）'}</span>
             </button>
           </div>
         </div>
@@ -402,7 +402,7 @@ export function GlossStudioView({
               borderColor: 'var(--border-subtle)',
               color: 'var(--text-secondary)',
             }}
-            title="呼叫 VākBod 本地規則：Wylie 自動轉無空格藏文 Unicode、天城文↔IAST、西夏文查詢本地擬音庫（完全不消耗 Gemini Token）"
+            title="呼叫內建本地轉寫規則：Wylie 自動轉無空格藏文 Unicode、天城文↔IAST、西夏文查詢離線 GX2024.11 擬音庫（完全 0 Token）"
           >
             {translitRunning ? (
               <Loader2 className="w-3 h-3 animate-spin" />

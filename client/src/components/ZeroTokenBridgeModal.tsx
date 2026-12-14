@@ -91,12 +91,12 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
   const [tasks, setTasks] = useState<BridgeTaskRecord[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Engine, Model & Thinking Mode selectors (persisted locally — defaults to Gemini API first!)
+  // Engine, Model & Thinking Mode selectors (defaults to Antigravity $0 quota — zero API billing!)
   const [emailInput, setEmailInput] = useState('');
   const [selectedEngine, setSelectedEngine] = useState<'gemini-api' | 'agy-cli' | 'gemini-cli'>(() => {
-    const saved = window.localStorage.getItem('vyutpatti_at_engine');
+    const saved = window.localStorage.getItem('vyutpatti_at_engine_v2');
     if (saved === 'agy-cli' || saved === 'gemini-cli' || saved === 'gemini-api') return saved;
-    return 'gemini-api';
+    return 'agy-cli';
   });
   const [selectedModel, setSelectedModel] = useState<string>(() => {
     return window.localStorage.getItem('vyutpatti_at_model') || 'gemini-4-neon';
@@ -106,13 +106,13 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
     if (saved === 'low' || saved === 'medium' || saved === 'high' || saved === 'auto') return saved;
     return 'auto';
   });
-  const [allowApiFallback, setAllowApiFallback] = useState(true);
+  const [allowApiFallback, setAllowApiFallback] = useState(false);
   const [loginLaunching, setLoginLaunching] = useState(false);
   const [loginCmd, setLoginCmd] = useState<string | null>(null);
 
   const handleEngineChange = (eng: 'gemini-api' | 'agy-cli' | 'gemini-cli') => {
     setSelectedEngine(eng);
-    window.localStorage.setItem('vyutpatti_at_engine', eng);
+    window.localStorage.setItem('vyutpatti_at_engine_v2', eng);
     if (eng === 'agy-cli' && selectedModel === 'gemini-3.5-flash-lite') {
       setSelectedModel('gemini-4-neon');
       window.localStorage.setItem('vyutpatti_at_model', 'gemini-4-neon');
@@ -469,14 +469,14 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
                   {(
                     [
                       {
-                        id: 'gemini-api',
-                        label: 'Gemini API（優先）',
-                        ready: Boolean(account?.hasApiKey),
+                        id: 'agy-cli',
+                        label: 'Antigravity App（Gemini 4 · $0 API費）',
+                        ready: Boolean(account?.agyCliLoggedIn),
                       },
                       {
-                        id: 'agy-cli',
-                        label: 'Antigravity（$0 額度）',
-                        ready: Boolean(account?.agyCliLoggedIn),
+                        id: 'gemini-api',
+                        label: 'Gemini API（計費通道）',
+                        ready: Boolean(account?.hasApiKey),
                       },
                       {
                         id: 'gemini-cli',

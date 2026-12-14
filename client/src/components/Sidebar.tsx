@@ -337,7 +337,12 @@ export function Sidebar({
     if (selectedTagFilter && !(d.tags || []).includes(selectedTagFilter)) return false;
     if (selectedFolderFilter === 'all') return true;
     if (selectedFolderFilter === 'uncategorized') return !d.folderId;
-    return d.folderId === selectedFolderFilter;
+    if (d.folderId === selectedFolderFilter) return true;
+    // Include documents inside any subfolder of the selected parent folder
+    const childIds = new Set(
+      folders.filter((f) => f.parentId === selectedFolderFilter).map((f) => f.id),
+    );
+    return Boolean(d.folderId && childIds.has(d.folderId));
   });
 
   const toggleExpand = (folderId: string) => {
@@ -570,10 +575,16 @@ export function Sidebar({
                 </span>
               </button>
 
-              {folders.map((folder) => {
+              {folders
+                .filter((f) => !f.parentId)
+                .map((folder) => {
+                const childFolders = folders.filter((cf) => cf.parentId === folder.id);
+                const childFolderIds = new Set(childFolders.map((cf) => cf.id));
                 const isExpanded = Boolean(expandedFolders[folder.id]);
                 const isSelected = selectedFolderFilter === folder.id;
-                const folderDocs = documents.filter((d) => d.folderId === folder.id);
+                const folderDocs = documents.filter(
+                  (d) => d.folderId === folder.id || (d.folderId && childFolderIds.has(d.folderId)),
+                );
                 const totalItems = folderDocs.length + folder.links.length;
                 const isRenaming = renamingFolderId === folder.id;
                 const isDraggingThis = draggingFolderId === folder.id;
@@ -769,6 +780,41 @@ export function Sidebar({
                             <span className="truncate">瀏覽並一鍵翻譯博客文章</span>
                           </button>
                         )}
+                        {childFolders.map((sub) => {
+                          const subDocs = documents.filter((d) => d.folderId === sub.id);
+                          const subSelected = selectedFolderFilter === sub.id;
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              onClick={() => setSelectedFolderFilter(sub.id)}
+                              data-active={subSelected}
+                              className="nav-row w-full flex items-center justify-between gap-1.5 px-2 py-1.5 text-[11.5px] cursor-pointer"
+                              style={{
+                                color: subSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
+                              }}
+                              title={`篩選子資料夾「${sub.name}」`}
+                            >
+                              <span className="flex items-center gap-1.5 min-w-0">
+                                <Folder
+                                  className="w-3 h-3 shrink-0"
+                                  style={{
+                                    color: subSelected ? 'var(--accent)' : 'var(--text-muted)',
+                                  }}
+                                />
+                                <span className="truncate font-medium">{sub.name}</span>
+                              </span>
+                              <span
+                                className="text-[10px] font-mono shrink-0"
+                                style={{
+                                  color: subSelected ? 'var(--accent)' : 'var(--text-muted)',
+                                }}
+                              >
+                                {subDocs.length}
+                              </span>
+                            </button>
+                          );
+                        })}
                         {folder.links.map((link) => (
                           <div
                             key={link.id}
