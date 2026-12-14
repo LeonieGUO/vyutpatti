@@ -29,6 +29,7 @@ import type {
 import { recordUsage } from './usageService.js';
 
 let cachedGcloudAccount: { email: string; checkedAt: number } | null = null;
+let cachedAgyUsage: { loggedIn: boolean; quotaSummary?: string; checkedAt: number } | null = null;
 
 function findExecutable(names: string[], extraPaths: string[] = []): string | undefined {
   const candidates: string[] = [...extraPaths];
@@ -74,48 +75,70 @@ function detectGeminiCliEmailAndAuth(): { loggedIn: boolean; email?: string } {
   const home = os.homedir();
   const geminiDir = path.join(home, '.gemini');
   let email: string | undefined;
-  let hasAccounts = false;
 
   const accountsPath = path.join(geminiDir, 'google_accounts.json');
   if (fs.existsSync(accountsPath)) {
     try {
       const parsed = JSON.parse(fs.readFileSync(accountsPath, 'utf-8')) as {
         active?: string;
-        old?: string[];
       };
       if (parsed.active && typeof parsed.active === 'string' && parsed.active.includes('@')) {
         email = parsed.active.trim();
-        hasAccounts = true;
       }
     } catch {
       // ignore
     }
   }
 
+  // Note: Google deprecated individual OAuth in @google/gemini-cli in favor of Antigravity (`agy`).
+  // Only consider gemini-cli ready when oauth_creds.json exists AND a GCP project is configured.
   const oauthCredsPath = path.join(geminiDir, 'oauth_creds.json');
-  const hasOauthCreds = fs.existsSync(oauthCredsPath) && fs.statSync(oauthCredsPath).size > 20;
+  const hasOauthCreds = fs.existsSync(oauthCredsPath) && fs.statSync(oauthCredsPath).size > 40;
+  const hasProject = Boolean(
+    process.env.GOOGLE_CLOUD_PROJECT?.trim() ||
+      process.env.GOOGLE_CLOUD_PROJECT_ID?.trim() ||
+      getSettings().gcpProjectId?.trim(),
+  );
 
   return {
-    loggedIn: hasOauthCreds || hasAccounts,
+    loggedIn: hasOauthCreds && hasProject,
     email,
   };
 }
 
-function detectAgyCliLoggedIn(): boolean {
-  const home = os.homedir();
-  const candidates = [
-    path.join(home, '.gemini', 'antigravity-cli', 'auth.json'),
-    path.join(home, '.gemini', 'antigravity', 'auth.json'),
-    path.join(home, '.gemini', 'antigravity-cli', 'credentials.json'),
-  ];
-  for (const p of candidates) {
-    try {
-      if (fs.existsSync(p) && fs.statSync(p).size > 16) return true;
-    } catch {
-      // ignore
-    }
+function detectAgyCliStatus(agyCliPath?: string, forceRefresh = false): {
+  loggedIn: boolean;
+  quotaSummary?: string;
+} {
+  if (!agyCliPath) return { loggedIn: false };
+  const now = Date.now();
+  if (!forceRefresh && cachedAgyUsage && now - cachedAgyUsage.checkedAt < 60_000) {
+    return {
+      loggedIn: cachedAgyUsage.loggedIn,
+      quotaSummary: cachedAgyUsage.quotaSummary,
+    };
   }
-  return false;
+  try {
+    const out = execFileSync(agyCliPath, ['usage'], {
+      timeout: 7000,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      encoding: 'utf-8',
+    });
+    const clean = out.replace(/\u001b\[[0-9;]*[A-Za-z]/g, '').replace(/\r/g, '\n');
+    const loggedIn = /Quota:|Gemini Models/i.test(clean);
+    let quotaSummary: string | undefined;
+    if (loggedIn) {
+      const wk = clean.match(/Gemini Models\s+Weekly Limit Remaining\s+(\d+%)/i)?.[1];
+      const fh = clean.match(/Gemini Models\s+Five Hour Limit Remaining\s+(\d+%)/i)?.[1];
+      const parts = [wk ? `週額度 ${wk}` : '', fh ? `5h ${fh}` : ''].filter(Boolean);
+      if (parts.length > 0) quotaSummary = parts.join(' · ');
+    }
+    cachedAgyUsage = { loggedIn, quotaSummary, checkedAt: now };
+    return { loggedIn, quotaSummary };
+  } catch {
+    cachedAgyUsage = { loggedIn: false, checkedAt: now };
+    return { loggedIn: false };
+  }
 }
 
 function detectGcloudEmail(): string | undefined {
@@ -144,12 +167,13 @@ function detectGcloudEmail(): string | undefined {
   }
 }
 
-export function getGeminiAccountStatus(): GeminiAccountStatus {
+export function getGeminiAccountStatus(forceRefresh = false): GeminiAccountStatus {
   const settings = getSettings();
   const geminiCliPath = findGeminiCliPath();
   const agyCliPath = findAgyCliPath();
   const geminiAuth = detectGeminiCliEmailAndAuth();
-  const agyLoggedIn = Boolean(agyCliPath && detectAgyCliLoggedIn());
+  const agyStatus = detectAgyCliStatus(agyCliPath, forceRefresh);
+  const agyLoggedIn = Boolean(agyCliPath && agyStatus.loggedIn);
   const detectedGcloudEmail = detectGcloudEmail();
   const hasApiKey = Boolean(resolveApiKey());
   const preferGeminiAccountCli = settings.preferGeminiAccountCli !== false;
@@ -161,20 +185,23 @@ export function getGeminiAccountStatus(): GeminiAccountStatus {
     '';
 
   let activeEngine: GeminiAccountEngine | 'none' = 'none';
-  let activeEngineLabel = '尚未登入 Gemini 帳號';
+  let activeEngineLabel = '尚未登入 Antigravity / Gemini 帳號';
 
-  if (preferGeminiAccountCli && geminiCliPath && geminiAuth.loggedIn) {
-    activeEngine = 'gemini-cli';
-    activeEngineLabel = `Gemini 帳號 OAuth 直連（${geminiAuth.email || accountEmail || '已登入'} · $0 API 計費）`;
-  } else if (preferGeminiAccountCli && agyCliPath && agyLoggedIn) {
+  // Priority #1: Official Google Antigravity CLI (`agy`) — Gemini 4 Neon / Hydrogen at $0 API cost!
+  if (preferGeminiAccountCli && agyCliPath && agyLoggedIn) {
     activeEngine = 'agy-cli';
-    activeEngineLabel = 'Antigravity CLI · Gemini 優先直連（$0 API 計費）';
+    const who = accountEmail ? `${accountEmail} · ` : '';
+    const quota = agyStatus.quotaSummary ? ` · ${agyStatus.quotaSummary}` : '';
+    activeEngineLabel = `Antigravity · Gemini 4 Neon 直連（${who}$0 API 計費${quota}）`;
+  } else if (preferGeminiAccountCli && geminiCliPath && geminiAuth.loggedIn) {
+    activeEngine = 'gemini-cli';
+    activeEngineLabel = `Gemini CLI (GCP) 直連（${geminiAuth.email || accountEmail || '已登入'} · $0 API 計費）`;
   } else if (hasApiKey) {
     activeEngine = 'gemini-api';
     activeEngineLabel = `Gemini API（${settings.translationModel || 'gemini-4-neon'}）`;
-  } else if (geminiCliPath) {
+  } else if (agyCliPath) {
     activeEngine = 'none';
-    activeEngineLabel = '已安裝 Gemini CLI，請點擊「登入我的 Gemini 帳號」完成 Google OAuth';
+    activeEngineLabel = '已安裝 Antigravity CLI，請點擊「登入我的 Gemini 帳號」完成 Google 授權';
   }
 
   return {
@@ -209,32 +236,35 @@ export function launchGeminiAccountLogin(params: {
     saveSettings({ geminiAccountEmail: email, preferGeminiAccountCli: true });
   }
 
-  const provider = params.provider || 'gemini-cli';
+  const provider = params.provider || 'agy-cli';
   const geminiCliPath = findGeminiCliPath();
   const agyCliPath = findAgyCliPath();
 
   let shellCmd = '';
   if (provider === 'agy-cli' && agyCliPath) {
-    shellCmd = `clear; echo "=== Vyutpatti · 連結 Antigravity / Gemini 帳號 ==="; ${email ? `echo "建議登入帳號：${email}";` : ''} "${agyCliPath}" login`;
-  } else if (geminiCliPath) {
+    cachedAgyUsage = null;
     shellCmd = [
       'clear',
-      'echo "=== Vyutpatti · 連結您的 Google / Gemini 帳號 (OAuth · $0 API 計費) ==="',
-      email ? `echo "請在彈出的 Google 登入視窗中選擇：${email}"` : 'echo "請在彈出的 Google 登入視窗中選擇您的 Gemini 帳號"',
-      'echo "若先前已登入其他帳號，進入後輸入 /auth 即可切換帳號。"',
+      'echo "=== Vyutpatti · 連結 Google Antigravity / Gemini 4 帳號（$0 API 計費）==="',
+      email ? `echo "請在瀏覽器選擇您的 Google 帳號：${email}"` : 'echo "請在瀏覽器完成 Google 帳號授權"',
       'echo ""',
-      'unset GEMINI_API_KEY GOOGLE_API_KEY',
-      `"${geminiCliPath}"`,
+      `"${agyCliPath}" login`,
     ].join('; ');
-  } else {
+  } else if (geminiCliPath) {
+    const gcpProject = getSettings().gcpProjectId?.trim() || process.env.GOOGLE_CLOUD_PROJECT?.trim() || '';
     shellCmd = [
       'clear',
-      'echo "=== 正在安裝官方 Google Gemini CLI (@google/gemini-cli) 並開啟 Google 帳號登入 ==="',
-      email ? `echo "安裝完成後請選擇您的 Google 帳號：${email}"` : '',
-      'npm install -g @google/gemini-cli && unset GEMINI_API_KEY GOOGLE_API_KEY && gemini',
+      'echo "=== Vyutpatti · Gemini CLI (GCP Enterprise) 登入 ==="',
+      email ? `echo "請在瀏覽器選擇：${email}"` : '',
+      'unset GEMINI_API_KEY GOOGLE_API_KEY',
+      gcpProject ? `export GOOGLE_CLOUD_PROJECT="${gcpProject}"` : '',
+      `"${geminiCliPath}"`,
     ]
       .filter(Boolean)
       .join('; ');
+  } else {
+    shellCmd =
+      'echo "本機尚未偵測到 Antigravity CLI (agy)，請先安裝 Google Antigravity（https://antigravity.google）。"';
   }
 
   if (process.platform === 'darwin') {
@@ -294,31 +324,84 @@ export async function runPromptWithGeminiAccount(params: {
       ? params.preferredEngine
       : status.activeEngine;
 
-  // Enforce Gemini-Account-first chain
+  // Enforce Antigravity-Gemini-first chain (Google migrated individual Gemini CLI OAuth to Antigravity!)
+  if (engine === 'agy-cli' && (!status.agyCliInstalled || !status.agyCliLoggedIn)) {
+    if (status.geminiCliInstalled && status.geminiCliLoggedIn) engine = 'gemini-cli';
+    else if (params.allowApiFallback && status.hasApiKey) engine = 'gemini-api';
+    else {
+      throw new Error(
+        '尚未完成 Antigravity / Google 帳號登入。請先點擊上方「登入我的 Gemini 帳號」完成授權（$0 API 計費），或勾選「未登入時允許備援 API」。',
+      );
+    }
+  }
   if (engine === 'gemini-cli' && (!status.geminiCliInstalled || !status.geminiCliLoggedIn)) {
     if (status.agyCliInstalled && status.agyCliLoggedIn) engine = 'agy-cli';
     else if (params.allowApiFallback && status.hasApiKey) engine = 'gemini-api';
     else {
       throw new Error(
-        '尚未完成 Google 帳號 Gemini CLI 登入。請先點擊上方「登入我的 Gemini 帳號」完成一次 OAuth 授權（$0 API 計費），或勾選「允許備援使用 API Key」。',
+        'Google 已停止個人帳號直接登入舊版 Gemini CLI，請改用 Antigravity 帳號（點上方「登入我的 Gemini 帳號」即可直連 Gemini 4 Neon）。',
       );
     }
-  }
-  if (engine === 'agy-cli' && !status.agyCliInstalled) {
-    if (params.allowApiFallback && status.hasApiKey) engine = 'gemini-api';
-    else throw new Error('本機未偵測到 Antigravity CLI (`agy`)。');
   }
   if (engine === 'none') {
     if (params.allowApiFallback && status.hasApiKey) {
       engine = 'gemini-api';
     } else {
       throw new Error(
-        '尚未連結本機 Gemini 帳號。請點擊上方「登入我的 Gemini 帳號」登入您的 Google 帳號，或勾選「允許備援使用 API Key」。',
+        '尚未連結本機 Antigravity / Gemini 帳號。請點擊上方「登入我的 Gemini 帳號」，或勾選「未登入時允許備援 API」。',
       );
     }
   }
 
-  // Engine 1: Official @google/gemini-cli using Google Account OAuth (zero API key billing!)
+  // Engine 1: Official Google Antigravity CLI (`agy`) pinned to Gemini 4 Neon / Hydrogen ($0 API billing!)
+  if (engine === 'agy-cli' && status.agyCliPath) {
+    const rawRequested = params.geminiCliModel?.trim() || '';
+    const validAgyModels = new Set([
+      'gemini-4-neon-low',
+      'gemini-4-neon-medium',
+      'gemini-4-neon-high',
+      'gemini-4-neon-xhigh',
+      'gemini-4-hydrogen-low',
+      'gemini-4-hydrogen-medium',
+      'gemini-4-hydrogen-high',
+      'gemini-4-carbon-low',
+      'gemini-4-carbon-medium',
+      'gemini-4-carbon-high',
+    ]);
+    // Adaptive Gemini 4 Neon effort by prompt size/complexity when set to 'auto'
+    const agyModel = validAgyModels.has(rawRequested)
+      ? rawRequested
+      : params.prompt.length > 9000
+        ? 'gemini-4-neon-medium'
+        : 'gemini-4-neon-low';
+
+    params.onStatus?.(
+      `正在透過您的 Google / Antigravity 帳號調用 ${agyModel}（$0 API 計費）…`,
+    );
+    const output = await spawnAndCollect({
+      bin: status.agyCliPath,
+      args: [
+        '--model',
+        agyModel,
+        '--disable-slash-commands',
+        '--output-format',
+        'text',
+        '--print',
+        params.prompt,
+      ],
+      env: process.env,
+      signal: params.signal,
+      onDelta: params.onDelta,
+      timeoutMs: 420_000,
+    });
+    return {
+      text: output,
+      engine: 'agy-cli',
+      modelUsed: agyModel,
+    };
+  }
+
+  // Engine 2: Legacy @google/gemini-cli (for GCP / Enterprise project accounts)
   if (engine === 'gemini-cli' && status.geminiCliPath) {
     const cliModel = params.geminiCliModel?.trim() || '';
     const args: string[] = [
@@ -327,17 +410,20 @@ export async function runPromptWithGeminiAccount(params: {
       '--output-format',
       'text',
     ];
-    if (cliModel && cliModel !== 'auto') {
+    if (cliModel && cliModel !== 'auto' && !cliModel.startsWith('gemini-4-')) {
       args.push('-m', cliModel);
     }
 
-    // Explicitly strip API keys so Gemini CLI ALWAYS uses the user's Google Account OAuth quota!
     const cleanEnv: NodeJS.ProcessEnv = { ...process.env };
     delete cleanEnv.GEMINI_API_KEY;
     delete cleanEnv.GOOGLE_API_KEY;
+    const gcpProject = getSettings().gcpProjectId?.trim();
+    if (gcpProject && !cleanEnv.GOOGLE_CLOUD_PROJECT) {
+      cleanEnv.GOOGLE_CLOUD_PROJECT = gcpProject;
+    }
 
     params.onStatus?.(
-      `正在透過您的 Google 帳號（${status.detectedGeminiCliEmail || status.accountEmail || 'OAuth'}）呼叫 Gemini…`,
+      `正在透過 Gemini CLI (GCP · ${status.detectedGeminiCliEmail || status.accountEmail || 'OAuth'}) 處理…`,
     );
 
     const output = await spawnAndCollect({
@@ -354,34 +440,6 @@ export async function runPromptWithGeminiAccount(params: {
       text: output,
       engine: 'gemini-cli',
       modelUsed: cliModel || 'gemini-account-default',
-    };
-  }
-
-  // Engine 2: Antigravity CLI (`agy`) pinned to Gemini model
-  if (engine === 'agy-cli' && status.agyCliPath) {
-    const agyModel = 'gemini-4-neon';
-    params.onStatus?.(`正在透過本機 Antigravity CLI（${agyModel}）處理…`);
-    const output = await spawnAndCollect({
-      bin: status.agyCliPath,
-      args: [
-        '--print',
-        '--model',
-        agyModel,
-        '--effort',
-        'medium',
-        '--output-format',
-        'text',
-        params.prompt,
-      ],
-      env: process.env,
-      signal: params.signal,
-      onDelta: params.onDelta,
-      timeoutMs: 420_000,
-    });
-    return {
-      text: output,
-      engine: 'agy-cli',
-      modelUsed: agyModel,
     };
   }
 
