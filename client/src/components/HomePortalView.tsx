@@ -10,6 +10,7 @@ import {
   ScrollText,
   Sparkles,
   StickyNote,
+  Type,
 } from 'lucide-react';
 import { fetchGlossCorpus, fetchGrammarKb, fetchUsageSummary } from '../api';
 import type { UsageDashboardSummary } from '../types';
@@ -22,6 +23,7 @@ interface HomePortalViewProps {
   onEnterTangutCorpus: () => void;
   onEnterTangutGloss: () => void;
   onEnterOtherGloss: () => void;
+  onEnterTangutConverter: () => void;
   onEnterKnowledgeBase: () => void;
   onEnterReview: () => void;
   onEnterNotes: () => void;
@@ -36,6 +38,7 @@ export function HomePortalView({
   onEnterTangutCorpus,
   onEnterTangutGloss,
   onEnterOtherGloss,
+  onEnterTangutConverter,
   onEnterKnowledgeBase,
   onEnterReview,
   onEnterNotes,
@@ -114,6 +117,18 @@ export function HomePortalView({
       accentDot: '#818cf8',
       onClick: onEnterOtherGloss,
     },
+    {
+      id: 'tangut-converter',
+      title: '西夏語字體轉換器',
+      subtitle: 'Tangut Font Converter (V1.5 Engine)',
+      description: '支援貼上文字及拖拽 Word (.docx)／PDF 轉換景永時、台灣 tangut、新明細黑、李範文編號與 Unicode 西夏文',
+      icon: Type,
+      metric: '保留 Word 表格與腳註 · 0 Token 離線轉換',
+      badge: 'JYS · TW Tangut · XMXH · L08 ↔ Unicode',
+      accentDot: '#38bdf8',
+      onClick: onEnterTangutConverter,
+      fullWidth: true,
+    },
   ];
 
   return (
@@ -159,7 +174,7 @@ export function HomePortalView({
               key={card.id}
               type="button"
               onClick={card.onClick}
-              className="group text-left rounded-2xl p-5 sm:p-6 transition-all duration-200 cursor-pointer flex flex-col justify-between gap-5"
+              className={`group text-left rounded-2xl p-5 sm:p-6 transition-all duration-200 cursor-pointer flex flex-col justify-between gap-5 ${'fullWidth' in card && card.fullWidth ? 'md:col-span-2' : ''}`}
               style={{
                 backgroundColor: 'rgba(255, 255, 255, 0.028)',
                 border: '1px solid var(--border-hairline)',

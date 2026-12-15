@@ -152,6 +152,12 @@ import {
   startPeriodicPlanMonitor,
 } from './usageService.js';
 import { extractWordToAcademicMarkdown } from './wordParser.js';
+import {
+  convertTangutFile,
+  convertTangutText,
+  getTangutConverterMeta,
+  type TangutFontScheme,
+} from './tangutConverterService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -2988,6 +2994,77 @@ app.delete('/api/bridge/tasks/:id', (req, res) => {
     return;
   }
   res.json({ ok: true });
+});
+
+// --- Built-in Tangut Font Converter (Tangut Converter V1.5 Engine) ---
+const VALID_SOURCE_SCHEMES = new Set<TangutFontScheme>([
+  'auto',
+  'unicode',
+  'jys',
+  'tw_tangut',
+  'tw_xmxh',
+  'lid',
+]);
+const VALID_TARGET_SCHEMES = new Set<Exclude<TangutFontScheme, 'auto'>>([
+  'unicode',
+  'jys',
+  'tw_tangut',
+  'tw_xmxh',
+  'lid',
+]);
+
+app.get('/api/tangut-converter/meta', (_req, res) => {
+  try {
+    res.json(getTangutConverterMeta());
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取西夏字體對照表。' });
+  }
+});
+
+app.post('/api/tangut-converter/text', (req, res) => {
+  try {
+    const text = String(req.body?.text ?? '');
+    const rawSource = String(req.body?.sourceFont || 'auto') as TangutFontScheme;
+    const rawTarget = String(req.body?.targetFont || 'unicode') as Exclude<TangutFontScheme, 'auto'>;
+    const sourceFont: TangutFontScheme = VALID_SOURCE_SCHEMES.has(rawSource) ? rawSource : 'auto';
+    const targetFont: Exclude<TangutFontScheme, 'auto'> = VALID_TARGET_SCHEMES.has(rawTarget)
+      ? rawTarget
+      : 'unicode';
+    const result = convertTangutText(text, sourceFont, targetFont);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : '西夏字體文字轉換失敗。' });
+  }
+});
+
+app.post('/api/tangut-converter/file', upload.single('file'), async (req, res) => {
+  try {
+    const file = req.file;
+    if (!file) {
+      res.status(400).json({ error: '請選擇或拖拽要轉換的 Word (.docx)、PDF 或文字檔案。' });
+      return;
+    }
+    const rawSource = String(req.body?.sourceFont || 'auto') as TangutFontScheme;
+    const rawTarget = String(req.body?.targetFont || 'unicode') as Exclude<TangutFontScheme, 'auto'>;
+    const sourceFont: TangutFontScheme = VALID_SOURCE_SCHEMES.has(rawSource) ? rawSource : 'auto';
+    const targetFont: Exclude<TangutFontScheme, 'auto'> = VALID_TARGET_SCHEMES.has(rawTarget)
+      ? rawTarget
+      : 'unicode';
+    // Multer decodes originalname as latin1 on some platforms; decode UTF-8 safely
+    let originalName = file.originalname || 'document.txt';
+    try {
+      const decoded = Buffer.from(originalName, 'latin1').toString('utf8');
+      if (!decoded.includes('\ufffd') && /[\u4e00-\u9fff]/.test(decoded)) {
+        originalName = decoded;
+      }
+    } catch {
+      // keep originalName
+    }
+    const result = await convertTangutFile(file.buffer, originalName, sourceFont, targetFont);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '西夏字體檔案轉換失敗。' });
+  }
 });
 
 // Serve built frontend in production
