@@ -1,4 +1,4 @@
-# Vyutpatti (*vyutpatti* · ཚིག་དོན་རིག་པ།)
+# Vyutpatti· ཚིག་དོན་རིག་པ།
 
 > *Man treibt Philosophie, weil man es will.*  
 > *Man treibt Philologie, weil man es muss.*
