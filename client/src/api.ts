@@ -1063,3 +1063,68 @@ export async function fetchGrammarKb(): Promise<GrammarKbRecord> {
   const data = await handleJson<{ grammarKb: GrammarKbRecord }>(res);
   return data.grammarKb;
 }
+
+// --- Built-in Tangut Font Converter ---
+export type TangutFontScheme = 'auto' | 'unicode' | 'jys' | 'tw_tangut' | 'tw_xmxh' | 'lid';
+
+export interface TangutConverterMeta {
+  version: string;
+  source: string;
+  counts: Record<string, number>;
+  schemes: Array<{ id: TangutFontScheme; label: string; desc: string }>;
+}
+
+export interface TangutTextConvertResult {
+  output: string;
+  convertedCount: number;
+  unchangedCount: number;
+  unmappedChars: string[];
+  detectedSource: Exclude<TangutFontScheme, 'auto'>;
+  sourceFont: TangutFontScheme;
+  targetFont: Exclude<TangutFontScheme, 'auto'>;
+}
+
+export interface TangutFileConvertResult extends TangutTextConvertResult {
+  filename: string;
+  outputFilename: string;
+  outputMime: string;
+  outputBase64: string;
+  fileType: 'docx' | 'pdf' | 'text';
+  detectedFontsInDoc?: Record<string, number>;
+  pageCount?: number;
+  previewTruncated?: boolean;
+}
+
+export async function fetchTangutConverterMeta(): Promise<TangutConverterMeta> {
+  const res = await fetch('/api/tangut-converter/meta');
+  return handleJson<TangutConverterMeta>(res);
+}
+
+export async function convertTangutTextApi(payload: {
+  text: string;
+  sourceFont: TangutFontScheme;
+  targetFont: Exclude<TangutFontScheme, 'auto'>;
+}): Promise<TangutTextConvertResult> {
+  const res = await fetch('/api/tangut-converter/text', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<TangutTextConvertResult>(res);
+}
+
+export async function convertTangutFileApi(payload: {
+  file: File;
+  sourceFont: TangutFontScheme;
+  targetFont: Exclude<TangutFontScheme, 'auto'>;
+}): Promise<TangutFileConvertResult> {
+  const form = new FormData();
+  form.append('file', payload.file);
+  form.append('sourceFont', payload.sourceFont);
+  form.append('targetFont', payload.targetFont);
+  const res = await fetch('/api/tangut-converter/file', {
+    method: 'POST',
+    body: form,
+  });
+  return handleJson<TangutFileConvertResult>(res);
+}

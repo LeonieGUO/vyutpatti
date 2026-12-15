@@ -34,6 +34,7 @@ import {
   StickyNote,
   Sun,
   Tag,
+  Type,
   X,
   Zap,
 } from 'lucide-react';
@@ -88,6 +89,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { Sidebar, type ParagraphFilter } from './components/Sidebar';
 import { StyleGuideModal } from './components/StyleGuideModal';
 import { TagManagerModal } from './components/TagManagerModal';
+import { TangutConverterView } from './components/TangutConverterView';
 import { TangutCorpusView } from './components/TangutCorpusView';
 import { UsageModal } from './components/UsageModal';
 import { ZeroTokenBridgeModal } from './components/ZeroTokenBridgeModal';
@@ -284,7 +286,7 @@ export function App() {
   } | null>(null);
 
   const [mainView, setMainView] = useState<
-    'home' | 'reader' | 'corpus' | 'dw-blogs' | 'kb' | 'notes' | 'gloss' | 'review'
+    'home' | 'reader' | 'corpus' | 'converter' | 'dw-blogs' | 'kb' | 'notes' | 'gloss' | 'review'
   >('home');
   const [glossPresetMode, setGlossPresetMode] = useState<'tangut' | 'other' | undefined>(undefined);
   const [glossingParaIds, setGlossingParaIds] = useState<Record<string, boolean>>({});
@@ -1834,6 +1836,7 @@ export function App() {
               { id: 'home', label: '首頁', icon: Home, title: 'Vyutpatti 語文學首頁' },
               { id: 'reader', label: '閱讀', icon: BookOpenText, title: '雙語精讀閱讀器' },
               { id: 'corpus', label: '西夏語料庫', icon: Library, title: '西夏語對齊語料庫與內建語法知識庫' },
+              { id: 'converter', label: '字體轉換', icon: Type, title: '西夏語不同字體轉換器（支援貼文與拖拽 Word / PDF）' },
               { id: 'gloss', label: 'Gloss', icon: Languages, title: '內建純 OCR 與萊比錫標註工作台' },
               { id: 'notes', label: '筆記', icon: StickyNote, title: '我的筆記與書籤資料夾' },
               { id: 'kb', label: '知識庫', icon: Database, title: 'NotebookLM 級跨文獻知識庫' },
@@ -2083,6 +2086,7 @@ export function App() {
                 setGlossPresetMode('other');
                 setMainView('gloss');
               }}
+              onEnterTangutConverter={() => setMainView('converter')}
               onEnterKnowledgeBase={() => setMainView('kb')}
               onEnterReview={() => setMainView('review')}
               onEnterNotes={() => setMainView('notes')}
@@ -2091,6 +2095,13 @@ export function App() {
           ) : mainView === 'corpus' ? (
             <TangutCorpusView
               onOpenTangutGloss={() => {
+                setGlossPresetMode('tangut');
+                setMainView('gloss');
+              }}
+            />
+          ) : mainView === 'converter' ? (
+            <TangutConverterView
+              onSendToGloss={() => {
                 setGlossPresetMode('tangut');
                 setMainView('gloss');
               }}

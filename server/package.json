@@ -13,9 +13,11 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "jszip": "^3.10.2",
     "mammoth": "^1.13.1",
     "multer": "^1.4.5-lts.1",
     "pdf-lib": "^1.17.1",
+    "unpdf": "^3.1.0",
     "uuid": "^11.1.0"
   },
   "devDependencies": {
