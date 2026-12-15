@@ -1064,6 +1064,19 @@ export async function fetchGrammarKb(): Promise<GrammarKbRecord> {
   return data.grammarKb;
 }
 
+export async function saveGlossToCorpusApi(payload: {
+  markdown: string;
+  sourceDoc?: string;
+  lang?: 'tangut' | 'tibetan' | 'sanskrit';
+}): Promise<{ ok: boolean; savedCount: number; totalEntries: number }> {
+  const res = await fetch('/api/corpus/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson(res);
+}
+
 // --- Built-in Tangut Font Converter ---
 export type TangutFontScheme = 'auto' | 'unicode' | 'jys' | 'tw_tangut' | 'tw_xmxh' | 'lid';
 

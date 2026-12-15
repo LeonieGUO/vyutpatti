@@ -61,6 +61,7 @@ import {
   getGrammarKb,
   listGlossCorpus,
   mergeGrammarRules,
+  saveGlossBlocksToCorpus,
   saveGrammarKb,
   type GrammarLanguage,
 } from './grammarKbService.js';
@@ -2732,6 +2733,20 @@ app.get('/api/corpus', (req, res) => {
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取語料庫。' });
+  }
+});
+
+app.post('/api/corpus/save', (req, res) => {
+  try {
+    const markdown = String(req.body?.markdown || '');
+    const sourceDoc = typeof req.body?.sourceDoc === 'string' ? req.body.sourceDoc : undefined;
+    const lang = typeof req.body?.lang === 'string' ? (req.body.lang as GrammarLanguage) : undefined;
+    const result = saveGlossBlocksToCorpus({ markdown, sourceDoc, lang });
+    notifyDataChanged('all');
+    scheduleQuietCloudPush();
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : '寫入個人語料庫失敗。' });
   }
 });
 

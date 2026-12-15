@@ -60,6 +60,22 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "CharisSIL";
+  src: url("/fonts/CharisSIL-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CharisSIL";
+  src: url("/fonts/CharisSIL-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
 /* =========================================================================
    VākBod Replicated Hero Typography (Ume Calligraphy + Cormorant Garamond)
    ========================================================================= */
@@ -265,9 +281,9 @@
   --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
   --font-editorial: "Cormorant Garamond", "Baskerville", "Georgia", "Noto Serif TC", "Songti TC", serif;
   --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
-  --font-mono: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-source-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "Gentium Plus", "Cormorant Garamond", "Kohinoor Devanagari", "Noto Serif Devanagari", "Kailasa", "Noto Serif TC", Georgia, serif;
-  --font-zh-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "Noto Serif TC", "Songti TC", "Gentium Plus", "Kohinoor Devanagari", "Kailasa", serif;
+  --font-mono: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-source-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", "Gentium Plus", "Cormorant Garamond", "Kohinoor Devanagari", "Noto Serif Devanagari", "Kailasa", "Noto Serif TC", Georgia, serif;
+  --font-zh-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "Noto Serif TC", "Songti TC", "CharisSIL", "Gentium Plus", "Kohinoor Devanagari", "Kailasa", serif;
   --reader-font-size: 17px;
   --reader-line-height: 1.85;
 }
@@ -570,12 +586,14 @@ body,
 }
 
 .leipzig-glb {
-  font-family: "Gentium Plus", "Cormorant Garamond", Georgia, serif;
-  font-size: 0.9rem;
-  line-height: 1.38;
+  font-family: "CharisSIL", "Charis SIL", "Gentium Plus", "Doulos SIL", "Noto Serif", Georgia, serif;
+  font-size: 0.92rem;
+  line-height: 1.44;
   color: var(--text-primary);
-  opacity: 0.88;
+  opacity: 0.9;
   letter-spacing: 0 !important;
+  font-feature-settings: "ccmp" 1, "mark" 1, "mkmk" 1;
+  text-rendering: optimizeLegibility;
 }
 
 .leipzig-glc {
