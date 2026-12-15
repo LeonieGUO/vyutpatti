@@ -3036,6 +3036,39 @@ app.get('/api/tangut-converter/meta', (_req, res) => {
   }
 });
 
+// --- Local Fine-Tuned Tangut NLP Auto-Glosser Health Proxy ---
+app.get('/api/tangut-glosser/health', async (req, res) => {
+  const settings = getSettings();
+  const rawUrl =
+    (typeof req.query.url === 'string' && req.query.url.trim()) ||
+    settings.localTangutGlosserUrl ||
+    'http://127.0.0.1:8765';
+  const baseUrl = rawUrl.replace(/\/+$/, '');
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3500);
+    const resp = await fetch(`${baseUrl}/health`, { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!resp.ok) {
+      res.json({ ok: false, url: baseUrl, error: `HTTP ${resp.status}` });
+      return;
+    }
+    const data = (await resp.json()) as { ok?: boolean; engine?: string; model?: string };
+    res.json({
+      ok: Boolean(data.ok),
+      url: baseUrl,
+      engine: data.engine || 'tangut-glosser',
+      model: data.model || '',
+    });
+  } catch (err) {
+    res.json({
+      ok: false,
+      url: baseUrl,
+      error: err instanceof Error ? err.message : '無法連線至本地 Tangut Glosser 服務',
+    });
+  }
+});
+
 app.post('/api/tangut-converter/text', (req, res) => {
   try {
     const text = String(req.body?.text ?? '');

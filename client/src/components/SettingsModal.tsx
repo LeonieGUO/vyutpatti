@@ -11,11 +11,13 @@ import {
   RefreshCw,
   Save,
   Smartphone,
+  Sparkles,
   Trash2,
   Type,
   X,
 } from 'lucide-react';
 import {
+  checkLocalTangutGlosserHealthApi,
   fetchStorageInfo,
   purgeCompletedPdfs,
   switchStorageDirectory,
@@ -44,6 +46,17 @@ export function SettingsModal({
   const [thinkingLevel, setThinkingLevel] = useState(settings.defaultThinkingLevel);
   const [adaptiveThinking, setAdaptiveThinking] = useState(settings.adaptiveThinking !== false);
   const [ecoTokenMode, setEcoTokenMode] = useState(settings.ecoTokenMode !== false);
+  const [localTangutEnabled, setLocalTangutEnabled] = useState(Boolean(settings.localTangutGlosserEnabled));
+  const [localTangutUrl, setLocalTangutUrl] = useState(
+    settings.localTangutGlosserUrl || 'http://127.0.0.1:8765',
+  );
+  const [testingLocalGlosser, setTestingLocalGlosser] = useState(false);
+  const [localGlosserStatus, setLocalGlosserStatus] = useState<{
+    ok: boolean;
+    engine?: string;
+    model?: string;
+    error?: string;
+  } | null>(null);
   const [theme, setTheme] = useState(settings.theme);
   const [fontSize, setFontSize] = useState(settings.fontSize);
   const [lineHeight, setLineHeight] = useState(settings.lineHeight);
@@ -81,6 +94,9 @@ export function SettingsModal({
     setThinkingLevel(settings.defaultThinkingLevel);
     setAdaptiveThinking(settings.adaptiveThinking !== false);
     setEcoTokenMode(settings.ecoTokenMode !== false);
+    setLocalTangutEnabled(Boolean(settings.localTangutGlosserEnabled));
+    setLocalTangutUrl(settings.localTangutGlosserUrl || 'http://127.0.0.1:8765');
+    setLocalGlosserStatus(null);
     setTheme(settings.theme);
     setFontSize(settings.fontSize);
     setLineHeight(settings.lineHeight);
@@ -146,6 +162,8 @@ export function SettingsModal({
         defaultThinkingLevel: thinkingLevel,
         adaptiveThinking,
         ecoTokenMode,
+        localTangutGlosserEnabled: localTangutEnabled,
+        localTangutGlosserUrl: localTangutUrl.trim() || 'http://127.0.0.1:8765',
         theme,
         fontSize,
         lineHeight,
@@ -338,6 +356,98 @@ export function SettingsModal({
                   </div>
                 </div>
               </label>
+            </div>
+          </section>
+
+          {/* Local Fine-Tuned Tangut NLP Auto-Glosser */}
+          <section className="space-y-3 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+            <h3
+              className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 m-0"
+              style={{ color: 'var(--accent)' }}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              本地微調西夏語自動萊比錫標註模型（Tangut Glosser · 0 Token）
+            </h3>
+
+            <label
+              className="flex items-start gap-2.5 p-2.5 rounded-lg cursor-pointer"
+              style={{ backgroundColor: 'var(--bg-subtle)' }}
+            >
+              <input
+                type="checkbox"
+                checked={localTangutEnabled}
+                onChange={(e) => setLocalTangutEnabled(e.target.checked)}
+                className="mt-0.5 accent-[var(--accent)]"
+              />
+              <div className="min-w-0">
+                <div className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
+                  優先呼叫本機微調西夏語 NLP 模型進行自動標註（0 API Token）
+                </div>
+                <div className="text-[11px] mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                  開啟後，標註西夏文段落時會優先透過 Apple Silicon MLX 本地微調的 QLoRA 模型（整合 GX2024.11、UD_Tangut-MiCA 與個人語料庫）生成 1-to-1 萊比錫標註；若本地服務未啟動則自動回退至 Gemini。
+                </div>
+              </div>
+            </label>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={localTangutUrl}
+                onChange={(e) => setLocalTangutUrl(e.target.value)}
+                placeholder="http://127.0.0.1:8765"
+                className="flex-1 rounded-lg px-3 py-2 text-xs font-mono border outline-none"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--text-primary)',
+                }}
+              />
+              <button
+                type="button"
+                disabled={testingLocalGlosser}
+                onClick={async () => {
+                  setTestingLocalGlosser(true);
+                  try {
+                    const st = await checkLocalTangutGlosserHealthApi(localTangutUrl);
+                    setLocalGlosserStatus(st);
+                  } catch (err) {
+                    setLocalGlosserStatus({
+                      ok: false,
+                      error: err instanceof Error ? err.message : '連線測試失敗',
+                    });
+                  } finally {
+                    setTestingLocalGlosser(false);
+                  }
+                }}
+                className="px-3 py-2 rounded-lg text-xs font-medium border cursor-pointer shrink-0 disabled:opacity-50"
+                style={{
+                  borderColor: 'var(--border-strong)',
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                {testingLocalGlosser ? '測試中…' : '測試連線'}
+              </button>
+            </div>
+
+            {localGlosserStatus && (
+              <div
+                className="text-[11px] px-3 py-2 rounded-lg font-mono"
+                style={{
+                  backgroundColor: localGlosserStatus.ok
+                    ? 'rgba(52, 211, 153, 0.12)'
+                    : 'rgba(239, 68, 68, 0.10)',
+                  color: localGlosserStatus.ok ? 'var(--emerald)' : '#fca5a5',
+                }}
+              >
+                {localGlosserStatus.ok
+                  ? `✓ 已連線本地引擎：${localGlosserStatus.engine || 'tangut-glosser'}${localGlosserStatus.model ? ` (${localGlosserStatus.model})` : ''}`
+                  : `✗ 無法連線本地服務（${localGlosserStatus.error || '請確認已啟動 serve_api'}）`}
+              </div>
+            )}
+
+            <div className="text-[10.5px] leading-relaxed font-mono px-2.5 py-1.5 rounded-lg" style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' }}>
+              本機啟動指令：cd tangut-glosser && .venv-mlx/bin/python -m tangut_glosser.serve_api --port 8765
             </div>
           </section>
 

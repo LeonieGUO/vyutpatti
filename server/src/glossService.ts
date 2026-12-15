@@ -738,6 +738,53 @@ export async function streamGenerateLeipzigGloss(params: {
   }
 
   const settings = getSettings();
+
+  // 2.5 Optional Local Fine-Tuned Tangut NLP Engine (tangut-glosser MLX QLoRA · 0 Token!)
+  if (pre.script === 'tangut' && settings.localTangutGlosserEnabled) {
+    const baseUrl = (settings.localTangutGlosserUrl || 'http://127.0.0.1:8765').replace(/\/+$/, '');
+    params.onStatus?.(`正在呼叫本地微調西夏語 NLP 模型（${baseUrl} · 0 Token）…`);
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 45000);
+      const resp = await fetch(`${baseUrl}/gloss`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: pre.normalized || raw }),
+        signal: ctrl.signal,
+      });
+      clearTimeout(timer);
+      if (resp.ok) {
+        const data = (await resp.json()) as { markdown?: string; engine?: string };
+        const parsedLocal = parseGlossBlocksFromOutput(data.markdown || '');
+        if (parsedLocal.sentences.length > 0) {
+          const md = compileLeipzigSentencesToMarkdown(parsedLocal.sentences, parsedLocal.syntaxNote);
+          saveGlossCache(cacheKey, {
+            key: cacheKey,
+            lang: 'tangut',
+            sourceDoc: '個人閱讀器標註語料',
+            textSnippet: (pre.normalized || raw).slice(0, 120),
+            markdown: md,
+            sentences: parsedLocal.sentences,
+            syntaxNote: parsedLocal.syntaxNote,
+            detectedScript: 'tangut',
+          });
+          params.onStatus?.(`✓ 本地西夏語 NLP 模型完成（${data.engine || 'tangut-glosser'} · 0 Token）`);
+          params.onTextDelta?.(md);
+          return {
+            markdown: md,
+            sentences: parsedLocal.sentences,
+            syntaxNote: parsedLocal.syntaxNote,
+            detectedScript: 'tangut',
+            engineUsed: data.engine || 'local-tangut-glosser',
+            tokenUsage: { inputTokens: 0, outputTokens: 0, thoughtTokens: 0, totalTokens: 0 },
+          };
+        }
+      }
+    } catch {
+      params.onStatus?.('本地西夏語模型未回應，自動切換至 Gemini 通道…');
+    }
+  }
+
   const { systemInstruction, userPrompt } = buildCompactGlossPrompts({
     raw,
     pre,

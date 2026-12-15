@@ -1113,6 +1113,19 @@ export async function fetchTangutConverterMeta(): Promise<TangutConverterMeta> {
   return handleJson<TangutConverterMeta>(res);
 }
 
+export async function checkLocalTangutGlosserHealthApi(url?: string): Promise<{
+  ok: boolean;
+  url: string;
+  engine?: string;
+  model?: string;
+  error?: string;
+}> {
+  const sp = new URLSearchParams();
+  if (url?.trim()) sp.set('url', url.trim());
+  const res = await fetch(`/api/tangut-glosser/health?${sp.toString()}`);
+  return handleJson(res);
+}
+
 export async function convertTangutTextApi(payload: {
   text: string;
   sourceFont: TangutFontScheme;
