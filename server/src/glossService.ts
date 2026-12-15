@@ -49,7 +49,7 @@ export interface LeipzigGlossResult {
   sentences: LeipzigSentence[];
   syntaxNote?: string;
   detectedScript: string;
-  engineUsed?: 'cache' | 'direct-paste' | 'gemini-cli' | 'agy-cli' | 'gemini-api';
+  engineUsed?: 'cache' | 'direct-paste' | 'local-tangut-glosser' | 'gemini-cli' | 'agy-cli' | 'gemini-api';
   tokenUsage: {
     inputTokens: number;
     outputTokens: number;
@@ -758,15 +758,15 @@ export async function streamGenerateLeipzigGloss(params: {
         const parsedLocal = parseGlossBlocksFromOutput(data.markdown || '');
         if (parsedLocal.sentences.length > 0) {
           const md = compileLeipzigSentencesToMarkdown(parsedLocal.sentences, parsedLocal.syntaxNote);
-          saveGlossCache(cacheKey, {
+          storeGlossCache({
             key: cacheKey,
             lang: 'tangut',
-            sourceDoc: '個人閱讀器標註語料',
             textSnippet: (pre.normalized || raw).slice(0, 120),
             markdown: md,
             sentences: parsedLocal.sentences,
             syntaxNote: parsedLocal.syntaxNote,
             detectedScript: 'tangut',
+            updatedAt: new Date().toISOString(),
           });
           params.onStatus?.(`✓ 本地西夏語 NLP 模型完成（${data.engine || 'tangut-glosser'} · 0 Token）`);
           params.onTextDelta?.(md);
@@ -775,7 +775,7 @@ export async function streamGenerateLeipzigGloss(params: {
             sentences: parsedLocal.sentences,
             syntaxNote: parsedLocal.syntaxNote,
             detectedScript: 'tangut',
-            engineUsed: data.engine || 'local-tangut-glosser',
+            engineUsed: 'local-tangut-glosser',
             tokenUsage: { inputTokens: 0, outputTokens: 0, thoughtTokens: 0, totalTokens: 0 },
           };
         }
