@@ -3,6 +3,7 @@ import {
   Bookmark,
   BookOpen,
   Check,
+  Database,
   Edit3,
   Languages,
   Loader2,
@@ -14,6 +15,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { saveGlossToCorpusApi } from '../api';
 import type { ParagraphItem } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
@@ -150,8 +152,29 @@ export function ParagraphCard({
     }
   };
 
+  const [savingToCorpus, setSavingToCorpus] = useState(false);
+  const [savedToCorpus, setSavedToCorpus] = useState(false);
   const hasUserNote = Boolean(paragraph.userNote?.trim());
-  const hasSavedGloss = Boolean(paragraph.glossMarkdown?.trim());
+  const effectiveGlossMarkdown = (
+    paragraph.glossMarkdown ||
+    ((paragraph as unknown as { gloss?: string }).gloss ?? '')
+  ).trim();
+  const hasSavedGloss = Boolean(effectiveGlossMarkdown);
+
+  const handleSaveGlossToCorpus = async () => {
+    if (!effectiveGlossMarkdown || savingToCorpus) return;
+    setSavingToCorpus(true);
+    try {
+      await saveGlossToCorpusApi({
+        markdown: effectiveGlossMarkdown,
+        sourceDoc: '個人閱讀器標註語料',
+      });
+      setSavedToCorpus(true);
+      setTimeout(() => setSavedToCorpus(false), 2400);
+    } finally {
+      setSavingToCorpus(false);
+    }
+  };
   const hasAncientScript = ANCIENT_SCRIPT_RE.test(paragraph.source || '');
   const formattedPageBadge = formatOriginalPageBadge(paragraph.pageRange);
 
@@ -577,6 +600,24 @@ export function ParagraphCard({
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
+                  disabled={savingToCorpus}
+                  onClick={() => void handleSaveGlossToCorpus()}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full hover:opacity-85 cursor-pointer disabled:opacity-40"
+                  style={{
+                    backgroundColor: savedToCorpus ? 'rgba(52, 211, 153, 0.16)' : 'var(--bg-subtle)',
+                    color: savedToCorpus ? 'var(--emerald)' : 'var(--accent)',
+                  }}
+                  title="將此段萊比錫標註匯入個人語料庫"
+                >
+                  {savedToCorpus ? (
+                    <Check className="w-2.5 h-2.5" />
+                  ) : (
+                    <Database className="w-2.5 h-2.5" />
+                  )}
+                  <span>{savedToCorpus ? '已入語料庫' : '存入語料庫'}</span>
+                </button>
+                <button
+                  type="button"
                   disabled={glossing}
                   onClick={() => void onGenerateParagraphGloss(paragraph.id, undefined, true)}
                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full hover:opacity-80 cursor-pointer disabled:opacity-40"
@@ -598,7 +639,7 @@ export function ParagraphCard({
                 </button>
               </div>
             </div>
-            <MarkdownRenderer content={paragraph.glossMarkdown || ''} />
+            <MarkdownRenderer content={effectiveGlossMarkdown} />
           </div>
         )}
 

@@ -446,3 +446,126 @@ export function listGlossCorpus(params?: {
     entries: filtered.slice(offset, offset + limit),
   };
 }
+
+function parseGlcTokensSimple(raw: string): string[] {
+  const cleaned = raw.replace(/\u00a0/g, ' ').trim();
+  if (!cleaned) return [];
+  const items: string[] = [];
+  let i = 0;
+  const n = cleaned.length;
+  while (i < n) {
+    while (i < n && /\s/.test(cleaned[i])) i++;
+    if (i >= n) break;
+    if (cleaned[i] === '[') {
+      let depth = 1;
+      const start = i + 1;
+      i++;
+      while (i < n && depth > 0) {
+        if (cleaned[i] === '[') depth++;
+        else if (cleaned[i] === ']') depth--;
+        i++;
+      }
+      const inside = depth === 0 ? cleaned.slice(start, i - 1).trim() : cleaned.slice(start).trim();
+      if (inside) items.push(inside);
+    } else {
+      const start = i;
+      while (i < n && !/\s/.test(cleaned[i])) i++;
+      const tok = cleaned.slice(start, i).trim();
+      if (tok) items.push(tok);
+    }
+  }
+  return items;
+}
+
+export function saveGlossBlocksToCorpus(payload: {
+  markdown: string;
+  sourceDoc?: string;
+  lang?: GrammarLanguage;
+}): { ok: boolean; savedCount: number; totalEntries: number } {
+  const md = String(payload.markdown || '').trim();
+  if (!md) {
+    throw new Error('沒有可寫入的萊比錫標註內容。');
+  }
+
+  const cachePath = path.join(getDataDir(), 'gloss_cache.json');
+  let map: Record<string, Record<string, unknown>> = {};
+  if (fs.existsSync(cachePath)) {
+    try {
+      map = JSON.parse(fs.readFileSync(cachePath, 'utf-8')) as Record<string, Record<string, unknown>>;
+    } catch {
+      map = {};
+    }
+  }
+
+  const blockRe = /```gloss\s*\n([\s\S]*?)```/g;
+  const blocks: string[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = blockRe.exec(md)) !== null) {
+    if (m[1].trim()) blocks.push(m[1].trim());
+  }
+  if (blocks.length === 0 && /\\gla\s+/.test(md)) {
+    blocks.push(md);
+  }
+
+  const now = new Date().toISOString();
+  const sourceDoc = (payload.sourceDoc || '個人閱讀器標註語料').trim();
+  let savedCount = 0;
+
+  for (const blk of blocks) {
+    const lines = blk.split(/\r?\n/);
+    let num = '';
+    let ex = '';
+    let gla = '';
+    let glb = '';
+    let glc = '';
+    let ft = '';
+    for (const line of lines) {
+      const t = line.trim();
+      if (t.startsWith('\\num ')) num = t.slice(5).trim();
+      else if (t.startsWith('\\ex ')) ex = t.slice(4).trim();
+      else if (t.startsWith('\\gla ')) gla = t.slice(5).trim();
+      else if (t.startsWith('\\glb ')) glb = t.slice(5).trim();
+      else if (t.startsWith('\\glc ')) glc = t.slice(5).trim();
+      else if (t.startsWith('\\ft ')) ft = t.slice(4).trim();
+    }
+    if (!gla || !glb || !glc) continue;
+    const ta = gla.split(/\s+/);
+    const tb = glb.split(/\s+/);
+    const tc = parseGlcTokensSimple(glc);
+    const maxLen = Math.max(ta.length, tb.length, tc.length);
+    if (maxLen === 0) continue;
+
+    const detectedLang: GrammarLanguage =
+      payload.lang ||
+      (/[\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}]/u.test(ex + gla)
+        ? 'tangut'
+        : /[\u0F00-\u0FFF]/.test(ex + gla)
+          ? 'tibetan'
+          : 'sanskrit');
+
+    const key = createHash('md5')
+      .update(`${detectedLang}:${ex || gla}`)
+      .digest('hex')
+      .slice(0, 24);
+    const tokens = Array.from({ length: maxLen }, (_, i) => ({
+      gla: ta[i] || '—',
+      glb: tb[i] || '—',
+      glc: tc[i] || '—',
+    }));
+
+    map[key] = {
+      key,
+      lang: detectedLang,
+      sourceDoc,
+      textSnippet: (ex || gla).slice(0, 120),
+      markdown: `\`\`\`gloss\n${blk}\n\`\`\``,
+      sentences: [{ num, ex: ex || gla, tokens, ft }],
+      createdAt: (map[key]?.createdAt as string) || now,
+      updatedAt: now,
+    };
+    savedCount++;
+  }
+
+  fs.writeFileSync(cachePath, JSON.stringify(map, null, 2), 'utf-8');
+  return { ok: true, savedCount, totalEntries: Object.keys(map).length };
+}
