@@ -356,6 +356,8 @@ export interface AppSettings {
   fontSize: number;
   lineHeight: number;
   autoHmstTitle?: boolean;
+  localTangutGlosserEnabled?: boolean;
+  localTangutGlosserUrl?: string;
   cloudFileSearchStoreName?: string;
   gcpProjectId?: string;
   gcpBillingAccountId?: string;
@@ -384,6 +386,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   fontSize: 17,
   lineHeight: 1.85,
   autoHmstTitle: true,
+  localTangutGlosserEnabled: false,
+  localTangutGlosserUrl: 'http://127.0.0.1:8765',
   customFonts: {
     latin: "'Gentium Plus', 'Cormorant Garamond', Georgia, serif",
     cjk: "'Noto Serif TC', 'Songti TC', 'PingFang TC', serif",

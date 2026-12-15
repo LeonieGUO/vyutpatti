@@ -572,6 +572,8 @@ export interface AppSettings {
   fontSize: number;
   lineHeight: number;
   autoHmstTitle?: boolean;
+  localTangutGlosserEnabled?: boolean;
+  localTangutGlosserUrl?: string;
   cloudFileSearchStoreName?: string;
   gcpProjectId?: string;
   gcpBillingAccountId?: string;
