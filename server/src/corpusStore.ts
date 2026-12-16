@@ -1,0 +1,748 @@
+import { createHash } from 'node:crypto';
+import * as fs from 'node:fs';
+import { createRequire } from 'node:module';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import type { CorpusVerificationStatus, GlossCacheEntry } from './grammarKbService.js';
+
+const require = createRequire(import.meta.url);
+
+// Minimal structural interface for Node's built-in `node:sqlite` DatabaseSync
+interface SqliteStatement {
+  run(...params: unknown[]): unknown;
+  get(...params: unknown[]): Record<string, unknown> | undefined;
+  all(...params: unknown[]): Array<Record<string, unknown>>;
+}
+
+interface SqliteDatabase {
+  exec(sql: string): void;
+  prepare(sql: string): SqliteStatement;
+  close(): void;
+}
+
+type DatabaseSyncCtor = new (location: string) => SqliteDatabase;
+
+let cachedSqliteCtor: DatabaseSyncCtor | null | undefined;
+
+function getDatabaseSyncCtor(): DatabaseSyncCtor | null {
+  if (cachedSqliteCtor !== undefined) return cachedSqliteCtor;
+  try {
+    const mod = require('node:sqlite') as { DatabaseSync?: DatabaseSyncCtor };
+    cachedSqliteCtor = typeof mod?.DatabaseSync === 'function' ? mod.DatabaseSync : null;
+  } catch {
+    cachedSqliteCtor = null;
+  }
+  return cachedSqliteCtor;
+}
+
+const DRAFT_DEFAULT_SOURCES = new Set(['', '工作台即時標註', '個人閱讀器標註語料']);
+
+export function resolveCorpusStatusInternal(
+  entry: Partial<GlossCacheEntry>,
+): CorpusVerificationStatus {
+  if (entry.status === 'verified' || entry.status === 'imported' || entry.status === 'draft') {
+    return entry.status;
+  }
+  const src = (entry.sourceDoc || '').trim();
+  return DRAFT_DEFAULT_SOURCES.has(src) ? 'draft' : 'imported';
+}
+
+function buildSearchBlob(e: GlossCacheEntry): string {
+  const parts: string[] = [
+    e.textSnippet || '',
+    e.sourceDoc || '',
+    e.reviewerNote || '',
+    e.markdown || '',
+  ];
+  for (const s of e.sentences || []) {
+    if (s.ex) parts.push(s.ex);
+    if (s.ft) parts.push(s.ft);
+    for (const t of s.tokens || []) {
+      if (t.gla) parts.push(t.gla);
+      if (t.glb) parts.push(t.glb);
+      if (t.glc) parts.push(t.glc);
+    }
+  }
+  return parts.join(' ');
+}
+
+function getFileStamp(filePath: string): { exists: boolean; mtimeMs: number; size: number } {
+  try {
+    const st = fs.statSync(filePath);
+    return { exists: true, mtimeMs: Math.floor(st.mtimeMs), size: st.size };
+  } catch {
+    return { exists: false, mtimeMs: 0, size: 0 };
+  }
+}
+
+function atomicWriteJson(filePath: string, data: Record<string, GlossCacheEntry>): void {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}`;
+  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
+  fs.renameSync(tmpPath, filePath);
+}
+
+function loadRawJsonMap(filePath: string): Record<string, GlossCacheEntry> {
+  if (!fs.existsSync(filePath)) return {};
+  try {
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as Record<string, GlossCacheEntry>;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+interface SqliteHandle {
+  jsonPath: string;
+  dbPath: string;
+  db: SqliteDatabase;
+  syncedMtimeMs: number;
+  syncedSize: number;
+}
+
+interface MemoryHandle {
+  jsonPath: string;
+  map: Record<string, GlossCacheEntry>;
+  syncedMtimeMs: number;
+  syncedSize: number;
+}
+
+let activeSqlite: SqliteHandle | null = null;
+let activeMemory: MemoryHandle | null = null;
+
+function computeLocalDbPath(jsonPath: string): string {
+  const hash = createHash('sha256').update(path.resolve(jsonPath)).digest('hex').slice(0, 16);
+  const baseDir = path.join(os.tmpdir(), 'vyutpatti-sqlite-index');
+  fs.mkdirSync(baseDir, { recursive: true });
+  return path.join(baseDir, `corpus_${hash}.sqlite`);
+}
+
+function initSqliteSchema(db: SqliteDatabase): void {
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA synchronous = NORMAL;
+    PRAGMA temp_store = MEMORY;
+
+    CREATE TABLE IF NOT EXISTS corpus_meta (
+      k TEXT PRIMARY KEY,
+      v TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS corpus_entries (
+      key TEXT PRIMARY KEY,
+      lang TEXT NOT NULL,
+      source_doc TEXT NOT NULL,
+      status TEXT NOT NULL,
+      engine TEXT,
+      verified_at TEXT,
+      reviewer_note TEXT,
+      text_snippet TEXT NOT NULL,
+      markdown TEXT NOT NULL,
+      sentences_json TEXT NOT NULL,
+      sentence_count INTEGER NOT NULL DEFAULT 0,
+      syntax_note TEXT,
+      detected_script TEXT NOT NULL,
+      created_at TEXT,
+      updated_at TEXT NOT NULL,
+      search_blob_lower TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_corpus_lang_status_updated
+      ON corpus_entries(lang, status, updated_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_corpus_lang_source
+      ON corpus_entries(lang, source_doc);
+
+    CREATE TABLE IF NOT EXISTS corpus_tokens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entry_key TEXT NOT NULL,
+      status_rank INTEGER NOT NULL,
+      gla_norm TEXT NOT NULL,
+      glc TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_corpus_tokens_rank
+      ON corpus_tokens(status_rank ASC, updated_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_corpus_tokens_entry
+      ON corpus_tokens(entry_key);
+
+    CREATE VIRTUAL TABLE IF NOT EXISTS corpus_fts USING fts5(
+      entry_key UNINDEXED,
+      content,
+      tokenize = 'unicode61 remove_diacritics 0'
+    );
+  `);
+}
+
+function rowToEntry(row: Record<string, unknown>): GlossCacheEntry {
+  let sentences: GlossCacheEntry['sentences'] = [];
+  try {
+    sentences = JSON.parse(String(row.sentences_json || '[]')) as GlossCacheEntry['sentences'];
+  } catch {
+    sentences = [];
+  }
+  return {
+    key: String(row.key),
+    lang: String(row.lang || 'tangut'),
+    sourceDoc: String(row.source_doc || '') || undefined,
+    status: resolveCorpusStatusInternal({
+      status: row.status as CorpusVerificationStatus,
+      sourceDoc: String(row.source_doc || ''),
+    }),
+    engine: row.engine ? String(row.engine) : undefined,
+    verifiedAt: row.verified_at ? String(row.verified_at) : undefined,
+    reviewerNote: row.reviewer_note ? String(row.reviewer_note) : undefined,
+    textSnippet: String(row.text_snippet || ''),
+    markdown: String(row.markdown || ''),
+    sentences,
+    syntaxNote: row.syntax_note ? String(row.syntax_note) : undefined,
+    detectedScript: String(row.detected_script || row.lang || 'tangut'),
+    createdAt: row.created_at ? String(row.created_at) : undefined,
+    updatedAt: String(row.updated_at || ''),
+  };
+}
+
+function insertEntryIntoDb(
+  db: SqliteDatabase,
+  stmts: {
+    upsertEntry: SqliteStatement;
+    delTokens: SqliteStatement;
+    insToken: SqliteStatement;
+    delFts: SqliteStatement;
+    insFts: SqliteStatement;
+  },
+  entry: GlossCacheEntry,
+): void {
+  const status = resolveCorpusStatusInternal(entry);
+  const lang = (entry.lang || entry.detectedScript || 'tangut').toLowerCase();
+  const sourceDoc = (entry.sourceDoc || '工作台即時標註').trim();
+  const sentences = Array.isArray(entry.sentences) ? entry.sentences : [];
+  const searchBlob = buildSearchBlob(entry);
+  const updatedAt = entry.updatedAt || new Date().toISOString();
+
+  stmts.upsertEntry.run(
+    entry.key,
+    lang,
+    sourceDoc,
+    status,
+    entry.engine || null,
+    entry.verifiedAt || null,
+    entry.reviewerNote || null,
+    entry.textSnippet || '',
+    entry.markdown || '',
+    JSON.stringify(sentences),
+    sentences.length,
+    entry.syntaxNote || null,
+    entry.detectedScript || lang,
+    entry.createdAt || null,
+    updatedAt,
+    searchBlob.toLowerCase(),
+  );
+
+  stmts.delTokens.run(entry.key);
+  if (status === 'verified' || status === 'imported') {
+    const rank = status === 'verified' ? 0 : 1;
+    for (const s of sentences) {
+      for (const tok of s.tokens || []) {
+        const form = tok.gla?.replace(/[།༎।॥,.;:]+$/g, '').trim();
+        if (!form || form.length < 2) continue;
+        if (tok.glc && tok.glc !== '—') {
+          stmts.insToken.run(entry.key, rank, form, tok.glc, updatedAt);
+        }
+      }
+    }
+  }
+
+  stmts.delFts.run(entry.key);
+  stmts.insFts.run(entry.key, searchBlob);
+  void db;
+}
+
+function prepareWriteStatements(db: SqliteDatabase) {
+  return {
+    upsertEntry: db.prepare(`
+      INSERT INTO corpus_entries (
+        key, lang, source_doc, status, engine, verified_at, reviewer_note,
+        text_snippet, markdown, sentences_json, sentence_count, syntax_note,
+        detected_script, created_at, updated_at, search_blob_lower
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET
+        lang = excluded.lang,
+        source_doc = excluded.source_doc,
+        status = excluded.status,
+        engine = excluded.engine,
+        verified_at = excluded.verified_at,
+        reviewer_note = excluded.reviewer_note,
+        text_snippet = excluded.text_snippet,
+        markdown = excluded.markdown,
+        sentences_json = excluded.sentences_json,
+        sentence_count = excluded.sentence_count,
+        syntax_note = excluded.syntax_note,
+        detected_script = excluded.detected_script,
+        created_at = excluded.created_at,
+        updated_at = excluded.updated_at,
+        search_blob_lower = excluded.search_blob_lower
+    `),
+    delTokens: db.prepare('DELETE FROM corpus_tokens WHERE entry_key = ?'),
+    insToken: db.prepare(
+      'INSERT INTO corpus_tokens (entry_key, status_rank, gla_norm, glc, updated_at) VALUES (?, ?, ?, ?, ?)',
+    ),
+    delFts: db.prepare('DELETE FROM corpus_fts WHERE entry_key = ?'),
+    insFts: db.prepare('INSERT INTO corpus_fts (entry_key, content) VALUES (?, ?)'),
+  };
+}
+
+function ensureSqliteHandle(jsonPath: string): SqliteHandle | null {
+  const Ctor = getDatabaseSyncCtor();
+  if (!Ctor) return null;
+
+  const resolvedJson = path.resolve(jsonPath);
+  if (activeSqlite && activeSqlite.jsonPath !== resolvedJson) {
+    try {
+      activeSqlite.db.close();
+    } catch {
+      // ignore
+    }
+    activeSqlite = null;
+  }
+
+  if (!activeSqlite) {
+    const dbPath = computeLocalDbPath(resolvedJson);
+    const db = new Ctor(dbPath);
+    initSqliteSchema(db);
+    const metaMtime = Number(
+      db.prepare("SELECT v FROM corpus_meta WHERE k = 'mtimeMs'").get()?.v || 0,
+    );
+    const metaSize = Number(
+      db.prepare("SELECT v FROM corpus_meta WHERE k = 'size'").get()?.v || 0,
+    );
+    activeSqlite = {
+      jsonPath: resolvedJson,
+      dbPath,
+      db,
+      syncedMtimeMs: metaMtime,
+      syncedSize: metaSize,
+    };
+  }
+
+  const stamp = getFileStamp(resolvedJson);
+  if (!stamp.exists) {
+    if (activeSqlite.syncedMtimeMs !== 0 || activeSqlite.syncedSize !== 0) {
+      activeSqlite.db.exec(`
+        BEGIN IMMEDIATE;
+        DELETE FROM corpus_entries;
+        DELETE FROM corpus_tokens;
+        DELETE FROM corpus_fts;
+        DELETE FROM corpus_meta;
+        COMMIT;
+      `);
+      activeSqlite.syncedMtimeMs = 0;
+      activeSqlite.syncedSize = 0;
+    }
+    return activeSqlite;
+  }
+
+  if (stamp.mtimeMs !== activeSqlite.syncedMtimeMs || stamp.size !== activeSqlite.syncedSize) {
+    const rawMap = loadRawJsonMap(resolvedJson);
+    const db = activeSqlite.db;
+    const stmts = prepareWriteStatements(db);
+    const setMeta = db.prepare(
+      'INSERT INTO corpus_meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v',
+    );
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.exec('DELETE FROM corpus_entries; DELETE FROM corpus_tokens; DELETE FROM corpus_fts;');
+      for (const entry of Object.values(rawMap)) {
+        if (!entry || !entry.key) continue;
+        insertEntryIntoDb(db, stmts, entry);
+      }
+      setMeta.run('mtimeMs', String(stamp.mtimeMs));
+      setMeta.run('size', String(stamp.size));
+      db.exec('COMMIT');
+      activeSqlite.syncedMtimeMs = stamp.mtimeMs;
+      activeSqlite.syncedSize = stamp.size;
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
+  return activeSqlite;
+}
+
+function ensureMemoryHandle(jsonPath: string): MemoryHandle {
+  const resolvedJson = path.resolve(jsonPath);
+  const stamp = getFileStamp(resolvedJson);
+  if (
+    activeMemory &&
+    activeMemory.jsonPath === resolvedJson &&
+    activeMemory.syncedMtimeMs === stamp.mtimeMs &&
+    activeMemory.syncedSize === stamp.size
+  ) {
+    return activeMemory;
+  }
+  const map = stamp.exists ? loadRawJsonMap(resolvedJson) : {};
+  activeMemory = {
+    jsonPath: resolvedJson,
+    map,
+    syncedMtimeMs: stamp.mtimeMs,
+    syncedSize: stamp.size,
+  };
+  return activeMemory;
+}
+
+function persistSqliteToJson(handle: SqliteHandle): void {
+  const rows = handle.db.prepare('SELECT * FROM corpus_entries').all();
+  const out: Record<string, GlossCacheEntry> = {};
+  for (const r of rows) {
+    const e = rowToEntry(r);
+    out[e.key] = e;
+  }
+  atomicWriteJson(handle.jsonPath, out);
+  const stamp = getFileStamp(handle.jsonPath);
+  const setMeta = handle.db.prepare(
+    'INSERT INTO corpus_meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v',
+  );
+  setMeta.run('mtimeMs', String(stamp.mtimeMs));
+  setMeta.run('size', String(stamp.size));
+  handle.syncedMtimeMs = stamp.mtimeMs;
+  handle.syncedSize = stamp.size;
+}
+
+export function getCorpusStorageStats(jsonPath: string): {
+  engine: 'sqlite-fts5' | 'memory-index';
+  dbPath: string | null;
+  totalEntries: number;
+} {
+  const sq = ensureSqliteHandle(jsonPath);
+  if (sq) {
+    const cnt = Number(sq.db.prepare('SELECT COUNT(*) AS c FROM corpus_entries').get()?.c || 0);
+    return { engine: 'sqlite-fts5', dbPath: sq.dbPath, totalEntries: cnt };
+  }
+  const mem = ensureMemoryHandle(jsonPath);
+  return { engine: 'memory-index', dbPath: null, totalEntries: Object.keys(mem.map).length };
+}
+
+export function getCorpusEntryByKey(jsonPath: string, key: string): GlossCacheEntry | null {
+  const sq = ensureSqliteHandle(jsonPath);
+  if (sq) {
+    const row = sq.db.prepare('SELECT * FROM corpus_entries WHERE key = ?').get(key);
+    return row ? rowToEntry(row) : null;
+  }
+  const mem = ensureMemoryHandle(jsonPath);
+  const entry = mem.map[key];
+  return entry ? { ...entry, status: resolveCorpusStatusInternal(entry) } : null;
+}
+
+export function upsertCorpusEntries(
+  jsonPath: string,
+  entries: GlossCacheEntry[],
+): { totalEntries: number } {
+  const sq = ensureSqliteHandle(jsonPath);
+  if (sq) {
+    const stmts = prepareWriteStatements(sq.db);
+    sq.db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const e of entries) {
+        insertEntryIntoDb(sq.db, stmts, e);
+      }
+      sq.db.exec('COMMIT');
+    } catch (err) {
+      sq.db.exec('ROLLBACK');
+      throw err;
+    }
+    persistSqliteToJson(sq);
+    const cnt = Number(sq.db.prepare('SELECT COUNT(*) AS c FROM corpus_entries').get()?.c || 0);
+    return { totalEntries: cnt };
+  }
+
+  const mem = ensureMemoryHandle(jsonPath);
+  for (const e of entries) {
+    mem.map[e.key] = { ...e, status: resolveCorpusStatusInternal(e) };
+  }
+  atomicWriteJson(mem.jsonPath, mem.map);
+  const stamp = getFileStamp(mem.jsonPath);
+  mem.syncedMtimeMs = stamp.mtimeMs;
+  mem.syncedSize = stamp.size;
+  return { totalEntries: Object.keys(mem.map).length };
+}
+
+export function deleteCorpusEntryByKey(
+  jsonPath: string,
+  key: string,
+): { deleted: boolean; totalEntries: number } {
+  const sq = ensureSqliteHandle(jsonPath);
+  if (sq) {
+    const exists = sq.db.prepare('SELECT 1 FROM corpus_entries WHERE key = ?').get(key);
+    if (!exists) {
+      const cnt = Number(sq.db.prepare('SELECT COUNT(*) AS c FROM corpus_entries').get()?.c || 0);
+      return { deleted: false, totalEntries: cnt };
+    }
+    sq.db.exec('BEGIN IMMEDIATE');
+    try {
+      sq.db.prepare('DELETE FROM corpus_entries WHERE key = ?').run(key);
+      sq.db.prepare('DELETE FROM corpus_tokens WHERE entry_key = ?').run(key);
+      sq.db.prepare('DELETE FROM corpus_fts WHERE entry_key = ?').run(key);
+      sq.db.exec('COMMIT');
+    } catch (err) {
+      sq.db.exec('ROLLBACK');
+      throw err;
+    }
+    persistSqliteToJson(sq);
+    const cnt = Number(sq.db.prepare('SELECT COUNT(*) AS c FROM corpus_entries').get()?.c || 0);
+    return { deleted: true, totalEntries: cnt };
+  }
+
+  const mem = ensureMemoryHandle(jsonPath);
+  if (!mem.map[key]) {
+    return { deleted: false, totalEntries: Object.keys(mem.map).length };
+  }
+  delete mem.map[key];
+  atomicWriteJson(mem.jsonPath, mem.map);
+  const stamp = getFileStamp(mem.jsonPath);
+  mem.syncedMtimeMs = stamp.mtimeMs;
+  mem.syncedSize = stamp.size;
+  return { deleted: true, totalEntries: Object.keys(mem.map).length };
+}
+
+export function extractTrustedGlossHintsFromStore(
+  jsonPath: string,
+  text: string,
+  maxItems = 12,
+): string {
+  const sq = ensureSqliteHandle(jsonPath);
+  const matched = new Map<string, string>();
+
+  if (sq) {
+    // Only trusted entries (status_rank 0 = verified, 1 = imported) exist in corpus_tokens
+    const rows = sq.db
+      .prepare('SELECT gla_norm, glc FROM corpus_tokens ORDER BY status_rank ASC, updated_at DESC')
+      .all();
+    for (const r of rows) {
+      if (matched.size >= maxItems) break;
+      const form = String(r.gla_norm || '');
+      const glc = String(r.glc || '');
+      if (form && glc && !matched.has(form) && text.includes(form)) {
+        matched.set(form, glc);
+      }
+    }
+  } else {
+    const mem = ensureMemoryHandle(jsonPath);
+    const trusted: Array<{ entry: GlossCacheEntry; rank: number }> = [];
+    for (const e of Object.values(mem.map)) {
+      const st = resolveCorpusStatusInternal(e);
+      if (st === 'verified') trusted.push({ entry: e, rank: 0 });
+      else if (st === 'imported') trusted.push({ entry: e, rank: 1 });
+    }
+    trusted.sort((a, b) => {
+      if (a.rank !== b.rank) return a.rank - b.rank;
+      return (b.entry.updatedAt || '').localeCompare(a.entry.updatedAt || '');
+    });
+    for (const { entry } of trusted) {
+      if (matched.size >= maxItems) break;
+      for (const s of entry.sentences || []) {
+        for (const tok of s.tokens || []) {
+          if (matched.size >= maxItems) break;
+          const form = tok.gla?.replace(/[།༎।॥,.;:]+$/g, '').trim();
+          if (!form || form.length < 2) continue;
+          if (text.includes(form) && tok.glc && tok.glc !== '—' && !matched.has(form)) {
+            matched.set(form, tok.glc);
+          }
+        }
+      }
+    }
+  }
+
+  if (matched.size === 0) return '';
+  return `【已審定個人語料慣例】${Array.from(matched.entries())
+    .map(([k, v]) => `${k}=${v}`)
+    .join(' | ')}`;
+}
+
+function buildFtsMatchQuery(raw: string): string | null {
+  const tokens = raw
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (tokens.length === 0) return null;
+  // Use FTS5 MATCH for pure ASCII alphanumeric/tag queries (e.g. "PFV", "Beaudoin", "ERG 1SG")
+  if (tokens.every((t) => /^[A-Za-z0-9_]{2,}$/.test(t))) {
+    return tokens.map((t) => `"${t}"*`).join(' AND ');
+  }
+  return null;
+}
+
+export function queryCorpusFromStore(
+  jsonPath: string,
+  params?: {
+    lang?: string;
+    query?: string;
+    source?: string;
+    status?: 'all' | CorpusVerificationStatus;
+    limit?: number;
+    offset?: number;
+  },
+): {
+  totalEntries: number;
+  totalSentences: number;
+  filteredEntries: number;
+  statusCounts: { all: number; verified: number; imported: number; draft: number };
+  sources: Array<{ name: string; count: number }>;
+  entries: GlossCacheEntry[];
+  storageEngine: 'sqlite-fts5' | 'memory-index';
+} {
+  const langFilter = (params?.lang || '').trim().toLowerCase();
+  const sourceFilter = (params?.source || '').trim();
+  const statusFilter = (params?.status || 'all').trim().toLowerCase();
+  const q = (params?.query || '').trim();
+  const offset = Math.max(0, Number(params?.offset) || 0);
+  const limit = Math.min(200, Math.max(1, Number(params?.limit) || 40));
+
+  const sq = ensureSqliteHandle(jsonPath);
+  if (sq) {
+    const db = sq.db;
+    const langClause =
+      langFilter && langFilter !== 'all'
+        ? '(INSTR(lang, ?) > 0 OR INSTR(LOWER(detected_script), ?) > 0)'
+        : '1=1';
+    const langArgs = langFilter && langFilter !== 'all' ? [langFilter, langFilter] : [];
+
+    // Aggregate counts over langScoped entries
+    const aggRow = db
+      .prepare(
+        `SELECT
+          COUNT(*) AS totalEntries,
+          COALESCE(SUM(sentence_count), 0) AS totalSentences,
+          SUM(CASE WHEN status = 'verified' THEN 1 ELSE 0 END) AS verifiedCount,
+          SUM(CASE WHEN status = 'imported' THEN 1 ELSE 0 END) AS importedCount,
+          SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) AS draftCount
+        FROM corpus_entries WHERE ${langClause}`,
+      )
+      .get(...langArgs);
+
+    const sourceRows = db
+      .prepare(
+        `SELECT source_doc AS name, COUNT(*) AS count
+         FROM corpus_entries
+         WHERE ${langClause}
+         GROUP BY source_doc
+         ORDER BY count DESC`,
+      )
+      .all(...langArgs);
+
+    const whereParts: string[] = [langClause];
+    const whereArgs: unknown[] = [...langArgs];
+
+    if (statusFilter === 'verified' || statusFilter === 'imported' || statusFilter === 'draft') {
+      whereParts.push('status = ?');
+      whereArgs.push(statusFilter);
+    }
+    if (sourceFilter && sourceFilter !== 'all') {
+      whereParts.push('source_doc = ?');
+      whereArgs.push(sourceFilter);
+    }
+    if (q) {
+      const ftsExpr = buildFtsMatchQuery(q);
+      if (ftsExpr) {
+        whereParts.push(
+          '(key IN (SELECT entry_key FROM corpus_fts WHERE corpus_fts MATCH ?) OR INSTR(search_blob_lower, ?) > 0)',
+        );
+        whereArgs.push(ftsExpr, q.toLowerCase());
+      } else {
+        // Multi-term AND substring match in C (handles 1-char Tangut, Tibetan, IPA diacritics, CJK cleanly)
+        const terms = q
+          .toLowerCase()
+          .split(/\s+/)
+          .filter(Boolean);
+        for (const term of terms) {
+          whereParts.push('INSTR(search_blob_lower, ?) > 0');
+          whereArgs.push(term);
+        }
+      }
+    }
+
+    const whereSql = whereParts.join(' AND ');
+    const filteredRow = db
+      .prepare(`SELECT COUNT(*) AS c FROM corpus_entries WHERE ${whereSql}`)
+      .get(...whereArgs);
+
+    const rows = db
+      .prepare(
+        `SELECT * FROM corpus_entries
+         WHERE ${whereSql}
+         ORDER BY updated_at DESC
+         LIMIT ? OFFSET ?`,
+      )
+      .all(...whereArgs, limit, offset);
+
+    const totalEntries = Number(aggRow?.totalEntries || 0);
+    return {
+      totalEntries,
+      totalSentences: Number(aggRow?.totalSentences || 0),
+      filteredEntries: Number(filteredRow?.c || 0),
+      statusCounts: {
+        all: totalEntries,
+        verified: Number(aggRow?.verifiedCount || 0),
+        imported: Number(aggRow?.importedCount || 0),
+        draft: Number(aggRow?.draftCount || 0),
+      },
+      sources: sourceRows.map((r) => ({
+        name: String(r.name || '工作台即時標註'),
+        count: Number(r.count || 0),
+      })),
+      entries: rows.map(rowToEntry),
+      storageEngine: 'sqlite-fts5',
+    };
+  }
+
+  // Fallback: mtime-cached in-memory index (for older Node runtimes without node:sqlite)
+  const mem = ensureMemoryHandle(jsonPath);
+  const all = Object.values(mem.map).map((e) => ({
+    ...e,
+    status: resolveCorpusStatusInternal(e),
+  }));
+  const langScoped =
+    langFilter && langFilter !== 'all'
+      ? all.filter((e) => (e.lang || e.detectedScript || '').toLowerCase().includes(langFilter))
+      : all;
+
+  const sourceCountMap = new Map<string, number>();
+  const statusCounts = { all: langScoped.length, verified: 0, imported: 0, draft: 0 };
+  let totalSentences = 0;
+  for (const e of langScoped) {
+    totalSentences += Array.isArray(e.sentences) ? e.sentences.length : 0;
+    const st = resolveCorpusStatusInternal(e);
+    statusCounts[st] += 1;
+    const src = (e.sourceDoc || '工作台即時標註').trim();
+    sourceCountMap.set(src, (sourceCountMap.get(src) || 0) + 1);
+  }
+
+  let filtered = langScoped;
+  if (statusFilter === 'verified' || statusFilter === 'imported' || statusFilter === 'draft') {
+    filtered = filtered.filter((e) => e.status === statusFilter);
+  }
+  if (sourceFilter && sourceFilter !== 'all') {
+    filtered = filtered.filter((e) => (e.sourceDoc || '工作台即時標註').trim() === sourceFilter);
+  }
+  if (q) {
+    const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+    filtered = filtered.filter((e) => {
+      const blob = buildSearchBlob(e).toLowerCase();
+      return terms.every((t) => blob.includes(t));
+    });
+  }
+
+  filtered.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+
+  return {
+    totalEntries: langScoped.length,
+    totalSentences,
+    filteredEntries: filtered.length,
+    statusCounts,
+    sources: Array.from(sourceCountMap.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count),
+    entries: filtered.slice(offset, offset + limit),
+    storageEngine: 'memory-index',
+  };
+}

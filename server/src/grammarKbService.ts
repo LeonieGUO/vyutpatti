@@ -1,6 +1,15 @@
 import { createHash, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import {
+  deleteCorpusEntryByKey,
+  extractTrustedGlossHintsFromStore,
+  getCorpusEntryByKey,
+  getCorpusStorageStats,
+  queryCorpusFromStore,
+  resolveCorpusStatusInternal,
+  upsertCorpusEntries,
+} from './corpusStore.js';
 import { getDataDir } from './storage.js';
 
 export type GrammarLanguage = 'tangut' | 'tibetan' | 'sanskrit';
@@ -312,20 +321,20 @@ export function getRelevantGrammarPromptBlock(
   return `【內建${lang === 'tangut' ? '西夏語' : lang === 'tibetan' ? '古典藏語' : '梵語'}語法規則（按需精準檢索）】\n${lines.join('\n')}`;
 }
 
-// --- Permanent Curated Gloss Corpus vs. Ephemeral Runtime AI Cache ---
+// --- Permanent Curated Gloss Corpus (SQLite + FTS5 + Atomic JSON Sync) vs. Ephemeral Runtime AI Cache ---
 
 const RUNTIME_CACHE_MAX_ENTRIES = 2000;
-const DRAFT_DEFAULT_SOURCES = new Set(['', '工作台即時標註', '個人閱讀器標註語料']);
 
 export function resolveCorpusStatus(entry: Partial<GlossCacheEntry>): CorpusVerificationStatus {
-  if (entry.status === 'verified' || entry.status === 'imported' || entry.status === 'draft') {
-    return entry.status;
-  }
-  const src = (entry.sourceDoc || '').trim();
-  if (DRAFT_DEFAULT_SOURCES.has(src)) {
-    return 'draft';
-  }
-  return 'imported';
+  return resolveCorpusStatusInternal(entry);
+}
+
+export function getCorpusEngineInfo(): {
+  engine: 'sqlite-fts5' | 'memory-index';
+  dbPath: string | null;
+  totalEntries: number;
+} {
+  return getCorpusStorageStats(getGlossCorpusPath());
 }
 
 function loadJsonEntryMap(filePath: string): Record<string, GlossCacheEntry> {
@@ -336,19 +345,6 @@ function loadJsonEntryMap(filePath: string): Record<string, GlossCacheEntry> {
   } catch {
     return {};
   }
-}
-
-function loadGlossCorpusMap(): Record<string, GlossCacheEntry> {
-  return loadJsonEntryMap(getGlossCorpusPath());
-}
-
-/**
- * Permanent curated corpus saver — NEVER silently evicts or truncates entries!
- */
-function saveGlossCorpusMap(map: Record<string, GlossCacheEntry>): void {
-  const filePath = getGlossCorpusPath();
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, JSON.stringify(map, null, 2), 'utf-8');
 }
 
 function loadRuntimeGlossCacheMap(): Record<string, GlossCacheEntry> {
@@ -363,16 +359,18 @@ function saveRuntimeGlossCacheMap(map: Record<string, GlossCacheEntry>): void {
   const filePath = getRuntimeGlossCachePath();
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const entries = Object.values(map);
-  if (entries.length > RUNTIME_CACHE_MAX_ENTRIES) {
-    entries.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
-    const trimmed: Record<string, GlossCacheEntry> = {};
-    for (const e of entries.slice(0, RUNTIME_CACHE_MAX_ENTRIES)) {
-      trimmed[e.key] = e;
-    }
-    fs.writeFileSync(filePath, JSON.stringify(trimmed, null, 2), 'utf-8');
-    return;
-  }
-  fs.writeFileSync(filePath, JSON.stringify(map, null, 2), 'utf-8');
+  const target =
+    entries.length > RUNTIME_CACHE_MAX_ENTRIES
+      ? Object.fromEntries(
+          entries
+            .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+            .slice(0, RUNTIME_CACHE_MAX_ENTRIES)
+            .map((e) => [e.key, e]),
+        )
+      : map;
+  const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}`;
+  fs.writeFileSync(tmpPath, JSON.stringify(target, null, 2), 'utf-8');
+  fs.renameSync(tmpPath, filePath);
 }
 
 export function buildGlossCacheKey(params: {
@@ -386,15 +384,12 @@ export function buildGlossCacheKey(params: {
 }
 
 /**
- * Looks up an exact-text gloss hit: checks permanent corpus FIRST (verified/imported),
+ * Looks up an exact-text gloss hit: checks permanent corpus (SQLite primary key) FIRST,
  * then falls back to ephemeral runtime cache (gloss_runtime_cache.json).
  */
 export function lookupGlossCache(key: string): GlossCacheEntry | null {
-  const corpus = loadGlossCorpusMap();
-  if (corpus[key]) {
-    const entry = corpus[key];
-    return { ...entry, status: resolveCorpusStatus(entry) };
-  }
+  const corpusHit = getCorpusEntryByKey(getGlossCorpusPath(), key);
+  if (corpusHit) return corpusHit;
   const runtime = loadRuntimeGlossCacheMap();
   if (runtime[key]) {
     return { ...runtime[key], status: 'draft' };
@@ -427,50 +422,10 @@ export function clearRuntimeGlossCache(): { ok: boolean; clearedCount: number } 
 
 /**
  * Extracts up to `maxItems` matching form->glc pairs strictly from TRUSTED permanent corpus entries
- * (`verified` first, then `imported`). Unverified `draft` entries and ephemeral runtime cache
- * are strictly excluded to prevent philological Error Propagation!
+ * (`verified` first, then `imported`) via indexed SQLite token table.
  */
 export function extractPersonalGlossHints(text: string, maxItems = 12): string {
-  const map = loadGlossCorpusMap();
-  const entries = Object.values(map);
-  if (entries.length === 0) return '';
-
-  const trusted: Array<{ entry: GlossCacheEntry; rank: number }> = [];
-  for (const e of entries) {
-    const st = resolveCorpusStatus(e);
-    if (st === 'verified') {
-      trusted.push({ entry: e, rank: 0 });
-    } else if (st === 'imported') {
-      trusted.push({ entry: e, rank: 1 });
-    }
-    // 'draft' is intentionally skipped!
-  }
-  if (trusted.length === 0) return '';
-
-  // Prioritize human-verified gold entries first, then newest updatedAt
-  trusted.sort((a, b) => {
-    if (a.rank !== b.rank) return a.rank - b.rank;
-    return (b.entry.updatedAt || '').localeCompare(a.entry.updatedAt || '');
-  });
-
-  const matched = new Map<string, string>();
-  for (const { entry } of trusted) {
-    if (matched.size >= maxItems) break;
-    for (const s of entry.sentences || []) {
-      for (const tok of s.tokens || []) {
-        if (matched.size >= maxItems) break;
-        const form = tok.gla?.replace(/[།༎।॥,.;:]+$/g, '').trim();
-        if (!form || form.length < 2) continue;
-        if (text.includes(form) && tok.glc && tok.glc !== '—' && !matched.has(form)) {
-          matched.set(form, tok.glc);
-        }
-      }
-    }
-  }
-  if (matched.size === 0) return '';
-  return `【已審定個人語料慣例】${Array.from(matched.entries())
-    .map(([k, v]) => `${k}=${v}`)
-    .join(' | ')}`;
+  return extractTrustedGlossHintsFromStore(getGlossCorpusPath(), text, maxItems);
 }
 
 export function listGlossCorpus(params?: {
@@ -487,78 +442,9 @@ export function listGlossCorpus(params?: {
   statusCounts: { all: number; verified: number; imported: number; draft: number };
   sources: Array<{ name: string; count: number }>;
   entries: GlossCacheEntry[];
+  storageEngine: 'sqlite-fts5' | 'memory-index';
 } {
-  const map = loadGlossCorpusMap();
-  const all = Object.values(map).map((e) => ({
-    ...e,
-    status: resolveCorpusStatus(e),
-  }));
-  const langFilter = (params?.lang || '').trim().toLowerCase();
-  const sourceFilter = (params?.source || '').trim();
-  const statusFilter = (params?.status || 'all').trim().toLowerCase();
-  const q = (params?.query || '').trim().toLowerCase();
-
-  const langScoped = langFilter && langFilter !== 'all'
-    ? all.filter((e) => (e.lang || e.detectedScript || '').toLowerCase().includes(langFilter))
-    : all;
-
-  const sourceCountMap = new Map<string, number>();
-  const statusCounts = { all: langScoped.length, verified: 0, imported: 0, draft: 0 };
-  let totalSentences = 0;
-  for (const e of langScoped) {
-    totalSentences += Array.isArray(e.sentences) ? e.sentences.length : 0;
-    const st = resolveCorpusStatus(e);
-    statusCounts[st] += 1;
-    const src = (e.sourceDoc || '工作台即時標註').trim();
-    sourceCountMap.set(src, (sourceCountMap.get(src) || 0) + 1);
-  }
-
-  let filtered = langScoped;
-  if (statusFilter === 'verified' || statusFilter === 'imported' || statusFilter === 'draft') {
-    filtered = filtered.filter((e) => e.status === statusFilter);
-  }
-  if (sourceFilter && sourceFilter !== 'all') {
-    filtered = filtered.filter((e) => (e.sourceDoc || '工作台即時標註').trim() === sourceFilter);
-  }
-  if (q) {
-    filtered = filtered.filter((e) => {
-      if ((e.textSnippet || '').toLowerCase().includes(q)) return true;
-      if ((e.sourceDoc || '').toLowerCase().includes(q)) return true;
-      if ((e.reviewerNote || '').toLowerCase().includes(q)) return true;
-      if ((e.markdown || '').toLowerCase().includes(q)) return true;
-      for (const s of e.sentences || []) {
-        if ((s.ex || '').toLowerCase().includes(q) || (s.ft || '').toLowerCase().includes(q)) {
-          return true;
-        }
-        for (const t of s.tokens || []) {
-          if (
-            (t.gla || '').toLowerCase().includes(q) ||
-            (t.glb || '').toLowerCase().includes(q) ||
-            (t.glc || '').toLowerCase().includes(q)
-          ) {
-            return true;
-          }
-        }
-      }
-      return false;
-    });
-  }
-
-  filtered.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
-
-  const offset = Math.max(0, Number(params?.offset) || 0);
-  const limit = Math.min(200, Math.max(1, Number(params?.limit) || 40));
-
-  return {
-    totalEntries: langScoped.length,
-    totalSentences,
-    filteredEntries: filtered.length,
-    statusCounts,
-    sources: Array.from(sourceCountMap.entries())
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count),
-    entries: filtered.slice(offset, offset + limit),
-  };
+  return queryCorpusFromStore(getGlossCorpusPath(), params);
 }
 
 function parseGlcTokensSimple(raw: string): string[] {
@@ -664,7 +550,7 @@ export function saveGlossBlocksToCorpus(payload: {
     throw new Error('沒有可寫入的萊比錫標註內容。');
   }
 
-  const map = loadGlossCorpusMap();
+  const corpusPath = getGlossCorpusPath();
   const parsedBlocks = parseGlossBlocksFromMarkdown(md);
   if (parsedBlocks.length === 0) {
     throw new Error('找不到有效的 \\gla / \\glb / \\glc 萊比錫標註結構。');
@@ -676,7 +562,7 @@ export function saveGlossBlocksToCorpus(payload: {
     payload.status === 'verified' || payload.status === 'imported' || payload.status === 'draft'
       ? payload.status
       : 'draft';
-  let savedCount = 0;
+  const toUpsert: GlossCacheEntry[] = [];
 
   for (const blk of parsedBlocks) {
     const detectedLang: GrammarLanguage =
@@ -691,14 +577,14 @@ export function saveGlossBlocksToCorpus(payload: {
       .update(`${detectedLang}:${blk.ex}`)
       .digest('hex')
       .slice(0, 24);
-    const existing = map[key];
+    const existing = getCorpusEntryByKey(corpusPath, key);
     // Protect human-verified gold entries from accidental downgrade back to draft
     const finalStatus: CorpusVerificationStatus =
       existing && resolveCorpusStatus(existing) === 'verified' && requestedStatus === 'draft'
         ? 'verified'
         : requestedStatus;
 
-    map[key] = {
+    toUpsert.push({
       key,
       lang: detectedLang,
       sourceDoc,
@@ -712,12 +598,11 @@ export function saveGlossBlocksToCorpus(payload: {
       detectedScript: detectedLang,
       createdAt: existing?.createdAt || now,
       updatedAt: now,
-    };
-    savedCount++;
+    });
   }
 
-  saveGlossCorpusMap(map);
-  return { ok: true, savedCount, totalEntries: Object.keys(map).length, status: requestedStatus };
+  const { totalEntries } = upsertCorpusEntries(corpusPath, toUpsert);
+  return { ok: true, savedCount: toUpsert.length, totalEntries, status: requestedStatus };
 }
 
 export function updateGlossCorpusEntry(
@@ -729,8 +614,8 @@ export function updateGlossCorpusEntry(
     markdown?: string;
   },
 ): GlossCacheEntry {
-  const map = loadGlossCorpusMap();
-  const existing = map[key];
+  const corpusPath = getGlossCorpusPath();
+  const existing = getCorpusEntryByKey(corpusPath, key);
   if (!existing) {
     throw new Error('找不到指定的語料條目。');
   }
@@ -773,17 +658,14 @@ export function updateGlossCorpusEntry(
     }
   }
 
-  map[key] = next;
-  saveGlossCorpusMap(map);
+  upsertCorpusEntries(corpusPath, [next]);
   return next;
 }
 
 export function deleteGlossCorpusEntry(key: string): { ok: boolean; totalEntries: number } {
-  const map = loadGlossCorpusMap();
-  if (!map[key]) {
+  const { deleted, totalEntries } = deleteCorpusEntryByKey(getGlossCorpusPath(), key);
+  if (!deleted) {
     throw new Error('找不到指定的語料條目。');
   }
-  delete map[key];
-  saveGlossCorpusMap(map);
-  return { ok: true, totalEntries: Object.keys(map).length };
+  return { ok: true, totalEntries };
 }

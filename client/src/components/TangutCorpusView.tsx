@@ -216,7 +216,7 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
               className="px-2 py-0.5 rounded-md font-mono text-[11px]"
               style={{ backgroundColor: 'rgba(52, 211, 153, 0.12)', color: 'var(--emerald)' }}
             >
-              GX2024.11 · 0 Token
+              {corpus?.storageEngine === 'sqlite-fts5' ? 'SQLite FTS5 · ' : ''}GX2024.11 · 0 Token
             </span>
           </div>
           <p className="text-[12px] m-0" style={{ color: 'var(--text-muted)' }}>

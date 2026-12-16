@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Activity,
   BookCheck,
   BookOpenText,
   Check,
   Cloud,
-  Columns2,
   Copy,
   Database,
   Download,
@@ -14,24 +12,16 @@ import {
   Globe,
   Home,
   Languages,
-  ListTree,
   Loader2,
-  LogOut,
-  Moon,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
   Plus,
-  Quote,
   RefreshCw,
-  Rows3,
-  ScrollText,
-  Settings,
   Sparkles,
   Star,
   StickyNote,
-  Sun,
   Tag,
   X,
   Zap,
@@ -71,26 +61,77 @@ import {
   updateSettings,
   updateTagApi,
 } from './api';
-import { DwBlogsView } from './components/DwBlogsView';
+import { BottomUtilityBar } from './components/BottomUtilityBar';
 import { FootnoteSidePanel } from './components/FootnoteSidePanel';
 import { GeminiPanel } from './components/GeminiPanel';
-import { GlossStudioView } from './components/GlossStudioView';
 import { HomePortalView } from './components/HomePortalView';
-import { ImportModal } from './components/ImportModal';
-import { KnowledgeBaseView } from './components/KnowledgeBaseView';
-import { LiteratureReviewView } from './components/LiteratureReviewView';
 import { LoginGate } from './components/LoginGate';
-import { NotesHubView } from './components/NotesHubView';
 import { ParagraphCard } from './components/ParagraphCard';
 import { ReaderOutlineSidebar } from './components/ReaderOutlineSidebar';
-import { SettingsModal } from './components/SettingsModal';
 import { Sidebar, type ParagraphFilter } from './components/Sidebar';
-import { StyleGuideModal } from './components/StyleGuideModal';
-import { TagManagerModal } from './components/TagManagerModal';
-import { TangutConverterView } from './components/TangutConverterView';
-import { TangutCorpusView } from './components/TangutCorpusView';
-import { UsageModal } from './components/UsageModal';
-import { ZeroTokenBridgeModal } from './components/ZeroTokenBridgeModal';
+import {
+  FALLBACK_SETTINGS,
+  findReferencedNoteIdsInText,
+  inferFootnoteMeta,
+  LAST_OPENED_DOC_KEY,
+  OUTLINE_SIDEBAR_OPEN_KEY,
+  pickFreshestProgress,
+  readLocalProgress,
+  writeLocalProgress,
+} from './utils/readerHelpers';
+
+// Code-split secondary workspace views & modals to keep initial bundle lean
+const DwBlogsView = lazy(() =>
+  import('./components/DwBlogsView').then((m) => ({ default: m.DwBlogsView })),
+);
+const GlossStudioView = lazy(() =>
+  import('./components/GlossStudioView').then((m) => ({ default: m.GlossStudioView })),
+);
+const KnowledgeBaseView = lazy(() =>
+  import('./components/KnowledgeBaseView').then((m) => ({ default: m.KnowledgeBaseView })),
+);
+const LiteratureReviewView = lazy(() =>
+  import('./components/LiteratureReviewView').then((m) => ({ default: m.LiteratureReviewView })),
+);
+const NotesHubView = lazy(() =>
+  import('./components/NotesHubView').then((m) => ({ default: m.NotesHubView })),
+);
+const TangutConverterView = lazy(() =>
+  import('./components/TangutConverterView').then((m) => ({ default: m.TangutConverterView })),
+);
+const TangutCorpusView = lazy(() =>
+  import('./components/TangutCorpusView').then((m) => ({ default: m.TangutCorpusView })),
+);
+const ImportModal = lazy(() =>
+  import('./components/ImportModal').then((m) => ({ default: m.ImportModal })),
+);
+const SettingsModal = lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal })),
+);
+const StyleGuideModal = lazy(() =>
+  import('./components/StyleGuideModal').then((m) => ({ default: m.StyleGuideModal })),
+);
+const TagManagerModal = lazy(() =>
+  import('./components/TagManagerModal').then((m) => ({ default: m.TagManagerModal })),
+);
+const UsageModal = lazy(() =>
+  import('./components/UsageModal').then((m) => ({ default: m.UsageModal })),
+);
+const ZeroTokenBridgeModal = lazy(() =>
+  import('./components/ZeroTokenBridgeModal').then((m) => ({ default: m.ZeroTokenBridgeModal })),
+);
+
+function LazyViewFallback() {
+  return (
+    <div
+      className="h-full min-h-[240px] flex items-center justify-center gap-2 text-xs"
+      style={{ color: 'var(--text-muted)' }}
+    >
+      <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--accent)' }} />
+      <span>載入模組中…</span>
+    </div>
+  );
+}
 import {
   getTagStyle,
   type AppSettings,
@@ -107,124 +148,6 @@ import {
   type TagRecord,
   type TutorMode,
 } from './types';
-
-const LAST_OPENED_DOC_KEY = 'vyutpatti:last-doc-id';
-const OUTLINE_SIDEBAR_OPEN_KEY = 'vyutpatti:outline-sidebar-open';
-
-function readLocalProgress(docId: string): ReadingProgress | null {
-  try {
-    const raw = localStorage.getItem(`vyutpatti:progress:${docId}`);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as ReadingProgress;
-    if (parsed && typeof parsed.paragraphId === 'string' && typeof parsed.paragraphIndex === 'number') {
-      return parsed;
-    }
-  } catch {
-    // ignore
-  }
-  return null;
-}
-
-function writeLocalProgress(docId: string, progress: ReadingProgress): void {
-  try {
-    localStorage.setItem(`vyutpatti:progress:${docId}`, JSON.stringify(progress));
-  } catch {
-    // ignore
-  }
-}
-
-function pickFreshestProgress(
-  serverProgress?: ReadingProgress | null,
-  localProgress?: ReadingProgress | null,
-): ReadingProgress | null {
-  if (serverProgress && localProgress) {
-    return (localProgress.updatedAt || '') > (serverProgress.updatedAt || '')
-      ? localProgress
-      : serverProgress;
-  }
-  return serverProgress || localProgress || null;
-}
-
-const SUPERSCRIPT_MAP: Record<string, string> = {
-  '⁰': '0',
-  '¹': '1',
-  '²': '2',
-  '³': '3',
-  '⁴': '4',
-  '⁵': '5',
-  '⁶': '6',
-  '⁷': '7',
-  '⁸': '8',
-  '⁹': '9',
-};
-
-function inferFootnoteMeta(
-  p: { kind: string; source: string; translation: string; noteId?: string; noteType?: 'footnote' | 'endnote' },
-  fallbackSeq: number,
-  inEndnotesSection: boolean,
-): { isNote: boolean; noteId: string; noteType: 'footnote' | 'endnote' } {
-  const srcTrim = (p.source || '').trim();
-  const zhTrim = (p.translation || '').trim();
-  const isExplicitFn = p.kind === 'footnote';
-  const mdDefMatch = (srcTrim || zhTrim).match(/^\[\^([^\]]+)\]:/);
-  const isNote = isExplicitFn || Boolean(mdDefMatch);
-  if (!isNote) return { isNote: false, noteId: '', noteType: 'footnote' };
-
-  let noteId = p.noteId?.trim() || mdDefMatch?.[1]?.trim() || '';
-  if (!noteId) {
-    const numLead = (srcTrim || zhTrim).match(
-      /^(?:\[(\d+)\]|(\d+)[.)：:]|\^(\d+)|(?:Note|Fn\.?|註|注)\s*(\d+)[:.：]?)\s+/i,
-    );
-    noteId = numLead?.[1] || numLead?.[2] || numLead?.[3] || numLead?.[4] || String(fallbackSeq);
-  }
-  const noteType: 'footnote' | 'endnote' =
-    p.noteType || (/^e\d+/i.test(noteId) || inEndnotesSection ? 'endnote' : 'footnote');
-
-  return { isNote: true, noteId, noteType };
-}
-
-function findReferencedNoteIdsInText(text: string, knownIds: Set<string>): string[] {
-  if (!text) return [];
-  const found: string[] = [];
-  const add = (id: string) => {
-    if (!found.includes(id)) found.push(id);
-  };
-
-  for (const m of text.matchAll(/\[\^([A-Za-z0-9_*†‡-]+)\](?!:)/g)) {
-    add(m[1]);
-  }
-  if (knownIds.size > 0) {
-    for (const m of text.matchAll(/(?<!\[)\[(\d{1,3})\](?![(:])/g)) {
-      if (knownIds.has(m[1])) add(m[1]);
-    }
-    for (const m of text.matchAll(/[⁰¹²³⁴⁵⁶⁷⁸⁹]{1,3}/g)) {
-      const ascii = Array.from(m[0])
-        .map((ch) => SUPERSCRIPT_MAP[ch] ?? '')
-        .join('');
-      if (ascii && knownIds.has(ascii)) add(ascii);
-    }
-  }
-  return found;
-}
-
-const FALLBACK_SETTINGS: AppSettings = {
-  defaultModel: 'gemini-4-neon',
-  translationModel: 'gemini-4-neon',
-  defaultThinkingLevel: 'low',
-  adaptiveThinking: true,
-  ecoTokenMode: true,
-  theme: 'obsidian',
-  layout: 'vertical',
-  fontSize: 17,
-  lineHeight: 1.85,
-  customFonts: {
-    latin: "'Gentium Plus', 'Cormorant Garamond', Georgia, serif",
-    cjk: "'Noto Serif TC', 'Songti TC', 'PingFang TC', serif",
-    tibetan: "'VyutpattiTibetan', 'Kailasa', 'QomolangmaUme', serif",
-    devanagari: "'Kohinoor Devanagari', 'Noto Serif Devanagari', serif",
-    tangut: "'TangutN4694', 'BabelStone Tangut', serif",
-  },
-};
 
 export function App() {
   const [authChecking, setAuthChecking] = useState(true);
@@ -2089,74 +2012,88 @@ export function App() {
               onOpenUsage={() => setUsageOpen(true)}
             />
           ) : mainView === 'corpus' ? (
-            <TangutCorpusView
-              onOpenTangutGloss={() => {
-                setGlossPresetMode('tangut');
-                setMainView('gloss');
-              }}
-            />
+            <Suspense fallback={<LazyViewFallback />}>
+              <TangutCorpusView
+                onOpenTangutGloss={() => {
+                  setGlossPresetMode('tangut');
+                  setMainView('gloss');
+                }}
+              />
+            </Suspense>
           ) : mainView === 'converter' ? (
-            <TangutConverterView
-              onSendToGloss={() => {
-                setGlossPresetMode('tangut');
-                setMainView('gloss');
-              }}
-            />
+            <Suspense fallback={<LazyViewFallback />}>
+              <TangutConverterView
+                onSendToGloss={() => {
+                  setGlossPresetMode('tangut');
+                  setMainView('gloss');
+                }}
+              />
+            </Suspense>
           ) : mainView === 'review' ? (
-            <LiteratureReviewView
-              documents={documents}
-              folders={folders}
-              settings={settings}
-              syncRevision={syncRevision}
-              onOpenDocument={(docId) => void handleSelectDocument(docId)}
-              onOpenSettings={() => setSettingsOpen(true)}
-              onNotesChanged={() => void refreshNotesCounts()}
-            />
+            <Suspense fallback={<LazyViewFallback />}>
+              <LiteratureReviewView
+                documents={documents}
+                folders={folders}
+                settings={settings}
+                syncRevision={syncRevision}
+                onOpenDocument={(docId) => void handleSelectDocument(docId)}
+                onOpenSettings={() => setSettingsOpen(true)}
+                onNotesChanged={() => void refreshNotesCounts()}
+              />
+            </Suspense>
           ) : mainView === 'gloss' ? (
-            <GlossStudioView
-              settings={settings}
-              presetMode={glossPresetMode}
-              onOpenSettings={() => setSettingsOpen(true)}
-              onImportedDoc={async (doc) => {
-                setMainView('reader');
-                await loadLibrary(doc.id);
-              }}
-            />
+            <Suspense fallback={<LazyViewFallback />}>
+              <GlossStudioView
+                settings={settings}
+                presetMode={glossPresetMode}
+                onOpenSettings={() => setSettingsOpen(true)}
+                onImportedDoc={async (doc) => {
+                  setMainView('reader');
+                  await loadLibrary(doc.id);
+                }}
+              />
+            </Suspense>
           ) : mainView === 'notes' ? (
-            <NotesHubView
-              syncRevision={syncRevision}
-              onJumpToParagraph={(docId, pid) => void handleJumpToDocAndParagraph(docId, pid)}
-              onOpenKnowledgeBase={() => setMainView('kb')}
-              onNotesChanged={() => {
-                void refreshNotesCounts();
-                if (activeDoc) {
-                  void fetchDocument(activeDoc.id).then(({ document }) => setActiveDoc(document)).catch(() => {});
-                }
-              }}
-            />
+            <Suspense fallback={<LazyViewFallback />}>
+              <NotesHubView
+                syncRevision={syncRevision}
+                onJumpToParagraph={(docId, pid) => void handleJumpToDocAndParagraph(docId, pid)}
+                onOpenKnowledgeBase={() => setMainView('kb')}
+                onNotesChanged={() => {
+                  void refreshNotesCounts();
+                  if (activeDoc) {
+                    void fetchDocument(activeDoc.id).then(({ document }) => setActiveDoc(document)).catch(() => {});
+                  }
+                }}
+              />
+            </Suspense>
           ) : mainView === 'kb' ? (
-            <KnowledgeBaseView
-              documents={documents}
-              folders={folders}
-              settings={settings}
-              standaloneNotesCount={notesHubCounts.standalone}
-              onJumpToHit={(docId, pid) => void handleJumpToDocAndParagraph(docId, pid)}
-              onOpenNotesHub={() => setMainView('notes')}
-              onLibraryChanged={() => {
-                void fetchDocuments().then(setDocuments);
-                void fetchSettings().then(setSettings);
-              }}
-              onOpenSettings={() => setSettingsOpen(true)}
-            />
+            <Suspense fallback={<LazyViewFallback />}>
+              <KnowledgeBaseView
+                documents={documents}
+                folders={folders}
+                settings={settings}
+                standaloneNotesCount={notesHubCounts.standalone}
+                onJumpToHit={(docId, pid) => void handleJumpToDocAndParagraph(docId, pid)}
+                onOpenNotesHub={() => setMainView('notes')}
+                onLibraryChanged={() => {
+                  void fetchDocuments().then(setDocuments);
+                  void fetchSettings().then(setSettings);
+                }}
+                onOpenSettings={() => setSettingsOpen(true)}
+              />
+            </Suspense>
           ) : mainView === 'dw-blogs' ? (
-            <DwBlogsView
-              settings={settings}
-              onOpenTranslatedDoc={(docId) => void handleSelectDocument(docId)}
-              onStartTranslatingDoc={(doc, translateAll) =>
-                void handleDocumentImported(doc, Boolean(settings.hasApiKey), Boolean(translateAll))
-              }
-              onOpenSettings={() => setSettingsOpen(true)}
-            />
+            <Suspense fallback={<LazyViewFallback />}>
+              <DwBlogsView
+                settings={settings}
+                onOpenTranslatedDoc={(docId) => void handleSelectDocument(docId)}
+                onStartTranslatingDoc={(doc, translateAll) =>
+                  void handleDocumentImported(doc, Boolean(settings.hasApiKey), Boolean(translateAll))
+                }
+                onOpenSettings={() => setSettingsOpen(true)}
+              />
+            </Suspense>
           ) : !activeDoc ? (
             <div className="h-full flex flex-col items-center justify-center text-center max-w-lg mx-auto space-y-5">
               <div
@@ -2749,218 +2686,41 @@ export function App() {
       </div>
 
       {/* Minimalist Bottom Utility Bar — Apple macOS HIG × Linear (44px) */}
-      <footer
-        className="chrome-surface h-11 px-3 sm:px-4 border-t flex items-center justify-between gap-3 shrink-0 z-20 text-[11.5px]"
-        style={{
-          borderColor: 'var(--border-hairline)',
-          color: 'var(--text-secondary)',
+      <BottomUtilityBar
+        isReaderWithDoc={Boolean(mainView === 'reader' && activeDoc)}
+        isReaderView={mainView === 'reader'}
+        outlineSidebarOpen={outlineSidebarOpen}
+        footnotePanelOpen={footnotePanelOpen}
+        panelOpen={panelOpen}
+        footnoteCount={footnoteEntries.length}
+        settings={settings}
+        syncState={syncState}
+        styleGuide={styleGuide}
+        authRequired={authRequired}
+        onToggleOutline={() => setOutlineSidebarOpen((v) => !v)}
+        onToggleFootnotes={() => {
+          if (footnotePanelOpen && !panelOpen) {
+            userClosedFootnotesRef.current = true;
+            setFootnotePanelOpen(false);
+          } else {
+            userClosedFootnotesRef.current = false;
+            setPanelOpen(false);
+            setFootnotePanelOpen(true);
+          }
         }}
-      >
-        {/* Bottom-Left: Borderless Ghost Reader Auxiliary Toggles */}
-        <div className="flex items-center gap-1 min-w-0">
-          {mainView === 'reader' && activeDoc ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setOutlineSidebarOpen((v) => !v)}
-                data-active={outlineSidebarOpen}
-                className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1 font-medium cursor-pointer"
-                title={outlineSidebarOpen ? '收合左側目錄與書籤欄' : '展開左側目錄與書籤欄'}
-              >
-                <ListTree
-                  className="w-3.5 h-3.5"
-                  style={{ color: outlineSidebarOpen ? 'var(--accent)' : 'currentColor' }}
-                />
-                <span>目錄書籤</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (footnotePanelOpen && !panelOpen) {
-                    userClosedFootnotesRef.current = true;
-                    setFootnotePanelOpen(false);
-                  } else {
-                    userClosedFootnotesRef.current = false;
-                    setPanelOpen(false);
-                    setFootnotePanelOpen(true);
-                  }
-                }}
-                data-active={footnotePanelOpen && !panelOpen}
-                className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1 font-medium cursor-pointer"
-                title="開啟／關閉右側頁下注與尾注同步欄"
-              >
-                <Quote
-                  className="w-3.5 h-3.5"
-                  style={{
-                    color: footnotePanelOpen && !panelOpen ? 'var(--accent)' : 'currentColor',
-                  }}
-                />
-                <span>腳註</span>
-                {footnoteEntries.length > 0 && (
-                  <span className="font-mono text-[10.5px] opacity-65">
-                    {footnoteEntries.length}
-                  </span>
-                )}
-              </button>
-            </>
-          ) : (
-            <span className="text-[11px] opacity-55 px-1" style={{ color: 'var(--text-muted)' }}>
-              Vyutpatti · 語文學雙語研讀空間
-            </span>
-          )}
-        </div>
-
-        {/* Bottom-Center: Apple Segmented Control for Reading Layout */}
-        {mainView === 'reader' && (
-          <div className="apple-segmented hidden md:flex items-center text-[11.5px]">
-            {(
-              [
-                { id: 'vertical', label: '一段一譯', icon: Rows3 },
-                { id: 'split', label: '左右雙欄', icon: Columns2 },
-                { id: 'source', label: '僅原文', icon: ScrollText },
-                { id: 'translation', label: '僅譯文', icon: BookOpenText },
-              ] as const
-            ).map((item) => {
-              const Icon = item.icon;
-              const active = settings.layout === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => void handleLayoutChange(item.id)}
-                  data-active={active}
-                  className="apple-segmented-item inline-flex items-center gap-1.5 px-2.5 py-1 font-medium cursor-pointer"
-                >
-                  <Icon className="w-3 h-3 opacity-80" />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Bottom-Right: Borderless Ghost System Utilities */}
-        <div className="flex items-center gap-0.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => void handleCycleTheme()}
-            className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-            title={`切換閱讀主題（目前：${settings.theme === 'obsidian' ? '曜石流金' : settings.theme === 'ivory' ? '宣紙象牙' : '古籍羊皮'}）`}
-          >
-            {settings.theme === 'obsidian' ? (
-              <Sun className="w-3.5 h-3.5 opacity-75" />
-            ) : (
-              <Moon className="w-3.5 h-3.5 opacity-75" />
-            )}
-            <span className="hidden xl:inline">
-              {settings.theme === 'obsidian' ? '曜石' : settings.theme === 'ivory' ? '象牙' : '羊皮'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleManualSyncNow()}
-            className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-            title="即時跨設備同步狀態（點擊立即手動同步）"
-          >
-            {syncState === 'syncing' ? (
-              <RefreshCw className="w-3 h-3 animate-spin" style={{ color: 'var(--accent)' }} />
-            ) : (
-              <span
-                className="w-1.5 h-1.5 rounded-full"
-                style={{
-                  backgroundColor:
-                    syncState === 'reconnecting' ? 'var(--gold)' : 'var(--emerald)',
-                }}
-              />
-            )}
-            <span className="hidden sm:inline">
-              {syncState === 'syncing'
-                ? '同步中'
-                : syncState === 'reconnecting'
-                  ? '重連中'
-                  : '已同步'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStyleGuideOpen(true)}
-            className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-            title={`HMST 動態學術規範標準（現行版本：${styleGuide?.versionLabel || 'HMST'}，點擊檢視規則或上傳新版 PDF）`}
-          >
-            <BookCheck
-              className="w-3.5 h-3.5"
-              style={{
-                color: styleGuide?.enabled !== false ? 'var(--accent)' : 'currentColor',
-                opacity: styleGuide?.enabled !== false ? 0.9 : 0.65,
-              }}
-            />
-            <span className="hidden md:inline">HMST</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setBridgeInitialTask(null);
-              setBridgeOpen(true);
-            }}
-            className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-            title="@Gemini 帳號直連自動處理：使用您的 Google / Gemini 帳號自動翻譯與生成萊比錫 Gloss（$0 API 計費）"
-          >
-            <Zap className="w-3.5 h-3.5 opacity-80" style={{ color: 'var(--emerald)' }} />
-            <span className="hidden sm:inline">@Gemini</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setUsageOpen(true)}
-            className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-            title="查看 Google Cloud 帳單、免費額度與 Gemini API 即時用量"
-          >
-            <Activity className="w-3.5 h-3.5 opacity-75" />
-            <span className="hidden lg:inline">用量</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTagManagerOpen(true)}
-            className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-            title="管理與收藏我的自訂標籤庫"
-          >
-            <Tag className="w-3.5 h-3.5 opacity-75" />
-            <span className="hidden xl:inline">標籤</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="ghost-btn relative inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-            title="設定 Gemini API Key、模型與字體"
-          >
-            <Settings className="w-3.5 h-3.5 opacity-75" />
-            <span className="hidden sm:inline">設定</span>
-            {settings.hasApiKey === false && (
-              <span
-                className="w-1.5 h-1.5 rounded-full"
-                style={{ backgroundColor: 'var(--gold)' }}
-              />
-            )}
-          </button>
-
-          {authRequired && (
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              className="ghost-btn p-1.5 cursor-pointer"
-              title="鎖定並登出雲端書庫"
-            >
-              <LogOut className="w-3.5 h-3.5 opacity-70" />
-            </button>
-          )}
-        </div>
-      </footer>
+        onLayoutChange={(layout) => void handleLayoutChange(layout)}
+        onCycleTheme={() => void handleCycleTheme()}
+        onManualSyncNow={() => void handleManualSyncNow()}
+        onOpenStyleGuide={() => setStyleGuideOpen(true)}
+        onOpenBridge={() => {
+          setBridgeInitialTask(null);
+          setBridgeOpen(true);
+        }}
+        onOpenUsage={() => setUsageOpen(true)}
+        onOpenTagManager={() => setTagManagerOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onLogout={() => void handleLogout()}
+      />
 
       {/* Floating Text-Selection Quick-Ask Popover */}
       {selectionPopover && (
@@ -3081,70 +2841,82 @@ export function App() {
         </div>
       )}
 
-      {/* Modals */}
-      <ImportModal
-        open={importOpen}
-        settings={settings}
-        folders={folders}
-        defaultFolderId={importDefaultFolderId}
-        droppedFile={droppedFile}
-        onDroppedFileConsumed={() => setDroppedFile(null)}
-        onClose={() => setImportOpen(false)}
-        onDocumentImported={(doc, auto) => void handleDocumentImported(doc, auto)}
-      />
+      {/* Lazy-loaded Modals (only fetched when opened) */}
+      <Suspense fallback={null}>
+        {importOpen && (
+          <ImportModal
+            open={importOpen}
+            settings={settings}
+            folders={folders}
+            defaultFolderId={importDefaultFolderId}
+            droppedFile={droppedFile}
+            onDroppedFileConsumed={() => setDroppedFile(null)}
+            onClose={() => setImportOpen(false)}
+            onDocumentImported={(doc, auto) => void handleDocumentImported(doc, auto)}
+          />
+        )}
 
-      <UsageModal open={usageOpen} onClose={() => setUsageOpen(false)} />
+        {usageOpen && <UsageModal open={usageOpen} onClose={() => setUsageOpen(false)} />}
 
-      <StyleGuideModal
-        open={styleGuideOpen}
-        onClose={() => setStyleGuideOpen(false)}
-        documents={documents}
-        onOpenDocument={(docId) => void handleSelectDocument(docId)}
-        onOpenBridgeWithTask={(task) => {
-          setBridgeInitialTask(task);
-          setBridgeOpen(true);
-        }}
-        onStyleGuideChanged={setStyleGuide}
-      />
+        {styleGuideOpen && (
+          <StyleGuideModal
+            open={styleGuideOpen}
+            onClose={() => setStyleGuideOpen(false)}
+            documents={documents}
+            onOpenDocument={(docId) => void handleSelectDocument(docId)}
+            onOpenBridgeWithTask={(task) => {
+              setBridgeInitialTask(task);
+              setBridgeOpen(true);
+            }}
+            onStyleGuideChanged={setStyleGuide}
+          />
+        )}
 
-      <ZeroTokenBridgeModal
-        open={bridgeOpen}
-        onClose={() => setBridgeOpen(false)}
-        documents={documents}
-        activeDocId={activeDoc?.id}
-        initialTask={bridgeInitialTask}
-        onDocumentUpdated={(docId) => {
-          void loadLibrary(docId);
-        }}
-      />
+        {bridgeOpen && (
+          <ZeroTokenBridgeModal
+            open={bridgeOpen}
+            onClose={() => setBridgeOpen(false)}
+            documents={documents}
+            activeDocId={activeDoc?.id}
+            initialTask={bridgeInitialTask}
+            onDocumentUpdated={(docId) => {
+              void loadLibrary(docId);
+            }}
+          />
+        )}
 
-      <TagManagerModal
-        open={tagManagerOpen}
-        tags={tags}
-        documents={documents}
-        onClose={() => setTagManagerOpen(false)}
-        onCreateTag={handleCreateTag}
-        onUpdateTag={handleUpdateTag}
-        onDeleteTag={handleDeleteTag}
-      />
+        {tagManagerOpen && (
+          <TagManagerModal
+            open={tagManagerOpen}
+            tags={tags}
+            documents={documents}
+            onClose={() => setTagManagerOpen(false)}
+            onCreateTag={handleCreateTag}
+            onUpdateTag={handleUpdateTag}
+            onDeleteTag={handleDeleteTag}
+          />
+        )}
 
-      <SettingsModal
-        open={settingsOpen}
-        settings={settings}
-        onClose={() => setSettingsOpen(false)}
-        onSaved={(next) => {
-          setSettings(next);
-          if (next.hasApiKey && activeDocIdRef.current) {
-            autoOutlineAttemptedRef.current.delete(activeDocIdRef.current);
-            outlineRetryPausedRef.current.delete(activeDocIdRef.current);
-            outlineRetryCountRef.current[activeDocIdRef.current] = 0;
-          }
-        }}
-        onStorageSwitched={() => {
-          void loadLibrary();
-          void fetchSettings().then(setSettings).catch(() => {});
-        }}
-      />
+        {settingsOpen && (
+          <SettingsModal
+            open={settingsOpen}
+            settings={settings}
+            onClose={() => setSettingsOpen(false)}
+            onSaved={(next) => {
+              setSettings(next);
+              if (next.hasApiKey && activeDocIdRef.current) {
+                autoOutlineAttemptedRef.current.delete(activeDocIdRef.current);
+                outlineRetryPausedRef.current.delete(activeDocIdRef.current);
+                outlineRetryCountRef.current[activeDocIdRef.current] = 0;
+              }
+            }}
+            onStorageSwitched={() => {
+              void loadLibrary();
+              void fetchSettings().then(setSettings).catch(() => {});
+            }}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }
