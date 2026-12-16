@@ -3,7 +3,12 @@ import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import type { CorpusVerificationStatus, GlossCacheEntry } from './grammarKbService.js';
+import type {
+  CorpusInterpretation,
+  CorpusVerificationStatus,
+  GlossCacheEntry,
+  InterpretationStance,
+} from './grammarKbService.js';
 
 const require = createRequire(import.meta.url);
 
@@ -54,6 +59,13 @@ function buildSearchBlob(e: GlossCacheEntry): string {
     e.reviewerNote || '',
     e.markdown || '',
   ];
+  for (const interp of e.interpretations || []) {
+    if (interp.scholar) parts.push(interp.scholar);
+    if (interp.citation) parts.push(interp.citation);
+    if (interp.targetForm) parts.push(interp.targetForm);
+    if (interp.reading) parts.push(interp.reading);
+    if (interp.commentary) parts.push(interp.commentary);
+  }
   for (const s of e.sentences || []) {
     if (s.ex) parts.push(s.ex);
     if (s.ft) parts.push(s.ft);
@@ -117,6 +129,8 @@ function computeLocalDbPath(jsonPath: string): string {
   return path.join(baseDir, `corpus_${hash}.sqlite`);
 }
 
+const SCHEMA_VERSION = '2';
+
 function initSqliteSchema(db: SqliteDatabase): void {
   db.exec(`
     PRAGMA journal_mode = WAL;
@@ -127,7 +141,21 @@ function initSqliteSchema(db: SqliteDatabase): void {
       k TEXT PRIMARY KEY,
       v TEXT NOT NULL
     );
+  `);
 
+  const curSchema = String(
+    db.prepare("SELECT v FROM corpus_meta WHERE k = 'schemaVersion'").get()?.v || '',
+  );
+  if (curSchema !== SCHEMA_VERSION) {
+    db.exec(`
+      DROP TABLE IF EXISTS corpus_entries;
+      DROP TABLE IF EXISTS corpus_tokens;
+      DROP TABLE IF EXISTS corpus_fts;
+      DELETE FROM corpus_meta;
+    `);
+  }
+
+  db.exec(`
     CREATE TABLE IF NOT EXISTS corpus_entries (
       key TEXT PRIMARY KEY,
       lang TEXT NOT NULL,
@@ -136,6 +164,8 @@ function initSqliteSchema(db: SqliteDatabase): void {
       engine TEXT,
       verified_at TEXT,
       reviewer_note TEXT,
+      interpretations_json TEXT NOT NULL DEFAULT '[]',
+      interpretation_count INTEGER NOT NULL DEFAULT 0,
       text_snippet TEXT NOT NULL,
       markdown TEXT NOT NULL,
       sentences_json TEXT NOT NULL,
@@ -151,13 +181,20 @@ function initSqliteSchema(db: SqliteDatabase): void {
       ON corpus_entries(lang, status, updated_at DESC);
     CREATE INDEX IF NOT EXISTS idx_corpus_lang_source
       ON corpus_entries(lang, source_doc);
+    CREATE INDEX IF NOT EXISTS idx_corpus_lang_apparatus
+      ON corpus_entries(lang, interpretation_count);
 
     CREATE TABLE IF NOT EXISTS corpus_tokens (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       entry_key TEXT NOT NULL,
+      lang TEXT NOT NULL,
+      source_doc TEXT NOT NULL,
       status_rank INTEGER NOT NULL,
       gla_norm TEXT NOT NULL,
+      glb TEXT NOT NULL,
       glc TEXT NOT NULL,
+      ex_text TEXT NOT NULL,
+      ft_text TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
 
@@ -165,6 +202,8 @@ function initSqliteSchema(db: SqliteDatabase): void {
       ON corpus_tokens(status_rank ASC, updated_at DESC);
     CREATE INDEX IF NOT EXISTS idx_corpus_tokens_entry
       ON corpus_tokens(entry_key);
+    CREATE INDEX IF NOT EXISTS idx_corpus_tokens_lang_gla
+      ON corpus_tokens(lang, gla_norm);
 
     CREATE VIRTUAL TABLE IF NOT EXISTS corpus_fts USING fts5(
       entry_key UNINDEXED,
@@ -172,6 +211,10 @@ function initSqliteSchema(db: SqliteDatabase): void {
       tokenize = 'unicode61 remove_diacritics 0'
     );
   `);
+
+  db.prepare(
+    'INSERT INTO corpus_meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v',
+  ).run('schemaVersion', SCHEMA_VERSION);
 }
 
 function rowToEntry(row: Record<string, unknown>): GlossCacheEntry {
@@ -180,6 +223,15 @@ function rowToEntry(row: Record<string, unknown>): GlossCacheEntry {
     sentences = JSON.parse(String(row.sentences_json || '[]')) as GlossCacheEntry['sentences'];
   } catch {
     sentences = [];
+  }
+  let interpretations: CorpusInterpretation[] | undefined;
+  try {
+    const parsedInterp = JSON.parse(String(row.interpretations_json || '[]')) as CorpusInterpretation[];
+    if (Array.isArray(parsedInterp) && parsedInterp.length > 0) {
+      interpretations = parsedInterp;
+    }
+  } catch {
+    interpretations = undefined;
   }
   return {
     key: String(row.key),
@@ -192,6 +244,7 @@ function rowToEntry(row: Record<string, unknown>): GlossCacheEntry {
     engine: row.engine ? String(row.engine) : undefined,
     verifiedAt: row.verified_at ? String(row.verified_at) : undefined,
     reviewerNote: row.reviewer_note ? String(row.reviewer_note) : undefined,
+    interpretations,
     textSnippet: String(row.text_snippet || ''),
     markdown: String(row.markdown || ''),
     sentences,
@@ -217,6 +270,7 @@ function insertEntryIntoDb(
   const lang = (entry.lang || entry.detectedScript || 'tangut').toLowerCase();
   const sourceDoc = (entry.sourceDoc || '工作台即時標註').trim();
   const sentences = Array.isArray(entry.sentences) ? entry.sentences : [];
+  const interpretations = Array.isArray(entry.interpretations) ? entry.interpretations : [];
   const searchBlob = buildSearchBlob(entry);
   const updatedAt = entry.updatedAt || new Date().toISOString();
 
@@ -228,6 +282,8 @@ function insertEntryIntoDb(
     entry.engine || null,
     entry.verifiedAt || null,
     entry.reviewerNote || null,
+    JSON.stringify(interpretations),
+    interpretations.length,
     entry.textSnippet || '',
     entry.markdown || '',
     JSON.stringify(sentences),
@@ -243,11 +299,24 @@ function insertEntryIntoDb(
   if (status === 'verified' || status === 'imported') {
     const rank = status === 'verified' ? 0 : 1;
     for (const s of sentences) {
+      const exText = String(s.ex || '');
+      const ftText = String(s.ft || '');
       for (const tok of s.tokens || []) {
-        const form = tok.gla?.replace(/[།༎।॥,.;:]+$/g, '').trim();
+        const form = tok.gla?.replace(/[།༎।॥,.;:，。；：]+$/g, '').trim();
         if (!form || form.length < 2) continue;
         if (tok.glc && tok.glc !== '—') {
-          stmts.insToken.run(entry.key, rank, form, tok.glc, updatedAt);
+          stmts.insToken.run(
+            entry.key,
+            lang,
+            sourceDoc,
+            rank,
+            form,
+            String(tok.glb || '').trim(),
+            tok.glc.trim(),
+            exText,
+            ftText,
+            updatedAt,
+          );
         }
       }
     }
@@ -263,9 +332,10 @@ function prepareWriteStatements(db: SqliteDatabase) {
     upsertEntry: db.prepare(`
       INSERT INTO corpus_entries (
         key, lang, source_doc, status, engine, verified_at, reviewer_note,
+        interpretations_json, interpretation_count,
         text_snippet, markdown, sentences_json, sentence_count, syntax_note,
         detected_script, created_at, updated_at, search_blob_lower
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(key) DO UPDATE SET
         lang = excluded.lang,
         source_doc = excluded.source_doc,
@@ -273,6 +343,8 @@ function prepareWriteStatements(db: SqliteDatabase) {
         engine = excluded.engine,
         verified_at = excluded.verified_at,
         reviewer_note = excluded.reviewer_note,
+        interpretations_json = excluded.interpretations_json,
+        interpretation_count = excluded.interpretation_count,
         text_snippet = excluded.text_snippet,
         markdown = excluded.markdown,
         sentences_json = excluded.sentences_json,
@@ -285,7 +357,7 @@ function prepareWriteStatements(db: SqliteDatabase) {
     `),
     delTokens: db.prepare('DELETE FROM corpus_tokens WHERE entry_key = ?'),
     insToken: db.prepare(
-      'INSERT INTO corpus_tokens (entry_key, status_rank, gla_norm, glc, updated_at) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO corpus_tokens (entry_key, lang, source_doc, status_rank, gla_norm, glb, glc, ex_text, ft_text, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ),
     delFts: db.prepare('DELETE FROM corpus_fts WHERE entry_key = ?'),
     insFts: db.prepare('INSERT INTO corpus_fts (entry_key, content) VALUES (?, ?)'),
@@ -579,6 +651,7 @@ export function queryCorpusFromStore(
     query?: string;
     source?: string;
     status?: 'all' | CorpusVerificationStatus;
+    hasApparatus?: boolean;
     limit?: number;
     offset?: number;
   },
@@ -586,6 +659,7 @@ export function queryCorpusFromStore(
   totalEntries: number;
   totalSentences: number;
   filteredEntries: number;
+  apparatusCount: number;
   statusCounts: { all: number; verified: number; imported: number; draft: number };
   sources: Array<{ name: string; count: number }>;
   entries: GlossCacheEntry[];
@@ -594,6 +668,7 @@ export function queryCorpusFromStore(
   const langFilter = (params?.lang || '').trim().toLowerCase();
   const sourceFilter = (params?.source || '').trim();
   const statusFilter = (params?.status || 'all').trim().toLowerCase();
+  const hasApparatus = Boolean(params?.hasApparatus);
   const q = (params?.query || '').trim();
   const offset = Math.max(0, Number(params?.offset) || 0);
   const limit = Math.min(200, Math.max(1, Number(params?.limit) || 40));
@@ -615,7 +690,8 @@ export function queryCorpusFromStore(
           COALESCE(SUM(sentence_count), 0) AS totalSentences,
           SUM(CASE WHEN status = 'verified' THEN 1 ELSE 0 END) AS verifiedCount,
           SUM(CASE WHEN status = 'imported' THEN 1 ELSE 0 END) AS importedCount,
-          SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) AS draftCount
+          SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) AS draftCount,
+          SUM(CASE WHEN interpretation_count > 0 THEN 1 ELSE 0 END) AS apparatusCount
         FROM corpus_entries WHERE ${langClause}`,
       )
       .get(...langArgs);
@@ -637,6 +713,9 @@ export function queryCorpusFromStore(
       whereParts.push('status = ?');
       whereArgs.push(statusFilter);
     }
+    if (hasApparatus) {
+      whereParts.push('interpretation_count > 0');
+    }
     if (sourceFilter && sourceFilter !== 'all') {
       whereParts.push('source_doc = ?');
       whereArgs.push(sourceFilter);
@@ -649,7 +728,6 @@ export function queryCorpusFromStore(
         );
         whereArgs.push(ftsExpr, q.toLowerCase());
       } else {
-        // Multi-term AND substring match in C (handles 1-char Tangut, Tibetan, IPA diacritics, CJK cleanly)
         const terms = q
           .toLowerCase()
           .split(/\s+/)
@@ -680,6 +758,7 @@ export function queryCorpusFromStore(
       totalEntries,
       totalSentences: Number(aggRow?.totalSentences || 0),
       filteredEntries: Number(filteredRow?.c || 0),
+      apparatusCount: Number(aggRow?.apparatusCount || 0),
       statusCounts: {
         all: totalEntries,
         verified: Number(aggRow?.verifiedCount || 0),
@@ -695,7 +774,7 @@ export function queryCorpusFromStore(
     };
   }
 
-  // Fallback: mtime-cached in-memory index (for older Node runtimes without node:sqlite)
+  // Fallback: mtime-cached in-memory index
   const mem = ensureMemoryHandle(jsonPath);
   const all = Object.values(mem.map).map((e) => ({
     ...e,
@@ -709,8 +788,10 @@ export function queryCorpusFromStore(
   const sourceCountMap = new Map<string, number>();
   const statusCounts = { all: langScoped.length, verified: 0, imported: 0, draft: 0 };
   let totalSentences = 0;
+  let apparatusCount = 0;
   for (const e of langScoped) {
     totalSentences += Array.isArray(e.sentences) ? e.sentences.length : 0;
+    if (Array.isArray(e.interpretations) && e.interpretations.length > 0) apparatusCount += 1;
     const st = resolveCorpusStatusInternal(e);
     statusCounts[st] += 1;
     const src = (e.sourceDoc || '工作台即時標註').trim();
@@ -720,6 +801,9 @@ export function queryCorpusFromStore(
   let filtered = langScoped;
   if (statusFilter === 'verified' || statusFilter === 'imported' || statusFilter === 'draft') {
     filtered = filtered.filter((e) => e.status === statusFilter);
+  }
+  if (hasApparatus) {
+    filtered = filtered.filter((e) => Array.isArray(e.interpretations) && e.interpretations.length > 0);
   }
   if (sourceFilter && sourceFilter !== 'all') {
     filtered = filtered.filter((e) => (e.sourceDoc || '工作台即時標註').trim() === sourceFilter);
@@ -738,11 +822,311 @@ export function queryCorpusFromStore(
     totalEntries: langScoped.length,
     totalSentences,
     filteredEntries: filtered.length,
+    apparatusCount,
     statusCounts,
     sources: Array.from(sourceCountMap.entries())
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count),
     entries: filtered.slice(offset, offset + limit),
     storageEngine: 'memory-index',
+  };
+}
+
+export interface MorphemeConcordanceItem {
+  headword: string;
+  totalOccurrences: number;
+  verifiedOccurrences: number;
+  sourceCount: number;
+  readings: Array<{ glb: string; count: number }>;
+  glossDistribution: Array<{ glc: string; count: number }>;
+  sources: Array<{ name: string; count: number }>;
+  apparatusNotes: Array<{
+    entryKey: string;
+    sourceDoc: string;
+    scholar: string;
+    citation?: string;
+    stance: InterpretationStance;
+    reading?: string;
+    commentary: string;
+  }>;
+  examples: Array<{
+    entryKey: string;
+    sourceDoc: string;
+    status: CorpusVerificationStatus;
+    ex: string;
+    ft: string;
+    glb: string;
+    glc: string;
+  }>;
+}
+
+/**
+ * Cross-monograph Morpheme Concordance Index (Nathan Hill-style philological dictionary).
+ * Aggregates ONLY trusted (`verified` & `imported`) tokens so unverified AI drafts never pollute lexicon entries.
+ */
+export function queryMorphemeConcordanceFromStore(
+  jsonPath: string,
+  params?: {
+    lang?: string;
+    query?: string;
+    minCount?: number;
+    divergentOnly?: boolean;
+    limit?: number;
+    offset?: number;
+  },
+): {
+  totalHeadwords: number;
+  filteredHeadwords: number;
+  totalTokensIndexed: number;
+  items: MorphemeConcordanceItem[];
+  storageEngine: 'sqlite-fts5' | 'memory-index';
+} {
+  const langFilter = (params?.lang || 'tangut').trim().toLowerCase();
+  const q = (params?.query || '').trim().toLowerCase();
+  const minCount = Math.max(1, Number(params?.minCount) || 1);
+  const divergentOnly = Boolean(params?.divergentOnly);
+  const offset = Math.max(0, Number(params?.offset) || 0);
+  const limit = Math.min(100, Math.max(1, Number(params?.limit) || 30));
+
+  interface Acc {
+    headword: string;
+    totalOccurrences: number;
+    verifiedOccurrences: number;
+    readings: Map<string, number>;
+    glosses: Map<string, number>;
+    sources: Map<string, number>;
+    examples: MorphemeConcordanceItem['examples'];
+    seenExampleKeys: Set<string>;
+  }
+
+  const accMap = new Map<string, Acc>();
+  const apparatusByForm: Array<{
+    entryKey: string;
+    sourceDoc: string;
+    targetForm: string;
+    scholar: string;
+    citation?: string;
+    stance: InterpretationStance;
+    reading?: string;
+    commentary: string;
+  }> = [];
+  let totalTokensIndexed = 0;
+  let storageEngine: 'sqlite-fts5' | 'memory-index' = 'memory-index';
+
+  const pushToken = (t: {
+    entryKey: string;
+    sourceDoc: string;
+    statusRank: number;
+    glaNorm: string;
+    glb: string;
+    glc: string;
+    exText: string;
+    ftText: string;
+  }) => {
+    totalTokensIndexed += 1;
+    let acc = accMap.get(t.glaNorm);
+    if (!acc) {
+      acc = {
+        headword: t.glaNorm,
+        totalOccurrences: 0,
+        verifiedOccurrences: 0,
+        readings: new Map(),
+        glosses: new Map(),
+        sources: new Map(),
+        examples: [],
+        seenExampleKeys: new Set(),
+      };
+      accMap.set(t.glaNorm, acc);
+    }
+    acc.totalOccurrences += 1;
+    if (t.statusRank === 0) acc.verifiedOccurrences += 1;
+    if (t.glb && t.glb !== '—') {
+      acc.readings.set(t.glb, (acc.readings.get(t.glb) || 0) + 1);
+    }
+    if (t.glc && t.glc !== '—') {
+      acc.glosses.set(t.glc, (acc.glosses.get(t.glc) || 0) + 1);
+    }
+    acc.sources.set(t.sourceDoc, (acc.sources.get(t.sourceDoc) || 0) + 1);
+    if (acc.examples.length < 6 && !acc.seenExampleKeys.has(t.entryKey)) {
+      acc.seenExampleKeys.add(t.entryKey);
+      acc.examples.push({
+        entryKey: t.entryKey,
+        sourceDoc: t.sourceDoc,
+        status: t.statusRank === 0 ? 'verified' : 'imported',
+        ex: t.exText,
+        ft: t.ftText,
+        glb: t.glb,
+        glc: t.glc,
+      });
+    }
+  };
+
+  const sq = ensureSqliteHandle(jsonPath);
+  if (sq) {
+    storageEngine = 'sqlite-fts5';
+    const langClause = langFilter && langFilter !== 'all' ? 'WHERE INSTR(lang, ?) > 0' : '';
+    const langArgs = langFilter && langFilter !== 'all' ? [langFilter] : [];
+    const tokenRows = sq.db
+      .prepare(
+        `SELECT entry_key, source_doc, status_rank, gla_norm, glb, glc, ex_text, ft_text
+         FROM corpus_tokens ${langClause}
+         ORDER BY status_rank ASC, updated_at DESC`,
+      )
+      .all(...langArgs);
+    for (const r of tokenRows) {
+      pushToken({
+        entryKey: String(r.entry_key),
+        sourceDoc: String(r.source_doc || '未知文獻'),
+        statusRank: Number(r.status_rank),
+        glaNorm: String(r.gla_norm),
+        glb: String(r.glb || ''),
+        glc: String(r.glc || ''),
+        exText: String(r.ex_text || ''),
+        ftText: String(r.ft_text || ''),
+      });
+    }
+    const interpRows = sq.db
+      .prepare(
+        `SELECT key, source_doc, interpretations_json
+         FROM corpus_entries
+         WHERE interpretation_count > 0 ${langFilter && langFilter !== 'all' ? 'AND INSTR(lang, ?) > 0' : ''}`,
+      )
+      .all(...langArgs);
+    for (const r of interpRows) {
+      try {
+        const list = JSON.parse(String(r.interpretations_json || '[]')) as CorpusInterpretation[];
+        for (const item of list) {
+          if (item.targetForm?.trim()) {
+            apparatusByForm.push({
+              entryKey: String(r.key),
+              sourceDoc: String(r.source_doc || ''),
+              targetForm: item.targetForm.trim(),
+              scholar: item.scholar,
+              citation: item.citation,
+              stance: item.stance,
+              reading: item.reading,
+              commentary: item.commentary,
+            });
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+  } else {
+    const mem = ensureMemoryHandle(jsonPath);
+    for (const e of Object.values(mem.map)) {
+      const st = resolveCorpusStatusInternal(e);
+      if (st === 'draft') continue;
+      const lang = (e.lang || e.detectedScript || 'tangut').toLowerCase();
+      if (langFilter && langFilter !== 'all' && !lang.includes(langFilter)) continue;
+      const src = (e.sourceDoc || '未知文獻').trim();
+      for (const s of e.sentences || []) {
+        for (const tok of s.tokens || []) {
+          const form = tok.gla?.replace(/[།༎।॥,.;:，。；：]+$/g, '').trim();
+          if (!form || form.length < 2 || !tok.glc || tok.glc === '—') continue;
+          pushToken({
+            entryKey: e.key,
+            sourceDoc: src,
+            statusRank: st === 'verified' ? 0 : 1,
+            glaNorm: form,
+            glb: String(tok.glb || '').trim(),
+            glc: tok.glc.trim(),
+            exText: String(s.ex || ''),
+            ftText: String(s.ft || ''),
+          });
+        }
+      }
+      for (const item of e.interpretations || []) {
+        if (item.targetForm?.trim()) {
+          apparatusByForm.push({
+            entryKey: e.key,
+            sourceDoc: src,
+            targetForm: item.targetForm.trim(),
+            scholar: item.scholar,
+            citation: item.citation,
+            stance: item.stance,
+            reading: item.reading,
+            commentary: item.commentary,
+          });
+        }
+      }
+    }
+  }
+
+  const allItems: MorphemeConcordanceItem[] = Array.from(accMap.values()).map((acc) => {
+    const notes = apparatusByForm
+      .filter(
+        (a) =>
+          a.targetForm === acc.headword ||
+          a.targetForm.includes(acc.headword) ||
+          acc.headword.includes(a.targetForm),
+      )
+      .map(({ targetForm: _tf, ...rest }) => rest);
+    return {
+      headword: acc.headword,
+      totalOccurrences: acc.totalOccurrences,
+      verifiedOccurrences: acc.verifiedOccurrences,
+      sourceCount: acc.sources.size,
+      readings: Array.from(acc.readings.entries())
+        .map(([glb, count]) => ({ glb, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 6),
+      glossDistribution: Array.from(acc.glosses.entries())
+        .map(([glc, count]) => ({ glc, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 12),
+      sources: Array.from(acc.sources.entries())
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count),
+      apparatusNotes: notes,
+      examples: acc.examples,
+    };
+  });
+
+  let filtered = allItems.filter((it) => it.totalOccurrences >= minCount);
+  if (divergentOnly) {
+    // Highlight morphemes with competing glosses across >= 2 sources or carrying scholarly apparatus
+    filtered = filtered.filter(
+      (it) =>
+        it.apparatusNotes.length > 0 ||
+        (it.sourceCount >= 2 && it.glossDistribution.length >= 2),
+    );
+  }
+  if (q) {
+    const terms = q.split(/\s+/).filter(Boolean);
+    filtered = filtered.filter((it) => {
+      const hay = [
+        it.headword,
+        ...it.readings.map((r) => r.glb),
+        ...it.glossDistribution.map((g) => g.glc),
+        ...it.sources.map((s) => s.name),
+        ...it.apparatusNotes.map((n) => `${n.scholar} ${n.reading || ''} ${n.commentary}`),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return terms.every((t) => hay.includes(t));
+    });
+  }
+
+  filtered.sort((a, b) => {
+    // Exact headword match floats to the top when searching
+    if (q) {
+      const aExact = a.headword.toLowerCase() === q ? 1 : 0;
+      const bExact = b.headword.toLowerCase() === q ? 1 : 0;
+      if (aExact !== bExact) return bExact - aExact;
+    }
+    if (b.apparatusNotes.length !== a.apparatusNotes.length && divergentOnly) {
+      return b.apparatusNotes.length - a.apparatusNotes.length;
+    }
+    return b.totalOccurrences - a.totalOccurrences;
+  });
+
+  return {
+    totalHeadwords: allItems.length,
+    filteredHeadwords: filtered.length,
+    totalTokensIndexed,
+    items: filtered.slice(offset, offset + limit),
+    storageEngine,
   };
 }

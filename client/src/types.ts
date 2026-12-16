@@ -467,6 +467,19 @@ export interface SubscriptionQuotaSummary {
 
 export type CorpusVerificationStatus = 'verified' | 'imported' | 'draft';
 
+export type InterpretationStance = 'consensus' | 'alternative' | 'critique' | 'personal';
+
+export interface CorpusInterpretation {
+  id: string;
+  scholar: string;
+  citation?: string;
+  targetForm?: string;
+  reading?: string;
+  stance: InterpretationStance;
+  commentary: string;
+  createdAt: string;
+}
+
 export interface GlossCorpusEntry {
   key: string;
   lang: string;
@@ -475,6 +488,7 @@ export interface GlossCorpusEntry {
   engine?: string;
   verifiedAt?: string;
   reviewerNote?: string;
+  interpretations?: CorpusInterpretation[];
   textSnippet: string;
   markdown: string;
   sentences: Array<{
@@ -493,6 +507,7 @@ export interface GlossCorpusResponse {
   totalEntries: number;
   totalSentences: number;
   filteredEntries: number;
+  apparatusCount?: number;
   statusCounts: {
     all: number;
     verified: number;
@@ -501,6 +516,42 @@ export interface GlossCorpusResponse {
   };
   sources: Array<{ name: string; count: number }>;
   entries: GlossCorpusEntry[];
+  storageEngine?: 'sqlite-fts5' | 'memory-index';
+}
+
+export interface MorphemeConcordanceItem {
+  headword: string;
+  totalOccurrences: number;
+  verifiedOccurrences: number;
+  sourceCount: number;
+  readings: Array<{ glb: string; count: number }>;
+  glossDistribution: Array<{ glc: string; count: number }>;
+  sources: Array<{ name: string; count: number }>;
+  apparatusNotes: Array<{
+    entryKey: string;
+    sourceDoc: string;
+    scholar: string;
+    citation?: string;
+    stance: InterpretationStance;
+    reading?: string;
+    commentary: string;
+  }>;
+  examples: Array<{
+    entryKey: string;
+    sourceDoc: string;
+    status: CorpusVerificationStatus;
+    ex: string;
+    ft: string;
+    glb: string;
+    glc: string;
+  }>;
+}
+
+export interface MorphemeConcordanceResponse {
+  totalHeadwords: number;
+  filteredHeadwords: number;
+  totalTokensIndexed: number;
+  items: MorphemeConcordanceItem[];
   storageEngine?: 'sqlite-fts5' | 'memory-index';
 }
 

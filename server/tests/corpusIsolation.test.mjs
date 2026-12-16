@@ -8,12 +8,15 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-corpus-test-'));
 process.env.VYUTPATTI_DATA_DIR = tmpDir;
 
 const {
+  addCorpusInterpretation,
   buildGlossCacheKey,
   clearRuntimeGlossCache,
+  deleteCorpusInterpretation,
   deleteGlossCorpusEntry,
   extractPersonalGlossHints,
   getCorpusEngineInfo,
   listGlossCorpus,
+  listMorphemeConcordance,
   lookupGlossCache,
   resolveCorpusStatus,
   saveGlossBlocksToCorpus,
@@ -233,4 +236,79 @@ test('SQLite FTS5 engine handles multi-script queries and auto-rehydrates on ext
   const syncedHit = listGlossCorpus({ lang: 'tangut', query: 'External Sync Monograph' });
   assert.equal(syncedHit.filteredEntries, 1);
   assert.equal(syncedHit.entries[0].key, 'ext_sync_key_001');
+});
+
+test('Philological Apparatus (multi-scholar interpretations) & Morpheme Concordance Index work and exclude drafts', () => {
+  // Add a competing imported entry for 𗫂 from a second source
+  saveGlossBlocksToCorpus({
+    markdown: [
+      '```gloss',
+      '\\ex 𗏁𗫂',
+      '\\gla 𗏁 𗫂',
+      '\\glb ŋwə̱¹ ʔjɨj¹',
+      '\\glc 五 屬格',
+      '\\ft 五之',
+      '```',
+    ].join('\n'),
+    sourceDoc: 'Kirill Solonin Monograph',
+    lang: 'tangut',
+    status: 'imported',
+  });
+
+  // Add an unverified draft entry with a polluted gloss for 𗫂 — MUST NOT enter concordance!
+  saveGlossBlocksToCorpus({
+    markdown: [
+      '```gloss',
+      '\\ex 𗏁𗫂𗗙',
+      '\\gla 𗏁 𗫂 𗗙',
+      '\\glb ŋwə̱¹ ʔjɨj¹ ye¹',
+      '\\glc 五 錯誤草稿格助詞 TOP',
+      '\\ft 草稿',
+      '```',
+    ].join('\n'),
+    sourceDoc: '工作台即時標註',
+    lang: 'tangut',
+    status: 'draft',
+  });
+
+  const targetList = listGlossCorpus({ lang: 'tangut', query: 'Kirill Solonin Monograph' });
+  assert.equal(targetList.filteredEntries, 1);
+  const entryKey = targetList.entries[0].key;
+
+  // Attach scholarly critique / alternative interpretation
+  const withInterp = addCorpusInterpretation(entryKey, {
+    scholar: 'Guillaume Jacques (向柏霖)',
+    citation: 'Jacques 2014, p. 88',
+    targetForm: '𗫂',
+    reading: 'ʔjɨj¹ = GEN (兼標名物化屬格)',
+    stance: 'alternative',
+    commentary: '此處 𗫂 應分析為屬格標記而非連詞，批判舊譯誤將其作並列連詞。',
+  });
+  assert.equal(withInterp.interpretations?.length, 1);
+  const interpId = withInterp.interpretations[0].id;
+
+  // FTS5 search hits scholar name & hasApparatus filter works
+  const byScholar = listGlossCorpus({ lang: 'tangut', query: 'Jacques', hasApparatus: true });
+  assert.equal(byScholar.filteredEntries, 1);
+  assert.equal(byScholar.apparatusCount, 1);
+
+  // Morpheme Concordance aggregates competing glosses for 𗫂 across sources, links apparatus, and excludes draft!
+  const conc = listMorphemeConcordance({ lang: 'tangut', query: '𗫂', divergentOnly: true });
+  assert.ok(conc.items.length >= 1);
+  const genEntry = conc.items.find((it) => it.headword === '𗫂');
+  assert.ok(genEntry);
+  assert.ok(genEntry.sourceCount >= 2);
+  assert.ok(genEntry.glossDistribution.some((g) => g.glc === 'GEN'));
+  assert.ok(genEntry.glossDistribution.some((g) => g.glc === '屬格'));
+  assert.equal(
+    genEntry.glossDistribution.some((g) => g.glc.includes('錯誤草稿')),
+    false,
+    'Draft glosses must NEVER leak into Morpheme Concordance!',
+  );
+  assert.equal(genEntry.apparatusNotes.length, 1);
+  assert.equal(genEntry.apparatusNotes[0].scholar, 'Guillaume Jacques (向柏霖)');
+
+  // Delete interpretation cleanly
+  const afterDel = deleteCorpusInterpretation(entryKey, interpId);
+  assert.equal(afterDel.interpretations, undefined);
 });

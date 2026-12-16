@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
+  BookMarked,
   Check,
   CheckCircle2,
   Languages,
   Library,
   Loader2,
+  MessageSquarePlus,
+  MessageSquareQuote,
   Pencil,
   RefreshCw,
   Search,
@@ -15,7 +18,9 @@ import {
   X,
 } from 'lucide-react';
 import {
+  addCorpusInterpretationApi,
   clearRuntimeGlossCacheApi,
+  deleteCorpusInterpretationApi,
   deleteGlossCorpusEntryApi,
   fetchGlossCorpus,
   fetchGrammarKb,
@@ -26,8 +31,10 @@ import type {
   GlossCorpusEntry,
   GlossCorpusResponse,
   GrammarKbRecord,
+  InterpretationStance,
 } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { TangutConcordancePanel } from './TangutConcordancePanel';
 
 interface TangutCorpusViewProps {
   onOpenTangutGloss: (prefillText?: string) => void;
@@ -70,12 +77,23 @@ const STATUS_META: Record<
   },
 };
 
+const STANCE_META: Record<
+  InterpretationStance,
+  { label: string; color: string; bg: string }
+> = {
+  consensus: { label: '學界通說', color: '#6ee7b7', bg: 'rgba(52, 211, 153, 0.12)' },
+  alternative: { label: '異說並陳', color: '#7dd3fc', bg: 'rgba(56, 189, 248, 0.12)' },
+  critique: { label: '批判存疑', color: '#fca5a5', bg: 'rgba(248, 113, 113, 0.12)' },
+  personal: { label: '個人按語', color: '#fcd34d', bg: 'rgba(245, 158, 11, 0.12)' },
+};
+
 export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
-  const [subTab, setSubTab] = useState<'corpus' | 'grammar'>('corpus');
+  const [subTab, setSubTab] = useState<'corpus' | 'concordance' | 'grammar'>('corpus');
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedSource, setSelectedSource] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState<'all' | CorpusVerificationStatus>('all');
+  const [onlyApparatus, setOnlyApparatus] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [limit, setLimit] = useState(30);
 
@@ -90,6 +108,16 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
     reviewerNote: string;
     markdown: string;
   } | null>(null);
+  const [addingApparatus, setAddingApparatus] = useState<{
+    key: string;
+    scholar: string;
+    citation: string;
+    targetForm: string;
+    reading: string;
+    stance: InterpretationStance;
+    commentary: string;
+  } | null>(null);
+  const [apparatusError, setApparatusError] = useState('');
   const [editError, setEditError] = useState('');
   const [cacheNotice, setCacheNotice] = useState('');
 
@@ -107,6 +135,7 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
           q: debouncedQuery,
           source: selectedSource,
           status: selectedStatus,
+          hasApparatus: onlyApparatus,
           limit,
         }),
         fetchGrammarKb(),
@@ -120,7 +149,39 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
 
   useEffect(() => {
     void loadData();
-  }, [debouncedQuery, selectedSource, selectedStatus, limit]);
+  }, [debouncedQuery, selectedSource, selectedStatus, onlyApparatus, limit]);
+
+  const handleAddApparatus = async () => {
+    if (!addingApparatus) return;
+    setBusyKey(addingApparatus.key);
+    setApparatusError('');
+    try {
+      await addCorpusInterpretationApi(addingApparatus.key, {
+        scholar: addingApparatus.scholar,
+        citation: addingApparatus.citation,
+        targetForm: addingApparatus.targetForm,
+        reading: addingApparatus.reading,
+        stance: addingApparatus.stance,
+        commentary: addingApparatus.commentary,
+      });
+      setAddingApparatus(null);
+      await loadData();
+    } catch (err) {
+      setApparatusError(err instanceof Error ? err.message : '新增考異失敗。');
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleDeleteApparatus = async (entryKey: string, interpId: string) => {
+    setBusyKey(entryKey);
+    try {
+      await deleteCorpusInterpretationApi(entryKey, interpId);
+      await loadData();
+    } finally {
+      setBusyKey(null);
+    }
+  };
 
   const handleSetStatus = async (entry: GlossCorpusEntry, nextStatus: CorpusVerificationStatus) => {
     setBusyKey(entry.key);
@@ -254,7 +315,16 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
             className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
           >
             <Languages className="w-3.5 h-3.5" />
-            <span>對齊例句語料 ({corpus?.totalSentences || 0})</span>
+            <span>對齊例句 ({corpus?.totalSentences || 0})</span>
+          </button>
+          <button
+            type="button"
+            data-active={subTab === 'concordance'}
+            onClick={() => setSubTab('concordance')}
+            className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
+          >
+            <BookMarked className="w-3.5 h-3.5" />
+            <span>語素考釋索引</span>
           </button>
           <button
             type="button"
@@ -263,7 +333,7 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
             className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span>西夏語語法知識庫 ({categoryCounts.all})</span>
+            <span>語法知識庫 ({categoryCounts.all})</span>
           </button>
         </div>
 
@@ -327,6 +397,21 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => setOnlyApparatus((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] cursor-pointer transition"
+                style={
+                  onlyApparatus
+                    ? { backgroundColor: 'rgba(231, 201, 138, 0.16)', color: 'var(--accent)' }
+                    : { backgroundColor: 'rgba(255,255,255,0.025)', color: 'var(--text-muted)' }
+                }
+                title="只顯示已附加學者異說／考異按語的語料條目"
+              >
+                <MessageSquareQuote className="w-3 h-3" />
+                <span>含考異</span>
+                <span className="font-mono opacity-75">{corpus?.apparatusCount ?? 0}</span>
+              </button>
             </div>
 
             <div className="flex items-center gap-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
@@ -470,6 +555,33 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
                               <span>退回草稿</span>
                             </button>
                           )}
+
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => {
+                              setApparatusError('');
+                              setAddingApparatus(
+                                addingApparatus?.key === entry.key
+                                  ? null
+                                  : {
+                                      key: entry.key,
+                                      scholar: '',
+                                      citation: '',
+                                      targetForm: entry.sentences[0]?.tokens[0]?.gla || '',
+                                      reading: '',
+                                      stance: 'alternative',
+                                      commentary: '',
+                                    },
+                              );
+                            }}
+                            className="ghost-btn inline-flex items-center gap-1 px-2 py-1 text-[11px] cursor-pointer"
+                            style={{ color: 'var(--accent)' }}
+                            title="記錄不同學者的考釋異說、批判觀點或個人按語（異說並陳）"
+                          >
+                            <MessageSquarePlus className="w-3 h-3" />
+                            <span>考異</span>
+                          </button>
 
                           <button
                             type="button"
@@ -627,6 +739,196 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
                       ) : (
                         <MarkdownRenderer content={entry.markdown} />
                       )}
+
+                      {/* Structured Philological Apparatus (Multi-Scholar Competing Interpretations) */}
+                      {entry.interpretations && entry.interpretations.length > 0 && (
+                        <div
+                          className="rounded-lg p-3 space-y-2"
+                          style={{
+                            backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                            border: '1px solid var(--border-hairline)',
+                          }}
+                        >
+                          <div className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: 'var(--accent)' }}>
+                            <MessageSquareQuote className="w-3.5 h-3.5" />
+                            <span>語文學考異與異說並陳（{entry.interpretations.length}）</span>
+                          </div>
+                          <div className="space-y-2">
+                            {entry.interpretations.map((interp) => {
+                              const st = STANCE_META[interp.stance] || STANCE_META.alternative;
+                              return (
+                                <div
+                                  key={interp.id}
+                                  className="rounded-lg px-3 py-2 text-[11.5px] space-y-1"
+                                  style={{ backgroundColor: 'rgba(0, 0, 0, 0.2)' }}
+                                >
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span
+                                        className="px-1.5 py-0.5 rounded text-[10px] font-medium"
+                                        style={{ backgroundColor: st.bg, color: st.color }}
+                                      >
+                                        {st.label}
+                                      </span>
+                                      <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                                        {interp.scholar}
+                                      </span>
+                                      {interp.citation && (
+                                        <span style={{ color: 'var(--text-muted)' }}>· {interp.citation}</span>
+                                      )}
+                                      {interp.targetForm && (
+                                        <span
+                                          className="px-1.5 py-0.5 rounded script-safe"
+                                          style={{
+                                            backgroundColor: 'rgba(255,255,255,0.06)',
+                                            color: 'var(--text-primary)',
+                                          }}
+                                        >
+                                          {interp.targetForm}
+                                        </span>
+                                      )}
+                                      {interp.reading && (
+                                        <span className="font-mono" style={{ color: 'var(--accent)' }}>
+                                          {interp.reading}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() => void handleDeleteApparatus(entry.key, interp.id)}
+                                      className="ghost-btn p-1 cursor-pointer opacity-60 hover:opacity-100"
+                                      title="刪除此條考異"
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                  <p className="m-0 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                                    {interp.commentary}
+                                  </p>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Inline Add Scholarly Interpretation / Apparatus Form */}
+                      {addingApparatus?.key === entry.key && (
+                        <div
+                          className="rounded-lg p-3 space-y-2.5"
+                          style={{
+                            backgroundColor: 'rgba(231, 201, 138, 0.04)',
+                            border: '1px solid rgba(231, 201, 138, 0.2)',
+                          }}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+                            <span className="font-medium" style={{ color: 'var(--accent)' }}>
+                              新增學者考釋／異說並陳（將自動索引至 FTS5 與語素考釋索引）
+                            </span>
+                            <div className="flex items-center gap-1">
+                              {(Object.keys(STANCE_META) as InterpretationStance[]).map((stId) => {
+                                const m = STANCE_META[stId];
+                                const active = addingApparatus.stance === stId;
+                                return (
+                                  <button
+                                    key={stId}
+                                    type="button"
+                                    onClick={() => setAddingApparatus({ ...addingApparatus, stance: stId })}
+                                    className="px-2 py-0.5 rounded text-[10.5px] cursor-pointer transition"
+                                    style={
+                                      active
+                                        ? { backgroundColor: m.bg, color: m.color }
+                                        : { backgroundColor: 'rgba(255,255,255,0.04)', color: 'var(--text-muted)' }
+                                    }
+                                  >
+                                    {m.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              value={addingApparatus.scholar}
+                              onChange={(e) =>
+                                setAddingApparatus({ ...addingApparatus, scholar: e.target.value })
+                              }
+                              placeholder="學者姓名（如：向柏霖 (Guillaume Jacques) / 個人按語）"
+                              className="rounded-lg px-2.5 py-1.5 text-[12px] bg-transparent outline-none"
+                              style={{ border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                            />
+                            <input
+                              type="text"
+                              value={addingApparatus.citation}
+                              onChange={(e) =>
+                                setAddingApparatus({ ...addingApparatus, citation: e.target.value })
+                              }
+                              placeholder="HMST 出處頁碼／腳註（如：Beaudoin 2024, p. 112, fn. 45）"
+                              className="rounded-lg px-2.5 py-1.5 text-[12px] bg-transparent outline-none"
+                              style={{ border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                            />
+                            <input
+                              type="text"
+                              value={addingApparatus.targetForm}
+                              onChange={(e) =>
+                                setAddingApparatus({ ...addingApparatus, targetForm: e.target.value })
+                              }
+                              placeholder="爭議詞形／語素（如：𗫂 或 𘂆-，留空則指整句）"
+                              className="rounded-lg px-2.5 py-1.5 text-[12px] bg-transparent outline-none script-safe"
+                              style={{ border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                            />
+                            <input
+                              type="text"
+                              value={addingApparatus.reading}
+                              onChange={(e) =>
+                                setAddingApparatus({ ...addingApparatus, reading: e.target.value })
+                              }
+                              placeholder="主張之擬音／語法標註（如：kji¹- = PFV:IN）"
+                              className="rounded-lg px-2.5 py-1.5 text-[12px] font-mono bg-transparent outline-none script-safe"
+                              style={{ border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                            />
+                          </div>
+
+                          <textarea
+                            rows={3}
+                            value={addingApparatus.commentary}
+                            onChange={(e) =>
+                              setAddingApparatus({ ...addingApparatus, commentary: e.target.value })
+                            }
+                            placeholder="記下該學者的核心論據、批判對象、與漢／藏對勘證據或您自己的評語…"
+                            className="w-full rounded-lg p-2.5 text-[12px] bg-transparent outline-none resize-y"
+                            style={{ border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                          />
+
+                          {apparatusError && (
+                            <div className="text-[11.5px]" style={{ color: '#fca5a5' }}>
+                              {apparatusError}
+                            </div>
+                          )}
+
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setAddingApparatus(null)}
+                              className="ghost-btn px-2.5 py-1 text-[11.5px] cursor-pointer"
+                            >
+                              取消
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => void handleAddApparatus()}
+                              className="soft-cta inline-flex items-center gap-1 px-3 py-1 text-[11.5px] font-medium cursor-pointer"
+                            >
+                              <Check className="w-3 h-3" />
+                              <span>儲存考異條目</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -646,6 +948,17 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
             </>
           )}
         </div>
+      ) : subTab === 'concordance' ? (
+        <TangutConcordancePanel
+          query={debouncedQuery}
+          onJumpToCorpusSearch={(headword) => {
+            setQuery(headword);
+            setSelectedSource('all');
+            setSelectedStatus('all');
+            setOnlyApparatus(false);
+            setSubTab('corpus');
+          }}
+        />
       ) : (
         <div className="space-y-4">
           {/* Category Filter Pills */}

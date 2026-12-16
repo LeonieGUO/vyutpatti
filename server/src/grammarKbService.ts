@@ -7,8 +7,10 @@ import {
   getCorpusEntryByKey,
   getCorpusStorageStats,
   queryCorpusFromStore,
+  queryMorphemeConcordanceFromStore,
   resolveCorpusStatusInternal,
   upsertCorpusEntries,
+  type MorphemeConcordanceItem,
 } from './corpusStore.js';
 import { getDataDir } from './storage.js';
 
@@ -58,6 +60,25 @@ export interface GrammarKbRecord {
 
 export type CorpusVerificationStatus = 'verified' | 'imported' | 'draft';
 
+export type InterpretationStance = 'consensus' | 'alternative' | 'critique' | 'personal';
+
+export interface CorpusInterpretation {
+  id: string;
+  /** Scholar name (e.g. "Guillaume Jacques (向柏霖)", "Mathieu Beaudoin", "個人按語") */
+  scholar: string;
+  /** Bibliographic citation / folio / page / footnote (HMST-friendly) */
+  citation?: string;
+  /** Specific Tangut/Tibetan/Sanskrit word or morpheme under discussion */
+  targetForm?: string;
+  /** Proposed phonological reconstruction, gloss, or syntactic analysis */
+  reading?: string;
+  /** Epistemic stance in the Forschungsgeschichte */
+  stance: InterpretationStance;
+  /** Core argument, critique, or textual evidence */
+  commentary: string;
+  createdAt: string;
+}
+
 export interface GlossCacheEntry {
   key: string;
   lang: string;
@@ -74,6 +95,8 @@ export interface GlossCacheEntry {
   verifiedAt?: string;
   /** Optional scholarly apparatus note / commentary */
   reviewerNote?: string;
+  /** Structured multi-scholar philological apparatus / competing interpretations */
+  interpretations?: CorpusInterpretation[];
   textSnippet: string;
   markdown: string;
   sentences: Array<{
@@ -433,18 +456,109 @@ export function listGlossCorpus(params?: {
   query?: string;
   source?: string;
   status?: 'all' | CorpusVerificationStatus;
+  hasApparatus?: boolean;
   limit?: number;
   offset?: number;
 }): {
   totalEntries: number;
   totalSentences: number;
   filteredEntries: number;
+  apparatusCount: number;
   statusCounts: { all: number; verified: number; imported: number; draft: number };
   sources: Array<{ name: string; count: number }>;
   entries: GlossCacheEntry[];
   storageEngine: 'sqlite-fts5' | 'memory-index';
 } {
   return queryCorpusFromStore(getGlossCorpusPath(), params);
+}
+
+export function listMorphemeConcordance(params?: {
+  lang?: string;
+  query?: string;
+  minCount?: number;
+  divergentOnly?: boolean;
+  limit?: number;
+  offset?: number;
+}): {
+  totalHeadwords: number;
+  filteredHeadwords: number;
+  totalTokensIndexed: number;
+  items: MorphemeConcordanceItem[];
+  storageEngine: 'sqlite-fts5' | 'memory-index';
+} {
+  return queryMorphemeConcordanceFromStore(getGlossCorpusPath(), params);
+}
+
+export function addCorpusInterpretation(
+  key: string,
+  payload: {
+    scholar: string;
+    citation?: string;
+    targetForm?: string;
+    reading?: string;
+    stance?: InterpretationStance;
+    commentary: string;
+  },
+): GlossCacheEntry {
+  const corpusPath = getGlossCorpusPath();
+  const existing = getCorpusEntryByKey(corpusPath, key);
+  if (!existing) {
+    throw new Error('找不到指定的語料條目。');
+  }
+  const scholar = String(payload.scholar || '').trim();
+  const commentary = String(payload.commentary || '').trim();
+  if (!scholar) throw new Error('請填寫學者姓名或「個人按語」。');
+  if (!commentary) throw new Error('請填寫考釋觀點、異說或按語內容。');
+
+  const stance: InterpretationStance =
+    payload.stance === 'consensus' ||
+    payload.stance === 'alternative' ||
+    payload.stance === 'critique' ||
+    payload.stance === 'personal'
+      ? payload.stance
+      : 'alternative';
+
+  const now = new Date().toISOString();
+  const item: CorpusInterpretation = {
+    id: `interp-${randomUUID().slice(0, 12)}`,
+    scholar,
+    citation: payload.citation?.trim() || undefined,
+    targetForm: payload.targetForm?.trim() || undefined,
+    reading: payload.reading?.trim() || undefined,
+    stance,
+    commentary,
+    createdAt: now,
+  };
+
+  const next: GlossCacheEntry = {
+    ...existing,
+    status: resolveCorpusStatus(existing),
+    interpretations: [...(existing.interpretations || []), item],
+    updatedAt: now,
+  };
+  upsertCorpusEntries(corpusPath, [next]);
+  return next;
+}
+
+export function deleteCorpusInterpretation(key: string, interpId: string): GlossCacheEntry {
+  const corpusPath = getGlossCorpusPath();
+  const existing = getCorpusEntryByKey(corpusPath, key);
+  if (!existing) {
+    throw new Error('找不到指定的語料條目。');
+  }
+  const list = existing.interpretations || [];
+  const filtered = list.filter((i) => i.id !== interpId);
+  if (filtered.length === list.length) {
+    throw new Error('找不到指定的考異條目。');
+  }
+  const next: GlossCacheEntry = {
+    ...existing,
+    status: resolveCorpusStatus(existing),
+    interpretations: filtered.length > 0 ? filtered : undefined,
+    updatedAt: new Date().toISOString(),
+  };
+  upsertCorpusEntries(corpusPath, [next]);
+  return next;
 }
 
 function parseGlcTokensSimple(raw: string): string[] {

@@ -58,16 +58,20 @@ import {
   type GlossLang,
 } from './glossService.js';
 import {
+  addCorpusInterpretation,
   clearRuntimeGlossCache,
+  deleteCorpusInterpretation,
   deleteGlossCorpusEntry,
   getGrammarKb,
   listGlossCorpus,
+  listMorphemeConcordance,
   mergeGrammarRules,
   saveGlossBlocksToCorpus,
   saveGrammarKb,
   updateGlossCorpusEntry,
   type CorpusVerificationStatus,
   type GrammarLanguage,
+  type InterpretationStance,
 } from './grammarKbService.js';
 import {
   formatDwBlogHmstTitle,
@@ -2736,12 +2740,68 @@ app.get('/api/corpus', (req, res) => {
       rawStatus === 'verified' || rawStatus === 'imported' || rawStatus === 'draft'
         ? rawStatus
         : 'all';
+    const hasApparatus = req.query.hasApparatus === '1' || req.query.hasApparatus === 'true';
     const limit = Number(req.query.limit) || 40;
     const offset = Number(req.query.offset) || 0;
-    const data = listGlossCorpus({ lang, query, source, status, limit, offset });
+    const data = listGlossCorpus({ lang, query, source, status, hasApparatus, limit, offset });
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取語料庫。' });
+  }
+});
+
+app.get('/api/corpus/concordance', (req, res) => {
+  try {
+    const lang = typeof req.query.lang === 'string' ? req.query.lang : 'tangut';
+    const query = typeof req.query.q === 'string' ? req.query.q : '';
+    const minCount = Number(req.query.minCount) || 1;
+    const divergentOnly = req.query.divergentOnly === '1' || req.query.divergentOnly === 'true';
+    const limit = Number(req.query.limit) || 30;
+    const offset = Number(req.query.offset) || 0;
+    const data = listMorphemeConcordance({ lang, query, minCount, divergentOnly, limit, offset });
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法建立語素考釋索引。' });
+  }
+});
+
+app.post('/api/corpus/:key/interpretations', (req, res) => {
+  try {
+    const key = String(req.params.key || '').trim();
+    if (!key) {
+      res.status(400).json({ error: '缺少語料鍵值。' });
+      return;
+    }
+    const entry = addCorpusInterpretation(key, {
+      scholar: String(req.body?.scholar || ''),
+      citation: typeof req.body?.citation === 'string' ? req.body.citation : undefined,
+      targetForm: typeof req.body?.targetForm === 'string' ? req.body.targetForm : undefined,
+      reading: typeof req.body?.reading === 'string' ? req.body.reading : undefined,
+      stance: typeof req.body?.stance === 'string' ? (req.body.stance as InterpretationStance) : undefined,
+      commentary: String(req.body?.commentary || ''),
+    });
+    notifyDataChanged('all');
+    scheduleQuietCloudPush();
+    res.json({ ok: true, entry });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : '新增學者考異失敗。' });
+  }
+});
+
+app.delete('/api/corpus/:key/interpretations/:interpId', (req, res) => {
+  try {
+    const key = String(req.params.key || '').trim();
+    const interpId = String(req.params.interpId || '').trim();
+    if (!key || !interpId) {
+      res.status(400).json({ error: '缺少條目鍵值。' });
+      return;
+    }
+    const entry = deleteCorpusInterpretation(key, interpId);
+    notifyDataChanged('all');
+    scheduleQuietCloudPush();
+    res.json({ ok: true, entry });
+  } catch (err) {
+    res.status(404).json({ error: err instanceof Error ? err.message : '刪除考異失敗。' });
   }
 });
 
