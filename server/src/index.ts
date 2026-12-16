@@ -92,6 +92,12 @@ import {
   refreshStyleGuideFromDocumentWithApi,
   saveStyleGuide,
 } from './styleGuideService.js';
+import {
+  getLiFanwenPagePng,
+  getTangutDictMeta,
+  searchTangutDictEntries,
+  searchTangutDictExamples,
+} from './tangutDictService.js';
 import { AVAILABLE_MODELS } from './prompts.js';
 import {
   ADVISOR_BLOGS_FOLDER_ID,
@@ -2762,6 +2768,56 @@ app.get('/api/corpus/concordance', (req, res) => {
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '無法建立語素考釋索引。' });
+  }
+});
+
+// --- Local Private Tangut Dictionaries (Han Xiaomang & Li Fanwen) ---
+app.get('/api/tangut-dict/meta', (_req, res) => {
+  try {
+    res.json(getTangutDictMeta());
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取西夏詞典資訊。' });
+  }
+});
+
+app.get('/api/tangut-dict/examples', (req, res) => {
+  try {
+    const query = typeof req.query.q === 'string' ? req.query.q : '';
+    const book = typeof req.query.book === 'string' ? req.query.book : 'all';
+    const limit = Number(req.query.limit) || 30;
+    const offset = Number(req.query.offset) || 0;
+    res.json(searchTangutDictExamples({ query, book, limit, offset }));
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '檢索詞典例句失敗。' });
+  }
+});
+
+app.get('/api/tangut-dict/entries', (req, res) => {
+  try {
+    const query = typeof req.query.q === 'string' ? req.query.q : '';
+    const rawType = typeof req.query.type === 'string' ? req.query.type : 'all';
+    const entryType = rawType === 'head' || rawType === 'word' ? rawType : 'all';
+    const limit = Number(req.query.limit) || 24;
+    const offset = Number(req.query.offset) || 0;
+    res.json(searchTangutDictEntries({ query, entryType, limit, offset }));
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '檢索詞典字頭失敗。' });
+  }
+});
+
+app.get('/api/tangut-dict/li-page/:pageId', (req, res) => {
+  try {
+    const pageId = String(req.params.pageId || '');
+    const png = getLiFanwenPagePng(pageId);
+    if (!png) {
+      res.status(404).json({ error: '本機未找到對應之李範文《簡明夏漢字典》掃描頁。' });
+      return;
+    }
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+    res.send(png);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '讀取詞典掃描頁失敗。' });
   }
 });
 

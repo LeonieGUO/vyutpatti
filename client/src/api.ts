@@ -32,6 +32,9 @@ import type {
   StorageInfo,
   StyleGuideRecord,
   TagRecord,
+  TangutDictEntry,
+  TangutDictExample,
+  TangutDictMeta,
   TutorMode,
   UsageDashboardSummary,
 } from './types';
@@ -1162,6 +1165,58 @@ export async function deleteGlossCorpusEntryApi(key: string): Promise<{ ok: bool
 export async function clearRuntimeGlossCacheApi(): Promise<{ ok: boolean; clearedCount: number }> {
   const res = await fetch('/api/corpus/clear-runtime-cache', { method: 'POST' });
   return handleJson(res);
+}
+
+// --- Local Private Tangut Dictionaries (Han Xiaomang & Li Fanwen) ---
+export async function fetchTangutDictMetaApi(): Promise<TangutDictMeta> {
+  const res = await fetch('/api/tangut-dict/meta');
+  return handleJson<TangutDictMeta>(res);
+}
+
+export async function searchTangutDictExamplesApi(params?: {
+  q?: string;
+  book?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<{
+  available: boolean;
+  totalExamples: number;
+  filteredExamples: number;
+  examples: TangutDictExample[];
+}> {
+  const sp = new URLSearchParams();
+  if (params?.q) sp.set('q', params.q);
+  if (params?.book) sp.set('book', params.book);
+  if (params?.limit) sp.set('limit', String(params.limit));
+  if (params?.offset) sp.set('offset', String(params.offset));
+  const res = await fetch(`/api/tangut-dict/examples?${sp.toString()}`);
+  return handleJson(res);
+}
+
+export async function searchTangutDictEntriesApi(params?: {
+  q?: string;
+  type?: 'all' | 'head' | 'word';
+  limit?: number;
+  offset?: number;
+}): Promise<{
+  available: boolean;
+  totalEntries: number;
+  filteredEntries: number;
+  liPagesAvailable: boolean;
+  directLiPages: Array<{ key: string; pageId: string }>;
+  entries: TangutDictEntry[];
+}> {
+  const sp = new URLSearchParams();
+  if (params?.q) sp.set('q', params.q);
+  if (params?.type) sp.set('type', params.type);
+  if (params?.limit) sp.set('limit', String(params.limit));
+  if (params?.offset) sp.set('offset', String(params.offset));
+  const res = await fetch(`/api/tangut-dict/entries?${sp.toString()}`);
+  return handleJson(res);
+}
+
+export function getLiFanwenPageUrl(pageId: string): string {
+  return `/api/tangut-dict/li-page/${encodeURIComponent(pageId)}`;
 }
 
 // --- Built-in Tangut Font Converter ---

@@ -33,6 +33,7 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 interface GlossStudioViewProps {
   settings: AppSettings;
   initialLang?: GlossLang;
+  initialText?: string;
   presetMode?: 'tangut' | 'other';
   onOpenSettings: () => void;
   onImportedDoc: (doc: DocumentRecord) => Promise<void>;
@@ -56,6 +57,7 @@ const GLOSS_MODELS = [
 export function GlossStudioView({
   settings,
   initialLang,
+  initialText,
   presetMode,
   onOpenSettings,
   onImportedDoc,
@@ -74,7 +76,13 @@ export function GlossStudioView({
   const [includeSyntaxNote, setIncludeSyntaxNote] = useState(false);
   const [startNum, setStartNum] = useState(1);
 
-  const [inputText, setInputText] = useState('');
+  const [inputText, setInputText] = useState(initialText || '');
+
+  useEffect(() => {
+    if (initialText && initialText.trim()) {
+      setInputText(initialText);
+    }
+  }, [initialText]);
   const [translitPreview, setTranslitPreview] = useState('');
   const [ocrRunning, setOcrRunning] = useState(false);
   const [ocrStatus, setOcrStatus] = useState('');

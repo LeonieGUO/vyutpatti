@@ -555,6 +555,47 @@ export interface MorphemeConcordanceResponse {
   storageEngine?: 'sqlite-fts5' | 'memory-index';
 }
 
+export interface TangutDictMeta {
+  available: boolean;
+  hanHeads: number;
+  hanWords: number;
+  hanExamples: number;
+  liIndexKeys: number;
+  liPagesAvailable: boolean;
+  liPagesTotal: number;
+  books: Array<{ name: string; count: number }>;
+}
+
+export interface TangutDictExample {
+  id: number;
+  exTangut: string;
+  exChinese: string;
+  citation: string;
+  citationBook: string;
+  headwords: string[];
+  glossContext: string;
+}
+
+export interface TangutDictEntry {
+  id: number;
+  headword: string;
+  entryType: 'head' | 'word';
+  reading: string;
+  gongReading: string;
+  rhyme: string;
+  klsCode: string;
+  fourCorner: string;
+  strokes: string;
+  chineseTrans: string;
+  glossSummary: string;
+  shapeNote: string;
+  phonNote: string;
+  sourcePage: string;
+  exampleCount: number;
+  examples: Array<{ et: string; ez: string; citation: string; book: string }>;
+  liPages: string[];
+}
+
 export interface GrammarRuleEntry {
   id: string;
   language: 'tangut' | 'tibetan' | 'sanskrit';
