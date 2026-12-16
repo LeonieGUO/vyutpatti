@@ -2821,6 +2821,98 @@ app.get('/api/tangut-dict/li-page/:pageId', (req, res) => {
   }
 });
 
+app.post('/api/tangut-dict/batch-gloss-drafts', async (req, res) => {
+  try {
+    const book = typeof req.body?.book === 'string' ? req.body.book : 'all';
+    const query = typeof req.body?.q === 'string' ? req.body.q : '';
+    const limit = Math.min(50, Math.max(1, Number(req.body?.limit) || 15));
+    const settings = getSettings();
+    const baseUrl = (settings.localTangutGlosserUrl || 'http://127.0.0.1:8765').replace(/\/+$/, '');
+
+    // Verify local MLX engine is alive before starting batch
+    const healthCtrl = new AbortController();
+    const healthTimer = setTimeout(() => healthCtrl.abort(), 3000);
+    const healthResp = await fetch(`${baseUrl}/health`, { signal: healthCtrl.signal }).catch(() => null);
+    clearTimeout(healthTimer);
+    if (!healthResp || !healthResp.ok) {
+      res.status(503).json({
+        error: `本地西夏語 MLX 模型（${baseUrl}）尚未啟動，請先於「設定 → 本地西夏語 NLP 模型」確認連線。`,
+      });
+      return;
+    }
+
+    const searchRes = searchTangutDictExamples({ query, book, limit: limit * 3, offset: 0 });
+    const tangutCharRe = /[\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}]/gu;
+    const folioClutterRe = /[（(]《[^》]{1,6}》\.?\s*\d+[a-z]?[；;、,\s\d《》.]*[）)]/g;
+
+    let addedCount = 0;
+    let skippedCount = 0;
+    let failedCount = 0;
+
+    for (const ex of searchRes.examples) {
+      if (addedCount >= limit) break;
+      const chars = ex.exTangut.match(tangutCharRe) || [];
+      const cleanEx = chars.join('');
+      if (chars.length < 3 || chars.length > 22) {
+        skippedCount++;
+        continue;
+      }
+
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 45000);
+        const resp = await fetch(`${baseUrl}/gloss`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: cleanEx, contextTranslation: ex.exChinese }),
+          signal: ctrl.signal,
+        });
+        clearTimeout(timer);
+        if (!resp.ok) {
+          failedCount++;
+          continue;
+        }
+        const data = (await resp.json()) as { markdown?: string; engine?: string };
+        const rawMd = String(data.markdown || '');
+        if (!rawMd.includes('\\gla ')) {
+          failedCount++;
+          continue;
+        }
+        // Clean folio clutter & enforce authoritative Han Xiaomang Chinese translation as \ft
+        const cleanedLines = rawMd.split(/\r?\n/).map((line) => {
+          if (line.trim().startsWith('\\glc ')) {
+            return line.replace(folioClutterRe, '');
+          }
+          if (line.trim().startsWith('\\ft ') && ex.exChinese) {
+            return `\\ft ${ex.exChinese}`;
+          }
+          return line;
+        });
+        const finalMd = cleanedLines.join('\n');
+        saveGlossBlocksToCorpus({
+          markdown: finalMd,
+          sourceDoc: '韓小忙《西夏文詞典》（AI 預標註）',
+          lang: 'tangut',
+          status: 'draft',
+          engine: data.engine || 'mlx-lora:qwen25-3b-tangut-v2',
+          reviewerNote: ex.citation
+            ? `韓小忙《西夏文詞典》原典出處：${ex.citation}`
+            : `韓小忙《西夏文詞典》・${ex.citationBook}`,
+        });
+        addedCount++;
+      } catch {
+        failedCount++;
+      }
+    }
+
+    notifyDataChanged('all');
+    scheduleQuietCloudPush();
+    res.json({ ok: true, addedCount, skippedCount, failedCount });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '批次預標註失敗。' });
+  }
+});
+
 app.post('/api/corpus/:key/interpretations', (req, res) => {
   try {
     const key = String(req.params.key || '').trim();

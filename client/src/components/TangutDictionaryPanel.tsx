@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  batchGlossTangutDictDraftsApi,
   fetchTangutDictMetaApi,
   getLiFanwenPageUrl,
   searchTangutDictEntriesApi,
@@ -23,6 +24,7 @@ interface TangutDictionaryPanelProps {
   query: string;
   onSetQuery: (q: string) => void;
   onSendToGloss: (tangutText: string) => void;
+  onOpenDraftsTab: () => void;
 }
 
 function stepLiPage(pageId: string, delta: number, maxPage = 729): string | null {
@@ -37,6 +39,7 @@ export function TangutDictionaryPanel({
   query,
   onSetQuery,
   onSendToGloss,
+  onOpenDraftsTab,
 }: TangutDictionaryPanelProps) {
   const [mode, setMode] = useState<'examples' | 'entries'>('examples');
   const [meta, setMeta] = useState<TangutDictMeta | null>(null);
@@ -52,6 +55,9 @@ export function TangutDictionaryPanel({
   const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [activeLiPage, setActiveLiPage] = useState<string | null>(null);
+  const [batchRunning, setBatchRunning] = useState(false);
+  const [batchStatus, setBatchStatus] = useState('');
+  const [batchError, setBatchError] = useState('');
 
   useEffect(() => {
     void fetchTangutDictMetaApi()
@@ -93,6 +99,26 @@ export function TangutDictionaryPanel({
     await navigator.clipboard.writeText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 1500);
+  };
+
+  const handleBatchGlossToDrafts = async (count: number) => {
+    if (batchRunning) return;
+    setBatchRunning(true);
+    setBatchError('');
+    setBatchStatus(`正在呼叫本地 MLX 模型預標註 ${count} 條例句（0 Token，約需 ${Math.ceil(count * 4 / 60)} 分鐘）…`);
+    try {
+      const res = await batchGlossTangutDictDraftsApi({
+        book: selectedBook,
+        q: query,
+        limit: count,
+      });
+      setBatchStatus(`✓ 已將 ${res.addedCount} 條對齊例句寫入「未校對 Draft」分頁（0 Token）`);
+    } catch (err) {
+      setBatchStatus('');
+      setBatchError(err instanceof Error ? err.message : '批次預標註失敗。');
+    } finally {
+      setBatchRunning(false);
+    }
   };
 
   if (meta && !meta.available) {
@@ -156,10 +182,52 @@ export function TangutDictionaryPanel({
           </div>
         </div>
 
-        <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-          與萊比錫黃金語料庫物理隔離；點擊任一例句「送入自動 Gloss」經人工校對後再審定入庫
+        <div className="flex flex-wrap items-center gap-2">
+          {mode === 'examples' && (
+            <button
+              type="button"
+              disabled={batchRunning}
+              onClick={() => void handleBatchGlossToDrafts(15)}
+              className="soft-cta inline-flex items-center gap-1.5 px-2.5 py-1 text-[11.5px] font-medium cursor-pointer disabled:opacity-50"
+              title="使用本機 tangut-glosser v2 MLX 模型（0 Token）將目前篩選之 15 條詞典例句自動轉為萊比錫對齊語料，嚴格放入「未校對 Draft」分頁待您審核"
+            >
+              {batchRunning ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {batchRunning ? 'MLX 批次預標註中…' : '本地 MLX 預標註 15 句入草稿 (0 Token)'}
+              </span>
+            </button>
+          )}
+          <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            與黃金語料物理隔離；預標註結果強制寫入「未校對 Draft」
+          </span>
         </div>
       </div>
+
+      {(batchStatus || batchError) && (
+        <div
+          className="rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px]"
+          style={{
+            backgroundColor: batchError ? 'rgba(239, 68, 68, 0.1)' : 'rgba(52, 211, 153, 0.1)',
+            border: `1px solid ${batchError ? 'rgba(239, 68, 68, 0.3)' : 'rgba(52, 211, 153, 0.25)'}`,
+            color: batchError ? '#fca5a5' : '#6ee7b7',
+          }}
+        >
+          <span>{batchError || batchStatus}</span>
+          {!batchError && !batchRunning && (
+            <button
+              type="button"
+              onClick={onOpenDraftsTab}
+              className="underline font-medium cursor-pointer"
+            >
+              前往「未校對 Draft」校對審定 →
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Mode 1: Han Xiaomang 21,651 Primary-Source Example Sentences */}
       {mode === 'examples' ? (

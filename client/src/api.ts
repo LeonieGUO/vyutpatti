@@ -1219,6 +1219,19 @@ export function getLiFanwenPageUrl(pageId: string): string {
   return `/api/tangut-dict/li-page/${encodeURIComponent(pageId)}`;
 }
 
+export async function batchGlossTangutDictDraftsApi(params: {
+  book?: string;
+  q?: string;
+  limit?: number;
+}): Promise<{ ok: boolean; addedCount: number; skippedCount: number; failedCount: number }> {
+  const res = await fetch('/api/tangut-dict/batch-gloss-drafts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return handleJson(res);
+}
+
 // --- Built-in Tangut Font Converter ---
 export type TangutFontScheme = 'auto' | 'unicode' | 'jys' | 'tw_tangut' | 'tw_xmxh' | 'lid';
 
