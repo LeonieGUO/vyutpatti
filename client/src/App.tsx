@@ -14,7 +14,6 @@ import {
   Globe,
   Home,
   Languages,
-  Library,
   ListTree,
   Loader2,
   LogOut,
@@ -34,7 +33,6 @@ import {
   StickyNote,
   Sun,
   Tag,
-  Type,
   X,
   Zap,
 } from 'lucide-react';
@@ -1835,8 +1833,6 @@ export function App() {
             [
               { id: 'home', label: '首頁', icon: Home, title: 'Vyutpatti 語文學首頁' },
               { id: 'reader', label: '閱讀', icon: BookOpenText, title: '雙語精讀閱讀器' },
-              { id: 'corpus', label: '西夏語料庫', icon: Library, title: '西夏語對齊語料庫與內建語法知識庫' },
-              { id: 'converter', label: '字體轉換', icon: Type, title: '西夏語不同字體轉換器（支援貼文與拖拽 Word / PDF）' },
               { id: 'gloss', label: 'Gloss', icon: Languages, title: '內建純 OCR 與萊比錫標註工作台' },
               { id: 'notes', label: '筆記', icon: StickyNote, title: '我的筆記與書籤資料夾' },
               { id: 'kb', label: '知識庫', icon: Database, title: 'NotebookLM 級跨文獻知識庫' },
