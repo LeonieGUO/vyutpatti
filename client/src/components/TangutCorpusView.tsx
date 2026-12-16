@@ -975,6 +975,13 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
           query={debouncedQuery}
           onSetQuery={setQuery}
           onSendToGloss={(tangutText) => onOpenTangutGloss(tangutText)}
+          onOpenDraftsTab={() => {
+            setSelectedStatus('draft');
+            setSelectedSource('all');
+            setOnlyApparatus(false);
+            setSubTab('corpus');
+            void loadData();
+          }}
         />
       ) : (
         <div className="space-y-4">

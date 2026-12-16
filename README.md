@@ -29,16 +29,23 @@ All primary-language citations—whether rendered inline inside the reader or au
   - **Typst (`typst.app` / `@preview/leipzig-glossing:0.5.0`)**: Exports ready-to-compile `#example((...))` calls with `#smallcaps[...]` grammatical tags.
 
 ### 3. Built-In Tangut Font Converter (`V1.5` Engine · Zero-Token Offline)
-Legacy Tangut scholarship frequently encodes Tangut graphs in incompatible non-Unicode CJK or PUA typefaces. Vyutpatti integrates a full bidirectional font-encoding conversion suite accessible from the home portal and top navigation bar:
+Legacy Tangut scholarship frequently encodes Tangut graphs in incompatible non-Unicode CJK or PUA typefaces. Vyutpatti integrates a full bidirectional font-encoding conversion suite accessible directly from the home portal:
 - **Bidirectional Encoding Coverage**: Converts losslessly across **Jing Yongshi (JYS / `Xixia Ziti`, 5,992 glyphs)**, **Taiwan `tangut` font (5,735 glyphs)**, **Taiwan XMXH PUA font (`Xin Mingxihei`, 5,778 glyphs)**, **Li Fanwen *Xia-Han Zidian* indices (`L08-xxxx`, 6,006 entries)**, and **Standard Unicode Tangut (`U+17000–U+18D7F`)**.
 - **Paste Text or Drag-and-Drop Word (`.docx`) / PDF / Text**:
   - **Layout-Preserving `.docx` Conversion**: Parses OOXML runs (`w:r` / `w:rFonts`) across `document.xml`, `footnotes.xml`, `endnotes.xml`, headers, and footers, converting *only* runs tagged with legacy Tangut fonts so regular Chinese/Latin prose stays completely untouched, while preserving tables, highlights, and footnotes in the downloadable converted `.docx`.
   - **PDF & Plain-Text Support**: Extracts text from dragged `.pdf`, `.txt`, `.md`, or `.csv` files, converts instantaneously at zero token cost, and allows one-click handoff to the Leipzig Gloss Studio.
 
-### 4. Tangut Corpus & Embedded Grammar Knowledge Base
-- **Unified Curated Corpus**: Indexes thousands of verified Leipzig-glossed Tangut sentences—including reference grammars, annotated historical and Buddhist editions, `UD_Tangut-MiCA`, and personal reader glosses—organized under clean, monograph-level source labels and searchable by Tangut graph, phonological reconstruction, grammatical tag (`PFV`, `ERG`, `CVB`, `NMLZ`, `AGR`, etc.), translation, or source publication.
+### 4. Tangut Corpus, Philological Apparatus, Morpheme Concordance & Private Dictionary Suite
+- **Three-State Philological Isolation (`Verified` / `Imported` / `Draft`)**: Eliminates AI error propagation by strictly separating temporary AI responses (`gloss_runtime_cache.json`) from the permanent curated corpus (`gloss_cache.json`, with zero silent eviction). Every corpus record carries an explicit curation state:
+  - **`Verified` (Human-Verified Gold)**: Highest priority for prompt terminology memory and fine-tuning datasets; protected against accidental downgrade.
+  - **`Imported` (Scholarly Reference)**: Curated interlinear examples from reference grammars, monographs, annotated editions, and `UD_Tangut-MiCA`.
+  - **`Draft` (Unverified AI Draft)**: Automatically quarantined from prompt few-shot hints, Morpheme Concordance aggregation, and NLP training sets until a scholar proofreads and promotes the entry via the inline editor.
+- **Zero-Dependency SQLite + FTS5 Indexing & Atomic JSON Sync**: Powered by Node's built-in `node:sqlite` + FTS5 full-text search (with automatic local SSD mirroring to prevent cloud-mount locking on Google Drive or Cloud Run GCS FUSE, atomic JSON write-back for portability, and automated regression tests covering isolation and external sync rehydration).
+- **Multi-Scholar Philological Apparatus (Competing Interpretations)**: Attach unlimited structured scholarly interpretations directly beneath any canonical Leipzig gloss block—recording scholar name, HMST citation/page/footnote, target morpheme, proposed phonological or syntactic reading, epistemic stance (`Consensus`, `Alternative`, `Critique`, or `Personal Note`), and commentary—all indexed by FTS5.
+- **Cross-Monograph Morpheme Concordance Index**: Aggregates all trusted (`Verified` & `Imported`) tokens by headword to display attested `GX2024.11` reconstructions, competing gloss distributions across monographs, source breakdowns, linked scholarly apparatus, and expandable KWIC context examples—with a one-click filter spotlighting morphemes with cross-monograph analytical divergences.
+- **Private Local Dictionary & Primary-Source Example Suite (BYOD MDX/MDD)**: Includes a reusable local ingestion pipeline (`scripts/build_tangut_dictionaries.py`) that builds an isolated, read-only SQLite + FTS5 dictionary database from a scholar's own local GoldenDict (`.mdx`/`.mdd`) resources—supporting both full-text headwords/compounds/primary-source examples (filterable by classical source) and instant original-page scan viewers, without redistributing copyrighted dictionary data. Every dictionary example supports one-click **Send to Gloss** or resumable local MLX batch pre-glossing strictly into the quarantined **`Draft`** tab.
 - **Targeted Grammar Rule Injection**: Stores hundreds of structured grammatical, phonological, lexical, and textual-criticism rules (directional prefixes, verb stem A/B alternation, hierarchical person agreement, inclusory constructions, case postpositions, converbs, Tibetan-Tangut calques, and manuscript variants) in `grammar_kb.json`. When glossing a passage, only rules matching morphemes present in the target sentence are injected, improving morphological accuracy while keeping token consumption minimal.
-- **Zero-Token Local Gloss Memory**: Previously glossed clauses return instantaneously at zero token cost, and recurring lexical items reuse established corpus conventions.
+- **Zero-Token Verified Gloss Memory**: Exact clause hits return instantaneously at zero token cost, and recurring lexical items reuse only **`Verified`** and **`Imported`** corpus conventions (never unreviewed AI drafts).
 
 ### 5. Execution Channels, Multi-Device Sync & Quota Governance
 - **Multi-Channel Execution**: Supports zero-API-billing execution via the locally fine-tuned `tangut-glosser` NLP engine and local Antigravity CLI (`agy`, Google AI Ultra / Pro account quota) alongside optional direct Gemini API calls (`Gemini 4 Neon` primary with adaptive `low` / `medium` / `high` thinking depth).
@@ -50,8 +57,8 @@ Legacy Tangut scholarship frequently encodes Tangut graphs in incompatible non-U
 ## Quick Start
 
 ### Prerequisites
-- **Node.js** `>= 20`
-- **Python 3** (for local transliteration, offline Tangut reconstruction lookup, and OCR helpers)
+- **Node.js** `>= 22` (recommended for built-in `node:sqlite` + FTS5 indexing; gracefully falls back to an in-memory index on Node 20)
+- **Python 3** (for local transliteration, offline Tangut reconstruction lookup, OCR helpers, and optional local MLX/dictionary scripts)
 
 ### Local Setup
 ```bash
