@@ -1,15 +1,32 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
+  Check,
+  CheckCircle2,
   Languages,
   Library,
   Loader2,
+  Pencil,
   RefreshCw,
   Search,
+  ShieldCheck,
   Sparkles,
+  Trash2,
+  X,
 } from 'lucide-react';
-import { fetchGlossCorpus, fetchGrammarKb } from '../api';
-import type { GlossCorpusResponse, GrammarKbRecord } from '../types';
+import {
+  clearRuntimeGlossCacheApi,
+  deleteGlossCorpusEntryApi,
+  fetchGlossCorpus,
+  fetchGrammarKb,
+  updateGlossCorpusEntryApi,
+} from '../api';
+import type {
+  CorpusVerificationStatus,
+  GlossCorpusEntry,
+  GlossCorpusResponse,
+  GrammarKbRecord,
+} from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface TangutCorpusViewProps {
@@ -29,17 +46,52 @@ const GRAMMAR_CATEGORY_LABELS: Record<string, string> = {
   lexicon: '詞彙與語素',
 };
 
+const STATUS_META: Record<
+  CorpusVerificationStatus,
+  { label: string; dot: string; bg: string; fg: string }
+> = {
+  verified: {
+    label: '已審定 Verified',
+    dot: '#34d399',
+    bg: 'rgba(52, 211, 153, 0.12)',
+    fg: '#6ee7b7',
+  },
+  imported: {
+    label: '文獻摘錄 Imported',
+    dot: '#38bdf8',
+    bg: 'rgba(56, 189, 248, 0.12)',
+    fg: '#7dd3fc',
+  },
+  draft: {
+    label: '未校對 Draft',
+    dot: '#f59e0b',
+    bg: 'rgba(245, 158, 11, 0.12)',
+    fg: '#fcd34d',
+  },
+};
+
 export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
   const [subTab, setSubTab] = useState<'corpus' | 'grammar'>('corpus');
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedSource, setSelectedSource] = useState('all');
+  const [selectedStatus, setSelectedStatus] = useState<'all' | CorpusVerificationStatus>('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [limit, setLimit] = useState(30);
 
   const [corpus, setCorpus] = useState<GlossCorpusResponse | null>(null);
   const [grammarKb, setGrammarKb] = useState<GrammarKbRecord | null>(null);
   const [loading, setLoading] = useState(true);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
+  const [editingEntry, setEditingEntry] = useState<{
+    key: string;
+    sourceDoc: string;
+    reviewerNote: string;
+    markdown: string;
+  } | null>(null);
+  const [editError, setEditError] = useState('');
+  const [cacheNotice, setCacheNotice] = useState('');
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedQuery(query.trim()), 200);
@@ -54,6 +106,7 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
           lang: 'tangut',
           q: debouncedQuery,
           source: selectedSource,
+          status: selectedStatus,
           limit,
         }),
         fetchGrammarKb(),
@@ -67,7 +120,59 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
 
   useEffect(() => {
     void loadData();
-  }, [debouncedQuery, selectedSource, limit]);
+  }, [debouncedQuery, selectedSource, selectedStatus, limit]);
+
+  const handleSetStatus = async (entry: GlossCorpusEntry, nextStatus: CorpusVerificationStatus) => {
+    setBusyKey(entry.key);
+    try {
+      await updateGlossCorpusEntryApi(entry.key, { status: nextStatus });
+      await loadData();
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleSaveEdit = async (targetStatus: CorpusVerificationStatus) => {
+    if (!editingEntry) return;
+    setBusyKey(editingEntry.key);
+    setEditError('');
+    try {
+      await updateGlossCorpusEntryApi(editingEntry.key, {
+        status: targetStatus,
+        sourceDoc: editingEntry.sourceDoc,
+        reviewerNote: editingEntry.reviewerNote,
+        markdown: editingEntry.markdown,
+      });
+      setEditingEntry(null);
+      await loadData();
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : '儲存校對失敗。');
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleDeleteEntry = async (key: string) => {
+    setBusyKey(key);
+    try {
+      await deleteGlossCorpusEntryApi(key);
+      setConfirmDeleteKey(null);
+      if (editingEntry?.key === key) setEditingEntry(null);
+      await loadData();
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleClearRuntimeCache = async () => {
+    try {
+      const res = await clearRuntimeGlossCacheApi();
+      setCacheNotice(`已清理 ${res.clearedCount} 筆 AI 臨時快取（不影響正式語料庫）`);
+      setTimeout(() => setCacheNotice(''), 3200);
+    } catch {
+      // ignore
+    }
+  };
 
   const tangutRules = useMemo(() => {
     const all = (grammarKb?.rules || []).filter((r) => r.language === 'tangut');
@@ -183,6 +288,63 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
 
       {subTab === 'corpus' ? (
         <div className="space-y-4">
+          {/* Three-State Philological Isolation Bar (Anti Error-Propagation) */}
+          <div
+            className="rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.024)',
+              border: '1px solid var(--border-hairline)',
+            }}
+          >
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'all', label: '全部狀態', count: corpus?.statusCounts?.all ?? corpus?.totalEntries ?? 0, dot: '#a1a1aa' },
+                  { id: 'verified', label: '已審定 Verified', count: corpus?.statusCounts?.verified ?? 0, dot: '#34d399' },
+                  { id: 'imported', label: '文獻摘錄 Imported', count: corpus?.statusCounts?.imported ?? 0, dot: '#38bdf8' },
+                  { id: 'draft', label: '未校對 Draft', count: corpus?.statusCounts?.draft ?? 0, dot: '#f59e0b' },
+                ] as const
+              ).map((tab) => {
+                const active = selectedStatus === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSelectedStatus(tab.id)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] cursor-pointer transition"
+                    style={
+                      active
+                        ? { backgroundColor: 'rgba(255,255,255,0.10)', color: 'var(--text-primary)' }
+                        : { backgroundColor: 'rgba(255,255,255,0.025)', color: 'var(--text-muted)' }
+                    }
+                  >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: tab.dot }}
+                    />
+                    <span>{tab.label}</span>
+                    <span className="font-mono opacity-75">{tab.count}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--emerald)' }} />
+              <span>
+                {cacheNotice || '僅「已審定／文獻摘錄」會回流 Prompt 記憶與模型訓練；AI 草稿完全隔離'}
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleClearRuntimeCache()}
+                className="ghost-btn px-2 py-0.5 text-[11px] cursor-pointer shrink-0"
+                title="清除獨立存放於 gloss_runtime_cache.json 的臨時 AI 標註快取"
+              >
+                清快取
+              </button>
+            </div>
+          </div>
+
           {/* Source Document Filter Pills */}
           {corpus && corpus.sources.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
@@ -241,26 +403,233 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
                 顯示 {corpus.entries.length} / {corpus.filteredEntries} 條語料紀錄（每條皆支援一鍵複製為 Obsidian / LaTeX ExPex / Typst）
               </div>
               <div className="space-y-4">
-                {corpus.entries.map((entry) => (
-                  <div
-                    key={entry.key}
-                    className="rounded-xl p-4 space-y-2.5"
-                    style={{
-                      backgroundColor: 'rgba(255, 255, 255, 0.025)',
-                      border: '1px solid var(--border-hairline)',
-                    }}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <span className="font-medium" style={{ color: 'var(--accent)' }}>
-                        {entry.sourceDoc || '工作台即時標註'}
-                      </span>
-                      <span className="font-mono" style={{ color: 'var(--text-muted)' }}>
-                        {entry.sentences.length} 句
-                      </span>
+                {corpus.entries.map((entry) => {
+                  const stMeta = STATUS_META[entry.status || 'imported'];
+                  const isEditing = editingEntry?.key === entry.key;
+                  const isBusy = busyKey === entry.key;
+
+                  return (
+                    <div
+                      key={entry.key}
+                      className="rounded-xl p-4 space-y-2.5"
+                      style={{
+                        backgroundColor: 'rgba(255, 255, 255, 0.025)',
+                        border: '1px solid var(--border-hairline)',
+                      }}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <span
+                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-medium shrink-0"
+                            style={{ backgroundColor: stMeta.bg, color: stMeta.fg }}
+                          >
+                            <span
+                              className="w-1.5 h-1.5 rounded-full"
+                              style={{ backgroundColor: stMeta.dot }}
+                            />
+                            {stMeta.label}
+                          </span>
+                          <span className="font-medium truncate" style={{ color: 'var(--accent)' }}>
+                            {entry.sourceDoc || '工作台即時標註'}
+                          </span>
+                          <span className="font-mono" style={{ color: 'var(--text-muted)' }}>
+                            {entry.sentences.length} 句
+                          </span>
+                          {entry.engine && (
+                            <span
+                              className="font-mono text-[10px] px-1.5 py-0.5 rounded"
+                              style={{ backgroundColor: 'rgba(255,255,255,0.04)', color: 'var(--text-muted)' }}
+                            >
+                              {entry.engine}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          {entry.status !== 'verified' ? (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => void handleSetStatus(entry, 'verified')}
+                              className="ghost-btn inline-flex items-center gap-1 px-2 py-1 text-[11px] cursor-pointer disabled:opacity-40"
+                              style={{ color: '#6ee7b7' }}
+                              title="確認標註正確，升級為人工審定（允許回流 Prompt 與模型訓練）"
+                            >
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>標記已審定</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => void handleSetStatus(entry, 'draft')}
+                              className="ghost-btn inline-flex items-center gap-1 px-2 py-1 text-[11px] cursor-pointer disabled:opacity-40"
+                              style={{ color: 'var(--text-muted)' }}
+                              title="退回未校對草稿狀態（隔離於 Prompt 與訓練集之外）"
+                            >
+                              <span>退回草稿</span>
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => {
+                              setEditError('');
+                              setEditingEntry(
+                                isEditing
+                                  ? null
+                                  : {
+                                      key: entry.key,
+                                      sourceDoc: entry.sourceDoc || '',
+                                      reviewerNote: entry.reviewerNote || '',
+                                      markdown: entry.markdown,
+                                    },
+                              );
+                            }}
+                            className="ghost-btn inline-flex items-center gap-1 px-2 py-1 text-[11px] cursor-pointer"
+                            title="校對修改 Gloss 內容與考異按語"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            <span>{isEditing ? '收起' : '校對'}</span>
+                          </button>
+
+                          {confirmDeleteKey === entry.key ? (
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => void handleDeleteEntry(entry.key)}
+                                className="px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer"
+                                style={{ backgroundColor: 'rgba(239,68,68,0.2)', color: '#fca5a5' }}
+                              >
+                                確認刪除
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteKey(null)}
+                                className="ghost-btn p-1 cursor-pointer"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => setConfirmDeleteKey(entry.key)}
+                              className="ghost-btn p-1 cursor-pointer"
+                              style={{ color: 'var(--text-muted)' }}
+                              title="刪除此語料條目"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {entry.reviewerNote && !isEditing && (
+                        <div
+                          className="text-[11.5px] px-2.5 py-1.5 rounded-lg"
+                          style={{
+                            backgroundColor: 'rgba(231, 201, 138, 0.06)',
+                            color: 'var(--text-secondary)',
+                          }}
+                        >
+                          <span className="font-medium mr-1.5" style={{ color: 'var(--accent)' }}>
+                            校勘按語：
+                          </span>
+                          {entry.reviewerNote}
+                        </div>
+                      )}
+
+                      {isEditing && editingEntry ? (
+                        <div
+                          className="rounded-lg p-3 space-y-2.5"
+                          style={{
+                            backgroundColor: 'rgba(0, 0, 0, 0.25)',
+                            border: '1px solid var(--border-subtle)',
+                          }}
+                        >
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              value={editingEntry.sourceDoc}
+                              onChange={(e) =>
+                                setEditingEntry({ ...editingEntry, sourceDoc: e.target.value })
+                              }
+                              placeholder="文獻來源（如：Beaudoin 2024 p.112）"
+                              className="rounded-lg px-2.5 py-1.5 text-[12px] bg-transparent outline-none"
+                              style={{
+                                border: '1px solid var(--border-subtle)',
+                                color: 'var(--text-primary)',
+                              }}
+                            />
+                            <input
+                              type="text"
+                              value={editingEntry.reviewerNote}
+                              onChange={(e) =>
+                                setEditingEntry({ ...editingEntry, reviewerNote: e.target.value })
+                              }
+                              placeholder="校勘按語／異說備註（選填）"
+                              className="rounded-lg px-2.5 py-1.5 text-[12px] bg-transparent outline-none"
+                              style={{
+                                border: '1px solid var(--border-subtle)',
+                                color: 'var(--text-primary)',
+                              }}
+                            />
+                          </div>
+                          <textarea
+                            rows={7}
+                            value={editingEntry.markdown}
+                            onChange={(e) =>
+                              setEditingEntry({ ...editingEntry, markdown: e.target.value })
+                            }
+                            className="w-full rounded-lg p-2.5 text-[12px] font-mono leading-relaxed bg-transparent outline-none resize-y script-safe"
+                            style={{
+                              border: '1px solid var(--border-subtle)',
+                              color: 'var(--text-primary)',
+                            }}
+                          />
+                          {editError && (
+                            <div className="text-[11.5px]" style={{ color: '#fca5a5' }}>
+                              {editError}
+                            </div>
+                          )}
+                          <div className="flex flex-wrap items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setEditingEntry(null)}
+                              className="ghost-btn px-2.5 py-1 text-[11.5px] cursor-pointer"
+                            >
+                              取消
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => void handleSaveEdit('draft')}
+                              className="ghost-btn px-2.5 py-1 text-[11.5px] cursor-pointer"
+                              style={{ color: '#fcd34d' }}
+                            >
+                              存為未校對草稿
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => void handleSaveEdit('verified')}
+                              className="soft-cta inline-flex items-center gap-1 px-3 py-1 text-[11.5px] font-medium cursor-pointer"
+                            >
+                              <Check className="w-3 h-3" />
+                              <span>儲存並標記已審定</span>
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <MarkdownRenderer content={entry.markdown} />
+                      )}
                     </div>
-                    <MarkdownRenderer content={entry.markdown} />
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {corpus.entries.length < corpus.filteredEntries && (

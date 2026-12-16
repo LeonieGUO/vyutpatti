@@ -1045,6 +1045,7 @@ export async function fetchGlossCorpus(params?: {
   lang?: string;
   q?: string;
   source?: string;
+  status?: 'all' | 'verified' | 'imported' | 'draft';
   limit?: number;
   offset?: number;
 }): Promise<GlossCorpusResponse> {
@@ -1052,6 +1053,7 @@ export async function fetchGlossCorpus(params?: {
   if (params?.lang) sp.set('lang', params.lang);
   if (params?.q) sp.set('q', params.q);
   if (params?.source) sp.set('source', params.source);
+  if (params?.status) sp.set('status', params.status);
   if (params?.limit) sp.set('limit', String(params.limit));
   if (params?.offset) sp.set('offset', String(params.offset));
   const res = await fetch(`/api/corpus?${sp.toString()}`);
@@ -1068,12 +1070,44 @@ export async function saveGlossToCorpusApi(payload: {
   markdown: string;
   sourceDoc?: string;
   lang?: 'tangut' | 'tibetan' | 'sanskrit';
-}): Promise<{ ok: boolean; savedCount: number; totalEntries: number }> {
+  status?: 'verified' | 'imported' | 'draft';
+  engine?: string;
+  reviewerNote?: string;
+}): Promise<{ ok: boolean; savedCount: number; totalEntries: number; status: 'verified' | 'imported' | 'draft' }> {
   const res = await fetch('/api/corpus/save', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
+  return handleJson(res);
+}
+
+export async function updateGlossCorpusEntryApi(
+  key: string,
+  patch: {
+    status?: 'verified' | 'imported' | 'draft';
+    sourceDoc?: string;
+    reviewerNote?: string;
+    markdown?: string;
+  },
+): Promise<{ ok: boolean; entry: GlossCorpusResponse['entries'][number] }> {
+  const res = await fetch(`/api/corpus/${encodeURIComponent(key)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+  return handleJson(res);
+}
+
+export async function deleteGlossCorpusEntryApi(key: string): Promise<{ ok: boolean; totalEntries: number }> {
+  const res = await fetch(`/api/corpus/${encodeURIComponent(key)}`, {
+    method: 'DELETE',
+  });
+  return handleJson(res);
+}
+
+export async function clearRuntimeGlossCacheApi(): Promise<{ ok: boolean; clearedCount: number }> {
+  const res = await fetch('/api/corpus/clear-runtime-cache', { method: 'POST' });
   return handleJson(res);
 }
 

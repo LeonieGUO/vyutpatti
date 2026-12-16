@@ -168,6 +168,7 @@ export function ParagraphCard({
       await saveGlossToCorpusApi({
         markdown: effectiveGlossMarkdown,
         sourceDoc: '個人閱讀器標註語料',
+        status: 'draft',
       });
       setSavedToCorpus(true);
       setTimeout(() => setSavedToCorpus(false), 2400);
@@ -607,14 +608,14 @@ export function ParagraphCard({
                     backgroundColor: savedToCorpus ? 'rgba(52, 211, 153, 0.16)' : 'var(--bg-subtle)',
                     color: savedToCorpus ? 'var(--emerald)' : 'var(--accent)',
                   }}
-                  title="將此段萊比錫標註匯入個人語料庫"
+                  title="以「未校對 Draft」狀態存入個人語料庫，人工審定前不會回流 Prompt 與模型訓練"
                 >
                   {savedToCorpus ? (
                     <Check className="w-2.5 h-2.5" />
                   ) : (
                     <Database className="w-2.5 h-2.5" />
                   )}
-                  <span>{savedToCorpus ? '已入語料庫' : '存入語料庫'}</span>
+                  <span>{savedToCorpus ? '已存待校草稿' : '存入語料庫 (待校)'}</span>
                 </button>
                 <button
                   type="button"

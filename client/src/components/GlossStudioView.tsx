@@ -4,6 +4,7 @@ import {
   BookPlus,
   Check,
   Copy,
+  Database,
   FileUp,
   Languages,
   Loader2,
@@ -15,6 +16,7 @@ import {
   fetchGlossCapabilities,
   importMarkdownDocument,
   runVakbodOcrApi,
+  saveGlossToCorpusApi,
   streamLeipzigGlossApi,
   translitWithVakbodApi,
 } from '../api';
@@ -85,6 +87,8 @@ export function GlossStudioView({
   const [error, setError] = useState('');
   const [copiedAll, setCopiedAll] = useState<'obsidian' | 'latex' | 'typst' | null>(null);
   const [savingToLib, setSavingToLib] = useState(false);
+  const [savingToCorpus, setSavingToCorpus] = useState(false);
+  const [savedToCorpus, setSavedToCorpus] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -225,6 +229,33 @@ export function GlossStudioView({
     await navigator.clipboard.writeText(text);
     setCopiedAll(format);
     setTimeout(() => setCopiedAll(null), 1800);
+  };
+
+  const handleSaveToCorpusDraft = async () => {
+    if (!result?.markdown || savingToCorpus) return;
+    setSavingToCorpus(true);
+    try {
+      await saveGlossToCorpusApi({
+        markdown: result.markdown,
+        sourceDoc: '工作台即時標註',
+        lang:
+          lang !== 'auto'
+            ? lang
+            : result.detectedScript.includes('tangut')
+              ? 'tangut'
+              : result.detectedScript.includes('tibetan')
+                ? 'tibetan'
+                : 'sanskrit',
+        status: 'draft',
+        engine: result.engineUsed,
+      });
+      setSavedToCorpus(true);
+      setTimeout(() => setSavedToCorpus(false), 2600);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '存入語料庫草稿失敗。');
+    } finally {
+      setSavingToCorpus(false);
+    }
   };
 
   const handleSaveAsDocument = async () => {
@@ -613,10 +644,12 @@ export function GlossStudioView({
                   }}
                 >
                   {result.engineUsed === 'cache'
-                    ? '0 Token · 命中本機記憶庫'
-                    : result.engineUsed === 'gemini-cli' || result.engineUsed === 'agy-cli'
-                      ? '0 API Token · @Gemini 帳號直連'
-                      : '0 Token · 本機直接渲染'}
+                    ? '0 Token · 命中本機快取／語料庫'
+                    : result.engineUsed === 'local-tangut-glosser'
+                      ? '0 Token · 本地西夏語 MLX 模型'
+                      : result.engineUsed === 'gemini-cli' || result.engineUsed === 'agy-cli'
+                        ? '0 API Token · @Gemini 帳號直連'
+                        : '0 Token · 本機直接渲染'}
                 </span>
               )}
               {result.tokenUsage.totalTokens > 0 && (
@@ -685,6 +718,25 @@ export function GlossStudioView({
                   <Copy className="w-3.5 h-3.5" />
                 )}
                 <span>{copiedAll === 'typst' ? '已複製' : 'Typst'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={savingToCorpus}
+                onClick={() => void handleSaveToCorpusDraft()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer hover:opacity-85 disabled:opacity-50"
+                style={{
+                  backgroundColor: savedToCorpus ? 'rgba(52, 211, 153, 0.14)' : 'var(--bg-subtle)',
+                  borderColor: savedToCorpus ? 'rgba(52, 211, 153, 0.4)' : 'var(--border-subtle)',
+                  color: savedToCorpus ? 'var(--emerald)' : 'var(--accent)',
+                }}
+                title="以「未校對 Draft」狀態存入個人語料庫（人工審定前不會回流 Prompt 或模型訓練）"
+              >
+                {savedToCorpus ? (
+                  <Check className="w-3.5 h-3.5" />
+                ) : (
+                  <Database className="w-3.5 h-3.5" />
+                )}
+                <span>{savedToCorpus ? '已存入待校草稿' : '存入語料庫 (待校)'}</span>
               </button>
               <button
                 type="button"

@@ -47,10 +47,24 @@ export interface GrammarKbRecord {
   rules: GrammarRuleEntry[];
 }
 
+export type CorpusVerificationStatus = 'verified' | 'imported' | 'draft';
+
 export interface GlossCacheEntry {
   key: string;
   lang: string;
   sourceDoc?: string;
+  /** Philological curation status:
+   * - 'verified': human-verified gold gloss (highest priority for Prompt hints & model training)
+   * - 'imported': imported from curated scholarly monographs/grammars/UD treebanks
+   * - 'draft': unverified AI gloss (strictly quarantined from Prompt hints & model training)
+   */
+  status?: CorpusVerificationStatus;
+  /** Model/engine provenance (e.g. 'local-tangut-glosser', 'gemini-4-neon', 'manual') */
+  engine?: string;
+  /** Timestamp when human reviewer marked this entry verified */
+  verifiedAt?: string;
+  /** Optional scholarly apparatus note / commentary */
+  reviewerNote?: string;
   textSnippet: string;
   markdown: string;
   sentences: Array<{
@@ -61,6 +75,7 @@ export interface GlossCacheEntry {
   }>;
   syntaxNote?: string;
   detectedScript: string;
+  createdAt?: string;
   updatedAt: string;
 }
 
@@ -150,8 +165,12 @@ function getGrammarKbPath(): string {
   return path.join(getDataDir(), 'grammar_kb.json');
 }
 
-function getGlossCachePath(): string {
+function getGlossCorpusPath(): string {
   return path.join(getDataDir(), 'gloss_cache.json');
+}
+
+function getRuntimeGlossCachePath(): string {
+  return path.join(getDataDir(), 'gloss_runtime_cache.json');
 }
 
 export function getGrammarKb(): GrammarKbRecord {
@@ -293,10 +312,23 @@ export function getRelevantGrammarPromptBlock(
   return `【內建${lang === 'tangut' ? '西夏語' : lang === 'tibetan' ? '古典藏語' : '梵語'}語法規則（按需精準檢索）】\n${lines.join('\n')}`;
 }
 
-// --- Zero-Token Local Gloss Cache & Personal Corpus Lexicon Memory ---
+// --- Permanent Curated Gloss Corpus vs. Ephemeral Runtime AI Cache ---
 
-function loadGlossCacheMap(): Record<string, GlossCacheEntry> {
-  const filePath = getGlossCachePath();
+const RUNTIME_CACHE_MAX_ENTRIES = 2000;
+const DRAFT_DEFAULT_SOURCES = new Set(['', '工作台即時標註', '個人閱讀器標註語料']);
+
+export function resolveCorpusStatus(entry: Partial<GlossCacheEntry>): CorpusVerificationStatus {
+  if (entry.status === 'verified' || entry.status === 'imported' || entry.status === 'draft') {
+    return entry.status;
+  }
+  const src = (entry.sourceDoc || '').trim();
+  if (DRAFT_DEFAULT_SOURCES.has(src)) {
+    return 'draft';
+  }
+  return 'imported';
+}
+
+function loadJsonEntryMap(filePath: string): Record<string, GlossCacheEntry> {
   if (!fs.existsSync(filePath)) return {};
   try {
     const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as Record<string, GlossCacheEntry>;
@@ -306,20 +338,40 @@ function loadGlossCacheMap(): Record<string, GlossCacheEntry> {
   }
 }
 
-function saveGlossCacheMap(map: Record<string, GlossCacheEntry>): void {
-  const filePath = getGlossCachePath();
+function loadGlossCorpusMap(): Record<string, GlossCacheEntry> {
+  return loadJsonEntryMap(getGlossCorpusPath());
+}
+
+/**
+ * Permanent curated corpus saver — NEVER silently evicts or truncates entries!
+ */
+function saveGlossCorpusMap(map: Record<string, GlossCacheEntry>): void {
+  const filePath = getGlossCorpusPath();
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(map, null, 2), 'utf-8');
+}
+
+function loadRuntimeGlossCacheMap(): Record<string, GlossCacheEntry> {
+  return loadJsonEntryMap(getRuntimeGlossCachePath());
+}
+
+/**
+ * Ephemeral AI response cache saver — physically isolated from the permanent corpus
+ * and safely bounded to RUNTIME_CACHE_MAX_ENTRIES (LRU by updatedAt).
+ */
+function saveRuntimeGlossCacheMap(map: Record<string, GlossCacheEntry>): void {
+  const filePath = getRuntimeGlossCachePath();
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const entries = Object.values(map);
-  // Keep up to 5000 corpus & cached gloss entries (~5-10 MB max)
-  if (entries.length > 5000) {
+  if (entries.length > RUNTIME_CACHE_MAX_ENTRIES) {
     entries.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
     const trimmed: Record<string, GlossCacheEntry> = {};
-    for (const e of entries.slice(0, 5000)) {
+    for (const e of entries.slice(0, RUNTIME_CACHE_MAX_ENTRIES)) {
       trimmed[e.key] = e;
     }
     fs.writeFileSync(filePath, JSON.stringify(trimmed, null, 2), 'utf-8');
     return;
   }
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, JSON.stringify(map, null, 2), 'utf-8');
 }
 
@@ -333,30 +385,78 @@ export function buildGlossCacheKey(params: {
   return createHash('sha256').update(raw, 'utf-8').digest('hex').slice(0, 24);
 }
 
+/**
+ * Looks up an exact-text gloss hit: checks permanent corpus FIRST (verified/imported),
+ * then falls back to ephemeral runtime cache (gloss_runtime_cache.json).
+ */
 export function lookupGlossCache(key: string): GlossCacheEntry | null {
-  const map = loadGlossCacheMap();
-  return map[key] || null;
-}
-
-export function storeGlossCache(entry: GlossCacheEntry): void {
-  const map = loadGlossCacheMap();
-  map[entry.key] = entry;
-  saveGlossCacheMap(map);
+  const corpus = loadGlossCorpusMap();
+  if (corpus[key]) {
+    const entry = corpus[key];
+    return { ...entry, status: resolveCorpusStatus(entry) };
+  }
+  const runtime = loadRuntimeGlossCacheMap();
+  if (runtime[key]) {
+    return { ...runtime[key], status: 'draft' };
+  }
+  return null;
 }
 
 /**
- * Extracts up to `maxItems` matching form->glc pairs from the user's own previous glosses
- * so recurring Tibetan/Sanskrit/Tangut words reuse the user's preferred terminology & tags.
+ * Stores an unverified AI runtime response into the isolated ephemeral cache ONLY
+ * (gloss_runtime_cache.json) — NEVER writes unreviewed AI output into the permanent corpus!
+ */
+export function storeGlossCache(entry: GlossCacheEntry): void {
+  const runtime = loadRuntimeGlossCacheMap();
+  runtime[entry.key] = {
+    ...entry,
+    status: 'draft',
+  };
+  saveRuntimeGlossCacheMap(runtime);
+}
+
+export function clearRuntimeGlossCache(): { ok: boolean; clearedCount: number } {
+  const runtime = loadRuntimeGlossCacheMap();
+  const clearedCount = Object.keys(runtime).length;
+  const filePath = getRuntimeGlossCachePath();
+  if (fs.existsSync(filePath)) {
+    fs.unlinkSync(filePath);
+  }
+  return { ok: true, clearedCount };
+}
+
+/**
+ * Extracts up to `maxItems` matching form->glc pairs strictly from TRUSTED permanent corpus entries
+ * (`verified` first, then `imported`). Unverified `draft` entries and ephemeral runtime cache
+ * are strictly excluded to prevent philological Error Propagation!
  */
 export function extractPersonalGlossHints(text: string, maxItems = 12): string {
-  const map = loadGlossCacheMap();
+  const map = loadGlossCorpusMap();
   const entries = Object.values(map);
   if (entries.length === 0) return '';
 
-  const matched = new Map<string, string>();
+  const trusted: Array<{ entry: GlossCacheEntry; rank: number }> = [];
   for (const e of entries) {
+    const st = resolveCorpusStatus(e);
+    if (st === 'verified') {
+      trusted.push({ entry: e, rank: 0 });
+    } else if (st === 'imported') {
+      trusted.push({ entry: e, rank: 1 });
+    }
+    // 'draft' is intentionally skipped!
+  }
+  if (trusted.length === 0) return '';
+
+  // Prioritize human-verified gold entries first, then newest updatedAt
+  trusted.sort((a, b) => {
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    return (b.entry.updatedAt || '').localeCompare(a.entry.updatedAt || '');
+  });
+
+  const matched = new Map<string, string>();
+  for (const { entry } of trusted) {
     if (matched.size >= maxItems) break;
-    for (const s of e.sentences || []) {
+    for (const s of entry.sentences || []) {
       for (const tok of s.tokens || []) {
         if (matched.size >= maxItems) break;
         const form = tok.gla?.replace(/[།༎।॥,.;:]+$/g, '').trim();
@@ -368,7 +468,7 @@ export function extractPersonalGlossHints(text: string, maxItems = 12): string {
     }
   }
   if (matched.size === 0) return '';
-  return `【個人已標註語料慣例】${Array.from(matched.entries())
+  return `【已審定個人語料慣例】${Array.from(matched.entries())
     .map(([k, v]) => `${k}=${v}`)
     .join(' | ')}`;
 }
@@ -377,19 +477,25 @@ export function listGlossCorpus(params?: {
   lang?: string;
   query?: string;
   source?: string;
+  status?: 'all' | CorpusVerificationStatus;
   limit?: number;
   offset?: number;
 }): {
   totalEntries: number;
   totalSentences: number;
   filteredEntries: number;
+  statusCounts: { all: number; verified: number; imported: number; draft: number };
   sources: Array<{ name: string; count: number }>;
   entries: GlossCacheEntry[];
 } {
-  const map = loadGlossCacheMap();
-  const all = Object.values(map);
+  const map = loadGlossCorpusMap();
+  const all = Object.values(map).map((e) => ({
+    ...e,
+    status: resolveCorpusStatus(e),
+  }));
   const langFilter = (params?.lang || '').trim().toLowerCase();
   const sourceFilter = (params?.source || '').trim();
+  const statusFilter = (params?.status || 'all').trim().toLowerCase();
   const q = (params?.query || '').trim().toLowerCase();
 
   const langScoped = langFilter && langFilter !== 'all'
@@ -397,14 +503,20 @@ export function listGlossCorpus(params?: {
     : all;
 
   const sourceCountMap = new Map<string, number>();
+  const statusCounts = { all: langScoped.length, verified: 0, imported: 0, draft: 0 };
   let totalSentences = 0;
   for (const e of langScoped) {
     totalSentences += Array.isArray(e.sentences) ? e.sentences.length : 0;
+    const st = resolveCorpusStatus(e);
+    statusCounts[st] += 1;
     const src = (e.sourceDoc || '工作台即時標註').trim();
     sourceCountMap.set(src, (sourceCountMap.get(src) || 0) + 1);
   }
 
   let filtered = langScoped;
+  if (statusFilter === 'verified' || statusFilter === 'imported' || statusFilter === 'draft') {
+    filtered = filtered.filter((e) => e.status === statusFilter);
+  }
   if (sourceFilter && sourceFilter !== 'all') {
     filtered = filtered.filter((e) => (e.sourceDoc || '工作台即時標註').trim() === sourceFilter);
   }
@@ -412,6 +524,7 @@ export function listGlossCorpus(params?: {
     filtered = filtered.filter((e) => {
       if ((e.textSnippet || '').toLowerCase().includes(q)) return true;
       if ((e.sourceDoc || '').toLowerCase().includes(q)) return true;
+      if ((e.reviewerNote || '').toLowerCase().includes(q)) return true;
       if ((e.markdown || '').toLowerCase().includes(q)) return true;
       for (const s of e.sentences || []) {
         if ((s.ex || '').toLowerCase().includes(q) || (s.ft || '').toLowerCase().includes(q)) {
@@ -440,6 +553,7 @@ export function listGlossCorpus(params?: {
     totalEntries: langScoped.length,
     totalSentences,
     filteredEntries: filtered.length,
+    statusCounts,
     sources: Array.from(sourceCountMap.entries())
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count),
@@ -477,26 +591,15 @@ function parseGlcTokensSimple(raw: string): string[] {
   return items;
 }
 
-export function saveGlossBlocksToCorpus(payload: {
-  markdown: string;
-  sourceDoc?: string;
-  lang?: GrammarLanguage;
-}): { ok: boolean; savedCount: number; totalEntries: number } {
-  const md = String(payload.markdown || '').trim();
-  if (!md) {
-    throw new Error('沒有可寫入的萊比錫標註內容。');
-  }
+interface ParsedGlossBlockSentence {
+  num: string;
+  ex: string;
+  tokens: Array<{ gla: string; glb: string; glc: string }>;
+  ft: string;
+  rawBlock: string;
+}
 
-  const cachePath = path.join(getDataDir(), 'gloss_cache.json');
-  let map: Record<string, Record<string, unknown>> = {};
-  if (fs.existsSync(cachePath)) {
-    try {
-      map = JSON.parse(fs.readFileSync(cachePath, 'utf-8')) as Record<string, Record<string, unknown>>;
-    } catch {
-      map = {};
-    }
-  }
-
+function parseGlossBlocksFromMarkdown(md: string): ParsedGlossBlockSentence[] {
   const blockRe = /```gloss\s*\n([\s\S]*?)```/g;
   const blocks: string[] = [];
   let m: RegExpExecArray | null;
@@ -504,13 +607,10 @@ export function saveGlossBlocksToCorpus(payload: {
     if (m[1].trim()) blocks.push(m[1].trim());
   }
   if (blocks.length === 0 && /\\gla\s+/.test(md)) {
-    blocks.push(md);
+    blocks.push(md.trim());
   }
 
-  const now = new Date().toISOString();
-  const sourceDoc = (payload.sourceDoc || '個人閱讀器標註語料').trim();
-  let savedCount = 0;
-
+  const parsed: ParsedGlossBlockSentence[] = [];
   for (const blk of blocks) {
     const lines = blk.split(/\r?\n/);
     let num = '';
@@ -535,37 +635,155 @@ export function saveGlossBlocksToCorpus(payload: {
     const maxLen = Math.max(ta.length, tb.length, tc.length);
     if (maxLen === 0) continue;
 
-    const detectedLang: GrammarLanguage =
-      payload.lang ||
-      (/[\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}]/u.test(ex + gla)
-        ? 'tangut'
-        : /[\u0F00-\u0FFF]/.test(ex + gla)
-          ? 'tibetan'
-          : 'sanskrit');
-
-    const key = createHash('md5')
-      .update(`${detectedLang}:${ex || gla}`)
-      .digest('hex')
-      .slice(0, 24);
     const tokens = Array.from({ length: maxLen }, (_, i) => ({
       gla: ta[i] || '—',
       glb: tb[i] || '—',
       glc: tc[i] || '—',
     }));
+    parsed.push({
+      num,
+      ex: ex || gla,
+      tokens,
+      ft,
+      rawBlock: blk,
+    });
+  }
+  return parsed;
+}
+
+export function saveGlossBlocksToCorpus(payload: {
+  markdown: string;
+  sourceDoc?: string;
+  lang?: GrammarLanguage;
+  status?: CorpusVerificationStatus;
+  engine?: string;
+  reviewerNote?: string;
+}): { ok: boolean; savedCount: number; totalEntries: number; status: CorpusVerificationStatus } {
+  const md = String(payload.markdown || '').trim();
+  if (!md) {
+    throw new Error('沒有可寫入的萊比錫標註內容。');
+  }
+
+  const map = loadGlossCorpusMap();
+  const parsedBlocks = parseGlossBlocksFromMarkdown(md);
+  if (parsedBlocks.length === 0) {
+    throw new Error('找不到有效的 \\gla / \\glb / \\glc 萊比錫標註結構。');
+  }
+
+  const now = new Date().toISOString();
+  const sourceDoc = (payload.sourceDoc || '個人閱讀器標註語料').trim();
+  const requestedStatus: CorpusVerificationStatus =
+    payload.status === 'verified' || payload.status === 'imported' || payload.status === 'draft'
+      ? payload.status
+      : 'draft';
+  let savedCount = 0;
+
+  for (const blk of parsedBlocks) {
+    const detectedLang: GrammarLanguage =
+      payload.lang ||
+      (/[\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}]/u.test(blk.ex + blk.tokens.map((t) => t.gla).join(''))
+        ? 'tangut'
+        : /[\u0F00-\u0FFF]/.test(blk.ex)
+          ? 'tibetan'
+          : 'sanskrit');
+
+    const key = createHash('md5')
+      .update(`${detectedLang}:${blk.ex}`)
+      .digest('hex')
+      .slice(0, 24);
+    const existing = map[key];
+    // Protect human-verified gold entries from accidental downgrade back to draft
+    const finalStatus: CorpusVerificationStatus =
+      existing && resolveCorpusStatus(existing) === 'verified' && requestedStatus === 'draft'
+        ? 'verified'
+        : requestedStatus;
 
     map[key] = {
       key,
       lang: detectedLang,
       sourceDoc,
-      textSnippet: (ex || gla).slice(0, 120),
-      markdown: `\`\`\`gloss\n${blk}\n\`\`\``,
-      sentences: [{ num, ex: ex || gla, tokens, ft }],
-      createdAt: (map[key]?.createdAt as string) || now,
+      status: finalStatus,
+      engine: payload.engine || existing?.engine,
+      verifiedAt: finalStatus === 'verified' ? existing?.verifiedAt || now : existing?.verifiedAt,
+      reviewerNote: payload.reviewerNote !== undefined ? payload.reviewerNote : existing?.reviewerNote,
+      textSnippet: blk.ex.slice(0, 120),
+      markdown: `\`\`\`gloss\n${blk.rawBlock}\n\`\`\``,
+      sentences: [{ num: blk.num, ex: blk.ex, tokens: blk.tokens, ft: blk.ft }],
+      detectedScript: detectedLang,
+      createdAt: existing?.createdAt || now,
       updatedAt: now,
     };
     savedCount++;
   }
 
-  fs.writeFileSync(cachePath, JSON.stringify(map, null, 2), 'utf-8');
-  return { ok: true, savedCount, totalEntries: Object.keys(map).length };
+  saveGlossCorpusMap(map);
+  return { ok: true, savedCount, totalEntries: Object.keys(map).length, status: requestedStatus };
+}
+
+export function updateGlossCorpusEntry(
+  key: string,
+  patch: {
+    status?: CorpusVerificationStatus;
+    sourceDoc?: string;
+    reviewerNote?: string;
+    markdown?: string;
+  },
+): GlossCacheEntry {
+  const map = loadGlossCorpusMap();
+  const existing = map[key];
+  if (!existing) {
+    throw new Error('找不到指定的語料條目。');
+  }
+
+  const now = new Date().toISOString();
+  const next: GlossCacheEntry = {
+    ...existing,
+    status: resolveCorpusStatus(existing),
+    updatedAt: now,
+  };
+
+  if (patch.sourceDoc !== undefined) {
+    next.sourceDoc = String(patch.sourceDoc).trim() || existing.sourceDoc;
+  }
+  if (patch.reviewerNote !== undefined) {
+    const trimmedNote = String(patch.reviewerNote).trim();
+    next.reviewerNote = trimmedNote || undefined;
+  }
+  if (patch.markdown !== undefined) {
+    const md = String(patch.markdown).trim();
+    const parsed = parseGlossBlocksFromMarkdown(md);
+    if (parsed.length === 0) {
+      throw new Error('標註內容必須包含有效的 \\gla、\\glb 與 \\glc 行。');
+    }
+    next.sentences = parsed.map((b) => ({
+      num: b.num,
+      ex: b.ex,
+      tokens: b.tokens,
+      ft: b.ft,
+    }));
+    next.markdown = parsed.map((b) => `\`\`\`gloss\n${b.rawBlock}\n\`\`\``).join('\n\n');
+    next.textSnippet = parsed[0].ex.slice(0, 120);
+  }
+  if (patch.status === 'verified' || patch.status === 'imported' || patch.status === 'draft') {
+    next.status = patch.status;
+    if (patch.status === 'verified') {
+      next.verifiedAt = now;
+    } else if (patch.status === 'draft') {
+      next.verifiedAt = undefined;
+    }
+  }
+
+  map[key] = next;
+  saveGlossCorpusMap(map);
+  return next;
+}
+
+export function deleteGlossCorpusEntry(key: string): { ok: boolean; totalEntries: number } {
+  const map = loadGlossCorpusMap();
+  if (!map[key]) {
+    throw new Error('找不到指定的語料條目。');
+  }
+  delete map[key];
+  saveGlossCorpusMap(map);
+  return { ok: true, totalEntries: Object.keys(map).length };
 }

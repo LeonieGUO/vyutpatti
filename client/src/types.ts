@@ -63,7 +63,7 @@ export interface LeipzigGlossResult {
   }>;
   syntaxNote?: string;
   detectedScript: string;
-  engineUsed?: 'cache' | 'direct-paste' | 'gemini-cli' | 'agy-cli' | 'gemini-api';
+  engineUsed?: 'cache' | 'direct-paste' | 'local-tangut-glosser' | 'gemini-cli' | 'agy-cli' | 'gemini-api';
   tokenUsage: {
     inputTokens: number;
     outputTokens: number;
@@ -465,10 +465,16 @@ export interface SubscriptionQuotaSummary {
   aiStudioPlanUrl: string;
 }
 
+export type CorpusVerificationStatus = 'verified' | 'imported' | 'draft';
+
 export interface GlossCorpusEntry {
   key: string;
   lang: string;
   sourceDoc?: string;
+  status: CorpusVerificationStatus;
+  engine?: string;
+  verifiedAt?: string;
+  reviewerNote?: string;
   textSnippet: string;
   markdown: string;
   sentences: Array<{
@@ -479,6 +485,7 @@ export interface GlossCorpusEntry {
   }>;
   syntaxNote?: string;
   detectedScript: string;
+  createdAt?: string;
   updatedAt: string;
 }
 
@@ -486,6 +493,12 @@ export interface GlossCorpusResponse {
   totalEntries: number;
   totalSentences: number;
   filteredEntries: number;
+  statusCounts: {
+    all: number;
+    verified: number;
+    imported: number;
+    draft: number;
+  };
   sources: Array<{ name: string; count: number }>;
   entries: GlossCorpusEntry[];
 }

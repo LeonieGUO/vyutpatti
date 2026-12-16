@@ -58,11 +58,15 @@ import {
   type GlossLang,
 } from './glossService.js';
 import {
+  clearRuntimeGlossCache,
+  deleteGlossCorpusEntry,
   getGrammarKb,
   listGlossCorpus,
   mergeGrammarRules,
   saveGlossBlocksToCorpus,
   saveGrammarKb,
+  updateGlossCorpusEntry,
+  type CorpusVerificationStatus,
   type GrammarLanguage,
 } from './grammarKbService.js';
 import {
@@ -2727,9 +2731,14 @@ app.get('/api/corpus', (req, res) => {
     const lang = typeof req.query.lang === 'string' ? req.query.lang : 'tangut';
     const query = typeof req.query.q === 'string' ? req.query.q : '';
     const source = typeof req.query.source === 'string' ? req.query.source : 'all';
+    const rawStatus = typeof req.query.status === 'string' ? req.query.status : 'all';
+    const status: 'all' | CorpusVerificationStatus =
+      rawStatus === 'verified' || rawStatus === 'imported' || rawStatus === 'draft'
+        ? rawStatus
+        : 'all';
     const limit = Number(req.query.limit) || 40;
     const offset = Number(req.query.offset) || 0;
-    const data = listGlossCorpus({ lang, query, source, limit, offset });
+    const data = listGlossCorpus({ lang, query, source, status, limit, offset });
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取語料庫。' });
@@ -2741,12 +2750,69 @@ app.post('/api/corpus/save', (req, res) => {
     const markdown = String(req.body?.markdown || '');
     const sourceDoc = typeof req.body?.sourceDoc === 'string' ? req.body.sourceDoc : undefined;
     const lang = typeof req.body?.lang === 'string' ? (req.body.lang as GrammarLanguage) : undefined;
-    const result = saveGlossBlocksToCorpus({ markdown, sourceDoc, lang });
+    const rawStatus = typeof req.body?.status === 'string' ? req.body.status : undefined;
+    const status: CorpusVerificationStatus | undefined =
+      rawStatus === 'verified' || rawStatus === 'imported' || rawStatus === 'draft'
+        ? rawStatus
+        : undefined;
+    const engine = typeof req.body?.engine === 'string' ? req.body.engine : undefined;
+    const reviewerNote = typeof req.body?.reviewerNote === 'string' ? req.body.reviewerNote : undefined;
+    const result = saveGlossBlocksToCorpus({ markdown, sourceDoc, lang, status, engine, reviewerNote });
     notifyDataChanged('all');
     scheduleQuietCloudPush();
     res.json(result);
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : '寫入個人語料庫失敗。' });
+  }
+});
+
+app.patch('/api/corpus/:key', (req, res) => {
+  try {
+    const key = String(req.params.key || '').trim();
+    if (!key) {
+      res.status(400).json({ error: '缺少語料鍵值。' });
+      return;
+    }
+    const rawStatus = typeof req.body?.status === 'string' ? req.body.status : undefined;
+    const status: CorpusVerificationStatus | undefined =
+      rawStatus === 'verified' || rawStatus === 'imported' || rawStatus === 'draft'
+        ? rawStatus
+        : undefined;
+    const sourceDoc = typeof req.body?.sourceDoc === 'string' ? req.body.sourceDoc : undefined;
+    const reviewerNote = typeof req.body?.reviewerNote === 'string' ? req.body.reviewerNote : undefined;
+    const markdown = typeof req.body?.markdown === 'string' ? req.body.markdown : undefined;
+
+    const entry = updateGlossCorpusEntry(key, { status, sourceDoc, reviewerNote, markdown });
+    notifyDataChanged('all');
+    scheduleQuietCloudPush();
+    res.json({ ok: true, entry });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : '更新語料條目失敗。' });
+  }
+});
+
+app.delete('/api/corpus/:key', (req, res) => {
+  try {
+    const key = String(req.params.key || '').trim();
+    if (!key) {
+      res.status(400).json({ error: '缺少語料鍵值。' });
+      return;
+    }
+    const result = deleteGlossCorpusEntry(key);
+    notifyDataChanged('all');
+    scheduleQuietCloudPush();
+    res.json(result);
+  } catch (err) {
+    res.status(404).json({ error: err instanceof Error ? err.message : '刪除語料條目失敗。' });
+  }
+});
+
+app.post('/api/corpus/clear-runtime-cache', (_req, res) => {
+  try {
+    const result = clearRuntimeGlossCache();
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '清理 AI 暫存快取失敗。' });
   }
 });
 

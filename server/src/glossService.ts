@@ -724,7 +724,13 @@ export async function streamGenerateLeipzigGloss(params: {
   if (!params.forceRefresh) {
     const cached = lookupGlossCache(cacheKey);
     if (cached && cached.sentences.length > 0) {
-      params.onStatus?.('✓ 命中本機 Gloss 記憶庫（0 Token）');
+      const hitLabel =
+        cached.status === 'verified'
+          ? '已審定個人語料庫'
+          : cached.status === 'imported'
+            ? '學界文獻語料庫'
+            : '本機 AI 暫存快取（未校對）';
+      params.onStatus?.(`✓ 命中${hitLabel}（0 Token）`);
       params.onTextDelta?.(cached.markdown);
       return {
         markdown: cached.markdown,
@@ -761,6 +767,8 @@ export async function streamGenerateLeipzigGloss(params: {
           storeGlossCache({
             key: cacheKey,
             lang: 'tangut',
+            status: 'draft',
+            engine: data.engine || 'local-tangut-glosser',
             textSnippet: (pre.normalized || raw).slice(0, 120),
             markdown: md,
             sentences: parsedLocal.sentences,
@@ -829,6 +837,8 @@ export async function streamGenerateLeipzigGloss(params: {
         storeGlossCache({
           key: cacheKey,
           lang: pre.script,
+          status: 'draft',
+          engine: `${cliRes.engine}:${requestedAgyModel}`,
           textSnippet: (pre.normalized || raw).slice(0, 120),
           markdown,
           sentences: parsed.sentences,
@@ -925,6 +935,8 @@ export async function streamGenerateLeipzigGloss(params: {
   storeGlossCache({
     key: cacheKey,
     lang: pre.script,
+    status: 'draft',
+    engine: `gemini-api:${model}`,
     textSnippet: (pre.normalized || raw).slice(0, 120),
     markdown,
     sentences: parsed.sentences,
