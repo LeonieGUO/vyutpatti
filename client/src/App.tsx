@@ -210,6 +210,7 @@ export function App() {
     'home' | 'reader' | 'corpus' | 'converter' | 'dw-blogs' | 'kb' | 'notes' | 'gloss' | 'review'
   >('home');
   const [glossPresetMode, setGlossPresetMode] = useState<'tangut' | 'other' | undefined>(undefined);
+  const [glossPrefillText, setGlossPrefillText] = useState<string>('');
   const [glossingParaIds, setGlossingParaIds] = useState<Record<string, boolean>>({});
   const [notesHubCounts, setNotesHubCounts] = useState({ total: 0, standalone: 0 });
   const [activeParagraphId, setActiveParagraphId] = useState<string | null>(null);
@@ -2014,8 +2015,9 @@ export function App() {
           ) : mainView === 'corpus' ? (
             <Suspense fallback={<LazyViewFallback />}>
               <TangutCorpusView
-                onOpenTangutGloss={() => {
+                onOpenTangutGloss={(prefill) => {
                   setGlossPresetMode('tangut');
+                  setGlossPrefillText(prefill || '');
                   setMainView('gloss');
                 }}
               />
@@ -2023,8 +2025,9 @@ export function App() {
           ) : mainView === 'converter' ? (
             <Suspense fallback={<LazyViewFallback />}>
               <TangutConverterView
-                onSendToGloss={() => {
+                onSendToGloss={(text) => {
                   setGlossPresetMode('tangut');
+                  setGlossPrefillText(typeof text === 'string' ? text : '');
                   setMainView('gloss');
                 }}
               />
@@ -2046,6 +2049,7 @@ export function App() {
               <GlossStudioView
                 settings={settings}
                 presetMode={glossPresetMode}
+                initialText={glossPrefillText}
                 onOpenSettings={() => setSettingsOpen(true)}
                 onImportedDoc={async (doc) => {
                   setMainView('reader');

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   BookMarked,
+  BookText,
   Check,
   CheckCircle2,
   Languages,
@@ -35,6 +36,7 @@ import type {
 } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { TangutConcordancePanel } from './TangutConcordancePanel';
+import { TangutDictionaryPanel } from './TangutDictionaryPanel';
 
 interface TangutCorpusViewProps {
   onOpenTangutGloss: (prefillText?: string) => void;
@@ -88,7 +90,7 @@ const STANCE_META: Record<
 };
 
 export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
-  const [subTab, setSubTab] = useState<'corpus' | 'concordance' | 'grammar'>('corpus');
+  const [subTab, setSubTab] = useState<'corpus' | 'concordance' | 'dictionary' | 'grammar'>('corpus');
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedSource, setSelectedSource] = useState('all');
@@ -325,6 +327,15 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
           >
             <BookMarked className="w-3.5 h-3.5" />
             <span>語素考釋索引</span>
+          </button>
+          <button
+            type="button"
+            data-active={subTab === 'dictionary'}
+            onClick={() => setSubTab('dictionary')}
+            className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
+          >
+            <BookText className="w-3.5 h-3.5" />
+            <span>詞典例句庫</span>
           </button>
           <button
             type="button"
@@ -958,6 +969,12 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
             setOnlyApparatus(false);
             setSubTab('corpus');
           }}
+        />
+      ) : subTab === 'dictionary' ? (
+        <TangutDictionaryPanel
+          query={debouncedQuery}
+          onSetQuery={setQuery}
+          onSendToGloss={(tangutText) => onOpenTangutGloss(tangutText)}
         />
       ) : (
         <div className="space-y-4">
