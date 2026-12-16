@@ -15,10 +15,12 @@ import type {
   GlossCorpusResponse,
   GlossLang,
   GrammarKbRecord,
+  InterpretationStance,
   KbSession,
   LeipzigGlossResult,
   LibrarySearchHit,
   LiteratureReviewRecord,
+  MorphemeConcordanceResponse,
   NotesHubResponse,
   NotesMap,
   OutlineItem,
@@ -1046,6 +1048,7 @@ export async function fetchGlossCorpus(params?: {
   q?: string;
   source?: string;
   status?: 'all' | 'verified' | 'imported' | 'draft';
+  hasApparatus?: boolean;
   limit?: number;
   offset?: number;
 }): Promise<GlossCorpusResponse> {
@@ -1054,10 +1057,60 @@ export async function fetchGlossCorpus(params?: {
   if (params?.q) sp.set('q', params.q);
   if (params?.source) sp.set('source', params.source);
   if (params?.status) sp.set('status', params.status);
+  if (params?.hasApparatus) sp.set('hasApparatus', '1');
   if (params?.limit) sp.set('limit', String(params.limit));
   if (params?.offset) sp.set('offset', String(params.offset));
   const res = await fetch(`/api/corpus?${sp.toString()}`);
   return handleJson<GlossCorpusResponse>(res);
+}
+
+export async function fetchMorphemeConcordanceApi(params?: {
+  lang?: string;
+  q?: string;
+  minCount?: number;
+  divergentOnly?: boolean;
+  limit?: number;
+  offset?: number;
+}): Promise<MorphemeConcordanceResponse> {
+  const sp = new URLSearchParams();
+  if (params?.lang) sp.set('lang', params.lang);
+  if (params?.q) sp.set('q', params.q);
+  if (params?.minCount) sp.set('minCount', String(params.minCount));
+  if (params?.divergentOnly) sp.set('divergentOnly', '1');
+  if (params?.limit) sp.set('limit', String(params.limit));
+  if (params?.offset) sp.set('offset', String(params.offset));
+  const res = await fetch(`/api/corpus/concordance?${sp.toString()}`);
+  return handleJson<MorphemeConcordanceResponse>(res);
+}
+
+export async function addCorpusInterpretationApi(
+  key: string,
+  payload: {
+    scholar: string;
+    citation?: string;
+    targetForm?: string;
+    reading?: string;
+    stance: InterpretationStance;
+    commentary: string;
+  },
+): Promise<{ ok: boolean; entry: GlossCorpusResponse['entries'][number] }> {
+  const res = await fetch(`/api/corpus/${encodeURIComponent(key)}/interpretations`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson(res);
+}
+
+export async function deleteCorpusInterpretationApi(
+  key: string,
+  interpId: string,
+): Promise<{ ok: boolean; entry: GlossCorpusResponse['entries'][number] }> {
+  const res = await fetch(
+    `/api/corpus/${encodeURIComponent(key)}/interpretations/${encodeURIComponent(interpId)}`,
+    { method: 'DELETE' },
+  );
+  return handleJson(res);
 }
 
 export async function fetchGrammarKb(): Promise<GrammarKbRecord> {
