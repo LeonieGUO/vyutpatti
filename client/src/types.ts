@@ -501,6 +501,7 @@ export interface GlossCorpusResponse {
   };
   sources: Array<{ name: string; count: number }>;
   entries: GlossCorpusEntry[];
+  storageEngine?: 'sqlite-fts5' | 'memory-index';
 }
 
 export interface GrammarRuleEntry {

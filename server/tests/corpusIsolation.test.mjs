@@ -12,6 +12,7 @@ const {
   clearRuntimeGlossCache,
   deleteGlossCorpusEntry,
   extractPersonalGlossHints,
+  getCorpusEngineInfo,
   listGlossCorpus,
   lookupGlossCache,
   resolveCorpusStatus,
@@ -166,4 +167,70 @@ test('Legacy status inference classifies scholarly sources as imported and runti
   assert.equal(resolveCorpusStatus({ sourceDoc: '工作台即時標註' }), 'draft');
   assert.equal(resolveCorpusStatus({ sourceDoc: '' }), 'draft');
   assert.equal(resolveCorpusStatus({ sourceDoc: '個人閱讀器標註語料', status: 'verified' }), 'verified');
+});
+
+test('SQLite FTS5 engine handles multi-script queries and auto-rehydrates on external JSON updates', () => {
+  const info = getCorpusEngineInfo();
+  assert.equal(info.engine, 'sqlite-fts5');
+
+  saveGlossBlocksToCorpus({
+    markdown: [
+      '```gloss',
+      '\\ex 𗼱𗖰𗫂',
+      '\\gla 𗼱-𗖰 𗫂',
+      '\\glb a-mji¹ ʔjɨj¹',
+      '\\glc PFV:UP-聞 GEN',
+      '\\ft 既聞之',
+      '```',
+    ].join('\n'),
+    sourceDoc: 'UD_Tangut-MiCA (Universal Dependencies)',
+    lang: 'tangut',
+    status: 'imported',
+    reviewerNote: '測試多語種全文索引',
+  });
+
+  // 1. ASCII Leipzig tag query via FTS5
+  const ftsHit = listGlossCorpus({ lang: 'tangut', query: 'PFV' });
+  assert.equal(ftsHit.storageEngine, 'sqlite-fts5');
+  assert.equal(ftsHit.filteredEntries, 1);
+
+  // 2. Single Tangut glyph query
+  const tangutHit = listGlossCorpus({ lang: 'tangut', query: '𗖰' });
+  assert.equal(tangutHit.filteredEntries, 1);
+
+  // 3. Reviewer note CJK query
+  const noteHit = listGlossCorpus({ lang: 'tangut', query: '多語種全文索引' });
+  assert.equal(noteHit.filteredEntries, 1);
+
+  // 4. Simulate external script (e.g. Google Drive sync or import_ud_mica.py) modifying gloss_cache.json directly
+  const jsonPath = path.join(tmpDir, 'gloss_cache.json');
+  const raw = JSON.parse(fs.readFileSync(jsonPath, 'utf-8'));
+  raw['ext_sync_key_001'] = {
+    key: 'ext_sync_key_001',
+    lang: 'tangut',
+    sourceDoc: 'External Sync Monograph',
+    status: 'imported',
+    textSnippet: '𘂆𗴮',
+    markdown: '```gloss\n\\ex 𘂆𗴮\n\\gla 𘂆 𗴮\n\\glb kji¹ deh¹\n\\glc PFV:IN 界\n\\ft 入界\n```',
+    sentences: [
+      {
+        ex: '𘂆𗴮',
+        tokens: [
+          { gla: '𘂆', glb: 'kji¹', glc: 'PFV:IN' },
+          { gla: '𗴮', glb: 'deh¹', glc: '界' },
+        ],
+        ft: '入界',
+      },
+    ],
+    detectedScript: 'tangut',
+    updatedAt: new Date(Date.now() + 5000).toISOString(),
+  };
+  fs.writeFileSync(jsonPath, JSON.stringify(raw, null, 2), 'utf-8');
+  // Touch mtime +2s to guarantee stat stamp change
+  const future = new Date(Date.now() + 2000);
+  fs.utimesSync(jsonPath, future, future);
+
+  const syncedHit = listGlossCorpus({ lang: 'tangut', query: 'External Sync Monograph' });
+  assert.equal(syncedHit.filteredEntries, 1);
+  assert.equal(syncedHit.entries[0].key, 'ext_sync_key_001');
 });
