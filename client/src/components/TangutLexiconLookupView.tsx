@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import {
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   FileImage,
   Languages,
   Loader2,
@@ -19,7 +21,13 @@ import {
   stepHanXiaomangPageApi,
   updateGlossCorpusEntryApi,
 } from '../api';
-import type { HanScanPageRef, TangutLexiconLookupResult } from '../types';
+import type {
+  HanScanPageRef,
+  TangutDictEntry,
+  TangutDictEntryExample,
+  TangutDictSense,
+  TangutLexiconLookupResult,
+} from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 const GRAMMAR_CATEGORY_LABELS: Record<string, string> = {
@@ -35,10 +43,10 @@ const GRAMMAR_CATEGORY_LABELS: Record<string, string> = {
 };
 
 const QUICK_EXAMPLES = [
-  { label: '𗫂（主題/屬格）', q: '𗫂' },
-  { label: '𘂆（趨向前綴 PFV）', q: '𘂆' },
-  { label: '𗤓（否定詞 NEG）', q: '𗤓' },
-  { label: '𗗙（屬格/受格）', q: '𗗙' },
+  { label: '𘙩（泣）', q: '𘙩' },
+  { label: '𗫂（主題助詞）', q: '𗫂' },
+  { label: '𘂆（也／讓步）', q: '𘂆' },
+  { label: '𗗙（屬/為/賓格）', q: '𗗙' },
   { label: '𗏁𗴮（五界）', q: '𗏁𗴮' },
   { label: 'do（模糊擬音）', q: 'do' },
 ];
@@ -62,6 +70,593 @@ interface ActiveScanState {
   pageId: string;
   label?: string;
   siblingPages?: HanScanPageRef[];
+}
+
+interface DictExampleItemProps {
+  ex: TangutDictEntryExample;
+  verifyingKey: string | null;
+  onVerify: (key: string) => void;
+  onSendToGloss: (tangutText: string) => void;
+}
+
+function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: DictExampleItemProps) {
+  const statusBadge =
+    ex.glossedStatus === 'verified'
+      ? { label: '已審定 Verified', bg: 'rgba(52, 211, 153, 0.16)', color: '#6ee7b7' }
+      : ex.glossedStatus === 'imported'
+        ? { label: '文獻摘錄 Imported', bg: 'rgba(56, 189, 248, 0.14)', color: '#7dd3fc' }
+        : ex.glossedMarkdown
+          ? { label: '詞典預標註 Draft', bg: 'rgba(245, 158, 11, 0.14)', color: '#fcd34d' }
+          : null;
+
+  return (
+    <div
+      className="rounded-lg p-3 space-y-1.5"
+      style={{
+        backgroundColor: 'rgba(0, 0, 0, 0.22)',
+        border: '1px solid rgba(255, 255, 255, 0.06)',
+      }}
+    >
+      {ex.glossedMarkdown ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {statusBadge && (
+                <span
+                  className="px-1.5 py-0.5 rounded font-medium"
+                  style={{ backgroundColor: statusBadge.bg, color: statusBadge.color }}
+                >
+                  {statusBadge.label}
+                </span>
+              )}
+              {ex.citation && (
+                <span className="font-mono" style={{ color: 'var(--text-muted)' }}>
+                  {ex.citation}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1">
+              {ex.glossedKey && ex.glossedStatus === 'draft' && (
+                <button
+                  type="button"
+                  disabled={verifyingKey === ex.glossedKey}
+                  onClick={() => onVerify(ex.glossedKey!)}
+                  className="ghost-btn inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] cursor-pointer"
+                  style={{ color: '#6ee7b7' }}
+                >
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span>審定</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onSendToGloss(ex.et)}
+                className="ghost-btn inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] cursor-pointer"
+                style={{ color: 'var(--accent)' }}
+              >
+                <Sparkles className="w-3 h-3" />
+                <span>重標</span>
+              </button>
+            </div>
+          </div>
+          <MarkdownRenderer content={ex.glossedMarkdown} />
+          {ex.ez && (
+            <div
+              className="text-[11.5px] leading-relaxed pt-1 border-t script-safe"
+              style={{ borderColor: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-secondary)' }}
+            >
+              <span className="text-[10.5px] mr-1.5" style={{ color: 'var(--text-muted)' }}>
+                韓氏釋文：
+              </span>
+              {ex.ez}
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="flex items-start justify-between gap-2">
+            <div
+              className="text-[16px] leading-relaxed script-safe"
+              style={{
+                fontFamily: "'TangutN4694', 'BabelStone Tangut', serif",
+                color: 'var(--text-primary)',
+              }}
+            >
+              {ex.et}
+            </div>
+            <button
+              type="button"
+              onClick={() => onSendToGloss(ex.et)}
+              className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] shrink-0 cursor-pointer"
+              style={{ color: 'var(--accent)' }}
+            >
+              <Sparkles className="w-3 h-3" />
+              <span>標註</span>
+            </button>
+          </div>
+          {ex.ez && (
+            <div className="text-[12px] leading-relaxed script-safe" style={{ color: 'var(--text-secondary)' }}>
+              {ex.ez}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+interface SenseBlockProps {
+  sense: TangutDictSense;
+  defaultVisibleExamples: number;
+  verifyingKey: string | null;
+  onVerify: (key: string) => void;
+  onSendToGloss: (tangutText: string) => void;
+}
+
+function SenseBlock({
+  sense,
+  defaultVisibleExamples,
+  verifyingKey,
+  onVerify,
+  onSendToGloss,
+}: SenseBlockProps) {
+  const [expanded, setExpanded] = useState(false);
+  const examples = sense.examples || [];
+  const visible = expanded ? examples : examples.slice(0, defaultVisibleExamples);
+  const hiddenCount = examples.length - visible.length;
+
+  return (
+    <div className="space-y-2">
+      {(sense.num || sense.text) && (
+        <div className="text-[13px] leading-relaxed script-safe" style={{ color: 'var(--text-primary)' }}>
+          {sense.num && (
+            <span className="font-semibold mr-1" style={{ color: 'var(--accent)' }}>
+              {sense.num}
+            </span>
+          )}
+          <span>{sense.text}</span>
+        </div>
+      )}
+      {visible.length > 0 && (
+        <div className="space-y-2 pl-2 border-l" style={{ borderColor: 'rgba(231, 201, 138, 0.18)' }}>
+          {visible.map((ex, idx) => (
+            <DictExampleItem
+              key={`${ex.et.slice(0, 16)}-${idx}`}
+              ex={ex}
+              verifyingKey={verifyingKey}
+              onVerify={onVerify}
+              onSendToGloss={onSendToGloss}
+            />
+          ))}
+          {hiddenCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className="ghost-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11.5px] cursor-pointer"
+              style={{ color: 'var(--accent)' }}
+            >
+              <ChevronDown className="w-3.5 h-3.5" />
+              <span>展開其餘 {hiddenCount} 條例句（共 {examples.length} 條）</span>
+            </button>
+          )}
+          {expanded && examples.length > defaultVisibleExamples && (
+            <button
+              type="button"
+              onClick={() => setExpanded(false)}
+              className="ghost-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px] cursor-pointer"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <ChevronUp className="w-3.5 h-3.5" />
+              <span>收合部分例句</span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface HanDictEntryCardProps {
+  entry: TangutDictEntry;
+  isPrimary: boolean;
+  verifyingKey: string | null;
+  onVerify: (key: string) => void;
+  onSelectQuery: (q: string) => void;
+  onSendToGloss: (tangutText: string) => void;
+  onOpenScan: (scan: ActiveScanState) => void;
+}
+
+function HanDictEntryCard({
+  entry: e,
+  isPrimary,
+  verifyingKey,
+  onVerify,
+  onSelectQuery,
+  onSendToGloss,
+  onOpenScan,
+}: HanDictEntryCardProps) {
+  const [showAllCompounds, setShowAllCompounds] = useState(false);
+  const [expandedDetail, setExpandedDetail] = useState(isPrimary);
+  const hanPages = e.hanPages || [];
+  const rd = e.richDetail;
+  const senses = rd?.senses || [];
+  const compounds = rd?.compounds || [];
+  const defaultCompLimit = isPrimary ? 6 : 2;
+  const visibleCompounds = showAllCompounds ? compounds : compounds.slice(0, defaultCompLimit);
+  const hiddenCompounds = compounds.length - visibleCompounds.length;
+
+  const metaItems: Array<{ label: string; value: string; mono?: boolean; tangut?: boolean }> = [];
+  if (rd?.initialClass) metaItems.push({ label: '声类·序号', value: rd.initialClass, mono: true });
+  if (e.rhyme) metaItems.push({ label: '韵', value: e.rhyme, mono: true });
+  if (e.reading || e.gongReading) {
+    const val =
+      e.reading && e.gongReading && e.reading !== e.gongReading
+        ? `${e.reading}（拟音表 ${e.gongReading}）`
+        : e.gongReading || e.reading;
+    metaItems.push({ label: '拟音', value: val, mono: true });
+  }
+  if (e.chineseTrans) metaItems.push({ label: '汉字对音', value: e.chineseTrans });
+  if (e.strokes) metaItems.push({ label: '笔画', value: e.strokes, mono: true });
+  if (e.fourCorner) metaItems.push({ label: '四角号码', value: e.fourCorner, mono: true });
+  if (e.klsCode) metaItems.push({ label: 'K / L / S', value: e.klsCode, mono: true });
+  if (rd?.radical) metaItems.push({ label: '偏旁', value: rd.radical, tangut: true });
+
+  const hasStructuredExamples =
+    senses.some((s) => (s.examples || []).length > 0) ||
+    compounds.some((c) => (c.senses || []).some((s) => (s.examples || []).length > 0));
+  const fallbackExamples = !hasStructuredExamples ? e.examples || [] : [];
+
+  return (
+    <div
+      className="rounded-xl p-4 space-y-3"
+      style={{
+        backgroundColor: isPrimary ? 'rgba(255, 255, 255, 0.032)' : 'rgba(255, 255, 255, 0.022)',
+        border: isPrimary ? '1px solid rgba(231, 201, 138, 0.22)' : '1px solid var(--border-hairline)',
+      }}
+    >
+      {/* Top Row: Headword + Badges + Original Scan Buttons */}
+      <div className="flex flex-wrap items-start justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span
+            className="text-4xl leading-none script-safe"
+            style={{
+              fontFamily: "'TangutN4694', 'BabelStone Tangut', serif",
+              color: 'var(--text-primary)',
+            }}
+          >
+            {e.headword}
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              className="px-1.5 py-0.5 rounded text-[10.5px] font-medium"
+              style={{
+                backgroundColor:
+                  e.entryType === 'head'
+                    ? 'rgba(231, 201, 138, 0.14)'
+                    : 'rgba(129, 140, 248, 0.14)',
+                color: e.entryType === 'head' ? 'var(--accent)' : '#a5b4fc',
+              }}
+            >
+              {e.entryType === 'head' ? '單字' : '複詞'}
+            </span>
+            {(rd?.verifyBadges || []).map((badge) => (
+              <span
+                key={badge}
+                className="px-2 py-0.5 rounded text-[10.5px]"
+                style={{
+                  backgroundColor: 'rgba(52, 211, 153, 0.12)',
+                  color: '#6ee7b7',
+                }}
+              >
+                {badge}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          {hanPages.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                onOpenScan({
+                  dict: 'han',
+                  pageId: hanPages[0].pageId,
+                  label: hanPages[0].label,
+                  siblingPages: hanPages,
+                })
+              }
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono cursor-pointer transition hover:opacity-90"
+              style={{ backgroundColor: 'rgba(231, 201, 138, 0.14)', color: 'var(--accent)' }}
+              title={`查看韓小忙《西夏文詞典》原書掃描頁（${hanPages.map((p) => p.pageId).join(' / ')}）`}
+            >
+              <FileImage className="w-3 h-3" />
+              <span>
+                韓小忙 {hanPages[0].label}
+                {hanPages.length > 1 ? ` +${hanPages.length - 1}` : ''}
+              </span>
+            </button>
+          )}
+          {e.liPages.map((pid) => (
+            <button
+              key={pid}
+              type="button"
+              onClick={() =>
+                onOpenScan({
+                  dict: 'li',
+                  pageId: pid,
+                  label: pid,
+                })
+              }
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono cursor-pointer transition hover:opacity-90"
+              style={{ backgroundColor: 'rgba(56, 189, 248, 0.12)', color: '#7dd3fc' }}
+              title={`查看李範文《簡明夏漢字典》原書掃描頁 ${pid}`}
+            >
+              <FileImage className="w-3 h-3" />
+              <span>李範文 {pid}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Structured Metadata Grid (声类·序号 / 韵 / 拟音 / 汉字对音 / 笔画 / 四角号码 / K/L/S / 偏旁) */}
+      {metaItems.length > 0 && (
+        <div
+          className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1.5 rounded-lg px-3 py-2.5 text-[11.5px]"
+          style={{
+            backgroundColor: 'rgba(0, 0, 0, 0.2)',
+            border: '1px solid rgba(255, 255, 255, 0.05)',
+          }}
+        >
+          {metaItems.map((m) => (
+            <div key={m.label} className="flex items-baseline gap-1.5 min-w-0">
+              <span className="shrink-0 text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                {m.label}
+              </span>
+              <span
+                className={`truncate script-safe ${m.mono ? 'font-mono' : ''}`}
+                style={{
+                  color: m.label === '拟音' ? 'var(--accent)' : 'var(--text-primary)',
+                  fontFamily: m.tangut
+                    ? "'TangutN4694', 'BabelStone Tangut', serif"
+                    : undefined,
+                }}
+                title={m.value}
+              >
+                {m.value}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Compact summary + toggle when this is a secondary (non-primary) match */}
+      {!expandedDetail && (
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-[13px] truncate" style={{ color: 'var(--text-secondary)' }}>
+            {e.glossSummary || '（點擊展開完整詞條、複詞與預標註例句）'}
+          </div>
+          <button
+            type="button"
+            onClick={() => setExpandedDetail(true)}
+            className="ghost-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11.5px] shrink-0 cursor-pointer"
+            style={{ color: 'var(--accent)' }}
+          >
+            <ChevronDown className="w-3.5 h-3.5" />
+            <span>展開詳解{e.exampleCount > 0 ? `（${e.exampleCount} 例句）` : ''}</span>
+          </button>
+        </div>
+      )}
+
+      {expandedDetail && (
+        <div className="space-y-3">
+          {/* 〔形〕 & 〔音〕 */}
+          {(e.shapeNote || e.phonNote) && (
+            <div className="space-y-1.5 text-[12px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              {e.shapeNote && (
+                <div>
+                  <span className="font-semibold mr-1.5" style={{ color: 'var(--accent)' }}>
+                    〔形〕
+                  </span>
+                  <span className="script-safe">{e.shapeNote}</span>
+                </div>
+              )}
+              {e.phonNote && (
+                <div>
+                  <span className="font-semibold mr-1.5" style={{ color: 'var(--accent)' }}>
+                    〔音〕
+                  </span>
+                  <span className="script-safe">{e.phonNote}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 〔义〕 Full numbered senses + direct examples */}
+          {senses.length > 0 ? (
+            <div className="space-y-2">
+              <div className="text-[12px] font-semibold" style={{ color: 'var(--accent)' }}>
+                〔义〕
+              </div>
+              <div className="space-y-2.5 pl-1">
+                {senses.map((s, idx) => (
+                  <SenseBlock
+                    key={`sense-${idx}`}
+                    sense={s}
+                    defaultVisibleExamples={isPrimary ? 8 : 3}
+                    verifyingKey={verifyingKey}
+                    onVerify={onVerify}
+                    onSendToGloss={onSendToGloss}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : (
+            e.glossSummary && (
+              <div className="text-[13px] font-medium" style={{ color: 'var(--text-primary)' }}>
+                <span className="font-semibold mr-1.5 text-[12px]" style={{ color: 'var(--accent)' }}>
+                  〔义〕
+                </span>
+                {e.glossSummary}
+              </div>
+            )
+          )}
+
+          {/* 词 Compounds + each compound's glosses & pre-glossed Leipzig examples */}
+          {compounds.length > 0 && (
+            <div className="space-y-2.5 pt-1 border-t" style={{ borderColor: 'rgba(255, 255, 255, 0.06)' }}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] font-semibold" style={{ color: 'var(--accent)' }}>
+                  词（收錄複詞 {compounds.length} 條）
+                </span>
+              </div>
+              <div className="space-y-3">
+                {visibleCompounds.map((comp, cIdx) => (
+                  <div
+                    key={`${comp.headword}-${cIdx}`}
+                    className="rounded-lg p-3 space-y-2"
+                    style={{
+                      backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                      border: '1px solid rgba(255, 255, 255, 0.06)',
+                    }}
+                  >
+                    <div className="flex flex-wrap items-baseline gap-2">
+                      {comp.headword && (
+                        <button
+                          type="button"
+                          onClick={() => onSelectQuery(comp.headword)}
+                          className="text-[17px] font-medium cursor-pointer hover:underline script-safe"
+                          style={{
+                            fontFamily: "'TangutN4694', 'BabelStone Tangut', serif",
+                            color: 'var(--text-primary)',
+                          }}
+                          title={`查詢複詞 ${comp.headword}`}
+                        >
+                          【{comp.headword}】
+                        </button>
+                      )}
+                      {comp.reading && (
+                        <span className="font-mono text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+                          {comp.reading}
+                        </span>
+                      )}
+                      {comp.gongReading && (
+                        <span className="font-mono text-[11.5px]" style={{ color: 'var(--accent)' }}>
+                          拟音表 {comp.gongReading}
+                        </span>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      {(comp.senses || []).map((s, sIdx) => (
+                        <SenseBlock
+                          key={`comp-${cIdx}-s-${sIdx}`}
+                          sense={s}
+                          defaultVisibleExamples={isPrimary ? 8 : 3}
+                          verifyingKey={verifyingKey}
+                          onVerify={onVerify}
+                          onSendToGloss={onSendToGloss}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                {hiddenCompounds > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllCompounds(true)}
+                    className="ghost-btn inline-flex items-center gap-1 px-3 py-1.5 text-[11.5px] cursor-pointer"
+                    style={{ color: 'var(--accent)' }}
+                  >
+                    <ChevronDown className="w-3.5 h-3.5" />
+                    <span>展開其餘 {hiddenCompounds} 條複詞與例句（共 {compounds.length} 條）</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Fallback examples when an entry has flat examples without richDetail senses/compounds */}
+          {fallbackExamples.length > 0 && (
+            <div className="space-y-2 pt-1 border-t" style={{ borderColor: 'rgba(255, 255, 255, 0.06)' }}>
+              <div className="text-[12px] font-semibold" style={{ color: 'var(--accent)' }}>
+                收錄例句（{fallbackExamples.length}）
+              </div>
+              {fallbackExamples.slice(0, isPrimary ? 8 : 3).map((ex, idx) => (
+                <DictExampleItem
+                  key={`fb-${idx}`}
+                  ex={ex}
+                  verifyingKey={verifyingKey}
+                  onVerify={onVerify}
+                  onSendToGloss={onSendToGloss}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Continuation Notes (接上) */}
+          {(rd?.continuationNotes || []).length > 0 && (
+            <div className="text-[11.5px] leading-relaxed script-safe" style={{ color: 'var(--text-secondary)' }}>
+              <span className="font-semibold mr-1.5" style={{ color: 'var(--accent)' }}>
+                〔接上〕
+              </span>
+              {rd!.continuationNotes!.join(' ')}
+            </div>
+          )}
+
+          {/* ★按 Editorial / Paleographic Notes */}
+          {(rd?.editorNotes || []).length > 0 && (
+            <div
+              className="rounded-lg px-3 py-2 text-[11.5px] leading-relaxed space-y-1 script-safe"
+              style={{
+                backgroundColor: 'rgba(245, 158, 11, 0.06)',
+                border: '1px solid rgba(245, 158, 11, 0.18)',
+                color: '#fde68a',
+              }}
+            >
+              {rd!.editorNotes!.map((note, idx) => (
+                <div key={`an-${idx}`}>{note}</div>
+              ))}
+            </div>
+          )}
+
+          {/* Footer: 原书截图 + 第 X 册第 Y 页 · code */}
+          {(e.sourcePage || rd?.scanSegmentSummary || (rd?.sourceFooters && rd.sourceFooters.length > 0)) && (
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t text-[11px]"
+              style={{ borderColor: 'rgba(255, 255, 255, 0.06)', color: 'var(--text-muted)' }}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                {rd?.scanSegmentSummary && <span>{rd.scanSegmentSummary}</span>}
+                <span className="font-mono">
+                  {rd?.sourceFooters && rd.sourceFooters.length > 0
+                    ? rd.sourceFooters.join(' ｜ ')
+                    : e.sourcePage}
+                </span>
+              </div>
+              {hanPages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenScan({
+                      dict: 'han',
+                      pageId: hanPages[0].pageId,
+                      label: hanPages[0].label,
+                      siblingPages: hanPages,
+                    })
+                  }
+                  className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 text-[11px] cursor-pointer"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  <FileImage className="w-3 h-3" />
+                  <span>查看原書掃描頁</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 interface TangutLexiconLookupViewProps {
@@ -347,142 +942,18 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
               </div>
             ) : (
               <div className="space-y-3">
-                {result.entries.map((e) => {
-                  const hanPages = e.hanPages || [];
-                  return (
-                    <div
-                      key={e.id}
-                      className="rounded-xl p-4 space-y-2.5"
-                      style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0.025)',
-                        border: '1px solid var(--border-hairline)',
-                      }}
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="flex flex-wrap items-baseline gap-2.5">
-                          <span
-                            className="text-3xl leading-none script-safe"
-                            style={{
-                              fontFamily: "'TangutN4694', 'BabelStone Tangut', serif",
-                              color: 'var(--text-primary)',
-                            }}
-                          >
-                            {e.headword}
-                          </span>
-                          <span
-                            className="px-1.5 py-0.5 rounded text-[10.5px]"
-                            style={{
-                              backgroundColor:
-                                e.entryType === 'head'
-                                  ? 'rgba(231, 201, 138, 0.14)'
-                                  : 'rgba(129, 140, 248, 0.14)',
-                              color: e.entryType === 'head' ? 'var(--accent)' : '#a5b4fc',
-                            }}
-                          >
-                            {e.entryType === 'head' ? '單字' : '複詞'}
-                          </span>
-                          {e.gongReading && (
-                            <span className="font-mono text-[13px] font-medium" style={{ color: 'var(--accent)' }}>
-                              擬音表：{e.gongReading}
-                            </span>
-                          )}
-                          {e.reading && e.reading !== e.gongReading && (
-                            <span className="font-mono text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-                              韓：{e.reading}
-                            </span>
-                          )}
-                          {e.rhyme && (
-                            <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                              韻 {e.rhyme}
-                            </span>
-                          )}
-                          {e.klsCode && (
-                            <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                              K/L/S: {e.klsCode}
-                            </span>
-                          )}
-                          {e.fourCorner && (
-                            <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                              四角 {e.fourCorner}
-                            </span>
-                          )}
-                          {e.chineseTrans && (
-                            <span className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
-                              漢字對音「{e.chineseTrans}」
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                          {hanPages.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setActiveScan({
-                                  dict: 'han',
-                                  pageId: hanPages[0].pageId,
-                                  label: hanPages[0].label,
-                                  siblingPages: hanPages,
-                                })
-                              }
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono cursor-pointer transition hover:opacity-90"
-                              style={{ backgroundColor: 'rgba(231, 201, 138, 0.14)', color: 'var(--accent)' }}
-                              title={`查看韓小忙《西夏文詞典》原書掃描頁（${hanPages.map((p) => p.pageId).join(' / ')}）`}
-                            >
-                              <FileImage className="w-3 h-3" />
-                              <span>
-                                韓小忙 {hanPages[0].label}
-                                {hanPages.length > 1 ? ` +${hanPages.length - 1}` : ''}
-                              </span>
-                            </button>
-                          )}
-                          {e.liPages.map((pid) => (
-                            <button
-                              key={pid}
-                              type="button"
-                              onClick={() =>
-                                setActiveScan({
-                                  dict: 'li',
-                                  pageId: pid,
-                                  label: pid,
-                                })
-                              }
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono cursor-pointer transition hover:opacity-90"
-                              style={{ backgroundColor: 'rgba(56, 189, 248, 0.12)', color: '#7dd3fc' }}
-                              title={`查看李範文《簡明夏漢字典》原書掃描頁 ${pid}`}
-                            >
-                              <FileImage className="w-3 h-3" />
-                              <span>李範文 {pid}</span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {e.glossSummary && (
-                        <div className="text-[13.5px] font-medium" style={{ color: 'var(--text-primary)' }}>
-                          {e.glossSummary}
-                        </div>
-                      )}
-
-                      {(e.shapeNote || e.phonNote) && (
-                        <div className="space-y-1 text-[11.5px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                          {e.shapeNote && (
-                            <div>
-                              <span className="font-medium mr-1" style={{ color: 'var(--accent)' }}>〔形〕</span>
-                              <span className="script-safe">{e.shapeNote}</span>
-                            </div>
-                          )}
-                          {e.phonNote && (
-                            <div>
-                              <span className="font-medium mr-1" style={{ color: 'var(--accent)' }}>〔音〕</span>
-                              <span className="script-safe">{e.phonNote}</span>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                {result.entries.map((e, idx) => (
+                  <HanDictEntryCard
+                    key={e.id}
+                    entry={e}
+                    isPrimary={idx === 0 || e.headword === result.query}
+                    verifyingKey={verifyingKey}
+                    onVerify={(key) => void handleVerifyDraft(key)}
+                    onSelectQuery={(nextQ) => setQuery(nextQ)}
+                    onSendToGloss={onSendToGloss}
+                    onOpenScan={(scan) => setActiveScan(scan)}
+                  />
+                ))}
               </div>
             )}
 
