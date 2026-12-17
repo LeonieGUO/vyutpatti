@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
+import { runLocalFlagrainOcr } from './flagrainOcrService.js';
 import { getGeminiAccountStatus, runPromptWithGeminiAccount } from './geminiAccountService.js';
 import {
   buildGlossCacheKey,
@@ -329,6 +330,21 @@ export async function runVakbodOcrOnly(params: {
 
   try {
     if (params.lang === 'tangut') {
+      // Prefer locally installed & auto-updated FlagRain tangut-mixocr ONNX engine (zero rate limits, auto-updates from GitHub)
+      try {
+        const localRes = await runLocalFlagrainOcr({ inputPath, direction: 'auto', timeoutMs: 240_000 });
+        if (localRes.text) {
+          return {
+            text: localRes.text.trim(),
+            engine: localRes.engine,
+            lang: 'tangut',
+            uncertainCount: 0,
+          };
+        }
+      } catch {
+        // Gracefully fall back to hosted https://ocr.flagrain.cn/ (e.g. on Cloud Run)
+      }
+
       const pyScript = `
 import json, sys
 from pathlib import Path
@@ -337,7 +353,7 @@ from src.ocr_tangut import run_flagrain_tangut_ocr
 res = run_flagrain_tangut_ocr(Path(sys.argv[1]), Path(sys.argv[2]))
 print(json.dumps({
     "text": res.get("text", ""),
-    "engine": "FlagRain 西夏文 OCR (Vyutpatti 內建引擎)",
+    "engine": "FlagRain 西夏文 OCR (ocr.flagrain.cn 雲端介面)",
     "uncertainCount": len(res.get("uncertain_chars", []))
 }, ensure_ascii=False))
 `;

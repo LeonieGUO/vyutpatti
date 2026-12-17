@@ -622,14 +622,21 @@ export interface TangutDictMeta {
   hanHeads: number;
   hanWords: number;
   hanExamples: number;
+  hanPagesAvailable?: boolean;
+  hanPagesTotal?: number;
   liIndexKeys: number;
   liPagesAvailable: boolean;
   liPagesTotal: number;
+  liOcrEntries?: number;
+  liOcrExamples?: number;
+  liOcrModel?: string;
   books: Array<{ name: string; count: number }>;
 }
 
 export interface TangutDictExample {
   id: number;
+  dictSource?: 'han' | 'li';
+  pageId?: string;
   exTangut: string;
   exChinese: string;
   citation: string;
@@ -640,6 +647,39 @@ export interface TangutDictExample {
   glossedStatus?: CorpusVerificationStatus;
   glossedMarkdown?: string;
   glossedEngine?: string;
+}
+
+export interface LiFanwenOcrEntry {
+  id: number;
+  headword: string;
+  liNumber: string;
+  fourCorner: string;
+  pageId: string;
+  phonLine: string;
+  englishGloss: string;
+  chineseGloss: string;
+  examples: TangutDictEntryExample[];
+  rawOcrText: string;
+  ocrModel: string;
+}
+
+export interface FlagrainModelStatus {
+  installed: boolean;
+  repoDir: string;
+  pythonAvailable: boolean;
+  activeModel: string;
+  availableModels: string[];
+  localCommit: string;
+  localCommitDate: string;
+  localCommitMessage: string;
+  remoteCommit?: string;
+  remoteCommitDate?: string;
+  updateAvailable: boolean;
+  lastCheckedAt?: string;
+  lastUpdatedAt?: string;
+  autoUpdateEnabled: boolean;
+  fallbackWebUrl: string;
+  lastError?: string;
 }
 
 export interface HanScanPageRef {
@@ -714,6 +754,7 @@ export interface TangutLexiconLookupResult {
   directLiPages: Array<{ key: string; pageId: string }>;
   directHanPages?: Array<{ key: string; pageId: string; label: string }>;
   entries: TangutDictEntry[];
+  liEntries?: LiFanwenOcrEntry[];
   relatedCompounds: TangutDictEntry[];
   grammarRules: GrammarRuleEntry[];
   corpusTrustedTotal: number;

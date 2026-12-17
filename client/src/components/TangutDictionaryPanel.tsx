@@ -45,6 +45,7 @@ export function TangutDictionaryPanel({
   onOpenDraftsTab,
 }: TangutDictionaryPanelProps) {
   const [mode, setMode] = useState<'examples' | 'entries'>('examples');
+  const [dictSource, setDictSource] = useState<'all' | 'han' | 'li'>('all');
   const [meta, setMeta] = useState<TangutDictMeta | null>(null);
   const [selectedBook, setSelectedBook] = useState('all');
   const [entryType, setEntryType] = useState<'all' | 'head' | 'word'>('all');
@@ -73,7 +74,7 @@ export function TangutDictionaryPanel({
     let cancelled = false;
     setLoading(true);
     if (mode === 'examples') {
-      void searchTangutDictExamplesApi({ q: query, book: selectedBook, limit })
+      void searchTangutDictExamplesApi({ q: query, book: selectedBook, dictSource, limit })
         .then((res) => {
           if (cancelled) return;
           setExamples(res.examples);
@@ -97,7 +98,7 @@ export function TangutDictionaryPanel({
     return () => {
       cancelled = true;
     };
-  }, [mode, query, selectedBook, entryType, limit]);
+  }, [mode, query, selectedBook, dictSource, entryType, limit]);
 
   const handleCopy = async (id: string, text: string) => {
     await navigator.clipboard.writeText(text);
@@ -182,7 +183,9 @@ export function TangutDictionaryPanel({
               className="apple-segmented-item inline-flex items-center gap-1.5 px-2.5 py-1 font-medium cursor-pointer"
             >
               <ScrollText className="w-3.5 h-3.5" />
-              <span>韓小忙原典例句 ({(meta?.hanExamples || 0).toLocaleString()})</span>
+              <span>
+                雙詞典原典例句 ({((meta?.hanExamples || 0) + (meta?.liOcrExamples || 0)).toLocaleString()})
+              </span>
             </button>
             <button
               type="button"
@@ -248,9 +251,66 @@ export function TangutDictionaryPanel({
         </div>
       )}
 
-      {/* Mode 1: Han Xiaomang 21,651 Primary-Source Example Sentences */}
+      {/* Mode 1: Han Xiaomang + Li Fanwen (FlagRain OCR) Primary-Source Example Sentences */}
       {mode === 'examples' ? (
         <div className="space-y-3.5">
+          {/* Dictionary source selector (All / Han Xiaomang / Li Fanwen FlagRain OCR) */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  {
+                    id: 'all' as const,
+                    label: `全部詞典 (${((meta?.hanExamples || 0) + (meta?.liOcrExamples || 0)).toLocaleString()})`,
+                  },
+                  {
+                    id: 'han' as const,
+                    label: `韓小忙《西夏文詞典》(${(meta?.hanExamples || 0).toLocaleString()})`,
+                  },
+                  {
+                    id: 'li' as const,
+                    label: `李範文《簡明夏漢字典》FlagRain OCR (${(meta?.liOcrExamples || 0).toLocaleString()})`,
+                  },
+                ]
+              ).map((src) => {
+                const active = dictSource === src.id;
+                return (
+                  <button
+                    key={src.id}
+                    type="button"
+                    onClick={() => {
+                      setDictSource(src.id);
+                      setSelectedBook('all');
+                      setLimit(30);
+                    }}
+                    className="px-2.5 py-1 rounded-lg text-[11.5px] font-medium cursor-pointer transition"
+                    style={
+                      active
+                        ? {
+                            backgroundColor:
+                              src.id === 'li'
+                                ? 'rgba(56, 189, 248, 0.16)'
+                                : 'rgba(231, 201, 138, 0.16)',
+                            color: src.id === 'li' ? '#7dd3fc' : 'var(--accent)',
+                          }
+                        : {
+                            backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                            color: 'var(--text-muted)',
+                          }
+                    }
+                  >
+                    {src.label}
+                  </button>
+                );
+              })}
+            </div>
+            {meta?.liOcrModel && (
+              <span className="text-[10.5px] font-mono" style={{ color: 'var(--text-muted)' }}>
+                FlagRain {meta.liOcrModel}
+              </span>
+            )}
+          </div>
+
           {meta && meta.books.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <button
@@ -321,10 +381,27 @@ export function TangutDictionaryPanel({
                       <div className="flex flex-wrap items-center gap-2 min-w-0">
                         <span
                           className="px-2 py-0.5 rounded font-medium"
-                          style={{ backgroundColor: 'rgba(231, 201, 138, 0.12)', color: 'var(--accent)' }}
+                          style={
+                            ex.dictSource === 'li'
+                              ? { backgroundColor: 'rgba(56, 189, 248, 0.14)', color: '#7dd3fc' }
+                              : { backgroundColor: 'rgba(231, 201, 138, 0.12)', color: 'var(--accent)' }
+                          }
                         >
-                          {ex.citation || ex.citationBook || '韓小忙《西夏文詞典》'}
+                          {ex.dictSource === 'li' ? '李範文 · ' : ''}
+                          {ex.citation || ex.citationBook || (ex.dictSource === 'li' ? '簡明夏漢字典' : '韓小忙《西夏文詞典》')}
                         </span>
+                        {ex.pageId && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveLiPage(ex.pageId!)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[10.5px] cursor-pointer transition hover:opacity-90"
+                            style={{ backgroundColor: 'rgba(56, 189, 248, 0.14)', color: '#7dd3fc' }}
+                            title={`查看李範文《簡明夏漢字典》原書掃描頁 ${ex.pageId}`}
+                          >
+                            <FileImage className="w-3 h-3" />
+                            <span>李範文原頁 {ex.pageId}</span>
+                          </button>
+                        )}
                         {ex.headwords.slice(0, 6).map((hw) => (
                           <button
                             key={hw}

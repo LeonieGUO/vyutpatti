@@ -23,6 +23,7 @@ import {
 } from '../api';
 import type {
   HanScanPageRef,
+  LiFanwenOcrEntry,
   TangutDictEntry,
   TangutDictEntryExample,
   TangutDictSense,
@@ -658,6 +659,171 @@ function HanDictEntryCard({
   );
 }
 
+interface LiFanwenOcrCardProps {
+  entry: LiFanwenOcrEntry;
+  verifyingKey: string | null;
+  onVerify: (key: string) => void;
+  onSendToGloss: (tangutText: string) => void;
+  onOpenScan: (scan: ActiveScanState) => void;
+}
+
+function LiFanwenOcrCard({
+  entry: li,
+  verifyingKey,
+  onVerify,
+  onSendToGloss,
+  onOpenScan,
+}: LiFanwenOcrCardProps) {
+  const [showAllExamples, setShowAllExamples] = useState(false);
+  const [showRawOcr, setShowRawOcr] = useState(false);
+  const examples = li.examples || [];
+  const visible = showAllExamples ? examples : examples.slice(0, 6);
+  const hiddenCount = examples.length - visible.length;
+
+  return (
+    <div
+      className="rounded-xl p-4 space-y-3"
+      style={{
+        backgroundColor: 'rgba(56, 189, 248, 0.032)',
+        border: '1px solid rgba(56, 189, 248, 0.22)',
+      }}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span
+            className="text-3xl leading-none script-safe"
+            style={{
+              fontFamily: "'TangutN4694', 'BabelStone Tangut', serif",
+              color: 'var(--text-primary)',
+            }}
+          >
+            {li.headword}
+          </span>
+          <span
+            className="px-2 py-0.5 rounded text-[10.5px] font-medium"
+            style={{ backgroundColor: 'rgba(56, 189, 248, 0.14)', color: '#7dd3fc' }}
+          >
+            李範文《簡明夏漢字典》
+          </span>
+          {li.liNumber && (
+            <span className="font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+              L{li.liNumber}
+            </span>
+          )}
+          {li.fourCorner && (
+            <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              四角 {li.fourCorner}
+            </span>
+          )}
+          <span
+            className="px-1.5 py-0.5 rounded font-mono text-[10px]"
+            style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-muted)' }}
+            title="由本地自動更新之 FlagRain tangut-mixocr ONNX 引擎辨識"
+          >
+            FlagRain {li.ocrModel || 'mixocr-v4.9'}
+          </span>
+        </div>
+
+        {li.pageId && (
+          <button
+            type="button"
+            onClick={() =>
+              onOpenScan({
+                dict: 'li',
+                pageId: li.pageId,
+                label: li.pageId,
+              })
+            }
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono cursor-pointer transition hover:opacity-90 shrink-0"
+            style={{ backgroundColor: 'rgba(56, 189, 248, 0.16)', color: '#7dd3fc' }}
+            title={`查看李範文《簡明夏漢字典》原書掃描頁 ${li.pageId}`}
+          >
+            <FileImage className="w-3 h-3" />
+            <span>李範文原書頁 {li.pageId}</span>
+          </button>
+        )}
+      </div>
+
+      {li.phonLine && (
+        <div className="text-[12px] font-mono script-safe" style={{ color: 'var(--accent)' }}>
+          {li.phonLine}
+        </div>
+      )}
+
+      {(li.englishGloss || li.chineseGloss) && (
+        <div className="space-y-1 text-[13px]">
+          {li.englishGloss && (
+            <div className="italic" style={{ color: '#bae6fd' }}>
+              {li.englishGloss}
+            </div>
+          )}
+          {li.chineseGloss && (
+            <div className="font-medium script-safe" style={{ color: 'var(--text-primary)' }}>
+              {li.chineseGloss}
+            </div>
+          )}
+        </div>
+      )}
+
+      {visible.length > 0 && (
+        <div className="space-y-2 pt-1 border-t" style={{ borderColor: 'rgba(255, 255, 255, 0.06)' }}>
+          <div className="text-[11.5px] font-semibold" style={{ color: '#7dd3fc' }}>
+            收錄詞語與例句（{examples.length} 條 · 行內自動對齊萊比錫標註）
+          </div>
+          <div className="space-y-2">
+            {visible.map((ex, idx) => (
+              <DictExampleItem
+                key={`li-ex-${li.id}-${idx}`}
+                ex={ex}
+                verifyingKey={verifyingKey}
+                onVerify={onVerify}
+                onSendToGloss={onSendToGloss}
+              />
+            ))}
+            {hiddenCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAllExamples(true)}
+                className="ghost-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11.5px] cursor-pointer"
+                style={{ color: '#7dd3fc' }}
+              >
+                <ChevronDown className="w-3.5 h-3.5" />
+                <span>展開其餘 {hiddenCount} 條李範文例句（共 {examples.length} 條）</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {li.rawOcrText && (
+        <div className="pt-1 border-t" style={{ borderColor: 'rgba(255, 255, 255, 0.05)' }}>
+          <button
+            type="button"
+            onClick={() => setShowRawOcr((v) => !v)}
+            className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 text-[11px] cursor-pointer"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            {showRawOcr ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            <span>{showRawOcr ? '收合 FlagRain OCR 原文錄文' : '查看 FlagRain OCR 原文錄文'}</span>
+          </button>
+          {showRawOcr && (
+            <pre
+              className="mt-2 p-2.5 rounded-lg text-[11.5px] leading-relaxed whitespace-pre-wrap script-safe overflow-x-auto"
+              style={{
+                backgroundColor: 'rgba(0, 0, 0, 0.25)',
+                color: 'var(--text-secondary)',
+                fontFamily: "var(--font-sans), 'TangutN4694', sans-serif",
+              }}
+            >
+              {li.rawOcrText}
+            </pre>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface TangutLexiconLookupViewProps {
   onSendToGloss: (tangutText: string) => void;
 }
@@ -860,7 +1026,7 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
                 shortLabel: '辭書讀音與釋義（韓小忙＋李範文）',
                 icon: BookOpen,
                 accent: 'var(--accent)',
-                count: result ? result.entries.length : null,
+                count: result ? result.entries.length + (result.liEntries?.length || 0) : null,
               },
               {
                 id: 'grammar' as const,
@@ -1029,7 +1195,7 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
               )}
             </div>
 
-            {result.entries.length === 0 ? (
+            {result.entries.length === 0 && (result.liEntries || []).length === 0 ? (
               <div
                 className="rounded-xl px-4 py-4 text-xs"
                 style={{
@@ -1054,6 +1220,23 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
                     onOpenScan={(scan) => setActiveScan(scan)}
                   />
                 ))}
+                {(result.liEntries || []).length > 0 && (
+                  <div className="space-y-2.5 pt-2">
+                    <div className="flex items-center justify-between gap-2 text-[12px] font-semibold" style={{ color: '#7dd3fc' }}>
+                      <span>李範文《簡明夏漢字典》FlagRain OCR 詞條與對齊例句（{result.liEntries!.length} 條）</span>
+                    </div>
+                    {result.liEntries!.map((li) => (
+                      <LiFanwenOcrCard
+                        key={`li-card-${li.id}`}
+                        entry={li}
+                        verifyingKey={verifyingKey}
+                        onVerify={(key) => void handleVerifyDraft(key)}
+                        onSendToGloss={onSendToGloss}
+                        onOpenScan={(scan) => setActiveScan(scan)}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
