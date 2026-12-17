@@ -672,6 +672,7 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
   const [steppingPage, setSteppingPage] = useState(false);
   const [showDraftExamples, setShowDraftExamples] = useState(true);
   const [verifyingKey, setVerifyingKey] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState<'dict' | 'grammar' | 'corpus' | 'all'>('dict');
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedQuery(query.trim()), 240);
@@ -841,6 +842,105 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
         </div>
       </div>
 
+      {/* Sticky Section Switcher Bar (zero-scroll instant tab switching) */}
+      <div
+        className="sticky top-2 z-20 rounded-xl p-1.5 flex flex-wrap items-center justify-between gap-1.5 backdrop-blur-md"
+        style={{
+          backgroundColor: 'rgba(18, 18, 22, 0.86)',
+          border: '1px solid var(--border-hairline)',
+          boxShadow: '0 6px 20px rgba(0, 0, 0, 0.28)',
+        }}
+      >
+        <div className="flex flex-wrap items-center gap-1 flex-1 min-w-0">
+          {(
+            [
+              {
+                id: 'dict' as const,
+                label: '辭書讀音與釋義（韓小忙《西夏文詞典》＋ 李範文《簡明夏漢字典》）',
+                shortLabel: '辭書讀音與釋義（韓小忙＋李範文）',
+                icon: BookOpen,
+                accent: 'var(--accent)',
+                count: result ? result.entries.length : null,
+              },
+              {
+                id: 'grammar' as const,
+                label: '語法功能與語言學現象',
+                shortLabel: '語法功能與語言學現象',
+                icon: Scale,
+                accent: '#f59e0b',
+                count: result ? result.grammarRules.length : null,
+              },
+              {
+                id: 'corpus' as const,
+                label: '全語料庫對齊例句',
+                shortLabel: '全語料庫對齊例句',
+                icon: Languages,
+                accent: 'var(--emerald)',
+                count: result ? result.corpusTrustedTotal + result.corpusDraftTotal : null,
+              },
+            ]
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = activeSection === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveSection(tab.id)}
+                title={tab.label}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium cursor-pointer transition"
+                style={
+                  active
+                    ? {
+                        backgroundColor: 'rgba(255, 255, 255, 0.11)',
+                        color: 'var(--text-primary)',
+                      }
+                    : {
+                        backgroundColor: 'transparent',
+                        color: 'var(--text-muted)',
+                      }
+                }
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: active ? tab.accent : 'currentColor' }} />
+                <span className="hidden lg:inline">{tab.label}</span>
+                <span className="lg:hidden">{tab.shortLabel}</span>
+                {tab.count !== null && (
+                  <span
+                    className="px-1.5 py-0.5 rounded-md font-mono text-[10px]"
+                    style={{
+                      backgroundColor: active ? 'rgba(255, 255, 255, 0.10)' : 'rgba(255, 255, 255, 0.04)',
+                      color: active ? tab.accent : 'var(--text-muted)',
+                    }}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setActiveSection('all')}
+          className="px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium cursor-pointer transition shrink-0"
+          style={
+            activeSection === 'all'
+              ? {
+                  backgroundColor: 'rgba(255, 255, 255, 0.11)',
+                  color: 'var(--text-primary)',
+                }
+              : {
+                  backgroundColor: 'transparent',
+                  color: 'var(--text-muted)',
+                }
+          }
+          title="同時展開全部三個欄目"
+        >
+          全部展開
+        </button>
+      </div>
+
       {loading && (
         <div className="py-12 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
           <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--accent)' }} />
@@ -871,6 +971,7 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
           {/* ================================================================= */}
           {/* SECTION 1 (TOP): DICTIONARY DEFINITIONS + HAN & LI ORIGINAL SCANS */}
           {/* ================================================================= */}
+          {(activeSection === 'dict' || activeSection === 'all') && (
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -989,10 +1090,12 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
               </div>
             )}
           </section>
+          )}
 
           {/* ================================================================= */}
           {/* SECTION 2 (MIDDLE): GRAMMAR & LINGUISTIC PHENOMENA DETECTION      */}
           {/* ================================================================= */}
+          {(activeSection === 'grammar' || activeSection === 'all') && (
           <section className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -1082,10 +1185,12 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
               </div>
             )}
           </section>
+          )}
 
           {/* ================================================================= */}
           {/* SECTION 3 (BOTTOM): WHOLE-CORPUS ALIGNED LEIPZIG EXAMPLES         */}
           {/* ================================================================= */}
+          {(activeSection === 'corpus' || activeSection === 'all') && (
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -1095,6 +1200,19 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
                 </h2>
               </div>
             </div>
+
+            {result.corpusTrustedExamples.length === 0 && result.corpusDraftExamples.length === 0 && (
+              <div
+                className="rounded-xl px-4 py-4 text-xs"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                  border: '1px solid var(--border-hairline)',
+                  color: 'var(--text-muted)',
+                }}
+              >
+                全語料庫中暫未檢索到包含「{result.query}」的對齊例句。
+              </div>
+            )}
 
             {result.corpusTrustedExamples.length > 0 && (
               <div className="space-y-3">
@@ -1196,6 +1314,7 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
               </div>
             )}
           </section>
+          )}
         </div>
       )}
 
