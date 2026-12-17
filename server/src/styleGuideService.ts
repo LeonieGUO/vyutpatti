@@ -80,14 +80,14 @@ export function buildDefaultHmstStyleGuide(): StyleGuideRecord {
       tibetanTransliterationAndNames: [
         {
           ref: '§7.8',
-          rule: '藏文威利轉寫中前加字 ’a 使用彎引號 ’（Unicode U+2019）；雙 shad 置於後加字 g 之後仍寫雙 shad。',
-          examples: 'WRITE ’Jang-sa-tham; bKa’ ’gyur',
+          rule: '藏文威利轉寫中前加字／後加字 ’a 一律使用彎撇號 ’（Unicode U+2019，禁用直撇號 \'）；g.y 結構必須保留中間句點（如 *g.Ya’ sel*）；雙 shad 置於後加字 g 之後仍寫雙 shad。',
+          examples: 'WRITE ’Jang-sa-tham; *g.Ya’ sel*; *bKa’ ’gyur* / NOT \'Jang-sa-tham; gYa\' sel',
         },
         {
-          ref: '§8.11–8.14',
-          rule: '宗派、學派與教理立場專名、大藏經部類名、卷名與藏文字體名一律視為專有名詞：大寫基字、連字號連接、正體（絕不斜體）。',
+          ref: '§8.1–8.14',
+          rule: '藏文專有名詞（人名、頭銜、宗派、寺院、地名、教義立場、大藏經部類、卷名、字體名）一律採【正體（嚴禁斜體）、連字號連接音節、每段首音節基字 ming gzhi 大寫】；藏文普通名詞與術語採【小寫斜體、空格分隔不連字】；藏文原典引文與片語採【全小寫斜體、空格分隔】。',
           examples:
-            'WRITE Prāsaṅgika-Madhyamaka; rDzogs-chen; dBu-ma-thal-’gyur-ba; dKon-brtsegs; vol. Kha; dBu-can, dBu-med / NOT dbu can',
+            'WRITE mKhan-po dBang-phyug-bsod-nams; rNying-ma; Sa-skya; bKa’-brgyud; dGe-lugs; sDe-dge; rDzogs-chen; dBu-ma-thal-’gyur-ba; *bla ma*; *gter ma*; *dpe cha*; *snang sog gong gsum zhes pa ma gtogs* / NOT *rNying-ma*, *Sa-skya*, Mkhan po Dbang phyug bsod nams, bla ma (roman)',
         },
       ],
       sanskritAndOtherScripts: [
@@ -99,9 +99,9 @@ export function buildDefaultHmstStyleGuide(): StyleGuideRecord {
       ],
       titlesAndTranslations: [
         {
-          ref: '§12.7–12.8',
-          rule: 'bKa’ ’gyur 與 bsTan ’gyur 視為書名而斜體；藏文典籍儘量使用簡稱短題。',
-          examples: 'WRITE *bKa’ ’gyur*, *bsTan ’gyur*',
+          ref: '§12.1–12.8',
+          rule: '藏文書名與典籍題名一律採【斜體（Markdown *...*）、空格分隔不連字、首音節基字 ming gzhi 大寫】，保留 g.y 句點與彎撇號 ’，省略 bzhugs so；*bKa’ ’gyur* 與 *bsTan ’gyur* 視為書名斜體；藏文典籍優先使用唯一描述性簡稱短題。',
+          examples: 'WRITE *g.Ya’ sel*, *bKa’ ’gyur*, *bsTan ’gyur*, *Bu ston chos ’byung* / NOT g.Ya’ sel (roman), *g.Ya’-sel*',
         },
       ],
       primarySourcesAndTextualCriticism: [
@@ -135,32 +135,43 @@ export function buildDefaultHmstStyleGuide(): StyleGuideRecord {
       ],
     },
     promptPacks: {
-      citationAndTitle: `【HMST 最高優先標準（版本：November 3, 2026）】
-生成文獻標題、引著格式與參考書目條目時，凡 HMST 有明文規定者一律優先遵循 HMST：
-1. 單行本／手冊／專著：Author Name, Book Title (Place: Publisher, Year). 若為定期更新版本手冊：Author Name, Title, version of Month Day, Year (Place: Publisher, Year).
-2. 期刊論文：Author Name, “Article Title,” Journal Name Volume, no. Issue (Year): pp–pp.（書目頁碼範圍如須標記前綴採 pp.）。
-3. 論文集章節：Author Name, “Chapter Title,” in Volume Title, ed. Editor Name (Place: Publisher, Year), pp. xx–yy.
-4. 多個出版地以斜線分隔（如 Place1/Place2: Publisher, Year）；線上文獻／部落格保留準確日期與平台名。
-5. 嚴格保留梵文 IAST（完整附加符號，如 nirvāṇa、saṃsāra）與藏文威利轉寫規範（基字大寫、連字號連接專名與宗派名，前加字 ’a 用 ’，如 bKa’ ’gyur、rDzogs-chen、dBu-ma-thal-’gyur-ba）。
-6. 嚴禁捏造未出現在文本中的出版地、出版社、年份或頁碼。`,
-      literatureReview: `【HMST 最高優先標準（版本：November 3, 2026）】
-本篇文獻綜述在**格式書寫、引文標註、梵藏轉寫、學派命名與參考文獻**等一切維度，凡 HMST 有明文規定者，一律優先遵循 HMST 作為最高標準：
-1. **外國學者與引用規範**：正文首次提及外國學者採「中文通行譯名（外文原名）」；文中簡稱引文與考釋條目若採西文引證格式，嚴格依 HMST §15（作者姓氏大寫/小型大寫＋年份，如 \`ALMOGI 2009: 45\`，多人 \`*et al.*\` 斜體）；腳註不寫完整書目，完整書目統一列於文末「參考文獻（依 HMST 體例）」。
-2. **文末必附「參考文獻（HMST 體例）」**：將本次綜述涉及的核心文獻依 HMST §16 規範整理（分「一手原典／Primary Sources」與「二手研究／Secondary Sources」，嚴格格式、多地用 \`/\`、頁碼範圍用 \`pp.\`、藏文寫本/大藏經可標 \`[BDRC: W...]\` 與 HMST 版本代號如 D/P/N/C/J）。
-3. **梵文與藏文格式鐵律（HMST §§7–9, 12）**：
-   - 梵文普通名詞一律小寫斜體（如 *nirvāṇa*、*saṃsāra*、*pāda*s，複數 s 正體），絕不用無附加符號的英語化拼寫；
-   - 宗派、學派、教理立場名、大藏經部類與字體名一律大寫正體、藏文專名以連字號連接且基字大寫（如 Prāsaṅgika-Madhyamaka、Yogācāra、rDzogs-chen、dBu-ma-thal-’gyur-ba、dKon-brtsegs、dBu-can）；
-   - *bKa’ ’gyur* 與 *bsTan ’gyur* 視為書名斜體；伏藏文獻標 \`(revealed)\`；寫本葉碼採 \`fol. 263a6–b1\` 格式。`,
-      translationAndFormatting: `【HMST 最高優先標準（版本：November 3, 2026）】
-在翻譯與整理原文格式時，凡 HMST 有明文規定者一律優先遵循 HMST：
-1. 梵文一律保留完整 IAST 附加符號，普通名詞小寫斜體（複數 s 正體），斜體詞內圓括號保持正體；宗派／學派名（如 Prāsaṅgika-Madhyamaka、Yogācāra、rDzogs-chen）大寫正體絕不斜體。
-2. 藏文威利轉寫遵守基字大寫、專名連字號（如 dBu-ma-thal-’gyur-ba、Klong-chen-pa、Rong-zom-pa）與彎引號 ’；*bKa’ ’gyur*、*bsTan ’gyur* 斜體；寫本葉碼保持 \`fol. 263a6–b1\` 規範。
-3. 腳註與正文編號精確同步（\`[^n]\`），保留原文 HMST 引文簡稱（如 \`ALMOGI 2009\`）與縮略代號（D/P/N/C/J、BDRC 等）。`,
-      generalQA: `【HMST 最高優先標準（版本：November 3, 2026）】
-回答中凡涉及學術引用、參考書目、梵藏轉寫、宗派命名與原典頁葉碼，一律優先遵循 Dorji Wangchuk 教授《漢堡藏學體例手冊 (HMST)》：
-- 梵文完整 IAST、普通名詞小寫斜體；宗派／學派名正體大寫（Prāsaṅgika-Madhyamaka、rDzogs-chen）；
-- 藏文威利基字大寫、專名連字號、前加字 ’a 用 ’；*bKa’ ’gyur* / *bsTan ’gyur* 斜體；寫本葉碼 \`fol. XaY–bZ\`；
-- 二手文獻簡稱採 \`SURNAME Year: page\`，完整書目採 HMST §16 格式（頁碼用 \`pp.\`、多地用 \`/\`、必要時附 \`[BDRC: W...]\`）。`,
+      citationAndTitle: `【HMST 標題、引文與藏梵正字法鐵律（Dorji Wangchuk, Nov 3, 2026）】
+1. 藏文正字法與斜體區分 (§7–8, §12，務必用 Markdown *...* 精確標示)：
+   - 專名（人名、頭銜、宗派、寺院、地名、學派、部類、字體）：正體（嚴禁斜體）、連字號連接音節、首基字（ming gzhi）大寫，如 mKhan-po dBang-phyug-bsod-nams、rNying-ma、Sa-skya、bKa’-brgyud、dGe-lugs、sDe-dge、rDzogs-chen、dBu-ma-thal-’gyur-ba。
+   - 藏文書名／典籍題名：Markdown 斜體 *...*、空格分隔不連字、首音節基字大寫，保留 g.y 句點與彎撇號 ’（U+2019），如 *g.Ya’ sel*、*bKa’ ’gyur*、*bsTan ’gyur*、*Bu ston chos ’byung*（刪 bzhugs so）。
+   - 普通藏文詞彙與藏文原典引文：全小寫 Markdown 斜體、空格分隔不連字，如 *bla ma*、*dpe cha*、*snang sog gong gsum zhes pa ma gtogs*。
+2. 印度與西文書名／短引／書目 (§2.4, §12–16)：
+   - 英文書名全斜體（NYT maximal capitalization），論文篇名正體加雙引號；印度典籍一律用斜體梵題（重構加 *）。
+   - 單行本：Author, *Book Title*. Place: Publisher, Year. 定期更新手冊：Dorji Wangchuk, *Hamburg Manual of Style for Tibetology (HMST)*, version of November 3, 2026 (Hamburg: Universität Hamburg, 2026).
+   - 期刊：Author, “Article Title.” *Journal* Vol (Issue), Year, pp. X–Y. 多出版地用 /，多出版社用 &，藏地寫 Town, Region（連字號正體 Wylie），BDRC 置末 [BDRC: W...]。嚴禁捏造缺失資訊。`,
+      literatureReview: `【HMST 文獻綜述與藏梵正字法鐵律（Dorji Wangchuk, Nov 3, 2026）】
+1. 藏文與梵文正字法（§§7–10, §12，Markdown 必須精確執行斜體與正體區分）：
+   - 藏文專名（人名、頭銜、宗派、寺院、地名、學派、部類、卷名、字體）：**正體（嚴禁加 *...*）**、連字號連接音節、每詞首個基字（ming gzhi）大寫、’a 用彎撇號 ’（U+2019），如 mKhan-po dBang-phyug-bsod-nams、rNying-ma、Sa-skya、bKa’-brgyud、dGe-lugs、Klong-chen-pa、sDe-dge、rDzogs-chen、dBu-ma-thal-’gyur-ba、dBu-can。
+   - 藏文書名／典籍題名：**Markdown 斜體 *...***、空格分隔不連字、首音節基字大寫、保留 g.y 句點，如 *g.Ya’ sel*、*bKa’ ’gyur*、*bsTan ’gyur*、*Bu ston chos ’byung*。
+   - 藏文普通名詞／術語與原典引文：**全小寫 Markdown 斜體 *...***、空格分隔不連字，如 *bla ma*、*gter ma*、*dpe cha*、*tshig don rig pa*、*snang sog gong gsum zhes pa ma gtogs*。
+   - 梵文採完整 IAST：普通名詞小寫斜體（*nirvāṇa*, *saṃsāra*, *pāda*s 複數 -s 正體）；學派與乘名正體大寫（Prāsaṅgika-Madhyamaka, Mahāyāna, Pāramitāyāna, Mantrayāna；禁用幽靈詞 Sūtrayāna）。
+2. 綜述結構與引文 (§1, §13–16)：
+   - 嚴格按年代鋪排考釋史，首次提及外國學者採「通行中文譯名（外文原名）」；二手短引採 SMALL CAPS 姓氏＋年份＋冒號＋精確頁碼（ALMOGI 2009: 170–178；禁用 p./pp.、ff.、passim，短引代表著作而非人物主語；*et al.* 斜體）。
+   - 文末附「參考文獻（依 HMST 體例）」：依 Primary (Indic / Tibetan / Chinese) 與 Secondary 分欄，名先姓後、年份殿後、必標 pp./fols.、多出版地用 /、寫本標 fol. XaY–bZ、伏藏標 (revealed)、存疑標 (ascribed)、BDRC 置末 [BDRC: W...]。`,
+      translationAndFormatting: `【HMST 雙語翻譯與藏梵正字法最高標準（Dorji Wangchuk, Nov 3, 2026）】
+1. 藏文 Wylie 正字法鐵律（§§7–8, §12，譯文與標註必須嚴格以 Markdown 區分正體／斜體）：
+   - **專名／人名／頭銜／教派／寺院／地名／學派／部類／字體 → 正體（絕不斜體）、連字號連接、首基字（ming gzhi）大寫**：如 mKhan-po dBang-phyug-bsod-nams、rNying-ma、Sa-skya、bKa’-brgyud、dGe-lugs、Klong-chen-pa、sDe-dge、rDzogs-chen、dBu-ma-thal-’gyur-ba、dBu-can。
+   - **藏文書名／典籍題名 → Markdown 斜體 \`*...*\`、空格分隔不連字、首音節基字大寫**（保留 g.y 句點與彎撇號 ’ U+2019）：如 *g.Ya’ sel*、*bKa’ ’gyur*、*bsTan ’gyur*、*Bu ston chos ’byung*。
+   - **藏文普通名詞與原典引文／片語 → 全小寫 Markdown 斜體 \`*...*\`、空格分隔不連字**：如 *bla ma*、*gter ma*、*dpe cha*、*snang sog gong gsum zhes pa ma gtogs*。
+   - 前加字／後加字 ’a 一律用彎撇號 ’（U+2019），絕不用直撇號 '；藏文引文單 shad 前空一格 |，雙 shad 連寫 ||。
+2. 梵文與雙語術語 (§9–10)：
+   - 梵文用完整 IAST；普通名詞小寫斜體（*nirvāṇa*, *paṇḍita*, *pāda*s 複數 -s 正體；斜體內括號正體 *ubhaya*(pra)*siddha*）；宗派／乘名正體大寫（Mahāyāna, Prāsaṅgika-Madhyamaka, Pāramitāyāna, Mantrayāna；禁用 Sūtrayāna）。
+   - 雙語對照採 English (*Sanskrit*: *Tibetan*) 規範（不加 Skt./Tib.）；若原文使用藏語音寫（Phonetic Transcription），且附錄或文內有對應 Wylie，譯文須於括號內還原標準 HMST 轉寫（專名正體連字、書名與術語斜體）。
+3. 翻譯與腳註 (§5, §11, §13–15, §17)：
+   - 嚴守「文法句法分析 → 忠實直譯 → 學術精確流暢譯文」三階譯法，補字置方括號 [ ]；寫本葉碼寫 fol. 263a6–b1；伏藏標 (revealed)；二手短引保留 SURNAME Year: page；正文與腳註以 [^n] 精確同步，作品縮寫斜體（*MW*, *ITLR*），證本與資源正體（D, P, S, BDRC, rKTs）。`,
+      generalQA: `【HMST 藏學問答與藏梵正字法鐵律（Dorji Wangchuk, Nov 3, 2026）】
+所有回答、轉寫、引文與書目必須嚴格遵循 HMST（Markdown 精確標記斜體 \`*...*\` 與正體）：
+1. 藏文正字法 (§§7–8, §12)：
+   - 專名（人名、頭銜、宗派、地名、寺院、學派、字體）一律**正體、連字號連接、首基字（ming gzhi）大寫**：mKhan-po dBang-phyug-bsod-nams、rNying-ma、Sa-skya、bKa’-brgyud、dGe-lugs、sDe-dge、rDzogs-chen、dBu-ma-thal-’gyur-ba。
+   - 藏文書名一律**斜體、空格分隔、首音節基字大寫**：*g.Ya’ sel*、*bKa’ ’gyur*、*bsTan ’gyur*。
+   - 藏文普通詞彙與原典引文一律**全小寫斜體、空格分隔**：*bla ma*、*dpe cha*、*snang sog gong gsum zhes pa ma gtogs*。
+   - 前加字 ’a 用彎撇號 ’（U+2019），g.y 保留句點（*g.Ya’ sel*）。
+2. 梵文與引文書目 (§9, §13–17)：梵文完整 IAST、普通名詞小寫斜體（*nirvāṇa*）、學派乘名正體大寫（Prāsaṅgika-Madhyamaka, Pāramitāyāna；禁用 Sūtrayāna）。二手短引採 SURNAME Year: page（禁用 p./pp./ff./passim）；一手寫本採 fol. XaY–bZ；書目必標 pp./fols. 與 [BDRC: W...]；作品縮寫斜體（*MW*, *ITLR*），證本正體（D, P, S, BDRC, rKTs）。`,
     },
     history: [
       {
@@ -223,14 +234,14 @@ export function getStyleGuidePromptBlock(context: StyleGuidePromptContext): stri
   const basePack = guide.promptPacks?.[context] || '';
   if (!basePack.trim()) return '';
 
-  // In Eco Token Mode, keep HMST directive compact on high-frequency translation/QA calls to save ~400-600 input tokens per request
+  // In Eco Token Mode, keep HMST directive compact while NEVER truncating the core Tibetan/Sanskrit orthography block
   const ecoMode = getSettings().ecoTokenMode !== false;
   const maxLen =
     ecoMode && (context === 'translationAndFormatting' || context === 'generalQA')
-      ? 900
+      ? 1650
       : ecoMode && context === 'citationAndTitle'
-        ? 1100
-        : 2400;
+        ? 1500
+        : 2800;
   const trimmedPack =
     basePack.trim().length > maxLen
       ? `${basePack.trim().slice(0, maxLen).trim()}…`

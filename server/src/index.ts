@@ -68,6 +68,7 @@ import {
   mergeGrammarRules,
   saveGlossBlocksToCorpus,
   saveGrammarKb,
+  syncParagraphGlossToCorpus,
   updateGlossCorpusEntry,
   type CorpusVerificationStatus,
   type GrammarLanguage,
@@ -85,6 +86,14 @@ import {
   streamGenerateLiteratureReview,
 } from './literatureReviewService.js';
 import { extractHeuristicOutline, generateAiOutline } from './outlineService.js';
+import {
+  applyPhoneticGlossaryToDocument,
+  extractPhoneticGlossaryHeuristic,
+  extractPhoneticGlossaryWithAi,
+  formatWylieHmst,
+  inferHmstCategory,
+  normalizeHmstWylieRaw,
+} from './phoneticGlossaryService.js';
 import {
   applyExtractedStyleGuide,
   detectHmstVersionLabel,
@@ -1816,7 +1825,18 @@ app.patch('/api/documents/:id/paragraphs/:pid', (req, res) => {
     res.status(404).json({ error: '找不到此段落。' });
     return;
   }
-  const { source, translation, bookmarked, userNote, tags, glossMarkdown } = req.body || {};
+  const oldSource = para.source;
+  const oldGlossMarkdown = para.glossMarkdown;
+  const {
+    source,
+    translation,
+    bookmarked,
+    userNote,
+    tags,
+    glossMarkdown,
+    syncCorpus,
+  } = req.body || {};
+
   if (typeof source === 'string') para.source = source;
   if (typeof translation === 'string') para.translation = translation;
   if (typeof bookmarked === 'boolean') para.bookmarked = bookmarked;
@@ -1833,7 +1853,147 @@ app.patch('/api/documents/:id/paragraphs/:pid', (req, res) => {
     para.tags = tags.map((t: unknown) => String(t).trim()).filter(Boolean);
   }
   saveDocument(doc);
-  res.json({ paragraph: para });
+
+  // Full-site live sync: editing transcription or Leipzig gloss in Reader automatically
+  // updates the Corpus, Morpheme Concordance, Lexicon Lookup & local gloss memory.
+  let corpusSync: {
+    syncedCount: number;
+    updatedKeys: string[];
+    removedStaleKeys: string[];
+    totalEntries: number;
+  } | undefined;
+  const shouldSyncCorpus =
+    syncCorpus !== false &&
+    (typeof glossMarkdown === 'string' || typeof source === 'string');
+  if (shouldSyncCorpus) {
+    try {
+      corpusSync = syncParagraphGlossToCorpus({
+        oldMarkdown: oldGlossMarkdown,
+        newMarkdown: para.glossMarkdown,
+        oldSource,
+        newSource: para.source,
+        sourceDoc: doc.title,
+        status: 'verified',
+        engine: 'reader-manual-edit',
+      });
+      if (corpusSync.syncedCount > 0 || corpusSync.removedStaleKeys.length > 0) {
+        notifyDataChanged('all');
+        scheduleQuietCloudPush();
+      }
+    } catch (err) {
+      console.warn('[Reader->Corpus Sync] non-fatal sync warning:', err);
+    }
+  }
+
+  res.json({ paragraph: para, corpusSync });
+});
+
+// --- Document Phonetic Transcription ↔ HMST Tibetan Wylie Glossary ---
+app.post('/api/documents/:id/phonetic-glossary/extract', async (req, res) => {
+  const doc = getDocument(req.params.id);
+  if (!doc) {
+    res.status(404).json({ error: '找不到此文獻。' });
+    return;
+  }
+  try {
+    const useAi = Boolean(req.body?.useAi);
+    const merge = req.body?.merge !== false;
+    const model = String(req.body?.model || 'gemini-4-hydrogen');
+
+    const extracted = useAi
+      ? await extractPhoneticGlossaryWithAi(doc, model)
+      : extractPhoneticGlossaryHeuristic(doc);
+
+    let nextEntries = extracted;
+    if (merge && Array.isArray(doc.phoneticGlossary) && doc.phoneticGlossary.length > 0) {
+      const mergedMap = new Map<string, (typeof extracted)[number]>();
+      for (const existing of doc.phoneticGlossary) {
+        mergedMap.set(existing.phonetic.toLowerCase(), existing);
+      }
+      for (const item of extracted) {
+        const key = item.phonetic.toLowerCase();
+        if (!mergedMap.has(key)) {
+          mergedMap.set(key, item);
+        }
+      }
+      nextEntries = Array.from(mergedMap.values()).sort((a, b) =>
+        a.phonetic.localeCompare(b.phonetic, 'en', { sensitivity: 'base' }),
+      );
+    }
+
+    doc.phoneticGlossary = nextEntries;
+    saveDocument(doc);
+    notifyDataChanged('documents', doc.id);
+    scheduleQuietCloudPush();
+
+    res.json({
+      document: doc,
+      extractedCount: extracted.length,
+      totalCount: nextEntries.length,
+      mode: useAi ? 'ai' : 'heuristic',
+    });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '附錄音寫對照表萃取失敗。',
+    });
+  }
+});
+
+app.put('/api/documents/:id/phonetic-glossary', (req, res) => {
+  const doc = getDocument(req.params.id);
+  if (!doc) {
+    res.status(404).json({ error: '找不到此文獻。' });
+    return;
+  }
+  const rawEntries = Array.isArray(req.body?.entries) ? req.body.entries : [];
+  const cleaned = rawEntries
+    .map((item: Record<string, unknown>) => {
+      const phonetic = String(item?.phonetic || '').trim();
+      const wylieRaw = normalizeHmstWylieRaw(String(item?.wylie || ''));
+      if (!phonetic || !wylieRaw) return null;
+      const cat =
+        item?.category === 'proper_noun' || item?.category === 'title' || item?.category === 'term'
+          ? item.category
+          : inferHmstCategory(wylieRaw, phonetic);
+      const formatted = formatWylieHmst(wylieRaw, cat);
+      return {
+        id: String(item?.id || uuidv4().slice(0, 10)),
+        phonetic,
+        wylie: formatted.plain,
+        category: cat,
+        note: typeof item?.note === 'string' && item.note.trim() ? item.note.trim() : undefined,
+        sourcePage:
+          typeof item?.sourcePage === 'string' && item.sourcePage.trim()
+            ? item.sourcePage.trim()
+            : undefined,
+      };
+    })
+    .filter(Boolean);
+
+  doc.phoneticGlossary = cleaned;
+  saveDocument(doc);
+  notifyDataChanged('documents', doc.id);
+  scheduleQuietCloudPush();
+  res.json({ document: doc, totalCount: cleaned.length });
+});
+
+app.post('/api/documents/:id/phonetic-glossary/apply', (req, res) => {
+  const doc = getDocument(req.params.id);
+  if (!doc) {
+    res.status(404).json({ error: '找不到此文獻。' });
+    return;
+  }
+  const result = applyPhoneticGlossaryToDocument(doc);
+  if (result.annotatedParagraphs > 0) {
+    saveDocument(doc);
+    notifyDataChanged('documents', doc.id);
+    scheduleQuietCloudPush();
+  }
+  res.json({
+    document: doc,
+    annotatedParagraphs: result.annotatedParagraphs,
+    annotatedMatches: result.annotatedMatches,
+  });
 });
 
 // --- Import 1: Existing Bilingual Markdown ---
@@ -2037,6 +2197,7 @@ app.post('/api/documents/:id/translate-pdf-batch', async (req, res) => {
       domain: doc.domain,
       model,
       previousContextHint,
+      phoneticGlossary: doc.phoneticGlossary,
       callbacks: {
         onTextDelta: (delta) => {
           sendSse(res, 'delta', { text: delta });
@@ -2285,6 +2446,7 @@ app.post('/api/documents/:id/translate-text-batch', async (req, res) => {
       domain: doc.domain,
       model,
       previousContextHint,
+      phoneticGlossary: doc.phoneticGlossary,
       callbacks: {
         onTextDelta: (delta) => sendSse(res, 'delta', { text: delta }),
       },

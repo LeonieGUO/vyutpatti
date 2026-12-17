@@ -14,7 +14,8 @@ export type UsageFeature =
   | 'outline_extract'
   | 'leipzig_gloss'
   | 'literature_review'
-  | 'style_guide_refresh';
+  | 'style_guide_refresh'
+  | 'phonetic_glossary_extract';
 
 export interface UsageEntry {
   id: string;

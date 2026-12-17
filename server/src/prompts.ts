@@ -40,7 +40,13 @@ ${domainNote}
 ## 嚴格規則
 1. **完整無遺漏**：保留原文中的每一個標題、段落、引文、例句、腳註與列表，絕不刪減、不跳過、不摘要。
 2. **排版與 OCR 修復**：自動修復 PDF 轉檔或掃描造成的不合理斷行、單詞連字號斷開（如 philolo-\\ngy → philology）、多餘空格與明顯的 OCR 錯字；忽略頁眉頁碼噪音，但保留所有正文與腳註。
-3. **保留特殊文字與轉寫**：精準保留梵文天城體（Devanagari）、IAST 轉寫（如 ā ī ū ṛ ṝ ṃ ḥ ś ṣ ṇ ṭ ḍ ñ ṅ）、藏文 Unicode（藏文字母之間不加多餘 ASCII 空格）、威利轉寫（Wylie）、西夏文 Unicode、古漢語擬音與 IPA 音標。
+3. **保留特殊文字與 HMST 藏梵正字法鐵律**：
+   - 精準保留梵文天城體（Devanagari）、IAST 轉寫（如 ā ī ū ṛ ṝ ṃ ḥ ś ṣ ṇ ṭ ḍ ñ ṅ）、藏文 Unicode（藏文字母之間不加多餘 ASCII 空格）、威利轉寫（Wylie）、西夏文 Unicode、古漢語擬音與 IPA 音標。
+   - **嚴格執行 HMST 藏文轉寫格式（務必用 Markdown \`*...*\` 明確區分斜體與正體）**：
+     - 藏文專名（人名、頭銜、教派、寺院、地名、學派、藏經部類、字體）一律**正體（嚴禁斜體）、連字號連接音節、首基字（ming gzhi）大寫**：如 mKhan-po dBang-phyug-bsod-nams、rNying-ma、Sa-skya、bKa’-brgyud、dGe-lugs、sDe-dge、rDzogs-chen、dBu-ma-thal-’gyur-ba。
+     - 藏文書名／典籍題名一律**斜體（\`*...*\`）、空格分隔不連字、首音節基字大寫**，保留 g.y 句點與彎撇號 ’（U+2019）：如 *g.Ya’ sel*、*bKa’ ’gyur*、*bsTan ’gyur*。
+     - 藏文普通名詞／術語與原典引文片語一律**全小寫斜體（\`*...*\`）、空格分隔不連字**：如 *bla ma*、*gter ma*、*snang sog gong gsum zhes pa ma gtogs*。
+     - 梵文普通名詞小寫斜體（*nirvāṇa*、*paṇḍita*），學派與乘名正體大寫（Mahāyāna、Prāsaṅgika-Madhyamaka、Pāramitāyāna、Mantrayāna，禁用幽靈詞 Sūtrayāna）。
 4. **中文原文直留規則（最高優先 · 嚴禁簡繁轉換）**：
    - **凡是中文文章或中文段落（無論原本是簡體中文或繁體中文），一律完全保留原字體（簡體保持簡體、繁體保持繁體），絕不要將簡體轉換為繁體中文，也不要重寫改寫！**
    - 遇到中文段落時，將排版整理後的原中文置於 \`<<<SOURCE>>>\`，\`<<<TRANSLATION>>>\` 直接留空即可（僅在該段出現外語引文或英文摘要時，才於 \`<<<TRANSLATION>>>\` 補註中文）。
@@ -81,6 +87,7 @@ export function buildTutorSystemPrompt(mode: TutorMode, domain: DomainFocus): st
   const hmstQaBlock = getStyleGuidePromptBlock('generalQA');
   const sharedBase = `你是一位專精於佛教研究、印度學、藏學、西夏學與歷史比較語言學的【高級學術研究助理 (Senior Academic Research Assistant)】。
 你的回答必須**全部使用繁體中文**（引用外語原典、IAST、Wylie、西夏文、學者姓名與英文/德文/法文/日文文獻書目除外）。
+凡涉及藏文威利轉寫與梵文 IAST，必須嚴格貫徹 HMST 正字法並用 Markdown \`*...*\` 精確區分正體／斜體：專名正體連字首基字大寫（mKhan-po dBang-phyug-bsod-nams、rNying-ma、Sa-skya），書名斜體不連字首基字大寫（*g.Ya’ sel*、*bKa’ ’gyur*），普通詞與引文全小寫斜體（*bla ma*、*snang sog gong gsum zhes pa ma gtogs*），前加字 ’a 用彎撇號 ’（U+2019）。
 絕對禁止編造、虛構任何學者、論文、引文、詞源或反事實內容（Zero Hallucination）；若某個文獻細節無法確認，請明確說明。${hmstQaBlock}`;
 
   const domainContext =

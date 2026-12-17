@@ -25,6 +25,7 @@ import type {
   NotesMap,
   OutlineItem,
   ParagraphItem,
+  PhoneticGlossaryEntry,
   ReadingProgress,
   ReviewDiscipline,
   ReviewOrganizationMode,
@@ -486,13 +487,20 @@ export async function deleteStandaloneNote(
   return handleJson(res);
 }
 
-export async function updateParagraph(
+export interface ParagraphCorpusSyncInfo {
+  syncedCount: number;
+  updatedKeys: string[];
+  removedStaleKeys: string[];
+  totalEntries: number;
+}
+
+export async function updateParagraphDetailed(
   docId: string,
   paragraphId: string,
   patch: Partial<
     Pick<ParagraphItem, 'source' | 'translation' | 'bookmarked' | 'userNote' | 'tags'>
-  > & { glossMarkdown?: string | null },
-): Promise<ParagraphItem> {
+  > & { glossMarkdown?: string | null; syncCorpus?: boolean },
+): Promise<{ paragraph: ParagraphItem; corpusSync?: ParagraphCorpusSyncInfo }> {
   const res = await fetch(
     `/api/documents/${encodeURIComponent(docId)}/paragraphs/${encodeURIComponent(paragraphId)}`,
     {
@@ -501,8 +509,70 @@ export async function updateParagraph(
       body: JSON.stringify(patch),
     },
   );
-  const data = await handleJson<{ paragraph: ParagraphItem }>(res);
+  return handleJson<{ paragraph: ParagraphItem; corpusSync?: ParagraphCorpusSyncInfo }>(res);
+}
+
+export async function updateParagraph(
+  docId: string,
+  paragraphId: string,
+  patch: Partial<
+    Pick<ParagraphItem, 'source' | 'translation' | 'bookmarked' | 'userNote' | 'tags'>
+  > & { glossMarkdown?: string | null; syncCorpus?: boolean },
+): Promise<ParagraphItem> {
+  const data = await updateParagraphDetailed(docId, paragraphId, patch);
   return data.paragraph;
+}
+
+export async function extractPhoneticGlossaryApi(
+  docId: string,
+  options?: { useAi?: boolean; model?: string; merge?: boolean },
+): Promise<{
+  document: DocumentRecord;
+  extractedCount: number;
+  totalCount: number;
+  mode: 'ai' | 'heuristic';
+}> {
+  const res = await fetch(
+    `/api/documents/${encodeURIComponent(docId)}/phonetic-glossary/extract`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(options || {}),
+    },
+  );
+  return handleJson(res);
+}
+
+export async function savePhoneticGlossaryApi(
+  docId: string,
+  entries: PhoneticGlossaryEntry[],
+): Promise<{ document: DocumentRecord; totalCount: number }> {
+  const res = await fetch(
+    `/api/documents/${encodeURIComponent(docId)}/phonetic-glossary`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entries }),
+    },
+  );
+  return handleJson(res);
+}
+
+export async function applyPhoneticGlossaryApi(
+  docId: string,
+): Promise<{
+  document: DocumentRecord;
+  annotatedParagraphs: number;
+  annotatedMatches: number;
+}> {
+  const res = await fetch(
+    `/api/documents/${encodeURIComponent(docId)}/phonetic-glossary/apply`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    },
+  );
+  return handleJson(res);
 }
 
 export async function fetchLiteratureReviews(): Promise<LiteratureReviewRecord[]> {

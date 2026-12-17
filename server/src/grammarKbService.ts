@@ -783,3 +783,175 @@ export function deleteGlossCorpusEntry(key: string): { ok: boolean; totalEntries
   }
   return { ok: true, totalEntries };
 }
+
+function detectGlossBlockLang(text: string): GrammarLanguage {
+  if (/[\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}]/u.test(text)) return 'tangut';
+  if (/[\u0F00-\u0FFF]/.test(text)) return 'tibetan';
+  return 'sanskrit';
+}
+
+function makeCorpusKey(lang: GrammarLanguage, ex: string): string {
+  return createHash('md5')
+    .update(`${lang}:${ex}`)
+    .digest('hex')
+    .slice(0, 24);
+}
+
+/**
+ * Live full-site synchronization when the user edits a paragraph's transcription
+ * (`source`) or Leipzig gloss (`glossMarkdown`) inside the Reader.
+ *
+ * - Updates existing corpus entries in place (preserving scholarly interpretations &
+ *   notes, migrating the key cleanly if `\ex` changed so no stale duplicate remains).
+ * - Creates/updates entries as `verified` (human-proofread in the Reader) so the
+ *   Tangut Corpus, Morpheme Concordance, Lexicon Lookup, and local gloss memory all
+ *   reflect the correction immediately across the entire website.
+ */
+export function syncParagraphGlossToCorpus(params: {
+  oldMarkdown?: string;
+  newMarkdown?: string;
+  oldSource?: string;
+  newSource?: string;
+  sourceDoc: string;
+  status?: CorpusVerificationStatus;
+  engine?: string;
+}): {
+  syncedCount: number;
+  updatedKeys: string[];
+  removedStaleKeys: string[];
+  totalEntries: number;
+} {
+  const corpusPath = getGlossCorpusPath();
+  const now = new Date().toISOString();
+  const status: CorpusVerificationStatus = params.status || 'verified';
+  const engine = params.engine || 'reader-manual-edit';
+  const sourceDoc = (params.sourceDoc || '個人閱讀器標註語料').trim();
+
+  const collectGlossMarkdown = (md?: string, src?: string): string => {
+    const parts: string[] = [];
+    if (md && md.trim()) parts.push(md.trim());
+    if (src && /\\gla\b/.test(src) && /\\glc\b/.test(src)) {
+      parts.push(src.trim());
+    }
+    return parts.join('\n\n');
+  };
+
+  const oldCombined = collectGlossMarkdown(params.oldMarkdown, params.oldSource);
+  const newCombined = collectGlossMarkdown(params.newMarkdown, params.newSource);
+
+  const oldBlocks = oldCombined ? parseGlossBlocksFromMarkdown(oldCombined) : [];
+  const newBlocks = newCombined ? parseGlossBlocksFromMarkdown(newCombined) : [];
+
+  const toUpsert: GlossCacheEntry[] = [];
+  const updatedKeys: string[] = [];
+  const removedStaleKeys: string[] = [];
+  const newKeySet = new Set<string>();
+
+  for (let i = 0; i < newBlocks.length; i++) {
+    const blk = newBlocks[i];
+    const lang = detectGlossBlockLang(blk.ex + blk.tokens.map((t) => t.gla).join(''));
+    const newKey = makeCorpusKey(lang, blk.ex);
+    newKeySet.add(newKey);
+
+    let existing = getCorpusEntryByKey(corpusPath, newKey);
+
+    // If the user fixed the transcription (\ex), migrate the old corpus entry seamlessly
+    const oldBlk = oldBlocks[i];
+    if (!existing && oldBlk) {
+      const oldLang = detectGlossBlockLang(oldBlk.ex + oldBlk.tokens.map((t) => t.gla).join(''));
+      const oldKey = makeCorpusKey(oldLang, oldBlk.ex);
+      if (oldKey !== newKey) {
+        const oldEntry = getCorpusEntryByKey(corpusPath, oldKey);
+        if (oldEntry) {
+          existing = oldEntry;
+          deleteCorpusEntryByKey(corpusPath, oldKey);
+          removedStaleKeys.push(oldKey);
+        }
+      }
+    }
+
+    toUpsert.push({
+      key: newKey,
+      lang,
+      sourceDoc: existing?.sourceDoc || sourceDoc,
+      status,
+      engine,
+      verifiedAt: status === 'verified' ? now : existing?.verifiedAt,
+      reviewerNote: existing?.reviewerNote,
+      interpretations: existing?.interpretations,
+      textSnippet: blk.ex.slice(0, 120),
+      markdown: `\`\`\`gloss\n${blk.rawBlock}\n\`\`\``,
+      sentences: [{ num: blk.num, ex: blk.ex, tokens: blk.tokens, ft: blk.ft }],
+      detectedScript: lang,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    });
+    updatedKeys.push(newKey);
+  }
+
+  // Also handle transcription-only edits on non-gloss paragraphs whose exact source text
+  // already exists as an `\ex` entry in the corpus.
+  if (
+    newBlocks.length === 0 &&
+    params.oldSource &&
+    params.newSource &&
+    params.oldSource.trim() !== params.newSource.trim()
+  ) {
+    const oldTrim = params.oldSource.trim();
+    const newTrim = params.newSource.trim();
+    const oldLang = detectGlossBlockLang(oldTrim);
+    const oldKey = makeCorpusKey(oldLang, oldTrim);
+    const existing = getCorpusEntryByKey(corpusPath, oldKey);
+    if (existing) {
+      const newLang = detectGlossBlockLang(newTrim);
+      const newKey = makeCorpusKey(newLang, newTrim);
+      const updatedSentences = (existing.sentences || []).map((s, idx) =>
+        idx === 0 ? { ...s, ex: newTrim } : s,
+      );
+      const updatedMarkdown = existing.markdown.replace(
+        /^(\\ex\s+).*$/m,
+        `$1${newTrim}`,
+      );
+      if (oldKey !== newKey) {
+        deleteCorpusEntryByKey(corpusPath, oldKey);
+        removedStaleKeys.push(oldKey);
+      }
+      toUpsert.push({
+        ...existing,
+        key: newKey,
+        lang: newLang,
+        status,
+        engine,
+        verifiedAt: status === 'verified' ? now : existing.verifiedAt,
+        textSnippet: newTrim.slice(0, 120),
+        markdown: updatedMarkdown,
+        sentences: updatedSentences,
+        updatedAt: now,
+      });
+      updatedKeys.push(newKey);
+    }
+  }
+
+  // Clean up any leftover old keys that were renamed inside the same edit
+  for (const oldBlk of oldBlocks) {
+    const oldLang = detectGlossBlockLang(oldBlk.ex + oldBlk.tokens.map((t) => t.gla).join(''));
+    const oldKey = makeCorpusKey(oldLang, oldBlk.ex);
+    if (!newKeySet.has(oldKey) && !removedStaleKeys.includes(oldKey) && newBlocks.length > 0) {
+      const res = deleteCorpusEntryByKey(corpusPath, oldKey);
+      if (res.deleted) removedStaleKeys.push(oldKey);
+    }
+  }
+
+  if (toUpsert.length === 0) {
+    const stats = getCorpusStorageStats(corpusPath);
+    return { syncedCount: 0, updatedKeys: [], removedStaleKeys, totalEntries: stats.totalEntries };
+  }
+
+  const { totalEntries } = upsertCorpusEntries(corpusPath, toUpsert);
+  return {
+    syncedCount: toUpsert.length,
+    updatedKeys,
+    removedStaleKeys,
+    totalEntries,
+  };
+}
