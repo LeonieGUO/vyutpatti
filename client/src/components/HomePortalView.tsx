@@ -7,6 +7,7 @@ import {
   BookOpenText,
   Database,
   GitBranch,
+  Keyboard,
   Languages,
   Library,
   Network,
@@ -35,6 +36,7 @@ interface HomePortalViewProps {
   onEnterTangutGloss: () => void;
   onEnterOtherGloss: () => void;
   onEnterTangutConverter: () => void;
+  onEnterTangutIme: () => void;
   onEnterKnowledgeBase: () => void;
   onEnterReview: () => void;
   onEnterNotes: () => void;
@@ -53,6 +55,7 @@ export function HomePortalView({
   onEnterTangutGloss,
   onEnterOtherGloss,
   onEnterTangutConverter,
+  onEnterTangutIme,
   onEnterKnowledgeBase,
   onEnterReview,
   onEnterNotes,
@@ -115,12 +118,12 @@ export function HomePortalView({
     {
       id: 'tangut-lexicon',
       title: '西夏語辭書查詢',
-      subtitle: 'Tangut Lexicon, Grammar & Fuzzy Lookup',
+      subtitle: 'Tangut Lexicon, Radicals & Similar Glyphs',
       description:
-        '輸入西夏字或詞查詢讀音、韓小忙／李範文詞典釋義與原書掃描頁、模糊查詢、語法助詞功能與全語料庫對齊例句',
+        '整合韓小忙／李範文詞典釋義與原書掃描頁，支援模糊查詢、部首部件、形近字比對、漢字查近義西夏字、語法助詞功能與全語料庫例句',
       icon: BookOpen,
-      metric: '25,209 詞條 · 韓 4,872 頁 ＋ 李 730 頁原圖',
-      badge: '韓小忙 ＋ 李範文 · 原書頁跳轉',
+      metric: '25,209 詞條 · 742 部件 · 韓 4,872 頁 ＋ 李 730 頁',
+      badge: '韓小忙 ＋ 李範文 · 部首／形近／漢字反查',
       accentDot: '#60a5fa',
       onClick: onEnterTangutLexicon,
     },
@@ -175,6 +178,18 @@ export function HomePortalView({
       onClick: onEnterTangutConverter,
     },
     {
+      id: 'tangut-ime',
+      title: '西夏文在線輸入法',
+      subtitle: 'Online Unicode Tangut Input Method',
+      description:
+        '免安裝本機輸入法，網頁直接以四角號碼、李範文《夏漢字典》序號、龔煌城擬音或漢字詞義輸入標準 Unicode 西夏文並一鍵查詞標註',
+      icon: Keyboard,
+      metric: '6,090 字全碼表 · a–e 快捷上屏 · 0 Token 離線可用',
+      badge: '四角號碼 · 夏漢序號 · 擬音 · 漢字義',
+      accentDot: '#2dd4bf',
+      onClick: onEnterTangutIme,
+    },
+    {
       id: 'other-gloss',
       title: '其它佛教語文學常用語言文字自動萊比錫標注法',
       subtitle: 'Sanskrit · Classical Tibetan · Buddhist Philology',
@@ -188,7 +203,7 @@ export function HomePortalView({
   ];
 
   return (
-    <div className="min-h-full flex flex-col justify-between max-w-5xl mx-auto px-2 sm:px-4 py-8 sm:py-12">
+    <div className="min-h-full flex flex-col justify-between max-w-6xl mx-auto px-2 sm:px-4 py-8 sm:py-12">
       {/* VākBod Replicated Hero (Qomolangma Ume + Cormorant Garamond Epigraph) */}
       <div className="text-center max-w-4xl mx-auto">
         <div
@@ -221,8 +236,8 @@ export function HomePortalView({
         </p>
       </div>
 
-      {/* 4 Calm Apple Books × Craft × Linear Primary Module Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-10 sm:my-12">
+      {/* 3-Column Apple Books × Craft × Linear Primary Module Grid (9 cards = 3×3) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 my-10 sm:my-12">
         {cards.map((card) => {
           const Icon = card.icon;
           return (

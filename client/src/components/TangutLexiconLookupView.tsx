@@ -7,29 +7,41 @@ import {
   ChevronRight,
   ChevronUp,
   FileImage,
+  Grid2x2,
+  Keyboard,
   Languages,
   Loader2,
   Scale,
   Search,
+  Shapes,
   Sparkles,
   X,
 } from 'lucide-react';
 import {
+  fetchTangutRadicalsApi,
+  findSimilarTangutGlyphsApi,
   getHanXiaomangPageUrl,
   getLiFanwenPageUrl,
   lookupTangutLexiconApi,
+  searchTangutByChineseApi,
+  searchTangutByRadicalsApi,
   stepHanXiaomangPageApi,
   updateGlossCorpusEntryApi,
 } from '../api';
 import type {
+  ChineseMeaningMatch,
   HanScanPageRef,
   LiFanwenOcrEntry,
+  SimilarGlyphMatch,
   TangutDictEntry,
   TangutDictEntryExample,
   TangutDictSense,
   TangutLexiconLookupResult,
+  TangutRadicalCharMatch,
+  TangutRadicalInfo,
 } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { InlineTangutImeBar } from './TangutImeView';
 
 const GRAMMAR_CATEGORY_LABELS: Record<string, string> = {
   directional_prefix: '趨向前綴',
@@ -262,6 +274,7 @@ interface HanDictEntryCardProps {
   verifyingKey: string | null;
   onVerify: (key: string) => void;
   onSelectQuery: (q: string) => void;
+  onFindSimilar: (ch: string) => void;
   onSendToGloss: (tangutText: string) => void;
   onOpenScan: (scan: ActiveScanState) => void;
 }
@@ -272,6 +285,7 @@ function HanDictEntryCard({
   verifyingKey,
   onVerify,
   onSelectQuery,
+  onFindSimilar,
   onSendToGloss,
   onOpenScan,
 }: HanDictEntryCardProps) {
@@ -355,6 +369,18 @@ function HanDictEntryCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          {e.entryType === 'head' && (
+            <button
+              type="button"
+              onClick={() => onFindSimilar(e.headword)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] cursor-pointer transition hover:opacity-90"
+              style={{ backgroundColor: 'rgba(167, 139, 250, 0.14)', color: '#c4b5fd' }}
+              title={`檢索與「${e.headword}」同偏旁／四角相近的形近易混西夏字`}
+            >
+              <Shapes className="w-3 h-3" />
+              <span>形近字</span>
+            </button>
+          )}
           {hanPages.length > 0 && (
             <button
               type="button"
@@ -825,12 +851,19 @@ function LiFanwenOcrCard({
 }
 
 interface TangutLexiconLookupViewProps {
+  initialQuery?: string;
   onSendToGloss: (tangutText: string) => void;
 }
 
-export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupViewProps) {
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
+export function TangutLexiconLookupView({
+  initialQuery,
+  onSendToGloss,
+}: TangutLexiconLookupViewProps) {
+  const [lookupTool, setLookupTool] = useState<'general' | 'radical' | 'similar' | 'chinese'>('general');
+  const [showInlineIme, setShowInlineIme] = useState(false);
+
+  const [query, setQuery] = useState(initialQuery || '');
+  const [debouncedQuery, setDebouncedQuery] = useState((initialQuery || '').trim());
   const [fuzzy, setFuzzy] = useState(true);
   const [result, setResult] = useState<TangutLexiconLookupResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -840,14 +873,46 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
   const [verifyingKey, setVerifyingKey] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<'dict' | 'grammar' | 'corpus' | 'all'>('dict');
 
+  // Radical / Component Lookup state
+  const [radicalPos, setRadicalPos] = useState<'all' | '左' | '右' | '上'>('all');
+  const [radicals, setRadicals] = useState<TangutRadicalInfo[]>([]);
+  const [radicalsLimit, setRadicalsLimit] = useState(90);
+  const [selectedComponents, setSelectedComponents] = useState<string[]>([]);
+  const [radicalStrokes, setRadicalStrokes] = useState('');
+  const [radicalMatches, setRadicalMatches] = useState<TangutRadicalCharMatch[]>([]);
+  const [radicalTotal, setRadicalTotal] = useState(0);
+  const [radicalLoading, setRadicalLoading] = useState(false);
+
+  // Similar-Glyph Lookup state
+  const [similarChar, setSimilarChar] = useState('');
+  const [similarTargetInfo, setSimilarTargetInfo] = useState<TangutRadicalCharMatch | null>(null);
+  const [similarMatches, setSimilarMatches] = useState<SimilarGlyphMatch[]>([]);
+  const [similarLoading, setSimilarLoading] = useState(false);
+
+  // Chinese-Meaning -> Tangut Jump state
+  const [chineseQuery, setChineseQuery] = useState('');
+  const [chineseMatches, setChineseMatches] = useState<ChineseMeaningMatch[]>([]);
+  const [chineseTotal, setChineseTotal] = useState(0);
+  const [chineseLoading, setChineseLoading] = useState(false);
+  const [quickChineseMatches, setQuickChineseMatches] = useState<ChineseMeaningMatch[]>([]);
+
+  useEffect(() => {
+    if (initialQuery && initialQuery.trim()) {
+      setLookupTool('general');
+      setQuery(initialQuery.trim());
+    }
+  }, [initialQuery]);
+
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedQuery(query.trim()), 240);
     return () => window.clearTimeout(t);
   }, [query]);
 
   useEffect(() => {
+    if (lookupTool !== 'general') return;
     if (!debouncedQuery) {
       setResult(null);
+      setQuickChineseMatches([]);
       return;
     }
     let cancelled = false;
@@ -859,10 +924,129 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+
+    // If user typed pure Chinese in general search, also surface instant semantic jump pills!
+    if (/^[\u4e00-\u9fff]+$/.test(debouncedQuery)) {
+      void searchTangutByChineseApi({ q: debouncedQuery, limit: 16 }).then((sem) => {
+        if (!cancelled) setQuickChineseMatches(sem.matches);
+      });
+    } else {
+      setQuickChineseMatches([]);
+    }
     return () => {
       cancelled = true;
     };
-  }, [debouncedQuery, fuzzy]);
+  }, [debouncedQuery, fuzzy, lookupTool]);
+
+  // Load radicals list when radical mode opens
+  useEffect(() => {
+    if (lookupTool !== 'radical') return;
+    let cancelled = false;
+    void fetchTangutRadicalsApi({ position: radicalPos, limit: radicalsLimit }).then((d) => {
+      if (!cancelled) setRadicals(d.radicals);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [lookupTool, radicalPos, radicalsLimit]);
+
+  // Query characters matching selected components
+  useEffect(() => {
+    if (lookupTool !== 'radical') return;
+    if (selectedComponents.length === 0) {
+      setRadicalMatches([]);
+      setRadicalTotal(0);
+      return;
+    }
+    let cancelled = false;
+    setRadicalLoading(true);
+    const st = Number.parseInt(radicalStrokes, 10) || 0;
+    void searchTangutByRadicalsApi({
+      components: selectedComponents,
+      position: radicalPos,
+      strokes: st > 0 ? st : undefined,
+      limit: 100,
+    })
+      .then((res) => {
+        if (!cancelled) {
+          setRadicalMatches(res.matches);
+          setRadicalTotal(res.total);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setRadicalLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [lookupTool, selectedComponents, radicalPos, radicalStrokes]);
+
+  // Query visually similar glyphs
+  useEffect(() => {
+    if (lookupTool !== 'similar') return;
+    const ch = similarChar.trim();
+    if (!ch) {
+      setSimilarTargetInfo(null);
+      setSimilarMatches([]);
+      return;
+    }
+    let cancelled = false;
+    setSimilarLoading(true);
+    void findSimilarTangutGlyphsApi({ char: ch, limit: 30 })
+      .then((res) => {
+        if (!cancelled) {
+          setSimilarTargetInfo(res.targetInfo);
+          setSimilarMatches(res.similar);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setSimilarLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [lookupTool, similarChar]);
+
+  // Query Chinese -> semantically related Tangut characters
+  useEffect(() => {
+    if (lookupTool !== 'chinese') return;
+    const q = chineseQuery.trim();
+    if (!q) {
+      setChineseMatches([]);
+      setChineseTotal(0);
+      return;
+    }
+    let cancelled = false;
+    const t = window.setTimeout(() => {
+      setChineseLoading(true);
+      void searchTangutByChineseApi({ q, limit: 48 })
+        .then((res) => {
+          if (!cancelled) {
+            setChineseMatches(res.matches);
+            setChineseTotal(res.total);
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setChineseLoading(false);
+        });
+    }, 180);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [lookupTool, chineseQuery]);
+
+  const jumpToTangutEntry = (tangutChar: string) => {
+    setLookupTool('general');
+    setActiveSection('dict');
+    setQuery(tangutChar);
+    setDebouncedQuery(tangutChar);
+  };
+
+  const openSimilarForChar = (tangutChar: string) => {
+    setLookupTool('similar');
+    setSimilarChar(tangutChar);
+  };
 
   const handleVerifyDraft = async (key: string) => {
     setVerifyingKey(key);
@@ -925,7 +1109,7 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
         </div>
       </div>
 
-      {/* Search Box + Fuzzy Toggle */}
+      {/* Search Box + Discovery Tool Switcher + Inline IME */}
       <div
         className="rounded-2xl p-4 space-y-3"
         style={{
@@ -933,82 +1117,623 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
           border: '1px solid var(--border-hairline)',
         }}
       >
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div
-            className="flex-1 min-w-[240px] flex items-center gap-2.5 rounded-xl px-3.5 py-2.5"
-            style={{
-              backgroundColor: 'rgba(0, 0, 0, 0.28)',
-              border: '1px solid var(--border-subtle)',
-            }}
-          >
-            <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-            <input
-              type="text"
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="輸入西夏字／複詞（如 𗫂、𗏁𗴮）、模糊擬音（如 do、ngwu、kji）、漢語釋義、四角號碼或 K/L/S 編號…"
-              className="w-full bg-transparent text-[14px] outline-none script-safe"
-              style={{ color: 'var(--text-primary)' }}
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                className="ghost-btn p-1 cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
+        {/* Discovery Tool Mode Tabs */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="apple-segmented inline-flex flex-wrap items-center text-[11.5px]">
+            {(
+              [
+                { id: 'general' as const, label: '綜合查詢', icon: Search },
+                { id: 'radical' as const, label: '部首／部件查字', icon: Grid2x2 },
+                { id: 'similar' as const, label: '形近字比對', icon: Shapes },
+                { id: 'chinese' as const, label: '漢字查近義西夏字', icon: Languages },
+              ]
+            ).map((t) => {
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  data-active={lookupTool === t.id}
+                  onClick={() => setLookupTool(t.id)}
+                  className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1 font-medium cursor-pointer"
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           <button
             type="button"
-            onClick={() => setFuzzy((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-[12px] font-medium cursor-pointer transition"
+            onClick={() => setShowInlineIme((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-medium cursor-pointer transition"
             style={
-              fuzzy
+              showInlineIme
                 ? {
-                    backgroundColor: 'rgba(231, 201, 138, 0.14)',
+                    backgroundColor: 'rgba(231, 201, 138, 0.16)',
                     color: 'var(--accent)',
-                    border: '1px solid rgba(231, 201, 138, 0.28)',
+                    border: '1px solid rgba(231, 201, 138, 0.3)',
                   }
                 : {
-                    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-                    color: 'var(--text-muted)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                    color: 'var(--text-secondary)',
                     border: '1px solid var(--border-hairline)',
                   }
             }
-            title="開啟模糊查詢：自動忽略聲調與 IPA 附加符號（如 ngwu → ŋwu̱²），並對多字詞自動拆字檢索"
+            title="展開內嵌西夏文在線輸入法（四角號碼／夏漢序號／擬音／漢字義）"
           >
-            <span
-              className="w-1.5 h-1.5 rounded-full"
-              style={{ backgroundColor: fuzzy ? 'var(--accent)' : '#71717a' }}
-            />
-            <span>模糊查詢：{fuzzy ? '開' : '關'}</span>
+            <Keyboard className="w-3.5 h-3.5" />
+            <span>{showInlineIme ? '收合在線輸入法' : '在線西夏文輸入法'}</span>
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
-          <span style={{ color: 'var(--text-muted)' }}>快速檢索範例：</span>
-          {QUICK_EXAMPLES.map((ex) => (
-            <button
-              key={ex.q}
-              type="button"
-              onClick={() => setQuery(ex.q)}
-              className="px-2.5 py-1 rounded-lg cursor-pointer transition hover:opacity-90 script-safe"
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              {ex.label}
-            </button>
-          ))}
-        </div>
+        {/* Optional Collapsible Inline Tangut IME Bar */}
+        {showInlineIme && (
+          <InlineTangutImeBar
+            compact
+            onCommitChar={(ch) => {
+              if (lookupTool === 'similar') {
+                setSimilarChar(ch);
+              } else {
+                setLookupTool('general');
+                setQuery((prev) => prev + ch);
+              }
+            }}
+          />
+        )}
+
+        {/* Tool 1: General Search Input */}
+        {lookupTool === 'general' && (
+          <>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div
+                className="flex-1 min-w-[240px] flex items-center gap-2.5 rounded-xl px-3.5 py-2.5"
+                style={{
+                  backgroundColor: 'rgba(0, 0, 0, 0.28)',
+                  border: '1px solid var(--border-subtle)',
+                }}
+              >
+                <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                <input
+                  type="text"
+                  autoFocus
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="輸入西夏字／複詞（如 𗫂、𗏁𗴮）、模糊擬音（如 do、ngwu）、漢字釋義（如 泣、智慧）、四角號碼或 K/L/S 編號…"
+                  className="w-full bg-transparent text-[14px] outline-none script-safe"
+                  style={{ color: 'var(--text-primary)' }}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    className="ghost-btn p-1 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setFuzzy((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-[12px] font-medium cursor-pointer transition"
+                style={
+                  fuzzy
+                    ? {
+                        backgroundColor: 'rgba(231, 201, 138, 0.14)',
+                        color: 'var(--accent)',
+                        border: '1px solid rgba(231, 201, 138, 0.28)',
+                      }
+                    : {
+                        backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                        color: 'var(--text-muted)',
+                        border: '1px solid var(--border-hairline)',
+                      }
+                }
+                title="開啟模糊查詢：自動忽略聲調與 IPA 附加符號（如 ngwu → ŋwu̱²），並對多字詞自動拆字檢索"
+              >
+                <span
+                  className="w-1.5 h-1.5 rounded-full"
+                  style={{ backgroundColor: fuzzy ? 'var(--accent)' : '#71717a' }}
+                />
+                <span>模糊查詢：{fuzzy ? '開' : '關'}</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+              <span style={{ color: 'var(--text-muted)' }}>快速檢索範例：</span>
+              {QUICK_EXAMPLES.map((ex) => (
+                <button
+                  key={ex.q}
+                  type="button"
+                  onClick={() => setQuery(ex.q)}
+                  className="px-2.5 py-1 rounded-lg cursor-pointer transition hover:opacity-90 script-safe"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  {ex.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Instant Chinese -> Tangut Semantic Jump Strip when user types Chinese in General Search */}
+            {quickChineseMatches.length > 0 && (
+              <div
+                className="rounded-xl p-2.5 space-y-1.5"
+                style={{
+                  backgroundColor: 'rgba(56, 189, 248, 0.05)',
+                  border: '1px solid rgba(56, 189, 248, 0.2)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span style={{ color: '#7dd3fc' }}>
+                    與漢字「{debouncedQuery}」意思相近的西夏字（點擊直接跳轉完整詞條）：
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChineseQuery(debouncedQuery);
+                      setLookupTool('chinese');
+                    }}
+                    className="underline cursor-pointer"
+                    style={{ color: '#7dd3fc' }}
+                  >
+                    查看全部 →
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {quickChineseMatches.slice(0, 12).map((m) => (
+                    <button
+                      key={`qzh-${m.headword}`}
+                      type="button"
+                      onClick={() => jumpToTangutEntry(m.headword)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] cursor-pointer transition hover:opacity-90 script-safe"
+                      style={{
+                        backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                        color: 'var(--text-primary)',
+                      }}
+                      title={`${m.headword} ${m.gongReading} — ${m.matchedGloss}`}
+                    >
+                      <span style={{ fontFamily: "'TangutN4694', 'BabelStone Tangut', serif", fontSize: '18px' }}>
+                        {m.headword}
+                      </span>
+                      <span className="font-mono text-[10.5px]" style={{ color: 'var(--accent)' }}>
+                        {m.gongReading}
+                      </span>
+                      <span className="text-[10.5px] max-w-[80px] truncate" style={{ color: 'var(--text-muted)' }}>
+                        {m.matchedGloss}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Tool 2: Radical / Component Lookup */}
+        {lookupTool === 'radical' && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span style={{ color: 'var(--text-muted)' }}>偏旁位置：</span>
+                {(['all', '左', '右', '上'] as const).map((pos) => (
+                  <button
+                    key={pos}
+                    type="button"
+                    onClick={() => setRadicalPos(pos)}
+                    className="px-2.5 py-1 rounded-lg cursor-pointer transition"
+                    style={
+                      radicalPos === pos
+                        ? { backgroundColor: 'rgba(231, 201, 138, 0.16)', color: 'var(--accent)' }
+                        : { backgroundColor: 'rgba(255, 255, 255, 0.04)', color: 'var(--text-muted)' }
+                    }
+                  >
+                    {pos === 'all' ? '不限位置' : `${pos}旁`}
+                  </button>
+                ))}
+                <input
+                  type="number"
+                  min={1}
+                  max={35}
+                  value={radicalStrokes}
+                  onChange={(e) => setRadicalStrokes(e.target.value)}
+                  placeholder="篩選筆畫"
+                  className="w-24 px-2.5 py-1 rounded-lg bg-black/25 text-[11.5px] outline-none font-mono"
+                  style={{ border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+                />
+              </div>
+              {selectedComponents.length > 0 && (
+                <div className="flex items-center gap-1.5">
+                  <span style={{ color: 'var(--text-muted)' }}>已選部件（交集）：</span>
+                  {selectedComponents.map((c) => (
+                    <button
+                      key={`sel-${c}`}
+                      type="button"
+                      onClick={() => setSelectedComponents((prev) => prev.filter((x) => x !== c))}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md cursor-pointer"
+                      style={{ backgroundColor: 'rgba(231, 201, 138, 0.18)', color: 'var(--accent)' }}
+                    >
+                      <span style={{ fontFamily: "'TangutN4694', 'BabelStone Tangut', serif", fontSize: '16px' }}>
+                        {c}
+                      </span>
+                      <X className="w-3 h-3" />
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedComponents([]);
+                      setRadicalStrokes('');
+                    }}
+                    className="ghost-btn px-2 py-0.5 text-[11px] cursor-pointer"
+                  >
+                    清空
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto pr-1">
+              {radicals.map((rad) => {
+                const active = selectedComponents.includes(rad.glyph);
+                return (
+                  <button
+                    key={rad.glyph}
+                    type="button"
+                    onClick={() =>
+                      setSelectedComponents((prev) =>
+                        prev.includes(rad.glyph)
+                          ? prev.filter((x) => x !== rad.glyph)
+                          : [...prev, rad.glyph],
+                      )
+                    }
+                    className="inline-flex items-baseline gap-1 px-2 py-1 rounded-lg cursor-pointer transition"
+                    style={
+                      active
+                        ? {
+                            backgroundColor: 'rgba(231, 201, 138, 0.2)',
+                            border: '1px solid rgba(231, 201, 138, 0.45)',
+                            color: 'var(--text-primary)',
+                          }
+                        : {
+                            backgroundColor: 'rgba(255, 255, 255, 0.035)',
+                            border: '1px solid rgba(255, 255, 255, 0.06)',
+                            color: 'var(--text-primary)',
+                          }
+                    }
+                    title={`部件 ${rad.glyph}（涵蓋 ${rad.count} 字）`}
+                  >
+                    <span style={{ fontFamily: "'TangutN4694', 'BabelStone Tangut', serif", fontSize: '18px' }}>
+                      {rad.glyph}
+                    </span>
+                    <span className="font-mono text-[9.5px]" style={{ color: 'var(--text-muted)' }}>
+                      {rad.count}
+                    </span>
+                  </button>
+                );
+              })}
+              {radicalsLimit < 500 && (
+                <button
+                  type="button"
+                  onClick={() => setRadicalsLimit((n) => n + 150)}
+                  className="px-2.5 py-1 rounded-lg text-[11px] cursor-pointer"
+                  style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', color: 'var(--accent)' }}
+                >
+                  載入更多部件…
+                </button>
+              )}
+            </div>
+
+            {selectedComponents.length > 0 && (
+              <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--border-hairline)' }}>
+                <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+                  {radicalLoading
+                    ? '檢索中…'
+                    : `命中 ${radicalTotal} 個西夏字（點擊任一字立即跳轉完整詞條）：`}
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                  {radicalMatches.map((m) => (
+                    <button
+                      key={`rm-${m.headword}`}
+                      type="button"
+                      onClick={() => jumpToTangutEntry(m.headword)}
+                      className="text-left rounded-xl p-2.5 flex items-center gap-2.5 cursor-pointer transition hover:opacity-90"
+                      style={{
+                        backgroundColor: 'rgba(255, 255, 255, 0.035)',
+                        border: '1px solid var(--border-hairline)',
+                      }}
+                    >
+                      <span
+                        className="text-2xl leading-none shrink-0"
+                        style={{ fontFamily: "'TangutN4694', 'BabelStone Tangut', serif", color: 'var(--text-primary)' }}
+                      >
+                        {m.headword}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-mono text-[10.5px] truncate" style={{ color: 'var(--accent)' }}>
+                          {m.gongReading || m.fourCorner}
+                        </div>
+                        <div className="text-[10.5px] truncate" style={{ color: 'var(--text-secondary)' }}>
+                          {m.glossSummary || m.radical}
+                        </div>
+                        <div className="font-mono text-[9.5px]" style={{ color: 'var(--text-muted)' }}>
+                          {m.strokes ? `${m.strokes}畫` : ''} {m.fourCorner}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Tool 3: Visually Similar / Confusable Glyph Lookup */}
+        {lookupTool === 'similar' && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="flex-1 min-w-[220px] flex items-center gap-2.5 rounded-xl px-3.5 py-2"
+                style={{
+                  backgroundColor: 'rgba(0, 0, 0, 0.28)',
+                  border: '1px solid var(--border-subtle)',
+                }}
+              >
+                <Shapes className="w-4 h-4 shrink-0" style={{ color: '#c4b5fd' }} />
+                <input
+                  type="text"
+                  value={similarChar}
+                  onChange={(e) => setSimilarChar(e.target.value)}
+                  placeholder="輸入一個西夏字（如 𘙩、𗍊、𗫂）檢索同部件／四角相近／易混形近字…"
+                  className="w-full bg-transparent text-[14px] outline-none script-safe"
+                  style={{ color: 'var(--text-primary)' }}
+                />
+                {similarChar && (
+                  <button
+                    type="button"
+                    onClick={() => setSimilarChar('')}
+                    className="ghost-btn p-1 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              {['𘙩', '𗍊', '𗫂', '𘂆', '𗗙'].map((ex) => (
+                <button
+                  key={`sim-ex-${ex}`}
+                  type="button"
+                  onClick={() => setSimilarChar(ex)}
+                  className="px-2.5 py-1.5 rounded-lg cursor-pointer text-[16px]"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                    fontFamily: "'TangutN4694', 'BabelStone Tangut', serif",
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {ex}
+                </button>
+              ))}
+            </div>
+
+            {similarTargetInfo && (
+              <div
+                className="rounded-xl p-3 flex flex-wrap items-center justify-between gap-2"
+                style={{
+                  backgroundColor: 'rgba(167, 139, 250, 0.08)',
+                  border: '1px solid rgba(167, 139, 250, 0.25)',
+                }}
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className="text-3xl leading-none"
+                    style={{ fontFamily: "'TangutN4694', 'BabelStone Tangut', serif", color: 'var(--text-primary)' }}
+                  >
+                    {similarTargetInfo.headword}
+                  </span>
+                  <div className="text-[12px] space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono" style={{ color: 'var(--accent)' }}>
+                        {similarTargetInfo.gongReading}
+                      </span>
+                      <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        四角 {similarTargetInfo.fourCorner} · {similarTargetInfo.strokes}畫 · {similarTargetInfo.radical}
+                      </span>
+                    </div>
+                    <div style={{ color: 'var(--text-secondary)' }}>{similarTargetInfo.glossSummary}</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => jumpToTangutEntry(similarTargetInfo.headword)}
+                  className="soft-cta px-2.5 py-1 text-[11.5px] cursor-pointer"
+                >
+                  開啟本字完整詞條 →
+                </button>
+              </div>
+            )}
+
+            {similarLoading ? (
+              <div className="py-6 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>比對偏旁部件、四角號碼與筆畫結構…</span>
+              </div>
+            ) : similarMatches.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                {similarMatches.map((m) => (
+                  <button
+                    key={`sim-${m.headword}`}
+                    type="button"
+                    onClick={() => jumpToTangutEntry(m.headword)}
+                    className="text-left rounded-xl p-3 space-y-1.5 cursor-pointer transition hover:opacity-90"
+                    style={{
+                      backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                      border: '1px solid var(--border-hairline)',
+                    }}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className="text-3xl leading-none"
+                          style={{ fontFamily: "'TangutN4694', 'BabelStone Tangut', serif", color: 'var(--text-primary)' }}
+                        >
+                          {m.headword}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-mono text-[11.5px]" style={{ color: 'var(--accent)' }}>
+                            {m.gongReading || '—'}
+                          </div>
+                          <div className="font-mono text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                            {m.fourCorner} · {m.strokes}畫
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className="px-1.5 py-0.5 rounded font-mono text-[10px]"
+                        style={{ backgroundColor: 'rgba(167, 139, 250, 0.16)', color: '#c4b5fd' }}
+                      >
+                        相似度 {m.score}
+                      </span>
+                    </div>
+                    <div className="text-[11.5px] truncate" style={{ color: 'var(--text-secondary)' }}>
+                      {m.glossSummary || m.radical}
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {m.reasons.slice(0, 3).map((r) => (
+                        <span
+                          key={r}
+                          className="px-1.5 py-0.5 rounded text-[10px] script-safe"
+                          style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-muted)' }}
+                        >
+                          {r}
+                        </span>
+                      ))}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            ) : similarChar.trim() ? (
+              <div className="text-xs py-4 text-center" style={{ color: 'var(--text-muted)' }}>
+                未找到與「{similarChar.trim()}」高度相似的形近字。
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        {/* Tool 4: Chinese Semantic -> Tangut Jump */}
+        {lookupTool === 'chinese' && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="flex-1 min-w-[220px] flex items-center gap-2.5 rounded-xl px-3.5 py-2"
+                style={{
+                  backgroundColor: 'rgba(0, 0, 0, 0.28)',
+                  border: '1px solid var(--border-subtle)',
+                }}
+              >
+                <Languages className="w-4 h-4 shrink-0" style={{ color: '#7dd3fc' }} />
+                <input
+                  type="text"
+                  value={chineseQuery}
+                  onChange={(e) => setChineseQuery(e.target.value)}
+                  placeholder="輸入漢字、漢語詞或英文釋義（如 泣、哭泣、智慧、佛、水、王、weep），點擊結果直接跳轉西夏字詞條…"
+                  className="w-full bg-transparent text-[14px] outline-none"
+                  style={{ color: 'var(--text-primary)' }}
+                />
+                {chineseQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setChineseQuery('')}
+                    className="ghost-btn p-1 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              {['泣', '佛', '水', '王', '智慧', '慈悲'].map((w) => (
+                <button
+                  key={`zh-ex-${w}`}
+                  type="button"
+                  onClick={() => setChineseQuery(w)}
+                  className="px-2.5 py-1.5 rounded-lg text-[12px] cursor-pointer"
+                  style={{ backgroundColor: 'rgba(255, 255, 255, 0.04)', color: 'var(--text-secondary)' }}
+                >
+                  {w}
+                </button>
+              ))}
+            </div>
+
+            {chineseLoading ? (
+              <div className="py-6 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>檢索韓小忙〔义〕與李範文中英釋義…</span>
+              </div>
+            ) : chineseMatches.length > 0 ? (
+              <div className="space-y-2">
+                <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+                  找到 {chineseTotal} 個與「{chineseQuery.trim()}」語義相近的西夏字（點擊任意字即跳轉完整詞條與例句）：
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                  {chineseMatches.map((m) => (
+                    <button
+                      key={`chm-${m.headword}`}
+                      type="button"
+                      onClick={() => jumpToTangutEntry(m.headword)}
+                      className="text-left rounded-xl p-3 space-y-1 cursor-pointer transition hover:opacity-90"
+                      style={{
+                        backgroundColor: 'rgba(56, 189, 248, 0.04)',
+                        border: '1px solid rgba(56, 189, 248, 0.18)',
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className="text-3xl leading-none"
+                            style={{ fontFamily: "'TangutN4694', 'BabelStone Tangut', serif", color: 'var(--text-primary)' }}
+                          >
+                            {m.headword}
+                          </span>
+                          <div>
+                            <div className="font-mono text-[12px]" style={{ color: 'var(--accent)' }}>
+                              {m.gongReading || '—'}
+                            </div>
+                            <div className="font-mono text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                              {m.fourCorner} {m.xhzdNo ? `· L${m.xhzdNo}` : ''}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="text-[10.5px]" style={{ color: '#7dd3fc' }}>
+                          查看詞條 →
+                        </span>
+                      </div>
+                      <div className="text-[12px] leading-snug line-clamp-2" style={{ color: 'var(--text-primary)' }}>
+                        {m.matchedGloss}
+                      </div>
+                      {m.liEnglishGloss && (
+                        <div className="text-[10.5px] italic truncate" style={{ color: 'var(--text-muted)' }}>
+                          {m.liEnglishGloss}
+                        </div>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : chineseQuery.trim() ? (
+              <div className="text-xs py-4 text-center" style={{ color: 'var(--text-muted)' }}>
+                詞典中暫未找到與「{chineseQuery.trim()}」語義相近的西夏字。
+              </div>
+            ) : null}
+          </div>
+        )}
       </div>
 
-      {/* Sticky Section Switcher Bar (zero-scroll instant tab switching) */}
+      {/* Sticky Section Switcher Bar (shown in general dictionary lookup mode) */}
+      {lookupTool === 'general' && (
       <div
         className="sticky top-2 z-20 rounded-xl p-1.5 flex flex-wrap items-center justify-between gap-1.5 backdrop-blur-md"
         style={{
@@ -1106,15 +1831,16 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
           全部展開
         </button>
       </div>
+      )}
 
-      {loading && (
+      {lookupTool === 'general' && loading && (
         <div className="py-12 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
           <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--accent)' }} />
           <span>檢索詞典、語法知識庫與 16,900+ 條全語料庫…</span>
         </div>
       )}
 
-      {!loading && !result && (
+      {lookupTool === 'general' && !loading && !result && (
         <div
           className="rounded-2xl p-10 text-center space-y-2 text-xs"
           style={{
@@ -1132,7 +1858,7 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
         </div>
       )}
 
-      {!loading && result && (
+      {lookupTool === 'general' && !loading && result && (
         <div className="space-y-6">
           {/* ================================================================= */}
           {/* SECTION 1 (TOP): DICTIONARY DEFINITIONS + HAN & LI ORIGINAL SCANS */}
@@ -1227,6 +1953,7 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
                             verifyingKey={verifyingKey}
                             onVerify={(key) => void handleVerifyDraft(key)}
                             onSelectQuery={(nextQ) => setQuery(nextQ)}
+                            onFindSimilar={openSimilarForChar}
                             onSendToGloss={onSendToGloss}
                             onOpenScan={(scan) => setActiveScan(scan)}
                           />
@@ -1268,6 +1995,7 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
                               verifyingKey={verifyingKey}
                               onVerify={(key) => void handleVerifyDraft(key)}
                               onSelectQuery={(nextQ) => setQuery(nextQ)}
+                              onFindSimilar={openSimilarForChar}
                               onSendToGloss={onSendToGloss}
                               onOpenScan={(scan) => setActiveScan(scan)}
                             />
