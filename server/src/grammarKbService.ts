@@ -6,10 +6,12 @@ import {
   extractTrustedGlossHintsFromStore,
   getCorpusEntryByKey,
   getCorpusStorageStats,
+  queryActiveReviewQueueFromStore,
   queryCorpusFromStore,
   queryMorphemeConcordanceFromStore,
   resolveCorpusStatusInternal,
   upsertCorpusEntries,
+  type ActiveReviewQueueResult,
   type MorphemeConcordanceItem,
 } from './corpusStore.js';
 import { getDataDir } from './storage.js';
@@ -501,6 +503,15 @@ export function listMorphemeConcordance(params?: {
   storageEngine: 'sqlite-fts5' | 'memory-index';
 } {
   return queryMorphemeConcordanceFromStore(getGlossCorpusPath(), params);
+}
+
+export function listActiveReviewQueue(params?: {
+  scope?: 'imported' | 'draft' | 'all';
+  focus?: 'all' | 'ambiguous_particles' | 'non_yueji_tags' | 'glued_affixes' | 'uncertain';
+  source?: string;
+  limit?: number;
+}): ActiveReviewQueueResult {
+  return queryActiveReviewQueueFromStore(getGlossCorpusPath(), params);
 }
 
 export function addCorpusInterpretation(

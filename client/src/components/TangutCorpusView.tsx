@@ -37,6 +37,7 @@ import type {
   GrammarKbRecord,
   InterpretationStance,
 } from '../types';
+import { ActiveReviewQueuePanel } from './ActiveReviewQueuePanel';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { ParallelEditionPanel } from './ParallelEditionPanel';
 import { TangutConcordancePanel } from './TangutConcordancePanel';
@@ -99,7 +100,7 @@ export function TangutCorpusView({
   onOpenSyntaxWorkbench,
 }: TangutCorpusViewProps) {
   const { t } = useI18n();
-  const [subTab, setSubTab] = useState<'corpus' | 'parallel' | 'concordance' | 'dictionary' | 'grammar'>('corpus');
+  const [subTab, setSubTab] = useState<'corpus' | 'review' | 'parallel' | 'concordance' | 'dictionary' | 'grammar'>('corpus');
   const [selectedLang, setSelectedLang] = useState<'tangut' | 'tibetan' | 'all'>('tangut');
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -351,6 +352,15 @@ export function TangutCorpusView({
           >
             <Languages className="w-3.5 h-3.5" />
             <span>{t(`對齊例句 (${corpus?.totalSentences || 0})`, `Aligned Corpus (${corpus?.totalSentences || 0})`)}</span>
+          </button>
+          <button
+            type="button"
+            data-active={subTab === 'review'}
+            onClick={() => setSubTab('review')}
+            className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>{t('主動審校', 'Active Review')}</span>
           </button>
           <button
             type="button"
@@ -1243,6 +1253,11 @@ export function TangutCorpusView({
             </>
           )}
         </div>
+      ) : subTab === 'review' ? (
+        <ActiveReviewQueuePanel
+          sources={corpus?.sources || []}
+          onVerifiedChange={() => void loadData()}
+        />
       ) : subTab === 'parallel' ? (
         <ParallelEditionPanel onSendToGloss={(text) => onOpenTangutGloss(text)} />
       ) : subTab === 'concordance' ? (

@@ -69,6 +69,7 @@ import {
   deleteCorpusInterpretation,
   deleteGlossCorpusEntry,
   getGrammarKb,
+  listActiveReviewQueue,
   listGlossCorpus,
   listMorphemeConcordance,
   mergeGrammarRules,
@@ -3123,6 +3124,28 @@ app.get('/api/corpus/concordance', (req, res) => {
   }
 });
 
+app.get('/api/corpus/review-queue', (req, res) => {
+  try {
+    const rawScope = typeof req.query.scope === 'string' ? req.query.scope : 'imported';
+    const scope: 'imported' | 'draft' | 'all' =
+      rawScope === 'draft' || rawScope === 'all' ? rawScope : 'imported';
+    const rawFocus = typeof req.query.focus === 'string' ? req.query.focus : 'all';
+    const focus: 'all' | 'ambiguous_particles' | 'non_yueji_tags' | 'glued_affixes' | 'uncertain' =
+      rawFocus === 'ambiguous_particles' ||
+      rawFocus === 'non_yueji_tags' ||
+      rawFocus === 'glued_affixes' ||
+      rawFocus === 'uncertain'
+        ? rawFocus
+        : 'all';
+    const source = typeof req.query.source === 'string' ? req.query.source : 'all';
+    const limit = Number(req.query.limit) || 25;
+    const data = listActiveReviewQueue({ scope, focus, source, limit });
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法建立主動學習審校佇列。' });
+  }
+});
+
 // --- Unified Tangut Lexicon & Grammar Phenomenon Lookup ---
 app.get('/api/tangut-lexicon/lookup', (req, res) => {
   try {
@@ -3841,12 +3864,20 @@ app.get('/api/tangut-glosser/health', async (req, res) => {
       res.json({ ok: false, url: baseUrl, error: `HTTP ${resp.status}` });
       return;
     }
-    const data = (await resp.json()) as { ok?: boolean; engine?: string; model?: string };
+    const data = (await resp.json()) as {
+      ok?: boolean;
+      engine?: string;
+      model?: string;
+      version?: string;
+      standard?: string;
+    };
     res.json({
       ok: Boolean(data.ok),
       url: baseUrl,
       engine: data.engine || 'tangut-glosser',
       model: data.model || '',
+      version: data.version || '',
+      standard: data.standard || '',
     });
   } catch (err) {
     res.json({
