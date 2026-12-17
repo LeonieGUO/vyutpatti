@@ -1207,37 +1207,77 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
                 詞典中未找到「{result.query}」的直接詞條。
               </div>
             ) : (
-              <div className="space-y-3">
-                {result.entries.map((e, idx) => (
-                  <HanDictEntryCard
-                    key={e.id}
-                    entry={e}
-                    isPrimary={idx === 0 || e.headword === result.query}
-                    verifyingKey={verifyingKey}
-                    onVerify={(key) => void handleVerifyDraft(key)}
-                    onSelectQuery={(nextQ) => setQuery(nextQ)}
-                    onSendToGloss={onSendToGloss}
-                    onOpenScan={(scan) => setActiveScan(scan)}
-                  />
-                ))}
-                {(result.liEntries || []).length > 0 && (
-                  <div className="space-y-2.5 pt-2">
-                    <div className="flex items-center justify-between gap-2 text-[12px] font-semibold" style={{ color: '#7dd3fc' }}>
-                      <span>李範文《簡明夏漢字典》FlagRain OCR 詞條與對齊例句（{result.liEntries!.length} 條）</span>
-                    </div>
-                    {result.liEntries!.map((li) => (
-                      <LiFanwenOcrCard
-                        key={`li-card-${li.id}`}
-                        entry={li}
-                        verifyingKey={verifyingKey}
-                        onVerify={(key) => void handleVerifyDraft(key)}
-                        onSendToGloss={onSendToGloss}
-                        onOpenScan={(scan) => setActiveScan(scan)}
-                      />
-                    ))}
+              (() => {
+                const exactMatches = result.entries.filter((e) => e.headword === result.query);
+                const primaryHanEntries = exactMatches.length > 0 ? exactMatches : result.entries;
+                const secondaryHanEntries =
+                  exactMatches.length > 0
+                    ? result.entries.filter((e) => e.headword !== result.query)
+                    : [];
+                return (
+                  <div className="space-y-4">
+                    {/* 1. Primary Han Xiaomang Entry */}
+                    {primaryHanEntries.length > 0 && (
+                      <div className="space-y-3">
+                        {primaryHanEntries.map((e, idx) => (
+                          <HanDictEntryCard
+                            key={e.id}
+                            entry={e}
+                            isPrimary={idx === 0 || e.headword === result.query}
+                            verifyingKey={verifyingKey}
+                            onVerify={(key) => void handleVerifyDraft(key)}
+                            onSelectQuery={(nextQ) => setQuery(nextQ)}
+                            onSendToGloss={onSendToGloss}
+                            onOpenScan={(scan) => setActiveScan(scan)}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {/* 2. Li Fanwen 《簡明夏漢字典》 Entry & Aligned Examples */}
+                    {(result.liEntries || []).length > 0 && (
+                      <div className="space-y-2.5 pt-1">
+                        <div className="flex items-center justify-between gap-2 text-[12.5px] font-semibold" style={{ color: '#7dd3fc' }}>
+                          <span>李範文《簡明夏漢字典》詞條與對齊例句（{result.liEntries!.length} 條）</span>
+                        </div>
+                        {result.liEntries!.map((li) => (
+                          <LiFanwenOcrCard
+                            key={`li-card-${li.id}`}
+                            entry={li}
+                            verifyingKey={verifyingKey}
+                            onVerify={(key) => void handleVerifyDraft(key)}
+                            onSendToGloss={onSendToGloss}
+                            onOpenScan={(scan) => setActiveScan(scan)}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {/* 3. Secondary / Incidental Mentions in Other Han Xiaomang Entries (moved below Li Fanwen) */}
+                    {secondaryHanEntries.length > 0 && (
+                      <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: 'var(--border-hairline)' }}>
+                        <div className="text-[11.5px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                          其他字頭〔形〕／〔音〕／釋義提及「{result.query}」的相關詞條（{secondaryHanEntries.length} 條）：
+                        </div>
+                        <div className="space-y-2.5">
+                          {secondaryHanEntries.map((e) => (
+                            <HanDictEntryCard
+                              key={e.id}
+                              entry={e}
+                              isPrimary={false}
+                              verifyingKey={verifyingKey}
+                              onVerify={(key) => void handleVerifyDraft(key)}
+                              onSelectQuery={(nextQ) => setQuery(nextQ)}
+                              onSendToGloss={onSendToGloss}
+                              onOpenScan={(scan) => setActiveScan(scan)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
+                );
+              })()
             )}
 
             {/* Related Compounds Family */}
