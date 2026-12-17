@@ -943,3 +943,142 @@ export interface BridgeCapabilities {
   dataDir: string;
   skillInstalled: boolean;
 }
+
+// =============================================================================
+// Universal Dependencies Syntax Workbench Types
+// =============================================================================
+export interface ConlluToken {
+  id: number;
+  form: string;
+  lemma: string;
+  upos: string;
+  xpos: string;
+  feats: Record<string, string>;
+  featsRaw: string;
+  head: number;
+  deprel: string;
+  baseDeprel: string;
+  deps: string;
+  misc: Record<string, string>;
+  miscRaw: string;
+  gloss?: string;
+  translit?: string;
+}
+
+export interface ConlluSentence {
+  sentId: string;
+  treebankId: string;
+  subcorpus?: string;
+  text: string;
+  textLzh?: string;
+  textEn?: string;
+  textZh?: string;
+  tokens: ConlluToken[];
+  rawConllu: string;
+}
+
+export interface UdTreebankMeta {
+  id: string;
+  name: string;
+  shortName: string;
+  language: string;
+  languageCode: string;
+  family: string;
+  description: string;
+  source: 'builtin' | 'subcorpus' | 'custom';
+  parentId?: string;
+  sentenceCount: number;
+  tokenCount: number;
+}
+
+export interface WordOrderMetric {
+  key: string;
+  label: string;
+  shortLabel: string;
+  leftLabel: string;
+  rightLabel: string;
+  leftCount: number;
+  rightCount: number;
+  total: number;
+  leftPct: number;
+  featurePct: number;
+  featureName: string;
+}
+
+export interface TreebankStats {
+  treebankId: string;
+  name: string;
+  shortName: string;
+  language: string;
+  family: string;
+  sentenceCount: number;
+  tokenCount: number;
+  lexicalTokenCount: number;
+  avgSentenceLength: number;
+  meanDependencyDistance: number;
+  headFinalRatio: number;
+  nonProjectiveSentenceCount: number;
+  nonProjectiveRatio: number;
+  uposDistribution: Array<{ tag: string; count: number; pct: number }>;
+  deprelDistribution: Array<{ tag: string; count: number; pct: number }>;
+  wordOrder: WordOrderMetric[];
+  topCaseMarkers: Array<{
+    form: string;
+    translit?: string;
+    gloss?: string;
+    count: number;
+    pct: number;
+  }>;
+  topVerbFrames: Array<{
+    frame: string;
+    count: number;
+    pct: number;
+  }>;
+}
+
+export interface GrewSearchMatch extends ConlluSentence {
+  matchedBindings: Array<Record<string, number>>;
+  highlightedTokenIds: Record<number, string>;
+}
+
+export interface GrewSearchResponse {
+  treebankId: string;
+  queryMode: 'grew' | 'filter';
+  query: string;
+  totalSentencesScanned: number;
+  matchedSentenceCount: number;
+  totalMatchInstances: number;
+  orderSummary?: {
+    depBeforeHead: number;
+    headBeforeDep: number;
+    depBeforeHeadPct: number;
+  };
+  matches: GrewSearchMatch[];
+  parseError?: string;
+}
+
+export interface UdCompareResponse {
+  a: TreebankStats;
+  b: TreebankStats;
+  uposDiff: Array<{
+    tag: string;
+    countA: number;
+    pctA: number;
+    countB: number;
+    pctB: number;
+    deltaPct: number;
+  }>;
+  deprelDiff: Array<{
+    tag: string;
+    countA: number;
+    pctA: number;
+    countB: number;
+    pctB: number;
+    deltaPct: number;
+  }>;
+}
+
+export interface UdCrossLinguisticResponse {
+  treebanks: TreebankStats[];
+  metrics: Array<{ key: string; label: string; featureName: string }>;
+}
