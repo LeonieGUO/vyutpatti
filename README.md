@@ -72,11 +72,13 @@ Accessible directly from both the Home Portal and the Tangut Corpus workspace, V
 
 ## Quick Start
 
-### Prerequisites
-- **Node.js** `>= 22` (recommended for built-in `node:sqlite` + FTS5 indexing; gracefully falls back to an in-memory index on Node 20)
-- **Python 3** (for local transliteration, offline Tangut reconstruction lookup, OCR helpers, and optional local MLX/dictionary scripts)
+Vyutpatti runs natively on **macOS, Windows (10/11), and Linux** with zero native C++ build steps.
 
-### Local Setup
+### Prerequisites
+- **Node.js `>= 22.13` (LTS or Node 24+)** — required for the built-in `node:sqlite` + FTS5 engine powering the Tangut dictionary databases, scanned-page stores, and corpus index (no C++ compiler or `node-gyp` needed on Windows).
+- **Python 3** (optional — only needed for local transliteration helpers, FlagRain ONNX OCR, or local MLX/dictionary scripts; automatically detects both `.venv/bin/python3` on macOS/Linux and `.venv\Scripts\python.exe` / `python` on Windows).
+
+### Local Setup (macOS / Windows PowerShell / Linux)
 ```bash
 git clone https://github.com/LeonieGUO/vyutpatti.git
 cd vyutpatti
@@ -88,7 +90,10 @@ npm start
 
 Open `http://127.0.0.1:3188` in your browser (or launch `Vyutpatti.app` / `python3 start_vyutpatti.py` on macOS).
 
-> **Included Dictionary, Sample Paper & Corpus Data**: On first launch, Vyutpatti automatically seeds the open-access sample reading paper **Zhouyang Ma, *“Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources”*** (*JAOS* 145.1, 2025; [OEAW Open Access PDF](https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf)), the bundled **Juyongguan Cloud Platform (居庸關雲台東壁〈造塔功德記〉)** trilingual starter corpus (177 verified Leipzig entries + 264 multilingual parallel units), and automatically downloads the complete Tangut dictionary data pack (Han Xiaomang & Li Fanwen entries, 22,714 pre-glossed examples, and clickable original scanned pages) from the [`dict-data-v1` GitHub Release](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) into `~/.vyutpatti-dictionaries/`. You can also pre-download it manually at any time via `npm run download-dicts` (or `npm run download-dicts -- --text-only` for the compact 38 MB text + gloss pack without scan images; set `VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD=1` to disable auto-download).
+> **Cross-Platform Notes (Windows / Linux / macOS)**:
+> - **PDF & Word Import**: Local zero-token PDF page extraction automatically uses pure-JS `unpdf` on Windows/Linux (and macOS PDFKit + `unpdf` fallback on macOS). Modern `.docx` files with footnotes and endnotes are parsed natively across all OSes via `mammoth`; legacy Word 97–2003 `.doc` files use LibreOffice (`soffice`) if installed on Windows/Linux (or save as `.docx` first).
+> - **Cloud Drive Sync**: Auto-detects both macOS `~/Library/CloudStorage/GoogleDrive-*` and Windows Google Drive Desktop drives (`G:\My Drive`, etc.).
+> - **Included Dictionary, Sample Paper & Corpus Data**: On first launch, Vyutpatti automatically seeds the open-access sample reading paper **Zhouyang Ma, *“Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources”*** (*JAOS* 145.1, 2025; [OEAW Open Access PDF](https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf)), the bundled **Juyongguan Cloud Platform (居庸關雲台東壁〈造塔功德記〉)** trilingual starter corpus (177 verified Leipzig entries + 264 multilingual parallel units), and automatically downloads the complete Tangut dictionary data pack (Han Xiaomang & Li Fanwen entries, 22,714 pre-glossed examples, and clickable original scanned pages) from the [`dict-data-v1` GitHub Release](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) into `~/.vyutpatti-dictionaries/` (`%USERPROFILE%\.vyutpatti-dictionaries\` on Windows). You can also pre-download it manually at any time via `npm run download-dicts` (or `npm run download-dicts -- --text-only` for the compact 38 MB text + gloss pack without scan images; set `VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD=1` on macOS/Linux or `$env:VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD="1"` in Windows PowerShell to disable auto-download).
 
 ### Cloud Run Deployment (Optional)
 See [CLOUD_DEPLOY.md](CLOUD_DEPLOY.md) for container deployment with access-password protection and Google Cloud Storage persistence.

@@ -17,6 +17,7 @@ import {
   saveSettings,
 } from './storage.js';
 import { getStyleGuidePromptBlock } from './styleGuideService.js';
+import { execNeedsShell, findExecutable } from './platformUtils.js';
 import { sanitizeThinkingLevelForModel } from './thinkingRouter.js';
 import type {
   BridgeTaskRecord,
@@ -31,41 +32,25 @@ import { recordUsage } from './usageService.js';
 let cachedGcloudAccount: { email: string; checkedAt: number } | null = null;
 let cachedAgyUsage: { loggedIn: boolean; quotaSummary?: string; checkedAt: number } | null = null;
 
-function findExecutable(names: string[], extraPaths: string[] = []): string | undefined {
-  const candidates: string[] = [...extraPaths];
-  const envPath = process.env.PATH || '';
-  for (const dir of envPath.split(path.delimiter).filter(Boolean)) {
-    for (const name of names) {
-      candidates.push(path.join(dir, name));
-    }
-  }
-  for (const c of candidates) {
-    try {
-      if (fs.existsSync(c) && fs.statSync(c).isFile()) {
-        fs.accessSync(c, fs.constants.X_OK);
-        return c;
-      }
-    } catch {
-      // keep searching
-    }
-  }
-  return undefined;
-}
-
 function findGeminiCliPath(): string | undefined {
   const home = os.homedir();
+  const appData = process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
   return findExecutable(['gemini'], [
     '/opt/homebrew/bin/gemini',
     '/usr/local/bin/gemini',
     path.join(home, '.npm-global', 'bin', 'gemini'),
     path.join(home, '.local', 'bin', 'gemini'),
+    path.join(appData, 'npm', 'gemini.cmd'),
   ]);
 }
 
 function findAgyCliPath(): string | undefined {
   const home = os.homedir();
+  const localAppData = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
   return findExecutable(['agy'], [
     path.join(home, '.gemini', 'bin', 'agy'),
+    path.join(home, '.gemini', 'bin', 'agy.exe'),
+    path.join(localAppData, 'Programs', 'Antigravity', 'bin', 'agy.cmd'),
     '/opt/homebrew/bin/agy',
     '/usr/local/bin/agy',
   ]);
@@ -123,6 +108,7 @@ function detectAgyCliStatus(agyCliPath?: string, forceRefresh = false): {
       timeout: 7000,
       stdio: ['ignore', 'pipe', 'pipe'],
       encoding: 'utf-8',
+      shell: execNeedsShell(agyCliPath),
     });
     const clean = out.replace(/\u001b\[[0-9;]*[A-Za-z]/g, '').replace(/\r/g, '\n');
     const loggedIn = /Quota:|Gemini Models/i.test(clean);
@@ -146,10 +132,12 @@ function detectGcloudEmail(): string | undefined {
   if (cachedGcloudAccount && now - cachedGcloudAccount.checkedAt < 30_000) {
     return cachedGcloudAccount.email || undefined;
   }
+  const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
   const gcloudBin = findExecutable(['gcloud'], [
     '/opt/homebrew/bin/gcloud',
     '/opt/homebrew/share/google-cloud-sdk/bin/gcloud',
     '/usr/local/bin/gcloud',
+    path.join(localAppData, 'Google', 'Cloud SDK', 'google-cloud-sdk', 'bin', 'gcloud.cmd'),
   ]);
   if (!gcloudBin) return undefined;
   try {
@@ -157,6 +145,7 @@ function detectGcloudEmail(): string | undefined {
       timeout: 3000,
       stdio: ['ignore', 'pipe', 'ignore'],
       encoding: 'utf-8',
+      shell: execNeedsShell(gcloudBin),
     }).trim();
     const email = out && out.includes('@') && out !== '(unset)' ? out : '';
     cachedGcloudAccount = { email, checkedAt: now };
@@ -552,6 +541,7 @@ function spawnAndCollect(opts: {
     const child = spawn(opts.bin, opts.args, {
       env: opts.env,
       stdio: ['pipe', 'pipe', 'pipe'],
+      shell: execNeedsShell(opts.bin),
     });
 
     let stdout = '';

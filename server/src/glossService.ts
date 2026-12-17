@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findPythonExecutable } from './platformUtils.js';
 import { GoogleGenAI } from '@google/genai';
 import { runLocalFlagrainOcr } from './flagrainOcrService.js';
 import { getGeminiAccountStatus, runPromptWithGeminiAccount } from './geminiAccountService.js';
@@ -75,17 +76,11 @@ function findPhilologyRoot(): string | null {
 }
 
 function findPhilologyPython(philologyRoot: string): string {
-  const candidates = [
-    path.join(philologyRoot, '.venv', 'bin', 'python3'),
-    path.resolve(PROJECT_ROOT, '.venv', 'bin', 'python3'),
-    path.resolve(PROJECT_ROOT, '../sanskrit-tibetan-pipeline/.venv/bin/python3'),
-    '/opt/homebrew/bin/python3',
-    'python3',
-  ];
-  for (const p of candidates) {
-    if (p === 'python3' || fs.existsSync(p)) return p;
-  }
-  return 'python3';
+  return findPythonExecutable([
+    path.join(philologyRoot, '.venv'),
+    path.resolve(PROJECT_ROOT, '.venv'),
+    path.resolve(PROJECT_ROOT, '../sanskrit-tibetan-pipeline/.venv'),
+  ]);
 }
 
 function runPythonJson<T>(

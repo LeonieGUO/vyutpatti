@@ -1,7 +1,9 @@
 import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import type { Response } from 'express';
+import { execNeedsShell, findExecutable } from './platformUtils.js';
 import { getDataDir, getSettings } from './storage.js';
 
 export type SyncChangeKind =
@@ -49,15 +51,15 @@ let pushQueued = false;
 const IS_CLOUD_RUN = Boolean(process.env.K_SERVICE);
 
 function findGcloudBin(): string | null {
-  const candidates = [
-    '/opt/homebrew/share/google-cloud-sdk/bin/gcloud',
-    '/opt/homebrew/bin/gcloud',
-    '/usr/local/bin/gcloud',
-  ];
-  for (const c of candidates) {
-    if (fs.existsSync(c)) return c;
-  }
-  return null;
+  const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+  return (
+    findExecutable(['gcloud'], [
+      '/opt/homebrew/share/google-cloud-sdk/bin/gcloud',
+      '/opt/homebrew/bin/gcloud',
+      '/usr/local/bin/gcloud',
+      path.join(localAppData, 'Google', 'Cloud SDK', 'google-cloud-sdk', 'bin', 'gcloud.cmd'),
+    ]) || null
+  );
 }
 
 function resolveGcsBucket(): string | null {
@@ -137,13 +139,18 @@ function runGcloud(args: string[], timeoutMs = 60_000): Promise<string> {
       reject(new Error('gcloud CLI not found'));
       return;
     }
+    const extraPath =
+      process.platform === 'win32'
+        ? ''
+        : `/opt/homebrew/share/google-cloud-sdk/bin${path.delimiter}/opt/homebrew/bin${path.delimiter}/usr/local/bin${path.delimiter}`;
     execFile(
       gcloud,
       args,
       {
+        shell: execNeedsShell(gcloud),
         env: {
           ...process.env,
-          PATH: `/opt/homebrew/share/google-cloud-sdk/bin:/opt/homebrew/bin:/usr/local/bin:${process.env.PATH || ''}`,
+          PATH: `${extraPath}${process.env.PATH || ''}`,
         },
         timeout: timeoutMs,
         maxBuffer: 16 * 1024 * 1024,

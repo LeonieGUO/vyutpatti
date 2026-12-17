@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { extractText } from 'unpdf';
 import {
   normalizeExtractedPdfTocText,
   parseBilingualMarkdown,
@@ -87,11 +88,30 @@ export interface ExtractedPage {
 
 /**
  * Extracts text from every page of a PDF completely locally (0 API tokens!)
- * using macOS native PDFKit via osascript JXA.
+ * using pure-JS `unpdf` (works identically on Windows, macOS, and Linux).
+ */
+export async function extractPdfPagesWithUnpdf(pdfPath: string): Promise<ExtractedPage[]> {
+  if (!fs.existsSync(pdfPath)) {
+    throw new Error(`找不到 PDF 檔案：${pdfPath}`);
+  }
+  const buf = fs.readFileSync(pdfPath);
+  const extracted = await extractText(new Uint8Array(buf), { mergePages: false });
+  const rawPages = Array.isArray(extracted.text)
+    ? extracted.text
+    : [String(extracted.text || '')];
+  return rawPages.map((text, idx) => ({
+    page: idx + 1,
+    text: normalizeExtractedPdfTocText(String(text || '')),
+  }));
+}
+
+/**
+ * Extracts text from every page of a PDF completely locally (0 API tokens!)
+ * using macOS native PDFKit via osascript JXA (synchronous, macOS only).
  */
 export function extractPdfPagesLocally(pdfPath: string): ExtractedPage[] {
   if (process.platform !== 'darwin') {
-    throw new Error('本地零 Token PDF 逐頁提取目前僅支援 macOS 原生 PDFKit。');
+    throw new Error('同步 PDFKit 提取僅適用於 macOS；請改用跨平台 extractPdfPagesLocallyAsync。');
   }
   if (!fs.existsSync(pdfPath)) {
     throw new Error(`找不到 PDF 檔案：${pdfPath}`);
@@ -131,9 +151,29 @@ $(out).writeToFileAtomicallyEncodingError(${JSON.stringify(tmpOut)}, true, $.NSU
   }
 }
 
+/**
+ * Cross-platform zero-token local PDF page extractor:
+ * - macOS: uses native PDFKit first and falls back to `unpdf` if PDFKit fails.
+ * - Windows / Linux: uses built-in pure-JS `unpdf` directly.
+ */
+export async function extractPdfPagesLocallyAsync(pdfPath: string): Promise<ExtractedPage[]> {
+  if (!fs.existsSync(pdfPath)) {
+    throw new Error(`找不到 PDF 檔案：${pdfPath}`);
+  }
+  if (process.platform === 'darwin') {
+    try {
+      return extractPdfPagesLocally(pdfPath);
+    } catch {
+      // fall through to cross-platform unpdf
+    }
+  }
+  return extractPdfPagesWithUnpdf(pdfPath);
+}
+
 export function getBridgeCapabilities(): {
   platform: string;
   localPdfExtractSupported: boolean;
+  localPdfExtractor: string;
   antigravityApiReachable: boolean;
   antigravityAddress?: string;
   dataDir: string;
@@ -144,7 +184,8 @@ export function getBridgeCapabilities(): {
   const skillPath = path.join(os.homedir(), '.gemini', 'config', 'skills', 'vyutpatti-zero-token', 'SKILL.md');
   return {
     platform: process.platform,
-    localPdfExtractSupported: process.platform === 'darwin',
+    localPdfExtractSupported: true,
+    localPdfExtractor: process.platform === 'darwin' ? 'macOS PDFKit + unpdf' : 'unpdf (Cross-Platform)',
     antigravityApiReachable: Boolean(lsAddr && csrf),
     antigravityAddress: lsAddr || undefined,
     dataDir: getDataDir(),
@@ -245,7 +286,7 @@ function buildAntigravityHandoffPrompt(params: {
     .join('\n');
 }
 
-export function createZeroTokenTask(params: {
+export async function createZeroTokenTask(params: {
   docId?: string;
   title?: string;
   action: BridgeTaskAction;
@@ -255,7 +296,7 @@ export function createZeroTokenTask(params: {
   startPage?: number;
   endPage?: number;
   pagesPerBatch?: number;
-}): BridgeTaskRecord {
+}): Promise<BridgeTaskRecord> {
   const id = `bridge-${randomUUID().slice(0, 10)}`;
   const taskDir = path.join(getTasksDir(), id);
   fs.mkdirSync(taskDir, { recursive: true });
@@ -276,7 +317,7 @@ export function createZeroTokenTask(params: {
   }
 
   if (sourcePath && fs.existsSync(sourcePath) && sourcePath.toLowerCase().endsWith('.pdf')) {
-    const allPages = extractPdfPagesLocally(sourcePath);
+    const allPages = await extractPdfPagesLocallyAsync(sourcePath);
     const s = Math.max(1, params.startPage || 1);
     const e = Math.min(allPages.length, params.endPage || allPages.length);
     pages = allPages.filter((p) => p.page >= s && p.page <= e);

@@ -27,7 +27,7 @@ import {
   createZeroTokenTask,
   deleteBridgeTask,
   dispatchTaskToAntigravity,
-  extractPdfPagesLocally,
+  extractPdfPagesLocallyAsync,
   getBridgeCapabilities,
   listBridgeTasks,
 } from './bridgeService.js';
@@ -2977,7 +2977,7 @@ app.post('/api/documents/:id/replace-pdf', upload.single('file'), async (req, re
     let detectedVersion: string | undefined;
     if (pdfPath) {
       try {
-        const pages = extractPdfPagesLocally(pdfPath);
+        const pages = await extractPdfPagesLocallyAsync(pdfPath);
         if (pages.length > 0) {
           detectedVersion = detectHmstVersionLabel(
             pages
@@ -2987,7 +2987,7 @@ app.post('/api/documents/:id/replace-pdf', upload.single('file'), async (req, re
           );
         }
       } catch {
-        // ignore on non-macOS
+        // ignore if PDF has no extractable text layer
       }
     }
 
@@ -3016,7 +3016,7 @@ app.post('/api/documents/:id/replace-pdf', upload.single('file'), async (req, re
     const zeroToken = String(req.body?.zeroToken || 'true') === 'true';
     let bridgeTask = null;
     if (zeroToken) {
-      bridgeTask = createZeroTokenTask({
+      bridgeTask = await createZeroTokenTask({
         docId: doc.id,
         title: doc.title,
         action: 'update_hmst',
@@ -3635,7 +3635,7 @@ app.post('/api/bridge/tasks', upload.single('file'), async (req, res) => {
       }
     }
 
-    const task = createZeroTokenTask({
+    const task = await createZeroTokenTask({
       docId,
       title,
       action,

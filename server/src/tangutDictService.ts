@@ -13,6 +13,7 @@ import {
   type GlossCacheEntry,
   type GrammarRuleEntry,
 } from './grammarKbService.js';
+import { safeMirrorCopyFile } from './platformUtils.js';
 import { getDataDir } from './storage.js';
 
 const require = createRequire(import.meta.url);
@@ -128,26 +129,8 @@ function openReadOnlyMirroredDb(
     const dir = path.join(os.tmpdir(), 'vyutpatti-sqlite-index');
     fs.mkdirSync(dir, { recursive: true });
     const srcHash = createHash('sha256').update(path.resolve(sourcePath)).digest('hex').slice(0, 12);
-    openPath = path.join(dir, `${srcHash}_${cacheName}`);
-    let needCopy = true;
-    try {
-      const dst = fs.statSync(openPath);
-      if (dst.size === size && Math.floor(dst.mtimeMs) === mtimeMs) {
-        needCopy = false;
-      }
-    } catch {
-      needCopy = true;
-    }
-    if (needCopy) {
-      const tmpCopy = `${openPath}.tmp.${process.pid}`;
-      fs.copyFileSync(sourcePath, tmpCopy);
-      fs.renameSync(tmpCopy, openPath);
-      try {
-        fs.utimesSync(openPath, st.atime, st.mtime);
-      } catch {
-        // ignore
-      }
-    }
+    const targetPath = path.join(dir, `${srcHash}_${cacheName}`);
+    openPath = safeMirrorCopyFile(sourcePath, targetPath, st);
   }
 
   const db = new Ctor(openPath, { readOnly: true });

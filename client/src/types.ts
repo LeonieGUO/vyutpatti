@@ -1144,6 +1144,7 @@ export interface BridgeTaskRecord {
 export interface BridgeCapabilities {
   platform: string;
   localPdfExtractSupported: boolean;
+  localPdfExtractor?: string;
   antigravityApiReachable: boolean;
   antigravityAddress?: string;
   dataDir: string;

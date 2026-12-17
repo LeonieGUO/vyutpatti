@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { v4 as uuidv4 } from 'uuid';
+import { execNeedsShell, findExecutable } from './platformUtils.js';
 import { ensureDataDirs, getDataDir, getSettings, getStorageStats, saveSettings } from './storage.js';
 
 export type UsageFeature =
@@ -85,15 +86,16 @@ let cachedAgyQuota: {
 
 function findAgyBin(): string | null {
   const home = os.homedir();
-  const cands = [
-    path.join(home, '.gemini', 'bin', 'agy'),
-    '/opt/homebrew/bin/agy',
-    '/usr/local/bin/agy',
-  ];
-  for (const c of cands) {
-    if (fs.existsSync(c)) return c;
-  }
-  return null;
+  const localAppData = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
+  return (
+    findExecutable(['agy'], [
+      path.join(home, '.gemini', 'bin', 'agy'),
+      path.join(home, '.gemini', 'bin', 'agy.exe'),
+      path.join(localAppData, 'Programs', 'Antigravity', 'bin', 'agy.cmd'),
+      '/opt/homebrew/bin/agy',
+      '/usr/local/bin/agy',
+    ]) || null
+  );
 }
 
 function parseAgyUsageText(raw: string) {
@@ -123,7 +125,7 @@ export async function detectSubscriptionAndQuota(force = false): Promise<Subscri
 
   if (agyBin && (force || !cachedAgyQuota || Date.now() - cachedAgyQuota.checkedAtMs > refreshIntervalMs)) {
     const parsed = await new Promise<ReturnType<typeof parseAgyUsageText>>((resolve) => {
-      execFile(agyBin, ['usage'], { timeout: 8000 }, (err, stdout) => {
+      execFile(agyBin, ['usage'], { timeout: 8000, shell: execNeedsShell(agyBin) }, (err, stdout) => {
         if (err || !stdout) {
           resolve({
             agyConnected: false,
@@ -220,22 +222,30 @@ let cachedGcloudInfo: DetectedGcloudBilling | null = null;
 let cachedGcloudAt = 0;
 
 function findGcloudBin(): string | null {
-  for (const c of GCLOUD_CANDIDATES) {
-    if (fs.existsSync(c)) return c;
-  }
-  return null;
+  const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+  return (
+    findExecutable(['gcloud'], [
+      ...GCLOUD_CANDIDATES,
+      path.join(localAppData, 'Google', 'Cloud SDK', 'google-cloud-sdk', 'bin', 'gcloud.cmd'),
+    ]) || null
+  );
 }
 
 function execGcloudJson<T>(bin: string, args: string[], timeoutMs = 12_000): Promise<T | null> {
   return new Promise((resolve) => {
+    const extraPath =
+      process.platform === 'win32'
+        ? ''
+        : `/opt/homebrew/share/google-cloud-sdk/bin${path.delimiter}/opt/homebrew/bin${path.delimiter}/usr/local/bin${path.delimiter}`;
     execFile(
       bin,
       [...args, '--format=json'],
       {
         timeout: timeoutMs,
+        shell: execNeedsShell(bin),
         env: {
           ...process.env,
-          PATH: `/opt/homebrew/share/google-cloud-sdk/bin:/opt/homebrew/bin:/usr/local/bin:${process.env.PATH || ''}`,
+          PATH: `${extraPath}${process.env.PATH || ''}`,
         },
       },
       (err, stdout) => {
