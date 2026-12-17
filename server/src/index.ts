@@ -161,6 +161,7 @@ import {
   getStandaloneNotes,
   getStorageStats,
   getTags,
+  hasPrivateDwBlogsFolder,
   listDocuments,
   reorderDocuments,
   reorderFolders,
@@ -712,12 +713,14 @@ setInterval(() => {
 }, 45_000);
 
 setInterval(() => {
+  if (!hasPrivateDwBlogsFolder()) return;
   void syncDwBlogs({ page: 1, perPage: 25, source: 'all', append: true }).catch(() => {});
 }, 6 * 60 * 60 * 1000);
 
 // Initial non-blocking background scans shortly after boot
 setTimeout(() => {
   void scanInboxFolder().catch(() => {});
+  if (!hasPrivateDwBlogsFolder()) return;
   const cached = getCachedDwBlogs();
   const stale = !cached || Date.now() - new Date(cached.updatedAt).getTime() > 6 * 60 * 60 * 1000;
   if (stale) {
@@ -1060,6 +1063,10 @@ function enrichDwPosts(cache: ReturnType<typeof getCachedDwBlogs>) {
 }
 
 app.get('/api/dw-blogs', async (req, res) => {
+  if (!hasPrivateDwBlogsFolder()) {
+    res.status(404).json({ error: '此內部博客功能未在此書庫啟用。' });
+    return;
+  }
   const refresh = req.query.refresh === '1';
   let cache = getCachedDwBlogs();
   if (!cache || refresh) {
@@ -1069,6 +1076,10 @@ app.get('/api/dw-blogs', async (req, res) => {
 });
 
 app.post('/api/dw-blogs/sync', async (req, res) => {
+  if (!hasPrivateDwBlogsFolder()) {
+    res.status(404).json({ error: '此內部博客功能未在此書庫啟用。' });
+    return;
+  }
   const page = Math.max(1, Number(req.body?.page) || 1);
   const perPage = Math.max(5, Math.min(50, Number(req.body?.perPage) || 25));
   const source = (req.body?.source || 'all') as DwBlogSourceId | 'all';
@@ -1079,6 +1090,10 @@ app.post('/api/dw-blogs/sync', async (req, res) => {
 });
 
 app.post('/api/dw-blogs/prepare-translation', async (req, res) => {
+  if (!hasPrivateDwBlogsFolder()) {
+    res.status(404).json({ error: '此內部博客功能未在此書庫啟用。' });
+    return;
+  }
   try {
     const postId = String(req.body?.postId || '').trim();
     const cache = getCachedDwBlogs();

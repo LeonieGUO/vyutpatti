@@ -2626,8 +2626,11 @@ export function App() {
                             borderColor: 'var(--border-strong)',
                             color: 'var(--accent)',
                           }}
+                          title={activeDoc.sourceUrl}
                         >
-                          <span>原博客網址</span>
+                          <span>
+                            {/\.pdf(\?|$)/i.test(activeDoc.sourceUrl) ? '開源原文 PDF 下載' : '原網頁連結'}
+                          </span>
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       )}

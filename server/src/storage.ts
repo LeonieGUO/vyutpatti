@@ -247,27 +247,34 @@ function defaultFolders(): FolderRecord[] {
   const now = new Date().toISOString();
   return [
     {
-      id: ADVISOR_BLOGS_FOLDER_ID,
-      name: "DW's Blogs",
+      id: 'folder-tangut-studies',
+      name: 'Tangut Studies',
       createdAt: now,
-      links: [
-        {
-          id: 'link-sudharmablog',
-          title: 'Sudharma Blog',
-          url: 'https://sudharmablog.wordpress.com/author/sudharmablog/',
-          note: "DW's Blog · WordPress",
-          createdAt: now,
-        },
-        {
-          id: 'link-philologia-tibetica',
-          title: 'Philologia Tibetica',
-          url: 'https://philologia-tibetica.blogspot.com/',
-          note: "DW's Blog · Blogspot",
-          createdAt: now,
-        },
-      ],
+      links: [],
+    },
+    {
+      id: 'folder-tibetan-sanskrit',
+      name: 'Tibetan & Sanskrit Philology',
+      createdAt: now,
+      links: [],
     },
   ];
+}
+
+/**
+ * Returns true ONLY when the active library's folders.json explicitly contains the
+ * private advisor blogs folder (`folder-dw-blogs`). Fresh public clones return false
+ * so private/internal DW's Blogs feeds are never exposed or synced for other users.
+ */
+export function hasPrivateDwBlogsFolder(): boolean {
+  const fp = getFoldersPath();
+  if (!fs.existsSync(fp)) return false;
+  try {
+    const raw = JSON.parse(fs.readFileSync(fp, 'utf-8')) as FolderRecord[];
+    return Array.isArray(raw) && raw.some((f) => f && f.id === ADVISOR_BLOGS_FOLDER_ID);
+  } catch {
+    return false;
+  }
 }
 
 export function getFolders(): FolderRecord[] {
