@@ -14,6 +14,7 @@ import {
   Type,
 } from 'lucide-react';
 import { queryTangutImeApi } from '../api';
+import { useI18n } from '../i18n';
 import type { TangutImeCandidate, TangutImeMode, TangutImeQueryResult } from '../types';
 
 const SELECT_KEYS_ALPHA = ['a', 'b', 'c', 'd', 'e'] as const;
@@ -295,6 +296,7 @@ export function TangutImeView({
   onSendToGloss,
   onSendToConverter,
 }: TangutImeViewProps) {
+  const { t } = useI18n();
   const [composed, setComposed] = useState('');
   const [fontSize, setFontSize] = useState(32);
   const [copied, setCopied] = useState(false);
@@ -324,17 +326,23 @@ export function TangutImeView({
           <div className="flex items-center gap-2.5">
             <Keyboard className="w-5 h-5" style={{ color: 'var(--accent)' }} />
             <h1 className="text-lg font-semibold tracking-tight m-0" style={{ color: 'var(--text-primary)' }}>
-              西夏文在線輸入法（Unicode · 四角號碼／夏漢序號／擬音／漢字義）
+              {t(
+                '西夏文在線輸入法（Unicode · 四角號碼／夏漢序號／擬音／漢字義）',
+                'Online Unicode Tangut Input Method (Four-Corner / XHZD ID / GHC / Meaning)',
+              )}
             </h1>
             <span
               className="px-2 py-0.5 rounded-md font-mono text-[11px]"
               style={{ backgroundColor: 'rgba(52, 211, 153, 0.12)', color: 'var(--emerald)' }}
             >
-              6,090 字 · 0 Token 離線可用
+              {t('6,090 字 · 0 Token 離線可用', '6,090 glyphs · 0-token offline')}
             </span>
           </div>
           <p className="text-[12px] m-0" style={{ color: 'var(--text-muted)' }}>
-            整合 Jerry You / 古今文字集成（tangut_xhzd）6 碼四角號碼與李範文《夏漢字典》序號碼表，並擴充龔煌城擬音與漢字詞義反查，免裝本機輸入法即可跨設備輸入標準 Unicode 西夏文。
+            {t(
+              '整合 Jerry You / 古今文字集成（tangut_xhzd）6 碼四角號碼與李範文《夏漢字典》序號碼表，並擴充龔煌城擬音與漢字詞義反查，免裝本機輸入法即可跨設備輸入標準 Unicode 西夏文。',
+              'Integrates 6-digit Four-Corner codes & Li Fanwen Xia-Han Zidian IDs (tangut_xhzd) plus GHC reconstructions and Chinese gloss lookup for browser-based Unicode Tangut entry.',
+            )}
           </p>
         </div>
       </div>

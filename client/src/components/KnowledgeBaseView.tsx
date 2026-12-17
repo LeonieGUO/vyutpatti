@@ -30,6 +30,7 @@ import {
   searchKnowledgeBaseApi,
   syncKnowledgeBaseCloud,
 } from '../api';
+import { useI18n } from '../i18n';
 import type {
   AppSettings,
   CitationItem,
@@ -84,6 +85,7 @@ export function KnowledgeBaseView({
   onLibraryChanged,
   onOpenSettings,
 }: KnowledgeBaseViewProps) {
+  const { t } = useI18n();
   const [subTab, setSubTab] = useState<'chat' | 'search'>('chat');
   const [selectedDocIds, setSelectedDocIds] = useState<string[]>(() => [
     '__standalone_notes__',
@@ -290,7 +292,7 @@ export function KnowledgeBaseView({
           <div className="flex items-center gap-2">
             <Database className="w-4 h-4" style={{ color: 'var(--accent)' }} />
             <h2 className="text-sm font-bold m-0" style={{ color: 'var(--text-primary)' }}>
-              知識庫來源 ({selectedDocIds.length}/{documents.length})
+              {t(`知識庫來源 (${selectedDocIds.length}/${documents.length})`, `KB Sources (${selectedDocIds.length}/${documents.length})`)}
             </h2>
           </div>
           <button
@@ -305,7 +307,7 @@ export function KnowledgeBaseView({
             className="text-[11px] font-medium cursor-pointer hover:opacity-80"
             style={{ color: 'var(--accent)' }}
           >
-            {selectedDocIds.length === documents.length ? '全不選' : '全選'}
+            {selectedDocIds.length === documents.length ? t('全不選', 'Clear') : t('全選', 'Select All')}
           </button>
         </div>
 

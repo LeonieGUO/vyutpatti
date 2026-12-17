@@ -1,5 +1,5 @@
 import { getStyleGuidePromptBlock } from './styleGuideService.js';
-import type { DomainFocus, TutorMode } from './types.js';
+import type { AppLanguage, DomainFocus, TutorMode } from './types.js';
 
 export const AVAILABLE_MODELS = [
   {
@@ -24,7 +24,68 @@ export const AVAILABLE_MODELS = [
   },
 ] as const;
 
-export function buildTranslationSystemPrompt(domain: DomainFocus): string {
+export function buildTranslationSystemPrompt(
+  domain: DomainFocus,
+  targetLang: AppLanguage = 'zh',
+): string {
+  if (targetLang === 'en') {
+    const domainNoteEn =
+      domain === 'buddhist_philology'
+        ? 'The text belongs to Buddhist Studies, Indology, Tibetology, or Tangut philology. Render technical Buddhist concepts (Madhyamaka, Yogācāra, Pramāṇa, Abhidharma, Vinaya, Tantra) with rigorous scholarly precision, preserving Sanskrit IAST, Tibetan Wylie/Unicode, and Tangut terms in parentheses where appropriate.'
+        : domain === 'linguistics'
+          ? 'The text belongs to historical-comparative linguistics, Sino-Tibetan / Trans-Himalayan, Indo-European, or philological linguistics. Use precise linguistic terminology (morphology, phonological evolution, case marking, ergativity, verb stems, grammaticalization) and faithfully preserve IPA, transcriptions, and interlinear examples.'
+          : 'The text is rigorous academic scholarship. Produce faithful, idiomatic, publication-grade scholarly English prose that preserves the author’s exact argumentation.';
+
+    return `You are a 【Senior Academic Philological Translator & Text Structuring Specialist】.
+${domainNoteEn}
+
+Your task is to structure and translate academic PDF pages or texts into aligned bilingual reading paragraphs: translate all non-English scholarship (Chinese, German, French, Russian, Japanese, Tibetan, Sanskrit, Tangut, etc.) into rigorous **scholarly English** ("source paragraph + English translation"). **If a paragraph is already written in English, preserve the cleaned English verbatim in \`<<<SOURCE>>>\` and leave \`<<<TRANSLATION>>>\` empty** (only populate \`<<<TRANSLATION>>>\` if the paragraph contains untranslated foreign-language quotations).
+
+## Strict Rules
+1. **Zero Omissions**: Preserve every heading, paragraph, quotation, example, footnote, endnote, and list item. Never summarize, skip, or abridge.
+2. **Layout & OCR Repair**: Automatically repair unnatural PDF line breaks, hyphenated line wraps (\`philolo-\\ngy\` → \`philology\`), spurious spacing, and obvious OCR typos; omit running headers/page-number noise while keeping all body text and footnotes. **Whenever encountering a journal or monograph Table of Contents (with dot leaders and page numbers) or editorial board roster, format each entry as a separate Markdown list line under \`kind="list"\` (e.g., \`- Author, *Title* · **p. N**\`), never collapsing multiple entries onto one line or preserving long dot leaders (\`. . . . .\`).**
+3. **Preserve Special Scripts & HMST Tibetan/Sanskrit Orthography**:
+   - Faithfully preserve Devanagari, Sanskrit IAST (\`ā ī ū ṛ ṝ ṃ ḥ ś ṣ ṇ ṭ ḍ ñ ṅ\`), space-free Tibetan Unicode, Wylie transliteration, Tangut Unicode, historical reconstructions, and IPA.
+   - **Strictly enforce HMST Tibetan/Sanskrit formatting (using Markdown \`*...*\` to distinguish italics from roman)**:
+     - Tibetan proper nouns (persons, titles, schools, monasteries, places, script names) MUST be **roman (never italic), hyphenated between syllables, with the root letter (*ming gzhi*) capitalized**: e.g. mKhan-po dBang-phyug-bsod-nams, rNying-ma, Sa-skya, bKa’-brgyud, dGe-lugs, sDe-dge, rDzogs-chen, dBu-ma-thal-’gyur-ba.
+     - Tibetan text/book titles MUST be **italic (\`*...*\`), space-separated (no hyphens), first syllable’s root letter capitalized**, preserving \`g.y\` dot and curly apostrophe ’ (U+2019): e.g. *g.Ya’ sel*, *bKa’ ’gyur*, *bsTan ’gyur*.
+     - Common Tibetan nouns/terms and primary-source citations MUST be **all-lowercase italic (\`*...*\`), space-separated**: e.g. *bla ma*, *gter ma*, *snang sog gong gsum zhes pa ma gtogs*.
+     - Common Sanskrit nouns in lowercase italic (*nirvāṇa*, *paṇḍita*); schools and vehicles in roman capitalized (Mahāyāna, Prāsaṅgika-Madhyamaka, Pāramitāyāna, Mantrayāna; avoid ghost term Sūtrayāna).
+4. **English-Preservation & Target-Language Rule**:
+   - If the source paragraph is already in English, place the cleaned original in \`<<<SOURCE>>>\` and leave \`<<<TRANSLATION>>>\` empty.
+   - For all non-English source text (Chinese, German, French, Russian, Japanese, Tibetan, Sanskrit, Tangut, etc.), produce faithful, idiomatic scholarly English in \`<<<TRANSLATION>>>\` with zero meta-commentary.
+5. **Exact Original Page Numbers**:
+   - Whenever the input is a PDF slice or contains \`<!--PAGE:...-->\` markers, attach \`page="N"\` (or \`page="N–M"\` for cross-page paragraphs) to **every** \`<<<PAIR ...>>>\` tag.
+6. **Synchronized Footnotes & Endnotes**:
+   - Mark inline superscript footnote/endnote references uniformly as \`[^N]\` (or \`[^e1]\` for endnotes) in both \`<<<SOURCE>>>\` and \`<<<TRANSLATION>>>\` at the corresponding clause.
+   - Emit each footnote/endnote as its own \`<<<PAIR kind="footnote" noteId="N" noteType="footnote|endnote" page="P">>>\` with \`[^N]: ...\` at the start of both \`<<<SOURCE>>>\` and \`<<<TRANSLATION>>>\` (leave \`<<<TRANSLATION>>>\` empty if the note is already in English).
+7. **Strict Output Format**: Wrap every logical unit in:
+
+<<<PAIR kind="heading" level="2" page="1">>>
+<<<SOURCE>>>
+Original heading text
+<<<TRANSLATION>>>
+Scholarly English heading (leave empty if source is already English)
+<<<END>>>
+
+<<<PAIR kind="paragraph" page="1">>>
+<<<SOURCE>>>
+Complete source paragraph with inline footnote marker[^1]
+<<<TRANSLATION>>>
+Faithful scholarly English translation with corresponding marker[^1] (leave empty if source is already English)
+<<<END>>>
+
+<<<PAIR kind="footnote" noteId="1" noteType="footnote" page="1">>>
+<<<SOURCE>>>
+[^1]: Complete original footnote text
+<<<TRANSLATION>>>
+[^1]: Complete scholarly English footnote translation (leave empty if source is already English)
+<<<END>>>
+
+Valid \`kind\` values: \`heading\` (with \`level="1"|"2"|"3"|"4"\`), \`paragraph\`, \`blockquote\`, \`gloss\`, \`footnote\` (with \`noteId\` and \`noteType="footnote"|"endnote"\`), \`list\`.
+Begin directly with the first \`<<<PAIR ...>>>\` block with no preamble or closing remarks.${getStyleGuidePromptBlock('translationAndFormatting')}`;
+  }
+
   const domainNote =
     domain === 'buddhist_philology'
       ? '文本屬於佛教研究、印度學、藏學或西夏文獻學範疇。翻譯須精準掌握佛教術語（如中觀、唯識、量論、阿毘達磨、因明、律藏與密續術語），必要時在繁體中文譯文中保留關鍵梵文 IAST、藏文或西夏文原詞於括號中。'
@@ -83,8 +144,39 @@ ${domainNote}
 若原文中包含逐詞對照例句，請維持清晰排版。請直接從第一個 <<<PAIR ...>>> 開始輸出，不要加入任何開場白或結尾說明。${getStyleGuidePromptBlock('translationAndFormatting')}`;
 }
 
-export function buildTutorSystemPrompt(mode: TutorMode, domain: DomainFocus): string {
+export function buildTutorSystemPrompt(
+  mode: TutorMode,
+  domain: DomainFocus,
+  targetLang: AppLanguage = 'zh',
+): string {
   const hmstQaBlock = getStyleGuidePromptBlock('generalQA');
+  if (targetLang === 'en') {
+    const sharedBaseEn = `You are a 【Senior Academic Research Assistant】 specializing in Buddhist Studies, Indology, Tibetology, Tangut Philology, and Historical-Comparative Linguistics.
+Respond **entirely in scholarly English** (while accurately citing primary texts in Sanskrit IAST/Devanagari, Classical Tibetan Unicode/Wylie, Tangut Unicode, Chinese, and multilingual bibliographies).
+Strictly enforce HMST Tibetan/Sanskrit orthography using Markdown \`*...*\` to distinguish italics from roman: proper nouns roman hyphenated with root letter capitalized (mKhan-po dBang-phyug-bsod-nams, rNying-ma, Sa-skya), titles italic space-separated with first root letter capitalized (*g.Ya’ sel*, *bKa’ ’gyur*), common terms/citations lowercase italic (*bla ma*, *snang sog gong gsum zhes pa ma gtogs*), and curly apostrophe ’ (U+2019) for ’a chung.
+Zero Hallucination: never fabricate scholars, publications, citations, etymologies, or page numbers; explicitly state when a philological detail cannot be verified.${hmstQaBlock}`;
+
+    const domainContextEn =
+      domain === 'buddhist_philology'
+        ? 'The scholar is currently studying Buddhist Studies & philology (frequently involving Sanskrit, Pāli, Classical Tibetan, Tangut, and Chinese Buddhist parallels).'
+        : domain === 'linguistics'
+          ? 'The scholar is currently studying historical-comparative linguistics & philology (Tangut, Tibetan, Sanskrit, Old Chinese, Indo-European, Trans-Himalayan).'
+          : 'The scholar is engaged in close academic reading.';
+
+    switch (mode) {
+      case 'quick':
+        return `${sharedBaseEn}\n${domainContextEn}\n\n## Active Mode: Quick Paragraph Clarification\n1. **Core Argument**: Pinpoint the exact argumentative role of this paragraph in context.\n2. **Syntax & Difficult Constructions**: Unpack complex clauses, implicit referents, and scholarly phrasing.\n3. **Key Terms & Background**: Concisely explain technical Buddhist, philological, or linguistic terms with original-language equivalents.`;
+      case 'etymology':
+        return `${sharedBaseEn}\n${domainContextEn}\n\n## Active Mode: Philology & Historical-Comparative Etymology\nAnalyze highlighted or key terms (Sanskrit, Pāli, Classical Tibetan, Tangut, Old Chinese, Latin/Greek) at top philological standards:\n1. **Morphology & Word Formation**: Sanskrit roots (√), upasargas, kṛt/taddhita suffixes, sandhi, compound types (*tatpuruṣa*, *karmadhāraya*, *bahuvrīhi*, *dvandva*, *avyayībhāva*); Classical Tibetan prefixes/superscribed/postscribed letters, four-stem verbs, case/nominalizers, Mahāvyutpatti equivalents; Tangut graphic etymology, GX2024.11/GHC reconstructions, Sino-Tibetan cognates, directional prefixes, and Chinese/Tibetan translation sources.\n2. **Historical & Semantic Trajectory**: Trace PIE or Proto-Sino-Tibetan / Trans-Himalayan developments and cross-lingual semantic shifts (Sanskrit → Tibetan → Chinese → Tangut). Always wrap starred reconstructions in backticks (e.g., \`*h₁ey-\`).\n3. **Contextual Bearing**: Show how this philological detail shapes the paragraph's argument.`;
+      case 'deep_seminar':
+        return `${sharedBaseEn}\n${domainContextEn}\n\n## Active Mode: Exhaustive Graduate Seminar Exposition\nProvide an in-depth, doctoral-seminar-level exposition without abridging or glossing over complexities:\n1. **Thorough Unpacking**: Treat every factual claim, textual variant, doctrinal point, and methodological assumption as a unit worthy of deep exposition.\n2. **Intellectual Genealogy & Case Studies**: Unpack historical lineage, methodological presuppositions, and scholarly controversies with 3–4 concrete primary-text examples or parallels.\n3. **Philological Depth**: Analyze all Sanskrit, Pāli, Tibetan, and Tangut terminology rigorously.\n4. **Comparative Scholarly Evaluation**: Situate the passage relative to leading research traditions (Harvard, Oxford, Cambridge, Vienna, Leiden, Hamburg, Kyoto, EPHE/EHESS; JAOS, JIABS, JPTS, IIJ, T'oung Pao), highlighting contributions, blind spots, and open questions.\n5. **Structured Flow**: Include brief intermediate recaps and a final integrative synthesis.`;
+      case 'gloss':
+        return `${sharedBaseEn}\n${domainContextEn}\n\n## Active Mode: Interlinear Leipzig Philological Gloss\nExtract every Sanskrit, Pāli, Classical Tibetan, or Tangut primary-text sentence/citation in the selected passage without skipping or merging sentences. Output each sentence in a strict 5-line \`\`\`gloss block:\n1. \`\\ex\` — Proofread original script (Devanagari/IAST for Sanskrit; space-free Tibetan Unicode; Tangut Unicode).\n2. \`\\gla\` — Word-segmented original separated by single spaces.\n3. \`\\glb\` — Strictly 1-to-1 aligned transliteration/reconstruction (IAST; hyphenated EWTS Wylie for Tibetan; GX2024.11/GHC for Tangut).\n4. \`\\glc\` — Strictly 1-to-1 aligned English lexical glosses + Leipzig grammatical abbreviations (e.g. \`-ERG\`, \`-GEN\`, \`-DAT\`, \`-LOC\`, \`-ABL\`, \`-TOP\`, \`-NP\`, \`-PFV\`, \`-CAUS\`, \`-SFP\`), wrapping multi-word glosses in \`[...]\`.\n5. \`\\ft\` — Idiomatic, faithful English free translation (no \`**\` bold markup).\n\nFollow each \`\`\`gloss block with a concise **Syntactic & Morphological Analysis** covering clause structure, case/verb morphology, compounds, and doctrinal/parallel context. Verify exact 1:1 token counts across \`\\gla\`, \`\\glb\`, and \`\\glc\`.`;
+      case 'sourcing':
+        return `${sharedBaseEn}\n${domainContextEn}\n\n## Active Mode: Grounded Academic Sourcing & Recent Literature\nUse Google Search actively to verify authoritative academic databases and journals (Google Scholar, JSTOR, Project MUSE, Brill, Oxford, Cambridge, Vienna, Leiden, Kyoto; JAOS, JIABS, JPTS, BSOAS, IIJ, T'oung Pao, LTBA):\n1. **Citation Verification**: Verify authors, publication years, exact titles, journals/publishers, and DOIs/URLs.\n2. **Recent 5-Year Frontier**: Survey recent debates and foundational studies.\n3. **Strict Epistemic Discipline**: Cite only verified sources; never fabricate dates, pages, or DOIs.\n4. **Further Reading & Research Gaps**: Provide a structured bibliography for follow-up reading.`;
+    }
+  }
+
   const sharedBase = `你是一位專精於佛教研究、印度學、藏學、西夏學與歷史比較語言學的【高級學術研究助理 (Senior Academic Research Assistant)】。
 你的回答必須**全部使用繁體中文**（引用外語原典、IAST、Wylie、西夏文、學者姓名與英文/德文/法文/日文文獻書目除外）。
 凡涉及藏文威利轉寫與梵文 IAST，必須嚴格貫徹 HMST 正字法並用 Markdown \`*...*\` 精確區分正體／斜體：專名正體連字首基字大寫（mKhan-po dBang-phyug-bsod-nams、rNying-ma、Sa-skya），書名斜體不連字首基字大寫（*g.Ya’ sel*、*bKa’ ’gyur*），普通詞與引文全小寫斜體（*bla ma*、*snang sog gong gsum zhes pa ma gtogs*），前加字 ’a 用彎撇號 ’（U+2019）。
@@ -189,31 +281,43 @@ export function buildParagraphContextPrompt(params: {
   nextParagraph?: { source: string; translation: string };
   selectedText?: string;
   userQuestion: string;
+  targetLang?: AppLanguage;
 }): string {
+  const isEn = params.targetLang === 'en';
   const parts: string[] = [];
-  parts.push(`【正在研讀的論文】${params.paperTitle}`);
+  parts.push(isEn ? `[Paper Under Study] ${params.paperTitle}` : `【正在研讀的論文】${params.paperTitle}`);
 
   if (params.prevParagraph) {
     parts.push(
-      `\n【上一段上下文 (僅供脈絡參考)】\n原文：${params.prevParagraph.source.slice(0, 320)}\n譯文：${params.prevParagraph.translation.slice(0, 320)}`,
+      isEn
+        ? `\n[Previous Paragraph Context]\nSource: ${params.prevParagraph.source.slice(0, 320)}\nTranslation: ${params.prevParagraph.translation.slice(0, 320)}`
+        : `\n【上一段上下文 (僅供脈絡參考)】\n原文：${params.prevParagraph.source.slice(0, 320)}\n譯文：${params.prevParagraph.translation.slice(0, 320)}`,
     );
   }
 
   parts.push(
-    `\n【當前聚焦段落 §${params.paragraphIndex + 1}】\n原文：\n${params.paragraphSource}\n\n繁體中文譯文：\n${params.paragraphTranslation}`,
+    isEn
+      ? `\n[Focused Paragraph §${params.paragraphIndex + 1}]\nSource:\n${params.paragraphSource}\n\nTranslation:\n${params.paragraphTranslation}`
+      : `\n【當前聚焦段落 §${params.paragraphIndex + 1}】\n原文：\n${params.paragraphSource}\n\n繁體中文譯文：\n${params.paragraphTranslation}`,
   );
 
   if (params.nextParagraph) {
     parts.push(
-      `\n【下一段上下文 (僅供脈絡參考)】\n原文：${params.nextParagraph.source.slice(0, 240)}\n譯文：${params.nextParagraph.translation.slice(0, 240)}`,
+      isEn
+        ? `\n[Next Paragraph Context]\nSource: ${params.nextParagraph.source.slice(0, 240)}\nTranslation: ${params.nextParagraph.translation.slice(0, 240)}`
+        : `\n【下一段上下文 (僅供脈絡參考)】\n原文：${params.nextParagraph.source.slice(0, 240)}\n譯文：${params.nextParagraph.translation.slice(0, 240)}`,
     );
   }
 
   if (params.selectedText && params.selectedText.trim()) {
-    parts.push(`\n【使用者特別圈選的詞句】\n「${params.selectedText.trim()}」`);
+    parts.push(
+      isEn
+        ? `\n[Highlighted Passage]\n"${params.selectedText.trim()}"`
+        : `\n【使用者特別圈選的詞句】\n「${params.selectedText.trim()}」`,
+    );
   }
 
-  parts.push(`\n【使用者提問 / 指令】\n${params.userQuestion}`);
+  parts.push(isEn ? `\n[User Question / Instruction]\n${params.userQuestion}` : `\n【使用者提問 / 指令】\n${params.userQuestion}`);
 
   return parts.join('\n');
 }

@@ -9,9 +9,11 @@ import {
   X,
 } from 'lucide-react';
 import { fetchTangutCatalogMetaApi, searchTangutCatalogApi } from '../api';
+import { useI18n } from '../i18n';
 import type { TangutCatalogEntry, TangutCatalogMeta } from '../types';
 
 export function TangutCatalogView() {
+  const { t } = useI18n();
   const [meta, setMeta] = useState<TangutCatalogMeta | null>(null);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -75,17 +77,23 @@ export function TangutCatalogView() {
           <div className="flex flex-wrap items-center gap-2.5">
             <Archive className="w-5 h-5" style={{ color: 'var(--accent)' }} />
             <h1 className="text-lg font-semibold tracking-tight m-0" style={{ color: 'var(--text-primary)' }}>
-              存世西夏及黑水城文獻總目録（2024 年版）
+              {t('存世西夏及黑水城文獻總目録（2024 年版）', 'General Catalog of Extant Tangut & Khara-Khoto Manuscripts (2024)')}
             </h1>
             <span
               className="px-2 py-0.5 rounded-md font-mono text-[11px]"
               style={{ backgroundColor: 'rgba(52, 211, 153, 0.12)', color: 'var(--emerald)' }}
             >
-              {(meta?.totalEntries || 19974).toLocaleString()} 條目 · {meta?.totalPages || 815} 頁
+              {t(
+                `${(meta?.totalEntries || 19974).toLocaleString()} 條目 · ${meta?.totalPages || 815} 頁`,
+                `${(meta?.totalEntries || 19974).toLocaleString()} entries · ${meta?.totalPages || 815} pp.`,
+              )}
             </span>
           </div>
           <p className="text-[12px] m-0" style={{ color: 'var(--text-muted)' }}>
-            編者：{meta?.editor || '張恩輔 (Zhang Enfu)'} · 國際黑水城項目（International Khara-Khoto Project）。支援西里爾／拉丁字母自動互換檢索（如輸入 <code className="font-mono">TK106</code>、<code className="font-mono">Inv.5522</code>、<code className="font-mono">Dx11504</code>、<code className="font-mono">Or.12380</code> 或經名）。
+            {t(
+              `編者：${meta?.editor || '張恩輔 (Zhang Enfu)'} · 國際黑水城項目（International Khara-Khoto Project）。支援西里爾／拉丁字母自動互換檢索（如 TK106、Inv.5522、Dx11504、Or.12380 或經名）。`,
+              `Editor: ${meta?.editor || 'Zhang Enfu (張恩輔)'} · International Khara-Khoto Project. Supports automatic Cyrillic↔Latin shelfmark normalization (e.g., TK106, Inv.5522, Dx11504, Or.12380, or text titles).`,
+            )}
           </p>
         </div>
 
@@ -99,7 +107,7 @@ export function TangutCatalogView() {
           className="ghost-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium no-underline shrink-0"
           style={{ color: 'var(--accent)' }}
         >
-          <span>Academia.edu 原書頁面</span>
+          <span>{t('Academia.edu 原書頁面', 'Academia.edu Edition')}</span>
           <ExternalLink className="w-3.5 h-3.5" />
         </a>
       </div>

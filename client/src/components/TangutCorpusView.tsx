@@ -29,6 +29,7 @@ import {
   fetchGrammarKb,
   updateGlossCorpusEntryApi,
 } from '../api';
+import { useI18n } from '../i18n';
 import type {
   CorpusVerificationStatus,
   GlossCorpusEntry,
@@ -97,6 +98,7 @@ export function TangutCorpusView({
   onOpenTangutGloss,
   onOpenSyntaxWorkbench,
 }: TangutCorpusViewProps) {
+  const { t } = useI18n();
   const [subTab, setSubTab] = useState<'corpus' | 'parallel' | 'concordance' | 'dictionary' | 'grammar'>('corpus');
   const [selectedLang, setSelectedLang] = useState<'tangut' | 'tibetan' | 'all'>('tangut');
   const [query, setQuery] = useState('');
@@ -283,7 +285,7 @@ export function TangutCorpusView({
           <div className="flex items-center gap-2.5">
             <Library className="w-5 h-5" style={{ color: 'var(--accent)' }} />
             <h1 className="text-lg font-semibold tracking-tight m-0" style={{ color: 'var(--text-primary)' }}>
-              西夏語語料庫與內建語法知識庫
+              {t('西夏語語料庫與內建語法知識庫', 'Tangut Corpus & Embedded Grammar KB')}
             </h1>
             <span
               className="px-2 py-0.5 rounded-md font-mono text-[11px]"
@@ -293,7 +295,10 @@ export function TangutCorpusView({
             </span>
           </div>
           <p className="text-[12px] m-0" style={{ color: 'var(--text-muted)' }}>
-            彙整論文與參考語法中之對齊西夏文萊比錫例句（{corpus?.totalSentences || 0} 句）與結構化語法規則（{categoryCounts.all} 條），支援西夏字元、擬音、語法標籤與譯文檢索。
+            {t(
+              `彙整論文與參考語法中之對齊西夏文萊比錫例句（${corpus?.totalSentences || 0} 句）與結構化語法規則（${categoryCounts.all} 條），支援西夏字元、擬音、語法標籤與譯文檢索。`,
+              `Curated Leipzig-glossed Tangut sentences (${corpus?.totalSentences || 0}) and structured grammar rules (${categoryCounts.all}) searchable by Tangut glyph, phonetic reconstruction, gloss tags, or translation.`,
+            )}
           </p>
         </div>
 
@@ -307,10 +312,13 @@ export function TangutCorpusView({
                 backgroundColor: 'rgba(167, 139, 250, 0.14)',
                 color: '#c4b5fd',
               }}
-              title="前往 UD 句法檢索（Grew-match）、佛經對比統計、依存句法樹視覺化與跨語言比對"
+              title={t(
+                '前往 UD 句法檢索（Grew-match）、佛經對比統計、依存句法樹視覺化與跨語言比對',
+                'Open UD Syntax Search (Grew-match), Sūtra Statistics, Dependency Trees & Cross-Linguistic Typology',
+              )}
             >
               <GitBranch className="w-3.5 h-3.5" />
-              <span>句法檢索與依存樹 (UD)</span>
+              <span>{t('句法檢索與依存樹 (UD)', 'UD Syntax & Trees')}</span>
             </button>
           )}
           <button
@@ -319,13 +327,13 @@ export function TangutCorpusView({
             className="soft-cta inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>新增西夏語 Gloss</span>
+            <span>{t('新增西夏語 Gloss', 'New Tangut Gloss')}</span>
           </button>
           <button
             type="button"
             onClick={() => void loadData()}
             className="ghost-btn p-1.5 cursor-pointer"
-            title="重新整理語料庫"
+            title={t('重新整理語料庫', 'Refresh Corpus')}
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -342,7 +350,7 @@ export function TangutCorpusView({
             className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
           >
             <Languages className="w-3.5 h-3.5" />
-            <span>對齊例句 ({corpus?.totalSentences || 0})</span>
+            <span>{t(`對齊例句 (${corpus?.totalSentences || 0})`, `Aligned Corpus (${corpus?.totalSentences || 0})`)}</span>
           </button>
           <button
             type="button"
@@ -351,7 +359,7 @@ export function TangutCorpusView({
             className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
           >
             <Columns className="w-3.5 h-3.5" />
-            <span>多語勘同對照</span>
+            <span>{t('多語勘同對照', 'Parallel Witnesses')}</span>
           </button>
           <button
             type="button"
@@ -360,7 +368,7 @@ export function TangutCorpusView({
             className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
           >
             <BookMarked className="w-3.5 h-3.5" />
-            <span>語素考釋索引</span>
+            <span>{t('語素考釋索引', 'Concordance')}</span>
           </button>
           <button
             type="button"

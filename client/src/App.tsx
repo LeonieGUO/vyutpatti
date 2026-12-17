@@ -73,6 +73,7 @@ import { LoginGate } from './components/LoginGate';
 import { ParagraphCard } from './components/ParagraphCard';
 import { ReaderOutlineSidebar } from './components/ReaderOutlineSidebar';
 import { Sidebar, type ParagraphFilter } from './components/Sidebar';
+import { I18nProvider, LanguageSwitcher, useI18n } from './i18n';
 import {
   FALLBACK_SETTINGS,
   findReferencedNoteIdsInText,
@@ -153,6 +154,7 @@ function LazyViewFallback() {
 }
 import {
   getTagStyle,
+  type AppLanguage,
   type AppSettings,
   type BridgeTaskRecord,
   type DocumentRecord,
@@ -168,12 +170,36 @@ import {
   type TutorMode,
 } from './types';
 
-export function App() {
+function AppWorkspace({
+  onServerLangLoaded,
+  registerPersistLang,
+}: {
+  onServerLangLoaded: (lang: AppLanguage) => void;
+  registerPersistLang: (fn: (next: AppLanguage) => void) => void;
+}) {
+  const { t } = useI18n();
   const [authChecking, setAuthChecking] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
   const [authenticated, setAuthenticated] = useState(true);
 
   const [settings, setSettings] = useState<AppSettings>(FALLBACK_SETTINGS);
+  const serverLangSyncedRef = useRef(false);
+
+  useEffect(() => {
+    if (!serverLangSyncedRef.current && (settings.appLanguage === 'en' || settings.appLanguage === 'zh')) {
+      serverLangSyncedRef.current = true;
+      onServerLangLoaded(settings.appLanguage);
+    }
+  }, [settings.appLanguage, onServerLangLoaded]);
+
+  useEffect(() => {
+    registerPersistLang((next: AppLanguage) => {
+      setSettings((prev) => ({ ...prev, appLanguage: next }));
+      if (authenticated || !authRequired) {
+        void updateSettings({ appLanguage: next }).catch(() => {});
+      }
+    });
+  }, [authenticated, authRequired, registerPersistLang]);
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [folders, setFolders] = useState<FolderRecord[]>([]);
   const [tags, setTags] = useState<TagRecord[]>([]);
@@ -1840,10 +1866,13 @@ export function App() {
           >
             <FileUp className="w-12 h-12 mx-auto" style={{ color: 'var(--accent)' }} />
             <div className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
-              放開滑鼠，立即匯入文檔至 Vyutpatti
+              {t('放開滑鼠，立即匯入文檔至 Vyutpatti', 'Drop files to import into Vyutpatti')}
             </div>
             <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              支援拖拽 PDF、Word（.docx / .doc）、雙語 Markdown（.md）或外語純文字（.txt）
+              {t(
+                '支援拖拽 PDF、Word（.docx / .doc）、雙語 Markdown（.md）或外語純文字（.txt）',
+                'Supports PDF, Word (.docx / .doc), bilingual Markdown (.md), and plain text (.txt)',
+              )}
             </div>
           </div>
         </div>
@@ -1868,7 +1897,7 @@ export function App() {
               type="button"
               onClick={() => setSidebarOpen((v) => !v)}
               className="ghost-btn p-1.5 cursor-pointer shrink-0"
-              title={sidebarOpen ? '收合左側書庫欄' : '展開左側書庫欄'}
+              title={sidebarOpen ? t('收合左側書庫欄', 'Collapse Library Sidebar') : t('展開左側書庫欄', 'Expand Library Sidebar')}
             >
               {sidebarOpen ? (
                 <PanelLeftClose className="w-4 h-4" />
@@ -1882,7 +1911,7 @@ export function App() {
             type="button"
             onClick={() => setMainView('home')}
             className="ghost-btn flex items-center gap-2 px-1.5 py-1 shrink-0 cursor-pointer"
-            title="回到 Vyutpatti 首頁"
+            title={t('回到 Vyutpatti 首頁', 'Return to Vyutpatti Home')}
           >
             <img
               src="/vyutpatti-cover.jpg"
@@ -1912,7 +1941,7 @@ export function App() {
               disabled={!canGoBack}
               onClick={handleNavBack}
               className="ghost-btn p-1.5 cursor-pointer disabled:opacity-25 disabled:cursor-default"
-              title="退回上一頁（快捷鍵 Alt + ←）"
+              title={t('退回上一頁（快捷鍵 Alt + ←）', 'Back (Alt + ←)')}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
             </button>
@@ -1921,7 +1950,7 @@ export function App() {
               disabled={!canGoForward}
               onClick={handleNavForward}
               className="ghost-btn p-1.5 cursor-pointer disabled:opacity-25 disabled:cursor-default"
-              title="前進下一頁（快捷鍵 Alt + →）"
+              title={t('前進下一頁（快捷鍵 Alt + →）', 'Forward (Alt + →)')}
             >
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -1947,12 +1976,12 @@ export function App() {
         <nav className="apple-segmented flex items-center text-[12px] shrink-0">
           {(
             [
-              { id: 'home', label: '首頁', icon: Home, title: 'Vyutpatti 語文學首頁' },
-              { id: 'reader', label: '閱讀', icon: BookOpenText, title: '雙語精讀閱讀器' },
-              { id: 'gloss', label: 'Gloss', icon: Languages, title: '內建純 OCR 與萊比錫標註工作台' },
-              { id: 'notes', label: '筆記', icon: StickyNote, title: '我的筆記與書籤資料夾' },
-              { id: 'kb', label: '知識庫', icon: Database, title: 'NotebookLM 級跨文獻知識庫' },
-              { id: 'review', label: '綜述', icon: Network, title: '考釋史與學術譜系綜述工作室' },
+              { id: 'home', label: t('首頁', 'Home'), icon: Home, title: t('Vyutpatti 語文學首頁', 'Vyutpatti Home Portal') },
+              { id: 'reader', label: t('閱讀', 'Reader'), icon: BookOpenText, title: t('雙語精讀閱讀器', 'Bilingual Academic Reader') },
+              { id: 'gloss', label: 'Gloss', icon: Languages, title: t('內建純 OCR 與萊比錫標註工作台', 'OCR & Leipzig Gloss Studio') },
+              { id: 'notes', label: t('筆記', 'Notes'), icon: StickyNote, title: t('我的筆記與書籤資料夾', 'Notes & Bookmarks Hub') },
+              { id: 'kb', label: t('知識庫', 'KB'), icon: Database, title: t('NotebookLM 級跨文獻知識庫', 'Cross-Document Knowledge Base') },
+              { id: 'review', label: t('綜述', 'Review'), icon: Network, title: t('考釋史與學術譜系綜述工作室', 'Forschungsgeschichte Literature Review') },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -1982,16 +2011,17 @@ export function App() {
           })}
         </nav>
 
-        {/* Right: Borderless Ghost Actions + Restrained Accent Gemini Tutor */}
-        <div className="flex items-center gap-1 shrink-0">
+        {/* Right: Language Switcher + Borderless Ghost Actions + Restrained Accent Gemini Tutor */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <LanguageSwitcher compact />
           <button
             type="button"
             onClick={() => setImportOpen(true)}
             className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[12px] font-medium cursor-pointer"
-            title="匯入論文 PDF、Word、Markdown 或網址"
+            title={t('匯入論文 PDF、Word、Markdown 或網址', 'Import Paper PDF, Word, Markdown, or URL')}
           >
             <Plus className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">匯入</span>
+            <span className="hidden md:inline">{t('匯入', 'Import')}</span>
           </button>
 
           {activeDoc && (
@@ -2000,10 +2030,10 @@ export function App() {
                 type="button"
                 onClick={() => setExportMenuOpen((v) => !v)}
                 className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[12px] font-medium cursor-pointer"
-                title="匯出雙語 Markdown 或 Obsidian 研讀筆記"
+                title={t('匯出雙語 Markdown 或 Obsidian 研讀筆記', 'Export Bilingual Markdown or Obsidian Study Notes')}
               >
                 <Download className="w-3.5 h-3.5" />
-                <span className="hidden lg:inline">匯出</span>
+                <span className="hidden lg:inline">{t('匯出', 'Export')}</span>
               </button>
 
               {exportMenuOpen && (
@@ -2020,9 +2050,9 @@ export function App() {
                     className="nav-row block px-3 py-2 text-xs no-underline"
                     style={{ color: 'var(--text-primary)' }}
                   >
-                    <div className="font-medium">純雙語對照 (.md)</div>
+                    <div className="font-medium">{t('純雙語對照 (.md)', 'Clean Bilingual (.md)')}</div>
                     <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                      一段原文、一段繁中交替，乾淨無註解
+                      {t('一段原文、一段譯文交替，乾淨無註解', 'Interleaved source & translation, clean without notes')}
                     </div>
                   </a>
                   <a
@@ -2032,10 +2062,10 @@ export function App() {
                     style={{ color: 'var(--text-primary)' }}
                   >
                     <div className="font-medium" style={{ color: 'var(--accent)' }}>
-                      Obsidian 研讀筆記 (.md)
+                      {t('Obsidian 研讀筆記 (.md)', 'Obsidian Study Notes (.md)')}
                     </div>
                     <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                      雙語全文 + 萊比錫標註 + 所有筆記與問答
+                      {t('雙語全文 + 萊比錫標註 + 所有筆記與問答', 'Bilingual text + Leipzig glosses + all notes & Q&A')}
                     </div>
                   </a>
                 </div>
@@ -2053,7 +2083,7 @@ export function App() {
             }}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Gemini 助教</span>
+            <span>{t('Gemini 助教', 'Gemini Tutor')}</span>
           </button>
         </div>
       </header>
@@ -2609,10 +2639,13 @@ export function App() {
                         </button>
                       )}
 
-                      <span>· 共 {activeDoc.paragraphs.length} 段</span>
+                      <span>{t(`· 共 ${activeDoc.paragraphs.length} 段`, `· ${activeDoc.paragraphs.length} paragraphs`)}</span>
                       {activeDoc.pdfInfo && (
                         <span>
-                          · PDF {activeDoc.pdfInfo.translatedUntilPage}/{activeDoc.pdfInfo.totalPages} 頁
+                          {t(
+                            `· PDF ${activeDoc.pdfInfo.translatedUntilPage}/${activeDoc.pdfInfo.totalPages} 頁`,
+                            `· PDF ${activeDoc.pdfInfo.translatedUntilPage}/${activeDoc.pdfInfo.totalPages} pp.`,
+                          )}
                         </span>
                       )}
                       {activeDoc.authors && <span>· {activeDoc.authors}</span>}
@@ -2629,7 +2662,9 @@ export function App() {
                           title={activeDoc.sourceUrl}
                         >
                           <span>
-                            {/\.pdf(\?|$)/i.test(activeDoc.sourceUrl) ? '開源原文 PDF 下載' : '原網頁連結'}
+                            {/\.pdf(\?|$)/i.test(activeDoc.sourceUrl)
+                              ? t('開源原文 PDF 下載', 'Open Access PDF')
+                              : t('原網頁連結', 'Source Link')}
                           </span>
                           <ExternalLink className="w-3 h-3" />
                         </a>
@@ -2649,10 +2684,10 @@ export function App() {
                         borderColor: 'rgba(16, 185, 129, 0.3)',
                         color: '#34d399',
                       }}
-                      title="透過 Antigravity 或 Gemini 網頁版零 Token 處理此文獻"
+                      title={t('透過 Antigravity 或 Gemini 網頁版零 Token 處理此文獻', 'Process this paper with $0 API billing via Antigravity or Gemini Web')}
                     >
                       <Zap className="w-3 h-3" />
-                      <span>零 Token 處理</span>
+                      <span>{t('零 Token 處理', 'Zero-Token Process')}</span>
                     </button>
                     <button
                       type="button"
@@ -2666,10 +2701,10 @@ export function App() {
                         borderColor: 'var(--border-subtle)',
                         color: 'var(--text-primary)',
                       }}
-                      title="手動編輯本文獻命名／引著"
+                      title={t('手動編輯本文獻命名／引著', 'Edit document title / citation')}
                     >
                       <Pencil className="w-3 h-3" style={{ color: 'var(--accent)' }} />
-                      <span>手動重命名</span>
+                      <span>{t('手動重命名', 'Rename')}</span>
                     </button>
                     <button
                       type="button"
@@ -2681,14 +2716,21 @@ export function App() {
                         borderColor: 'rgba(231, 201, 138, 0.3)',
                         color: 'var(--accent)',
                       }}
-                      title="由 AI 按 Dorji Wangchuk 教授《Hamburg Manual of Style for Tibetology (HMST)》自動整理本文獻引著標題"
+                      title={t(
+                        '由 AI 按 Dorji Wangchuk 教授《Hamburg Manual of Style for Tibetology (HMST)》自動整理本文獻引著標題',
+                        'Format citation title via AI according to the Hamburg Manual of Style for Tibetology (HMST)',
+                      )}
                     >
                       {formattingHmst ? (
                         <Loader2 className="w-3 h-3 animate-spin" />
                       ) : (
                         <Sparkles className="w-3 h-3" />
                       )}
-                      <span>{formattingHmst ? 'HMST 整理中…' : 'AI 按 HMST 整理標題'}</span>
+                      <span>
+                        {formattingHmst
+                          ? t('HMST 整理中…', 'Formatting HMST...')
+                          : t('AI 按 HMST 整理標題', 'Format Title (HMST)')}
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -3208,6 +3250,9 @@ export function App() {
             onClose={() => setSettingsOpen(false)}
             onSaved={(next) => {
               setSettings(next);
+              if (next.appLanguage === 'en' || next.appLanguage === 'zh') {
+                onServerLangLoaded(next.appLanguage);
+              }
               if (next.hasApiKey && activeDocIdRef.current) {
                 autoOutlineAttemptedRef.current.delete(activeDocIdRef.current);
                 outlineRetryPausedRef.current.delete(activeDocIdRef.current);
@@ -3222,6 +3267,26 @@ export function App() {
         )}
       </Suspense>
     </div>
+  );
+}
+
+export function App() {
+  const [persistedLang, setPersistedLang] = useState<AppLanguage | undefined>(undefined);
+  const persistRef = useRef<((next: AppLanguage) => void) | null>(null);
+  const handleRegisterPersist = useCallback((fn: (next: AppLanguage) => void) => {
+    persistRef.current = fn;
+  }, []);
+  const handlePersist = useCallback((next: AppLanguage) => {
+    persistRef.current?.(next);
+  }, []);
+
+  return (
+    <I18nProvider externalLang={persistedLang} onPersistLang={handlePersist}>
+      <AppWorkspace
+        onServerLangLoaded={setPersistedLang}
+        registerPersistLang={handleRegisterPersist}
+      />
+    </I18nProvider>
   );
 }
 

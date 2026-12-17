@@ -27,6 +27,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { useI18n } from '../i18n';
 import {
   getTagStyle,
   type DocumentRecord,
@@ -120,6 +121,7 @@ export function Sidebar({
   notesHubTotalCount,
   onOpenTagManager,
 }: SidebarProps) {
+  const { t } = useI18n();
   const [tab, setTab] = useState<'library' | 'outline'>('library');
   const [selectedFolderFilter, setSelectedFolderFilter] = useState<string>('all'); // 'all' | 'uncategorized' | folderId
   const [selectedTagFilter, setSelectedTagFilter] = useState<string | null>(null);
@@ -412,7 +414,7 @@ export function Sidebar({
           className="soft-cta w-full h-8 inline-flex items-center justify-center gap-1.5 px-3 text-[12px] font-medium cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>匯入論文 / PDF</span>
+          <span>{t('匯入論文 / PDF', 'Import Paper / PDF')}</span>
         </button>
 
         {/* Apple-Style Segmented Control */}
@@ -424,7 +426,7 @@ export function Sidebar({
             className="apple-segmented-item inline-flex items-center justify-center gap-1.5 py-1 font-medium cursor-pointer"
           >
             <Library className="w-3.5 h-3.5 opacity-80" />
-            <span>書庫</span>
+            <span>{t('書庫', 'Library')}</span>
             <span className="text-[10.5px] opacity-60 font-mono">{documents.length}</span>
           </button>
           <button
@@ -434,7 +436,7 @@ export function Sidebar({
             className="apple-segmented-item inline-flex items-center justify-center gap-1.5 py-1 font-medium cursor-pointer"
           >
             <ListTree className="w-3.5 h-3.5 opacity-80" />
-            <span>大綱與篩選</span>
+            <span>{t('大綱與篩選', 'Outline & Filter')}</span>
           </button>
         </div>
       </div>
@@ -449,16 +451,16 @@ export function Sidebar({
                 className="text-[10.5px] font-medium uppercase tracking-wider"
                 style={{ color: 'var(--text-muted)' }}
               >
-                分類收藏夾
+                {t('分類收藏夾', 'Collections')}
               </span>
               <button
                 type="button"
                 onClick={() => setCreatingFolder((v) => !v)}
                 className="ghost-btn inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] cursor-pointer"
-                title="新建文獻分類收藏夾"
+                title={t('新建文獻分類收藏夾', 'Create New Folder')}
               >
                 <FolderPlus className="w-3 h-3" />
-                <span>新建</span>
+                <span>{t('新建', 'New')}</span>
               </button>
             </div>
 
@@ -512,7 +514,7 @@ export function Sidebar({
                     selectedFolderFilter === 'all' ? 'var(--text-primary)' : 'var(--text-secondary)',
                 }}
               >
-                <span className="truncate font-medium">全部文獻</span>
+                <span className="truncate font-medium">{t('全部文獻', 'All Papers')}</span>
                 <span className="text-[10.5px] font-mono" style={{ color: 'var(--text-muted)' }}>
                   {documents.length}
                 </span>
@@ -537,10 +539,10 @@ export function Sidebar({
                         ? 'var(--text-primary)'
                         : 'var(--text-secondary)',
                 }}
-                title="點擊篩選未分類文獻，或將文獻拖至此處移出資料夾"
+                title={t('點擊篩選未分類文獻，或將文獻拖至此處移出資料夾', 'Filter uncategorized papers or drop a paper here to remove from folder')}
               >
                 <span className="truncate font-medium">
-                  {folderDocTargetId === 'uncategorized' ? '放開移出' : '未分類'}
+                  {folderDocTargetId === 'uncategorized' ? t('放開移出', 'Drop to remove') : t('未分類', 'Uncategorized')}
                 </span>
                 <span className="text-[10.5px] font-mono" style={{ color: 'var(--text-muted)' }}>
                   {uncategorizedCount}

@@ -15,6 +15,7 @@ import {
   Tag,
   Zap,
 } from 'lucide-react';
+import { useI18n } from '../i18n';
 import type { AppSettings, StyleGuideRecord } from '../types';
 
 interface BottomUtilityBarProps {
@@ -64,6 +65,7 @@ export function BottomUtilityBar({
   onOpenSettings,
   onLogout,
 }: BottomUtilityBarProps) {
+  const { t } = useI18n();
   return (
     <footer
       className="chrome-surface h-11 px-3 sm:px-4 border-t flex items-center justify-between gap-3 shrink-0 z-20 text-[11.5px]"
@@ -81,13 +83,17 @@ export function BottomUtilityBar({
               onClick={onToggleOutline}
               data-active={outlineSidebarOpen}
               className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1 font-medium cursor-pointer"
-              title={outlineSidebarOpen ? '收合左側目錄與書籤欄' : '展開左側目錄與書籤欄'}
+              title={
+                outlineSidebarOpen
+                  ? t('收合左側目錄與書籤欄', 'Collapse Outline & Bookmarks')
+                  : t('展開左側目錄與書籤欄', 'Expand Outline & Bookmarks')
+              }
             >
               <ListTree
                 className="w-3.5 h-3.5"
                 style={{ color: outlineSidebarOpen ? 'var(--accent)' : 'currentColor' }}
               />
-              <span>目錄書籤</span>
+              <span>{t('目錄書籤', 'Outline')}</span>
             </button>
 
             <button
@@ -95,7 +101,7 @@ export function BottomUtilityBar({
               onClick={onToggleFootnotes}
               data-active={footnotePanelOpen && !panelOpen}
               className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1 font-medium cursor-pointer"
-              title="開啟／關閉右側頁下注與尾注同步欄"
+              title={t('開啟／關閉右側頁下注與尾注同步欄', 'Toggle Synchronized Footnotes & Endnotes Panel')}
             >
               <Quote
                 className="w-3.5 h-3.5"
@@ -103,7 +109,7 @@ export function BottomUtilityBar({
                   color: footnotePanelOpen && !panelOpen ? 'var(--accent)' : 'currentColor',
                 }}
               />
-              <span>腳註</span>
+              <span>{t('腳註', 'Notes')}</span>
               {footnoteCount > 0 && (
                 <span className="font-mono text-[10.5px] opacity-65">{footnoteCount}</span>
               )}
@@ -111,7 +117,7 @@ export function BottomUtilityBar({
           </>
         ) : (
           <span className="text-[11px] opacity-55 px-1" style={{ color: 'var(--text-muted)' }}>
-            Vyutpatti · 語文學雙語研讀空間
+            {t('Vyutpatti · 語文學雙語研讀空間', 'Vyutpatti · Bilingual Philology Workspace')}
           </span>
         )}
       </div>
@@ -121,10 +127,10 @@ export function BottomUtilityBar({
         <div className="apple-segmented hidden md:flex items-center text-[11.5px]">
           {(
             [
-              { id: 'vertical', label: '一段一譯', icon: Rows3 },
-              { id: 'split', label: '左右雙欄', icon: Columns2 },
-              { id: 'source', label: '僅原文', icon: ScrollText },
-              { id: 'translation', label: '僅譯文', icon: BookOpenText },
+              { id: 'vertical', label: t('一段一譯', 'Interleaved'), icon: Rows3 },
+              { id: 'split', label: t('左右雙欄', 'Split'), icon: Columns2 },
+              { id: 'source', label: t('僅原文', 'Source'), icon: ScrollText },
+              { id: 'translation', label: t('僅譯文', 'Translation'), icon: BookOpenText },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -151,7 +157,10 @@ export function BottomUtilityBar({
           type="button"
           onClick={onCycleTheme}
           className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-          title={`切換閱讀主題（目前：${settings.theme === 'obsidian' ? '曜石流金' : settings.theme === 'ivory' ? '宣紙象牙' : '古籍羊皮'}）`}
+          title={t(
+            `切換閱讀主題（目前：${settings.theme === 'obsidian' ? '曜石流金' : settings.theme === 'ivory' ? '宣紙象牙' : '古籍羊皮'}）`,
+            `Switch reading theme (Current: ${settings.theme === 'obsidian' ? 'Obsidian' : settings.theme === 'ivory' ? 'Ivory' : 'Sepia'})`,
+          )}
         >
           {settings.theme === 'obsidian' ? (
             <Sun className="w-3.5 h-3.5 opacity-75" />
@@ -159,7 +168,11 @@ export function BottomUtilityBar({
             <Moon className="w-3.5 h-3.5 opacity-75" />
           )}
           <span className="hidden xl:inline">
-            {settings.theme === 'obsidian' ? '曜石' : settings.theme === 'ivory' ? '象牙' : '羊皮'}
+            {settings.theme === 'obsidian'
+              ? t('曜石', 'Obsidian')
+              : settings.theme === 'ivory'
+                ? t('象牙', 'Ivory')
+                : t('羊皮', 'Sepia')}
           </span>
         </button>
 
@@ -167,7 +180,7 @@ export function BottomUtilityBar({
           type="button"
           onClick={onManualSyncNow}
           className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-          title="即時跨設備同步狀態（點擊立即手動同步）"
+          title={t('即時跨設備同步狀態（點擊立即手動同步）', 'Live multi-device sync status (click to sync now)')}
         >
           {syncState === 'syncing' ? (
             <RefreshCw className="w-3 h-3 animate-spin" style={{ color: 'var(--accent)' }} />
@@ -182,10 +195,10 @@ export function BottomUtilityBar({
           )}
           <span className="hidden sm:inline">
             {syncState === 'syncing'
-              ? '同步中'
+              ? t('同步中', 'Syncing')
               : syncState === 'reconnecting'
-                ? '重連中'
-                : '已同步'}
+                ? t('重連中', 'Reconnecting')
+                : t('已同步', 'Synced')}
           </span>
         </button>
 
@@ -193,7 +206,10 @@ export function BottomUtilityBar({
           type="button"
           onClick={onOpenStyleGuide}
           className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-          title={`HMST 動態學術規範標準（現行版本：${styleGuide?.versionLabel || 'HMST'}，點擊檢視規則或上傳新版 PDF）`}
+          title={t(
+            `HMST 動態學術規範標準（現行版本：${styleGuide?.versionLabel || 'HMST'}，點擊檢視規則或上傳新版 PDF）`,
+            `HMST Living Style Standard (${styleGuide?.versionLabel || 'HMST'} — click to view rules or upload updated PDF)`,
+          )}
         >
           <BookCheck
             className="w-3.5 h-3.5"
@@ -209,7 +225,10 @@ export function BottomUtilityBar({
           type="button"
           onClick={onOpenBridge}
           className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-          title="@Gemini 帳號直連自動處理：使用您的 Google / Gemini 帳號自動翻譯與生成萊比錫 Gloss（$0 API 計費）"
+          title={t(
+            '@Gemini 帳號直連自動處理：使用您的 Google / Gemini 帳號自動翻譯與生成萊比錫 Gloss（$0 API 計費）',
+            '@Gemini Direct Account Processing: translate & gloss with your Google/Gemini account ($0 API billing)',
+          )}
         >
           <Zap className="w-3.5 h-3.5 opacity-80" style={{ color: 'var(--emerald)' }} />
           <span className="hidden sm:inline">@Gemini</span>
@@ -219,30 +238,30 @@ export function BottomUtilityBar({
           type="button"
           onClick={onOpenUsage}
           className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-          title="查看 Google Cloud 帳單、免費額度與 Gemini API 即時用量"
+          title={t('查看 Google Cloud 帳單、免費額度與 Gemini API 即時用量', 'Monitor Google AI plan, Cloud billing & API usage')}
         >
           <Activity className="w-3.5 h-3.5 opacity-75" />
-          <span className="hidden lg:inline">用量</span>
+          <span className="hidden lg:inline">{t('用量', 'Usage')}</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenTagManager}
           className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-          title="管理與收藏我的自訂標籤庫"
+          title={t('管理與收藏我的自訂標籤庫', 'Manage custom tags')}
         >
           <Tag className="w-3.5 h-3.5 opacity-75" />
-          <span className="hidden xl:inline">標籤</span>
+          <span className="hidden xl:inline">{t('標籤', 'Tags')}</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenSettings}
           className="ghost-btn relative inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-          title="設定 Gemini API Key、模型與字體"
+          title={t('設定語言、Gemini API Key、模型與字體', 'Settings: Language, Gemini API Key, Models & Fonts')}
         >
           <Settings className="w-3.5 h-3.5 opacity-75" />
-          <span className="hidden sm:inline">設定</span>
+          <span className="hidden sm:inline">{t('設定', 'Settings')}</span>
           {settings.hasApiKey === false && (
             <span
               className="w-1.5 h-1.5 rounded-full"
@@ -256,7 +275,7 @@ export function BottomUtilityBar({
             type="button"
             onClick={onLogout}
             className="ghost-btn p-1.5 cursor-pointer"
-            title="鎖定並登出雲端書庫"
+            title={t('鎖定並登出雲端書庫', 'Lock & Sign Out')}
           >
             <LogOut className="w-3.5 h-3.5 opacity-70" />
           </button>

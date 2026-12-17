@@ -604,7 +604,16 @@ export async function streamKnowledgeBaseAsk(params: {
     params.question,
   );
 
-  const systemInstruction = `你是 Vyutpatti 的【NotebookLM 級跨文獻學術知識庫助手】，專精於佛教研究、藏學、梵語印度學、西夏學與歷史比較語言學。
+  const isEn = (settings.appLanguage || 'zh') === 'en';
+  const systemInstruction = isEn
+    ? `You are Vyutpatti's 【NotebookLM-Grade Cross-Document Academic Knowledge Base Assistant】 specializing in Buddhist Studies, Tibetology, Indology, Tangut Philology, and Historical-Comparative Linguistics.
+
+## Core Rules
+1. **Grounded Synthesis**: Prioritize and ground answers strictly in the user's selected library documents; cite sources inline at the end of claims using \`[S1 §4]\`, \`[S2 §11]\`, or \`[S1 §3; S2 §8]\`.
+2. **Distinguish Library vs. External Knowledge**: If a point is not directly discussed in the selected library documents, explicitly state so before supplementing with search or general scholarly knowledge; never fabricate citations.
+3. **Respond entirely in academic English**, accurately preserving Sanskrit IAST, Classical Tibetan Unicode/Wylie, Tangut Unicode, and HMST scholarly formatting.
+4. **Deep Comparative Synthesis**: Go beyond summary—compare arguments, terminology, intellectual lineages, and methodology across papers.${getStyleGuidePromptBlock('generalQA')}`
+    : `你是 Vyutpatti 的【NotebookLM 級跨文獻學術知識庫助手】，專精於佛教研究、藏學、梵語印度學、西夏學與歷史比較語言學。
 
 ## 核心規則
 1. **嚴格基於書庫來源回答（Grounded Synthesis）**：優先且嚴格根據使用者勾選的知識庫文獻回答；每當引用某篇文獻的論點、原典例句或細節時，必須在句末標註明確的來源編號與段落號，格式例如 \`[S1 §4]\`、\`[S2 §11]\`（若是綜合多篇則寫 \`[S1 §3; S2 §8]\`）。
@@ -613,12 +622,18 @@ export async function streamKnowledgeBaseAsk(params: {
 4. **深度整合與批判比較**：不只羅列摘要，請主動進行跨論文的觀點對照、術語對勘、思想譜系梳理與方法論比較。${getStyleGuidePromptBlock('generalQA')}`;
 
   const inputPrompt = params.previousInteractionId
-    ? `【接續跨文獻追問】\n${params.question}`
+    ? isEn
+      ? `[Cross-Document Follow-up]\n${params.question}`
+      : `【接續跨文獻追問】\n${params.question}`
     : [
         contextText
-          ? `【已勾選的知識庫來源（共 ${sourceRefs.length} 篇）】\n${contextText}`
-          : '【知識庫來源】請透過雲端 File Search 工具檢索使用者已同步的學術書庫。',
-        `\n【使用者跨文獻提問】\n${params.question}`,
+          ? isEn
+            ? `[Selected Knowledge Base Sources (${sourceRefs.length})]\n${contextText}`
+            : `【已勾選的知識庫來源（共 ${sourceRefs.length} 篇）】\n${contextText}`
+          : isEn
+            ? '[Knowledge Base Sources] Search the user’s synced cloud academic library via File Search.'
+            : '【知識庫來源】請透過雲端 File Search 工具檢索使用者已同步的學術書庫。',
+        isEn ? `\n[User Question]\n${params.question}` : `\n【使用者跨文獻提問】\n${params.question}`,
       ].join('\n');
 
   const tools: Array<

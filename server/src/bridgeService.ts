@@ -13,6 +13,7 @@ import {
   getDataDir,
   getDocument,
   getPdfPath,
+  getSettings,
   saveDocument,
 } from './storage.js';
 import { getStyleGuidePromptBlock } from './styleGuideService.js';
@@ -201,18 +202,60 @@ function buildGeminiWebBatches(params: {
 }): GeminiWebBatchPrompt[] {
   const step = Math.max(1, Math.min(12, params.pagesPerBatch || 5));
   const hmstBlock = getStyleGuidePromptBlock('translationAndFormatting');
+  const isEn = (getSettings().appLanguage || 'zh') === 'en';
   const batches: GeminiWebBatchPrompt[] = [];
 
   for (let i = 0; i < params.pages.length; i += step) {
     const slice = params.pages.slice(i, i + step);
     const pStart = slice[0].page;
     const pEnd = slice[slice.length - 1].page;
-    const label = pStart === pEnd ? `第 ${pStart} 頁` : `第 ${pStart}–${pEnd} 頁`;
+    const label = isEn
+      ? pStart === pEnd
+        ? `Page ${pStart}`
+        : `Pages ${pStart}–${pEnd}`
+      : pStart === pEnd
+        ? `第 ${pStart} 頁`
+        : `第 ${pStart}–${pEnd} 頁`;
     const bodyText = slice
       .map((p) => `===== PAGE ${p.page} =====\n${p.text}`)
       .join('\n\n');
 
-    const prompt = `你正在協助 Vyutpatti 學術閱讀器處理文獻《${params.title}》（${label}）。
+    const prompt = isEn
+      ? `You are assisting Vyutpatti Scholarly Reader with "${params.title}" (${label}).
+Strictly follow the user's instructions and Vyutpatti's bilingual markup format so the output can be pasted straight back into Vyutpatti.
+
+[User Instructions]
+${params.instruction}
+${hmstBlock}
+
+[Vyutpatti Strict Output Format — output directly without preamble or closing remarks]
+Emit every heading, paragraph, quotation, and footnote in pairs with exact page="p. N".
+**Important: Translate non-English source passages into rigorous academic English; if a paragraph is already in English, keep it verbatim in <<<SOURCE>>> and leave <<<TRANSLATION>>> empty.**
+
+<<<PAIR kind="heading" level="2" page="p. ${pStart}">>>
+<<<SOURCE>>>
+Original heading
+<<<TRANSLATION>>>
+Scholarly English heading (leave empty if source is already English)
+<<<END>>>
+
+<<<PAIR kind="paragraph" page="p. ${pStart}">>>
+<<<SOURCE>>>
+Complete source text (preserve Sanskrit IAST, Tibetan Wylie/Unicode, Tangut Unicode, and inline [^N] footnote markers)
+<<<TRANSLATION>>>
+Scholarly English translation with matching [^N] markers (leave empty if source is already English)
+<<<END>>>
+
+<<<PAIR kind="footnote" noteId="1" noteType="footnote" page="p. ${pStart}">>>
+<<<SOURCE>>>
+[^1]: Complete original footnote
+<<<TRANSLATION>>>
+[^1]: Scholarly English footnote translation (leave empty if already English)
+<<<END>>>
+
+Source text for ${label}:
+${bodyText}`
+      : `你正在協助 Vyutpatti 學術閱讀器處理文獻《${params.title}》（${label}）。
 請嚴格依照以下使用者要求與 Vyutpatti 雙語標記格式輸出，完成後我會直接貼回 Vyutpatti 自動解析入庫。
 
 【使用者處理要求】

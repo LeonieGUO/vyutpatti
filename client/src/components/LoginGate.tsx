@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Lock, Loader2, ArrowRight } from 'lucide-react';
+import { LanguageSwitcher, useI18n } from '../i18n';
 
 interface LoginGateProps {
   onAuthenticated: () => void;
 }
 
 export function LoginGate({ onAuthenticated }: LoginGateProps) {
+  const { t } = useI18n();
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -23,11 +25,11 @@ export function LoginGate({ onAuthenticated }: LoginGateProps) {
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error || '密碼驗證失敗');
+        throw new Error(data.error || t('密碼驗證失敗', 'Invalid password'));
       }
       onAuthenticated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : '登入失敗');
+      setError(err instanceof Error ? err.message : t('登入失敗', 'Sign-in failed'));
     } finally {
       setLoading(false);
     }
@@ -49,6 +51,9 @@ export function LoginGate({ onAuthenticated }: LoginGateProps) {
           boxShadow: 'var(--shadow-float)',
         }}
       >
+        <div className="flex justify-end -mt-2 -mr-2">
+          <LanguageSwitcher compact />
+        </div>
         <div className="flex flex-col items-center space-y-3">
           <div
             className="w-24 h-24 rounded-2xl overflow-hidden border shadow-2xl"
@@ -71,7 +76,10 @@ export function LoginGate({ onAuthenticated }: LoginGateProps) {
           </div>
           <h1 className="text-3xl font-semibold m-0 vyutpatti-hero-title">Vyutpatti</h1>
           <p className="text-xs m-0" style={{ color: 'var(--text-muted)' }}>
-            私人雲端雙語學術閱讀與知識庫 · 請輸入存取密碼
+            {t(
+              '私人雲端雙語學術閱讀與知識庫 · 請輸入存取密碼',
+              'Private Cloud Philological Reader & Knowledge Base · Enter Access Password',
+            )}
           </p>
         </div>
 
@@ -89,7 +97,7 @@ export function LoginGate({ onAuthenticated }: LoginGateProps) {
               autoFocus
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="輸入您的 Vyutpatti 存取密碼…"
+              placeholder={t('輸入您的 Vyutpatti 存取密碼…', 'Enter your Vyutpatti access password...')}
               className="flex-1 bg-transparent text-sm focus:outline-none"
               style={{ color: 'var(--text-primary)' }}
             />
@@ -108,7 +116,7 @@ export function LoginGate({ onAuthenticated }: LoginGateProps) {
             style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
-            <span>{loading ? '驗證中…' : '進入雲端書庫'}</span>
+            <span>{loading ? t('驗證中…', 'Verifying...') : t('進入雲端書庫', 'Enter Cloud Library')}</span>
           </button>
         </form>
       </div>

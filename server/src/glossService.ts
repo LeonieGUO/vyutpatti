@@ -625,31 +625,47 @@ function buildCompactGlossPrompts(params: {
 }): { systemInstruction: string; userPrompt: string } {
   const script = params.pre.script || 'mixed';
   const startNum = params.exampleStartNum || 1;
+  const isEn = (getSettings().appLanguage || 'zh') === 'en';
 
   // Emit ONLY the 1-line rule for the detected script (saves ~450 input tokens per call!)
-  let scriptRule =
-    '藏文 \\ex/\\gla 用無空格藏文 Unicode、\\glb 用 EWTS Wylie（多音節以 - 連）；梵文 \\ex/\\gla 用天城文、\\glb 用 IAST；西夏文 \\ex/\\gla 用西夏文 Unicode、\\glb 用 GX2024.11。';
+  let scriptRule = isEn
+    ? 'Tibetan \\ex/\\gla in space-free Unicode, \\glb in hyphenated EWTS Wylie; Sanskrit \\ex/\\gla in Devanagari, \\glb in IAST; Tangut \\ex/\\gla in Tangut Unicode, \\glb in GX2024.11.'
+    : '藏文 \\ex/\\gla 用無空格藏文 Unicode、\\glb 用 EWTS Wylie（多音節以 - 連）；梵文 \\ex/\\gla 用天城文、\\glb 用 IAST；西夏文 \\ex/\\gla 用西夏文 Unicode、\\glb 用 GX2024.11。';
   if (script.startsWith('tibetan')) {
-    scriptRule =
-      '古典藏語：\\ex 與 \\gla 輸出藏文 Unicode（\\ex 字母間絕不加空格，句末帶 །）；\\glb 輸出多音節以 - 連接之 EWTS Wylie；按 ། / །། 分句拆塊。';
+    scriptRule = isEn
+      ? 'Classical Tibetan: \\ex and \\gla in Tibetan Unicode (no ASCII spaces inside \\ex, ending with །); \\glb in hyphenated EWTS Wylie; split clauses at ། / །།.'
+      : '古典藏語：\\ex 與 \\gla 輸出藏文 Unicode（\\ex 字母間絕不加空格，句末帶 །）；\\glb 輸出多音節以 - 連接之 EWTS Wylie；按 ། / །། 分句拆塊。';
   } else if (script.startsWith('sanskrit')) {
-    scriptRule =
-      '梵語：\\ex 與 \\gla 用天城文 Devanagari（\\gla 按連聲切分）；\\glb 用 IAST（複合詞以 - 連接）；按 । / ॥ 分句拆塊。';
+    scriptRule = isEn
+      ? 'Sanskrit: \\ex and \\gla in Devanagari (undo sandhi in \\gla); \\glb in IAST (hyphenate compounds); split sentences at । / ॥.'
+      : '梵語：\\ex 與 \\gla 用天城文 Devanagari（\\gla 按連聲切分）；\\glb 用 IAST（複合詞以 - 連接）；按 । / ॥ 分句拆塊。';
   } else if (script === 'tangut') {
-    scriptRule =
-      '西夏語：\\ex 與 \\gla 用西夏文 Unicode；\\glb 優先採用提供之龔勳 GX2024.11 擬音（多音節詞以 - 連接）；標註趨向前綴(PFV/DIR/IMP)、動詞詞幹與格助詞。';
+    scriptRule = isEn
+      ? 'Tangut: \\ex and \\gla in Tangut Unicode; \\glb prefers provided Gong Xun GX2024.11 reconstructions (hyphenated polysyllables); mark directional prefixes (PFV/DIR/IMP), verb stems, and case particles.'
+      : '西夏語：\\ex 與 \\gla 用西夏文 Unicode；\\glb 優先採用提供之龔勳 GX2024.11 擬音（多音節詞以 - 連接）；標註趨向前綴(PFV/DIR/IMP)、動詞詞幹與格助詞。';
   }
 
-  const systemInstruction = `你是梵藏西夏語文學家，嚴格依萊比錫規則輸出 \`\`\`gloss 區塊（從 \\num 第 ${startNum} 句 起按分句拆分；忽略開頭頁碼如 P.151:）。
+  const systemInstruction = isEn
+    ? `You are a Sanskrit, Classical Tibetan, and Tangut philologist. Strictly output Leipzig-compliant \`\`\`gloss blocks (numbered from \\num Sentence ${startNum}, split by clause; ignore leading page prefixes such as P.151:).
+Spec:
+1. ${scriptRule}
+2. \\gla / \\glb / \\glc MUST have 100% identical token counts; write \\glc in concise English lexical glosses + standard Leipzig abbreviations (e.g., -ERG/-GEN/-DAT/-LOC/-ABL/-ALL/-TOP/-NP/-CONV/-PFV/-CAUS/-AUX/-SFP/-NEG, honorific .HON), wrapping tokens containing spaces in [...].
+3. \\ft: idiomatic scholarly English free translation (in double quotes, no ** bold).
+4. ${
+        params.includeSyntaxNote
+          ? 'Append a concise 2-sentence English syntactic note after the final block.'
+          : 'Output ONLY ```gloss blocks with zero extra commentary.'
+      }`
+    : `你是梵藏西夏語文學家，嚴格依萊比錫規則輸出 \`\`\`gloss 區塊（從 \\num 第 ${startNum} 句 起按分句拆分；忽略開頭頁碼如 P.151:）。
 規格：
 1. ${scriptRule}
 2. \\gla / \\glb / \\glc 詞數須 100% 一一對應；\\glc 用簡明繁體中文語義＋標準縮寫（如 -ERG/-GEN/-DAT/-LOC/-ABL/-ALL/-TOP/-NP/-CONV/-PFV/-CAUS/-AUX/-SFP/-NEG，敬語註(敬)），含空格詞項才加 [...]。
 3. \\ft 輸出流暢繁體中文譯文（雙引號包裹，禁 ** 粗體）。
 4. ${
-    params.includeSyntaxNote
-      ? '末塊後附 2 句繁體中文核心句法說明。'
-      : '僅輸出 ```gloss 區塊，零廢話。'
-  }`;
+        params.includeSyntaxNote
+          ? '末塊後附 2 句繁體中文核心句法說明。'
+          : '僅輸出 ```gloss 區塊，零廢話。'
+      }`;
 
   // Avoid sending duplicate copies of the same text!
   const canonicalText = (params.pre.normalized || params.raw).trim();
