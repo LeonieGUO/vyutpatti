@@ -361,7 +361,7 @@ export function detectCloudDrives(): DetectedCloudDrive[] {
   }> = [
     {
       provider: 'nutstore',
-      label: '堅果雲 Nutstore（中國大陸直連推薦）',
+      label: '堅果雲 Nutstore',
       paths: [
         path.join(home, 'Nutstore Files'),
         path.join(home, '我的坚果云'),
@@ -380,7 +380,7 @@ export function detectCloudDrives(): DetectedCloudDrive[] {
     },
     {
       provider: 'baidu-netdisk',
-      label: '百度網盤同步空間（中國大陸直連）',
+      label: '百度網盤同步空間',
       paths: [
         path.join(home, 'BaiduNetdisk'),
         path.join(home, '百度网盘'),
@@ -389,7 +389,7 @@ export function detectCloudDrives(): DetectedCloudDrive[] {
     },
     {
       provider: 'aliyun-drive',
-      label: '阿里雲盤同步目錄（中國大陸直連）',
+      label: '阿里雲盤同步目錄',
       paths: [
         path.join(home, 'AliyunDrive'),
         path.join(home, '阿里云盘'),

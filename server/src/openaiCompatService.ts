@@ -36,7 +36,7 @@ export const AI_PROVIDER_PRESETS: AiProviderPreset[] = [
   },
   {
     id: 'deepseek',
-    label: 'DeepSeek 深度求索（中國大陸直連）',
+    label: 'DeepSeek 深度求索',
     labelEn: 'DeepSeek (Mainland China Direct)',
     region: 'china',
     defaultBaseUrl: 'https://api.deepseek.com/v1',
@@ -239,7 +239,7 @@ export async function streamOpenAiCompatChat(params: {
   const cfg = resolveOpenAiCompatConfig(params.model);
   if (!cfg.apiKey) {
     throw new Error(
-      `尚未設定 ${cfg.preset.label} 的 API Key。請點擊「設定」填寫 API Key（中國大陸直連，無需代理）。`,
+      `尚未設定 ${cfg.preset.label} 的 API Key。請點擊「設定」填寫 API Key。`,
     );
   }
 
