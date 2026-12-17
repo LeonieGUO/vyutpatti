@@ -492,6 +492,54 @@ export interface CorpusInterpretation {
   createdAt: string;
 }
 
+export type ParallelLang = 'tangut' | 'tibetan' | 'chinese' | 'sanskrit' | 'uyghur' | 'english' | 'other';
+
+export interface ParallelWitness {
+  lang: ParallelLang;
+  label: string;
+  text: string;
+  glossMarkdown?: string;
+  translation?: string;
+}
+
+export interface ParallelEditionUnit {
+  id: string;
+  index: number;
+  section?: string;
+  witnesses: ParallelWitness[];
+  notes?: string[];
+  languages: ParallelLang[];
+}
+
+export interface ParallelEditionSummary {
+  id: string;
+  title: string;
+  subtitle?: string;
+  languages: ParallelLang[];
+  citation?: string;
+  description?: string;
+  curator?: string;
+  updatedAt: string;
+  unitCount: number;
+  collatedUnitCount: number;
+  trilingualUnitCount: number;
+  appendixCount: number;
+}
+
+export interface ParallelEditionDetailResponse {
+  edition: ParallelEditionSummary;
+  sections: Array<{ name: string; count: number }>;
+  totalMatched: number;
+  units: ParallelEditionUnit[];
+  referenceAppendices: Array<{
+    id: string;
+    title: string;
+    language: ParallelLang;
+    citation?: string;
+    content: string;
+  }>;
+}
+
 export interface GlossCorpusEntry {
   key: string;
   lang: string;
@@ -501,6 +549,7 @@ export interface GlossCorpusEntry {
   verifiedAt?: string;
   reviewerNote?: string;
   interpretations?: CorpusInterpretation[];
+  parallels?: ParallelWitness[];
   textSnippet: string;
   markdown: string;
   sentences: Array<{
@@ -520,6 +569,7 @@ export interface GlossCorpusResponse {
   totalSentences: number;
   filteredEntries: number;
   apparatusCount?: number;
+  parallelCount?: number;
   statusCounts: {
     all: number;
     verified: number;

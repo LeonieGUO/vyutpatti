@@ -86,6 +86,7 @@ import {
   streamGenerateLiteratureReview,
 } from './literatureReviewService.js';
 import { extractHeuristicOutline, generateAiOutline } from './outlineService.js';
+import { getParallelEdition, listParallelEditions } from './parallelEditionService.js';
 import {
   applyPhoneticGlossaryToDocument,
   extractPhoneticGlossaryHeuristic,
@@ -2927,12 +2928,43 @@ app.get('/api/corpus', (req, res) => {
         ? rawStatus
         : 'all';
     const hasApparatus = req.query.hasApparatus === '1' || req.query.hasApparatus === 'true';
+    const hasParallels = req.query.hasParallels === '1' || req.query.hasParallels === 'true';
     const limit = Number(req.query.limit) || 40;
     const offset = Number(req.query.offset) || 0;
-    const data = listGlossCorpus({ lang, query, source, status, hasApparatus, limit, offset });
+    const data = listGlossCorpus({ lang, query, source, status, hasApparatus, hasParallels, limit, offset });
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取語料庫。' });
+  }
+});
+
+app.get('/api/parallel-editions', (_req, res) => {
+  try {
+    res.json({ editions: listParallelEditions() });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取多語勘同語料列表。' });
+  }
+});
+
+app.get('/api/parallel-editions/:id', (req, res) => {
+  try {
+    const query = typeof req.query.q === 'string' ? req.query.q : '';
+    const rawFilter = typeof req.query.filter === 'string' ? req.query.filter : 'all';
+    const filter: 'all' | 'collated' | 'trilingual' | 'notes' =
+      rawFilter === 'collated' || rawFilter === 'trilingual' || rawFilter === 'notes'
+        ? rawFilter
+        : 'all';
+    const section = typeof req.query.section === 'string' ? req.query.section : 'all';
+    const limit = Number(req.query.limit) || 80;
+    const offset = Number(req.query.offset) || 0;
+    const data = getParallelEdition(req.params.id, { query, filter, section, limit, offset });
+    if (!data) {
+      res.status(404).json({ error: '找不到指定的多語勘同文本。' });
+      return;
+    }
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取多語勘同文本。' });
   }
 });
 

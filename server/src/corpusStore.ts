@@ -8,6 +8,7 @@ import type {
   CorpusVerificationStatus,
   GlossCacheEntry,
   InterpretationStance,
+  ParallelWitness,
 } from './grammarKbService.js';
 
 const require = createRequire(import.meta.url);
@@ -65,6 +66,12 @@ function buildSearchBlob(e: GlossCacheEntry): string {
     if (interp.targetForm) parts.push(interp.targetForm);
     if (interp.reading) parts.push(interp.reading);
     if (interp.commentary) parts.push(interp.commentary);
+  }
+  for (const par of e.parallels || []) {
+    if (par.label) parts.push(par.label);
+    if (par.text) parts.push(par.text);
+    if (par.translation) parts.push(par.translation);
+    if (par.glossMarkdown) parts.push(par.glossMarkdown);
   }
   for (const s of e.sentences || []) {
     if (s.ex) parts.push(s.ex);
@@ -129,7 +136,7 @@ function computeLocalDbPath(jsonPath: string): string {
   return path.join(baseDir, `corpus_${hash}.sqlite`);
 }
 
-const SCHEMA_VERSION = '2';
+const SCHEMA_VERSION = '3';
 
 function initSqliteSchema(db: SqliteDatabase): void {
   db.exec(`
@@ -166,6 +173,8 @@ function initSqliteSchema(db: SqliteDatabase): void {
       reviewer_note TEXT,
       interpretations_json TEXT NOT NULL DEFAULT '[]',
       interpretation_count INTEGER NOT NULL DEFAULT 0,
+      parallels_json TEXT NOT NULL DEFAULT '[]',
+      parallel_count INTEGER NOT NULL DEFAULT 0,
       text_snippet TEXT NOT NULL,
       markdown TEXT NOT NULL,
       sentences_json TEXT NOT NULL,
@@ -183,6 +192,8 @@ function initSqliteSchema(db: SqliteDatabase): void {
       ON corpus_entries(lang, source_doc);
     CREATE INDEX IF NOT EXISTS idx_corpus_lang_apparatus
       ON corpus_entries(lang, interpretation_count);
+    CREATE INDEX IF NOT EXISTS idx_corpus_lang_parallels
+      ON corpus_entries(lang, parallel_count);
 
     CREATE TABLE IF NOT EXISTS corpus_tokens (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -233,6 +244,15 @@ function rowToEntry(row: Record<string, unknown>): GlossCacheEntry {
   } catch {
     interpretations = undefined;
   }
+  let parallels: ParallelWitness[] | undefined;
+  try {
+    const parsedPar = JSON.parse(String(row.parallels_json || '[]')) as ParallelWitness[];
+    if (Array.isArray(parsedPar) && parsedPar.length > 0) {
+      parallels = parsedPar;
+    }
+  } catch {
+    parallels = undefined;
+  }
   return {
     key: String(row.key),
     lang: String(row.lang || 'tangut'),
@@ -245,6 +265,7 @@ function rowToEntry(row: Record<string, unknown>): GlossCacheEntry {
     verifiedAt: row.verified_at ? String(row.verified_at) : undefined,
     reviewerNote: row.reviewer_note ? String(row.reviewer_note) : undefined,
     interpretations,
+    parallels,
     textSnippet: String(row.text_snippet || ''),
     markdown: String(row.markdown || ''),
     sentences,
@@ -271,6 +292,7 @@ function insertEntryIntoDb(
   const sourceDoc = (entry.sourceDoc || '工作台即時標註').trim();
   const sentences = Array.isArray(entry.sentences) ? entry.sentences : [];
   const interpretations = Array.isArray(entry.interpretations) ? entry.interpretations : [];
+  const parallels = Array.isArray(entry.parallels) ? entry.parallels : [];
   const searchBlob = buildSearchBlob(entry);
   const updatedAt = entry.updatedAt || new Date().toISOString();
 
@@ -284,6 +306,8 @@ function insertEntryIntoDb(
     entry.reviewerNote || null,
     JSON.stringify(interpretations),
     interpretations.length,
+    JSON.stringify(parallels),
+    parallels.length,
     entry.textSnippet || '',
     entry.markdown || '',
     JSON.stringify(sentences),
@@ -333,9 +357,10 @@ function prepareWriteStatements(db: SqliteDatabase) {
       INSERT INTO corpus_entries (
         key, lang, source_doc, status, engine, verified_at, reviewer_note,
         interpretations_json, interpretation_count,
+        parallels_json, parallel_count,
         text_snippet, markdown, sentences_json, sentence_count, syntax_note,
         detected_script, created_at, updated_at, search_blob_lower
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(key) DO UPDATE SET
         lang = excluded.lang,
         source_doc = excluded.source_doc,
@@ -345,6 +370,8 @@ function prepareWriteStatements(db: SqliteDatabase) {
         reviewer_note = excluded.reviewer_note,
         interpretations_json = excluded.interpretations_json,
         interpretation_count = excluded.interpretation_count,
+        parallels_json = excluded.parallels_json,
+        parallel_count = excluded.parallel_count,
         text_snippet = excluded.text_snippet,
         markdown = excluded.markdown,
         sentences_json = excluded.sentences_json,
@@ -652,6 +679,7 @@ export function queryCorpusFromStore(
     source?: string;
     status?: 'all' | CorpusVerificationStatus;
     hasApparatus?: boolean;
+    hasParallels?: boolean;
     limit?: number;
     offset?: number;
   },
@@ -660,6 +688,7 @@ export function queryCorpusFromStore(
   totalSentences: number;
   filteredEntries: number;
   apparatusCount: number;
+  parallelCount: number;
   statusCounts: { all: number; verified: number; imported: number; draft: number };
   sources: Array<{ name: string; count: number }>;
   entries: GlossCacheEntry[];
@@ -669,6 +698,7 @@ export function queryCorpusFromStore(
   const sourceFilter = (params?.source || '').trim();
   const statusFilter = (params?.status || 'all').trim().toLowerCase();
   const hasApparatus = Boolean(params?.hasApparatus);
+  const hasParallels = Boolean(params?.hasParallels);
   const q = (params?.query || '').trim();
   const offset = Math.max(0, Number(params?.offset) || 0);
   const limit = Math.min(200, Math.max(1, Number(params?.limit) || 40));
@@ -691,7 +721,8 @@ export function queryCorpusFromStore(
           SUM(CASE WHEN status = 'verified' THEN 1 ELSE 0 END) AS verifiedCount,
           SUM(CASE WHEN status = 'imported' THEN 1 ELSE 0 END) AS importedCount,
           SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) AS draftCount,
-          SUM(CASE WHEN interpretation_count > 0 THEN 1 ELSE 0 END) AS apparatusCount
+          SUM(CASE WHEN interpretation_count > 0 THEN 1 ELSE 0 END) AS apparatusCount,
+          SUM(CASE WHEN parallel_count > 0 THEN 1 ELSE 0 END) AS parallelCount
         FROM corpus_entries WHERE ${langClause}`,
       )
       .get(...langArgs);
@@ -715,6 +746,9 @@ export function queryCorpusFromStore(
     }
     if (hasApparatus) {
       whereParts.push('interpretation_count > 0');
+    }
+    if (hasParallels) {
+      whereParts.push('parallel_count > 0');
     }
     if (sourceFilter && sourceFilter !== 'all') {
       whereParts.push('source_doc = ?');
@@ -759,6 +793,7 @@ export function queryCorpusFromStore(
       totalSentences: Number(aggRow?.totalSentences || 0),
       filteredEntries: Number(filteredRow?.c || 0),
       apparatusCount: Number(aggRow?.apparatusCount || 0),
+      parallelCount: Number(aggRow?.parallelCount || 0),
       statusCounts: {
         all: totalEntries,
         verified: Number(aggRow?.verifiedCount || 0),
@@ -789,9 +824,11 @@ export function queryCorpusFromStore(
   const statusCounts = { all: langScoped.length, verified: 0, imported: 0, draft: 0 };
   let totalSentences = 0;
   let apparatusCount = 0;
+  let parallelCount = 0;
   for (const e of langScoped) {
     totalSentences += Array.isArray(e.sentences) ? e.sentences.length : 0;
     if (Array.isArray(e.interpretations) && e.interpretations.length > 0) apparatusCount += 1;
+    if (Array.isArray(e.parallels) && e.parallels.length > 0) parallelCount += 1;
     const st = resolveCorpusStatusInternal(e);
     statusCounts[st] += 1;
     const src = (e.sourceDoc || '工作台即時標註').trim();
@@ -804,6 +841,9 @@ export function queryCorpusFromStore(
   }
   if (hasApparatus) {
     filtered = filtered.filter((e) => Array.isArray(e.interpretations) && e.interpretations.length > 0);
+  }
+  if (hasParallels) {
+    filtered = filtered.filter((e) => Array.isArray(e.parallels) && e.parallels.length > 0);
   }
   if (sourceFilter && sourceFilter !== 'all') {
     filtered = filtered.filter((e) => (e.sourceDoc || '工作台即時標註').trim() === sourceFilter);
@@ -823,6 +863,7 @@ export function queryCorpusFromStore(
     totalSentences,
     filteredEntries: filtered.length,
     apparatusCount,
+    parallelCount,
     statusCounts,
     sources: Array.from(sourceCountMap.entries())
       .map(([name, count]) => ({ name, count }))
