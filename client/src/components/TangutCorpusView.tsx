@@ -5,6 +5,7 @@ import {
   BookText,
   Check,
   CheckCircle2,
+  Columns,
   GitBranch,
   Languages,
   Library,
@@ -36,6 +37,7 @@ import type {
   InterpretationStance,
 } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { ParallelEditionPanel } from './ParallelEditionPanel';
 import { TangutConcordancePanel } from './TangutConcordancePanel';
 import { TangutDictionaryPanel } from './TangutDictionaryPanel';
 
@@ -95,12 +97,14 @@ export function TangutCorpusView({
   onOpenTangutGloss,
   onOpenSyntaxWorkbench,
 }: TangutCorpusViewProps) {
-  const [subTab, setSubTab] = useState<'corpus' | 'concordance' | 'dictionary' | 'grammar'>('corpus');
+  const [subTab, setSubTab] = useState<'corpus' | 'parallel' | 'concordance' | 'dictionary' | 'grammar'>('corpus');
+  const [selectedLang, setSelectedLang] = useState<'tangut' | 'tibetan' | 'all'>('tangut');
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedSource, setSelectedSource] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState<'all' | CorpusVerificationStatus>('all');
   const [onlyApparatus, setOnlyApparatus] = useState(false);
+  const [onlyParallels, setOnlyParallels] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [limit, setLimit] = useState(30);
 
@@ -138,11 +142,12 @@ export function TangutCorpusView({
     try {
       const [c, kb] = await Promise.all([
         fetchGlossCorpus({
-          lang: 'tangut',
+          lang: selectedLang,
           q: debouncedQuery,
           source: selectedSource,
           status: selectedStatus,
           hasApparatus: onlyApparatus,
+          hasParallels: onlyParallels,
           limit,
         }),
         fetchGrammarKb(),
@@ -156,7 +161,7 @@ export function TangutCorpusView({
 
   useEffect(() => {
     void loadData();
-  }, [debouncedQuery, selectedSource, selectedStatus, onlyApparatus, limit]);
+  }, [selectedLang, debouncedQuery, selectedSource, selectedStatus, onlyApparatus, onlyParallels, limit]);
 
   const handleAddApparatus = async () => {
     if (!addingApparatus) return;
@@ -341,6 +346,15 @@ export function TangutCorpusView({
           </button>
           <button
             type="button"
+            data-active={subTab === 'parallel'}
+            onClick={() => setSubTab('parallel')}
+            className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
+          >
+            <Columns className="w-3.5 h-3.5" />
+            <span>多語勘同對照</span>
+          </button>
+          <button
+            type="button"
             data-active={subTab === 'concordance'}
             onClick={() => setSubTab('concordance')}
             className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
@@ -428,6 +442,41 @@ export function TangutCorpusView({
                   </button>
                 );
               })}
+
+              <button
+                type="button"
+                onClick={() => setOnlyParallels((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] cursor-pointer transition"
+                style={
+                  onlyParallels
+                    ? { backgroundColor: 'rgba(231, 201, 138, 0.16)', color: 'var(--accent)' }
+                    : { backgroundColor: 'rgba(255,255,255,0.025)', color: 'var(--text-muted)' }
+                }
+                title="篩選含夏・藏・漢多語平行勘同的語料條目"
+              >
+                <Columns className="w-3 h-3" />
+                <span>多語勘同</span>
+                <span className="font-mono opacity-75">{corpus?.parallelCount ?? 0}</span>
+              </button>
+
+              <select
+                value={selectedLang}
+                onChange={(e) => {
+                  setSelectedLang(e.target.value as 'tangut' | 'tibetan' | 'all');
+                  setSelectedSource('all');
+                }}
+                className="px-2 py-1 rounded-lg text-[11.5px] focus:outline-none cursor-pointer"
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.04)',
+                  border: '1px solid var(--border-hairline)',
+                  color: 'var(--text-secondary)',
+                }}
+                title="切換檢索語料語言（西夏語／古典藏語／全部語言）"
+              >
+                <option value="tangut">語言：西夏語</option>
+                <option value="tibetan">語言：古典藏語</option>
+                <option value="all">語言：全部（夏＋藏）</option>
+              </select>
               <button
                 type="button"
                 onClick={() => setOnlyApparatus((v) => !v)}
@@ -494,6 +543,41 @@ export function TangutCorpusView({
                   </button>
                 );
               })}
+
+              <button
+                type="button"
+                onClick={() => setOnlyParallels((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] cursor-pointer transition"
+                style={
+                  onlyParallels
+                    ? { backgroundColor: 'rgba(231, 201, 138, 0.16)', color: 'var(--accent)' }
+                    : { backgroundColor: 'rgba(255,255,255,0.025)', color: 'var(--text-muted)' }
+                }
+                title="篩選含夏・藏・漢多語平行勘同的語料條目"
+              >
+                <Columns className="w-3 h-3" />
+                <span>多語勘同</span>
+                <span className="font-mono opacity-75">{corpus?.parallelCount ?? 0}</span>
+              </button>
+
+              <select
+                value={selectedLang}
+                onChange={(e) => {
+                  setSelectedLang(e.target.value as 'tangut' | 'tibetan' | 'all');
+                  setSelectedSource('all');
+                }}
+                className="px-2 py-1 rounded-lg text-[11.5px] focus:outline-none cursor-pointer"
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.04)',
+                  border: '1px solid var(--border-hairline)',
+                  color: 'var(--text-secondary)',
+                }}
+                title="切換檢索語料語言（西夏語／古典藏語／全部語言）"
+              >
+                <option value="tangut">語言：西夏語</option>
+                <option value="tibetan">語言：古典藏語</option>
+                <option value="all">語言：全部（夏＋藏）</option>
+              </select>
             </div>
           )}
 
@@ -771,6 +855,73 @@ export function TangutCorpusView({
                         <MarkdownRenderer content={entry.markdown} />
                       )}
 
+                      {/* Multi-Lingual Parallel Witnesses (Tangut ↔ Tibetan ↔ Chinese Collation) */}
+                      {entry.parallels && entry.parallels.length > 0 && !isEditing && (
+                        <div
+                          className="rounded-xl p-3 space-y-2.5"
+                          style={{
+                            backgroundColor: 'rgba(231, 201, 138, 0.04)',
+                            border: '1px solid rgba(231, 201, 138, 0.2)',
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span
+                              className="inline-flex items-center gap-1.5 font-semibold"
+                              style={{ color: 'var(--accent)' }}
+                            >
+                              <Columns className="w-3.5 h-3.5" />
+                              <span>多語勘同平行文本（{entry.parallels.length} 語對照）</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setSubTab('parallel')}
+                              className="text-[11px] hover:underline cursor-pointer"
+                              style={{ color: 'var(--text-muted)' }}
+                            >
+                              開啟全文並排對勘 →
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+                            {entry.parallels.map((pw, idx) => {
+                              const tagStyle =
+                                pw.lang === 'tibetan'
+                                  ? { bg: 'rgba(96, 165, 250, 0.14)', fg: '#93c5fd', label: '藏' }
+                                  : pw.lang === 'chinese'
+                                    ? { bg: 'rgba(52, 211, 153, 0.14)', fg: '#6ee7b7', label: '漢' }
+                                    : pw.lang === 'tangut'
+                                      ? { bg: 'rgba(231, 201, 138, 0.14)', fg: '#e7c98a', label: '夏' }
+                                      : { bg: 'rgba(255, 255, 255, 0.08)', fg: '#d4d4d8', label: '他' };
+                              return (
+                                <div
+                                  key={`${pw.lang}-${pw.label}-${idx}`}
+                                  className="rounded-lg p-2.5 space-y-1.5 min-w-0"
+                                  style={{ backgroundColor: 'rgba(0, 0, 0, 0.24)' }}
+                                >
+                                  <span
+                                    className="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                                    style={{ backgroundColor: tagStyle.bg, color: tagStyle.fg }}
+                                  >
+                                    {tagStyle.label} · {pw.label}
+                                  </span>
+                                  {pw.glossMarkdown ? (
+                                    <div className="overflow-x-auto">
+                                      <MarkdownRenderer content={pw.glossMarkdown} />
+                                    </div>
+                                  ) : (
+                                    <div
+                                      className="text-[13.5px] leading-relaxed script-safe"
+                                      style={{ color: 'var(--text-primary)' }}
+                                    >
+                                      {pw.text}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
                       {/* Structured Philological Apparatus (Multi-Scholar Competing Interpretations) */}
                       {entry.interpretations && entry.interpretations.length > 0 && (
                         <div
@@ -840,6 +991,41 @@ export function TangutCorpusView({
                                 </div>
                               );
                             })}
+
+              <button
+                type="button"
+                onClick={() => setOnlyParallels((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] cursor-pointer transition"
+                style={
+                  onlyParallels
+                    ? { backgroundColor: 'rgba(231, 201, 138, 0.16)', color: 'var(--accent)' }
+                    : { backgroundColor: 'rgba(255,255,255,0.025)', color: 'var(--text-muted)' }
+                }
+                title="篩選含夏・藏・漢多語平行勘同的語料條目"
+              >
+                <Columns className="w-3 h-3" />
+                <span>多語勘同</span>
+                <span className="font-mono opacity-75">{corpus?.parallelCount ?? 0}</span>
+              </button>
+
+              <select
+                value={selectedLang}
+                onChange={(e) => {
+                  setSelectedLang(e.target.value as 'tangut' | 'tibetan' | 'all');
+                  setSelectedSource('all');
+                }}
+                className="px-2 py-1 rounded-lg text-[11.5px] focus:outline-none cursor-pointer"
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.04)',
+                  border: '1px solid var(--border-hairline)',
+                  color: 'var(--text-secondary)',
+                }}
+                title="切換檢索語料語言（西夏語／古典藏語／全部語言）"
+              >
+                <option value="tangut">語言：西夏語</option>
+                <option value="tibetan">語言：古典藏語</option>
+                <option value="all">語言：全部（夏＋藏）</option>
+              </select>
                           </div>
                         </div>
                       )}
@@ -877,6 +1063,41 @@ export function TangutCorpusView({
                                   </button>
                                 );
                               })}
+
+              <button
+                type="button"
+                onClick={() => setOnlyParallels((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] cursor-pointer transition"
+                style={
+                  onlyParallels
+                    ? { backgroundColor: 'rgba(231, 201, 138, 0.16)', color: 'var(--accent)' }
+                    : { backgroundColor: 'rgba(255,255,255,0.025)', color: 'var(--text-muted)' }
+                }
+                title="篩選含夏・藏・漢多語平行勘同的語料條目"
+              >
+                <Columns className="w-3 h-3" />
+                <span>多語勘同</span>
+                <span className="font-mono opacity-75">{corpus?.parallelCount ?? 0}</span>
+              </button>
+
+              <select
+                value={selectedLang}
+                onChange={(e) => {
+                  setSelectedLang(e.target.value as 'tangut' | 'tibetan' | 'all');
+                  setSelectedSource('all');
+                }}
+                className="px-2 py-1 rounded-lg text-[11.5px] focus:outline-none cursor-pointer"
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.04)',
+                  border: '1px solid var(--border-hairline)',
+                  color: 'var(--text-secondary)',
+                }}
+                title="切換檢索語料語言（西夏語／古典藏語／全部語言）"
+              >
+                <option value="tangut">語言：西夏語</option>
+                <option value="tibetan">語言：古典藏語</option>
+                <option value="all">語言：全部（夏＋藏）</option>
+              </select>
                             </div>
                           </div>
 
@@ -963,6 +1184,41 @@ export function TangutCorpusView({
                     </div>
                   );
                 })}
+
+              <button
+                type="button"
+                onClick={() => setOnlyParallels((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] cursor-pointer transition"
+                style={
+                  onlyParallels
+                    ? { backgroundColor: 'rgba(231, 201, 138, 0.16)', color: 'var(--accent)' }
+                    : { backgroundColor: 'rgba(255,255,255,0.025)', color: 'var(--text-muted)' }
+                }
+                title="篩選含夏・藏・漢多語平行勘同的語料條目"
+              >
+                <Columns className="w-3 h-3" />
+                <span>多語勘同</span>
+                <span className="font-mono opacity-75">{corpus?.parallelCount ?? 0}</span>
+              </button>
+
+              <select
+                value={selectedLang}
+                onChange={(e) => {
+                  setSelectedLang(e.target.value as 'tangut' | 'tibetan' | 'all');
+                  setSelectedSource('all');
+                }}
+                className="px-2 py-1 rounded-lg text-[11.5px] focus:outline-none cursor-pointer"
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.04)',
+                  border: '1px solid var(--border-hairline)',
+                  color: 'var(--text-secondary)',
+                }}
+                title="切換檢索語料語言（西夏語／古典藏語／全部語言）"
+              >
+                <option value="tangut">語言：西夏語</option>
+                <option value="tibetan">語言：古典藏語</option>
+                <option value="all">語言：全部（夏＋藏）</option>
+              </select>
               </div>
 
               {corpus.entries.length < corpus.filteredEntries && (
@@ -979,6 +1235,8 @@ export function TangutCorpusView({
             </>
           )}
         </div>
+      ) : subTab === 'parallel' ? (
+        <ParallelEditionPanel onSendToGloss={(text) => onOpenTangutGloss(text)} />
       ) : subTab === 'concordance' ? (
         <TangutConcordancePanel
           query={debouncedQuery}

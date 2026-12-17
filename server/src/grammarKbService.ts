@@ -79,6 +79,16 @@ export interface CorpusInterpretation {
   createdAt: string;
 }
 
+export type ParallelLang = 'tangut' | 'tibetan' | 'chinese' | 'sanskrit' | 'uyghur' | 'english' | 'other';
+
+export interface ParallelWitness {
+  lang: ParallelLang;
+  label: string;
+  text: string;
+  glossMarkdown?: string;
+  translation?: string;
+}
+
 export interface GlossCacheEntry {
   key: string;
   lang: string;
@@ -97,6 +107,8 @@ export interface GlossCacheEntry {
   reviewerNote?: string;
   /** Structured multi-scholar philological apparatus / competing interpretations */
   interpretations?: CorpusInterpretation[];
+  /** Parallel textual witnesses in other languages (e.g., Tangut ↔ Tibetan ↔ Chinese collation) */
+  parallels?: ParallelWitness[];
   textSnippet: string;
   markdown: string;
   sentences: Array<{
@@ -457,6 +469,7 @@ export function listGlossCorpus(params?: {
   source?: string;
   status?: 'all' | CorpusVerificationStatus;
   hasApparatus?: boolean;
+  hasParallels?: boolean;
   limit?: number;
   offset?: number;
 }): {
@@ -464,6 +477,7 @@ export function listGlossCorpus(params?: {
   totalSentences: number;
   filteredEntries: number;
   apparatusCount: number;
+  parallelCount: number;
   statusCounts: { all: number; verified: number; imported: number; draft: number };
   sources: Array<{ name: string; count: number }>;
   entries: GlossCacheEntry[];
@@ -879,6 +893,7 @@ export function syncParagraphGlossToCorpus(params: {
       verifiedAt: status === 'verified' ? now : existing?.verifiedAt,
       reviewerNote: existing?.reviewerNote,
       interpretations: existing?.interpretations,
+      parallels: existing?.parallels,
       textSnippet: blk.ex.slice(0, 120),
       markdown: `\`\`\`gloss\n${blk.rawBlock}\n\`\`\``,
       sentences: [{ num: blk.num, ex: blk.ex, tokens: blk.tokens, ft: blk.ft }],

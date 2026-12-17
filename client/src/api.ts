@@ -25,6 +25,8 @@ import type {
   NotesMap,
   OutlineItem,
   ParagraphItem,
+  ParallelEditionDetailResponse,
+  ParallelEditionSummary,
   PhoneticGlossaryEntry,
   ReadingProgress,
   ReviewDiscipline,
@@ -1131,6 +1133,7 @@ export async function fetchGlossCorpus(params?: {
   source?: string;
   status?: 'all' | 'verified' | 'imported' | 'draft';
   hasApparatus?: boolean;
+  hasParallels?: boolean;
   limit?: number;
   offset?: number;
 }): Promise<GlossCorpusResponse> {
@@ -1140,10 +1143,38 @@ export async function fetchGlossCorpus(params?: {
   if (params?.source) sp.set('source', params.source);
   if (params?.status) sp.set('status', params.status);
   if (params?.hasApparatus) sp.set('hasApparatus', '1');
+  if (params?.hasParallels) sp.set('hasParallels', '1');
   if (params?.limit) sp.set('limit', String(params.limit));
   if (params?.offset) sp.set('offset', String(params.offset));
   const res = await fetch(`/api/corpus?${sp.toString()}`);
   return handleJson<GlossCorpusResponse>(res);
+}
+
+export async function fetchParallelEditionsApi(): Promise<{
+  editions: ParallelEditionSummary[];
+}> {
+  const res = await fetch('/api/parallel-editions');
+  return handleJson(res);
+}
+
+export async function fetchParallelEditionDetailApi(
+  id: string,
+  params?: {
+    q?: string;
+    filter?: 'all' | 'collated' | 'trilingual' | 'notes';
+    section?: string;
+    limit?: number;
+    offset?: number;
+  },
+): Promise<ParallelEditionDetailResponse> {
+  const sp = new URLSearchParams();
+  if (params?.q) sp.set('q', params.q);
+  if (params?.filter) sp.set('filter', params.filter);
+  if (params?.section && params.section !== 'all') sp.set('section', params.section);
+  if (params?.limit) sp.set('limit', String(params.limit));
+  if (params?.offset) sp.set('offset', String(params.offset));
+  const res = await fetch(`/api/parallel-editions/${encodeURIComponent(id)}?${sp.toString()}`);
+  return handleJson<ParallelEditionDetailResponse>(res);
 }
 
 export async function fetchMorphemeConcordanceApi(params?: {
