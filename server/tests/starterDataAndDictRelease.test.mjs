@@ -11,12 +11,32 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-starter-test-'))
 process.env.VYUTPATTI_DATA_DIR = tmpDir;
 process.env.VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD = '1';
 
-const { seedSampleIfEmpty } = await import('../dist/storage.js');
+const { seedSampleIfEmpty, getFolders, hasPrivateDwBlogsFolder, listDocuments, getDocument } = await import('../dist/storage.js');
 const { listParallelEditions, getParallelEdition } = await import('../dist/parallelEditionService.js');
 const { lookupTangutLexicon, getTangutDictBootstrapStatus } = await import('../dist/tangutDictService.js');
 
-test('Fresh installation automatically seeds bundled Juyongguan corpus & parallel edition', () => {
+test('Fresh installation hides DW Blogs, seeds Ma 2025 open-access paper, and seeds Juyongguan corpus & parallel edition', () => {
   seedSampleIfEmpty();
+
+  // Privacy guard: DW's Blogs must NOT exist on fresh public clones
+  const folders = getFolders();
+  assert.equal(hasPrivateDwBlogsFolder(), false, 'Fresh clone must not enable private DW Blogs');
+  assert.ok(
+    !folders.some((f) => f.id === 'folder-dw-blogs' || /DW's Blogs/i.test(f.name)),
+    'Default folders must not contain DW Blogs',
+  );
+
+  // Sample document must be Ma 2025 open-access paper with OEAW PDF download link
+  const docs = listDocuments();
+  assert.equal(docs.length, 1);
+  assert.equal(docs[0].id, 'sample-ma-2025-atisa');
+  assert.equal(
+    docs[0].title,
+    'Ma_2025_Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources',
+  );
+  assert.equal(docs[0].sourceUrl, 'https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf');
+  const fullDoc = getDocument(docs[0].id);
+  assert.ok(fullDoc && fullDoc.paragraphs.length >= 250, 'Full Ma 2025 bilingual paragraphs should be seeded');
 
   const glossPath = path.join(tmpDir, 'gloss_cache.json');
   assert.ok(fs.existsSync(glossPath), 'gloss_cache.json should be auto-seeded on fresh install');

@@ -127,7 +127,8 @@ function openReadOnlyMirroredDb(
     // Mirror onto local NVMe/tmpfs so Google Drive / Cloud Run GCS FUSE never sees SQLite lock files
     const dir = path.join(os.tmpdir(), 'vyutpatti-sqlite-index');
     fs.mkdirSync(dir, { recursive: true });
-    openPath = path.join(dir, cacheName);
+    const srcHash = createHash('sha256').update(path.resolve(sourcePath)).digest('hex').slice(0, 12);
+    openPath = path.join(dir, `${srcHash}_${cacheName}`);
     let needCopy = true;
     try {
       const dst = fs.statSync(openPath);

@@ -861,7 +861,7 @@ export function ImportModal({
                   type="url"
                   value={articleUrl}
                   onChange={(e) => setArticleUrl(e.target.value)}
-                  placeholder="https://sudharmablog.wordpress.com/... 或 https://philologia-tibetica.blogspot.com/..."
+                  placeholder="貼上學術博客、期刊網頁或開放取用文章網址（https://...）"
                   className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none"
                   style={{
                     backgroundColor: 'var(--bg-surface)',
@@ -873,47 +873,19 @@ export function ImportModal({
               </div>
 
               <div
-                className="rounded-xl border p-3.5 space-y-2 text-xs"
+                className="rounded-xl border p-3.5 space-y-1.5 text-xs"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-secondary)',
                 }}
               >
                 <div className="font-medium" style={{ color: 'var(--accent)' }}>
-                  快速前往 DW&apos;s Blogs 挑選文章：
+                  支援自動擷取學術網頁與博客全文
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <a
-                    href="https://sudharmablog.wordpress.com/author/sudharmablog/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs no-underline hover:opacity-85"
-                    style={{
-                      backgroundColor: 'var(--bg-elevated)',
-                      borderColor: 'var(--border-strong)',
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    <Globe className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-                    <span>Sudharma Blog</span>
-                    <ExternalLink className="w-3 h-3 opacity-70" />
-                  </a>
-                  <a
-                    href="https://philologia-tibetica.blogspot.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs no-underline hover:opacity-85"
-                    style={{
-                      backgroundColor: 'var(--bg-elevated)',
-                      borderColor: 'var(--border-strong)',
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    <Globe className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-                    <span>Philologia Tibetica</span>
-                    <ExternalLink className="w-3 h-3 opacity-70" />
-                  </a>
-                </div>
+                <p className="leading-relaxed">
+                  貼上任意公開學術博客、開放期刊文章或研究專欄網址後，系統將自動清理版面雜訊、保留梵／藏／西夏原文轉寫並切段供雙語精讀。
+                </p>
               </div>
             </div>
           )}
