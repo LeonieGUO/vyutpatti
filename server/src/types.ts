@@ -352,8 +352,11 @@ export interface BridgeTaskRecord {
   resultSummary?: string;
 }
 
+export type AppLanguage = 'zh' | 'en';
+
 export interface AppSettings {
   apiKey?: string;
+  appLanguage?: AppLanguage;
   geminiAccountEmail?: string;
   preferGeminiAccountCli?: boolean;
   subscriptionPlan?: 'google_ai_ultra' | 'google_ai_pro' | 'google_ai_free' | 'gcp_paid' | 'auto';
@@ -386,6 +389,7 @@ export interface AppSettings {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   apiKey: '',
+  appLanguage: 'zh',
   geminiAccountEmail: '',
   preferGeminiAccountCli: true,
   defaultModel: 'gemini-4-neon',

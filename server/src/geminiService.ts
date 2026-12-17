@@ -2,12 +2,12 @@ import { GoogleGenAI } from '@google/genai';
 import { PDFDocument } from 'pdf-lib';
 import { buildParagraphContextPrompt, buildTranslationSystemPrompt, buildTutorSystemPrompt } from './prompts.js';
 import { buildPhoneticGlossaryPromptBlock } from './phoneticGlossaryService.js';
-import { resolveApiKey } from './storage.js';
+import { getSettings, resolveApiKey } from './storage.js';
 import {
   sanitizeThinkingLevelForModel,
   selectAdaptiveThinkingLevel,
 } from './thinkingRouter.js';
-import type { CitationItem, DomainFocus, PhoneticGlossaryEntry, TutorMode } from './types.js';
+import type { AppLanguage, CitationItem, DomainFocus, PhoneticGlossaryEntry, TutorMode } from './types.js';
 import { recordUsage } from './usageService.js';
 
 function getClient(): GoogleGenAI {
@@ -191,10 +191,13 @@ export async function streamTranslatePdfBatch(params: {
   sampleText?: string;
   previousContextHint?: string;
   phoneticGlossary?: PhoneticGlossaryEntry[];
+  targetLang?: AppLanguage;
   callbacks: StreamCallbacks;
 }): Promise<{ fullText: string; thinkingLevel: string; thinkingReason: string }> {
   const ai = getClient();
-  const systemInstruction = buildTranslationSystemPrompt(params.domain);
+  const targetLang: AppLanguage = params.targetLang || getSettings().appLanguage || 'zh';
+  const isEn = targetLang === 'en';
+  const systemInstruction = buildTranslationSystemPrompt(params.domain, targetLang);
   const decision = selectAdaptiveThinkingLevel({
     task: 'pdf_translate',
     text: params.sampleText || params.previousContextHint,
@@ -204,20 +207,36 @@ export async function streamTranslatePdfBatch(params: {
   const exactPageGuide =
     params.startPage && params.endPage
       ? params.startPage === params.endPage
-        ? `此 PDF 切片共 1 頁，對應原始文檔的第 ${params.startPage} 頁；請在每個 <<<PAIR ...>>> 加上 page="${params.startPage}"。`
-        : `此 PDF 切片共 ${params.endPage - params.startPage + 1} 頁，依序對應原始文檔的第 ${params.startPage} 頁至第 ${params.endPage} 頁；請務必辨識每個段落與每條腳註所在的精確原始頁碼，並在每個 <<<PAIR ...>>> 加上 page="N"（跨頁段寫 page="N–M"）。`
+        ? isEn
+          ? `This PDF slice has 1 page corresponding to original page ${params.startPage}; attach page="${params.startPage}" to every <<<PAIR ...>>> tag.`
+          : `此 PDF 切片共 1 頁，對應原始文檔的第 ${params.startPage} 頁；請在每個 <<<PAIR ...>>> 加上 page="${params.startPage}"。`
+        : isEn
+          ? `This PDF slice spans ${params.endPage - params.startPage + 1} pages corresponding to original pages ${params.startPage}–${params.endPage}; identify the exact original page number for every paragraph and footnote and set page="N" (or page="N–M" for cross-page paragraphs) on each <<<PAIR ...>>>.`
+          : `此 PDF 切片共 ${params.endPage - params.startPage + 1} 頁，依序對應原始文檔的第 ${params.startPage} 頁至第 ${params.endPage} 頁；請務必辨識每個段落與每條腳註所在的精確原始頁碼，並在每個 <<<PAIR ...>>> 加上 page="N"（跨頁段寫 page="N–M"）。`
       : '';
-  const phoneticGuide = buildPhoneticGlossaryPromptBlock(params.phoneticGlossary, params.sampleText);
+  const phoneticGuide = buildPhoneticGlossaryPromptBlock(params.phoneticGlossary, params.sampleText, targetLang);
 
-  const userPrompt = [
-    `請完整提取並逐段雙語翻譯這份 PDF 切片（頁碼範圍：${params.pageRangeLabel}）中的所有文字內容。`,
-    exactPageGuide,
-    phoneticGuide,
-    params.previousContextHint
-      ? `【前文末尾參考（確保術語與譯名一致，請勿重複翻譯前文）】\n${params.previousContextHint.slice(0, 800)}`
-      : '',
-    '請務必嚴格使用 <<<PAIR ...>>> <<<SOURCE>>> ... <<<TRANSLATION>>> ... <<<END>>> 格式輸出每一段；正文中的腳註編號請統一標成 [^編號]，每一條頁下注或尾注請單獨輸出為 <<<PAIR kind="footnote" noteId="編號" noteType="footnote|endnote" page="頁碼">>> 並完整翻譯，絕不省略。',
-  ]
+  const userPrompt = (
+    isEn
+      ? [
+          `Extract and structure all text from this PDF slice (pages: ${params.pageRangeLabel}), translating all non-English passages into rigorous scholarly English (leave <<<TRANSLATION>>> empty if a paragraph is already in English).`,
+          exactPageGuide,
+          phoneticGuide,
+          params.previousContextHint
+            ? `[Preceding Context for Terminology Consistency — Do Not Re-Translate]\n${params.previousContextHint.slice(0, 800)}`
+            : '',
+          'Strictly wrap every unit in <<<PAIR ...>>> <<<SOURCE>>> ... <<<TRANSLATION>>> ... <<<END>>>. Mark inline footnote numbers as [^N] and output each footnote/endnote individually as <<<PAIR kind="footnote" noteId="N" noteType="footnote|endnote" page="P">>> without omitting anything.',
+        ]
+      : [
+          `請完整提取並逐段雙語翻譯這份 PDF 切片（頁碼範圍：${params.pageRangeLabel}）中的所有文字內容。`,
+          exactPageGuide,
+          phoneticGuide,
+          params.previousContextHint
+            ? `【前文末尾參考（確保術語與譯名一致，請勿重複翻譯前文）】\n${params.previousContextHint.slice(0, 800)}`
+            : '',
+          '請務必嚴格使用 <<<PAIR ...>>> <<<SOURCE>>> ... <<<TRANSLATION>>> ... <<<END>>> 格式輸出每一段；正文中的腳註編號請統一標成 [^編號]，每一條頁下注或尾注請單獨輸出為 <<<PAIR kind="footnote" noteId="編號" noteType="footnote|endnote" page="頁碼">>> 並完整翻譯，絕不省略。',
+        ]
+  )
     .filter(Boolean)
     .join('\n\n');
 
@@ -263,10 +282,13 @@ export async function streamTranslateTextSection(params: {
   model: string;
   previousContextHint?: string;
   phoneticGlossary?: PhoneticGlossaryEntry[];
+  targetLang?: AppLanguage;
   callbacks: StreamCallbacks;
 }): Promise<{ fullText: string; thinkingLevel: string; thinkingReason: string }> {
   const ai = getClient();
-  const systemInstruction = buildTranslationSystemPrompt(params.domain);
+  const targetLang: AppLanguage = params.targetLang || getSettings().appLanguage || 'zh';
+  const isEn = targetLang === 'en';
+  const systemInstruction = buildTranslationSystemPrompt(params.domain, targetLang);
   const decision = selectAdaptiveThinkingLevel({
     task: 'text_translate',
     text: params.sectionText,
@@ -275,16 +297,28 @@ export async function streamTranslateTextSection(params: {
   const phoneticGuide = buildPhoneticGlossaryPromptBlock(
     params.phoneticGlossary,
     params.sectionText,
+    targetLang,
   );
 
-  const userPrompt = [
-    `以下是學術論文的第 ${params.sectionIndex + 1} / ${params.totalSections} 節原文內容。請完整保留原文並逐段翻譯成繁體中文，嚴格遵守 <<<PAIR ...>>> 輸出格式，絕不遺漏任何段落或細節。若原文中含有 <!--PAGE:...--> 頁碼標記，請在每個 <<<PAIR ...>>> 加上對應的 page="..." 屬性；若含有 [^編號] 腳註／尾注引用與定義，請在譯文中保留 [^編號] 並將每條腳註單獨輸出為 <<<PAIR kind="footnote" noteId="編號" noteType="footnote|endnote" page="...">>>。`,
-    phoneticGuide,
-    params.previousContextHint
-      ? `【前文末尾參考（保持術語一致性，請勿重複翻譯）】\n${params.previousContextHint.slice(0, 600)}`
-      : '',
-    `【待處理原文】\n${params.sectionText}`,
-  ]
+  const userPrompt = (
+    isEn
+      ? [
+          `Below is section ${params.sectionIndex + 1} / ${params.totalSections} of an academic text. Preserve all original text and translate non-English paragraphs faithfully into scholarly English using strict <<<PAIR ...>>> format (leave <<<TRANSLATION>>> empty if a paragraph is already in English). Preserve <!--PAGE:...--> markers as page="..." attributes and emit every [^N] footnote/endnote as <<<PAIR kind="footnote" noteId="N" noteType="footnote|endnote" page="...">>>.`,
+          phoneticGuide,
+          params.previousContextHint
+            ? `[Preceding Context for Terminology Consistency — Do Not Re-Translate]\n${params.previousContextHint.slice(0, 600)}`
+            : '',
+          `[Source Section]\n${params.sectionText}`,
+        ]
+      : [
+          `以下是學術論文的第 ${params.sectionIndex + 1} / ${params.totalSections} 節原文內容。請完整保留原文並逐段翻譯成繁體中文，嚴格遵守 <<<PAIR ...>>> 輸出格式，絕不遺漏任何段落或細節。若原文中含有 <!--PAGE:...--> 頁碼標記，請在每個 <<<PAIR ...>>> 加上對應的 page="..." 屬性；若含有 [^編號] 腳註／尾注引用與定義，請在譯文中保留 [^編號] 並將每條腳註單獨輸出為 <<<PAIR kind="footnote" noteId="編號" noteType="footnote|endnote" page="...">>>。`,
+          phoneticGuide,
+          params.previousContextHint
+            ? `【前文末尾參考（保持術語一致性，請勿重複翻譯）】\n${params.previousContextHint.slice(0, 600)}`
+            : '',
+          `【待處理原文】\n${params.sectionText}`,
+        ]
+  )
     .filter(Boolean)
     .join('\n\n');
 
@@ -327,6 +361,7 @@ export async function streamParagraphTutor(params: {
   selectedText?: string;
   userQuestion: string;
   previousInteractionId?: string;
+  targetLang?: AppLanguage;
   callbacks: StreamCallbacks;
 }): Promise<{
   fullText: string;
@@ -335,13 +370,21 @@ export async function streamParagraphTutor(params: {
   interactionId?: string;
 }> {
   const ai = getClient();
-  const systemInstruction = buildTutorSystemPrompt(params.mode, params.domain);
+  const targetLang: AppLanguage = params.targetLang || getSettings().appLanguage || 'zh';
+  const isEn = targetLang === 'en';
+  const systemInstruction = buildTutorSystemPrompt(params.mode, params.domain, targetLang);
 
   // If continuing an existing Gemini session on the same paragraph, keep follow-up crisp while still anchoring any new selectedText
   const inputPrompt = params.previousInteractionId
     ? [
-        params.selectedText ? `【補充圈選詞句】「${params.selectedText}」` : '',
-        `【接續追問（聚焦段落 §${params.paragraphIndex + 1}）】\n${params.userQuestion}`,
+        params.selectedText
+          ? isEn
+            ? `[Additional Highlighted Passage] "${params.selectedText}"`
+            : `【補充圈選詞句】「${params.selectedText}」`
+          : '',
+        isEn
+          ? `[Follow-up Question (Focused Paragraph §${params.paragraphIndex + 1})]\n${params.userQuestion}`
+          : `【接續追問（聚焦段落 §${params.paragraphIndex + 1}）】\n${params.userQuestion}`,
       ]
         .filter(Boolean)
         .join('\n\n')
@@ -354,6 +397,7 @@ export async function streamParagraphTutor(params: {
         nextParagraph: params.nextParagraph,
         selectedText: params.selectedText,
         userQuestion: params.userQuestion,
+        targetLang,
       });
 
   const decision = selectAdaptiveThinkingLevel({

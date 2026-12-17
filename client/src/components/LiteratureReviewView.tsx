@@ -27,6 +27,7 @@ import {
   getLiteratureReviewExportUrl,
   updateLiteratureReviewApi,
 } from '../api';
+import { useI18n } from '../i18n';
 import type {
   AppSettings,
   CitationItem,
@@ -76,6 +77,7 @@ export function LiteratureReviewView({
   onOpenSettings,
   onNotesChanged,
 }: LiteratureReviewViewProps) {
+  const { t } = useI18n();
   const [selectedDocIds, setSelectedDocIds] = useState<string[]>(() =>
     documents.map((d) => d.id),
   );
@@ -290,11 +292,14 @@ export function LiteratureReviewView({
           <div className="flex items-center gap-2">
             <Network className="w-5 h-5" style={{ color: 'var(--accent)' }} />
             <h1 className="text-lg font-bold m-0" style={{ color: 'var(--text-primary)' }}>
-              文獻綜述與考釋史工作室
+              {t('文獻綜述與考釋史工作室', 'Forschungsgeschichte & Literature Review Studio')}
             </h1>
           </div>
           <p className="text-xs leading-relaxed m-0" style={{ color: 'var(--text-secondary)' }}>
-            自由勾選文章範圍，依<strong>年代鋪排考釋史</strong>與<strong>研究大主題分類</strong>，直指各家核心觀點、強調重點、批判對象、學術譜系、證據強度與學界共識；外國學者自動採用<strong>「通行中文譯名（外文原名）」</strong>格式。
+            {t(
+              '自由勾選文章範圍，依年代鋪排考釋史與研究大主題分類，直指各家核心觀點、強調重點、批判對象、學術譜系、證據強度與學界共識。',
+              'Select papers across your library to synthesize chronological Forschungsgeschichte, intellectual genealogies, thematic pillars, explicit critiques, evidential strength, and scholarly consensus.',
+            )}
           </p>
         </div>
         {!settings.hasApiKey && (
@@ -304,7 +309,7 @@ export function LiteratureReviewView({
             className="px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer"
             style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
           >
-            先設定 Gemini API Key
+            {t('先設定 Gemini API Key', 'Set Gemini API Key')}
           </button>
         )}
       </div>

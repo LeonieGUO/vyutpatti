@@ -1,8 +1,9 @@
 import { GoogleGenAI } from '@google/genai';
-import { getDocument, resolveApiKey } from './storage.js';
+import { getDocument, getSettings, resolveApiKey } from './storage.js';
 import { getStyleGuidePromptBlock } from './styleGuideService.js';
 import { sanitizeThinkingLevelForModel } from './thinkingRouter.js';
 import type {
+  AppLanguage,
   CitationItem,
   DocumentRecord,
   LiteratureReviewRecord,
@@ -187,9 +188,36 @@ export function buildLiteratureReviewSystemPrompt(params: {
   organizationMode: ReviewOrganizationMode;
   discipline: ReviewDiscipline;
   useGoogleSearch: boolean;
+  targetLang?: AppLanguage;
 }): string {
+  const targetLang: AppLanguage = params.targetLang || getSettings().appLanguage || 'zh';
   const taxonomyGuide = buildDisciplineTaxonomyGuide(params.discipline);
   const structureGuide = buildStructureGuide(params.organizationMode);
+
+  if (targetLang === 'en') {
+    return `You are a leading scholar in Buddhist Studies, Tibetology, Indology, Tangut Philology, and Historical-Comparative Linguistics, specializing in high-signal, tightly structured scholarly literature reviews (*Forschungsgeschichte* / history of textual exegesis).
+
+## Strict Writing Rules
+1. **Language & Scholarly Naming**:
+   - Write the **entire review** (headings, prose, intellectual genealogy, comparison tables) in **rigorous academic English**, preserving Sanskrit IAST, space-free Classical Tibetan Unicode / HMST Wylie, and Tangut Unicode accurately.
+   - Use standard academic names for scholars (for Chinese/Japanese/Korean scholars, give romanized name and optionally characters in parentheses on first mention, e.g., Zhouyang Ma (馬洲洋), Tatsuo Nishida (西田龍雄)).
+2. **Zero Fluff, High Signal**:
+   - Reject generic filler and paragraph-by-paragraph summary. For each scholar/work, concisely answer four core questions:
+     - **Core Thesis**: What exact claim or breakthrough did they advance?
+     - **Primary Emphasis**: Which method, textual phenomenon, doctrinal lens, or evidence do they prioritize?
+     - **Explicit Critiques**: Which earlier scholar, received view, or methodological blind spot do they refute? (If none is explicitly stated, state honestly "No explicit refutation; builds upon prior scholarship" — never fabricate!)
+     - **Evidential Strength**: Mark \`Strong\` (primary manuscripts / multilingual textual collation / rigorous linguistic proof), \`Moderate\` (partial examples / secondary inference), or \`Tentative\` (hypothetical / thin evidence), with a one-sentence justification.
+3. **Strict Grounding & Zero Hallucination**:
+   - Cite selected library papers inline as \`[S1 §12]\`.
+   - Clearly label earlier pioneers cited indirectly via selected papers as \`(cited via [S1])\`.
+   - ${
+     params.useGoogleSearch
+       ? 'Google Search is enabled to verify publication years, full citations, and genealogical precursors accurately.'
+       : 'Rely strictly on the provided library materials and verified scholarly facts; never fabricate dates, pages, or claims.'
+   }
+4. **Thematic & Chronological Organization**:
+   - Organize by chronological genealogy and/or thematic pillars (e.g., Textual Criticism & Editions, Translation History, Philology & Linguistics, Doctrinal & Philosophical Analysis, Historical Context), highlighting consensus vs. ongoing scholarly divergences.${getStyleGuidePromptBlock('literatureReview')}`;
+  }
 
   return `你是一位頂尖的佛教研究、藏學、梵語／西夏語語文學與歷史比較語言學學者，擅長撰寫高密度、結構銳利、直指核心的學術文獻綜述（Literature Review / 考釋史）。
 
@@ -255,22 +283,38 @@ export async function streamGenerateLiteratureReview(params: {
   const ai = getClient();
   const { docs, bundleText } = buildReviewCorpusBundle(params.docIds, params.includeUserNotes);
 
+  const targetLang: AppLanguage = getSettings().appLanguage || 'zh';
+  const isEn = targetLang === 'en';
   const systemInstruction = buildLiteratureReviewSystemPrompt({
     organizationMode: params.organizationMode,
     discipline: params.discipline,
     useGoogleSearch: params.useGoogleSearch,
+    targetLang,
   });
 
-  const userPrompt = [
-    params.topic?.trim()
-      ? `【本次文獻綜述聚焦主題】\n${params.topic.trim()}`
-      : '【本次文獻綜述範圍】\n全面梳理以下所選全部文獻的核心考釋史、學術譜系、研究主題與觀點交鋒。',
-    `【所選文獻清單（共 ${docs.length} 篇）】\n${docs
-      .map((d, i) => `- [S${i + 1}] ${d.citation || d.title}${d.authors ? `（作者：${d.authors}）` : ''}`)
-      .join('\n')}`,
-    `【文獻內容與讀者筆記材料】\n${bundleText}`,
-    '請立即開始撰寫重點突出、絕不囉唆的繁體中文學術文獻綜述。',
-  ].join('\n\n');
+  const userPrompt = (
+    isEn
+      ? [
+          params.topic?.trim()
+            ? `[Focused Research Topic]\n${params.topic.trim()}`
+            : '[Review Scope]\nSynthesize the chronological Forschungsgeschichte, intellectual genealogy, thematic debates, evidential strength, and scholarly consensus across the selected works.',
+          `[Selected Works (${docs.length} total)]\n${docs
+            .map((d, i) => `- [S${i + 1}] ${d.citation || d.title}${d.authors ? ` (Author: ${d.authors})` : ''}`)
+            .join('\n')}`,
+          `[Document Excerpts & Reader Notes]\n${bundleText}`,
+          'Begin writing the high-signal, concise scholarly literature review in academic English now.',
+        ]
+      : [
+          params.topic?.trim()
+            ? `【本次文獻綜述聚焦主題】\n${params.topic.trim()}`
+            : '【本次文獻綜述範圍】\n全面梳理以下所選全部文獻的核心考釋史、學術譜系、研究主題與觀點交鋒。',
+          `【所選文獻清單（共 ${docs.length} 篇）】\n${docs
+            .map((d, i) => `- [S${i + 1}] ${d.citation || d.title}${d.authors ? `（作者：${d.authors}）` : ''}`)
+            .join('\n')}`,
+          `【文獻內容與讀者筆記材料】\n${bundleText}`,
+          '請立即開始撰寫重點突出、絕不囉唆的繁體中文學術文獻綜述。',
+        ]
+  ).join('\n\n');
 
   const stream = await ai.interactions.create({
     model: params.model,

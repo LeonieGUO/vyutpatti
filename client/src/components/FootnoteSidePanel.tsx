@@ -10,6 +10,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { useI18n } from '../i18n';
 import type { FootnoteEntry } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
@@ -61,6 +62,7 @@ export function FootnoteSidePanel({
   onSwitchToGemini,
   onClose,
 }: FootnoteSidePanelProps) {
+  const { t } = useI18n();
   const [typeFilter, setTypeFilter] = useState<'all' | 'footnote' | 'endnote'>('all');
   const [autoSync, setAutoSync] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -160,7 +162,7 @@ export function FootnoteSidePanel({
               className="text-xs font-bold tracking-wide truncate"
               style={{ color: 'var(--text-primary)' }}
             >
-              頁下注與尾注同步欄
+              {t('頁下注與尾注同步欄', 'Synchronized Footnotes & Endnotes')}
             </span>
             <span
               className="px-1.5 py-0.5 rounded-full text-[10px] font-mono shrink-0"

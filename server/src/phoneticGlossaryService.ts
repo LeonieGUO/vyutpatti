@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
 import { resolveApiKey } from './storage.js';
 import type {
+  AppLanguage,
   DocumentRecord,
   PhoneticGlossaryCategory,
   PhoneticGlossaryEntry,
@@ -425,6 +426,7 @@ export function findGlossaryMatchesInText(
 export function buildPhoneticGlossaryPromptBlock(
   glossary: PhoneticGlossaryEntry[] | undefined,
   sourceText?: string,
+  targetLang: AppLanguage = 'zh',
 ): string {
   if (!glossary || glossary.length === 0) return '';
   const relevant = sourceText
@@ -434,8 +436,16 @@ export function buildPhoneticGlossaryPromptBlock(
 
   const lines = relevant.slice(0, 60).map((e) => {
     const hmst = formatWylieHmst(e.wylie, e.category).markdown;
-    return `- ${e.phonetic} → ${hmst}${e.note ? `（${e.note}）` : ''}`;
+    return `- ${e.phonetic} → ${hmst}${e.note ? ` (${e.note})` : ''}`;
   });
+
+  if (targetLang === 'en') {
+    return [
+      '[Appendix Phonetic Transcription ↔ HMST Tibetan Wylie Glossary (Auto-annotate in translation)]',
+      'Whenever the following Tibetan phonetic transcriptions appear in the source text, annotate their standard HMST Wylie transliteration in parentheses in the English translation (strictly preserving roman proper nouns and italic titles/terms):',
+      ...lines,
+    ].join('\n');
+  }
 
   return [
     '【本文附錄音寫 ↔ HMST 藏文威利轉寫對照表（必須於譯文中自動還原標註）】',

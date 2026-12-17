@@ -5,6 +5,7 @@ import {
   Copy,
   ExternalLink,
   FolderSync,
+  Globe,
   HardDrive,
   KeyRound,
   Palette,
@@ -25,7 +26,8 @@ import {
   updateFlagrainModelApi,
   updateSettings,
 } from '../api';
-import type { AppSettings, FlagrainModelStatus, StorageInfo } from '../types';
+import { useI18n } from '../i18n';
+import type { AppLanguage, AppSettings, FlagrainModelStatus, StorageInfo } from '../types';
 
 interface SettingsModalProps {
   open: boolean;
@@ -42,6 +44,8 @@ export function SettingsModal({
   onSaved,
   onStorageSwitched,
 }: SettingsModalProps) {
+  const { lang, setLang, t } = useI18n();
+  const [appLanguage, setAppLanguage] = useState<AppLanguage>(settings.appLanguage || lang);
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [defaultModel, setDefaultModel] = useState(settings.defaultModel);
   const [translationModel, setTranslationModel] = useState(settings.translationModel);
@@ -93,6 +97,7 @@ export function SettingsModal({
 
   useEffect(() => {
     if (!open) return;
+    setAppLanguage(settings.appLanguage || lang);
     setApiKeyInput('');
     setDefaultModel(settings.defaultModel);
     setTranslationModel(settings.translationModel);
@@ -168,6 +173,7 @@ export function SettingsModal({
     setSaving(true);
     try {
       const patch: Partial<AppSettings> & { apiKey?: string } = {
+        appLanguage,
         defaultModel,
         translationModel,
         defaultThinkingLevel: thinkingLevel,
@@ -212,7 +218,7 @@ export function SettingsModal({
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <h2 className="text-base font-bold m-0" style={{ color: 'var(--text-primary)' }}>
-            Vyutpatti 閱讀器與 Gemini API 設定
+            {t('Vyutpatti 閱讀器與 Gemini API 設定', 'Vyutpatti Reader & Gemini API Settings')}
           </h2>
           <button
             type="button"
@@ -225,6 +231,73 @@ export function SettingsModal({
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+          {/* System UI & Translation Target Language */}
+          <section
+            className="rounded-xl border p-3.5 space-y-2.5"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-strong)',
+            }}
+          >
+            <h3
+              className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 m-0"
+              style={{ color: 'var(--accent)' }}
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span>{t('系統語言與翻譯目標語言', 'System Interface & Translation Language')}</span>
+            </h3>
+            <p className="text-[11.5px] leading-relaxed m-0" style={{ color: 'var(--text-secondary)' }}>
+              {t(
+                '切換後全站介面、閱讀器翻譯目標語言、萊比錫 Gloss 譯文、Gemini 助教、跨文獻知識庫與文獻綜述將同步切換。',
+                'Switches the entire web interface AND the target language for paper translations, Leipzig glosses, Gemini Tutor, Knowledge Base Q&A, outlines, and literature reviews.',
+              )}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  {
+                    id: 'zh' as const,
+                    title: '中文（繁體／原簡體直留）',
+                    desc: '全站中文介面 · 外語論文譯為中文（中文原文原樣保留）',
+                  },
+                  {
+                    id: 'en' as const,
+                    title: 'English',
+                    desc: 'Full English UI · Non-English papers translated into scholarly English',
+                  },
+                ]
+              ).map((opt) => {
+                const active = appLanguage === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setAppLanguage(opt.id);
+                      setLang(opt.id);
+                    }}
+                    className="text-left rounded-xl border p-2.5 transition cursor-pointer"
+                    style={{
+                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-elevated)',
+                      borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
+                    }}
+                  >
+                    <div
+                      className="text-xs font-semibold flex items-center justify-between"
+                      style={{ color: active ? 'var(--accent)' : 'var(--text-primary)' }}
+                    >
+                      <span>{opt.title}</span>
+                      {active && <Check className="w-3.5 h-3.5" />}
+                    </div>
+                    <div className="text-[10.5px] mt-1 leading-snug" style={{ color: 'var(--text-muted)' }}>
+                      {opt.desc}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           {/* API Key & Models */}
           <section className="space-y-3">
             <h3

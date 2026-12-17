@@ -20,6 +20,7 @@ import {
   streamLeipzigGlossApi,
   translitWithVakbodApi,
 } from '../api';
+import { useI18n } from '../i18n';
 import type {
   AppSettings,
   DocumentRecord,
@@ -62,6 +63,7 @@ export function GlossStudioView({
   onOpenSettings,
   onImportedDoc,
 }: GlossStudioViewProps) {
+  const { t } = useI18n();
   const [caps, setCaps] = useState<GlossCapabilities | null>(null);
   const [lang, setLang] = useState<GlossLang>(
     initialLang || (presetMode === 'tangut' ? 'tangut' : 'auto'),
@@ -302,16 +304,17 @@ export function GlossStudioView({
               <Languages className="w-5 h-5" style={{ color: 'var(--accent)' }} />
               <h1 className="text-lg font-bold m-0" style={{ color: 'var(--text-primary)' }}>
                 {presetMode === 'tangut'
-                  ? '西夏語自動萊比錫標注法 · Tangut Leipzig Gloss Studio'
+                  ? t('西夏語自動萊比錫標注法 · Tangut Leipzig Gloss Studio', 'Automated Tangut Leipzig Gloss Studio')
                   : presetMode === 'other'
-                    ? '佛教語文學常用語言文字自動萊比錫標注法 · Sanskrit & Tibetan Gloss'
-                    : '萊比錫逐詞標註工作台 · Leipzig Gloss Studio'}
+                    ? t('佛教語文學常用語言文字自動萊比錫標注法 · Sanskrit & Tibetan Gloss', 'Sanskrit & Classical Tibetan Leipzig Gloss Studio')
+                    : t('萊比錫逐詞標註工作台 · Leipzig Gloss Studio', 'Leipzig Interlinear Gloss Studio')}
               </h1>
             </div>
             <p className="text-xs leading-relaxed m-0" style={{ color: 'var(--text-secondary)' }}>
-              內建 <strong>Vyutpatti 語文學引擎</strong>：支援<strong>純 OCR 擷取</strong>（梵／藏 DharmaMitra OCR、西夏 FlagRain OCR，
-              <strong>不呼叫 DharmaMitra 查詢 API</strong>）與<strong>本機零 Token 轉寫／西夏擬音庫</strong>，
-              再由 Gemini 以超低耗量結構化模式直接完成標準萊比錫語法標註。
+              {t(
+                '內建 Vyutpatti 語文學引擎：支援純 OCR 擷取（梵／藏 DharmaMitra OCR、西夏 FlagRain OCR，不呼叫 DharmaMitra 查詢 API）與本機零 Token 轉寫／西夏擬音庫，再由 Gemini 或本地模型完成標準萊比錫語法標註。',
+                'Built-in Vyutpatti Philology Engine: pure OCR (DharmaMitra for Sanskrit/Tibetan, FlagRain ONNX for Tangut) + offline transliteration & GX2024.11 phonology, generating strict Leipzig glosses exportable to LaTeX, Obsidian & Typst.',
+              )}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
@@ -324,7 +327,7 @@ export function GlossStudioView({
               }}
             >
               <Zap className="w-3 h-3" />
-              <span>極簡思維省 Token 模式</span>
+              <span>{t('極簡思維省 Token 模式', 'Eco-Token Mode')}</span>
             </span>
             {caps?.vakbodAvailable && (
               <span
@@ -335,7 +338,10 @@ export function GlossStudioView({
                   color: 'var(--accent)',
                 }}
               >
-                ✓ Vyutpatti 內建引擎就緒{caps.hasTangutLocalDb ? ' · 西夏 GX2024.11 離線庫' : ''}
+                {t(
+                  `✓ Vyutpatti 內建引擎就緒${caps.hasTangutLocalDb ? ' · 西夏 GX2024.11 離線庫' : ''}`,
+                  `✓ Philology Engine Ready${caps.hasTangutLocalDb ? ' · Offline GX2024.11 DB' : ''}`,
+                )}
               </span>
             )}
           </div>

@@ -22,6 +22,7 @@ import {
   searchUdTreebankApi,
   uploadCustomUdTreebankApi,
 } from '../api';
+import { useI18n } from '../i18n';
 import type {
   ConlluSentence,
   GrewSearchMatch,
@@ -121,6 +122,7 @@ const DEPREL_OPTIONS = [
 ];
 
 export function SyntaxWorkbenchView() {
+  const { t } = useI18n();
   const [tab, setTab] = useState<SyntaxTab>('search');
   const [treebanks, setTreebanks] = useState<UdTreebankMeta[]>([]);
   const [loadingMeta, setLoadingMeta] = useState(true);
@@ -324,10 +326,13 @@ export function SyntaxWorkbenchView() {
             <span>Universal Dependencies · Grew-match · Comparative Sino-Tibetan Syntax</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            句法檢索、統計與依存樹視覺化
+            {t('句法檢索、統計與依存樹視覺化', 'UD Syntax Search, Statistics & Dependency Trees')}
           </h1>
           <p className="text-xs sm:text-[13px] mt-1 text-zinc-400">
-            支援 Grew-match 模式檢索、西夏兩部佛經句法差異統計、論文級 SVG／LaTeX 依存句法樹繪製，以及漢藏語系與梵巴經典跨語言 UD 類型學比對。
+            {t(
+              '支援 Grew-match 模式檢索、西夏兩部佛經句法差異統計、論文級 SVG／LaTeX 依存句法樹繪製，以及漢藏語系與梵巴經典跨語言 UD 類型學比對。',
+              'Grew-match structural search, dual-sūtra syntactic divergence statistics, publication-grade SVG/LaTeX dependency trees, and cross-linguistic Sino-Tibetan / Indic UD typology.',
+            )}
           </p>
         </div>
 
@@ -338,10 +343,10 @@ export function SyntaxWorkbenchView() {
         >
           {(
             [
-              { id: 'search', label: 'Grew-match 檢索', icon: Search },
-              { id: 'compare', label: '佛經對比統計', icon: BarChart3 },
-              { id: 'tree', label: '依存樹視覺化', icon: GitBranch },
-              { id: 'cross', label: '跨語言比對', icon: Globe2 },
+              { id: 'search', label: t('Grew-match 檢索', 'Grew-match Search'), icon: Search },
+              { id: 'compare', label: t('佛經對比統計', 'Subcorpus Compare'), icon: BarChart3 },
+              { id: 'tree', label: t('依存樹視覺化', 'Dependency Tree'), icon: GitBranch },
+              { id: 'cross', label: t('跨語言比對', 'Cross-Linguistic'), icon: Globe2 },
             ] as const
           ).map((item) => {
             const Icon = item.icon;

@@ -22,6 +22,7 @@ import {
   type TangutFontScheme,
   type TangutTextConvertResult,
 } from '../api';
+import { useI18n } from '../i18n';
 
 interface TangutConverterViewProps {
   onSendToGloss?: (tangutText: string) => void;
@@ -46,6 +47,7 @@ const SCHEME_SHORT_LABEL: Record<TangutFontScheme, string> = {
 };
 
 export function TangutConverterView({ onSendToGloss }: TangutConverterViewProps) {
+  const { t } = useI18n();
   const [mode, setMode] = useState<'text' | 'file'>('text');
   const [meta, setMeta] = useState<TangutConverterMeta | null>(null);
   const [sourceFont, setSourceFont] = useState<TangutFontScheme>('auto');
@@ -216,13 +218,16 @@ export function TangutConverterView({ onSendToGloss }: TangutConverterViewProps)
             <Type className="w-3.5 h-3.5" />
             <span>Tangut Font Converter · V{meta?.version || '1.5'}</span>
             <span className="opacity-40">·</span>
-            <span style={{ color: 'var(--text-muted)' }}>0 Token 本機轉換引擎</span>
+            <span style={{ color: 'var(--text-muted)' }}>{t('0 Token 本機轉換引擎', '0-Token Offline Engine')}</span>
           </div>
           <h1 className="text-[20px] sm:text-[22px] font-semibold tracking-tight m-0" style={{ color: 'var(--text-primary)' }}>
-            西夏語字體轉換器
+            {t('西夏語字體轉換器', 'Tangut Font Converter')}
           </h1>
           <p className="text-[12.5px] mt-1 m-0" style={{ color: 'var(--text-secondary)' }}>
-            支援景永時（西夏字体）、台灣 tangut、新明細黑、李範文《夏漢字典》編號與 Unicode 標準西夏文互轉；支援直接貼文或拖拽 Word (.docx)／PDF 保留排版轉換。
+            {t(
+              '支援景永時（西夏字体）、台灣 tangut、新明細黑、李範文《夏漢字典》編號與 Unicode 標準西夏文互轉；支援直接貼文或拖拽 Word (.docx)／PDF 保留排版轉換。',
+              'Convert between Jing Yongshi (JYS), Taiwan tangut, XMXH, Li Fanwen Xia-Han IDs, and standard Unicode Tangut—paste text or drop Word (.docx) / PDF files.',
+            )}
           </p>
         </div>
 
@@ -241,7 +246,7 @@ export function TangutConverterView({ onSendToGloss }: TangutConverterViewProps)
             }}
           >
             <Type className="w-3.5 h-3.5" />
-            <span>貼上文字轉換</span>
+            <span>{t('貼上文字轉換', 'Text Converter')}</span>
           </button>
           <button
             type="button"

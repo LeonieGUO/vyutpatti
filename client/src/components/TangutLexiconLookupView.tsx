@@ -32,6 +32,7 @@ import {
   updateGlossCorpusEntryApi,
   type TangutDictBootstrapStatus,
 } from '../api';
+import { useI18n } from '../i18n';
 import type {
   ChineseMeaningMatch,
   HanScanPageRef,
@@ -863,6 +864,7 @@ export function TangutLexiconLookupView({
   initialQuery,
   onSendToGloss,
 }: TangutLexiconLookupViewProps) {
+  const { t } = useI18n();
   const [lookupTool, setLookupTool] = useState<'general' | 'radical' | 'similar' | 'chinese'>('general');
   const [showInlineIme, setShowInlineIme] = useState(false);
 
@@ -1134,7 +1136,7 @@ export function TangutLexiconLookupView({
           <div className="flex items-center gap-2.5">
             <BookOpen className="w-5 h-5" style={{ color: 'var(--accent)' }} />
             <h1 className="text-lg font-semibold tracking-tight m-0" style={{ color: 'var(--text-primary)' }}>
-              西夏語辭書與語法功能綜合查詢
+              {t('西夏語辭書與語法功能綜合查詢', 'Tangut Lexicon & Grammatical Function Lookup')}
             </h1>
             <span
               className="px-2 py-0.5 rounded-md font-mono text-[11px]"
@@ -1144,7 +1146,10 @@ export function TangutLexiconLookupView({
             </span>
           </div>
           <p className="text-[12px] m-0" style={{ color: 'var(--text-muted)' }}>
-            一站整合韓小忙《西夏文詞典》（含全 8 冊 4,872 頁原書掃描頁）、李範文《簡明夏漢字典》（730 頁原書掃描頁）、語法助詞功能規則，以及全語料庫對齊例句。
+            {t(
+              '一站整合韓小忙《西夏文詞典》（含全 8 冊 4,872 頁原書掃描頁）、李範文《簡明夏漢字典》（730 頁原書掃描頁）、語法助詞功能規則，以及全語料庫對齊例句。',
+              'Integrates Han Xiaomang’s Tangut Dictionary (8 vols, 4,872 scan pages), Li Fanwen’s Concise Xia-Han Dictionary (730 scan pages), grammatical rules & full corpus aligned examples.',
+            )}
           </p>
         </div>
       </div>
@@ -1162,23 +1167,23 @@ export function TangutLexiconLookupView({
           <div className="apple-segmented inline-flex flex-wrap items-center text-[11.5px]">
             {(
               [
-                { id: 'general' as const, label: '綜合查詢', icon: Search },
-                { id: 'radical' as const, label: '部首／部件查字', icon: Grid2x2 },
-                { id: 'similar' as const, label: '形近字比對', icon: Shapes },
-                { id: 'chinese' as const, label: '漢字查近義西夏字', icon: Languages },
+                { id: 'general' as const, label: t('綜合查詢', 'Lexicon Search'), icon: Search },
+                { id: 'radical' as const, label: t('部首／部件查字', 'Radical Lookup'), icon: Grid2x2 },
+                { id: 'similar' as const, label: t('形近字比對', 'Similar Glyphs'), icon: Shapes },
+                { id: 'chinese' as const, label: t('漢字查近義西夏字', 'Chinese Semantic Jump'), icon: Languages },
               ]
-            ).map((t) => {
-              const Icon = t.icon;
+            ).map((toolItem) => {
+              const Icon = toolItem.icon;
               return (
                 <button
-                  key={t.id}
+                  key={toolItem.id}
                   type="button"
-                  data-active={lookupTool === t.id}
-                  onClick={() => setLookupTool(t.id)}
+                  data-active={lookupTool === toolItem.id}
+                  onClick={() => setLookupTool(toolItem.id)}
                   className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1 font-medium cursor-pointer"
                 >
                   <Icon className="w-3.5 h-3.5" />
-                  <span>{t.label}</span>
+                  <span>{toolItem.label}</span>
                 </button>
               );
             })}
@@ -1201,10 +1206,13 @@ export function TangutLexiconLookupView({
                     border: '1px solid var(--border-hairline)',
                   }
             }
-            title="展開內嵌西夏文在線輸入法（四角號碼／夏漢序號／擬音／漢字義）"
+            title={t(
+              '展開內嵌西夏文在線輸入法（四角號碼／夏漢序號／擬音／漢字義）',
+              'Toggle inline Unicode Tangut IME (Four-Corner / Li ID / GHC / Meaning)',
+            )}
           >
             <Keyboard className="w-3.5 h-3.5" />
-            <span>{showInlineIme ? '收合在線輸入法' : '在線西夏文輸入法'}</span>
+            <span>{showInlineIme ? t('收合在線輸入法', 'Hide Tangut IME') : t('在線西夏文輸入法', 'Tangut IME')}</span>
           </button>
         </div>
 

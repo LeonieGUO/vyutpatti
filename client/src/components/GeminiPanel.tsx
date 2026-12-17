@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { askGeminiOnParagraph, clearParagraphNotes, deleteNoteMessage } from '../api';
+import { useI18n } from '../i18n';
 import {
   TUTOR_MODES,
   type AppSettings,
@@ -53,6 +54,7 @@ export function GeminiPanel({
   onThreadUpdated,
   onOpenSettings,
 }: GeminiPanelProps) {
+  const { t } = useI18n();
   const [mode, setMode] = useState<TutorMode>('quick');
   const [model, setModel] = useState(settings.defaultModel || 'gemini-4-neon');
   const [thinkingLevel, setThinkingLevel] = useState<'minimal' | 'low' | 'medium' | 'high'>(
@@ -241,10 +243,10 @@ export function GeminiPanel({
           </div>
           <div className="min-w-0">
             <h2 className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
-              Gemini 學術助教 · §{paragraph.index + 1}
+              {t(`Gemini 學術助教 · §${paragraph.index + 1}`, `Gemini Academic Tutor · §${paragraph.index + 1}`)}
             </h2>
             <p className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
-              自動帶入本段與前後文脈絡 · 問答即時存檔
+              {t('自動帶入本段與前後文脈絡 · 問答即時存檔', 'Contextualized with surrounding paragraphs · Auto-saved')}
             </p>
           </div>
         </div>

@@ -694,12 +694,36 @@ function buildLeipzigGlossAccountPrompt(params: {
   text: string;
   preprocessedHint?: string;
 }): string {
+  const isEn = (getSettings().appLanguage || 'zh') === 'en';
+  if (isEn) {
+    return `You are a philologist and historical-comparative linguist specializing in Sanskrit, Classical Tibetan, and Tangut.
+Strictly follow **Leipzig Glossing Rules** to produce \`\`\`gloss blocks ready for LaTeX / Obsidian / Typst from "${params.title}".
+
+[User Instructions]
+${params.instruction}
+${params.preprocessedHint ? `\n[Local Preprocessing Reference (verify & refine)]\n${params.preprocessedHint}\n` : ''}
+[Strict Format]
+1. Split multi-clause passages into separate \`\`\`gloss blocks numbered \`\\num Sentence 1\`, \`\\num Sentence 2\`, etc.
+2. Each \`\`\`gloss block MUST have 6 lines with **100% 1:1 token alignment** across \`\\gla\`, \`\\glb\`, and \`\\glc\`:
+\`\`\`gloss
+\\num Sentence 1
+\\ex Proofread original text (space-free Tibetan Unicode ending in །; Sanskrit Devanagari or IAST; Tangut Unicode)
+\\gla Space-segmented original tokens (count = N)
+\\glb Token-by-token transliteration/reconstruction (hyphenated EWTS Wylie for Tibetan; IAST for Sanskrit; GX2024.11 or GHC for Tangut; count = N)
+\\glc Token-by-token concise English lexical glosses + Leipzig grammatical labels (e.g., renounce-GEN Buddha-ERG say-PST; wrap tokens with spaces in [...]; count = N)
+\\ft "Idiomatic, faithful academic English translation (no ** bold)"
+\`\`\`
+3. Output ONLY the \`\`\`gloss blocks (plus at most 1–2 concise sentences of critical syntactic notes at the end if helpful), with zero preamble.
+
+[Source Text]
+${params.text}`;
+  }
   return `你是專精梵語（Sanskrit）、古典藏語（Classical Tibetan）與西夏語（Tangut）的語文學與歷史比較語言學專家。
 請針對以下來自《${params.title}》的原典引文，嚴格依照 **萊比錫標注規則（Leipzig Glossing Rules）** 輸出可直接渲染並匯出至 LaTeX / Obsidian / Typst 的 \`\`\`gloss 代碼塊。
 
 【使用者補充要求】
 ${params.instruction}
-${params.preprocessedHint ? `\n【本機 VākBod 預處理參考（可校對修正）】\n${params.preprocessedHint}\n` : ''}
+${params.preprocessedHint ? `\n【本機預處理參考（可校對修正）】\n${params.preprocessedHint}\n` : ''}
 【嚴格格式規範】
 1. 若原典包含多個分句（如以 །、/、。、，分隔），請拆分為多個獨立的 \`\`\`gloss 區塊，依序標記 \`\\num 第 1 句\`、\`\\num 第 2 句\`……。
 2. 每個 \`\`\`gloss 區塊必須嚴格包含以下 6 行，且 \`\\gla\`、\`\\glb\`、\`\\glc\` 三行的詞項數量必須 **100% 精確一對一對齊**：

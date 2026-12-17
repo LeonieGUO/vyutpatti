@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { saveGlossToCorpusApi } from '../api';
+import { useI18n } from '../i18n';
 import type { ParagraphItem, PhoneticGlossaryEntry } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
@@ -55,24 +56,34 @@ function matchPhoneticGlossary(
   return hits;
 }
 
-function formatOriginalPageBadge(raw?: string): string | null {
+function formatOriginalPageBadge(raw?: string, isEn = false): string | null {
   if (!raw) return null;
   const t = raw.trim();
   if (!t) return null;
-  if (/^(?:原文\s*)?(?:約)?第\s*\d+/.test(t)) {
+  const zhNumM = t.match(/^(?:原文\s*)?(約)?第\s*(\d+)(?:\s*[-–—]\s*(\d+))?\s*頁?$/);
+  if (zhNumM) {
+    if (isEn) {
+      const approx = zhNumM[1] ? 'ca. ' : '';
+      return zhNumM[3] && zhNumM[3] !== zhNumM[2]
+        ? `${approx}pp. ${zhNumM[2]}–${zhNumM[3]}`
+        : `${approx}p. ${zhNumM[2]}`;
+    }
     return t.startsWith('原文') ? t : `原文 ${t}`;
   }
   const rangeM = t.match(/^(?:pp?\.?\s*)?(\d+)\s*[-–—]\s*(\d+)$/i);
   if (rangeM) {
+    if (isEn) {
+      return rangeM[1] === rangeM[2] ? `p. ${rangeM[1]}` : `pp. ${rangeM[1]}–${rangeM[2]}`;
+    }
     return rangeM[1] === rangeM[2]
       ? `原文 第 ${rangeM[1]} 頁`
       : `原文 第 ${rangeM[1]}–${rangeM[2]} 頁`;
   }
   const singleM = t.match(/^(?:pp?\.?\s*)?(\d+)$/i);
   if (singleM) {
-    return `原文 第 ${singleM[1]} 頁`;
+    return isEn ? `p. ${singleM[1]}` : `原文 第 ${singleM[1]} 頁`;
   }
-  return `原文 ${t}`;
+  return isEn ? t : `原文 ${t}`;
 }
 
 interface ParagraphCardProps {
@@ -137,6 +148,7 @@ export function ParagraphCard({
   onClearParagraphGloss,
   onTextSelected,
 }: ParagraphCardProps) {
+  const { t, isEn } = useI18n();
   const [editing, setEditing] = useState(false);
   const [draftSource, setDraftSource] = useState(paragraph.source);
   const [draftTranslation, setDraftTranslation] = useState(paragraph.translation);
@@ -288,7 +300,7 @@ export function ParagraphCard({
     }
   };
   const hasAncientScript = ANCIENT_SCRIPT_RE.test(paragraph.source || '');
-  const formattedPageBadge = formatOriginalPageBadge(paragraph.pageRange);
+  const formattedPageBadge = formatOriginalPageBadge(paragraph.pageRange, isEn);
   const phoneticHits = useMemo(
     () => (showPhoneticOverlay ? matchPhoneticGlossary(paragraph.source || '', phoneticGlossary) : []),
     [showPhoneticOverlay, paragraph.source, phoneticGlossary],
@@ -344,7 +356,7 @@ export function ParagraphCard({
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-secondary)',
               }}
-              title="此段落於原始 PDF／Word 文檔中的頁碼"
+              title={t('此段落於原始 PDF／Word 文檔中的頁碼', 'Original page number in source PDF / Word document')}
             >
               <BookOpen className="w-3 h-3 shrink-0" style={{ color: 'var(--accent)' }} />
               <span>{formattedPageBadge}</span>
@@ -354,7 +366,7 @@ export function ParagraphCard({
             <div className="inline-flex items-center gap-1 flex-wrap">
               {referencedNoteIds.map((nid) => {
                 const isEnd = /^e\d+/i.test(nid);
-                const label = isEnd ? `尾${nid.slice(1)}` : `註 ${nid}`;
+                const label = isEnd ? (isEn ? `e${nid.slice(1)}` : `尾${nid.slice(1)}`) : (isEn ? `fn. ${nid}` : `註 ${nid}`);
                 const selected = activeNoteId === nid;
                 return (
                   <button
@@ -378,7 +390,7 @@ export function ParagraphCard({
                             color: 'var(--accent)',
                           }
                     }
-                    title={`點擊於右側同步檢視 ${label}`}
+                    title={t(`點擊於右側同步檢視 ${label}`, `Click to view ${label} in side panel`)}
                   >
                     {label}
                   </button>
@@ -387,10 +399,10 @@ export function ParagraphCard({
             </div>
           )}
           {paragraph.kind === 'footnote' && (
-            <span className="text-[11px] opacity-80">腳註</span>
+            <span className="text-[11px] opacity-80">{t('腳註', 'Footnote')}</span>
           )}
           {paragraph.kind === 'blockquote' && (
-            <span className="text-[11px] opacity-80">原典／引文</span>
+            <span className="text-[11px] opacity-80">{t('原典／引文', 'Quotation')}</span>
           )}
           {noteCount > 0 && (
             <button
@@ -404,10 +416,10 @@ export function ParagraphCard({
                 backgroundColor: 'var(--gold-soft)',
                 color: 'var(--gold)',
               }}
-              title="檢視此段 Gemini 研讀筆記"
+              title={t('檢視此段 Gemini 研讀筆記', 'View Gemini study notes for this paragraph')}
             >
               <MessageSquareText className="w-3 h-3" />
-              <span>{noteCount} 則筆記</span>
+              <span>{t(`${noteCount} 則筆記`, `${noteCount} notes`)}</span>
             </button>
           )}
         </div>
@@ -431,10 +443,10 @@ export function ParagraphCard({
               color: paragraph.bookmarked ? 'var(--gold)' : 'var(--text-muted)',
               backgroundColor: paragraph.bookmarked ? 'var(--gold-soft)' : 'transparent',
             }}
-            title={paragraph.bookmarked ? '取消書籤' : '打上重點書籤'}
+            title={paragraph.bookmarked ? t('取消書籤', 'Remove bookmark') : t('打上重點書籤', 'Bookmark paragraph')}
           >
             <Bookmark className="w-3.5 h-3.5" fill={paragraph.bookmarked ? 'currentColor' : 'none'} />
-            {paragraph.bookmarked && <span className="hidden sm:inline font-medium">已書籤</span>}
+            {paragraph.bookmarked && <span className="hidden sm:inline font-medium">{t('已書籤', 'Bookmarked')}</span>}
           </button>
 
           <button
@@ -445,10 +457,10 @@ export function ParagraphCard({
               color: hasUserNote || editingNote ? 'var(--accent)' : 'var(--text-muted)',
               backgroundColor: hasUserNote || editingNote ? 'var(--accent-soft)' : 'transparent',
             }}
-            title="記手寫筆記（自動收錄至「我的筆記」資料夾與知識庫）"
+            title={t('記手寫筆記（自動收錄至「我的筆記」資料夾與知識庫）', 'Write study note (saved to Notes Hub & Knowledge Base)')}
           >
             <StickyNote className="w-3.5 h-3.5" />
-            <span>{hasUserNote ? '編輯筆記' : '記筆記'}</span>
+            <span>{hasUserNote ? t('編輯筆記', 'Edit Note') : t('記筆記', 'Note')}</span>
           </button>
 
           <button
@@ -463,14 +475,14 @@ export function ParagraphCard({
               color: hasSavedGloss || hasAncientScript ? 'var(--accent)' : 'var(--text-muted)',
               backgroundColor: hasSavedGloss ? 'var(--accent-soft)' : 'transparent',
             }}
-            title="省 Token 萊比錫逐詞語法標註（支援梵語／藏語／西夏語，結果自動儲存於本段）"
+            title={t('省 Token 萊比錫逐詞語法標註（支援梵語／藏語／西夏語，結果自動儲存於本段）', 'Generate Leipzig interlinear gloss (Sanskrit / Classical Tibetan / Tangut)')}
           >
             {glossing ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
               <Languages className="w-3.5 h-3.5" />
             )}
-            <span className="hidden sm:inline">{glossing ? '標註中…' : '萊比錫 Gloss'}</span>
+            <span className="hidden sm:inline">{glossing ? t('標註中…', 'Glossing...') : t('萊比錫 Gloss', 'Leipzig Gloss')}</span>
           </button>
 
           <button
@@ -478,7 +490,7 @@ export function ParagraphCard({
             onClick={handleOpenEdit}
             className="p-1.5 rounded-lg transition hover:opacity-80 cursor-pointer"
             style={{ color: 'var(--text-muted)' }}
-            title="編輯此段原文、譯文或頁碼"
+            title={t('編輯此段原文、譯文或頁碼', 'Edit source, translation, or page number')}
           >
             <Edit3 className="w-3.5 h-3.5" />
           </button>
@@ -492,7 +504,7 @@ export function ParagraphCard({
               }}
               className="p-1.5 rounded-lg transition hover:bg-red-500/15 hover:text-red-400 cursor-pointer"
               style={{ color: confirmingDelete ? '#f87171' : 'var(--text-muted)' }}
-              title="刪除此段（移除無關期刊封面、廣告或誤切段落）"
+              title={t('刪除此段（移除無關期刊封面、廣告或誤切段落）', 'Delete this paragraph')}
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -512,7 +524,7 @@ export function ParagraphCard({
             }}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>問 Gemini</span>
+            <span>{t('問 Gemini', 'Ask Gemini')}</span>
           </button>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
-import { resolveApiKey } from './storage.js';
+import { getSettings, resolveApiKey } from './storage.js';
 import type { DocumentRecord, OutlineItem } from './types.js';
 import { recordUsage } from './usageService.js';
 
@@ -332,7 +332,18 @@ export async function generateAiOutline(
     throw new Error('尚未設定 Gemini API Key，無法執行 AI 章節結構識別。請先於右上角「設定」填入 API Key。');
   }
 
-  const systemInstruction = `你是專精佛教學、藏學、梵語／西夏語語文學與人文學術論文結構分析的編輯助手。
+  const isEn = (getSettings().appLanguage || 'zh') === 'en';
+  const systemInstruction = isEn
+    ? `You are a scholarly editorial assistant specializing in Buddhist Studies, Tibetology, Indology, Tangut Philology, and humanities paper structure.
+Analyze the paragraph index of the paper and identify its exact hierarchical section outline (Chapter -> Section -> Subsection -> Sub-item).
+
+Rules:
+1. Prioritize explicit headings (Part One, I., II., 1., 1.1, Abstract, Introduction, Conclusion, Appendix, References, Tibetan/Sanskrit topical outlines) with exact nesting levels (1 = major chapter/part, 2 = section, 3 = subsection, 4 = sub-item).
+2. If explicit headings are sparse, infer clear logical sections anchored at each starting paragraphIndex (0-based).
+3. Write concise academic English \`title\` (preserving numbering like 1., 2.1, α.), put original heading in \`sourceTitle\` (optional), and a brief 6–15 word English \`summary\` (optional).
+4. paragraphIndex must be strictly increasing within 0..${doc.paragraphs.length - 1} with no duplicates.
+5. Output ONLY valid JSON: {"items":[{ "paragraphIndex": 0, "level": 1, "title": "...", "sourceTitle": "...", "summary": "..." }]}`
+    : `你是專精佛教學、藏學、梵語／西夏語語文學與人文學術論文結構分析的編輯助手。
 你的任務是閱讀一份論文（含繁體中文譯文與原文）的段落索引，精準識別整篇文章的「章 → 小節 → 次小節 → 細目」層級從屬關係。
 
 規則：

@@ -22,6 +22,7 @@ import {
   uploadPdfDocument,
   uploadWordDocument,
 } from '../api';
+import { useI18n } from '../i18n';
 import {
   DOMAIN_OPTIONS,
   type AppSettings,
@@ -54,6 +55,7 @@ export function ImportModal({
   onClose,
   onDocumentImported,
 }: ImportModalProps) {
+  const { t, isEn } = useI18n();
   const [tab, setTab] = useState<ImportTab>('markdown');
   const [title, setTitle] = useState('');
   const [authors, setAuthors] = useState('');
@@ -359,10 +361,10 @@ export function ImportModal({
           >
             <FileUp className="w-10 h-10 pointer-events-none" />
             <div className="text-base font-bold pointer-events-none">
-              放開滑鼠，載入 PDF / Word (.docx) / Markdown
+              {t('放開滑鼠，載入 PDF / Word (.docx) / Markdown', 'Drop file to load PDF / Word (.docx) / Markdown')}
             </div>
             <div className="text-xs opacity-80 pointer-events-none">
-              系統將自動清空舊內容並切換至對應匯入分頁
+              {t('系統將自動清空舊內容並切換至對應匯入分頁', 'Automatically clears stale content and switches to the matching import tab')}
             </div>
           </div>
         )}
@@ -381,10 +383,13 @@ export function ImportModal({
             />
             <div>
               <h2 className="text-base font-bold m-0" style={{ color: 'var(--text-primary)' }}>
-                Vyutpatti · 論文匯入與雙語轉譯工作台
+                {t('Vyutpatti · 論文匯入與雙語轉譯工作台', 'Vyutpatti · Paper Import & Translation Workbench')}
               </h2>
               <p className="text-xs mt-0.5 m-0" style={{ color: 'var(--text-muted)' }}>
-                支援直接拖拽 PDF、Word（.docx / .doc）、雙語 Markdown 或外語文本
+                {t(
+                  '支援直接拖拽 PDF、Word（.docx / .doc）、雙語 Markdown 或外語文本（目前翻譯目標：中文）',
+                  'Drag & drop PDF, Word (.docx / .doc), bilingual Markdown, or source texts (Active translation target: Scholarly English)',
+                )}
               </p>
             </div>
           </div>
@@ -404,11 +409,11 @@ export function ImportModal({
           style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
         >
           {[
-            { id: 'markdown', label: '雙語 .md', icon: FileCode2, sub: '已有原文/繁中' },
-            { id: 'pdf', label: 'PDF 轉譯', icon: FileUp, sub: '分頁批次雙語' },
-            { id: 'word', label: 'Word 文檔', icon: FileSpreadsheet, sub: '.docx / .doc' },
-            { id: 'text', label: '外語文本', icon: Languages, sub: '貼上自動分節' },
-            { id: 'url', label: '博客網頁', icon: Globe, sub: '網址擷取翻譯' },
+            { id: 'markdown', label: t('雙語 .md', 'Bilingual .md'), icon: FileCode2, sub: t('已有原文/譯文', 'Pre-aligned pairs') },
+            { id: 'pdf', label: t('PDF 轉譯', 'PDF Import'), icon: FileUp, sub: t('分頁批次雙語', 'Page-by-page') },
+            { id: 'word', label: t('Word 文檔', 'Word Doc'), icon: FileSpreadsheet, sub: '.docx / .doc' },
+            { id: 'text', label: t('外語文本', 'Raw Text'), icon: Languages, sub: t('貼上自動分節', 'Auto-segmented') },
+            { id: 'url', label: t('博客網頁', 'Web / Blog'), icon: Globe, sub: t('網址擷取翻譯', 'Fetch from URL') },
           ].map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -444,7 +449,10 @@ export function ImportModal({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                  文獻標題（留空將由 AI 自動按 HMST 藏學引著格式生成）
+                  {t(
+                    '文獻標題（留空將由 AI 自動按 HMST 藏學引著格式生成）',
+                    'Document Title (leave blank for automatic HMST citation formatting)',
+                  )}
                 </label>
                 <button
                   type="button"
@@ -479,7 +487,7 @@ export function ImportModal({
                   ) : (
                     <Sparkles className="w-3 h-3" />
                   )}
-                  <span>AI 生成 HMST 標題</span>
+                  <span>{t('AI 生成 HMST 標題', 'Generate HMST Title')}</span>
                 </button>
               </div>
               <input
@@ -504,14 +512,18 @@ export function ImportModal({
                   onChange={(e) => setAutoHmst(e.target.checked)}
                   className="accent-[#e7c98a]"
                 />
-                <span>匯入時自動由 AI 按 HMST（Hamburg Manual of Style for Tibetology）規範設定標題</span>
+                <span>
+                  {isEn
+                    ? 'Auto-format citation title via HMST (Hamburg Manual of Style for Tibetology) on import'
+                    : '匯入時自動由 AI 按 HMST（Hamburg Manual of Style for Tibetology）規範設定標題'}
+                </span>
               </label>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
-                  研究領域
+                  {t('研究領域', 'Research Domain')}
                 </label>
                 <select
                   value={domain}
