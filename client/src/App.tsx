@@ -439,51 +439,94 @@ function AppWorkspace({
     }
   }, []);
 
-  const loadLibrary = useCallback(async (selectDocId?: string) => {
-    const [list, folderList, tagList] = await Promise.all([
-      fetchDocuments(),
-      fetchFolders(),
-      fetchTags(),
-    ]);
-    setDocuments(list);
-    setFolders(folderList);
-    setTags(tagList);
-    void fetchStyleGuide().then(setStyleGuide).catch(() => {});
-    void refreshNotesCounts();
+  const loadLibrary = useCallback(
+    async (selectDocId?: string, options?: { deferActiveDoc?: boolean }) => {
+      const [list, folderList, tagList] = await Promise.all([
+        fetchDocuments(),
+        fetchFolders(),
+        fetchTags(),
+      ]);
+      setDocuments(list);
+      setFolders(folderList);
+      setTags(tagList);
+      void fetchStyleGuide().then(setStyleGuide).catch(() => {});
+      void refreshNotesCounts();
 
-    let rememberedDocId: string | undefined;
-    if (!selectDocId) {
-      try {
-        const stored = localStorage.getItem(LAST_OPENED_DOC_KEY);
-        if (stored && list.some((d) => d.id === stored)) {
-          rememberedDocId = stored;
-        }
-      } catch {
-        // ignore
+      if (options?.deferActiveDoc && !selectDocId) {
+        return;
       }
-    }
 
-    const targetId = selectDocId || rememberedDocId || list[0]?.id;
-    if (targetId) {
-      const { document, notes: loadedNotes } = await fetchDocument(targetId);
-      setActiveDoc(document);
-      setNotes(loadedNotes);
-      const saved = pickFreshestProgress(document.readingProgress, readLocalProgress(document.id));
-      const initialParaId =
-        saved && document.paragraphs.some((p) => p.id === saved.paragraphId)
-          ? saved.paragraphId
-          : document.paragraphs[0]?.id || null;
-      setActiveParagraphId((prev) =>
-        prev && document.paragraphs.some((p) => p.id === prev) ? prev : initialParaId,
-      );
-      setCurrentVisibleParaId(initialParaId);
-    } else {
-      setActiveDoc(null);
-      setNotes({});
-      setActiveParagraphId(null);
-      setCurrentVisibleParaId(null);
+      let rememberedDocId: string | undefined;
+      if (!selectDocId) {
+        try {
+          const stored = localStorage.getItem(LAST_OPENED_DOC_KEY);
+          if (stored && list.some((d) => d.id === stored)) {
+            rememberedDocId = stored;
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      const targetId = selectDocId || rememberedDocId || list[0]?.id;
+      if (targetId) {
+        const { document, notes: loadedNotes } = await fetchDocument(targetId);
+        setActiveDoc(document);
+        setNotes(loadedNotes);
+        const saved = pickFreshestProgress(document.readingProgress, readLocalProgress(document.id));
+        const initialParaId =
+          saved && document.paragraphs.some((p) => p.id === saved.paragraphId)
+            ? saved.paragraphId
+            : document.paragraphs[0]?.id || null;
+        setActiveParagraphId((prev) =>
+          prev && document.paragraphs.some((p) => p.id === prev) ? prev : initialParaId,
+        );
+        setCurrentVisibleParaId(initialParaId);
+      } else {
+        setActiveDoc(null);
+        setNotes({});
+        setActiveParagraphId(null);
+        setCurrentVisibleParaId(null);
+      }
+    },
+    [refreshNotesCounts],
+  );
+
+  // Lazy-load the last opened document only when entering the Reader view
+  useEffect(() => {
+    if (mainView !== 'reader' || activeDoc || documents.length === 0) return;
+    let cancelled = false;
+    let rememberedDocId: string | undefined;
+    try {
+      const stored = localStorage.getItem(LAST_OPENED_DOC_KEY);
+      if (stored && documents.some((d) => d.id === stored)) {
+        rememberedDocId = stored;
+      }
+    } catch {
+      // ignore
     }
-  }, [refreshNotesCounts]);
+    const targetId = rememberedDocId || documents[0]?.id;
+    if (!targetId) return;
+    void fetchDocument(targetId)
+      .then(({ document, notes: loadedNotes }) => {
+        if (cancelled) return;
+        setActiveDoc(document);
+        setNotes(loadedNotes);
+        const saved = pickFreshestProgress(document.readingProgress, readLocalProgress(document.id));
+        const initialParaId =
+          saved && document.paragraphs.some((p) => p.id === saved.paragraphId)
+            ? saved.paragraphId
+            : document.paragraphs[0]?.id || null;
+        setActiveParagraphId((prev) =>
+          prev && document.paragraphs.some((p) => p.id === prev) ? prev : initialParaId,
+        );
+        setCurrentVisibleParaId(initialParaId);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [mainView, activeDoc, documents]);
 
   useEffect(() => {
     void (async () => {
@@ -504,25 +547,27 @@ function AppWorkspace({
         setAuthChecking(false);
       }
 
-      try {
-        const s = await fetchSettings();
-        setSettings(s);
-      } catch {
-        // fallback settings
-      }
-      await loadLibrary();
+      await Promise.all([
+        fetchSettings()
+          .then(setSettings)
+          .catch(() => {
+            // fallback settings
+          }),
+        loadLibrary(undefined, { deferActiveDoc: true }),
+      ]);
     })();
   }, [loadLibrary]);
 
   const handleLoginSuccess = async () => {
     setAuthenticated(true);
-    try {
-      const s = await fetchSettings();
-      setSettings(s);
-    } catch {
-      // ignore
-    }
-    await loadLibrary();
+    await Promise.all([
+      fetchSettings()
+        .then(setSettings)
+        .catch(() => {
+          // ignore
+        }),
+      loadLibrary(undefined, { deferActiveDoc: true }),
+    ]);
   };
 
   const handleLogout = async () => {

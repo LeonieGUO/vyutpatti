@@ -49,6 +49,7 @@ interface DbCache {
   mtimeMs: number;
   size: number;
   db: SqliteDatabase;
+  checkedAtMs?: number;
 }
 
 let textDbCache: DbCache | null = null;
@@ -97,6 +98,17 @@ function openReadOnlyMirroredDb(
   const Ctor = getDatabaseSyncCtor();
   if (!Ctor) return null;
 
+  const nowMs = Date.now();
+  if (
+    process.env.K_SERVICE &&
+    current &&
+    current.sourcePath === sourcePath &&
+    current.checkedAtMs &&
+    nowMs - current.checkedAtMs < 60_000
+  ) {
+    return current;
+  }
+
   let st: fs.Stats;
   try {
     st = fs.statSync(sourcePath);
@@ -112,6 +124,7 @@ function openReadOnlyMirroredDb(
     current.mtimeMs === mtimeMs &&
     current.size === size
   ) {
+    current.checkedAtMs = nowMs;
     return current;
   }
 
@@ -134,7 +147,7 @@ function openReadOnlyMirroredDb(
   }
 
   const db = new Ctor(openPath, { readOnly: true });
-  return { sourcePath, localPath: openPath, mtimeMs, size, db };
+  return { sourcePath, localPath: openPath, mtimeMs, size, db, checkedAtMs: nowMs };
 }
 
 function getTextDb(): SqliteDatabase | null {

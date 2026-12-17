@@ -89,6 +89,186 @@ function getStandaloneNotesPath(): string {
 function getLiteratureReviewsPath(): string {
   return path.join(getDataDir(), 'literature_reviews.json');
 }
+function getDocumentsIndexPath(): string {
+  return path.join(getDataDir(), 'documents_index.json');
+}
+
+// =============================================================================
+// High-Performance In-Memory + Persistent Disk Index Cache (Critical for Cloud Run gcsfuse)
+// =============================================================================
+interface DocumentIndexEntry {
+  summary: DocumentSummary;
+  docMtimeMs: number;
+  docSize: number;
+  notesMtimeMs: number;
+  notesSize: number;
+}
+
+interface DocumentsIndexFile {
+  version: 1;
+  entries: Record<string, DocumentIndexEntry>;
+}
+
+const MAX_CACHED_DOCS = 20;
+const CLOUD_CACHE_TTL_MS = 25_000;
+const STORAGE_STATS_TTL_MS = 60_000;
+
+let cacheActiveDir: string | null = null;
+let ensuredDirPath: string | null = null;
+let docIndexCache: { entries: Record<string, DocumentIndexEntry>; loadedAtMs: number } | null = null;
+let docRecordLru = new Map<string, { doc: DocumentRecord; mtimeMs: number; size: number; cachedAtMs: number }>();
+let notesLru = new Map<string, { notes: NotesMap; mtimeMs: number; size: number; cachedAtMs: number }>();
+let settingsCache: { value: AppSettings; mtimeMs: number; size: number; cachedAtMs: number } | null = null;
+let foldersCache: { value: FolderRecord[]; mtimeMs: number; size: number; cachedAtMs: number } | null = null;
+let tagsCache: { value: TagRecord[]; mtimeMs: number; size: number; cachedAtMs: number } | null = null;
+let standaloneNotesCache: { value: StandaloneNote[]; mtimeMs: number; size: number; cachedAtMs: number } | null = null;
+let storageStatsCache: {
+  value: {
+    dataDir: string;
+    isDefaultLocal: boolean;
+    totalBytes: number;
+    pdfBytes: number;
+    textAndNotesBytes: number;
+    pdfCount: number;
+    completedPdfCount: number;
+    documentCount: number;
+  };
+  cachedAtMs: number;
+} | null = null;
+
+function isCloudEnv(): boolean {
+  return Boolean(process.env.K_SERVICE);
+}
+
+export function invalidateStorageCaches(): void {
+  ensuredDirPath = null;
+  docIndexCache = null;
+  docRecordLru.clear();
+  notesLru.clear();
+  settingsCache = null;
+  foldersCache = null;
+  tagsCache = null;
+  standaloneNotesCache = null;
+  storageStatsCache = null;
+}
+
+function syncCacheDir(): string {
+  const dir = getDataDir();
+  if (cacheActiveDir !== dir) {
+    invalidateStorageCaches();
+    cacheActiveDir = dir;
+  }
+  return dir;
+}
+
+function safeFileStamp(filePath: string): { exists: boolean; mtimeMs: number; size: number } {
+  try {
+    const st = fs.statSync(filePath);
+    return { exists: true, mtimeMs: Math.floor(st.mtimeMs), size: st.size };
+  } catch {
+    return { exists: false, mtimeMs: 0, size: 0 };
+  }
+}
+
+function lruSet<T>(map: Map<string, T>, key: string, val: T, maxSize: number): void {
+  if (map.has(key)) map.delete(key);
+  map.set(key, val);
+  if (map.size > maxSize) {
+    const oldest = map.keys().next().value;
+    if (oldest !== undefined) map.delete(oldest);
+  }
+}
+
+function buildDocumentSummary(doc: DocumentRecord, notes: NotesMap): DocumentSummary {
+  const noteCount = Object.values(notes).reduce(
+    (acc, t) => acc + Math.ceil((t.messages?.length || 0) / 2),
+    0,
+  );
+  const userNoteCount = doc.paragraphs.filter((p) => Boolean(p.userNote?.trim())).length;
+  const bookmarkCount = doc.paragraphs.filter((p) => p.bookmarked).length;
+
+  return {
+    id: doc.id,
+    title: doc.title,
+    authors: doc.authors,
+    citation: doc.citation,
+    sourceLang: doc.sourceLang,
+    domain: doc.domain,
+    tags: Array.isArray(doc.tags) ? doc.tags : [],
+    folderId: doc.folderId,
+    sortOrder: doc.sortOrder,
+    sourceUrl: doc.sourceUrl,
+    cloudSyncedAt: doc.cloudSyncedAt,
+    originType: doc.originType,
+    paragraphCount: doc.paragraphs.length,
+    noteCount,
+    userNoteCount,
+    bookmarkCount,
+    pdfInfo: doc.pdfInfo,
+    textQueue: doc.textQueue
+      ? {
+          totalSections: doc.textQueue.totalSections,
+          translatedSections: doc.textQueue.translatedSections,
+          remainingCount: doc.textQueue.remainingSections.length,
+        }
+      : undefined,
+    readingProgress: doc.readingProgress,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+  };
+}
+
+function loadDiskDocumentsIndex(): Record<string, DocumentIndexEntry> {
+  const idxPath = getDocumentsIndexPath();
+  if (!fs.existsSync(idxPath)) return {};
+  try {
+    const parsed = JSON.parse(fs.readFileSync(idxPath, 'utf-8')) as Partial<DocumentsIndexFile>;
+    if (parsed && parsed.version === 1 && parsed.entries && typeof parsed.entries === 'object') {
+      return parsed.entries;
+    }
+  } catch {
+    // ignore corrupt index and rebuild cleanly
+  }
+  return {};
+}
+
+function persistDocumentsIndex(entries: Record<string, DocumentIndexEntry>): void {
+  try {
+    const payload: DocumentsIndexFile = { version: 1, entries };
+    fs.writeFileSync(getDocumentsIndexPath(), JSON.stringify(payload), 'utf-8');
+  } catch {
+    // non-fatal if filesystem is temporarily read-only
+  }
+}
+
+function updateSingleDocumentIndex(doc: DocumentRecord, notes?: NotesMap): void {
+  syncCacheDir();
+  const dir = docDir(doc.id);
+  const dStamp = safeFileStamp(path.join(dir, 'doc.json'));
+  const nStamp = safeFileStamp(path.join(dir, 'notes.json'));
+  const resolvedNotes = notes ?? getNotes(doc.id);
+  const summary = buildDocumentSummary(doc, resolvedNotes);
+  const entries = docIndexCache ? { ...docIndexCache.entries } : loadDiskDocumentsIndex();
+  entries[doc.id] = {
+    summary,
+    docMtimeMs: dStamp.mtimeMs,
+    docSize: dStamp.size,
+    notesMtimeMs: nStamp.mtimeMs,
+    notesSize: nStamp.size,
+  };
+  docIndexCache = { entries, loadedAtMs: Date.now() };
+  persistDocumentsIndex(entries);
+}
+
+function removeSingleDocumentIndex(id: string): void {
+  syncCacheDir();
+  const entries = docIndexCache ? { ...docIndexCache.entries } : loadDiskDocumentsIndex();
+  if (id in entries) {
+    delete entries[id];
+    docIndexCache = { entries, loadedAtMs: Date.now() };
+    persistDocumentsIndex(entries);
+  }
+}
 
 export const ADVISOR_BLOGS_FOLDER_ID = 'folder-advisor-blogs';
 
@@ -259,6 +439,7 @@ export function switchDataDirectory(
     JSON.stringify({ dataDir: targetDir, updatedAt: new Date().toISOString() }, null, 2),
     'utf-8',
   );
+  invalidateStorageCaches();
   ensureDataDirs();
   emitChange('all');
 
@@ -301,7 +482,18 @@ export function hasPrivateDwBlogsFolder(): boolean {
 
 export function getFolders(): FolderRecord[] {
   ensureDataDirs();
+  syncCacheDir();
   const fp = getFoldersPath();
+  if (foldersCache) {
+    if (isCloudEnv() && Date.now() - foldersCache.cachedAtMs < CLOUD_CACHE_TTL_MS) {
+      return foldersCache.value;
+    }
+    const st = safeFileStamp(fp);
+    if (st.exists && st.mtimeMs === foldersCache.mtimeMs && st.size === foldersCache.size) {
+      foldersCache.cachedAtMs = Date.now();
+      return foldersCache.value;
+    }
+  }
   if (!fs.existsSync(fp)) {
     const seeded = defaultFolders();
     saveFolders(seeded);
@@ -326,6 +518,8 @@ export function getFolders(): FolderRecord[] {
       };
     });
     if (migrated) saveFolders(normalized);
+    const st = safeFileStamp(fp);
+    foldersCache = { value: normalized, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
     return normalized;
   } catch {
     const seeded = defaultFolders();
@@ -336,7 +530,11 @@ export function getFolders(): FolderRecord[] {
 
 export function saveFolders(folders: FolderRecord[]): FolderRecord[] {
   ensureDataDirs();
-  fs.writeFileSync(getFoldersPath(), JSON.stringify(folders, null, 2), 'utf-8');
+  syncCacheDir();
+  const fp = getFoldersPath();
+  fs.writeFileSync(fp, JSON.stringify(folders, null, 2), 'utf-8');
+  const st = safeFileStamp(fp);
+  foldersCache = { value: folders, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
   emitChange('folders');
   return folders;
 }
@@ -354,7 +552,18 @@ function defaultTags(): TagRecord[] {
 
 export function getTags(): TagRecord[] {
   ensureDataDirs();
+  syncCacheDir();
   const tp = getTagsPath();
+  if (tagsCache) {
+    if (isCloudEnv() && Date.now() - tagsCache.cachedAtMs < CLOUD_CACHE_TTL_MS) {
+      return tagsCache.value;
+    }
+    const st = safeFileStamp(tp);
+    if (st.exists && st.mtimeMs === tagsCache.mtimeMs && st.size === tagsCache.size) {
+      tagsCache.cachedAtMs = Date.now();
+      return tagsCache.value;
+    }
+  }
   if (!fs.existsSync(tp)) {
     const seeded = defaultTags();
     saveTags(seeded);
@@ -367,12 +576,15 @@ export function getTags(): TagRecord[] {
       saveTags(seeded);
       return seeded;
     }
-    return raw.sort((a, b) => {
+    const sorted = raw.sort((a, b) => {
       const sa = a.starred ? 0 : 1;
       const sb = b.starred ? 0 : 1;
       if (sa !== sb) return sa - sb;
       return (a.createdAt || '').localeCompare(b.createdAt || '');
     });
+    const st = safeFileStamp(tp);
+    tagsCache = { value: sorted, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
+    return sorted;
   } catch {
     const seeded = defaultTags();
     saveTags(seeded);
@@ -382,7 +594,11 @@ export function getTags(): TagRecord[] {
 
 export function saveTags(tags: TagRecord[]): TagRecord[] {
   ensureDataDirs();
-  fs.writeFileSync(getTagsPath(), JSON.stringify(tags, null, 2), 'utf-8');
+  syncCacheDir();
+  const tp = getTagsPath();
+  fs.writeFileSync(tp, JSON.stringify(tags, null, 2), 'utf-8');
+  const st = safeFileStamp(tp);
+  tagsCache = { value: tags, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
   emitChange('folders');
   return tags;
 }
@@ -412,8 +628,15 @@ export function ensureTagsRegistered(tagNames: string[]): TagRecord[] {
 }
 
 export function ensureDataDirs(): void {
+  const active = syncCacheDir();
+  if (ensuredDirPath === active) {
+    if (isCloudEnv() || fs.existsSync(path.join(active, 'documents'))) {
+      return;
+    }
+  }
   fs.mkdirSync(getDocsDir(), { recursive: true });
-  fs.mkdirSync(path.join(getDataDir(), 'inbox'), { recursive: true });
+  fs.mkdirSync(path.join(active, 'inbox'), { recursive: true });
+  ensuredDirPath = active;
 }
 
 export function getInboxDir(): string {
@@ -444,12 +667,16 @@ function docDir(id: string): string {
 export function seedSampleIfEmpty(): void {
   ensureDataDirs();
   const docsDir = getDocsDir();
-  const entries = fs.readdirSync(docsDir).filter((name) => {
+  const hasAnyDoc = fs.readdirSync(docsDir).some((name) => {
     const full = path.join(docsDir, name);
-    return fs.statSync(full).isDirectory() && fs.existsSync(path.join(full, 'doc.json'));
+    try {
+      return fs.statSync(full).isDirectory() && fs.existsSync(path.join(full, 'doc.json'));
+    } catch {
+      return false;
+    }
   });
 
-  if (entries.length === 0) {
+  if (!hasAnyDoc) {
     const { doc, notes } = createSampleDocument();
     saveDocument(doc);
     saveNotes(doc.id, notes);
@@ -477,13 +704,24 @@ export function seedSampleIfEmpty(): void {
 
 export function getSettings(): AppSettings {
   ensureDataDirs();
+  syncCacheDir();
   const sp = getSettingsPath();
+  if (settingsCache) {
+    if (isCloudEnv() && Date.now() - settingsCache.cachedAtMs < CLOUD_CACHE_TTL_MS) {
+      return settingsCache.value;
+    }
+    const st = safeFileStamp(sp);
+    if (st.exists && st.mtimeMs === settingsCache.mtimeMs && st.size === settingsCache.size) {
+      settingsCache.cachedAtMs = Date.now();
+      return settingsCache.value;
+    }
+  }
   if (!fs.existsSync(sp)) {
     return { ...DEFAULT_SETTINGS };
   }
   try {
     const raw = JSON.parse(fs.readFileSync(sp, 'utf-8')) as Partial<AppSettings>;
-    return {
+    const resolved: AppSettings = {
       ...DEFAULT_SETTINGS,
       ...raw,
       customFonts: {
@@ -491,6 +729,9 @@ export function getSettings(): AppSettings {
         ...(raw.customFonts || {}),
       },
     };
+    const st = safeFileStamp(sp);
+    settingsCache = { value: resolved, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
+    return resolved;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -498,6 +739,7 @@ export function getSettings(): AppSettings {
 
 export function saveSettings(partial: Partial<AppSettings>): AppSettings {
   ensureDataDirs();
+  syncCacheDir();
   const current = getSettings();
   const next: AppSettings = {
     ...current,
@@ -507,7 +749,10 @@ export function saveSettings(partial: Partial<AppSettings>): AppSettings {
       ...(partial.customFonts || {}),
     },
   };
-  fs.writeFileSync(getSettingsPath(), JSON.stringify(next, null, 2), 'utf-8');
+  const sp = getSettingsPath();
+  fs.writeFileSync(sp, JSON.stringify(next, null, 2), 'utf-8');
+  const st = safeFileStamp(sp);
+  settingsCache = { value: next, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
   emitChange('settings');
   return next;
 }
@@ -523,63 +768,90 @@ export function resolveApiKey(): string | undefined {
 
 export function listDocuments(): DocumentSummary[] {
   ensureDataDirs();
+  syncCacheDir();
+  const cloud = isCloudEnv();
+
+  // Fast path: in-memory warm cache on Cloud Run (invalidated immediately on any mutation)
+  if (cloud && docIndexCache && Date.now() - docIndexCache.loadedAtMs < CLOUD_CACHE_TTL_MS) {
+    return Object.values(docIndexCache.entries)
+      .map((e) => e.summary)
+      .sort((a, b) => {
+        const aOrder = typeof a.sortOrder === 'number' ? a.sortOrder : -1;
+        const bOrder = typeof b.sortOrder === 'number' ? b.sortOrder : -1;
+        if (aOrder !== bOrder) return aOrder - bOrder;
+        return b.updatedAt.localeCompare(a.updatedAt);
+      });
+  }
+
   const docsDir = getDocsDir();
   const dirs = fs.readdirSync(docsDir);
-  const summaries: DocumentSummary[] = [];
+  const existingEntries: Record<string, DocumentIndexEntry> = docIndexCache
+    ? { ...docIndexCache.entries }
+    : loadDiskDocumentsIndex();
+  const nextEntries: Record<string, DocumentIndexEntry> = {};
+  let indexDirty = false;
 
   for (const name of dirs) {
+    const cached = existingEntries[name];
+
+    // On Cloud Run gcsfuse, trust persistent documents_index.json for known folders to avoid 130+ sequential GCS RPCs
+    if (cloud && cached && cached.summary && cached.summary.id === name) {
+      nextEntries[name] = cached;
+      continue;
+    }
+
     const dPath = path.join(docsDir, name, 'doc.json');
-    if (!fs.existsSync(dPath)) continue;
+    const dStamp = safeFileStamp(dPath);
+    if (!dStamp.exists) continue;
+    const nPath = path.join(docsDir, name, 'notes.json');
+    const nStamp = safeFileStamp(nPath);
+
+    if (
+      cached &&
+      cached.summary &&
+      cached.docMtimeMs === dStamp.mtimeMs &&
+      cached.docSize === dStamp.size &&
+      cached.notesMtimeMs === nStamp.mtimeMs &&
+      cached.notesSize === nStamp.size
+    ) {
+      nextEntries[cached.summary.id] = cached;
+      continue;
+    }
+
     try {
       const doc = JSON.parse(fs.readFileSync(dPath, 'utf-8')) as DocumentRecord;
       const notes = getNotes(doc.id);
-      const noteCount = Object.values(notes).reduce(
-        (acc, t) => acc + Math.ceil((t.messages?.length || 0) / 2),
-        0,
-      );
-      const userNoteCount = doc.paragraphs.filter((p) => Boolean(p.userNote?.trim())).length;
-      const bookmarkCount = doc.paragraphs.filter((p) => p.bookmarked).length;
-
-      summaries.push({
-        id: doc.id,
-        title: doc.title,
-        authors: doc.authors,
-        citation: doc.citation,
-        sourceLang: doc.sourceLang,
-        domain: doc.domain,
-        tags: Array.isArray(doc.tags) ? doc.tags : [],
-        folderId: doc.folderId,
-        sortOrder: doc.sortOrder,
-        sourceUrl: doc.sourceUrl,
-        cloudSyncedAt: doc.cloudSyncedAt,
-        originType: doc.originType,
-        paragraphCount: doc.paragraphs.length,
-        noteCount,
-        userNoteCount,
-        bookmarkCount,
-        pdfInfo: doc.pdfInfo,
-        textQueue: doc.textQueue
-          ? {
-              totalSections: doc.textQueue.totalSections,
-              translatedSections: doc.textQueue.translatedSections,
-              remainingCount: doc.textQueue.remainingSections.length,
-            }
-          : undefined,
-        readingProgress: doc.readingProgress,
-        createdAt: doc.createdAt,
-        updatedAt: doc.updatedAt,
-      });
+      const summary = buildDocumentSummary(doc, notes);
+      nextEntries[doc.id] = {
+        summary,
+        docMtimeMs: dStamp.mtimeMs,
+        docSize: dStamp.size,
+        notesMtimeMs: nStamp.mtimeMs,
+        notesSize: nStamp.size,
+      };
+      indexDirty = true;
     } catch {
       // Skip corrupted doc directory
     }
   }
 
-  return summaries.sort((a, b) => {
-    const aOrder = typeof a.sortOrder === 'number' ? a.sortOrder : -1;
-    const bOrder = typeof b.sortOrder === 'number' ? b.sortOrder : -1;
-    if (aOrder !== bOrder) return aOrder - bOrder;
-    return b.updatedAt.localeCompare(a.updatedAt);
-  });
+  if (Object.keys(nextEntries).length !== Object.keys(existingEntries).length) {
+    indexDirty = true;
+  }
+
+  docIndexCache = { entries: nextEntries, loadedAtMs: Date.now() };
+  if (indexDirty || !fs.existsSync(getDocumentsIndexPath())) {
+    persistDocumentsIndex(nextEntries);
+  }
+
+  return Object.values(nextEntries)
+    .map((e) => e.summary)
+    .sort((a, b) => {
+      const aOrder = typeof a.sortOrder === 'number' ? a.sortOrder : -1;
+      const bOrder = typeof b.sortOrder === 'number' ? b.sortOrder : -1;
+      if (aOrder !== bOrder) return aOrder - bOrder;
+      return b.updatedAt.localeCompare(a.updatedAt);
+    });
 }
 
 export function reorderFolders(orderedIds: string[]): FolderRecord[] {
@@ -626,7 +898,11 @@ export function reorderDocuments(orderedIds: string[]): DocumentSummary[] {
     doc.sortOrder = idx;
     const dir = docDir(doc.id);
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'doc.json'), JSON.stringify(doc, null, 2), 'utf-8');
+    const dPath = path.join(dir, 'doc.json');
+    fs.writeFileSync(dPath, JSON.stringify(doc, null, 2), 'utf-8');
+    const st = safeFileStamp(dPath);
+    lruSet(docRecordLru, doc.id, { doc, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() }, MAX_CACHED_DOCS);
+    updateSingleDocumentIndex(doc);
   });
 
   emitChange('documents');
@@ -649,7 +925,11 @@ export function saveDocumentOutline(
   }
   const dir = docDir(doc.id);
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'doc.json'), JSON.stringify(doc, null, 2), 'utf-8');
+  const dPath = path.join(dir, 'doc.json');
+  fs.writeFileSync(dPath, JSON.stringify(doc, null, 2), 'utf-8');
+  const st = safeFileStamp(dPath);
+  lruSet(docRecordLru, doc.id, { doc, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() }, MAX_CACHED_DOCS);
+  updateSingleDocumentIndex(doc);
   emitChange('document', doc.id);
   return doc;
 }
@@ -660,62 +940,128 @@ export function saveReadingProgress(id: string, progress: ReadingProgress): Read
   doc.readingProgress = progress;
   const dir = docDir(doc.id);
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'doc.json'), JSON.stringify(doc, null, 2), 'utf-8');
+  const dPath = path.join(dir, 'doc.json');
+  fs.writeFileSync(dPath, JSON.stringify(doc, null, 2), 'utf-8');
+  const st = safeFileStamp(dPath);
+  lruSet(docRecordLru, doc.id, { doc, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() }, MAX_CACHED_DOCS);
+  updateSingleDocumentIndex(doc);
   return progress;
 }
 
 export function getDocument(id: string): DocumentRecord | null {
+  syncCacheDir();
   const dPath = path.join(docDir(id), 'doc.json');
-  if (!fs.existsSync(dPath)) return null;
+  const cached = docRecordLru.get(id);
+  if (cached) {
+    if (isCloudEnv() && Date.now() - cached.cachedAtMs < CLOUD_CACHE_TTL_MS) {
+      return cached.doc;
+    }
+    const st = safeFileStamp(dPath);
+    if (st.exists && st.mtimeMs === cached.mtimeMs && st.size === cached.size) {
+      cached.cachedAtMs = Date.now();
+      return cached.doc;
+    }
+    if (!st.exists) {
+      docRecordLru.delete(id);
+      return null;
+    }
+  }
+  const st = safeFileStamp(dPath);
+  if (!st.exists) return null;
   try {
-    return JSON.parse(fs.readFileSync(dPath, 'utf-8')) as DocumentRecord;
+    const doc = JSON.parse(fs.readFileSync(dPath, 'utf-8')) as DocumentRecord;
+    lruSet(docRecordLru, id, { doc, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() }, MAX_CACHED_DOCS);
+    return doc;
   } catch {
     return null;
   }
 }
 
 export function saveDocument(doc: DocumentRecord): DocumentRecord {
+  syncCacheDir();
   const dir = docDir(doc.id);
   fs.mkdirSync(dir, { recursive: true });
   doc.updatedAt = new Date().toISOString();
   doc.paragraphs = doc.paragraphs.map((p, idx) => ({ ...p, index: idx }));
-  fs.writeFileSync(path.join(dir, 'doc.json'), JSON.stringify(doc, null, 2), 'utf-8');
+  const dPath = path.join(dir, 'doc.json');
+  fs.writeFileSync(dPath, JSON.stringify(doc, null, 2), 'utf-8');
   fs.writeFileSync(path.join(dir, 'bilingual.md'), exportBilingualMarkdown(doc), 'utf-8');
+  const st = safeFileStamp(dPath);
+  lruSet(docRecordLru, doc.id, { doc, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() }, MAX_CACHED_DOCS);
+  updateSingleDocumentIndex(doc);
+  storageStatsCache = null;
   emitChange('document', doc.id);
   return doc;
 }
 
 export function deleteDocument(id: string): boolean {
+  syncCacheDir();
   const dir = docDir(id);
   if (!fs.existsSync(dir)) return false;
   fs.rmSync(dir, { recursive: true, force: true });
+  docRecordLru.delete(id);
+  notesLru.delete(id);
+  removeSingleDocumentIndex(id);
+  storageStatsCache = null;
   emitChange('documents', id);
   return true;
 }
 
 export function getNotes(docId: string): NotesMap {
+  syncCacheDir();
   const nPath = path.join(docDir(docId), 'notes.json');
-  if (!fs.existsSync(nPath)) return {};
+  const cached = notesLru.get(docId);
+  if (cached) {
+    if (isCloudEnv() && Date.now() - cached.cachedAtMs < CLOUD_CACHE_TTL_MS) {
+      return cached.notes;
+    }
+    const st = safeFileStamp(nPath);
+    if (!st.exists && cached.size === 0 && cached.mtimeMs === 0) {
+      cached.cachedAtMs = Date.now();
+      return cached.notes;
+    }
+    if (st.exists && st.mtimeMs === cached.mtimeMs && st.size === cached.size) {
+      cached.cachedAtMs = Date.now();
+      return cached.notes;
+    }
+  }
+  const st = safeFileStamp(nPath);
+  if (!st.exists) {
+    lruSet(notesLru, docId, { notes: {}, mtimeMs: 0, size: 0, cachedAtMs: Date.now() }, MAX_CACHED_DOCS * 4);
+    return {};
+  }
   try {
-    return JSON.parse(fs.readFileSync(nPath, 'utf-8')) as NotesMap;
+    const notes = JSON.parse(fs.readFileSync(nPath, 'utf-8')) as NotesMap;
+    lruSet(notesLru, docId, { notes, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() }, MAX_CACHED_DOCS * 4);
+    return notes;
   } catch {
     return {};
   }
 }
 
 export function saveNotes(docId: string, notes: NotesMap): NotesMap {
+  syncCacheDir();
   const dir = docDir(docId);
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'notes.json'), JSON.stringify(notes, null, 2), 'utf-8');
+  const nPath = path.join(dir, 'notes.json');
+  fs.writeFileSync(nPath, JSON.stringify(notes, null, 2), 'utf-8');
+  const st = safeFileStamp(nPath);
+  lruSet(notesLru, docId, { notes, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() }, MAX_CACHED_DOCS * 4);
+  const doc = getDocument(docId);
+  if (doc) {
+    updateSingleDocumentIndex(doc, notes);
+  }
   emitChange('notes', docId);
   return notes;
 }
 
 export function savePdfBuffer(docId: string, buffer: Buffer): string {
+  syncCacheDir();
   const dir = docDir(docId);
   fs.mkdirSync(dir, { recursive: true });
   const pdfPath = path.join(dir, 'source.pdf');
   fs.writeFileSync(pdfPath, buffer);
+  storageStatsCache = null;
   return pdfPath;
 }
 
@@ -725,9 +1071,11 @@ export function getPdfPath(docId: string): string | null {
 }
 
 export function deletePdfFile(docId: string): boolean {
+  syncCacheDir();
   const pdfPath = path.join(docDir(docId), 'source.pdf');
   if (!fs.existsSync(pdfPath)) return false;
   fs.unlinkSync(pdfPath);
+  storageStatsCache = null;
   return true;
 }
 
@@ -756,13 +1104,34 @@ export function saveKbSessions(sessions: KbSession[]): KbSession[] {
 
 export function getStandaloneNotes(): StandaloneNote[] {
   ensureDataDirs();
+  syncCacheDir();
   const fp = getStandaloneNotesPath();
-  if (!fs.existsSync(fp)) return [];
+  if (standaloneNotesCache) {
+    if (isCloudEnv() && Date.now() - standaloneNotesCache.cachedAtMs < CLOUD_CACHE_TTL_MS) {
+      return standaloneNotesCache.value;
+    }
+    const st = safeFileStamp(fp);
+    if (st.exists && st.mtimeMs === standaloneNotesCache.mtimeMs && st.size === standaloneNotesCache.size) {
+      standaloneNotesCache.cachedAtMs = Date.now();
+      return standaloneNotesCache.value;
+    }
+    if (!st.exists && standaloneNotesCache.size === 0 && standaloneNotesCache.mtimeMs === 0) {
+      standaloneNotesCache.cachedAtMs = Date.now();
+      return standaloneNotesCache.value;
+    }
+  }
+  const st = safeFileStamp(fp);
+  if (!st.exists) {
+    standaloneNotesCache = { value: [], mtimeMs: 0, size: 0, cachedAtMs: Date.now() };
+    return [];
+  }
   try {
     const parsed = JSON.parse(fs.readFileSync(fp, 'utf-8')) as StandaloneNote[];
-    return Array.isArray(parsed)
+    const sorted = Array.isArray(parsed)
       ? parsed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       : [];
+    standaloneNotesCache = { value: sorted, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
+    return sorted;
   } catch {
     return [];
   }
@@ -770,8 +1139,12 @@ export function getStandaloneNotes(): StandaloneNote[] {
 
 export function saveStandaloneNotes(notes: StandaloneNote[]): StandaloneNote[] {
   ensureDataDirs();
+  syncCacheDir();
   const sorted = [...notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  fs.writeFileSync(getStandaloneNotesPath(), JSON.stringify(sorted, null, 2), 'utf-8');
+  const fp = getStandaloneNotesPath();
+  fs.writeFileSync(fp, JSON.stringify(sorted, null, 2), 'utf-8');
+  const st = safeFileStamp(fp);
+  standaloneNotesCache = { value: sorted, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
   emitChange('standalone_notes');
   return sorted;
 }
@@ -811,23 +1184,30 @@ export function getStorageStats(): {
   documentCount: number;
 } {
   ensureDataDirs();
+  syncCacheDir();
+  if (storageStatsCache && Date.now() - storageStatsCache.cachedAtMs < STORAGE_STATS_TTL_MS) {
+    return storageStatsCache.value;
+  }
   const activeDir = getDataDir();
   let totalBytes = 0;
   let pdfBytes = 0;
   let pdfCount = 0;
   let completedPdfCount = 0;
 
-  const walk = (dir: string) => {
+  const pdfDocIds = new Set<string>();
+  const walk = (dir: string, parentDocId?: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
-        walk(full);
+        const nextDocId = dir === getDocsDir() ? entry.name : parentDocId;
+        walk(full, nextDocId);
       } else if (entry.isFile()) {
         const st = fs.statSync(full);
         totalBytes += st.size;
         if (entry.name === 'source.pdf') {
           pdfBytes += st.size;
           pdfCount += 1;
+          if (parentDocId) pdfDocIds.add(parentDocId);
         }
       }
     }
@@ -839,13 +1219,13 @@ export function getStorageStats(): {
     if (
       d.pdfInfo &&
       d.pdfInfo.translatedUntilPage >= d.pdfInfo.totalPages &&
-      getPdfPath(d.id)
+      pdfDocIds.has(d.id)
     ) {
       completedPdfCount += 1;
     }
   }
 
-  return {
+  const result = {
     dataDir: activeDir,
     isDefaultLocal: activeDir === DEFAULT_DATA_DIR,
     totalBytes,
@@ -855,4 +1235,6 @@ export function getStorageStats(): {
     completedPdfCount,
     documentCount: docs.length,
   };
+  storageStatsCache = { value: result, cachedAtMs: Date.now() };
+  return result;
 }

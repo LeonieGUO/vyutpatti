@@ -184,8 +184,30 @@ export function buildDefaultHmstStyleGuide(): StyleGuideRecord {
   };
 }
 
+let styleGuideMemCache: {
+  filePath: string;
+  value: StyleGuideRecord;
+  mtimeMs: number;
+  size: number;
+  cachedAtMs: number;
+} | null = null;
+
 export function getStyleGuide(): StyleGuideRecord {
   const filePath = getStyleGuidePath();
+  if (styleGuideMemCache && styleGuideMemCache.filePath === filePath) {
+    if (process.env.K_SERVICE && Date.now() - styleGuideMemCache.cachedAtMs < 30_000) {
+      return styleGuideMemCache.value;
+    }
+    try {
+      const st = fs.statSync(filePath);
+      if (Math.floor(st.mtimeMs) === styleGuideMemCache.mtimeMs && st.size === styleGuideMemCache.size) {
+        styleGuideMemCache.cachedAtMs = Date.now();
+        return styleGuideMemCache.value;
+      }
+    } catch {
+      // fall through
+    }
+  }
   let guide: StyleGuideRecord | null = null;
   if (fs.existsSync(filePath)) {
     try {
@@ -212,6 +234,18 @@ export function getStyleGuide(): StyleGuideRecord {
       saveStyleGuide(guide);
     }
   }
+  try {
+    const st = fs.statSync(filePath);
+    styleGuideMemCache = {
+      filePath,
+      value: guide,
+      mtimeMs: Math.floor(st.mtimeMs),
+      size: st.size,
+      cachedAtMs: Date.now(),
+    };
+  } catch {
+    // ignore
+  }
   return guide;
 }
 
@@ -220,6 +254,18 @@ export function saveStyleGuide(guide: StyleGuideRecord): StyleGuideRecord {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   guide.updatedAt = new Date().toISOString();
   fs.writeFileSync(filePath, JSON.stringify(guide, null, 2), 'utf-8');
+  try {
+    const st = fs.statSync(filePath);
+    styleGuideMemCache = {
+      filePath,
+      value: guide,
+      mtimeMs: Math.floor(st.mtimeMs),
+      size: st.size,
+      cachedAtMs: Date.now(),
+    };
+  } catch {
+    styleGuideMemCache = null;
+  }
   return guide;
 }
 

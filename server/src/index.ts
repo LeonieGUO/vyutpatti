@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import compression from 'compression';
 import cors from 'cors';
 import express, { type Response } from 'express';
 import * as fs from 'node:fs';
@@ -243,6 +244,17 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3188;
 
 app.use(cors());
+app.use(
+  compression({
+    threshold: 1024,
+    filter: (req, res) => {
+      if (req.path === '/api/events') return false;
+      const accept = String(req.headers.accept || '');
+      if (accept.includes('text/event-stream')) return false;
+      return compression.filter(req, res);
+    },
+  }),
+);
 app.use(express.json({ limit: '25mb' }));
 // Prevent stale API caching across iPad/iPhone Safari & multi-device sessions
 app.use('/api', (_req, res, next) => {
@@ -321,6 +333,10 @@ app.get('/api/notes-hub', (_req, res) => {
   }> = [];
 
   for (const s of summaries) {
+    // Fast skip: documents with zero AI notes, user notes, and bookmarks never contribute to notes-hub
+    if ((s.noteCount || 0) === 0 && (s.userNoteCount || 0) === 0 && (s.bookmarkCount || 0) === 0) {
+      continue;
+    }
     const doc = getDocument(s.id);
     if (!doc) continue;
     const aiNotes = getNotes(doc.id);
@@ -4026,11 +4042,28 @@ app.delete('/api/ud/treebanks/:id', (req, res) => {
   }
 });
 
-// Serve built frontend in production
+// Serve built frontend in production with long-lived immutable caching for hashed assets & fonts
 const clientDist = path.resolve(__dirname, '../../client/dist');
 if (fs.existsSync(clientDist)) {
-  app.use(express.static(clientDist));
+  app.use(
+    express.static(clientDist, {
+      etag: true,
+      lastModified: true,
+      setHeaders: (res, filePath) => {
+        const rel = filePath.replace(/\\/g, '/');
+        if (rel.endsWith('/index.html')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        } else if (rel.includes('/assets/')) {
+          // Vite content-hashed JS/CSS chunks can be cached forever
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        } else if (rel.includes('/fonts/') || /\.(woff2?|ttf|otf|jpg|jpeg|png|webp|svg)$/i.test(rel)) {
+          res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+        }
+      },
+    }),
+  );
   app.get('*', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(clientDist, 'index.html'));
   });
 }
