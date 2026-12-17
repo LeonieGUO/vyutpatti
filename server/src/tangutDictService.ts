@@ -49,6 +49,7 @@ interface DbCache {
 
 let textDbCache: DbCache | null = null;
 let pagesDbCache: DbCache | null = null;
+let hanPagesDbCache: DbCache | null = null;
 
 function findTextDbSource(): string | null {
   const candidates = [
@@ -65,6 +66,17 @@ function findPagesDbSource(): string | null {
   const candidates = [
     path.join(os.homedir(), '.vyutpatti-dictionaries', 'li_fanwen_pages.sqlite'),
     path.join(getDataDir(), 'li_fanwen_pages.sqlite'),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
+function findHanPagesDbSource(): string | null {
+  const candidates = [
+    path.join(os.homedir(), '.vyutpatti-dictionaries', 'han_xiaomang_pages.sqlite'),
+    path.join(getDataDir(), 'han_xiaomang_pages.sqlite'),
   ];
   for (const p of candidates) {
     if (fs.existsSync(p)) return p;
@@ -154,11 +166,42 @@ function getPagesDb(): SqliteDatabase | null {
   return pagesDbCache?.db || null;
 }
 
+function getHanPagesDb(): SqliteDatabase | null {
+  const src = findHanPagesDbSource();
+  if (!src) return null;
+  const needsMirror = src.startsWith(path.resolve(getDataDir()));
+  hanPagesDbCache = openReadOnlyMirroredDb(
+    src,
+    'han_xiaomang_pages.sqlite',
+    hanPagesDbCache,
+    needsMirror,
+  );
+  return hanPagesDbCache?.db || null;
+}
+
+function hasHanScanTable(db: SqliteDatabase): boolean {
+  try {
+    const row = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'han_scan_index'")
+      .get();
+    return Boolean(row?.name);
+  } catch {
+    return false;
+  }
+}
+
+export interface HanScanPageRef {
+  pageId: string;
+  label: string;
+}
+
 export interface TangutDictMeta {
   available: boolean;
   hanHeads: number;
   hanWords: number;
   hanExamples: number;
+  hanPagesAvailable: boolean;
+  hanPagesTotal: number;
   liIndexKeys: number;
   liPagesAvailable: boolean;
   liPagesTotal: number;
@@ -168,12 +211,15 @@ export interface TangutDictMeta {
 export function getTangutDictMeta(): TangutDictMeta {
   const db = getTextDb();
   const hasPages = Boolean(getPagesDb());
+  const hasHanPages = Boolean(getHanPagesDb());
   if (!db) {
     return {
       available: false,
       hanHeads: 0,
       hanWords: 0,
       hanExamples: 0,
+      hanPagesAvailable: hasHanPages,
+      hanPagesTotal: 0,
       liIndexKeys: 0,
       liPagesAvailable: hasPages,
       liPagesTotal: 0,
@@ -199,6 +245,8 @@ export function getTangutDictMeta(): TangutDictMeta {
     hanHeads: Number(meta.hanHeads || 0),
     hanWords: Number(meta.hanWords || 0),
     hanExamples: Number(meta.hanExamples || 0),
+    hanPagesAvailable: hasHanPages,
+    hanPagesTotal: Number(meta.hanPagesTotal || 0),
     liIndexKeys: Number(meta.liIndexKeys || 0),
     liPagesAvailable: hasPages,
     liPagesTotal: Number(meta.liPagesTotal || 0),
@@ -328,6 +376,7 @@ export interface TangutDictEntry {
   exampleCount: number;
   examples: Array<{ et: string; ez: string; citation: string; book: string }>;
   liPages: string[];
+  hanPages: HanScanPageRef[];
 }
 
 export function searchTangutDictEntries(params?: {
@@ -340,18 +389,23 @@ export function searchTangutDictEntries(params?: {
   totalEntries: number;
   filteredEntries: number;
   liPagesAvailable: boolean;
+  hanPagesAvailable: boolean;
   directLiPages: Array<{ key: string; pageId: string }>;
+  directHanPages: Array<{ key: string; pageId: string; label: string }>;
   entries: TangutDictEntry[];
 } {
   const db = getTextDb();
   const liPagesAvailable = Boolean(getPagesDb());
+  const hanPagesAvailable = Boolean(getHanPagesDb());
   if (!db) {
     return {
       available: false,
       totalEntries: 0,
       filteredEntries: 0,
       liPagesAvailable,
+      hanPagesAvailable,
       directLiPages: [],
+      directHanPages: [],
       entries: [],
     };
   }
@@ -401,6 +455,12 @@ export function searchTangutDictEntries(params?: {
     .all(...args, ...orderArgs, limit, offset);
 
   const liLookupStmt = db.prepare('SELECT DISTINCT page_id FROM li_index WHERE lookup_key = ?');
+  const hanScanEnabled = hasHanScanTable(db);
+  const hanScanLookupStmt = hanScanEnabled
+    ? db.prepare(
+        'SELECT vol_label, page_id FROM han_scan_index WHERE lookup_key = ? ORDER BY page_order ASC',
+      )
+    : null;
 
   const getLiPagesForHeadword = (hw: string): string[] => {
     const chars = Array.from(hw).filter((ch) => /[\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}]/u.test(ch));
@@ -419,12 +479,50 @@ export function searchTangutDictEntries(params?: {
     return pages;
   };
 
-  // Direct Li Fanwen lookup for exact Tangut character or 4-6 digit four-corner query
+  const getHanPagesForHeadword = (hw: string): HanScanPageRef[] => {
+    if (!hanScanLookupStmt) return [];
+    const chars = Array.from(hw).filter((ch) => /[\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}]/u.test(ch));
+    const pages: HanScanPageRef[] = [];
+    const seen = new Set<string>();
+    // For single-char headwords, include all pages of that entry (e.g., 2–5 pages);
+    // for compounds, include the first page of up to 2 constituent characters.
+    const charLimit = chars.length <= 1 ? 1 : 2;
+    const perCharLimit = chars.length <= 1 ? 8 : 2;
+    for (const ch of chars.slice(0, charLimit)) {
+      const hits = hanScanLookupStmt.all(ch).slice(0, perCharLimit);
+      for (const h of hits) {
+        const pid = String(h.page_id || '');
+        const lbl = String(h.vol_label || pid);
+        if (pid && !seen.has(pid)) {
+          seen.add(pid);
+          pages.push({ pageId: pid, label: lbl });
+        }
+      }
+    }
+    return pages;
+  };
+
+  // Direct Li Fanwen & Han Xiaomang lookup for exact Tangut character or code query
   const directLiPages: Array<{ key: string; pageId: string }> = [];
+  const directHanPages: Array<{ key: string; pageId: string; label: string }> = [];
   if (q) {
     const directHits = liLookupStmt.all(q);
     for (const h of directHits) {
       directLiPages.push({ key: q, pageId: String(h.page_id) });
+    }
+    if (hanScanLookupStmt) {
+      const seenHan = new Set<string>();
+      for (const h of hanScanLookupStmt.all(q).slice(0, 8)) {
+        const pid = String(h.page_id || '');
+        if (pid && !seenHan.has(pid)) {
+          seenHan.add(pid);
+          directHanPages.push({
+            key: q,
+            pageId: pid,
+            label: String(h.vol_label || pid),
+          });
+        }
+      }
     }
   }
 
@@ -433,7 +531,9 @@ export function searchTangutDictEntries(params?: {
     totalEntries,
     filteredEntries,
     liPagesAvailable,
+    hanPagesAvailable,
     directLiPages,
+    directHanPages,
     entries: rows.map((r) => {
       let examples: TangutDictEntry['examples'] = [];
       try {
@@ -460,6 +560,7 @@ export function searchTangutDictEntries(params?: {
         exampleCount: Number(r.example_count || 0),
         examples,
         liPages: getLiPagesForHeadword(hw),
+        hanPages: getHanPagesForHeadword(hw),
       };
     }),
   };
@@ -476,6 +577,57 @@ export function getLiFanwenPagePng(pageId: string): Buffer | null {
   if (!row || !row.png) return null;
   const raw = row.png as Uint8Array | Buffer;
   return Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
+}
+
+export function getHanXiaomangPagePng(pageId: string): Buffer | null {
+  const clean = pageId.trim().toLowerCase();
+  if (!/^v\d+_\d{3,5}$/.test(clean)) {
+    return null;
+  }
+  const db = getHanPagesDb();
+  if (!db) return null;
+  const row = db.prepare('SELECT png_blob FROM han_pages WHERE page_id = ?').get(clean);
+  if (!row || !row.png_blob) return null;
+  const raw = row.png_blob as Uint8Array | Buffer;
+  return Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
+}
+
+export function stepHanXiaomangPage(pageId: string, delta: number): string | null {
+  const clean = pageId.trim().toLowerCase();
+  if (!/^v\d+_\d{3,5}$/.test(clean)) return null;
+  const step = delta >= 0 ? 1 : -1;
+
+  // Prefer local han_pages DB seq table, fallback to tangut_dict_text.sqlite han_page_seq
+  const pagesDb = getHanPagesDb();
+  if (pagesDb) {
+    try {
+      const cur = pagesDb.prepare('SELECT seq FROM han_pages WHERE page_id = ?').get(clean);
+      if (cur && typeof cur.seq === 'number') {
+        const next = pagesDb
+          .prepare('SELECT page_id FROM han_pages WHERE seq = ?')
+          .get(cur.seq + step);
+        if (next?.page_id) return String(next.page_id);
+      }
+    } catch {
+      // fallback
+    }
+  }
+
+  const textDb = getTextDb();
+  if (textDb) {
+    try {
+      const cur = textDb.prepare('SELECT seq FROM han_page_seq WHERE page_id = ?').get(clean);
+      if (cur && typeof cur.seq === 'number') {
+        const next = textDb
+          .prepare('SELECT page_id FROM han_page_seq WHERE seq = ?')
+          .get(cur.seq + step);
+        if (next?.page_id) return String(next.page_id);
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return null;
 }
 
 // --- Unified Tangut Lexicon & Grammatical Phenomenon Lookup (Exact + Fuzzy) ---
@@ -500,7 +652,9 @@ export interface TangutLexiconLookupResult {
   fuzzy: boolean;
   dictAvailable: boolean;
   liPagesAvailable: boolean;
+  hanPagesAvailable: boolean;
   directLiPages: Array<{ key: string; pageId: string }>;
+  directHanPages: Array<{ key: string; pageId: string; label: string }>;
   entries: TangutDictEntry[];
   relatedCompounds: TangutDictEntry[];
   grammarRules: GrammarRuleEntry[];
@@ -520,6 +674,7 @@ export function lookupTangutLexicon(params: {
   const fuzzy = params.fuzzy !== false;
   const limit = Math.min(40, Math.max(5, Number(params.limit) || 16));
   const liPagesAvailable = Boolean(getPagesDb());
+  const hanPagesAvailable = Boolean(getHanPagesDb());
   const db = getTextDb();
   const corpusPath = path.join(getDataDir(), 'gloss_cache.json');
 
@@ -529,7 +684,9 @@ export function lookupTangutLexicon(params: {
       fuzzy,
       dictAvailable: Boolean(db),
       liPagesAvailable,
+      hanPagesAvailable,
       directLiPages: [],
+      directHanPages: [],
       entries: [],
       relatedCompounds: [],
       grammarRules: [],
@@ -544,12 +701,14 @@ export function lookupTangutLexicon(params: {
   // 1. Dictionary lookup (exact + optional fuzzy phonological / character expansion)
   let entries: TangutDictEntry[] = [];
   let directLiPages: Array<{ key: string; pageId: string }> = [];
+  let directHanPages: Array<{ key: string; pageId: string; label: string }> = [];
   let relatedCompounds: TangutDictEntry[] = [];
 
   if (db) {
     const primary = searchTangutDictEntries({ query: q, entryType: 'all', limit });
     entries = primary.entries;
     directLiPages = primary.directLiPages;
+    directHanPages = primary.directHanPages;
 
     // Fuzzy phonological / Latin fallback when exact search returns few hits
     const isAsciiOrIpa = /^[A-Za-z0-9\u00C0-\u02AF\u1D00-\u1EFF¹²³⁴⁵⁶⁷⁸⁹⁰\-=.\s'ʔŋɣəɨśź]+$/.test(q);
@@ -568,6 +727,9 @@ export function lookupTangutLexicon(params: {
           )
           .all();
         const liLookupStmt = db.prepare('SELECT DISTINCT page_id FROM li_index WHERE lookup_key = ?');
+        const hanScanLookupStmt = hasHanScanTable(db)
+          ? db.prepare('SELECT vol_label, page_id FROM han_scan_index WHERE lookup_key = ? ORDER BY page_order ASC')
+          : null;
         for (const r of scanRows) {
           if (entries.length >= limit) break;
           const id = Number(r.id);
@@ -582,6 +744,16 @@ export function lookupTangutLexicon(params: {
             seenIds.add(id);
             const hw = String(r.headword || '');
             const liHits = liLookupStmt.all(hw).map((h) => String(h.page_id || '')).filter(Boolean);
+            const hanHits: HanScanPageRef[] = hanScanLookupStmt
+              ? hanScanLookupStmt
+                  .all(hw)
+                  .slice(0, 8)
+                  .map((h) => ({
+                    pageId: String(h.page_id || ''),
+                    label: String(h.vol_label || h.page_id || ''),
+                  }))
+                  .filter((h) => Boolean(h.pageId))
+              : [];
             let exs: TangutDictEntry['examples'] = [];
             try {
               exs = JSON.parse(String(r.examples_json || '[]')) as TangutDictEntry['examples'];
@@ -606,6 +778,7 @@ export function lookupTangutLexicon(params: {
               exampleCount: Number(r.example_count || 0),
               examples: exs,
               liPages: liHits,
+              hanPages: hanHits,
             });
           }
         }
@@ -737,7 +910,9 @@ export function lookupTangutLexicon(params: {
     fuzzy,
     dictAvailable: Boolean(db),
     liPagesAvailable,
+    hanPagesAvailable,
     directLiPages,
+    directHanPages,
     entries,
     relatedCompounds,
     grammarRules,
