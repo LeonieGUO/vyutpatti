@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Download,
   FileImage,
   Grid2x2,
   Keyboard,
@@ -18,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  fetchTangutDictBootstrapStatusApi,
   fetchTangutRadicalsApi,
   findSimilarTangutGlyphsApi,
   getHanXiaomangPageUrl,
@@ -26,7 +28,9 @@ import {
   searchTangutByChineseApi,
   searchTangutByRadicalsApi,
   stepHanXiaomangPageApi,
+  triggerTangutDictBootstrapApi,
   updateGlossCorpusEntryApi,
+  type TangutDictBootstrapStatus,
 } from '../api';
 import type {
   ChineseMeaningMatch,
@@ -896,6 +900,42 @@ export function TangutLexiconLookupView({
   const [chineseLoading, setChineseLoading] = useState(false);
   const [quickChineseMatches, setQuickChineseMatches] = useState<ChineseMeaningMatch[]>([]);
 
+  // Automatic GitHub Release dictionary pack bootstrap status
+  const [bootstrapStatus, setBootstrapStatus] = useState<TangutDictBootstrapStatus | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer: number | undefined;
+    let prevTextReady = false;
+
+    const poll = async () => {
+      try {
+        const st = await fetchTangutDictBootstrapStatusApi();
+        if (cancelled) return;
+        setBootstrapStatus(st);
+        if (st.textDbReady && !prevTextReady && debouncedQuery) {
+          void lookupTangutLexiconApi({ q: debouncedQuery, fuzzy, limit: 16 })
+            .then((refreshed) => {
+              if (!cancelled) setResult(refreshed);
+            })
+            .catch(() => {});
+        }
+        prevTextReady = st.textDbReady;
+        if (st.phase === 'downloading') {
+          timer = window.setTimeout(() => void poll(), 1500);
+        }
+      } catch {
+        // ignore
+      }
+    };
+
+    void poll();
+    return () => {
+      cancelled = true;
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [debouncedQuery, fuzzy]);
+
   useEffect(() => {
     if (initialQuery && initialQuery.trim()) {
       setLookupTool('general');
@@ -1182,6 +1222,71 @@ export function TangutLexiconLookupView({
             }}
           />
         )}
+
+        {/* Optional Automatic Dictionary Data Pack Download Progress / Retry Banner */}
+        {bootstrapStatus &&
+          (bootstrapStatus.phase === 'downloading' ||
+            !bootstrapStatus.textDbReady ||
+            bootstrapStatus.phase === 'error') && (
+            <div
+              className="rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-[12px]"
+              style={{
+                backgroundColor:
+                  bootstrapStatus.phase === 'error'
+                    ? 'rgba(239, 68, 68, 0.08)'
+                    : 'rgba(231, 201, 138, 0.08)',
+                border:
+                  bootstrapStatus.phase === 'error'
+                    ? '1px solid rgba(248, 113, 113, 0.3)'
+                    : '1px solid rgba(231, 201, 138, 0.25)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                {bootstrapStatus.phase === 'downloading' ? (
+                  <Loader2 className="w-4 h-4 shrink-0 animate-spin" style={{ color: 'var(--accent)' }} />
+                ) : (
+                  <Download className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                )}
+                <div className="min-w-0">
+                  {bootstrapStatus.phase === 'downloading' ? (
+                    <span>
+                      正在從 GitHub Release 自動下載辭書數據：{bootstrapStatus.currentLabel || '辭書資料庫'}
+                      {bootstrapStatus.totalBytes > 0
+                        ? `（${(bootstrapStatus.downloadedBytes / (1024 * 1024)).toFixed(1)} / ${(bootstrapStatus.totalBytes / (1024 * 1024)).toFixed(1)} MB · ${bootstrapStatus.percent}%）`
+                        : '…'}
+                    </span>
+                  ) : bootstrapStatus.phase === 'error' ? (
+                    <span className="text-red-200">
+                      自動下載辭書數據中斷（{bootstrapStatus.error || '網路連線逾時'}），可點擊右側重試或在終端機執行{' '}
+                      <code className="font-mono text-[11px]">npm run download-dicts</code>。
+                    </span>
+                  ) : (
+                    <span>
+                      本機尚未安裝完整辭書資料庫，點擊右側即可從 GitHub Release 自動下載韓小忙與李範文辭書數據與原書圖頁。
+                    </span>
+                  )}
+                </div>
+              </div>
+              {bootstrapStatus.phase !== 'downloading' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void triggerTangutDictBootstrapApi().then(setBootstrapStatus);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11.5px] font-medium cursor-pointer shrink-0"
+                  style={{
+                    backgroundColor: 'rgba(231, 201, 138, 0.18)',
+                    color: 'var(--accent)',
+                    border: '1px solid rgba(231, 201, 138, 0.35)',
+                  }}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>一鍵下載完整辭書數據</span>
+                </button>
+              )}
+            </div>
+          )}
 
         {/* Tool 1: General Search Input */}
         {lookupTool === 'general' && (

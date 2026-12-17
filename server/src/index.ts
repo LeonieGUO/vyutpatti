@@ -112,8 +112,10 @@ import {
   searchTangutCatalog,
 } from './tangutCatalogService.js';
 import {
+  ensureTangutDictionariesBootstrapped,
   getHanXiaomangPagePng,
   getLiFanwenPagePng,
+  getTangutDictBootstrapStatus,
   getTangutDictMeta,
   lookupTangutLexicon,
   searchTangutDictEntries,
@@ -3171,6 +3173,17 @@ app.get('/api/tangut-lexicon/by-chinese', (req, res) => {
   }
 });
 
+// --- Automatic Tangut Dictionary Data Pack Bootstrap Status & Trigger ---
+app.get('/api/tangut-lexicon/bootstrap-status', (_req, res) => {
+  res.json(getTangutDictBootstrapStatus());
+});
+
+app.post('/api/tangut-lexicon/bootstrap', (req, res) => {
+  const textOnly = Boolean(req.body?.textOnly);
+  void ensureTangutDictionariesBootstrapped({ textOnly, force: true });
+  res.json(getTangutDictBootstrapStatus());
+});
+
 // --- Zhang Enfu (2024) Extant Tangut & Khara-Khoto Manuscript Catalog ---
 app.get('/api/tangut-catalog/meta', (_req, res) => {
   try {
@@ -4014,4 +4027,6 @@ app.listen(PORT, '0.0.0.0', () => {
     console.log(`📱 Multi-device LAN access: ${lan.join(' | ')}\n`);
   }
   startFlagrainAutoUpdateScheduler();
+  // Automatically download bundled Tangut dictionary pack on fresh local installs if missing
+  void ensureTangutDictionariesBootstrapped();
 });

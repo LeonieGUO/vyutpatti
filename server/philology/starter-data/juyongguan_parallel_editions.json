@@ -1,0 +1,4856 @@
+[
+  {
+    "id": "juyongguan_zaota_gongdeji",
+    "title": "《居庸關雲台東壁〈造塔功德記〉》（夏・藏・漢・回鶻多語勘同本）",
+    "subtitle": "Juyongguan Cloud Platform East Wall Inscription · Tangut–Tibetan–Chinese–Old Uyghur",
+    "languages": [
+      "tangut",
+      "tibetan",
+      "chinese",
+      "uyghur"
+    ],
+    "citation": "Xiajie Guo 校勘三語勘同本（西夏文小字、古典藏文、漢文平行對勘，附長尾雅人藏文校本與 Röhrborn–Sertkaya 1980 回鶻語譯注）",
+    "description": "收錄元代居庸關雲台過街塔東壁〈造塔功德記〉西夏文小字、古典藏文與漢文逐句勘同本，含完整手工審定西夏語與藏語萊比錫逐詞標註、語法與佛教術語對勘按語，並附東西壁藏文全錄與回鶻文對譯。",
+    "curator": "Xiajie Guo（個人審定本）",
+    "updatedAt": "2026-12-17T07:57:59.000Z",
+    "unitCount": 264,
+    "collatedUnitCount": 54,
+    "trilingualUnitCount": 4,
+    "units": [
+      {
+        "id": "jyg_001",
+        "index": 0,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 1",
+            "text": "奇哉!"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 1",
+            "text": "𗹫𗣀",
+            "glossMarkdown": "```gloss\n\\num 1\n\\ex 𗹫𗣀\n\\gla 𗹫 𗣀\n\\glb te² rer²\n\\glc 善 功德、利益\n\\ft 好啊！\n```",
+            "translation": "好啊！"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_002",
+        "index": 1,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 2",
+            "text": "敬禮法身三寶尊"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 2",
+            "text": "𘜄𗤋𘕕𘏨𗗙𗍺𘐔",
+            "glossMarkdown": "```gloss\n\\num 2\n\\ex 𘜄𗤋𘕕𘏨𗗙𗍺𘐔\n\\gla 𘜄𗤋 𘕕𘏨 𗗙 𗍺𘐔\n\\glb rŋwi̱r¹.me¹ so̱ṃh¹.lləh¹ ye¹ tśa¹.tshwi̱w¹\n\\glc 无比 三寶 =ᴏʙʟ 敬禮\n\\ft 向無比三寶頂禮\n```",
+            "translation": "向無比三寶頂禮"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 4",
+            "text": "སངས་རྒྱས་ཞེས་བྱ་ཆོས་ཀྱི་སྐུ་སྟེ་དཀོན་མཆོག་གསུམ་【དངོས་དེ་ལ་】འདུད་",
+            "glossMarkdown": "```gloss\n\\ex སངས་རྒྱས་ཞེས་བྱ་ཆོས་ཀྱི་སྐུ་སྟེ་དཀོན་མཆོག་གསུམ་【དངོས་དེ་ལ་】འདུད་\n\\gla སངས་རྒྱས་ ཞེས་བྱ་ ཆོས་ཀྱི་སྐུ་ སྟེ་ དཀོན་མཆོག་གསུམ་ དངོས་ དེ་ ལ་ འདུད་\n\\glb sangs.rgyas zhes.bya chos.kyi.sku ste dkon.mchog.gsum dngos de la ’dud\n\\glc Buddha =ǫᴜᴀᴛ Dharmakāya =ꜱᴇᴍɪꜰᴘ [trīṇi ratnāni] 實體 =ɪɴᴅꜰ =ᴏʙʟ 禮敬\n\\ft 向“佛”法身，也即那三寶的實體頂禮\n```",
+            "translation": "向“佛”法身，也即那三寶的實體頂禮"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut",
+          "tibetan"
+        ],
+        "notes": [
+          "1. 都是同位語關係",
+          "2. 西夏語與藏語都有Oblique格"
+        ]
+      },
+      {
+        "id": "jyg_003",
+        "index": 2,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 3",
+            "text": "由離形顯初中後"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 1",
+            "text": "ཨེ་མའོ་ཁ་དོག་དབྱིབས་ཀྱི་【གཟུགས་བྲལ་ཐོག་མཐའ་】བར་གསུམ་མ་དམིགས་ཀྱང་",
+            "glossMarkdown": "```gloss\n\\ex ཨེ་མའོ་ཁ་དོག་དབྱིབས་ཀྱི་【གཟུགས་བྲལ་ཐོག་མཐའ་】བར་གསུམ་མ་དམིགས་ཀྱང་\n\\gla ཨེ་མའོ་ ཁ་དོག་ དབྱིབས་ཀྱི་གཟུགས་ བྲལ་ ཐོག་ མཐའ་ བར་ གསུམ་ མ་ དམིགས་ ཀྱང་\n\\glb e.ma.o kha.dog dbyibs.kyi.gzugs bral thog mtha' bar gsum ma dmigs kyang\n\\glc 感嘆詞 顏色 saṃsthānarūpam 與⋯⋯相分離（ABS-ASS） 開始 結束 中間 num.3 ɴᴇɢᴘ= 觀察 =ᴄᴏɴᴄ\n\\ft 啊！雖然與顏色、形體相分離，沒有觀察到開始、結束、中間三者。\n```",
+            "translation": "啊！雖然與顏色、形體相分離，沒有觀察到開始、結束、中間三者。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ],
+        "notes": [
+          "1. 漢藏一致",
+          "2. བྲལ་：Voluntary Intransitive ABS-ASS",
+          "3. ནས་⋯⋯བར་⋯⋯"
+        ]
+      },
+      {
+        "id": "jyg_004",
+        "index": 3,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 3",
+            "text": "𗹙𘛽𗎘𗈜𗉫𘓆𗰛",
+            "glossMarkdown": "```gloss\n\\num 3\n\\ex 𗹙𘛽𗎘𗈜𗉫𘓆𗰛\n\\gla 𗹙𘛽 𗎘 𗈜 𗉫𘓆 𗰛\n\\glb rtser¹.lluh² bu² qa̱² ŋqhe̱¹.lləh¹ dzeh¹\n\\glc Dharmakāya 邊際 分離 prapañca；戲論 超越\n\\ft 法身（與）邊際相分離，超越戲論\n```",
+            "translation": "法身（與）邊際相分離，超越戲論"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ],
+        "notes": [
+          "1. 毗盧遮那傳裡面的𗈜都配合有𗑠，此處應該是偈頌的原因省略",
+          "2. prapañca སྤྲོས་པ་/ རྣམ་པར་སྤྲོས་པ་ Conceptual proliferation",
+          "3. dharma-kāya"
+        ]
+      },
+      {
+        "id": "jyg_005",
+        "index": 4,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 4",
+            "text": "𗱱𘛽𗺉𗽀𗹙𗐯𗫡",
+            "glossMarkdown": "```gloss\n\\num 4\n\\ex 𗱱𘛽𗺉𗽀𗹙𗐯𗫡\n\\gla 𗱱𘛽 𗺉𗽀 𗹙𗐯 𗫡\n\\glb tsha².lluh² tśhi².lhə² rtser¹.qae̱h² nə²\n\\glc 報身 根塵 法界 到\n\\ft 報身根塵到法界\n```",
+            "translation": "報身根塵到法界"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ],
+        "notes": [
+          "1. 根足,这个需要佛教背景,和一点认字技巧，这个是根尘，圆觉经里的，根尘遍满法界"
+        ]
+      },
+      {
+        "id": "jyg_006",
+        "index": 5,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 5",
+            "text": "𘅜𘛽𗺉𗖀𗕑𘍦𗜓",
+            "glossMarkdown": "```gloss\n\\num 5\n\\ex 𘅜𘛽𗺉𗖀𗕑𘍦𗜓\n\\gla 𘅜𘛽 𗺉 𗖀 𗕑𘍦 𗜓\n\\glb ndi².lluh² tśhi² dzeṃ² khə².ye¹ śa²\n\\glc 化身 根、本、典 合適、宜 萬象 顯示\n\\ft 化身適合根器，顯示萬象\n```",
+            "translation": "化身適合根器，顯示萬象"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_007",
+        "index": 6,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 6",
+            "text": "𘌽𗍊𘕕𘛽□□□",
+            "glossMarkdown": "```gloss\n\\num 6\n\\ex 𘌽𗍊𘕕𘛽□□□\n\\gla 𘌽 𗍊 𘕕 𘛽 □□□\n\\glb thə² su² so̱ṃh¹ lluh²\n\\glc Proximal.這 像、如同 三 身\n\\ft 像這樣（的）三身\n```",
+            "translation": "像這樣（的）三身"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ],
+        "notes": [
+          "1. 定語從句"
+        ]
+      },
+      {
+        "id": "jyg_008",
+        "index": 7,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 7",
+            "text": "□□□□□□𗄊",
+            "glossMarkdown": "```gloss\n\\num 7\n\\ex □□□□□□𗄊\n\\gla □□□□□□ 𗄊\n\\glb [ ] zi²\n\\glc [ ] 全部\n\\ft ⋯⋯全\n```",
+            "translation": "⋯⋯全"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_009",
+        "index": 8,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 4",
+            "text": "常樂我淨而無妨"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 8",
+            "text": "□𗒦𗥤𘄂𗫨□□",
+            "glossMarkdown": "```gloss\n\\num 8\n\\ex □𗒦𗥤𘄂𗫨□□\n\\gla □ 𗒦 𗥤 𘄂 𗫨 □□\n\\glb [ ] nna̱² tse² ŋgi¹ rdwi̱wr²\n\\glc [ ] 尋覓、找到 了解 澄、靜、湛 覺\n\\ft 了解尋覓...淨覺...\n```",
+            "translation": "了解尋覓...淨覺..."
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_010",
+        "index": 9,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 5",
+            "text": "三十有七菩提分"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 3",
+            "text": "བྱང་ཆུབ་མཆོག་གི་ཆོས་ཚུལ་གང་ཞིག་སུམ་བཅུ་རྩ་བདུན་རང་བཞིན་ཅན་",
+            "glossMarkdown": "```gloss\n\\ex བྱང་ཆུབ་མཆོག་གི་ཆོས་ཚུལ་གང་ཞིག་སུམ་བཅུ་རྩ་བདུན་རང་བཞིན་ཅན་\n\\gla བྱང་ཆུབ་མཆོག་ གི་ ཆོས་ཚུལ་ གང་ཞིག་ སུམ་བཅུ་རྩ་བདུན་ རང་བཞིན་ཅན་\n\\glb byang.chub.mchog gi chos.tshul gang.zhig sum.bcu.rtsa.bdun rang.bzhin.can\n\\glc agrabodhiḥ =ɢᴇɴ dharmanetrī ʀᴇʟ= 三十七 本性、自性=ᴘᴏꜱꜱ\n\\ft 什麼是無上菩提的教法？本性為三十七道品。\n```",
+            "translation": "什麼是無上菩提的教法？本性為三十七道品。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_011",
+        "index": 10,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 6",
+            "text": "絕寐寤除無□□"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 5",
+            "text": "གང་གི་སྣང་ངོར་གཉིད་དང་སད་པ་དོན་ལ་རྡུལ་ཙམ་མ་དམིགས་ཀྱང་",
+            "glossMarkdown": "```gloss\n\\ex གང་གི་སྣང་ངོར་གཉིད་དང་སད་པ་དོན་ལ་རྡུལ་ཙམ་མ་དམིགས་ཀྱང་\n\\gla གང་གི་ སྣང་ངོར་ གཉིད་དང་ སད་པ་ དོན་ལ་ རྡུལ་ཙམ་ མ་ དམིགས་ ཀྱང་\n\\glb gang.gi snang.ngor gnyid.dang sad.pa don.la rdul.tsam ma dmigs kyang\n\\glc =ʀᴇʟ 心目、印象範圍=ʟᴏᴄ 睡眠=ᴄᴏɴ 清醒=ɴᴘ 意義=ʟᴏᴄ 微塵 ɴᴇɢᴘ= 見到、觀察到 =ᴄᴏɴᴄ\n\\ft 在任何的外部顯現中，無論是睡覺時還是清醒，也都無法見到微塵。\n```",
+            "translation": "在任何的外部顯現中，無論是睡覺時還是清醒，也都無法見到微塵。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ],
+        "notes": [
+          "1. 據此可以補出“微塵”",
+          "2. [ནང་སྟོང་པ་ཉིད](http://www.tibetans.cn/hzhyfull.aspx)：སྟོང་པ་ཉིད་བཅུ་དྲུག་གི་ཡ་གྱལ་ཞིག་སྟེ། མིག་ལ་སོགས་པའི་དབང་པོ་དྲུག་དང་དེའི་རྟེན་ལུས་ཀྱི་ཕུང་པོ་ལྔ་དག་ནི་ནང་ཞེས་བྱ་ལ། དེ་དག་ལ་ཆོས་དང་གང་ཟག་ཆེས་རྟག་པ་ཐེར་ཟུག་ཏུ་གནས་པའི་དངོས་པོ་རྡུལ་ཙམ་ཡང་མེད་པ། 内空。内谓眼等六根及其所依身内五蕴。是诸根蕴，==无微尘许常桓永住人法实有，名为内空。==@1506"
+        ]
+      },
+      {
+        "id": "jyg_012",
+        "index": 11,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 7",
+            "text": "□□得心□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_013",
+        "index": 12,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 9",
+            "text": "□□□□□𘄡𗳒",
+            "glossMarkdown": "```gloss\n\\num 9\n\\ex □□□□□𘄡𗳒\n\\gla □□□□□ 𘄡 𗳒\n\\glb [ ]  seh² ŋwu̱²\n\\glc [ ] 智慧 =ɪɴꜱᴛʀ\n\\ft ...憑藉智慧\n```",
+            "translation": "...憑藉智慧"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_014",
+        "index": 13,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 10",
+            "text": "𘕕𗡞𗯨𗐯𘅜𗏴𗜓",
+            "glossMarkdown": "```gloss\n\\num 10\n\\ex 𘕕𗡞𗯨𗐯𘅜𗏴𗜓\n\\gla 𘕕𗡞 𗯨𗐯 𘅜 𗏴𗜓\n\\glb so̱ṃh¹.tu̱h¹ rur¹.qae̱h² ndi² dźu¹.śa²\n\\glc 三千 世界 變化 顯現\n\\ft 三千世界顯示變化\n```",
+            "translation": "三千世界顯示變化"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_015",
+        "index": 14,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 11",
+            "text": "𗫨𘕰𗵘𗵆𗢞𗄊𗌻",
+            "glossMarkdown": "```gloss\n\\num 11\n\\ex 𗫨𘕰𗵘𗵆𗢞𗄊𗌻\n\\gla 𗫨 𘕰 𗵘𗵆 𗢞 𗄊 𗌻\n\\glb rdwi̱wr² phu̱² tśa¹.śeṃ¹ nlle² zi² ryar²\n\\glc 覺悟 樹 成道 魔鬼 全部 降伏、調伏\n\\ft 在菩提樹下成道，降伏全部魔鬼\n```",
+            "translation": "在菩提樹下成道，降伏全部魔鬼"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_016",
+        "index": 15,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 8",
+            "text": "降生成道轉法輪"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 12",
+            "text": "𘉋𗕑𗥃𗡞𗹙𘚢𘈧",
+            "glossMarkdown": "```gloss\n\\num 12\n\\ex 𘉋𗕑𗥃𗡞𗹙𘚢𘈧\n\\gla 𘉋𗕑𗥃𗡞 𗹙𘚢 𘈧\n\\glb ryar¹.khə².rllər¹.tu̱h¹ rtser¹.dẓae̱² nde̱¹\n\\glc 八萬四千 法輪 轉、傳\n\\ft 八萬四千法輪轉動\n```",
+            "translation": "八萬四千法輪轉動"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_017",
+        "index": 16,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 9",
+            "text": "涅槃等四諸佛行"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 8",
+            "text": "མྱ【ང་】འདས་ཞེས་བྱ་སྤྱིའི་མཛད་པ་བཞི་པོ་དག་ལ་ཕྱག་འཚལ་ལོ་",
+            "glossMarkdown": "```gloss\n\\ex མྱ【ང་】འདས་ཞེས་བྱ་སྤྱིའི་མཛད་པ་བཞི་པོ་དག་ལ་ཕྱག་འཚལ་ལོ་\n\\gla མྱང་འདས་ ཞེས་བྱ་ སྤྱིའི་ མཛད་པ་ བཞི་པོ་ དག་ ལ་ ཕྱག་འཚལ་ ལོ་\n\\glb myang.'das zhes.bya spyi'i mdzad.pa bzhi.po dag la phyag.'tshal lo\n\\glc nirvāṇa =ǫᴜᴀᴛ 一般=ɢᴇɴ ʜᴏɴ.kriyā ɴᴜᴍ.4 =ᴘʟ =ᴏʙʟ 頂禮、敬禮 =ꜱꜰᴘ\n\\ft 向“涅槃”以及四種一般的佛事業頂禮。\n```",
+            "translation": "向“涅槃”以及四種一般的佛事業頂禮。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ],
+        "notes": [
+          "蓮聚大覺吉祥門"
+        ]
+      },
+      {
+        "id": "jyg_018",
+        "index": 17,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 10",
+            "text": "我佛和僧降六師"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_019",
+        "index": 18,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 11",
+            "text": "酬母深恩知足壽"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_020",
+        "index": 19,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 12",
+            "text": "蓮聚大覺吉祥門"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_021",
+        "index": 20,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 13",
+            "text": "加持壽名等八事"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_022",
+        "index": 21,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 14",
+            "text": "迦維摩竭波□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_023",
+        "index": 22,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 15",
+            "text": "□□光明□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_024",
+        "index": 23,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 16～17",
+            "text": "廣嚴□及舍衛國，凡八最初建塔婆"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 14",
+            "text": "【ཡངས་པ་ཅན་】དང་མཉན་དུ་ཡོད་པར་མཛད་པ་མཛད་པའི་གནས་བརྒྱད་དང་",
+            "glossMarkdown": "```gloss\n\\ex 【ཡངས་པ་ཅན་】དང་མཉན་དུ་ཡོད་པར་མཛད་པ་མཛད་པའི་གནས་བརྒྱད་དང་\n\\gla ཡངས་པ་ཅན་ དང་ མཉན་དུ་ཡོད་པར་ མཛད་པ་ མཛད་པའི་ གནས་ བརྒྱད་ དང་\n\\glb yangs.pa.can dang mnyan.du.yod.par mdzad.pa mdzad.pa'i gnas brgyad dang\n\\glc vaiṡālī =ᴄᴏɴ Śrāvastī=ʟᴏᴄ ʜᴏɴ.kriyā ʜᴏɴ.kriyā=ɢᴇɴ 處所 八個 =ᴄᴏɴ\n\\ft 在廣嚴城以及舍衛城裡，（佛陀）行持事業的八個地方。\n```",
+            "translation": "在廣嚴城以及舍衛城裡，（佛陀）行持事業的八個地方。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ],
+        "notes": [
+          "1. 據此可補出“城”"
+        ]
+      },
+      {
+        "id": "jyg_025",
+        "index": 24,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 18～19",
+            "text": "覆缽幢勢樓閣形，離戲降魔德嚴表"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 15～16",
+            "text": "སྤྲོས་དང་བྲལ་བས་ལྷུང་【བཟེད་གདུགས་】ཕུབ་བདུད་ལས་རྒྱལ་བས་རྒྱལ་མཚན་དང་། ཡོན་ཏན་ཀུན་ལྡན་ཁང་བུའི་རྣམ་ལྡན་མཆོད་རྟེན་ཀུན་ལ་ཕྱག་འཚལ་ལོ་།",
+            "glossMarkdown": "```gloss\n\\ex སྤྲོས་དང་བྲལ་བས་ལྷུང་【བཟེད་གདུགས་】ཕུབ་བདུད་ལས་རྒྱལ་བས་རྒྱལ་མཚན་དང་། ཡོན་ཏན་ཀུན་ལྡན་ཁང་བུའི་རྣམ་ལྡན་མཆོད་རྟེན་ཀུན་ལ་ཕྱག་འཚལ་ལོ་།\n\\gla སྤྲོས་ དང་ བྲལ་བས་ ལྷུང་བཟེད་ གདུགས་ ཕུབ་ བདུད་ ལས་ རྒྱལ་བས་ རྒྱལ་མཚན་ དང་། ཡོན་ཏན་ ཀུན་ལྡན་ ཁང་བུའི་ རྣམ་ལྡན་ མཆོད་རྟེན་ ཀུན་ལ་ ཕྱག་འཚལ་ ལོ་།\n\\glb spros dang bral.bas lhung.bzed gdugs phub bdud las rgyal.bas rgyal.mtshan dang/ yon.tan kun.ldan khang.bu'i rnam.ldan mchod.rten kun.la phyag.'tshal lo/\n\\glc prapañca =ᴏʙʟ vigata=ɴᴘ=ɪɴꜱᴛʀ piṇḍapātra chattra 舉起、撐起 Māra =ᴀʟʟ 戰勝 dhvajaḥ =ᴄᴏɴ guṇaḥ 全部=ᴘᴏꜱꜱ 殿堂=ɢᴇɴ =ᴘʟ=ᴘᴏꜱꜱ Stūpa 所有=ʟᴏᴄ 頂禮、敬禮 =ꜱꜰᴘ\n\\ft 通過舉起與戲論分離的缽與傘，從魔鬼中戰勝的經幢，以及具足一切功德的殿堂形佛塔，向所有這一切頂禮。\n```",
+            "translation": "通過舉起與戲論分離的缽與傘，從魔鬼中戰勝的經幢，以及具足一切功德的殿堂形佛塔，向所有這一切頂禮。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_026",
+        "index": 25,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 20",
+            "text": "楟為十智座為善"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 17",
+            "text": "སྲོག་ཤིང་ཡེ་ཤེས་བཅུའི་རང་བཞིན་དམང་（？）ནི་དགེ་བའི་ལས་ཀྱི་ལམ་",
+            "glossMarkdown": "```gloss\n\\ex སྲོག་ཤིང་ཡེ་ཤེས་བཅུའི་རང་བཞིན་དམང་（？）ནི་དགེ་བའི་ལས་ཀྱི་ལམ་\n\\gla སྲོག་ཤིང་ ཡེ་ཤེས་ བཅུའི་ རང་བཞིན་ དམང་ ནི་ དགེ་བའི་ ལས་ཀྱི་ལམ་\n\\glb srog.shing ye.shes bcu'i rang.bzhin dmang ni dge.ba'i las.kyi.lam\n\\glc [yaṣṭi] 智慧 十=ɢᴇɴ 本性、自性 ？ =ᴛᴏᴘ 善=ɢᴇɴ 業道\n\\ft 命木是十種智慧的本性，至於⋯⋯是善業道。\n```",
+            "translation": "命木是十種智慧的本性，至於⋯⋯是善業道。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ],
+        "notes": [
+          "1. 車軸？生命支柱",
+          "2. རུས་ཤིང 1] སྲོག་ཤིང་། 骨柱。泥塑佛像或塔像内的中柱。 2] [རྙིང] སྙིང་རུས། 坚毅，精勤。 @2714",
+          "3. 《佛頂放無垢光明入普門觀察一切如來心陀羅尼經》卷2：「若彼依法清淨澡浴著鮮潔衣，作四方曼拏羅，用好樺皮書此心明。復作五塔，安壇四角及彼中心，於五塔中安置心明。又於中心安置相輪，於==相輪楟==上繫赤色絹以為幖幟。壇上安四賢瓶，四香爐燒四種香，所謂藿香、沈香、栴檀及安息等。」(CBETA 2025.R1, T19, no. 1025, p. 725a19-25)，",
+          "4. 《佛頂放無垢光明入普門觀察一切如來心陀羅尼經》卷2：「彼一塔中安心明，  竪立輪楟著幖幟， 同三世佛全身藏，  滿百千塔此應知。」」(CBETA 2025.R1, T19, no. 1025, p. 725c15-16)",
+          "5. 《一切經音義》卷32：「㲂觸(宅耕反字書㲂橦也==或作楟亦作棖古今正字==從殳作㲂經作樘柱也非經義殳音殊橦音濯江反也)。」(CBETA 2025.R1, T54, no. 2128, p. 523b21)",
+          "6. 《一切經音義》卷33：「相⿰亭攵(古文⿰尚攴⿰亭攴楟三形今作打同音宅衡反謂𢾊觸也)。」(CBETA 2025.R1, T54, no. 2128, p. 529b20)",
+          "7. [相輪樘](http://m.fodizi.tw/f02/16109.html)"
+        ]
+      },
+      {
+        "id": "jyg_027",
+        "index": 26,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 21",
+            "text": "輪傘為悲覆有情"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 19",
+            "text": "འགྲོ་བ་ཀུན་ལ་གཅིག་ཏུ་ཁྱབ་པའི་ཐུགས་རྗེའི་གདུགས་ཀྱིས་རབ་བརྒྱན་པ་",
+            "glossMarkdown": "```gloss\n\\ex འགྲོ་བ་ཀུན་ལ་གཅིག་ཏུ་ཁྱབ་པའི་ཐུགས་རྗེའི་གདུགས་ཀྱིས་རབ་བརྒྱན་པ་\n\\gla འགྲོ་བ་ ཀུན་ ལ་ གཅིག་ཏུ་ ཁྱབ་པའི་ ཐུགས་རྗེའི་ གདུགས་ཀྱིས་ རབ་བརྒྱན་པ་\n\\glb 'gro.ba kun la gcig.tu khyab.pa'i thugs.rje'i gdugs.kyis rab.brgyan.pa\n\\glc 有情眾生 所有 =ʟᴏᴄ 唯一、單獨 遍及=ɢᴇɴ karuṇā=ɢᴇɴ 傘=ɪɴꜱᴛʀ pratimaṇḍita\n\\ft 憑藉唯一遍及所有眾生的悲心之傘，極其莊嚴。\n```",
+            "translation": "憑藉唯一遍及所有眾生的悲心之傘，極其莊嚴。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_028",
+        "index": 27,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 22",
+            "text": "三念十力輪□□"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 18",
+            "text": "དྲན་པ་ཉེར་བཞག་གསུམ་དང་སྟོབས་བཅུའི་འཁོར་ལོས་ཉེ་བར་མཛེས་པ་ཅན་",
+            "glossMarkdown": "```gloss\n\\ex དྲན་པ་ཉེར་བཞག་གསུམ་དང་སྟོབས་བཅུའི་འཁོར་ལོས་ཉེ་བར་མཛེས་པ་ཅན་\n\\gla དྲན་པ་ཉེར་བཞག་ གསུམ་ དང་ སྟོབས་བཅུའི་ འཁོར་ལོས་ ཉེ་བར་མཛེས་པ་ཅན་\n\\glb dran.pa.nyer.bzhag gsum dang stobs.bcu'i 'khor.los nye.bar.mdzes.pa.can\n\\glc smṛtyupasthāna ɴᴜᴍ.𝟥 =ᴄᴏɴ 十力=ɢᴇɴ 輪=ɪɴꜱᴛʀ upaśobhitam=ᴘᴏꜱꜱ\n\\ft 以三念住和十力的法輪作為莊嚴。\n```",
+            "translation": "以三念住和十力的法輪作為莊嚴。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ],
+        "notes": [
+          "1. 可據此補出漢語莊嚴"
+        ]
+      },
+      {
+        "id": "jyg_029",
+        "index": 28,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 23",
+            "text": "□□悉安無上塔"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 20",
+            "text": "བདེ་བར་གཤེགས་པའི་མཆོད་རྟེན་ཞེས་བྱ་མཆོད་པ་མཆོགས（？）པ་ཀུན་ལ་འདུ་",
+            "glossMarkdown": "```gloss\n\\ex བདེ་བར་གཤེགས་པའི་མཆོད་རྟེན་ཞེས་བྱ་མཆོད་པ་མཆོགས（？）པ་ཀུན་ལ་འདུ་\n\\gla བདེ་བར་གཤེགས་པའི་ མཆོད་རྟེན་ ཞེས་བྱ་ མཆོད་པ་ མཆོགས་པ་ ཀུན་ལ་ འདུ་\n\\glb bde.bar.gshegs.pa'i mchod.rten zhes.bya mchod.pa mchogs.pa kun.la 'du\n\\glc sugataḥ=ɢᴇɴ stūpa =ǫᴜᴀᴛ 供養 （正字：མཆོག）最勝、殊勝 所有=ʟᴏᴄ 聚集\n\\ft 在所有“善逝佛塔”的殊勝供養之處中聚集\n```",
+            "translation": "在所有“善逝佛塔”的殊勝供養之處中聚集"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_030",
+        "index": 29,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 24",
+            "text": "一三三五七以輪"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 22～23",
+            "text": "མཆོད་རྟེན་རྣམས་ཀྱི་གདུགས་ཀྱི་རིམ་པ་རིམ་བཞིན་གཅིག་དང་གསུམ་དག་དང་ལྔ་དང་བདུན་ཏེ་སྟེང་དང་འོག་དང་བར་བ（？）ཕྱོགས་དང་ཕྱོགས་འཚམས་དང་",
+            "glossMarkdown": "```gloss\n\\ex མཆོད་རྟེན་རྣམས་ཀྱི་གདུགས་ཀྱི་རིམ་པ་རིམ་བཞིན་གཅིག་དང་གསུམ་དག་དང་ལྔ་དང་བདུན་ཏེ་སྟེང་དང་འོག་དང་བར་བ（？）ཕྱོགས་དང་ཕྱོགས་འཚམས་དང་\n\\gla མཆོད་རྟེན་རྣམས་ཀྱི་ གདུགས་ཀྱི་ རིམ་པ་རིམ་བཞིན་ གཅིག་ དང་ གསུམ་དག་ དང་ ལྔ་ དང་ བདུན་ཏེ་ སྟེང་ དང་ འོག་ དང་ བར་བ ཕྱོགས་ དང་ ཕྱོགས་ འཚམས་ དང་\n\\glb mchod.rten.rnams.kyi gdugs.kyi rim.pa.rim.bzhin gcig dang gsum.dag dang lnga dang bdun.te steng dang 'og dang bar.ba phyogs dang phyogs 'tshams dang\n\\glc stūpa=ᴘʟ=ɢᴇɴ 傘蓋=ɢᴇɴ 依次序 ɴᴜᴍ.1  =ᴄᴏɴ ɴᴜᴍ.3=ᴘʟ =ᴄᴏɴ ɴᴜᴍ.5 =ᴄᴏɴ ɴᴜᴍ.7=ꜱᴇᴍɪꜰᴘ upward =ᴄᴏɴ downward =ᴄᴏɴ middle 方向 =ᴄᴏɴ 方向 距離 =ᴄᴏɴ\n\\ft 佛塔的傘蓋層次依次為一、三、五、七，分別代表上、下、中、方位和間隔方位。\n```",
+            "translation": "佛塔的傘蓋層次依次為一、三、五、七，分別代表上、下、中、方位和間隔方位。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_031",
+        "index": 30,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 25",
+            "text": "【有】無舍利我敬禮"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 24",
+            "text": "སྐུ་གདུང་བཅས་དང་མེད་ཀྱང་རུང་སྟེ་མཆོད་རྟེན་འདི་ལའང་【ཕྱག་འཚལ་ལོ་】",
+            "glossMarkdown": "```gloss\n\\ex སྐུ་གདུང་བཅས་དང་མེད་ཀྱང་རུང་སྟེ་མཆོད་རྟེན་འདི་ལའང་【ཕྱག་འཚལ་ལོ་】\n\\gla སྐུ་གདུང་ བཅས་ དང་ མེད་ ཀྱང་ རུང་སྟེ་ མཆོད་རྟེན་ འདི་ལ་ འང་ ཕྱག་འཚལ་ ལོ་\n\\glb sku.gdung bcas dang med kyang rung.ste mchod.rten 'di.la 'ang phyag.'tshal lo\n\\glc śarīra [to be together(with)] =ᴄᴏɴ ɴᴇɢ.ᴇᴠ =ᴄᴏɴᴄ whether stūpa ɪɴᴅꜰ=ʟᴏᴄ =ᴄᴏɴᴄ 頂禮、敬禮 =ꜱꜰᴘ\n\\ft 無論有沒有舍利，也向這個佛塔頂禮。\n```",
+            "translation": "無論有沒有舍利，也向這個佛塔頂禮。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_032",
+        "index": 31,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 13",
+            "text": "𗦫𘟣𗌗□□□",
+            "glossMarkdown": "```gloss\n\\num 13\n\\ex 𗦫𘟣𗌗□□□\n\\gla 𗦫 𘟣 𗌗 □□□\n\\glb yiw¹ du¹ gu¹\n\\glc 缘由 ᴇx.ᴠ 渡、度\n\\ft 無緣...\n```",
+            "translation": "無緣..."
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_033",
+        "index": 32,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 14",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_034",
+        "index": 33,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 15",
+            "text": "□□□𗖵𘒩𗞞𘕤",
+            "glossMarkdown": "```gloss\n\\num 15\n\\ex □□□𗖵𘒩𗞞𘕤\n\\gla □□□ 𗖵 𘒩 𗞞 𘕤\n\\glb [ ]bu¹ dzu¹ da² yu²\n\\glc [ ]=ɪɴꜱᴛʀ 訓、詔、教令 DIR.1-ᴘꜰᴠ/ɪᴍᴘ 尋找ᴀ\n\\ft 憑藉...尋找教令\n```",
+            "translation": "憑藉...尋找教令"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_035",
+        "index": 34,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 16",
+            "text": "𗚉□□□𗄨𗰓□",
+            "glossMarkdown": "```gloss\n\\num 16\n\\ex 𗚉□□□𗄨𗰓□\n\\gla 𗚉 □□□ 𗄨 𗰓□\n\\glb yu² [ ] lu̱² lloh²\n\\glc 庶民 [ ] 燃燒 RhetoricalQ\n\\ft 庶民...燃燒...了嗎？\n```",
+            "translation": "庶民...燃燒...了嗎？"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_036",
+        "index": 35,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 17",
+            "text": "𗩴𗇋□□𗜐𗪺𗳒",
+            "glossMarkdown": "```gloss\n\\num 17\n\\ex 𗩴𗇋□□𗜐𗪺𗳒\n\\gla 𗩴 𗇋 □□ 𗜐𗪺 𗳒\n\\glb nni̱w² rmer² [ ] mmə̱¹.ġhai̱¹ =ŋwu̱²\n\\glc 親善 =ɴᴍʟᴢ [ ] 火氣 =ɪɴꜱᴛʀ\n\\ft 親善的人...通過火氣\n```",
+            "translation": "親善的人...通過火氣"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_037",
+        "index": 36,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 18",
+            "text": "𗵒𗩨𘛽𗗙𘝢𗟻𗀓",
+            "glossMarkdown": "```gloss\n\\num 18\n\\ex 𗵒𗩨𘛽𗗙𘝢𗟻𗀓\n\\gla 𗵒𗩨 𘛽 𗗙 𘝢 𗟻 𗀓\n\\glb qai̱h¹.tsə̱h¹ lluh² ye¹ tśhəh¹ phi¹ śe²\n\\glc 金色 身 =ᴏʙᴊ 焚燒 =ᴄᴀᴜꜱ(ᴀ) 祈請\n\\ft 祈請使金色身焚燒\n```",
+            "translation": "祈請使金色身焚燒"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_038",
+        "index": 37,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 19",
+            "text": "𘛽𘕿𗜐𗢵𗉮𘃛𘝢",
+            "glossMarkdown": "```gloss\n\\num 19\n\\ex 𘛽𘕿𗜐𗢵𗉮𘃛𘝢\n\\gla 𘛽 𘕿 𗜐 𗢵 𗉮𘃛 𘝢\n\\glb lluh² ġha̱² mmə̱¹ rvwo̱r¹ tśhə².rar² tśhəh¹\n\\glc 身 =ʟᴏᴄ 火 起、生、發 立刻 焚燒\n\\ft 火在身上生起，立即焚燒\n```",
+            "translation": "火在身上生起，立即焚燒"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_039",
+        "index": 38,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 20",
+            "text": "𘉋【𘘔】𗥃𗝏𘛣𘝿𗧊",
+            "glossMarkdown": "```gloss\n\\num 20\n\\ex 𘉋【𘘔】𗥃𗝏𘛣𘝿𗧊\n\\gla 𘉋【𘘔】 𗥃𗝏 𘛣𘝿 𗧊\n\\glb ryar¹.dźaw¹ rllər¹.du̱h² śa¹.li² to̱²\n\\glc 八斛 四斗 舍利 出、起\n\\ft 八斛四斗舍利出現\n```",
+            "translation": "八斛四斗舍利出現"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_040",
+        "index": 39,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 21",
+            "text": "□□□□□𗞞𘏷",
+            "glossMarkdown": "```gloss\n\\num 21\n\\ex □□□□□𗞞𘏷\n\\gla □□□□□ 𗞞 𘏷\n\\glb [ ] da² ndi¹\n\\glc [ ] ᴅɪʀ.1.ᴘꜰᴠ/ɪᴍᴘ 區分\n\\ft ...已經區分\n```",
+            "translation": "...已經區分"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_041",
+        "index": 40,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 22",
+            "text": "𗯩𘝵𗎭□□𘏨𗳒",
+            "glossMarkdown": "```gloss\n\\num 22\n\\ex 𗯩𘝵𗎭□□𘏨𗳒\n\\gla 𗯩 𘝵𗎭 □□ 𘏨 𗳒\n\\glb twu̱h¹ ye¹.mmi¹ [ ] lləh¹ ŋwu̱²\n\\glc 各處 自家 [ ] 寶 =ɪɴꜱᴛʀ\n\\ft 各自家...通過寶物\n```",
+            "translation": "各自家...通過寶物"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_042",
+        "index": 41,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 28",
+            "text": "佛菩提心堅固信"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_043",
+        "index": 42,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 29",
+            "text": "建立高顯窣睹波"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 23",
+            "text": "𗖶𗣔𘄒𗹢𗴿𗒀𘃡",
+            "glossMarkdown": "```gloss\n\\num 23\n\\ex 𗖶𗣔𘄒𗹢𗴿𗒀𘃡\n\\gla 𗖶𗣔𘄒 𗹢 𗴿𗒀 𘃡\n\\glb swə¹.tu̱¹.pa̱² doh² kuh¹.tshwi̱w¹ vi¹\n\\glc stūpa 修造 供養 -ᴀᴜx\n\\ft 修造佛塔，做供養\n```",
+            "translation": "修造佛塔，做供養"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_044",
+        "index": 43,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 30",
+            "text": "三乘三寶及□□"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 27",
+            "text": "སྐྱབས་གནས་དག་དང་ཐེག་པའི་རིམ་དང་རྣམ་ཐར་སྒོ་དང་སྐུ་གསུམ་རྣམས་",
+            "glossMarkdown": "```gloss\n\\ex སྐྱབས་གནས་དག་དང་ཐེག་པའི་རིམ་དང་རྣམ་ཐར་སྒོ་དང་སྐུ་གསུམ་རྣམས་\n\\gla སྐྱབས་གནས་ དག་དང་ ཐེག་པའི་ རིམ་ དང་ རྣམ་ཐར་སྒོ་ དང་ སྐུ་གསུམ་ རྣམས་\n\\glb skyabs.gnas dag.dang theg.pa'i rim dang rnam.thar.sgo dang sku.gsum rnams\n\\glc śaraṇam =ᴘʟ=ᴄᴏɴ yāna=ɢᴇɴ 次第 =ᴄᴏɴ vimokṣa-dvāra =ᴄᴏɴ 三身 =ᴘʟ\n\\ft 皈依境等、乘的次第、解脫門、以及三身等。\n```",
+            "translation": "皈依境等、乘的次第、解脫門、以及三身等。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ],
+        "notes": [
+          "1. 可補出“三身”"
+        ]
+      },
+      {
+        "id": "jyg_045",
+        "index": 44,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 31",
+            "text": "□□□等建三塔"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 28",
+            "text": "མཚོན་བའི་དོན་དུ་མཆོད་རྟེན་【རྒྱལ་?】པོ་ཕུན་སུམ་ཚོགས་པ་གསུམ་བཞེངས་ཞིང་",
+            "glossMarkdown": "```gloss\n\\ex མཚོན་བའི་དོན་དུ་མཆོད་རྟེན་【རྒྱལ་?】པོ་ཕུན་སུམ་ཚོགས་པ་གསུམ་བཞེངས་ཞིང་\n\\gla མཚོན་བའི་ དོན་དུ་ མཆོད་རྟེན་ རྒྱལ་པོ་ ཕུན་སུམ་ཚོགས་པ་ གསུམ་ བཞེངས་ ཞིང་\n\\glb mtshon.ba'i don.du mchod.rten rgyal.po phun.sum.tshogs.pa gsum bzhengs zhing\n\\glc 象徵=ɢᴇɴ 後置介詞短語.artham Stūpa 國王 saṃpanna ɴᴜᴍ.𝟥 建造、修建 =ᴄᴏᴏʀᴅ\n\\ft 為了象徵這些，建造了三座圓滿俱足的佛塔（之）王。\n```",
+            "translation": "為了象徵這些，建造了三座圓滿俱足的佛塔（之）王。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_046",
+        "index": 45,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 32",
+            "text": "果報唯一□無差"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 29",
+            "text": "ངོ་བོ་འབྲས་བུ་ཐོབ་པ་དང་ནི་སྤང་རྟོགས་གཅིག་པ་ཉིད་ཀྱི་ཕྱིར་",
+            "glossMarkdown": "```gloss\n\\ex ངོ་བོ་འབྲས་བུ་ཐོབ་པ་དང་ནི་སྤང་རྟོགས་གཅིག་པ་ཉིད་ཀྱི་ཕྱིར་\n\\gla ངོ་བོ་ འབྲས་བུ་ ཐོབ་པ་དང་ ནི་ སྤང་རྟོགས་ གཅིག་པ་ཉིད་ ཀྱི་ཕྱིར་\n\\glb ngo.bo 'bras.bu thob.pa.dang ni spang.rtogs gcig.pa.nyid kyi.phyir\n\\glc bhāva phalatā 獲得=ɴᴘ=ᴄᴏɴ =ᴛᴏᴘ 斷證 同一性 =ɢᴇɴ=原因狀語從句標誌\n\\ft 因為體性、獲得的果位、斷證都相同。\n```",
+            "translation": "因為體性、獲得的果位、斷證都相同。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ],
+        "notes": [
+          "1. 𘓷𗎫 體性"
+        ]
+      },
+      {
+        "id": "jyg_047",
+        "index": 46,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 33",
+            "text": "開一乘門明不二"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 30",
+            "text": "སྒོ་མོ་གཅིག་གིས་ཀུན་ནས་མཛེས་འདི་ཀུན་གྱིས་གོ་བ་ར་བཞེངས་པ་ཡིན་",
+            "glossMarkdown": "```gloss\n\\ex སྒོ་མོ་གཅིག་གིས་ཀུན་ནས་མཛེས་འདི་ཀུན་གྱིས་གོ་བ་ར་བཞེངས་པ་ཡིན་\n\\gla སྒོ་མོ་ གཅིག་གིས་ ཀུན་ནས་ མཛེས་ འདི་ ཀུན་གྱིས་ གོ་བ་ ར་ བཞེངས་པ་ ཡིན་\n\\glb sgo.mo gcig.gis kun.nas mdzes 'di kun.gyis go.ba ra bzhengs.pa yin\n\\glc 門 ɴᴜᴍ.𝟣=ɪɴꜱᴛʀ 後置介詞短語.samantataḥ 美麗 =ɪɴᴅꜰ 所有=ᴇʀɢ 理解 圍牆 建造=ɴᴘ =ᴄᴏᴘ\n\\ft 這一整個美麗的門，是為了讓所有人理解而建造的圍牆。\n```",
+            "translation": "這一整個美麗的門，是為了讓所有人理解而建造的圍牆。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_048",
+        "index": 47,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 34",
+            "text": "於一天人師塔中"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 31",
+            "text": "འདི་ལྟར་ལྷ་མིས་མཆོད་པའི་（？）མཆོད་རྟེན་མཆོད་པའི་ཡུལ་དུ་བཞེངས་པ་ཡི་",
+            "glossMarkdown": "```gloss\n\\ex འདི་ལྟར་ལྷ་མིས་མཆོད་པའི་（？）མཆོད་རྟེན་མཆོད་པའི་ཡུལ་དུ་བཞེངས་པ་ཡི་\n\\gla འདི་ལྟར་ ལྷ་མིས་ མཆོད་པའི་ མཆོད་རྟེན་ མཆོད་པའི་ ཡུལ་དུ་ བཞེངས་པ་ ཡི་\n\\glb 'di.ltar lha.mis mchod.pa'i mchod.rten mchod.pa'i yul.du bzhengs.pa yi\n\\glc ʀᴇʟ= 天人=ᴇʀɢ 供養=ɴᴘ=ɢᴇɴ Stūpa 供養=ɴᴘ=ɢᴇɴ 地方=ʟᴏᴄ 建造=ɴᴘ =ᴄᴏɴᴄ\n\\ft 像這樣天人所供養的佛塔也被建造為供養的場所。\n```",
+            "translation": "像這樣天人所供養的佛塔也被建造為供養的場所。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_049",
+        "index": 48,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 35",
+            "text": "復成一切慈尊像"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 32",
+            "text": "ཕན་ཡོན་གསུང་རབ་རབ་འབྱམ་རྣམས་སུ་རྣམ་པ་དུ་མ【ར་】གསུངས་མོད་ཀྱི་",
+            "glossMarkdown": "```gloss\n\\ex ཕན་ཡོན་གསུང་རབ་རབ་འབྱམ་རྣམས་སུ་རྣམ་པ་དུ་མ【ར་】གསུངས་མོད་ཀྱི་\n\\gla ཕན་ཡོན་ གསུང་རབ་ རབ་འབྱམ་ རྣམས་སུ་ རྣམ་པ་ དུ་མར་ གསུངས་ མོད་ཀྱི་\n\\glb phan.yon gsung.rab rab.'byam rnams.su rnam.pa du.mar gsung mod.kyi\n\\glc anuśamsā pravacana prasaraḥ =ᴘʟ=ʟᴏᴄ 形式、方式 anekadhā 說 =ᴄᴏɴᴄ\n\\ft 在無邊的經論中也講述了多種方式。\n```",
+            "translation": "在無邊的經論中也講述了多種方式。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_050",
+        "index": 49,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 24",
+            "text": "𗢳□𗪺𗖵𘏨𘗣𗀔",
+            "glossMarkdown": "```gloss\n\\num 24\n\\ex 𗢳□𗪺𗖵𘏨𘗣𗀔\n\\gla 𗢳 □ 𗪺 𗖵 𘏨𘗣 𗀔\n\\glb tha̱¹ [ ] ġhai̱¹ bu¹ lləh¹.du̱² tśhaw¹\n\\glc 佛 [ ] 力、势 =ɪɴꜱᴛʀ 寶塔 =ꜱᴜᴘᴇ\n\\ft 憑藉佛的（神）力，寶塔上\n```",
+            "translation": "憑藉佛的（神）力，寶塔上"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_051",
+        "index": 50,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 25",
+            "text": "𗯩𘉍𗭼𘐉𗹙𗐯𗫡",
+            "glossMarkdown": "```gloss\n\\num 25\n\\ex 𗯩𘉍𗭼𘐉𗹙𗐯𗫡\n\\gla 𗯩 𘉍𗭼 𘐉 𗹙𗐯 𗫡\n\\glb twu̱h¹ bi¹.swi̱w¹ vah² rtser¹.qae̱h² nə²\n\\glc 各處 光明 遣、放、釋 法界 到、普、遍\n\\ft 各處釋放光明，周遍法界\n```",
+            "translation": "各處釋放光明，周遍法界"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_052",
+        "index": 51,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 26",
+            "text": "𗩴𗼈𗪀𗓑𗢞𗐯𘐆",
+            "glossMarkdown": "```gloss\n\\num 26\n\\ex 𗩴𗼈𗪀𗓑𗢞𗐯𘐆\n\\gla 𗩴𗼈 𗪀𗓑 𗢞 𗐯 𘐆\n\\glb nni̱w².nah¹ ŋkhu².rġhwe̱r² nlle² qae̱h² la̱¹\n\\glc 善神 守護 魔鬼 界 記\n\\ft 善神護持，標記魔鬼（的）結界\n```",
+            "translation": "善神護持，標記魔鬼（的）結界"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ],
+        "notes": [
+          "1. 用这个塔，标一个结界，善神在这看着，神魔分离，毗卢遮那记盟誓，跟这个一样，就是表明誓愿，好像标了一个《魔界》闲人免进"
+        ]
+      },
+      {
+        "id": "jyg_053",
+        "index": 52,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 27",
+            "text": "𗓱𘓐𗦎𗤋𘏨𘗣□",
+            "glossMarkdown": "```gloss\n\\num 27\n\\ex 𗓱𘓐𗦎𗤋𘏨𘗣□\n\\gla 𗓱 𘓐 𗦎𗤋 𘏨𘗣 □\n\\glb te¹ dzwo² ra̱r².me¹ lləh¹.du̱² [ ]\n\\glc =ᴄᴏɴᴅ 人 無漏 寶塔 ?\n\\ft 如果人...無漏寶塔\n```",
+            "translation": "如果人...無漏寶塔"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_054",
+        "index": 53,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 28",
+            "text": "𗼃𘐔𗡞𗢶□□□",
+            "glossMarkdown": "```gloss\n\\num 28\n\\ex 𗼃𘐔𗡞𗢶□□□\n\\gla 𗼃 𘐔 𗡞 𗢶 □□□\n\\glb śeṃ² tshwi̱w¹ tu̱h¹ dźoṃ¹\n\\glc 神聖 敬禮、禮拜 千 匝、邊\n\\ft 敬禮聖...千遍\n```",
+            "translation": "敬禮聖...千遍"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_055",
+        "index": 54,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 29",
+            "text": "𗧀𘓞𗫈𗌮𘜶𘓺𘋨",
+            "glossMarkdown": "```gloss\n\\num 29\n\\ex 𗧀𘓞𗫈𗌮𘜶𘓺𘋨\n\\gla 𗧀𘓞 𗫈𗌮 𘜶 𘓺𘋨\n\\glb li̱w¹.tih¹ se¹.rmor¹ lleh² rŋwə̱r¹.dzwə¹\n\\glc 伏惟、惟願 現今 大 皇帝\n\\ft 惟願現今大皇帝\n```",
+            "translation": "惟願現今大皇帝"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_056",
+        "index": 55,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 25",
+            "text": "聖明天子益群生"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 30",
+            "text": "𗸯𘝦𘓳𗣷𗼃𗹦𗼓",
+            "glossMarkdown": "```gloss\n\\num 30\n\\ex 𗸯𘝦𘓳𗣷𗼃𗹦𗼓\n\\gla 𗸯 𘝦 𘓳 𗣷 𗼃𗹦𗼓\n\\glb dźwu¹ dźə¹ rŋo̱ṃr² lhə̱? śeṃ².mə̱¹.zəh¹\n\\glc 仁愛 儀、行 全、俱、盡 滿足、充備 聖天子\n\\ft 仁行全具聖天子\n```",
+            "translation": "仁行全具聖天子"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ],
+        "notes": [
+          "1. 𘝦𘓳 音尼責我，應當為一種封號 [西夏文詞典條目30](http://ccamc.co/tangut.php?n4694=%F0%98%9D%A6)"
+        ]
+      },
+      {
+        "id": "jyg_057",
+        "index": 56,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 31",
+            "text": "𘕕𘏨𗣼𗹙𗯿𗑩𘓆",
+            "glossMarkdown": "```gloss\n\\num 31\n\\ex 𘕕𘏨𗣼𗹙𗯿𗑩𘓆\n\\gla 𘕕𘏨 𗣼𗹙 𗯿 𗑩 𘓆\n\\glb so̱ṃh¹.lləh¹ tśha².rtser¹ rvwe̱r¹ ŋgi² lləh¹\n\\glc 三寶 正法 茂盛、昌盛 願望、希求 議論\n\\ft 願三寶正法昌盛\n```",
+            "translation": "願三寶正法昌盛"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_058",
+        "index": 57,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 32",
+            "text": "𗹬𘟣□□□□□",
+            "glossMarkdown": "```gloss\n\\num 32\n\\ex 𗹬𘟣□□□□□\n\\gla 𗹬𘟣 □□□□□\n\\glb se².du¹\n\\glc 有情\n\\ft 有情眾生⋯⋯\n```",
+            "translation": "有情眾生⋯⋯"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_059",
+        "index": 58,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 33",
+            "text": "𘓨𗤋𗹦𗗙𗅲𘕿𘘢",
+            "glossMarkdown": "```gloss\n\\num 33\n\\ex 𘓨𗤋𗹦𗗙𗅲𘕿𘘢\n\\gla 𘓨𗤋 𗹦 𗗙 𗅲 𘕿 𘘢\n\\glb ro̱r².me¹ mə̱¹ ye¹ teṃh² ġha̱² gih²\n\\glc 無垢 天、活業、營生 =ɢᴇɴ 禮、法 =ʟᴏᴄ 依、避\n\\ft 在無垢天的禮法中依止\n```",
+            "translation": "在無垢天的禮法中依止"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_060",
+        "index": 59,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 34",
+            "text": "𗈇𗏣𘑗𗽲𗦎𗵘𘇂",
+            "glossMarkdown": "```gloss\n\\num 34\n\\ex 𗈇𗏣𘑗𗽲𗦎𗵘𘇂\n\\gla 𗈇𗏣 𘑗𗽲 𗦎𗵘 𘇂\n\\glb llah¹.rer² rŋə̱r¹.ge¹ ra̱r².tśa¹ ġu̱²\n\\glc 北方 山谷 過路、過道、通過 =ʟᴏᴄ/ᴍᴇᴅ\n\\ft 在北方山谷的過道之中\n```",
+            "translation": "在北方山谷的過道之中"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_061",
+        "index": 60,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 35",
+            "text": "𘝵𗵆𗴂𗑗𗲈𗱸𗳒",
+            "glossMarkdown": "```gloss\n\\num 35\n\\ex 𘝵𗵆𗴂𗑗𗲈𗱸𗳒\n\\gla 𘝵𗵆 𗴂𗑗 𗲈𗱸 𗳒\n\\glb ye¹.śeṃ¹ phao̱ṃ¹.se̱¹ ghiw².llu̱h¹ ŋwu̱²\n\\glc 自成 白淨 玉石 =ɪɴꜱᴛʀ\n\\ft 通過天然的、白淨的玉石\n```",
+            "translation": "通過天然的、白淨的玉石"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_062",
+        "index": 61,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 36",
+            "text": "𘜼𗼱𘗣𗹢𗥺𗍶𘅤",
+            "glossMarkdown": "```gloss\n\\num 36\n\\ex 𘜼𗼱𘗣𗹢𗥺𗍶𘅤\n\\gla 𘜼 𗼱 𘗣 𗹢 𗥺 𗍶 𘅤\n\\glb mpho² dziw¹ du̱² doh² ŋŋwə̱¹ dzeṃ² rar¹\n\\glc 和、合、對偶 土 塔 修造 咒語 雕刻 寫、書\n\\ft 修造和合土塔，刻寫咒語\n```",
+            "translation": "修造和合土塔，刻寫咒語"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ],
+        "notes": [
+          "1. 𘜼𗼱𘗣𗹢 能考證出來嗎？"
+        ]
+      },
+      {
+        "id": "jyg_063",
+        "index": 62,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 35～36",
+            "text": "紫金光聚十如來，千佛端嚴攝受相"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 37",
+            "text": "𗰭𗏣𗢳𘓁𗡞𗢳𘆄",
+            "glossMarkdown": "```gloss\n\\num 37\n\\ex 𗰭𗏣𗢳𘓁𗡞𗢳𘆄\n\\gla 𗰭𗏣 𗢳 𘓁 𗡞 𗢳 𘆄\n\\glb śa¹=rer² tha̱¹ lləh¹ tu̱h¹ tha̱¹ nə²\n\\glc 十=ᴅɪʀᴇ/方向 佛 =ᴄᴏɴᴄ/ᴄᴏɴᴊ 千 佛 =ᴘʟ\n\\ft 十方佛以及千佛等等\n```",
+            "translation": "十方佛以及千佛等等"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ],
+        "notes": [
+          "註",
+          "1. 對Tang 27～38的縮寫"
+        ]
+      },
+      {
+        "id": "jyg_064",
+        "index": 63,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 38",
+            "text": "幰覆五佛勝中□"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 38",
+            "text": "𗏁𘄡𘝵𗎫𗏁𘇂𗹰",
+            "glossMarkdown": "```gloss\n\\num 38\n\\ex 𗏁𘄡𘝵𗎫𗏁𘇂𗹰\n\\gla 𗏁 𘄡 𘝵𗎫 𗏁 𘇂𗹰\n\\glb ŋwə̱¹ seh² ye¹.rtser² ŋwə̱¹ ġu̱².tśəh¹\n\\glc 五 智慧 本性 =ʟᴏᴄ/ᴍᴇᴅ maṇḍala\n\\ft 五智自性五壇城\n```",
+            "translation": "五智自性五壇城"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ],
+        "notes": [
+          "1. 完全與拱門天花板上五個曼荼羅的五位佛對應",
+          "2. 回鶻語同 P.328",
+          "3. 但是藏語竟然沒有？",
+          "1. 藏式詞彙 དཀྱིལ་འཁོར 中圍"
+        ]
+      },
+      {
+        "id": "jyg_065",
+        "index": 64,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 39",
+            "text": "□□【持】國四王眾"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 39",
+            "text": "𗣼𗹙𗶅𗓑𗥃𘓺𘟙",
+            "glossMarkdown": "```gloss\n\\num 39\n\\ex 𗣼𗹙𗶅𗓑𗥃𘓺𘟙\n\\gla 𗣼𗹙 𗶅𗓑 𗥃 𘓺𘟙\n\\glb tśha².rtser¹ tṣau̱h¹.rġhwe̱r² rllər¹ rŋwə̱r¹.ne²\n\\glc 正法 守護、護持 四 天王\n\\ft 護持正法（的）四天王\n```",
+            "translation": "護持正法（的）四天王"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_066",
+        "index": 65,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 40",
+            "text": "形身句身舍利□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_067",
+        "index": 66,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 41",
+            "text": "聖妙希奇難□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_068",
+        "index": 67,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 42",
+            "text": "無垢蓮華頂髻明"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_069",
+        "index": 68,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 43",
+            "text": "及以十字密言等"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_070",
+        "index": 69,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 44",
+            "text": "如法安置□塔門"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_071",
+        "index": 70,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 45",
+            "text": "功能滅除千劫罪"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_072",
+        "index": 71,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 46",
+            "text": "或有人興如來□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_073",
+        "index": 72,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 47",
+            "text": "□□□如庵摩羅"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_074",
+        "index": 73,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 48",
+            "text": "佛形身□□□安"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_075",
+        "index": 74,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 49",
+            "text": "彼獲功德復□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_076",
+        "index": 75,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 50",
+            "text": "大千七寶供聖人"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_077",
+        "index": 76,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 51",
+            "text": "造塔功德超於彼"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 37～38",
+            "text": "གང་གིས་མཆོད་རྟེན་གཙུག་ལག་ཁང་འམ་སྐྱུ་རུ་ར་ཙམ་བཞེངས་ནས་སུ་། བདེ་གཤེགས་སྐུ་གཟུགས་ནས་འབྲུ་ཙམ་ཞིག་བཞུགས་སུ་བཅུག་པའི་བསོད་ནམས་【ནི་】། ཆོས་ཆེར་ཁྱད་【པར་?】་འཕགས་པ་ཡིན་（ཞེས་?）ཁང་་བུ་བརྩེགས་པའི་མདོ་ལས་གསུངས་།",
+            "glossMarkdown": "```gloss\n\\ex གང་གིས་མཆོད་རྟེན་གཙུག་ལག་ཁང་འམ་སྐྱུ་རུ་ར་ཙམ་བཞེངས་ནས་སུ་། བདེ་གཤེགས་སྐུ་གཟུགས་ནས་འབྲུ་ཙམ་ཞིག་བཞུགས་སུ་བཅུག་པའི་བསོད་ནམས་【ནི་】། ཆོས་ཆེར་ཁྱད་【པར་?】་འཕགས་པ་ཡིན་（ཞེས་?）ཁང་་བུ་བརྩེགས་པའི་མདོ་ལས་གསུངས་།\n\\gla གང་གིས་ མཆོད་རྟེན་ གཙུག་ལག་ཁང་འམ་ སྐྱུ་རུ་ར་ ཙམ་ བཞེངས་ནས་ སུ་ བདེ་གཤེགས་ སྐུ་གཟུགས་ནས་ འབྲུ་ ཙམ་ ཞིག་ བཞུགས་སུ་བཅུག་པའི་ བསོད་ནམས་ ནི་། ཆོས་ ཆེར་ ཁྱད་པར་འཕགས་པ་ ཡིན་ ཞེས་ ཁང་བུ་བརྩེགས་པའི་མདོ་ལས་ གསུངས།\n\\glb gang.gis mchod.rten gtsug.lag.khang.'am skyu.ru.ra tsam bzhengs.nas su bde.gshegs sku.gzugs.nas 'bru tsam zhig bzhugs.su.bcug.pa'i bsod.nams ni/ chos cher khyad.par.'phags.pa yin zhes khang.bu.brtsegs.pa'i.mdo.las gsungs/\n\\glc ʀᴇʟ= Stūpa Vihāra=ᴄᴏɴ表選擇 āmalaka 程度-度量助詞 建造-=ɢᴇʀ ʀᴇʟ= Sugata pratimā=ᴀʟʟ 穀物 程度-度量助詞 =ɪɴᴅꜰ 安置、擺放=ɴᴘ=ɢᴇɴ 福德 =ᴛᴏᴘ 法 adhimātra paramaviśiṣṭa =ᴄᴏᴘ =ǫᴜᴀᴛ kūṭāgārasūtra=ᴀʟʟ 說\n\\ft 《佛說樓閣正法甘露鼓經》中說道：“無論是誰建造了佛塔、寺廟或者只是庵摩羅果大小，他在建造之後,從善逝的身相中，只安置一粒麥粒，所得到的福德，都是非常殊勝的佛法。”\n```",
+            "translation": "《佛說樓閣正法甘露鼓經》中說道：“無論是誰建造了佛塔、寺廟或者只是庵摩羅果大小，他在建造之後,從善逝的身相中，只安置一粒麥粒，所得到的福德，都是非常殊勝的佛法。”"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ],
+        "notes": [
+          "1. 漢語是對藏語巨大的縮寫",
+          "1. [魏兆惠：《漢語史上範圍量向程度量範疇演變的若干例證及原因探析》](https://www.cuhk.edu.hk/ics/clrc/crcl_98_2/wei.pdf)",
+          "2. 《佛說樓閣正法甘露鼓經》卷1：「「阿難陀！彼之四洲及善法堂而汝且止。阿難陀！若有信心族姓男、族姓女，乃至以彼七寶作三千大千世界，布施供養四方眾僧，及於四果乃至緣覺；若有如來、應、正等覺般涅[＊]盤後，用彼泥團作窣堵波，==如阿摩勒[＊]菓——種種莊嚴相輪傘蓋，安佛形像及葬舍利，同前無異——我說此福廣大而勝於彼。何以故？阿難陀！如來施、戒、忍辱、精進、靜慮及一切智無量無邊，乃至十力、四智、三不共法及四念處，乃至大悲亦無量無邊，蓋以如來有如是功德故！==」(CBETA 2025.R1, T16, no. 704, p. 812b17-27)[＊13-9] 盤【大】＊，槃【宋】【元】【明】【宮】＊　[＊1-5] 菓【大】＊，果【宋】【元】【明】【宮】＊"
+        ]
+      },
+      {
+        "id": "jyg_078",
+        "index": 77,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 52～53",
+            "text": "或以□□□黃銅，造像隨心悉成就"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 39",
+            "text": "སངས་རྒྱས་སྐུ་གཟུགས་རིན་ཆེན་བདུན་ནམ་（？）ཡང་ན་ཟངས་མ་ཉིད་ཀྱང་རུང་ནི་",
+            "glossMarkdown": "```gloss\n\\ex སངས་རྒྱས་སྐུ་གཟུགས་རིན་ཆེན་བདུན་ནམ་（？）ཡང་ན་ཟངས་མ་ཉིད་ཀྱང་རུང་ནི་\n\\gla སངས་རྒྱས་ སྐུ་གཟུགས་ རིན་ཆེན་བདུན་ ནམ་ ཡང་ན་ ཟངས་མ་ ཉིད་ ཀྱང་ རུང་ ནི་\n\\glb sangs.rgyas sku.gzugs rin.chen.bdun nam yang.na zangs.ma nyid kyang rung ni\n\\glc Buddha pratimā saptaratna or utāho 銅 ātman =ᴄᴏɴᴄ yogyatā; =ᴛᴏᴘ\n\\ft 佛陀身像，無論是以七寶製成，或僅僅是銅都合適。\n```",
+            "translation": "佛陀身像，無論是以七寶製成，或僅僅是銅都合適。"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 40",
+            "text": "𗋕□□□𗵒 𗳒 𗵆",
+            "glossMarkdown": "```gloss\n\\num 40\n\\ex 𗋕□□□𗵒 𗳒 𗵆\n\\gla 𗋕 □□□ 𗵒 𗳒 𗵆\n\\glb tha¹ [ ] qai̱h¹ ŋwu̱² śeṃ¹\n\\glc =Distal [ ] 金 =ɪɴꜱᴛʀ 成\n\\ft 那⋯⋯憑藉金成就\n```",
+            "translation": "那⋯⋯憑藉金成就"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan",
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_079",
+        "index": 78,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 54",
+            "text": "童子戲為導師□"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 40",
+            "text": "ཁྱེའུ་རྣམས་⋯⋯ཀྱིས་མཆོད་པའི་རྟེན་ནམ་གཙུག་ལག་ཁང་དུ་དམིགས་པ་ཡིས་",
+            "glossMarkdown": "```gloss\n\\ex ཁྱེའུ་རྣམས་⋯⋯ཀྱིས་མཆོད་པའི་རྟེན་ནམ་གཙུག་ལག་ཁང་དུ་དམིགས་པ་ཡིས་\n\\gla ཁྱེའུ་ རྣམས་ཀྱིས་ མཆོད་པའི་རྟེན་ ནམ་ གཙུག་ལག་ཁང་དུ་ དམིགས་པ་ ཡིས་\n\\glb khye'u rnams.kyis mchod.pa'i.rten nam gtsug.lag.khang.du dmigs.pa yis\n\\glc 男孩 =ᴘʟ=ᴇʀɢ 供奉的依處 or vihāra=ʟᴏᴄ ālambana =ɪɴꜱᴛʀ\n\\ft 男孩們因為專注於供奉的依處或寺廟\n```",
+            "translation": "男孩們因為專注於供奉的依處或寺廟"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_080",
+        "index": 79,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 55",
+            "text": "□□□土果猶成"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 41",
+            "text": "བྱེ་མའི་ཕུང་པོ་བྱེད་པ་རྣམས་⋯⋯ཀང་ངེས་པར་གོ་འཕང་བླ་ན་མེད་",
+            "glossMarkdown": "```gloss\n\\ex བྱེ་མའི་ཕུང་པོ་བྱེད་པ་རྣམས་⋯⋯ཀང་ངེས་པར་གོ་འཕང་བླ་ན་མེད་\n\\gla བྱེ་མའི་ ཕུང་པོ་ བྱེད་པ་ རྣམས་ཀང་ ངེས་པར་ གོ་འཕང་ བླ་ན་མེད་\n\\glb bye.ma'i phung.po byed.pa rnams.kyang nges.par go.'phang bla.na.med\n\\glc 沙土=ɢᴇɴ 堆 =ᴀᴜx=ɴᴘ =ᴘʟ=ᴄᴏɴ ananyathā pada anuttara\n\\ft 用沙土堆積的也必定能獲得無上的果位。\n```",
+            "translation": "用沙土堆積的也必定能獲得無上的果位。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ],
+        "notes": [
+          "註釋：",
+          "1. 法華經方便品：「乃至童子戲，聚沙為佛塔，如是諸人等，皆已成佛道。」"
+        ]
+      },
+      {
+        "id": "jyg_081",
+        "index": 80,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 56",
+            "text": "法華□像寶樓閣"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_082",
+        "index": 81,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 57",
+            "text": "鸚鵡經中明此【說】"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ],
+        "notes": [
+          "1. [《佛說鸚鵡經》](https://zh.wikisource.org/zh-hant/%E4%BD%9B%E8%AA%AA%E9%B8%9A%E9%B5%A1%E7%B6%93)"
+        ]
+      },
+      {
+        "id": "jyg_083",
+        "index": 82,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 58",
+            "text": "所獲安樂大名稱"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_084",
+        "index": 83,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 59",
+            "text": "辯才正念而長壽"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_085",
+        "index": 84,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 60～61",
+            "text": "居妙□□□殿中，財寶僕從皆豐足"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 43",
+            "text": "ནོར་དང་འབྲུ་དང་རྟ་གླང་ལ་སོགས་བཞོན་པ་གནས་ཁང་བཟང་པོ་དང་",
+            "glossMarkdown": "```gloss\n\\ex ནོར་དང་འབྲུ་དང་རྟ་གླང་ལ་སོགས་བཞོན་པ་གནས་ཁང་བཟང་པོ་དང་\n\\gla ནོར་དང་ འབྲུ་དང་ རྟ་གླང་ལ་སོགས་ བཞོན་པ་ གནས་ཁང་ བཟང་པོ་དང་\n\\glb nor.dang 'bru.dang rta.glang.la.sogs bzhon.pa gnas.khang bzang.po.dang\n\\glc 財富=ᴄᴏɴ 穀物=ᴄᴏɴ 馬、牛=ᴘʟ 坐騎 房舍 好=ɴᴘ=ᴄᴏɴ\n\\ft 財富、穀物、馬牛等坐騎和好的房舍。\n```",
+            "translation": "財富、穀物、馬牛等坐騎和好的房舍。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_086",
+        "index": 85,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 62",
+            "text": "美妙慈賢聖後妃"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 44",
+            "text": "ཚེ་རིང་སྨྲ་མཁས་གསེར་(?) གྱི་མདོངས་adru（？）་གཟུགས་བཟང་སྙན་གྲགས་ཆེན་པོ་【ཡི】ན་",
+            "glossMarkdown": "```gloss\n\\ex ཚེ་རིང་སྨྲ་མཁས་གསེར་(?) གྱི་མདོངས་adru（？）་གཟུགས་བཟང་སྙན་གྲགས་ཆེན་པོ་【ཡི】ན་\n\\gla ཚེ་རིང་ སྨྲ་མཁས་ གསེར་གྱི་ མདོངས་adru གཟུགས་བཟང་ སྙན་གྲགས་ཆེན་པོ་ ཡིན་\n\\glb tshe.ring smra.mkhas gser.gyi mdongs.adru gzugs.bzang snyan.grags.chen.po yin\n\\glc 長壽 雄辯 黃金=ɢᴇɴ 核心-？ Surūpa 名聲顯赫 =ᴄᴏᴘ\n\\ft 他們是長壽的、雄辯的、擁有黃金般的核心（？），外貌美麗的，名聲顯赫的。\n```",
+            "translation": "他們是長壽的、雄辯的、擁有黃金般的核心（？），外貌美麗的，名聲顯赫的。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_087",
+        "index": 86,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 63",
+            "text": "七寶千子等輪王"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 45",
+            "text": "བུ་སྟོང་ལྡན་པའི་འཁོར་ལོ་སྒྱུར་རྒྱལ་ལྷར་སྐྱེས་ན་ཡང་ལྷ་དབང་ཏེ་",
+            "glossMarkdown": "```gloss\n\\ex བུ་སྟོང་ལྡན་པའི་འཁོར་ལོ་སྒྱུར་རྒྱལ་ལྷར་སྐྱེས་ན་ཡང་ལྷ་དབང་ཏེ་\n\\gla བུ་སྟོང་ལྡན་པའི་ འཁོར་ལོ་སྒྱུར་རྒྱལ་ ལྷར་ སྐྱེས་ན་ཡང་ ལྷ་དབང་ ཏེ་\n\\glb bu.stong.ldan.pa'i 'khor.lo.sgyur.rgyal lhar skyes.na.yang lha.dbang te\n\\glc 千子=ᴘᴏꜱꜱ=ɴᴘ=ɢᴇɴ chakravartin 天=ʟᴏᴄ 出生=ᴄᴏɴᴄ Deveśvara =ꜱᴇᴍɪꜰᴘ\n\\ft 即使是擁有千子的轉輪聖王，如果轉生為天神（lit.在天上），也會成為眾神之王。\n```",
+            "translation": "即使是擁有千子的轉輪聖王，如果轉生為天神（lit.在天上），也會成為眾神之王。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_088",
+        "index": 87,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 64",
+            "text": "生生上妙天趣中"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_089",
+        "index": 88,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 65",
+            "text": "為王受樂尤殊勝"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_090",
+        "index": 89,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 66～67",
+            "text": "復能發大菩提心，堅固最上金剛體"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 49",
+            "text": "བཅུ་འབྱུང་ཞིང་བྱང་ཆུབ་སེམས་ལྡན་རྡོ་རྗེའི་སྐུ་དང་རབ་ལྡན་པར་",
+            "glossMarkdown": "```gloss\n\\ex བཅུ་འབྱུང་ཞིང་བྱང་ཆུབ་སེམས་ལྡན་རྡོ་རྗེའི་སྐུ་དང་རབ་ལྡན་པར་\n\\gla བཅུ་ འབྱུང་ ཞིང་ བྱང་ཆུབ་སེམས་ལྡན་ རྡོ་རྗེའི་སྐུ་དང་ རབ་ལྡན་པར་\n\\glb bcu  'byung zhing byang.chub.sems.ldan rdo.rje'i.sku.dang rab.ldan.par\n\\glc ɴᴜᴍ.𝟣𝟢 出現、產生 =ᴄᴏᴏʀᴅ bodhicitta=ᴘᴏꜱꜱ vajrakāya=ᴄᴏɴ prayuktaḥ\n\\ft 十出現，並且完全具備菩提心和金剛身。\n```",
+            "translation": "十出現，並且完全具備菩提心和金剛身。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_091",
+        "index": 90,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 68",
+            "text": "後證□□□涅槃"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_092",
+        "index": 91,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 69",
+            "text": "如上佛說勿疑惑"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_093",
+        "index": 92,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 70",
+            "text": "淨掃佛塔然香□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_094",
+        "index": 93,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 71～72",
+            "text": "信心合掌恭敬禮，念□□□□花鬘"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 47",
+            "text": "གང་【ལ་？】གུས་བཏུད་ཐལ་མོ་སྦྱོར་བ་འམ་མེ་ཏོག་མར་མེ་【ཕྲེང་】□□",
+            "glossMarkdown": "```gloss\n\\ex གང་【ལ་？】གུས་བཏུད་ཐལ་མོ་སྦྱོར་བ་འམ་མེ་ཏོག་མར་མེ་【ཕྲེང་】□□\n\\gla གང་ལ་ གུས་བཏུད་ ཐལ་མོ་སྦྱོར་བ་ འམ་ མེ་ཏོག་ མར་མེ་ ཕྲེང་\n\\glb gang.la gus.btud thal.mo.sbyor.ba 'am me.tog mar.me phreng\n\\glc ʀᴇʟ= 恭敬鞠躬 合掌 =ᴄᴏɴ表選擇 花 Dīpa 花環\n\\ft 無論誰鞠躬合掌，或者（獻上）花、油燈、花環。\n```",
+            "translation": "無論誰鞠躬合掌，或者（獻上）花、油燈、花環。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_095",
+        "index": 94,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 73",
+            "text": "一一各具十種果"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_096",
+        "index": 95,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 74",
+            "text": "古佛降質閻浮時"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 52",
+            "text": "འདི་ལྟར་སྔོན་གྱི་དེ་བཞིན་གཤེགས་པ་དགའ་ལྡན་གནས་ནས་འཕོས་པ་ཡི་",
+            "glossMarkdown": "```gloss\n\\ex འདི་ལྟར་སྔོན་གྱི་དེ་བཞིན་གཤེགས་པ་དགའ་ལྡན་གནས་ནས་འཕོས་པ་ཡི་\n\\gla འདི་ལྟར་ སྔོན་གྱི་ དེ་བཞིན་གཤེགས་པ་ དགའ་ལྡན་གནས་ནས་ འཕོས་པ་ ཡི་\n\\glb 'di.ltar sngon.gyi de.bzhin.gshegs.pa dga'.ldan.gnas.nas 'phos.pa yi\n\\glc 如此、像這樣 以前 Tathāgata Tuṣita=ᴀʟʟ 遷移=ɴᴘ =ᴄᴏɴᴄ\n\\ft 像這樣過去的如來也從兜率天遷移。\n```",
+            "translation": "像這樣過去的如來也從兜率天遷移。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ],
+        "notes": [
+          "1. 佛從兜率天降至閻浮"
+        ]
+      },
+      {
+        "id": "jyg_097",
+        "index": 96,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 75",
+            "text": "瑞象塔壞微修理"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 53",
+            "text": "གཉིས་འཐོང་གཞོན་ནུའི་མཆོད་རྟེན་དཀར་རྩིས་མི་ཞིག་གསོས་པའི་བསོད་ནམས་ཀྱིས་",
+            "glossMarkdown": "```gloss\n\\ex གཉིས་འཐོང་གཞོན་ནུའི་མཆོད་རྟེན་དཀར་རྩིས་མི་ཞིག་གསོས་པའི་བསོད་ནམས་ཀྱིས་\n\\gla གཉིས་འཐོང་ གཞོན་ནུའི་ མཆོད་རྟེན་ དཀར་རྩིས་ མི་ ཞིག་ གསོས་པའི་ བསོད་ནམས་ཀྱིས་\n\\glb gnyis.'thong gzhon.nu'i mchod.rten dkar.rtsis mi zhig gsos.pa'i bsod.nams.kyis\n\\glc （正字གཉིས་འཐུང་）大象 年輕的=ɢᴇɴ Stūpa 即：དཀར་རྩིས་གཏོང་བ་，刷白灰粉飾 人 =ɪɴᴅꜰ  產生、培養 福德=ɪɴꜱᴛʀ\n\\ft 一個人憑藉產生的福德，給幼象的佛塔刷白灰\n```",
+            "translation": "一個人憑藉產生的福德，給幼象的佛塔刷白灰"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_098",
+        "index": 97,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 76",
+            "text": "世世□□□象行"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 54",
+            "text": "སྐྱེ་ཞིང་སྐྱེ་བར་མཐོ་（？）་བའི་རིགས་པ་□□་གླང་ཆེན་ཞོན་པ་ཅན་",
+            "glossMarkdown": "```gloss\n\\ex སྐྱེ་ཞིང་སྐྱེ་བར་མཐོ་（？）་བའི་རིགས་པ་□□་གླང་ཆེན་ཞོན་པ་ཅན་\n\\gla སྐྱེ་ཞིང་སྐྱེ་བར་ མཐོ་བའི་ རིགས་པ་ གླང་ཆེན་ ཞོན་པ་ཅན་\n\\glb skye.zhing.skye.bar mtho.ba'i rigs.pa glang.chen zhon.pa.can\n\\glc 出生=ᴄᴏᴏʀᴅ=出生=ɴᴘ=ʟᴏᴄ 高貴的=ɢᴇɴ 種姓 大象 乘坐=ɴᴘ=ᴘᴏꜱꜱ\n\\ft 在一代又一代中，高貴的種姓⋯⋯具有乘坐大象⋯⋯\n```",
+            "translation": "在一代又一代中，高貴的種姓⋯⋯具有乘坐大象⋯⋯"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ],
+        "notes": [
+          "1. གླང་ཆེན་ཞོན་པ་ཅན་ 對應象行"
+        ]
+      },
+      {
+        "id": "jyg_099",
+        "index": 98,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 77",
+            "text": "後成道果名象護"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 55",
+            "text": "□□□མཐར་གླང་【སྲུང་ཞེ】ས་བྱའི་དགྲ་བཅོམ་གོ་འཕང་ཐོབ་པར་གྱུར་",
+            "glossMarkdown": "```gloss\n\\ex □□□མཐར་གླང་【སྲུང་ཞེ】ས་བྱའི་དགྲ་བཅོམ་གོ་འཕང་ཐོབ་པར་གྱུར་\n\\gla མཐར་ གླང་སྲུང་ ཞེས་བྱའི་ དགྲ་བཅོམ་ གོ་འཕང་ ཐོབ་པར་ གྱུར་\n\\glb mthar glang.srung zhes.bya'i dgra.bcom go.'phang thob.par gyur\n\\glc 最終 Nāgapāla =ǫᴜᴀᴛ=ɢᴇɴ Arhat pada 獲得=ɴᴘ=ᴛᴇʀᴍ 變成.ᴘғᴠ.ᴘsᴛ\n\\ft ⋯⋯最終那位名為“象護”的人獲得了阿羅漢的果位。\n```",
+            "translation": "⋯⋯最終那位名為“象護”的人獲得了阿羅漢的果位。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_100",
+        "index": 99,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 78",
+            "text": "昔具威德阿育王"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_101",
+        "index": 100,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 79",
+            "text": "□□勝福收舍利"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_102",
+        "index": 101,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 80",
+            "text": "建寶塔於諸城□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_103",
+        "index": 102,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 81",
+            "text": "以□□照龍□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_104",
+        "index": 103,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 82",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_105",
+        "index": 104,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 83",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_106",
+        "index": 105,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 84",
+            "text": "仁王世主應茲□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_107",
+        "index": 106,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 85",
+            "text": "無量有情念□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_108",
+        "index": 107,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 86",
+            "text": "海洋之【邊】布佛門"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_109",
+        "index": 108,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 87",
+            "text": "海涯之際興佛法"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_110",
+        "index": 109,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 88",
+            "text": "海聚之福□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_111",
+        "index": 110,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 89",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_112",
+        "index": 111,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 90",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_113",
+        "index": 112,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 91",
+            "text": "□□□中具所需"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_114",
+        "index": 113,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 92",
+            "text": "自然秀潤貞堅石"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_115",
+        "index": 114,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 93",
+            "text": "□□妙天□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_116",
+        "index": 115,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 94",
+            "text": "一切有□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_117",
+        "index": 116,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 95",
+            "text": "□淨浮□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_118",
+        "index": 117,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 41",
+            "text": "𗢳𘏨𘛣𘝿𘕕𗔇𗹙",
+            "glossMarkdown": "```gloss\n\\num 41\n\\ex 𗢳𘏨𘛣𘝿𘕕𗔇𗹙\n\\gla 𗢳 𘏨 𘛣𘝿 𘕕𗔇𗹙\n\\glb tha̱¹ lləh¹ śa¹.li² so̱ṃh¹.wu̱h².rtser¹\n\\glc 佛 寶 舍利 三藏法\n\\ft 佛寶舍利三藏法\n```",
+            "translation": "佛寶舍利三藏法"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_119",
+        "index": 118,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 42",
+            "text": "𘋠𘏨𗭊𘆄𘙌𗜦𘃡",
+            "glossMarkdown": "```gloss\n\\num 42\n\\ex 𘋠𘏨𗭊𘆄𘙌𗜦𘃡\n\\gla 𘋠𘏨 𗭊𘆄 𘙌 𗜦 𘃡\n\\glb mə̱².lləh¹ ye¹-nə² kə llwih¹ vi¹\n\\glc 諸寶 職官名/等等 ᴅɪʀ.𝟣.ᴘꜰᴠ:ɪɴ 陷入（Voluntary） =ᴀᴜx\n\\ft （上句的佛寶舍利三藏法）諸寶被放入塔中\n```",
+            "translation": "（上句的佛寶舍利三藏法）諸寶被放入塔中"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ],
+        "notes": [
+          "1. 𗭊𘆄𘋩",
+          "2. 職官名 盈能：“西夏文法典《天盛律令》中反映的行监、溜首领、盈能，大致属于中下层军事首领，统领数十帐的为小首领、舍监，律令对他们的派遣、任命有着明确的规定:“盈能、副溜有应派遣时，监军司大人应亲自按所属同院溜顺序，于各首领处遴选，当派遣先后战斗有名，勇健有殊功、能行军规命令、人□□□折服，无非议者。”(注:《天盛律令》卷6《行监、溜首领、舍监派遣门》。”/ “盈能一职是最基层的牲畜检校官，在牧首领中选拔，每二百人或二百五十人中选拔一名。每年四月一日先由盈能对所有的官畜和新生的幼畜号印登记”",
+          "3. “向吉祥獅子求法”部分，被放進一個桶裡面",
+          "4. 𘃽 𗅆𘃽 入定",
+          "5. 聶鴻音處理成“种种宝物皆置入”",
+          "6. 夏俄漢英處理成了“於是”，詞典是怎麼確定出“虛詞 [grammatical word] 於是”這個詞義的，畢竟是個DIR2+PL，或者𗭊𘆄𘋩這個形式，毫無頭緒",
+          "7. 我覺得這裡確實適合處理成職官名，最開始我覺得如果是職官名，那麼我會預設𘋠𘏨和𗭊𘆄的位置調換，後面看到了𗜦，這個是被動的進入，和主動的𘃽不一樣。然後，我突然又想起來，我們讀毗盧遮那的時候，第五部分“向吉祥獅子求法”也用的是這個𗜦，所以，應該是吉祥獅子被放進一個桶裡面，後面的動作似乎都是被動？但是很遺憾我看藏語當時是དེའི་ཁར་སློབ་དཔོན་གྱེས་རྫ་མ་ཆེན་པོ་གཅིག་གི་ནང་དུ་བཞུགས་ནས།，就是主動坐進去的感覺，我現在有點疑惑了！",
+          "8. 盈能”这个问题是一个尚未解决的谜团，一开始的时候的确都是按职官理解的，证据是天盛律令；但后来根据夏藏对勘，我们发现“盈能”这个词对的都是藏文的la sogs pa，也就是说，“盈能”就是“能”（枚举后缀）。但是在我们重新把这个理解带入天盛律令的时候，发现有的行得通，比如有的列举了一堆职官abcd最后是“盈能”，那我们就可以说这里是“等等”的意思，但有的又行不通，好像还是只能按某种职官理解，就是“等等”"
+        ]
+      },
+      {
+        "id": "jyg_120",
+        "index": 119,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 43",
+            "text": "𗤢𘉕𗭼𗑗𘓐𗑉𘚅",
+            "glossMarkdown": "```gloss\n\\num 43\n\\ex 𗤢𘉕𗭼𗑗𘓐𗑉𘚅\n\\gla 𗤢 𘉕 𗭼 𗑗𘓐 𗑉 𘚅\n\\glb bi² reṃ² swi̱w¹ se̱¹.dzwo² me̱¹ la̱ṃ¹\n\\glc 下（此處為“下界”的縮寫） 光輝 明亮、照耀 清人，無罪的 人眼 照耀\n\\ft 人界被光輝照亮，照耀無罪的眼睛（？）\n```",
+            "translation": "人界被光輝照亮，照耀無罪的眼睛（？）"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_121",
+        "index": 120,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 44",
+            "text": "𗱕𘃺𘙌𗸸𗓏𗅋𗈰",
+            "glossMarkdown": "```gloss\n\\num 44\n\\ex 𗱕𘃺𘙌𗸸𗓏𗅋𗈰\n\\gla 𗱕 𘃺 𘙌 𗸸 𗓏 𗅋𗈰\n\\glb rur¹ mmə² kə¹ nthu¹ dźe? mi¹-rnar²\n\\glc 諸 境 ᴅɪʀ1.ᴘꜰᴠ:ɪɴ 察審 覽、瞻 ɴᴇɢ-墮落\n\\ft 審視諸境，不墮落\n```",
+            "translation": "審視諸境，不墮落"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_122",
+        "index": 121,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 45",
+            "text": "𗤁𗷖𗹬𘟣𗄊𘞙𗵆",
+            "glossMarkdown": "```gloss\n\\num 45\n\\ex 𗤁𗷖𗹬𘟣𗄊𘞙𗵆\n\\gla 𗤁𗷖 𗹬𘟣 𗄊 𘞙 𗵆\n\\glb tśhiw¹.tshwi̱w¹ se².du¹ zi² geh¹ śeṃ¹\n\\glc 六趣 有情眾生 全部 利益 成\n\\ft 成就六道有情眾生的全部利益\n```",
+            "translation": "成就六道有情眾生的全部利益"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_123",
+        "index": 122,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 46",
+            "text": "𗕑𗂧𗨮𗖍𗡙𗅋𗋃",
+            "glossMarkdown": "```gloss\n\\num 46\n\\ex 𗕑𗂧𗨮𗖍𗡙𗅋𗋃\n\\gla 𗕑𗂧 𗨮 𗖍𗡙𗅋𗋃\n\\glb khə².lheh² kah² nlla¹.yoṃ² mi¹-si¹\n\\glc 萬國 歌曲 稱讚 ɴᴇɢ-窮盡\n\\ft 萬國頌歌不窮盡\n```",
+            "translation": "萬國頌歌不窮盡"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_124",
+        "index": 123,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 47",
+            "text": "𘓳𗣷𗨫𘃪𗞞𗨻𗅉",
+            "glossMarkdown": "```gloss\n\\num 47\n\\ex 𘓳𗣷𗨫𘃪𗞞𗨻𗅉\n\\gla 𘓳𗣷 𗨫𘃪 𗞞 𗨻 𗅉\n\\glb rŋo̱ṃr².lhə̱? ġhu̱².dźwa¹ da² vwi̱² nuo¹\n\\glc 全備，具足（封號） 竭盡、完畢 ᴅɪʀ𝟣.ᴘꜰᴠ 為、作 後、及、又\n\\ft 完全充足完成後\n```",
+            "translation": "完全充足完成後"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_125",
+        "index": 124,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 96",
+            "text": "帝師喜幢吉祥賢"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 48",
+            "text": "□□𘊾𘋮𘆄𗈿𘆄𗴟𘃞？𗠁",
+            "glossMarkdown": "```gloss\n\\num 48\n\\ex □□𘊾𘋮𘆄𗈿𘆄𗴟𘃞？𗠁\n\\gla □□ 𘊾 𘋮𘆄 𗈿𘆄 𗴟𘃞 ？ 𗠁\n\\glb [ ] kaw¹ ryar¹.nə² tsha¹.nə² pa¹.lə¹ ？ mbu̱²\n\\glc 應當是：ཀུན་ དགའ་ རྒྱལ་ མཚན་ དཔལ་ བཟང་ པོ་\n\\ft （音譯藏語人名：）贡嘎堅贊桑波/（意譯：喜幢吉祥）\n```",
+            "translation": "（音譯藏語人名：）贡嘎堅贊桑波/（意譯：喜幢吉祥）"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 66～67",
+            "text": "མཆོད་རྟེན་གཙུག་ལག་ཁང་བཅས་འདི་ནི་བཞེངས་ཤིང་བླ་མ་ཏི་ཤྷརི་་གང་ 【ཀུན་དགའ་】རྒྱལ་（？）མཚན་དཔལ་ཞེས་བྱ་བ་དེ་ཡིས་རབ་གནས་བཟང་པོ་བྱས་",
+            "glossMarkdown": "```gloss\n\\ex མཆོད་རྟེན་གཙུག་ལག་ཁང་བཅས་འདི་ནི་བཞེངས་ཤིང་བླ་མ་ཏི་ཤྷརི་་གང་ 【ཀུན་དགའ་】རྒྱལ་（？）མཚན་དཔལ་ཞེས་བྱ་བ་དེ་ཡིས་རབ་གནས་བཟང་པོ་བྱས་\n\\gla མཆོད་རྟེན་ གཙུག་ལག་ཁང་ བཅས་ འདི་ནི་ བཞེངས་ ཤིང་ བླ་མ་ ཏི་ཤྷརི་ གང་ ཀུན་དགའ་རྒྱལ་མཚན་དཔལ་ ཞེས་བྱ་བ་ དེ་ཡིས་ རབ་གནས་ བཟང་པོ་ བྱས་\n\\glb mchod.rten gtsug.lag.khang bcas 'di.ni bzhengs shing bla.ma ti.shhri gang kun.dga'.rgyal.mtshan.dpal zhes.bya.ba de.yis rab.gnas bzang.po byas\n\\glc Stūpa Vihāra =ᴘᴏꜱꜱ =ɪɴᴅꜰ=ᴛᴏᴘ  修建 =ᴄᴏᴏʀᴅ 上師 帝師 =ǫ 喜幢吉祥 =ǫᴜᴀᴛ ɪɴᴅꜰ=ᴇʀɢ pratiṣṭhā Bhadrā =ᴀᴜx\n\\ft 至於修建這個佛塔和寺廟，是哪位帝師上師（修建的）？那名為「喜幢吉祥」的人做了很好的開光儀式。\n```",
+            "translation": "至於修建這個佛塔和寺廟，是哪位帝師上師（修建的）？那名為「喜幢吉祥」的人做了很好的開光儀式。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut",
+          "tibetan"
+        ],
+        "notes": [
+          "སྐྲ་ཟླ་",
+          "1. m往前走了？"
+        ]
+      },
+      {
+        "id": "jyg_126",
+        "index": 125,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 97",
+            "text": "慶讚□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_127",
+        "index": 126,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 98",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_128",
+        "index": 127,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 99",
+            "text": "□□□□□上奉"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_129",
+        "index": 128,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 100",
+            "text": "有說所成勝義利"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_130",
+        "index": 129,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 101",
+            "text": "□□□具□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_131",
+        "index": 130,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 102",
+            "text": "□□更□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_132",
+        "index": 131,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 103",
+            "text": "□□山言□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_133",
+        "index": 132,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 104",
+            "text": "鎮靜大地而不遷"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 72",
+            "text": "གླིང་བཞི་མཐའ་དག་ཉིན་ཞག་གཅི（ག་？）⋯⋯སྙོགས་（？）མེད་འཁོར་⋯⋯",
+            "glossMarkdown": "```gloss\n\\ex གླིང་བཞི་མཐའ་དག་ཉིན་ཞག་གཅི（ག་？）⋯⋯སྙོགས་（？）མེད་འཁོར་⋯⋯\n\\gla གླིང་བཞི་ མཐའ་དག་ ཉིན་ཞག་ གཅིག་ སྙོགས་ མེད་ འཁོར་\n\\glb gling.bzhi mtha'.dag nyin.zhag gcig snyogs med 'khor\n\\glc caturdvīpa 所有、全部 ahorātram ɴᴜᴍ.1 混濁、混亂 ɴᴇɢ.ᴇᴠ 圍繞、轉動\n\\ft 整個四大部洲在一個晝夜之間，無有混亂地轉動。\n```",
+            "translation": "整個四大部洲在一個晝夜之間，無有混亂地轉動。"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_134",
+        "index": 133,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 105",
+            "text": "我□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_135",
+        "index": 134,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 106",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_136",
+        "index": 135,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 107",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_137",
+        "index": 136,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 108",
+            "text": "皆知日光妙□敬"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_138",
+        "index": 137,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 109",
+            "text": "□□□□過百千"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_139",
+        "index": 138,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 110",
+            "text": "□□□世□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_140",
+        "index": 139,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 111",
+            "text": "利世圓明賢善人"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 88",
+            "text": ".....【ཅག་ད་】ཕན་མཛད་བློ་ལྡན……བུ་དམ་པ་རྣམས་",
+            "glossMarkdown": "```gloss\n\\ex .....【ཅག་ད་】ཕན་མཛད་བློ་ལྡན……བུ་དམ་པ་རྣམས་\n\\gla ཅག་ ད་ ཕན་ མཛད་ བློ་ལྡན་ དམ་པ་ རྣམས་\n\\glb cag da phan mdzad blo.ldan dam.pa rnams\n\\glc =ᴘʟ =ᴘʀꜱ hita 智慧的 智識=ᴘᴏꜱꜱ 殊勝 =ᴘʟ\n\\ft ⋯⋯（我）們現在⋯⋯利益⋯⋯有智慧的賢聖們⋯⋯\n```",
+            "translation": "⋯⋯（我）們現在⋯⋯利益⋯⋯有智慧的賢聖們⋯⋯"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_141",
+        "index": 140,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 112",
+            "text": "如中秋月□□□"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 89",
+            "text": "འཕྲིན་ལས་འོད་དཀར་ཀུན་ལ་སྙོམས་པའི་རྙོག་མེད་སྟོན་ཁའི་ཟླ་བ་དག་",
+            "glossMarkdown": "```gloss\n\\ex འཕྲིན་ལས་འོད་དཀར་ཀུན་ལ་སྙོམས་པའི་རྙོག་མེད་སྟོན་ཁའི་ཟླ་བ་དག་\n\\gla འཕྲིན་ལས་ འོད་དཀར་ ཀུན་ལ་ སྙོམས་པའི་ རྙོག་མེད་ སྟོན་ཁའི་ ཟླ་བ་ དག་\n\\glb 'phrin.las 'od.dkar kun.la snyoms.pa'i rnyog.med ston.kha'i zla.ba dag\n\\glc karma 白光 所有=ʟᴏᴄ samatā=ɢᴇɴ anāvila 秋天=ɢᴇɴ 月亮 =ᴘʟ\n\\ft 在所有白光的事業中，平等的無垢秋月們\n```",
+            "translation": "在所有白光的事業中，平等的無垢秋月們"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tibetan"
+        ],
+        "notes": [
+          "1. 如月之恆，如日之升"
+        ]
+      },
+      {
+        "id": "jyg_142",
+        "index": 141,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 113",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_143",
+        "index": 142,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 114",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_144",
+        "index": 143,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 115",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_145",
+        "index": 144,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 116",
+            "text": "□王□□聞□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_146",
+        "index": 145,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 117",
+            "text": "三寶□然□明珠"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_147",
+        "index": 146,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 118",
+            "text": "□之□光琢□智"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_148",
+        "index": 147,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 119",
+            "text": "一切有情蒙利益"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_149",
+        "index": 148,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 120",
+            "text": "能圓世間□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_150",
+        "index": 149,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 121",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_151",
+        "index": 150,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 122",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_152",
+        "index": 151,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 123",
+            "text": "□□□□□舍□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_153",
+        "index": 152,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 124",
+            "text": "與天地□無量壽"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_154",
+        "index": 153,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 125",
+            "text": "如摩尼寶□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_155",
+        "index": 154,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 126",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_156",
+        "index": 155,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 127",
+            "text": "穆穆仁皇慈懿後"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_157",
+        "index": 156,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 128",
+            "text": "聖種神苗□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_158",
+        "index": 157,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 129",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_159",
+        "index": 158,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 130",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_160",
+        "index": 159,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 131",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_161",
+        "index": 160,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 49",
+            "text": "𗼃𘋨𘘚𗾤𘞙𗠁𗫻",
+            "glossMarkdown": "```gloss\n\\num 49\n\\ex 𗼃𘋨𘘚𗾤𘞙𗠁𗫻\n\\gla 𗼃𘋨 𘘚 𗾤 𘞙 𗠁 𗫻\n\\glb śeṃ².dzwə¹ ndze² ghu¹ geh¹ mbu̱² ndźe¹\n\\glc 聖帝 師 請、召喚 利益 殊勝 安住\n\\ft 召喚聖帝師，安住殊勝的利益\n```",
+            "translation": "召喚聖帝師，安住殊勝的利益"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_162",
+        "index": 161,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 50",
+            "text": "𗍺𘐔𗴿𗒀𘜶𗥩𘊴",
+            "glossMarkdown": "```gloss\n\\num 50\n\\ex 𗍺𘐔𗴿𗒀𘜶𗥩𘊴\n\\gla 𗍺𘐔 𗴿𗒀 𘜶𗥩 𘊴\n\\glb tśa¹.tshwi̱w¹ kuh¹.tshwi̱w¹ lleh².lwu² thu̱¹\n\\glc 敬禮 供養 大會 設置\n\\ft 設置禮敬、供養的大會\n```",
+            "translation": "設置禮敬、供養的大會"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_163",
+        "index": 162,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 51",
+            "text": "𗡙𘅝𘙇𘃡𘓞𘍞𘏋",
+            "glossMarkdown": "```gloss\n\\num 51\n\\ex 𗡙𘅝𘙇𘃡𘓞𘍞𘏋\n\\gla 𗡙𘅝 𘙇 𘃡 𘓞 𘍞𘏋\n\\glb yoṃ².lwu² rər² vi¹ tih¹ wo̱h¹.sə̱¹\n\\glc 讚慶 ᴅɪʀ𝟣.ᴘꜰᴠ 做 願望 圓滿\n\\ft 做讚慶，圓滿誓願\n```",
+            "translation": "做讚慶，圓滿誓願"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_164",
+        "index": 163,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 52",
+            "text": "𗼃𘋨𗞔𘐂𘓞𘒣𗄈",
+            "glossMarkdown": "```gloss\n\\num 52\n\\ex 𗼃𘋨𗞔𘐂𘓞𘒣𗄈\n\\gla 𗼃𘋨 𗞔𘐂 𘓞𘒣 𗄈\n\\glb śeṃ².dzwə¹ śa¹.nwəh² tih¹.da̱h² śow¹\n\\glc 聖帝 燒香 誓言 發起ᴀ\n\\ft 聖帝燒香，發誓言\n```",
+            "translation": "聖帝燒香，發誓言"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_165",
+        "index": 164,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 53",
+            "text": "𘕕𗐯𗥃𘎳𘍔𗗚𗗙",
+            "glossMarkdown": "```gloss\n\\num 53\n\\ex 𘕕𗐯𗥃𘎳𘍔𗗚𗗙\n\\gla 𘕕𗐯 𗥃𘎳 𘍔𗗚 𗗙\n\\glb so̱ṃh¹.qae̱h² rllər¹.nvwi̱¹ tśih¹.goṃ² ye¹\n\\glc 三界 四生 苦海 =ᴏʙʟ/ᴅᴀᴛ\n\\ft 在贈施福田給（來自下句）三界四生的苦海地方\n```",
+            "translation": "在贈施福田給（來自下句）三界四生的苦海地方"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 54",
+            "text": "𗼖𗆖𗷖𘏚𗵘𘗐𗨻",
+            "glossMarkdown": "```gloss\n\\num 54\n\\ex 𗼖𗆖𗷖𘏚𗵘𘗐𗨻\n\\gla 𗼖𗆖 𗷖 𘏚 𗵘 𘗐 𗨻\n\\glb lo¹.rar¹ tshwi̱w¹ tih² tśa¹ de² vwi̱²\n\\glc 福田 贈送 =ɴᴍʟᴢ 道 ᴅɪʀ.𝟤 願\n\\ft （接上句）祈願成就道\n```",
+            "translation": "（接上句）祈願成就道"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ],
+        "notes": [
+          "1. བསོད་ནམས་ཀྱི་ཞིང་ 看不出來漢式還是藏式",
+          "2. 凡師父：于三界四生苦海，赠福田处愿为道"
+        ]
+      },
+      {
+        "id": "jyg_166",
+        "index": 165,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 55",
+            "text": "𗼃𘋨𘁮𗔀𘗽𗕑𗩟",
+            "glossMarkdown": "```gloss\n\\num 55\n\\ex 𗼃𘋨𘁮𗔀𘗽𗕑𗩟\n\\gla 𗼃𘋨 𘁮𗔀 𘗽 𗕑𗩟\n\\glb śeṃ².dzwə¹ zəh¹.va¹ zoh² khə².tśeh¹\n\\glc 聖帝 父子 壽、世 萬歲\n\\ft 聖帝父子年歲（是）萬歲\n```",
+            "translation": "聖帝父子年歲（是）萬歲"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_167",
+        "index": 166,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 56",
+            "text": "𗂧𗪚𘗕𗵆𘚶𗼮𘝇",
+            "glossMarkdown": "```gloss\n\\num 56\n\\ex 𗂧𗪚𘗕𗵆𘚶𗼮𘝇\n\\gla 𗂧𗪚 𘗕 𗵆 𘚶𗼮 𘝇\n\\glb lheh².du̱¹ rẓae̱r² śeṃ¹ lə¹.dzuh² nświ²\n\\glc 國泰 居住 成 風雨 調、應、隨、順\n\\ft 國泰成為居住（的地方），風雨順遂\n```",
+            "translation": "國泰成為居住（的地方），風雨順遂"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ],
+        "notes": [
+          "1. 國泰民安 𗂧𗪚𘂀𗴴"
+        ]
+      },
+      {
+        "id": "jyg_168",
+        "index": 167,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 57",
+            "text": "𘓺𘜹𘓺𗕪𗹙𘗐𘓟",
+            "glossMarkdown": "```gloss\n\\num 57\n\\ex 𘓺𘜹𘓺𗕪𗹙𘗐𘓟\n\\gla 𘓺𘜹 𘓺𗕪 𗹙 𘗐 𘓟\n\\glb rŋwə̱r¹.dzo̱ṃ¹ rŋwə̱r¹.meh¹ rtser¹ de² dẓae̱²\n\\glc 皇后 天女 法 ᴅɪʀ.𝟤 信仰\n\\ft 皇后天女祈願信仰教法\n```",
+            "translation": "皇后天女祈願信仰教法"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_169",
+        "index": 168,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 58",
+            "text": "𘝞𘟫𗂸𗂅𗣼𘄡𘃸",
+            "glossMarkdown": "```gloss\n\\num 58\n\\ex 𘝞𘟫𗂸𗂅𗣼𘄡𘃸\n\\gla 𘝞𘟫 𗂸𗂅 𗣼𘄡 𘃸\n\\glb rywər².ġha̱h¹ bi².rmer² tśha².seh² lleh¹\n\\glc 文武 臣僚 德、智 盛、增\n\\ft 文武臣僚增加德智\n```",
+            "translation": "文武臣僚增加德智"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_170",
+        "index": 169,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 132",
+            "text": "□慎風雨五穀登"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 59",
+            "text": "𗏁𘌎𗵆𘇲𗫴𘊐𗂆",
+            "glossMarkdown": "```gloss\n\\num 59\n\\ex 𗏁𘌎𗵆𘇲𗫴𘊐𗂆\n\\gla 𗏁𘌎 𗵆𘇲 𗫴 𘊐 𗂆\n\\glb ŋwə̱¹.śi² śeṃ¹.vwi̱¹ mma¹ ke¹ zeh¹\n\\glc 五穀 成熟 果實 ᴅɪʀ.𝟤 結果\n\\ft 五穀成熟，果實將結\n```",
+            "translation": "五穀成熟，果實將結"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_171",
+        "index": 170,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 60",
+            "text": "𘂀𗚉𗼖𗹢𗉜𘗐𗤋",
+            "glossMarkdown": "```gloss\n\\num 60\n\\ex 𘂀𗚉𗼖𗹢𗉜𘗐𗤋\n\\gla 𘂀𗚉 𗼖 𗹢 𗉜 𘗐 𗤋\n\\glb se².yu² lo¹ doh² ndze̱¹ de² me¹\n\\glc 百姓 福德 修造 爭論 ᴅɪʀ.𝟤 ɴᴇɢ.ᴇx.ᴠ\n\\ft 百姓修福德，爭論將不存在\n```",
+            "translation": "百姓修福德，爭論將不存在"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_172",
+        "index": 171,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 61",
+            "text": "𘕕𗧹𗒹𗧹𘀆□□",
+            "glossMarkdown": "```gloss\n\\num 61\n\\ex 𘕕𗧹𗒹𗧹𘀆□□\n\\gla 𘕕 𗧹 𗒹 𗧹 𘀆 □□\n\\glb so̱ṃh¹ rgir¹ śah¹ rgir¹ ne²-\n\\glc 三 災難 七 禍患 ᴅɪʀ.𝟤.ᴅᴏᴡɴ-\n\\ft 三災七禍...\n```",
+            "translation": "三災七禍..."
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_173",
+        "index": 172,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 62",
+            "text": "𘂀𗚉𗦬𗖵𗢳𘗐𗵆",
+            "glossMarkdown": "```gloss\n\\num 62\n\\ex 𘂀𗚉𗦬𗖵𗢳𘗐𗵆\n\\gla 𘂀𗚉 𗦬 𗖵 𗢳 𘗐 𗵆\n\\glb se².yu² ġu̱² bu¹ tha̱¹ de² śeṃ¹\n\\glc 百姓 總共 =ɪɴꜱᴛʀ 佛 ᴅɪʀ.𝟤 成就\n\\ft 憑藉全部百姓，將成佛\n```",
+            "translation": "憑藉全部百姓，將成佛"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_174",
+        "index": 173,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 63",
+            "text": "𘙇𗫡𘉏𗲠𗅋𗋃𗌭",
+            "glossMarkdown": "```gloss\n\\num 63\n\\ex 𘙇𗫡𘉏𗲠𗅋𗋃𗌭\n\\gla 𘙇 𗫡 𘉏𗲠 𗅋𗋃 𗌭\n\\glb rər² nə² tsho̱ṃh².ŋa̱¹ mi¹-si¹ qu̱¹\n\\glc ᴅɪʀ.𝟤. 至、到 虛空 ɴᴇɢ-窮盡 =ᴄᴏɴᴅ\n\\ft 將到達，如果虛空不窮盡\n```",
+            "translation": "將到達，如果虛空不窮盡"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_175",
+        "index": 174,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 64",
+            "text": "𗧓𘓞𗅋𘃪𗏹𗅋𗋃",
+            "glossMarkdown": "```gloss\n\\num 64\n\\ex 𗧓𘓞𗅋𘃪𗏹𗅋𗋃\n\\gla 𗧓 𘓞 𗅋𘃪 𗏹 𗅋𗋃\n\\glb ŋa̱² tih¹ mi¹.dźwa¹ yu² mi¹.si¹\n\\glc 𝟣ꜱɢ 願誓 ɴᴇɢ-終、竟、畢 常、永 不盡\n\\ft 我願無窮永不盡\n```",
+            "translation": "我願無窮永不盡"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_176",
+        "index": 175,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 133",
+            "text": "河清海晏如□花"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_177",
+        "index": 176,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 134",
+            "text": "□民□業相精明"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_178",
+        "index": 177,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 135",
+            "text": "國師南加惺機資"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 65",
+            "text": "𗂧𘘚𘀍𘉑𘀺𗸹𘄂𘈷",
+            "glossMarkdown": "```gloss\n\\num 65\n\\ex 𗂧𘘚𘀍𘉑𘀺𗸹𘄂𘈷\n\\gla 𗂧𘘚 𘀍𘉑 𘀺 𗸹𘄂 𘈷\n\\glb lheh².ndze² na².mə¹ kha² sə².ŋgi¹ gi²\n\\glc 國師 ནམ་ མཁའ་ སེང་གེ་ སྲས་/子\n\\ft （音譯藏語人名）國師ནམ་མཁའ་སེང་གེ་སྲས་\n```",
+            "translation": "（音譯藏語人名）國師ནམ་མཁའ་སེང་གེ་སྲས་"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ],
+        "notes": [
+          "1. 以下都是同位語的關係",
+          "2. ནམ་མཁའ་སེང་གེ་",
+          "3. 这个子来自藏文，根本就不是弟子，藏传佛教有一种说法，把师徒成为父子，比如rje btsun yab sras就是指宗喀巴师徒三尊，龙树和他的弟子提婆也被成为klu sgrub yab sras",
+          "4. 所有人名的结构，都是官职+名称，那么前面这个国师南伽……子，这一串没法解释了，不符合这个结构,只有一种可能,那就是这个就是他的title"
+        ]
+      },
+      {
+        "id": "jyg_179",
+        "index": 178,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 139",
+            "text": "特奉聖詔□□□"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 66",
+            "text": "𗿢𗖵𗈪𘍞𗨫𘃪𗇋",
+            "glossMarkdown": "```gloss\n\\num 66\n\\ex 𗿢𗖵𗈪𘍞𗨫𘃪𗇋\n\\gla 𗿢 𗖵 𗈪𘍞 𗨫𘃪 𗇋\n\\glb rzu̱r² bu¹ a¹.wo̱h¹ ġhu̱².dźwa¹ rmer²\n\\glc 詔敕 =ɪɴꜱᴛʀ 全部、總共 完畢 =ɴᴍʟᴢ\n\\ft 依詔協同完成（這功德記）的人：\n```",
+            "translation": "依詔協同完成（這功德記）的人："
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_180",
+        "index": 179,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 136",
+            "text": "通顯密教□□□"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 67",
+            "text": "𗏴𗓦𗍫𘋠𘕿𗹠𗄎",
+            "glossMarkdown": "```gloss\n\\num 67\n\\ex 𗏴𗓦𗍫𘋠𘕿𗹠𗄎\n\\gla 𗏴 𗓦 𗍫𘋠 𘕿 𗹠𗄎\n\\glb dźu¹ ndwu̱² nnə¹.mə̱² ġha̱² rer¹.llih²\n\\glc 顯、明 秘密 二種 =ʟᴏᴄ 巧勇\n\\ft 工於善巧顯密二教\n```",
+            "translation": "工於善巧顯密二教"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_181",
+        "index": 180,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 137",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_182",
+        "index": 181,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 138",
+            "text": "□□□□□□□"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 68",
+            "text": "𗉺𗐺𗣀𗫻𗹏𗘦𘘚",
+            "glossMarkdown": "```gloss\n\\num 68\n\\ex 𗉺𗐺𗣀𗫻𗹏𗘦𘘚\n\\gla 𗉺𗐺 𗣀𗫻 𗹏𗘦 𘘚\n\\glb ṣaa̱¹.mi̱ṃ¹ rer².ndźe¹ do̱ṃ¹.dźe¹ ndze²\n\\glc śramana རིན་ཆེན་ རྡོ་རྗེ 師\n\\ft （音譯藏語人名）沙門རིན་ཆེན་རྡོ་རྗེ師\n```",
+            "translation": "（音譯藏語人名）沙門རིན་ཆེན་རྡོ་རྗེ師"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_183",
+        "index": 182,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 140",
+            "text": "□史大夫□大平"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 69",
+            "text": "𗗠□□𗥑𗊺𗕔𗦮𘆄",
+            "glossMarkdown": "```gloss\n\\num 69\n\\ex 𗗠□□𗥑𗊺𗕔𗦮𘆄\n\\gla 𗗠□□𗥑 𗊺 𗕔 𗦮𘆄\n\\glb nllaa̱¹??hu̱¹ ha̱² the̱¹ phe¹.nə²\n\\glc 某某大夫 賀 太 平\n\\ft （音譯漢語人名）某某大夫賀太平\n```",
+            "translation": "（音譯漢語人名）某某大夫賀太平"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ],
+        "notes": [
+          "1. 御史大夫（[條目24](http://ccamc.co/tangut.php?n4694=%F0%97%A5%91)）𗘼𘏸𗕔𗥑"
+        ]
+      },
+      {
+        "id": "jyg_184",
+        "index": 183,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 141",
+            "text": "大都留守安賽罕"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 70",
+            "text": "𗕔𗣔𘄊𗅁𗫍𗅁𗧓𗕘𘋅𗗟",
+            "glossMarkdown": "```gloss\n\\num 70\n\\ex 𗕔𗣔𘄊𗅁𗫍𗅁𗧓𗕘𘋅𗗟\n\\gla 𗕔𗣔 𘄊𗅁 𗫍𗅁 𗧓𗕘 𘋅 𗗟\n\\glb the̱¹.tu̱¹ li¹.wu̱² śi¹.wu̱² ŋa̱².ŋə̱¹ sa̱ṃ¹ ye¹\n\\glc 大都 留 守 安 ᠰᠠᠢᠨ/sain/賽 罕\n\\ft （音譯漢語職官名、蒙古語人名）大都留守安賽罕\n```",
+            "translation": "（音譯漢語職官名、蒙古語人名）大都留守安賽罕"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 100",
+            "text": "ཐའི་ཁི་སའི་གང་（？）ལིའུ་ཤཧྲིའུ་གིམ་【ག】འི་དབེན་ཤཧྲི་སྤོ་ཨེ་ཨི་",
+            "glossMarkdown": "```gloss\n\\ex ཐའི་ཁི་སའི་གང་（？）ལིའུ་ཤཧྲིའུ་གིམ་【ག】འི་དབེན་ཤཧྲི་སྤོ་ཨེ་ཨི་\n\\gla ཐའི་ཁི་སའི་ གང་ ལིའུ་ཤཧྲིའུ་ གིམ་གའི་ དབེན་ཤཧྲི་ སྤོ་ ཨེ་ ཨི་\n\\glb tha’i.khi.s’i gang li’u.shhri’u gim.ga’i dben.shhri spo e i\n\\glc 太師 ？ 留守 金剛 文殊 ？ ？ ？\n\\ft 太師？留守？金剛文殊？？？\n```",
+            "translation": "太師？留守？金剛文殊？？？"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut",
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_185",
+        "index": 184,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 142",
+            "text": "資政院使金剛義"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 71",
+            "text": "𗁷𘆄𗺉𗕘𗤩𘏸𘎫𗕘𘊾𘄂",
+            "glossMarkdown": "```gloss\n\\num 71\n\\ex 𗁷𘆄𗺉𗕘𗤩𘏸𘎫𗕘𘊾𘄂\n\\gla 𗁷𘆄 𗺉𗕘 𗤩 𘏸 𘎫𗕘 𘊾 𘄂\n\\glb qhaa̱¹.nə² tśhi².ŋə̱¹ ghwaṃ¹ ṣaə̱¹ ki¹.ŋə̱¹ kaw¹ ŋgi¹\n\\glc 資 政 院 使 金 剛 義\n\\ft （音譯漢語職官名、漢語讀音人名）資政院使金剛義\n```",
+            "translation": "（音譯漢語職官名、漢語讀音人名）資政院使金剛義"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_186",
+        "index": 185,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 143",
+            "text": "太府太卿□□□"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 72",
+            "text": "𗕔𗥑𗕔𘔺𘆄𘐀𘜤𗅝",
+            "glossMarkdown": "```gloss\n\\num 72\n\\ex 𗕔𗥑𗕔𘔺𘆄𘐀𘜤𗅝\n\\gla 𗕔𗥑 𗕔 𘔺𘆄 𘐀 𘜤 𗅝\n\\glb the̱¹.hu̱¹ the̱¹ khi².nə² phə̱¹ ha¹ beh¹\n\\glc 太府 太 卿 普 賢 吉\n\\ft （音譯漢語職官名、漢語讀音人名）太府太卿普賢吉\n```",
+            "translation": "（音譯漢語職官名、漢語讀音人名）太府太卿普賢吉"
+          }
+        ],
+        "languages": [
+          "chinese",
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_187",
+        "index": 186,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 73",
+            "text": "𗶩 𗊄 𗔄 𘃜 𗫍 𘜘 𘆄",
+            "glossMarkdown": "```gloss\n\\num 73\n\\ex 𗶩 𗊄 𗔄 𘃜 𗫍 𘜘 𘆄\n\\gla 𗶩 𗊄 𗔄𘃜 𗫍 𘜘 𘆄\n\\glb thi² teṃ¹ baa̱².rar¹ śi¹ rir¹ nə²\n\\glc 提 點 pāl/bal/八剌 實 里 =ᴘʟ\n\\ft 提點八剌實里等等\n```",
+            "translation": "提點八剌實里等等"
+          },
+          {
+            "lang": "tibetan",
+            "label": "Tib 101",
+            "text": "ཐའི་ཁིང་བ་ལ་ཤི་རི་ཐི་ཏེམ་སེའུ་ཏུ་ཛུང་གྭོན་ལ་སོགས་རྣམས་",
+            "glossMarkdown": "```gloss\n\\ex ཐའི་ཁིང་བ་ལ་ཤི་རི་ཐི་ཏེམ་སེའུ་ཏུ་ཛུང་གྭོན་ལ་སོགས་རྣམས་\n\\gla ཐའི་ ཁིང་ བ་ལ་ཤི་རི་ ཐི་ཏེམ་སེའུ་ ཏུ་ཛུང་གྭོན་ ལ་སོགས་རྣམས་\n\\glb tha'i khing ba.la.shi.ri thi.tem.se'u tu.dzung.gwon la.sogs.rnams\n\\glc 太 卿 Prajñāśrī 提點司 大總管 =ᴘʟ\n\\ft （音譯漢語、梵語人名）太卿Prajñāśrī提點司大總管等等。\n```",
+            "translation": "（音譯漢語、梵語人名）太卿Prajñāśrī提點司大總管等等。"
+          }
+        ],
+        "languages": [
+          "tangut",
+          "tibetan"
+        ],
+        "notes": [
+          "1. 石匠錯字",
+          "2. 钦定辽金元三史国语解(四库全书本)/辽史语解卷10 ：实鲁衮〈蒙古语朴素也卷五十六作实里薛衮〉"
+        ]
+      },
+      {
+        "id": "jyg_188",
+        "index": 187,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 74",
+            "text": "𗩴𘕿𗪺𘎼𗶻𘚻𗇋",
+            "glossMarkdown": "```gloss\n\\num 74\n\\ex 𗩴𘕿𗪺𘎼𗶻𘚻𗇋\n\\gla 𗩴 𘕿 𗪺𘎼 𗶻𘚻 𗇋\n\\glb nni̱w² ġha̱² ġhai̱¹.thə¹ śwəh².di̱² rmer²\n\\glc 善 =ʟᴏᴄ/ᴀʟʟ 盡力 隨喜 =ɴᴍʟᴢ\n\\ft 盡力向善，隨喜的人：\n```",
+            "translation": "盡力向善，隨喜的人："
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 75",
+            "text": "𗍅𘓐𗴮𘓁𗪺□□",
+            "glossMarkdown": "```gloss\n\\num 75\n\\ex 𗍅𘓐𗴮𘓁𗪺□□\n\\gla 𗍅𘓐 𗴮 𘓁 𗪺 □□\n\\glb rkər¹.dzwo² deh¹ lləh¹ ġhai̱¹\n\\glc 匠人 類、族、軰 =ᴄᴏɴᴄ/ᴄᴏɴᴊ 力、势\n\\ft 匠人類以及力...：\n```",
+            "translation": "匠人類以及力...："
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 76",
+            "text": "□□𘎟𗖵𗑷𘗐𗵆",
+            "glossMarkdown": "```gloss\n\\num 76\n\\ex □□𘎟𗖵𗑷𘗐𗵆\n\\gla □□ 𘎟 𗖵 𗑷 𘗐 𗵆\n\\glb [ ]  nṣaa̱² bu¹ to̱² de² śeṃ¹\n\\glc [ ] 祈願 =ɪɴꜱᴛʀ 皆、悉、盡 ᴅɪʀ.𝟤 成就\n\\ft 憑藉...發願，將會成就全部\n```",
+            "translation": "憑藉...發願，將會成就全部"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 77",
+            "text": "𗖰𘋓𘓆𗖵𗰖𘃨𗇋",
+            "glossMarkdown": "```gloss\n\\num 77\n\\ex 𗖰𘋓𘓆𗖵𗰖𘃨𗇋\n\\gla 𗖰 𘋓 𘓆 𗖵 𗰖 𘃨 𗇋\n\\glb rlwə̱r² ŋgə² lləh¹ bu¹ nṣao̱¹ rghər¹ rmer²\n\\glc 經典 注疏 論 =ɪɴꜱᴛʀ 集、輯 做、作、造作 =ɴʟᴍᴢ\n\\ft 憑藉經典的注疏、論，寫作合集的人：\n```",
+            "translation": "憑藉經典的注疏、論，寫作合集的人："
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 78",
+            "text": "𗉺𗐺𗷅𘈷𘟛𗧥𗥑",
+            "glossMarkdown": "```gloss\n\\num 78\n\\ex 𗉺𗐺𗷅𘈷𘟛𗧥𗥑\n\\gla 𗉺𗐺 𗷅𘈷 𘟛 𗧥 𗥑\n\\glb ṣaa̱¹.mi̱ṃ¹ śə².gi² rźər¹ rzir² hu̱¹\n\\glc śramana 釋子 智慧 永遠 福\n\\ft 沙門釋子智永福\n```",
+            "translation": "沙門釋子智永福"
+          },
+          {
+            "lang": "tangut",
+            "label": "Tang 79",
+            "text": "𗕔𗣔𘄀𗗆𘊾𗎭𗫻",
+            "glossMarkdown": "```gloss\n\\num 79\n\\ex 𗕔𗣔𘄀𗗆𘊾𗎭𗫻\n\\gla 𗕔𗣔 𘄀 𗗆𘊾 𗎭 𗫻\n\\glb the̱¹.tu̱¹ tśu¹ si̱ṃ¹.kaw¹ mmi¹ ndźe¹\n\\glc 大都 竺 saṃgha 寺院 安住\n\\ft 安住在大都天竺僧團（的）寺院中\n```",
+            "translation": "安住在大都天竺僧團（的）寺院中"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ],
+        "notes": [
+          "1. 懷疑是發願一詞：𘓞𘎟",
+          "2. 所願皆成"
+        ]
+      },
+      {
+        "id": "jyg_189",
+        "index": 188,
+        "section": "正文三語勘同（東壁正細書）",
+        "witnesses": [
+          {
+            "lang": "tangut",
+            "label": "Tang 80",
+            "text": "𗉺𗐺𘄡𗤓𘚿𗌰𗣳",
+            "glossMarkdown": "```gloss\n\\num 80\n\\ex 𗉺𗐺𘄡𗤓𘚿𗌰𗣳\n\\gla 𗉺𗐺 𘄡 𗤓 𘚿𗌰 𗣳\n\\glb ṣaa̱¹.mi̱ṃ¹ seh² ntho¹ me².pu̱h² seh²\n\\glc śramana 智慧 美妙 番姓：咩布/酩布 書寫\n\\ft 沙門智妙咩布書寫\n```",
+            "translation": "沙門智妙咩布書寫"
+          }
+        ],
+        "languages": [
+          "tangut"
+        ]
+      },
+      {
+        "id": "jyg_190",
+        "index": 189,
+        "section": "其餘的漢語銘文",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 144",
+            "text": "□□□□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_191",
+        "index": 190,
+        "section": "其餘的漢語銘文",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 145",
+            "text": "□□□□□□臣"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_192",
+        "index": 191,
+        "section": "其餘的漢語銘文",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 146",
+            "text": "運力運心增福利"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_193",
+        "index": 192,
+        "section": "其餘的漢語銘文",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 147",
+            "text": "諸□人□□□人"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_194",
+        "index": 193,
+        "section": "其餘的漢語銘文",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 148",
+            "text": "□連經過□□建"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_195",
+        "index": 194,
+        "section": "其餘的漢語銘文",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 149",
+            "text": "賴於天子明明德"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_196",
+        "index": 195,
+        "section": "其餘的漢語銘文",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 150",
+            "text": "同成無上大菩提"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_197",
+        "index": 196,
+        "section": "其餘的漢語銘文",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 151",
+            "text": "欽奉聖詔記功【德】"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_198",
+        "index": 197,
+        "section": "其餘的漢語銘文",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 152",
+            "text": "梵蕃蒙古之本義"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_199",
+        "index": 198,
+        "section": "其餘的漢語銘文",
+        "witnesses": [
+          {
+            "lang": "chinese",
+            "label": "Chin 153",
+            "text": "採摭經□□□□"
+          }
+        ],
+        "languages": [
+          "chinese"
+        ]
+      },
+      {
+        "id": "jyg_200",
+        "index": 199,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 2",
+            "text": "རྟག་བདེ་བདག་དང་གཙང་བའི་ཡོན་ཏན་དུ་མ་དག་དང་ལྡན་པ་དང་",
+            "glossMarkdown": "```gloss\n\\ex རྟག་བདེ་བདག་དང་གཙང་བའི་ཡོན་ཏན་དུ་མ་དག་དང་ལྡན་པ་དང་\n\\gla རྟག་ བདེ་ བདག་དང་ གཙང་བའི་ ཡོན་ཏན་ དུ་མ་ དག་དང་ ལྡན་པ་དང་\n\\glb rtag bde bdag.dang gtsang.ba'i yon.tan du.ma dag.dang ldan.pa.dang\n\\glc [恆常] [安樂] [主宰-AND] [清淨-GEN] [功德] [許多] [純淨-AND] [具足-AND]\n\\ft 具足了恆常、安樂、主宰和清淨等眾多純淨的功德。\n```",
+            "translation": "具足了恆常、安樂、主宰和清淨等眾多純淨的功德。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_201",
+        "index": 200,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 6",
+            "text": "མ་རིག་གཉིད་ཀྱིས་ནོན་པའི་སྲིད་པར་སྲིད་པ་ཇི་སྲིད་སྲིད་པ་ཅན་",
+            "glossMarkdown": "```gloss\n\\ex མ་རིག་གཉིད་ཀྱིས་ནོན་པའི་སྲིད་པར་སྲིད་པ་ཇི་སྲིད་སྲིད་པ་ཅན་\n\\gla མ་རིག་ གཉིད་ཀྱིས་ ནོན་པའི་ སྲིད་པར་ སྲིད་པ་ ཇི་སྲིད་ སྲིད་པ་ཅན་\n\\glb ma.rig gnyid.kyis non.pa'i srid.par srid.pa ji.srid srid.pa.can\n\\glc [無明] [睡眠-ERG] [壓制] [存在、三有] [存在] [多久、直到] [有情]\n\\ft 只要被無明的睡眠所壓制的存在持續，有情就會一直存在於三有中。\n```",
+            "translation": "只要被無明的睡眠所壓制的存在持續，有情就會一直存在於三有中。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_202",
+        "index": 201,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 9",
+            "text": "ཤ་ཀྱའི་རྒྱལ་པོ་ཤ་ཀྱ་སེང་གེའི་དགོས་ཀྱི་མཛད་པ་རྨད་བྱུང་གང་",
+            "glossMarkdown": "```gloss\n\\ex ཤ་ཀྱའི་རྒྱལ་པོ་ཤ་ཀྱ་སེང་གེའི་དགོས་ཀྱི་མཛད་པ་རྨད་བྱུང་གང་\n\\gla ཤ་ཀྱའི་རྒྱལ་པོ་ ཤ་ཀྱ་སེང་གེའི་ དགོས་ཀྱི་ མཛད་པ་ རྨད་བྱུང་ གང་\n\\glb sha.kya'i.rgyal.po sha.kya.seng.ge'i dgos.kyi mdzad.pa rmad.byung gang\n\\glc [釋迦族之王] [釋迦獅子-GEN] [需要] [事業] [殊勝] [何者]\n\\ft 釋迦族之王，釋迦獅子的所有殊勝事業。\n```",
+            "translation": "釋迦族之王，釋迦獅子的所有殊勝事業。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_203",
+        "index": 202,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 10",
+            "text": "ཡུམ་ཀྱི་དོན་དང་དགེ་འདུན་དབེན་འདུམ་མུ་སྟེགས་ཕམ་མཛད་ཆོ་འཕྲུལ་དང་",
+            "glossMarkdown": "```gloss\n\\ex ཡུམ་ཀྱི་དོན་དང་དགེ་འདུན་དབེན་འདུམ་མུ་སྟེགས་ཕམ་མཛད་ཆོ་འཕྲུལ་དང་\n\\gla ཡུམ་ཀྱི་ དོན་དང་ དགེ་འདུན་ དབེན་འདུམ་ མུ་སྟེགས་ ཕམ་མཛད་ ཆོ་འཕྲུལ་དང་\n\\glb yum.kyi don.dang dge.'dun dben.'dum mu.stegs pham.mdzad cho.'phrul.dang\n\\glc [母親-GEN] [意義-AND] [僧伽] [和合] [外道] [戰勝] [神變] [AND]\n\\ft （為了）母親的緣故，以及使僧伽和合、戰勝外道的神變。\n```",
+            "translation": "（為了）母親的緣故，以及使僧伽和合、戰勝外道的神變。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_204",
+        "index": 203,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 11",
+            "text": "སྐུ་ཚེ་བྱི་⋯⋯【བསྡུས་】བྱ་ཚུལ་【ཆེན་】པོ་སྟེ་",
+            "glossMarkdown": "```gloss\n\\ex སྐུ་ཚེ་བྱི་⋯⋯【བསྡུས་】བྱ་ཚུལ་【ཆེན་】པོ་སྟེ་\n\\gla སྐུ་ཚེ་ བྱ་བསྡུས་ བྱ་ཚུལ་ ཆེན་པོ་ སྟེ་\n\\glb sku.tshe bya.bsdus bya.tshul chen.po ste\n\\glc [壽命、一生-敬語] [總結、概括] [行為方式] [偉大] [即]\n\\ft 這是對他一生的偉大總結和行事方式。\n```",
+            "translation": "這是對他一生的偉大總結和行事方式。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_205",
+        "index": 204,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 12",
+            "text": "བཀྲ་ཤིས་སྒྲོ་མངས་ལ་སོགས་མཚན་ལྡན་ཆོས་སྐུའི་རང་བཞིན་ཀུན་ལ་འདུད་",
+            "glossMarkdown": "```gloss\n\\ex བཀྲ་ཤིས་སྒྲོ་མངས་ལ་སོགས་མཚན་ལྡན་ཆོས་སྐུའི་རང་བཞིན་ཀུན་ལ་འདུད་\n\\gla བཀྲ་ཤིས་སྒྲོ་(?)མངས་ ལ་སོགས་ མཚན་ལྡན་ ཆོས་སྐུའི་ རང་བཞིན་ ཀུན་ལ་ འདུད་\n\\glb bkra.shis.sgro.mangs la.sogs mtshan.ldan chos.sku'i rang.bzhin kun.la 'dud\n\\glc [吉祥豐盛] [等等] [具相] [法身-GEN] [本性] [所有-LOC] [頂禮、敬禮]\n\\ft 向所有吉祥豐盛等具相的法身本性頂禮。\n```",
+            "translation": "向所有吉祥豐盛等具相的法身本性頂禮。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_206",
+        "index": 205,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 13",
+            "text": "ser skya mg-d?......... [rgya]l po’i khab"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_207",
+        "index": 206,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 21",
+            "text": "འཕགས་པ་རྒྱུན་ཞུག【ས་ལན་ཅིག་ཕྱིར་】འོང་མ་འོང་དགྲ་བཅོམ་རང་རྒྱལ་གྱི་",
+            "glossMarkdown": "```gloss\n\\ex འཕགས་པ་རྒྱུན་ཞུག【ས་ལན་ཅིག་ཕྱིར་】འོང་མ་འོང་དགྲ་བཅོམ་རང་རྒྱལ་གྱི་\n\\gla འཕགས་པ་ རྒྱུན་ཞུགས་ ལན་ཅིག་ཕྱིར་འོང་ མ་འོང་ དགྲ་བཅོམ་ རང་རྒྱལ་ གྱི་\n\\glb 'phags.pa rgyun.zhugs lan.cig.phyir.'ong ma.'ong dgra.bcom rang.rgyal gyi\n\\glc [聖者] [預流] [一來果] [不還果] [阿羅漢] [獨覺] [GEN]\n\\ft 聖者預流果、一來果、不還果、阿羅漢、獨覺的...\n```",
+            "translation": "聖者預流果、一來果、不還果、阿羅漢、獨覺的..."
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_208",
+        "index": 207,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 25",
+            "text": "ས་གསུམ་མང【འ་】པོ་སངས་རྒྱས་བསྟན་པ་ས་སྟེང་གསལ་བའི་རྟེན་འབྲེལ་དུ་",
+            "glossMarkdown": "```gloss\n\\ex ས་གསུམ་མང【འ་】པོ་སངས་རྒྱས་བསྟན་པ་ས་སྟེང་གསལ་བའི་རྟེན་འབྲེལ་དུ་\n\\gla ས་གསུམ་ མངའ་པོ་ སངས་རྒྱས་བསྟན་པ་ ས་སྟེང་ གསལ་བའི་ རྟེན་འབྲེལ་དུ་\n\\glb sa.gsum mnga'.po sangs.rgyas.bstan.pa sa.steng gsal.ba'i rten.'brel.du\n\\glc [三地] [主宰、擁有] [佛教] [地上、世間] [明亮、清晰-GEN] [緣起]\n\\ft 三地的主宰，佛法在世間清晰明亮的緣起。\n```",
+            "translation": "三地的主宰，佛法在世間清晰明亮的緣起。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_209",
+        "index": 208,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 26",
+            "text": "ས་འཛིན་དབུས་འདིར་ས་མཆོག་ས་⋯⋯དཀར་སའི་སྙིང་པོ⋯⋯ས་རྟེན་",
+            "glossMarkdown": "```gloss\n\\ex ས་འཛིན་དབུས་འདིར་ས་མཆོག་ས་⋯⋯དཀར་སའི་སྙིང་པོ⋯⋯ས་རྟེན་\n\\gla ས་འཛིན་ དབུས་འདིར་ ས་མཆོག་ ས་དཀར་ སའི་སྙིང་པོས་ རྟེན་\n\\glb sa.'dzin dbus.'dir sa.mchog sa.dkar sa'i.snying.pos rten\n\\glc [山、地] [中央] [地中之最] [白地] [大地精髓-ERG] [依處、基礎]\n\\ft 在這個大地的中心，以最上等的白地和大地精髓作為依處。\n```",
+            "translation": "在這個大地的中心，以最上等的白地和大地精髓作為依處。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_210",
+        "index": 209,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 33",
+            "text": "སྐབས་འདིར་གཞན་དག་གོ་བར་བྱ་ཕྱིར་གྲོ་བའི་མགོན་པོས་གང་གསུངས་པ་",
+            "glossMarkdown": "```gloss\n\\ex སྐབས་འདིར་གཞན་དག་གོ་བར་བྱ་ཕྱིར་གྲོ་བའི་མགོན་པོས་གང་གསུངས་པ་\n\\gla སྐབས་འདིར་ གཞན་དག་ གོ་བར་བྱ་ཕྱིར་ གྲོ་བའི་མགོན་པོས་ གང་ གསུངས་པ་\n\\glb skabs.'dir gzhan.dag go.bar.bya.phyir gro.ba'i.mgon.pos gang gsung.pa\n\\glc [此刻、這個時候] [其他人] [讓-理解-為了] [渡者之怙主、佛陀] [何者] [所說]\n\\ft 為了此刻讓其他人能理解，佛陀所說的。\n```",
+            "translation": "為了此刻讓其他人能理解，佛陀所說的。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_211",
+        "index": 210,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 34",
+            "text": "མདོ་དོན་【ལྟར་】ནི་མདོ་རུ་བསྡུས་ནས་ཅུང་ཟད་ཙམ་ཞིག་བརྗོད་【པར་བྱ་】",
+            "glossMarkdown": "```gloss\n\\ex མདོ་དོན་【ལྟར་】ནི་མདོ་རུ་བསྡུས་ནས་ཅུང་ཟད་ཙམ་ཞིག་བརྗོད་【པར་བྱ་】\n\\gla མདོ་དོན་ ལྟར་ནི་ མདོ་རུ་ བསྡུས་ནས་ ཅུང་ཟད་ཙམ་ ཞིག་ བརྗོད་པར་ བྱ་\n\\glb mdo.don ltar.ni mdo.ru bsdus.nas cung.zad.tsam zhig brjod.par bya\n\\glc [經義] [如同] [經文-LOC] [總結-然後] [一點點] [一個] [說、講述] [做]\n\\ft 就像經文所說，將經義總結後，（我）將簡短地講述一部分。\n```",
+            "translation": "就像經文所說，將經義總結後，（我）將簡短地講述一部分。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_212",
+        "index": 211,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 35",
+            "text": "རེ་ཞིག་སྟོང་གསུམ་རིན་ཆེན་གྱིས་བཀང་དགྱེས་པ་རྣམས་ལ་ཕུལ་བ་",
+            "glossMarkdown": "```gloss\n\\ex རེ་ཞིག་སྟོང་གསུམ་རིན་ཆེན་གྱིས་བཀང་དགྱེས་པ་རྣམས་ལ་ཕུལ་བ་\n\\gla རེ་ཞིག་ སྟོང་གསུམ་ རིན་ཆེན་གྱིས་ བཀང་ དགྱེས་པ་ རྣམས་ལ་ ཕུལ་བ་\n\\glb re.zhig stong.gsum rin.chen.gyis bkang dgyes.pa rnams.la phul.ba\n\\glc [首先、暫且] [三千世界] [寶-ERG] [充滿] [歡喜] [複數-LOC] [供養]\n\\ft 首先，將三千世界用珍寶填滿，並供養給那些歡喜的（佛菩薩）。\n```",
+            "translation": "首先，將三千世界用珍寶填滿，並供養給那些歡喜的（佛菩薩）。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_213",
+        "index": 212,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 42",
+            "text": "ཐོབ་པར་དམ་ཆོས་པད་དཀར་ཉིད་ལས་པད་དཀར་སྤྱན་ལྡན་ཉིད་ཀྱིས་ག【སུངས་】",
+            "glossMarkdown": "```gloss\n\\ex ཐོབ་པར་དམ་ཆོས་པད་དཀར་ཉིད་ལས་པད་དཀར་སྤྱན་ལྡན་ཉིད་ཀྱིས་ག【སུངས་】\n\\gla ཐོབ་པར་ དམ་ཆོས་པད་དཀར་ཉིད་ལས་ པད་དཀར་སྤྱན་ལྡན་ཉིད་ཀྱིས་ གསུངས་\n\\glb thob.par dam.chos.pad.dkar.nyid.las pad.dkar.spyan.ldan.nyid.kyis gsung\n\\glc [獲得] [正法白蓮華-從] [白蓮華眼者-本身-ERG] [說、教導]\n\\ft 這個獲得是來自《正法白蓮華》，由白蓮華眼者所說。\n```",
+            "translation": "這個獲得是來自《正法白蓮華》，由白蓮華眼者所說。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_214",
+        "index": 213,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 46",
+            "text": "འཁོར་(?)བར་(?)དེ་ལྟར་བདེ་དང་ལྡན་པར་【སྐུ་གཟུགས་】བཀོད་པའི་མདོ་ལས་གསུངས་",
+            "glossMarkdown": "```gloss\n\\ex འཁོར་(?)བར་(?)དེ་ལྟར་བདེ་དང་ལྡན་པར་【སྐུ་གཟུགས་】བཀོད་པའི་མདོ་ལས་གསུངས་\n\\gla འཁོར་བར་ དེ་ལྟར་ བདེ་དང་ལྡན་པར་ སྐུ་གཟུགས་ བཀོད་པའི་ མདོ་ ལས་ གསུངས་\n\\glb 'khor.bar de.ltar bde.dang.ldan.par sku.gzugs bkod.pa'i mdo las gsung\n\\glc [輪迴-LOC] [如此] [與安樂具足] [身像] [陳設、排列-GEN] [經] [從] [說、教導]\n\\ft 這個在《身像陳設經》中說道：在輪迴中，同樣能具足安樂。\n```",
+            "translation": "這個在《身像陳設經》中說道：在輪迴中，同樣能具足安樂。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_215",
+        "index": 214,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 48",
+            "text": "ན་བཟའ་གདུགས་དང་དྲིལ་བུ་ཕུལ་བའི་ཕན་ཡོན་རང(?)་གི་(?)རེ་(?)རེ་ཞིང་",
+            "glossMarkdown": "```gloss\n\\ex ན་བཟའ་གདུགས་དང་དྲིལ་བུ་ཕུལ་བའི་ཕན་ཡོན་རང(?)་གི་(?)རེ་(?)རེ་ཞིང་\n\\gla ན་བཟའ་ གདུགས་དང་ དྲིལ་བུ་ ཕུལ་བའི་ ཕན་ཡོན་ རང་གི་ རེ་རེ་ཞིང་\n\\glb na.bza' gdugs.dang dril.bu phul.ba'i phan.yon rang.gi re.re.zhing\n\\glc [衣服] [傘-AND] [鈴] [供養-GEN] [功德] [自己-GEN] [各個]\n\\ft 供養衣服、傘和鈴鐺的功德，（會各自得到）利益。\n```",
+            "translation": "供養衣服、傘和鈴鐺的功德，（會各自得到）利益。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_216",
+        "index": 215,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 50",
+            "text": "གསུངས་པ་འདི་ནི་ཐེག་པ་ཆེན་པོ་ལས་རྣམས་འབྱེད་པའི་མདོ་ལས་གསུངས་",
+            "glossMarkdown": "```gloss\n\\ex གསུངས་པ་འདི་ནི་ཐེག་པ་ཆེན་པོ་ལས་རྣམས་འབྱེད་པའི་མདོ་ལས་གསུངས་\n\\gla གསུངས་པ་ འདི་ནི་ ཐེག་པ་ཆེན་པོ་ ལས་ རྣམ་འབྱེད་པའི་ མདོ་ ལས་ གསུངས་\n\\glb gsung.pa 'di.ni theg.pa.chen.po las rnam.'byed.pa'i mdo las gsung\n\\glc [所說] [這個-即] [大乘] [業、行為] [分別] [經] [從] [說、教導]\n\\ft 這個所說的，是在《大乘分別業經》中講述的。\n```",
+            "translation": "這個所說的，是在《大乘分別業經》中講述的。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_217",
+        "index": 216,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 51",
+            "text": "འདིའི་འཕྲོ་ནུབ་གི་ལོགས་ལ་མཆིས་",
+            "glossMarkdown": "```gloss\n\\ex འདིའི་འཕྲོ་ནུབ་གི་ལོགས་ལ་མཆིས་\n\\gla འདིའི་འཕྲོ་ ནུབ་ཀྱི་ལོགས་ལ་ མཆིས་\n\\glb 'di'i.'phro nub.kyi.logs.la mchis\n\\glc [此、這個-GEN-剩餘] [西方] [存在、前往]\n\\ft 這個的其餘部分位於西邊。\n```",
+            "translation": "這個的其餘部分位於西邊。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_218",
+        "index": 217,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 56",
+            "text": "ངོ་བོ་ཅག་གི་སྟོན་པ་⋯⋯ཞེས་པའི་ཚེ་ན་ཁྱེའུ་ཞིག་",
+            "glossMarkdown": "```gloss\n\\ex ངོ་བོ་ཅག་གི་སྟོན་པ་⋯⋯ཞེས་པའི་ཚེ་ན་ཁྱེའུ་ཞིག་\n\\gla ངོ་བོ་ཅག་གི་ སྟོན་པ་ ཞེས་པའི་ ཚེ་ན་ ཁྱེའུ་ཞིག་\n\\glb ngo.bo.cag.gi ston.pa zhes.pa'i tshe.na khye'u.zhig\n\\glc [我們] [導師] [名為] [時候] [男孩、青年]\n\\ft 我們的導師⋯⋯當時，有一個男孩。\n```",
+            "translation": "我們的導師⋯⋯當時，有一個男孩。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_219",
+        "index": 218,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 57",
+            "text": "བྱེ་མ་ཕུལ་གང་ཕུལ་བ་ལས་བྱུང་ཕུལ་བྱུང་རྒྱལ་པ་མྱ་ངན་【མེད་】",
+            "glossMarkdown": "```gloss\n\\ex བྱེ་མ་ཕུལ་གང་ཕུལ་བ་ལས་བྱུང་ཕུལ་བྱུང་རྒྱལ་པ་མྱ་ངན་【མེད་】\n\\gla བྱེ་མ་ཕུལ་གང་ ཕུལ་བ་ལས་ བྱུང་ ཕུལ་བྱུང་རྒྱལ་པ་ མྱ་ངན་མེད་\n\\glb bye.ma.phul.gang phul.ba.las byung phul.byung.rgyal.pa mya.ngan.med\n\\glc [一掬沙土] [供養-從] [產生、出現] [傑出勝者] [無憂]\n\\ft 從供養一掬沙土的功德中，產生了傑出的勝者「無憂王」（阿育王）。\n```",
+            "translation": "從供養一掬沙土的功德中，產生了傑出的勝者「無憂王」（阿育王）。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_220",
+        "index": 219,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 58",
+            "text": "⋯⋯བུའི་གླིང་འདིར་སྐུ་⋯⋯བརྒྱད་ཁྲི་བཞི་སྟོང་དག་",
+            "glossMarkdown": "```gloss\n\\ex ⋯⋯བུའི་གླིང་འདིར་སྐུ་⋯⋯བརྒྱད་ཁྲི་བཞི་སྟོང་དག་\n\\gla བུའི་གླིང་ འདིར་ སྐུ་ བརྒྱད་ཁྲི་བཞི་སྟོང་ དག་\n\\glb bu'i.gling 'dir sku brgyad.khri.bzhi.stong dag\n\\glc [?之洲] [此處] [身] [八萬四千] [複數]\n\\ft ⋯⋯在這片...之洲上，有八萬四千個身。\n```",
+            "translation": "⋯⋯在這片...之洲上，有八萬四千個身。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_221",
+        "index": 220,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 59",
+            "text": "【རྒྱ་？】པར་བྱས་ཏེ་（？）⋯⋯པར་བྱས་ནས་སངས་རྒྱས་བསྟན་པ་དར་བར་བྱས་",
+            "glossMarkdown": "```gloss\n\\ex 【རྒྱ་？】པར་བྱས་ཏེ་（？）⋯⋯པར་བྱས་ནས་སངས་རྒྱས་བསྟན་པ་དར་བར་བྱས་\n\\gla 【རྒྱ་？】པར་ བྱས་ཏེ་（？）⋯⋯ པར་ བྱས་ནས་ སངས་རྒྱས་བསྟན་པ་ དར་བར་ བྱས་\n\\glb rgya.par byas.te par byas.nas sangs.rgyas.bstan.pa dar.bar byas\n\\glc [廣泛地] [做-AND] =NP [做-然後] [佛教] [興盛] [做]\n\\ft 廣泛地做這件事⋯⋯使佛教得以興盛。\n```",
+            "translation": "廣泛地做這件事⋯⋯使佛教得以興盛。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_222",
+        "index": 221,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 60",
+            "text": "རྩེ་ལྔའི་འདབས་སུ་མཁས་པ་ཞེས་བྱའི་རྒྱལ་པོ་འབྱུང་ཞིང་",
+            "glossMarkdown": "```gloss\n\\ex རྩེ་ལྔའི་འདབས་སུ་མཁས་པ་ཞེས་བྱའི་རྒྱལ་པོ་འབྱུང་ཞིང་\n\\gla རྩེ་ལྔའི་ འདབས་སུ་ མཁས་པ་ ཞེས་བྱའི་ རྒྱལ་པོ་ འབྱུང་ཞིང་\n\\glb rtse.lnga'i 'dabs.su mkhas.pa zhes.bya'i rgyal.po 'byung.zhing\n\\glc 五台、五峰=ɢᴇɴ 山腳下 智者 =ǫᴜᴀᴛ=ɢᴇɴ 國王 出現、誕生=ᴄᴏᴏʀᴅ\n\\ft 在五台山腳下，名為「智者」的國王誕生。\n```",
+            "translation": "在五台山腳下，名為「智者」的國王誕生。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_223",
+        "index": 222,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 61",
+            "text": "⋯⋯【གླི】ང་"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_224",
+        "index": 223,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 62",
+            "text": "【བརྒྱ་】⋯⋯པས་ལུང་བསྟན་⋯⋯རྒྱལ་པོས་ཀྱང་",
+            "glossMarkdown": "```gloss\n\\ex 【བརྒྱ་】⋯⋯པས་ལུང་བསྟན་⋯⋯རྒྱལ་པོས་ཀྱང་\n\\gla བརྒྱ་ པས་ ལུང་བསྟན་ རྒྱལ་པོས་ ཀྱང་\n\\glb brgya ... pas lung.bstan rgyal.pos kyang\n\\glc [百、眾多] [？] [授記、預言] [國王-ERG] [也]\n\\ft ⋯⋯被眾多⋯⋯授記，國王也...\n```",
+            "translation": "⋯⋯被眾多⋯⋯授記，國王也..."
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_225",
+        "index": 224,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 63",
+            "text": "ཕྱོགས་ལས་རྒྱལ་ཞིང་⋯⋯【བསྟ】ན་པ་རྒྱས་པར་བྱས་",
+            "glossMarkdown": "```gloss\n\\ex ཕྱོགས་ལས་རྒྱལ་ཞིང་⋯⋯【བསྟ】ན་པ་རྒྱས་པར་བྱས་\n\\gla ཕྱོགས་ལས་ རྒྱལ་ཞིང་ བསྟན་པ་ རྒྱས་པར་ བྱས་\n\\glb phyogs.las rgyal.zhing bstan.pa rgyas.par byas\n\\glc [方-從] [勝利-AND] [教法] [廣大] [做]\n\\ft 從各個方向獲勝，並使教法得以廣大發展。\n```",
+            "translation": "從各個方向獲勝，並使教法得以廣大發展。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_226",
+        "index": 225,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 64",
+            "text": "སྐྱེ་བོ་ཡང་དག་དམ་པ་དག་གི་མཛད་པ་མཐའ་དག་དགོངས་པ་ལས་",
+            "glossMarkdown": "```gloss\n\\ex སྐྱེ་བོ་ཡང་དག་དམ་པ་དག་གི་མཛད་པ་མཐའ་དག་དགོངས་པ་ལས་\n\\gla སྐྱེ་བོ་ ཡང་དག་ དམ་པ་ དག་གི་ མཛད་པ་ མཐའ་དག་ དགོངས་པ་ལས་\n\\glb skye.bo yang.dag dam.pa dag.gi mdzad.pa mtha'.dag dgongs.pa.las\n\\glc [有情] [正確] [賢聖] [複數-GEN] [事業] [所有] [意、智慧-從]\n\\ft 所有賢聖的事業，都來自於他們的智慧。\n```",
+            "translation": "所有賢聖的事業，都來自於他們的智慧。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_227",
+        "index": 226,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 65",
+            "text": "སྐྱེ་འགྲོ་ཀུན་ལ་དགེ་བ་སྤེལ་ཕྱིར་ལྷ་ལས་སྐྱེས་པ་སྐྱེ་དགུའི་བདག་",
+            "glossMarkdown": "```gloss\n\\ex སྐྱེ་འགྲོ་ཀུན་ལ་དགེ་བ་སྤེལ་ཕྱིར་ལྷ་ལས་སྐྱེས་པ་སྐྱེ་དགུའི་བདག་\n\\gla སྐྱེ་འགྲོ་ ཀུན་ལ་ དགེ་བ་ སྤེལ་ཕྱིར་ ལྷ་ལས་སྐྱེས་པ་ སྐྱེ་དགུའི་བདག་\n\\glb skye.'gro kun.la dge.ba spel.phyir lha.las.skyes.pa skye.dgu'i.bdag\n\\glc [眾生] [所有-LOC] [善行] [增長-為了] [天生、從天而生] [眾生之主宰、創造者]\n\\ft 為了讓所有眾生增長善行，天生為眾生主宰。\n```",
+            "translation": "為了讓所有眾生增長善行，天生為眾生主宰。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_228",
+        "index": 227,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 68",
+            "text": "དགེ་བ་གང་ཞིག་ནམ་མཁའ་ནོར་བུས་མི་དབང་ཡུམ་སྲས་【རྒྱུད་？】དང་རྒྱུད་",
+            "glossMarkdown": "```gloss\n\\ex དགེ་བ་གང་ཞིག་ནམ་མཁའ་ནོར་བུས་མི་དབང་ཡུམ་སྲས་【རྒྱུད་？】དང་རྒྱུད་\n\\gla དགེ་བ་ གང་ཞིག་ ནམ་མཁའ་ ནོར་བུས་ མི་དབང་ ཡུམ་སྲས་ རྒྱུད་དང་ རྒྱུད་\n\\glb dge.ba gang.zhig nam.mkha' nor.bus mi.dbang yum.sras rgyud.dang rgyud\n\\glc [善行] [何者] [天空] [寶珠-ERG] [國王] [母子] [血脈、傳承-AND] [血脈、傳承]\n\\ft 任何善行，如天空中的寶珠，（為）國王母子的血脈傳承與血脈傳承（所作）。\n```",
+            "translation": "任何善行，如天空中的寶珠，（為）國王母子的血脈傳承與血脈傳承（所作）。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_229",
+        "index": 228,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 69",
+            "text": "འདབ་བརྒྱའི་ཚལ་རབ་འཕེལ་⋯⋯ཚོགས་གཉིས་ཟེའུ་【འབྲུ་】⋯⋯【བླངས་？】",
+            "glossMarkdown": "```gloss\n\\ex འདབ་བརྒྱའི་ཚལ་རབ་འཕེལ་⋯⋯ཚོགས་གཉིས་ཟེའུ་【འབྲུ་】⋯⋯【བླངས་？】\n\\gla འདབ་བརྒྱའི་ ཚལ་ རབ་ འཕེལ་ ཚོགས་གཉིས་ ཟེའུ་འབྲུ་ བླངས་\n\\glb 'dab.brgya'i tshal rab 'phel tshogs.gnyis ze'u.'bru blangs\n\\glc [百瓣] [園、林] [極] [增長] [二資糧] [花蕊] [取、獲得]\n\\ft 猶如百瓣蓮花盛開的園林，從中獲得了二資糧的花蕊。\n```",
+            "translation": "猶如百瓣蓮花盛開的園林，從中獲得了二資糧的花蕊。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_230",
+        "index": 229,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 70",
+            "text": "ལོངས་【སྤྱོད་？】བུ་ལེགས་པར་སྨིན་ཏེ་བསྟན་དང་བསྟན་【པ་？】འདས་རྣམས་",
+            "glossMarkdown": "```gloss\n\\ex ལོངས་【སྤྱོད་？】བུ་ལེགས་པར་སྨིན་ཏེ་བསྟན་དང་བསྟན་【པ་？】འདས་རྣམས་\n\\gla ལོངས་སྤྱོད་ བུ་ ལེགས་པར་ སྨིན་ཏེ་ བསྟན་དང་ བསྟན་པ་འདས་ རྣམས་\n\\glb longs.spyod bu legs.par smin.te bstan.dang bstan.pa.'das rnams\n\\glc [受用、享受] [果] [良好、圓滿] [成熟] [教法-AND] [已逝的教法] [複數]\n\\ft 享受圓滿成熟的果報，以及教法與已逝去的教法。\n```",
+            "translation": "享受圓滿成熟的果報，以及教法與已逝去的教法。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_231",
+        "index": 230,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 71",
+            "text": "ལེགས་པར་མཆོད་ཅིང་ལུས་ཅན་ཀུན་གྱི་ལྟ་བྱེད་དཔལ་དུ【འཕྱུར་?】【བར】ཤོག་",
+            "glossMarkdown": "```gloss\n\\ex ལེགས་པར་མཆོད་ཅིང་ལུས་ཅན་ཀུན་གྱི་ལྟ་བྱེད་དཔལ་དུ【འཕྱུར་?】【བར】ཤོག་\n\\gla ལེགས་པར་ མཆོད་ཅིང་ ལུས་ཅན་ ཀུན་གྱི་ ལྟ་བྱེད་ དཔལ་དུ་ འཕྱུར་བར་ ཤོག་\n\\glb legs.par mchod.cing lus.can kun.gyi lta.byed dpal.du 'phyur.bar shog\n\\glc [良好、圓滿] [供養-AND] [眾生] [所有-GEN] [眼、視覺] [榮耀、光榮-LOC] [變成、轉變-LOC] [祈願]\n\\ft 願它在得到妥善供養後，成為所有眾生眼中的榮耀。\n```",
+            "translation": "願它在得到妥善供養後，成為所有眾生眼中的榮耀。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_232",
+        "index": 231,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 73",
+            "text": "གཏི་རི་གང་འོད་ཟེར་སྟོང་⋯⋯【འོད་བྱེད་པེ་】⋯⋯【འོད་ཟེར་】རྣམས་",
+            "glossMarkdown": "```gloss\n\\ex གཏི་རི་གང་འོད་ཟེར་སྟོང་⋯⋯【འོད་བྱེད་པེ་】⋯⋯【འོད་ཟེར་】རྣམས་\n\\gla གཏི་རི་ གང་ འོད་ཟེར་ སྟོང་ འོད་བྱེད་པེ་ འོད་ཟེར་ རྣམས་\n\\glb gti.ri gang 'od.zer stong 'od.byed.pe 'od.zer rnams\n\\glc [?、佛陀名號] [何者] [光芒] [千] [發光] [光芒] [複數]\n\\ft （如）佛陀光芒，其千道光芒發出光芒。\n```",
+            "translation": "（如）佛陀光芒，其千道光芒發出光芒。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_233",
+        "index": 232,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 74",
+            "text": "གང་གི་བྱེ་བའི་ཆར་མང་ཕོད་མིན་འཇིག་རྟེན་ཀུན་གྱི་སྒྲོན་མ་ནི་",
+            "glossMarkdown": "```gloss\n\\ex གང་གི་བྱེ་བའི་ཆར་མང་ཕོད་མིན་འཇིག་རྟེན་ཀུན་གྱི་སྒྲོན་མ་ནི་\n\\gla གང་གི་ བྱེ་བའི་ ཆར་ མང་ ཕོད་མིན་ འཇིག་རྟེན་ ཀུན་གྱི་ སྒྲོན་མ་ ནི་\n\\glb gang.gi bye.ba'i char mang phod.min 'jig.rten kun.gyi sgron.ma ni\n\\glc [何者-GEN] [千萬] [分] [許多] [無法勝任] [世界] [所有-GEN] [明燈] [即]\n\\ft 何者的千萬分之一，許多人無法勝任，即是所有世間的明燈。\n```",
+            "translation": "何者的千萬分之一，許多人無法勝任，即是所有世間的明燈。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_234",
+        "index": 233,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 75",
+            "text": "བསྟན་པའི་ཉིན་བྱེད་སྒྲིབ་མེད་མཁའ་ལ་⋯⋯",
+            "glossMarkdown": "```gloss\n\\ex བསྟན་པའི་ཉིན་བྱེད་སྒྲིབ་མེད་མཁའ་ལ་⋯⋯\n\\gla བསྟན་པའི་ ཉིན་བྱེད་ སྒྲིབ་མེད་ མཁའ་ལ་\n\\glb bstan.pa'i nyin.byed sgrib.med mkha'.la\n\\glc [教法] [太陽] [無障礙、無遮蔽] [天空-LOC]\n\\ft 教法如同太陽，在無雲的天空中。\n```",
+            "translation": "教法如同太陽，在無雲的天空中。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_235",
+        "index": 234,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 76",
+            "text": "⋯⋯ན་"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_236",
+        "index": 235,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 77",
+            "text": "རྒྱལ་བའི་སྐུ་（？）⋯⋯བཞིན་དཔག་བསམ་རྐང་འཐུང་ཆེན་（？）【པོ་】",
+            "glossMarkdown": "```gloss\n\\ex རྒྱལ་བའི་སྐུ་（？）⋯⋯བཞིན་དཔག་བསམ་རྐང་འཐུང་ཆེན་（？）【པོ་】\n\\gla རྒྱལ་བའི་ སྐུ་ བཞིན་ དཔག་བསམ་ རྐང་འཐུང་ ཆེན་པོ་\n\\glb rgyal.ba'i sku bzhin dpag.bsam rkang.'thung chen.bo\n\\glc [佛陀-GEN] 身相 像、如同 [如意樹] [樹木、根] 大\n\\ft 就像佛陀的身相⋯⋯如意樹的大樹根。\n```",
+            "translation": "就像佛陀的身相⋯⋯如意樹的大樹根。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_237",
+        "index": 236,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 78",
+            "text": "⋯⋯ལ་གཞི་གདུང་རྒྱུད་དར་ཞིང་རྒྱས་པ་དང་",
+            "glossMarkdown": "```gloss\n\\ex ⋯⋯ལ་གཞི་གདུང་རྒྱུད་དར་ཞིང་རྒྱས་པ་དང་\n\\gla ལ་གཞི་ གདུང་རྒྱུད་ དར་ཞིང་ རྒྱས་པ་དང་\n\\glb la.gzhi gdung.rgyud dar.zhing rgyas.pa.dang\n\\glc [基礎、根本] [血脈、傳承] [興盛-AND] [廣大、發展-AND]\n\\ft 血脈傳承的基礎興盛且廣大發展。\n```",
+            "translation": "血脈傳承的基礎興盛且廣大發展。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_238",
+        "index": 237,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 79",
+            "text": "ཇི་སྲིད་འཁོར་བ་མ་སྟོངས་བར་དུ་བརྟན་པ་ཉི【ད་】དུ་【གནས་】གྱུར་ཅིག་",
+            "glossMarkdown": "```gloss\n\\ex ཇི་སྲིད་འཁོར་བ་མ་སྟོངས་བར་དུ་བརྟན་པ་ཉི【ད་】དུ་【གནས་】གྱུར་ཅིག་\n\\gla ཇི་སྲིད་ འཁོར་བ་ མ་སྟོངས་ བར་དུ་ བརྟན་པ་ཉིད་དུ་ གནས་ གྱུར་ཅིག་\n\\glb ji.srid 'khor.ba ma.stongs bar.du brtan.pa.nyid.du gnas gyur.cig\n\\glc [直到] [輪迴] [未空] [直到] [堅固] [住、存在] [變成-祈願]\n\\ft 願它在輪迴未空盡之前，恆久地堅定存在。\n```",
+            "translation": "願它在輪迴未空盡之前，恆久地堅定存在。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_239",
+        "index": 238,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 80",
+            "text": "ལྷུན་པོའི་དབང་པོས་དབང་ཆེན་ས་གཞི་ལྗིད་ཀྱིས་ནོན་ཞིང་འདུག་པ་ལྟར་",
+            "glossMarkdown": "```gloss\n\\ex ལྷུན་པོའི་དབང་པོས་དབང་ཆེན་ས་གཞི་ལྗིད་ཀྱིས་ནོན་ཞིང་འདུག་པ་ལྟར་\n\\gla ལྷུན་པོའི་དབང་པོས་ དབང་ཆེན་ ས་གཞི་ ལྗིད་ཀྱིས་ ནོན་ཞིང་ འདུག་པ་ ལྟར་\n\\glb lhun.po'i.dbang.pos dbang.chen sa.gzhi ljid.kyis non.zhing 'dug.pa ltar\n\\glc [須彌山-GEN-主宰-ERG] [巨大、強大] [大地] [重量-ERG] [壓住、鎮住-AND] [坐著] [如同]\n\\ft 猶如須彌山之主以其巨大重量鎮住大地而坐。\n```",
+            "translation": "猶如須彌山之主以其巨大重量鎮住大地而坐。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_240",
+        "index": 239,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 81",
+            "text": "མི་ཡི་དབང་པོས་དབང་ལྡན་མཐའ་དག་ཞབ་ངས་（？）་ཀྱིས་རྟག་དུ་ནོན་པ་དང་",
+            "glossMarkdown": "```gloss\n\\ex མི་ཡི་དབང་པོས་དབང་ལྡན་མཐའ་དག་ཞབ་ངས་（？）་ཀྱིས་རྟག་དུ་ནོན་པ་དང་\n\\gla མི་ཡི་དབང་པོས་ དབང་ལྡན་ མཐའ་དག་ ཞབ་ངས་(?)ཀྱིས་ རྟག་དུ་ ནོན་པ་དང་\n\\glb mi.yi.dbang.pos dbang.ldan mtha'.dag zhabs.ngas(?).kyis rtag.du non.pa.dang\n\\glc [人王-ERG] [有權勢的] [所有] [腳、足部-？-ERG] [恆常] [鎮壓-AND]\n\\ft 人王用他的腳，恆常地鎮壓所有的有權勢者。\n```",
+            "translation": "人王用他的腳，恆常地鎮壓所有的有權勢者。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_241",
+        "index": 240,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 82",
+            "text": "གཙུག་རྒྱན་སྐྱབས་གནས་ནོར་བུའི་འོད་གིས་མཐོའ་རིས་མཐར་ཐུག་བདེ་ལེགས་ཀུན་",
+            "glossMarkdown": "```gloss\n\\ex གཙུག་རྒྱན་སྐྱབས་གནས་ནོར་བུའི་འོད་གིས་མཐོའ་རིས་མཐར་ཐུག་བདེ་ལེགས་ཀུན་\n\\gla གཙུག་རྒྱན་ སྐྱབས་གནས་ ནོར་བུའི་ འོད་གིས་ མཐོ་རིས་ མཐར་ཐུག་ བདེ་ལེགས་ ཀུན་\n\\glb gtsug.rgyan skyabs.gnas nor.bu'i 'od.gis mtho.'ris mthar.thug bde.legs kun\n\\glc [頂飾] [皈依處] [寶珠-GEN] [光芒-ERG] [善趣] [最終、究竟] [安樂] [所有]\n\\ft 頂飾、皈依處、寶珠的光芒，能帶來所有善趣的究竟安樂。\n```",
+            "translation": "頂飾、皈依處、寶珠的光芒，能帶來所有善趣的究竟安樂。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_242",
+        "index": 241,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 83",
+            "text": "ཡིད་བཞིན་ ？་ཞིང་？⋯⋯n གྱི་⋯⋯【རྒྱུར་ཅིག་】",
+            "glossMarkdown": "```gloss\n\\ex ཡིད་བཞིན་ ？་ཞིང་？⋯⋯n གྱི་⋯⋯【རྒྱུར་ཅིག་】\n\\gla ཡིད་བཞིན་ ཞིང་གི་ རྒྱུར་ཅིག་\n\\glb yid.bzhin zhing.gi rgyur.cig\n\\glc [如意] [田] [變成-祈願]\n\\ft 願（它）變成如意寶地。\n```",
+            "translation": "願（它）變成如意寶地。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_243",
+        "index": 242,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 84",
+            "text": "པད་【མ་རི】གས་【སྤ】ས་⋯⋯mdses？་ཞིང་འཕྲོད་（？）པ་ལྟར་",
+            "glossMarkdown": "```gloss\n\\ex པད་【མ་རི】གས་【སྤ】ས་⋯⋯mdses？་ཞིང་འཕྲོད་（？）པ་ལྟར་\n\\gla པད་མ་རིགས་སྤས་ ཞིང་ འཕྲོད་པ་ ལྟར་\n\\glb pad.ma.rigs.spas zhing 'phrod.pa ltar\n\\glc [蓮花種姓] [地、田地] [適應、適合] [如同]\n\\ft 就像蓮花種姓適合田地。\n```",
+            "translation": "就像蓮花種姓適合田地。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_244",
+        "index": 243,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 85",
+            "text": "【སའི་】བདག་པོ་⋯⋯་ནི་དུས་ཀུན་དགའ་（？）བདེས་རོལ་པ་དང་",
+            "glossMarkdown": "```gloss\n\\ex 【སའི་】བདག་པོ་⋯⋯་ནི་དུས་ཀུན་དགའ་（？）བདེས་རོལ་པ་དང་\n\\gla སའི་བདག་པོ་ ནི་ དུས་ཀུན་ དགའ་བདེས་ རོལ་པ་དང་\n\\glb sa'i.bdag.po ni dus.kun dga'.bdes rol.pa.dang\n\\glc [大地-GEN-主宰] [即] [所有時間] [歡喜安樂-ERG] [享受-AND]\n\\ft 大地的主宰，恆常享受著歡喜與安樂。\n```",
+            "translation": "大地的主宰，恆常享受著歡喜與安樂。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_245",
+        "index": 244,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 86",
+            "text": "སེམས་ཅན་ཀུན་གྱི་བསོད་ནམས་ལས་འཁྲུངས་རྒྱལ་སྲས་རྣམ་འཕྲུལ་རྒྱལ་བུ་ཡང་",
+            "glossMarkdown": "```gloss\n\\ex སེམས་ཅན་ཀུན་གྱི་བསོད་ནམས་ལས་འཁྲུངས་རྒྱལ་སྲས་རྣམ་འཕྲུལ་རྒྱལ་བུ་ཡང་\n\\gla སེམས་ཅན་ ཀུན་གྱི་ བསོད་ནམས་ ལས་ འཁྲུངས་ རྒྱལ་སྲས་ རྣམ་འཕྲུལ་ རྒྱལ་བུ་ ཡང་\n\\glb sems.can kun.gyi bsod.nams las 'khrungs rgyal.sras rnam.'phrul rgyal.bu yang\n\\glc [眾生] [所有-GEN] [福德] [從] [出生] [佛子] [化身] [王子] [也]\n\\ft 也從所有眾生的福德中，出生了佛子、化身、王子。\n```",
+            "translation": "也從所有眾生的福德中，出生了佛子、化身、王子。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_246",
+        "index": 245,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 87",
+            "text": "ཚེ་དང་བསོད་ནམས་ཟླ་ཚེས་བཞིན་དུ་གོ་⋯⋯གྱུར་ཅིག་",
+            "glossMarkdown": "```gloss\n\\ex ཚེ་དང་བསོད་ནམས་ཟླ་ཚེས་བཞིན་དུ་གོ་⋯⋯གྱུར་ཅིག་\n\\gla ཚེ་དང་ བསོད་ནམས་ ཟླ་ཚེས་ བཞིན་དུ་ གོ་ གྱུར་ཅིག་\n\\glb tshe.dang bsod.nams zla.tshes bzhin.du go gyur.cig\n\\glc [壽命-AND] [福德] [新月] [如同] [增長] [變成-祈願]\n\\ft 願（他們的）壽命和福德如同新月般增長。\n```",
+            "translation": "願（他們的）壽命和福德如同新月般增長。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_247",
+        "index": 246,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 90",
+            "text": "སྡུག་བསྔལ་གདུང་བས་ཉེན་པ་…",
+            "glossMarkdown": "```gloss\n\\ex སྡུག་བསྔལ་གདུང་བས་ཉེན་པ་…\n\\gla སྡུག་བསྔལ་གདུང་བས་ ཉེན་པ་\n\\glb sdug.bsngal.gdung.bas nyen.pa\n\\glc [痛苦、煩惱-ERG] [危險、處於困境]\n\\ft 處於痛苦煩惱的困境中...\n```",
+            "translation": "處於痛苦煩惱的困境中..."
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_248",
+        "index": 247,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 91",
+            "text": "⋯⋯【པར་བྱས་ནས་】⋯⋯བརྒྱན་གྱུར་ཅིག་",
+            "glossMarkdown": "```gloss\n\\ex ⋯⋯【པར་བྱས་ནས་】⋯⋯བརྒྱན་གྱུར་ཅིག་\n\\gla པར་ བྱས་ནས་ བརྒྱན་ གྱུར་ཅིག་\n\\glb par byas.nas brgyan gyur.cig\n\\glc [成為] [做-然後] [裝飾] [變成-祈願]\n\\ft ⋯⋯願⋯⋯變成裝飾\n```",
+            "translation": "⋯⋯願⋯⋯變成裝飾"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_249",
+        "index": 248,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 92",
+            "text": "【གཏེར་གྱུར་】⋯⋯གས་གསལ་⋯⋯【མཐུན་ཞིང་】",
+            "glossMarkdown": "```gloss\n\\ex 【གཏེར་གྱུར་】⋯⋯གས་གསལ་⋯⋯【མཐུན་ཞིང་】\n\\gla གཏེར་ གྱུར་ གས་ གསལ་ མཐུན་ཞིང་\n\\glb gter gyur   gas gsal mthun.zhing\n\\glc [寶藏] [成為] [？] [清晰、明顯] [和諧、相符-AND]\n\\ft 成為寶藏，並且與...清晰、和諧相符。\n```",
+            "translation": "成為寶藏，並且與...清晰、和諧相符。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_250",
+        "index": 249,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 93",
+            "text": "ཆར་ལ་དབང་བའི་ལྷའི་བུ་རྣམས་ཆར་ཆུ་དུས་སུ་གཏོང་བ་དང་",
+            "glossMarkdown": "```gloss\n\\ex ཆར་ལ་དབང་བའི་ལྷའི་བུ་རྣམས་ཆར་ཆུ་དུས་སུ་གཏོང་བ་དང་\n\\gla ཆར་ལ་དབང་བའི་ ལྷའི་བུ་ རྣམས་ ཆར་ཆུ་ དུས་སུ་ གཏོང་བ་དང་\n\\glb char.la.dbang.ba'i lha'i.bu rnams char.chu dus.su gtong.ba.dang\n\\glc [能支配雨的] [天子] [複數] [雨水] [及時] [降下-AND]\n\\ft 那些能支配雨水的天子們，能及時降下雨水。\n```",
+            "translation": "那些能支配雨水的天子們，能及時降下雨水。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_251",
+        "index": 250,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 94",
+            "text": "འཇིག་རྟེན་འདི་ན་མུ་【གན་དུ་】ཡམས་འཁྲུག་པའི་མིང་ཡང་མི་གྲག་བར་",
+            "glossMarkdown": "```gloss\n\\ex འཇིག་རྟེན་འདི་ན་མུ་【གན་དུ་】ཡམས་འཁྲུག་པའི་མིང་ཡང་མི་གྲག་བར་\n\\gla འཇིག་རྟེན་ འདི་ན་ མུ་གན་དུ་ ཡམས་ འཁྲུག་པའི་ མིང་ ཡང་ མི་གྲག་བར་\n\\glb 'jig.rten 'di.na mu.gan.du yams 'khrug.pa'i ming yang mi.grag.bar\n\\glc [世間] [這裡] [災荒、飢荒] [瘟疫] [爭鬥] [名聲] [也] [不聞]\n\\ft 願這個世間沒有飢荒，瘟疫，連爭鬥的名字都聽不到。\n```",
+            "translation": "願這個世間沒有飢荒，瘟疫，連爭鬥的名字都聽不到。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_252",
+        "index": 251,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 95",
+            "text": "བདེ་བ་ཅན་གྱི་ཞིང་ཁམས་བཞིན་དུ་བདེ་བས་དུས་【རྣམས་？】འད་（？）བར་ཤོག་",
+            "glossMarkdown": "```gloss\n\\ex བདེ་བ་ཅན་གྱི་ཞིང་ཁམས་བཞིན་དུ་བདེ་བས་དུས་【རྣམས་？】འད་（？）བར་ཤོག་\n\\gla བདེ་བ་ཅན་གྱི་ ཞིང་ཁམས་ བཞིན་དུ་ བདེ་བས་ དུས་རྣམས་ འད་བར་ ཤོག་\n\\glb bde.ba.can.gyi zhing.khams bzhin.du bde.bas dus.rnams 'dad.par shog\n\\glc [極樂世界-GEN] [剎土] [如同] [安樂-ERG] [所有時間] [充滿] [願、祈願]\n\\ft 願所有時間都如同極樂世界一般，充滿安樂。\n```",
+            "translation": "願所有時間都如同極樂世界一般，充滿安樂。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_253",
+        "index": 252,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 96",
+            "text": "ལུང་གི་མཐུན་པར་གསུམ་བརྩོན་ཞི་འདི་མཐར་",
+            "glossMarkdown": "```gloss\n\\ex ལུང་གི་མཐུན་པར་གསུམ་བརྩོན་ཞི་འདི་མཐར་\n\\gla ལུང་(?)【གི་】⋯⋯【 མཐུན་པར་ 】གསུམ་ བརྩོན་ ཞི་ ⋯⋯འདི་ ⋯⋯མཐར་⋯⋯\n\\glb lung.gi mthun.par gsum brtson zhi 'di mthar\n\\glc [教法、口訣-GEN] [相符] [三者] [精進] [寂靜、寂滅] [這個] [最終]\n\\ft 最終，這三種與教法相符的精進將會達到寂靜。\n```",
+            "translation": "最終，這三種與教法相符的精進將會達到寂靜。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_254",
+        "index": 253,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 97",
+            "text": "⋯⋯བཀོད་⋯⋯",
+            "glossMarkdown": "```gloss\n\\ex ⋯⋯བཀོད་⋯⋯\n\\gla བཀོད་\n\\glb bkod\n\\glc 座\n\\ft ⋯⋯座⋯⋯\n```",
+            "translation": "⋯⋯座⋯⋯"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_255",
+        "index": 254,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 98",
+            "text": "⋯⋯དམ་པ་བློ་ལྡན་ག་⋯⋯",
+            "glossMarkdown": "```gloss\n\\ex ⋯⋯དམ་པ་བློ་ལྡན་ག་⋯⋯\n\\gla དམ་པ་ བློ་ལྡན་ ག་\n\\glb dam.pa blo.ldan ga\n\\glc [賢人、聖人] [有智慧] [助詞]\n\\ft ⋯⋯有智慧的聖人⋯⋯\n```",
+            "translation": "⋯⋯有智慧的聖人⋯⋯"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_256",
+        "index": 255,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 99",
+            "text": "ཤ་ཀྱའི་དགེ་སྦྱོང་དགེ་⋯⋯ཉེན་རིན་ཆེན་རྡོ་རྗེ་ཞེས་⋯⋯",
+            "glossMarkdown": "```gloss\n\\ex ཤ་ཀྱའི་དགེ་སྦྱོང་དགེ་⋯⋯ཉེན་རིན་ཆེན་རྡོ་རྗེ་ཞེས་⋯⋯\n\\gla ཤ་ཀྱའི་ དགེ་སྦྱོང་ དགེ་ཉེན་ རིན་ཆེན་རྡོ་རྗེ་ ཞེས་\n\\glb sha.kya'i dge.sbyong dge.nyen rin.chen.rdo.rje zhes\n\\glc [釋迦族] [比丘] [居士] [仁欽多傑] [名為]\n\\ft 名為「釋迦族比丘/居士仁欽多傑」⋯⋯\n```",
+            "translation": "名為「釋迦族比丘/居士仁欽多傑」⋯⋯"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_257",
+        "index": 256,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 102",
+            "text": "ལུ【ང་བསྟན་ལགས་】བཞིན་བྱ་བ་འདི་ལ་ཞལ་སོ⋯⋯",
+            "glossMarkdown": "```gloss\n\\ex ལུ【ང་བསྟན་ལགས་】བཞིན་བྱ་བ་འདི་ལ་ཞལ་སོ⋯⋯\n\\gla ལུང་བསྟན་ ལགས་ བཞིན་ བྱ་བ་ འདི་ལ་ ཞལ་སོ\n\\glb lung.bstan lags bzhin bya.ba 'di.la zhal.so\n\\glc [授記、預言] [如] [像] [事] [這個-LOC] [請看、請見]\n\\ft 就像預言中所說，請看這件事。\n```",
+            "translation": "就像預言中所說，請看這件事。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_258",
+        "index": 257,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 103",
+            "text": "⋯⋯བའུ་འདུས་(?)ཡིད་(?)⋯⋯འདི་ཕྱིར་བདེ་བའི་འབྲས་སུ་⋯⋯",
+            "glossMarkdown": "```gloss\n\\ex ⋯⋯བའུ་འདུས་(?)ཡིད་(?)⋯⋯འདི་ཕྱིར་བདེ་བའི་འབྲས་སུ་⋯⋯\n\\gla བའུ་འདུས་ ཡིད་ འདི་ཕྱིར་ བདེ་བའི་ འབྲས་སུ་\n\\glb ba'u.'dus yid 'di.phyir bde.ba'i 'bras.su\n\\glc [聚集] [心] [因此、因為這個] [安樂-GEN] [作為果]\n\\ft ⋯⋯聚集的心⋯⋯因此作為安樂的果⋯⋯\n```",
+            "translation": "⋯⋯聚集的心⋯⋯因此作為安樂的果⋯⋯"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_259",
+        "index": 258,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 104",
+            "text": "【ཆོས་མཆོག་？】གསུམ་དངོས་བསྟན་པའི་སྒོ་མོ་འདི་ལ་འདྲིམ་ཞིང་མཐོང་བའམ་",
+            "glossMarkdown": "```gloss\n\\ex 【ཆོས་མཆོག་？】གསུམ་དངོས་བསྟན་པའི་སྒོ་མོ་འདི་ལ་འདྲིམ་ཞིང་མཐོང་བའམ་\n\\gla ཆོས་མཆོག་གསུམ་ དངོས་ བསྟན་པའི་ སྒོ་མོ་ འདི་ལ་ འདྲིམ་ཞིང་ མཐོང་བའམ་\n\\glb chos.mchog.gsum dngos bstan.pa'i sgo.mo 'di.la 'drim.zhing mthong.ba.'am\n\\glc [三勝法] [實體] [顯示] [門] [這個-LOC] [進入、來回-AND] [看見-或者]\n\\ft 這個門顯示了三勝法的實體，無論是進入其中或看見。\n```",
+            "translation": "這個門顯示了三勝法的實體，無論是進入其中或看見。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_260",
+        "index": 259,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 105",
+            "text": "མོས་པ་བསྐྱེད་ཅིང་འདིའི་བསྔགས་【པ་སྒྲོ་】⋯⋯",
+            "glossMarkdown": "```gloss\n\\ex མོས་པ་བསྐྱེད་ཅིང་འདིའི་བསྔགས་【པ་སྒྲོ་】⋯⋯\n\\gla མོས་པ་ བསྐྱེད་ཅིང་ འདིའི་ བསྔགས་པ་ སྒྲོ་\n\\glb mos.pa bskyed.cing 'di'i bsngags.pa sgro\n\\glc [信心、意樂] [產生-AND] [這個-GEN] [讚歎] [傳播]\n\\ft 產生信心，並傳播這個讚歎...\n```",
+            "translation": "產生信心，並傳播這個讚歎..."
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_261",
+        "index": 260,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 106",
+            "text": "......................................"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_262",
+        "index": 261,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 107",
+            "text": "......................................"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_263",
+        "index": 262,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 108",
+            "text": "འཁོར་བའི་རྒྱ་མཚོ་སྡུག་བསྔལ་རྦ་རླབས་ཁྲིགས་པ་ལས་",
+            "glossMarkdown": "```gloss\n\\ex འཁོར་བའི་རྒྱ་མཚོ་སྡུག་བསྔལ་རྦ་རླབས་ཁྲིགས་པ་ལས་\n\\gla འཁོར་བའི་ རྒྱ་མཚོ་ སྡུག་བསྔལ་ རྦ་རླབས་ ཁྲིགས་པ་ ལས།\n\\glb 'khor.ba'i rgya.mtsho sdug.bsngal rba.rlabs khri.pa las/\n\\glc [輪迴] [大海] [痛苦] [波浪] [成列] [從、從中]\n\\ft 從輪迴的大海中，那裡痛苦的波浪層層相疊。\n```",
+            "translation": "從輪迴的大海中，那裡痛苦的波浪層層相疊。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      },
+      {
+        "id": "jyg_264",
+        "index": 263,
+        "section": "其餘的藏語銘文（含萊比錫標註）",
+        "witnesses": [
+          {
+            "lang": "tibetan",
+            "label": "Tib 109",
+            "text": "ངེས་པར་ཐར་ཏེ་བདེ་བའི་གླིང་དུ་གཏན་དུ་བདེ་ལ་སྤྱོད་པར་ཤོག་",
+            "glossMarkdown": "```gloss\n\\ex ངེས་པར་ཐར་ཏེ་བདེ་བའི་གླིང་དུ་གཏན་དུ་བདེ་ལ་སྤྱོད་པར་ཤོག་\n\\gla ངེས་པར་ ཐར་ཏེ་ བདེ་བའི་གླིང་དུ་ གཏན་དུ་ བདེ་ལ་ སྤྱོད་པར་ ཤོག\n\\glb nges.par thar.te bde.ba'i.gling.du gtan.du bde.la spyod.par shog\n\\glc [必然、一定] [解脫-AND] [安樂國土-LOC] [永遠] [安樂-LOC] [享受] [願、祈願]\n\\ft 願（他們）必然解脫，永遠在安樂國土享受安樂。\n```",
+            "translation": "願（他們）必然解脫，永遠在安樂國土享受安樂。"
+          }
+        ],
+        "languages": [
+          "tibetan"
+        ]
+      }
+    ],
+    "referenceAppendices": [
+      {
+        "id": "jyg_tib_east_west_wylie",
+        "title": "居庸關雲台東・西壁藏文石刻全錄（威利轉寫校勘本，參村田治郎 1957／長尾雅人）",
+        "language": "tibetan",
+        "citation": "村田治郎編著：《居庸關》（第一卷），京都：京都大學工學部，1957 年，pp. 231–242（結合拓片校訂）",
+        "content": "藏語錄文中“【 】”指筆者依據拓片補充的內容，“□”、“⋯⋯”均指殘損不識的內容，該錄文由筆者結合拓片照片及長尾雅人(Nagao Gajin)的錄文製作而來，錄文中“Tib”為本文使用的編號，“?” 指筆者在參考長尾雅人對文本內容不確定之處，標紅的部分是筆者對長尾雅人錄文的修正。(村田治郎編著:《居庸關》(第一卷)，京都:京都大學工學部，1957 年，第 231—242 頁)\n\n\nEast wall  \nTib 0-1 [line 1]    [sangs rgyas] dang dkon mchog gsum la phyag ’tshal lo /\n\nVerse 1  \nTib 1 1./ e ma’o kha dog dbyibs kyi [gzugs bral thog mtha’] bar gsum ma dmigs kyang /\n\nTib 2 2./ rtag bde bdag dang gtsang ba’i yon tan du ma dag dang ldan pa dang /  \nTib 3 3./ byang chub mchog gi chos tshul gang zhig sum bcu rtsa bdun rang bzhin can / \nTib 4 4./ sangs rgyas zhes bya chos kyi sku ste dkon mchog gsum [dngos de la] ’dud /\n\nVerse 2  \nTib 5 1./ gang gi snang ngor gnyid dang sad pa don la rdul tsam ma dmigs kyang /\n\nTib 6 2./ ma rig gnyid kyis non pa’i srid par srid pa ji srid srid pa can /  \nTib 7 3./ dus gsum rgyal ba’i bltam dang byang chub chos kyi ’khor lo × × × / \nTib 8 4./ mya(ng) ’das zhes bya spyi’i mdzad pa bzhi po dag la phyag ’tshal lo /\n\nVerse 3  \nTib 9 1./ sha kya’i rgyal po sha kya seng ge’i dgos kyi mdzad pa rmad byung gang /\n\nTib 10 2./ yum kyi don dang dge ’dun dben ’dum mu stegs pham mdzad cho ’phrul dang / \nTib 11 3./ sku tshe byi ...... [bsdus] bya tshul [chen] po ste /  \nTib 12 4./ bkra shis sgro (?) mangs la sogs mtshan ldan chos sku’i rang bzhin kun la ’dud /\n\nVerse 4 Tib 13 1./ ser skya mg-d?......... [rgya]l po’i khab /\n\nTib 14 2./ line 2  【yangs pa can】 dang (?) mnyan du yod par mdzad pa mdzad pa’i gnas brgyad dang / \nTib 15 3./ spros dang bral bas lhung [bzed (?) gdugs] phub bdud las rgyal bas rgyal mtshan dang /  \nTib 16 4./ yon tan kun ldan khang bu’i rnam ldan mchod rten kun la phyag ’tshal lo /\n\nVerse 5  \nTib 17 1./ srog shing ye shes bcu’i rang bzhin dmang (?) ni dge ba’i las kyi lam /\n\nTib 18 2./ dran pa nyer bzhag gsum dang stobs bcu’i ’khor los nye bar mdzes pa can / \nTib 19 3./ ’gro ba kun la gcig tu khyab pa’i thugs rje’i gdugs kyis rab brgyan pa /  \nTib 20 4./ bde bar gshegs pa’i mchod rten zhes bya mchod [pa mchogs??] pa kun la ’du /\n\nVerse 6  \nTib 21 1./ ’phags pa rgyun zhug[s] [lan cig phyir] ’ong ma ’ong dgra bcom rang rgyal gyi /\n\nTib 22 2./ mchod rten rnams kyi gdugs kyi rim pa rim bzhin gcig dang gsum dag dang /  \nTib 23 3./ lnga dang bdun te steng dang ’og dang bar [ba ?] phyogs dang phyogs ’tshams dang / \nTib 24 4./ sku gdung bcas dang med kyang rung ste mchod rten ’di la’ang ph[yag ’tshal lo] /\n\nVerse 7  \nTib 25 1./ sa gsum mng[a’?] po sangs rgyas bstan pa sa steng gsal ba’i rten ’brel du /\n\nTib 26 2./ sa ’dzin dbus ’dir sa mchog sa dkar × sa’i snying pos rten ×-s /\n\n\n\n36\n\nTib 27 3./ [line 3] skyabs gnas dag dang theg pa’i rim dang rnam thar sgo dang sku gsum rnams / \nTib 28 4./ mtshon ba’i don du mchod rten [rgyal ?] po phun sum tshogs pa gsum bzhengs zhing / \nTib 29 5./ ngo bo ’bras bu thob pa dang ni spang rtogs gcig pa nyid kyi phyir /  \nTib 30 6./ sgo mo gcig gis kun nas mdzes ’di kun gyis go ba ra bzhengs pa yin /\n\nVerse 8  \nTib 31 1./ ’di ltar lha mis mchod [pa’i?] mchod rten mchod pa’i yul du bzhengs pa yi /\n\nTib 32 2./ phan yon gsung rab rab ’byam rnams su rnam pa du ma[r] gsungs mod kyi / \nTib 33 3./ skabs ’dir gzhan dag go bar bya phyir [’?]gro ba’i mgon pos gang gsungs pa / \nTib 34 4./ mdo don [ltar] ni mdo ru bsdus nas cung zad tsam zhig brjod [par bya ?] /\n\nVerse 9  \nTib 35 1./ [re zh]ig stong gsum rin chen gyis bkang [dgyes ?] pa rnamss la phul ba b/ng?as /\n\nTib 36 2./ gang gis mchod rten gtsug lag khang ’am skyu ru ra tsam bzhengs nas su /  \nTib 37 3./ bde gshegs sku gzugs nas ’bru tsam zhig bzhugs su bcug pa’i bsod nams [ni?] /  \nTib 38 4./ chos cher khyad [par?] ’phags pa yin zhes (?) khang bu brtsegs pa’i mdo las gsungs /\n\nVerse 10  \nTib 39 1./ sangs rgyas sku gzugs rin chen bdun nam (?) yang na zangs ma nyid kyang rung /\n\nTib 40 2./ [line 4] khye’u rnams × kyis mchod pa’i rten nam gtsug lag khang du dmigs pa yis / \nTib 41 3./ bye ma’i phung po byed pa rnams ×-kang nges par go ’phang bla na med /  \nTib 42 4./ thob par dam chos pad dkar nyid las pad dkar spyan ldan nyid kyis gs[ungs] /\n\nVerse 11  \nTib 43 1./ nor dang ’bru dang rta glang la sogs bzhon pa gnas khang bzang po dang /\n\nTib 44 2./ tshe ring smra mkhas gser (?) gyi mdongs (?ad(r)u?) gzugs bzang snyan grags chen po [yi]n / \nTib 45 3./ bu stong ldan pa’i ’khor lo sgyur rgyal lhar skyes na yang lha dbang te /  \nTib 46 4./ ’khor(?) bar(?) de ltar bde dang ldan par [sku gzu]gs bkod pa’i mdo las gsungs /\n\nVerse 12  \nTib 47 1./ gang [la?] gus btud thal mo sbyor ba ’am me tog mar me [phreng] × × /\n\nTib 48 2./ na bza’ gdugs dang dril bu phul ba’i phan yon rang(?) gi(?) re(?) re zhing / \nTib 49 3./ bcu bcu ’byung zhing byang chub sems ldan rdo rje’i sku dang rab ldan par / \nTib 50 4./ gsungs pa ’di ni theg pa chen po las rnams ’byed pa’i mdo las gsungs /\n\nTib 51 / ’di’i ’phro nub gi logs la mchis //\n\nTib 0-2// Oṁ swa sti bde legs su gyur cig /\n\nWest wall\n\nVerse 13  \nTib 52 1./ ’di ltar sngon gyi de bzhin gshegs pa dga’ ldan gnas nas ’phos pa yi /\n\nTib 53 2./ gnyis ’thong gzhon nu’i mchod rten dkar rtsis mi zhig gsos pa’i bsod nams kyis(?) / \nTib 54 3./ skye zhing skye bar mtho’ ba’i rigs [pa] × × glang chen zhon pa can /  \nTib 55 4./ × × ×mthar glang [srung zhe]s bya’i dgra bcom go ’phang thob par gyur /\n\nVerse 14  \nTib 56 1./ ngo bo cag gi ston pa × ×g zhes pa’i tshe na khye’u zhig /\n\nTib 57 2./ bye ma phul gang phul ba las byung phul byung rgyal pa mya ngan [med] / 37\n\nTib 58 3./ dsan(?) bu’i gling ’dir sku ............ brgyad khri bzhi stong dag /  \nTib 59 4./ ... [rgya?] par byas te(?) × par byas nas sangs rgyas bstan pa dar bar byas /\n\nVerse 15  \nTib 60 1./ rtse lnga’i ’dabs su mkhas pa zhes bya’i rgyal po ’byung zhing ...... /\n\nTib 61 2./ ................................. [gli]ng /  \nTib 62 3./ [brgya] ...... pas lung bstan ...... rgyal pos kyang /  \nTib 63 4./ phyogs las rgyal zhing .................. [bsta]n pa rgyas par byas /\n\nVerse 16  \nTib 64 1./ skye bo yang dag dam pa dag gi mdzad pa mtha’ dag dgongs pa las /\n\nTib 65 2./ skye ’gro kun la dge ba spel phyir lha las skyes pa skye dgu’i bdag /  \nTib 66 3./ [line 2] mchod rten gtsug lag khang bcas ’di ni bzhengs shing bla ma ti shhri gang / \nTib 67 4./ [k]u[n dga’] rgyal(?) mtshan dpal zhes bya ba de yis rab gnas bzang po byas /\n\nVerse 17  \nTib 68 1./ dge ba gang zhig nam mkha’ nor bus mi dbang yum sras [rgyud?] dang rgyud /\n\nTib 69 2./ ’dab brgya’i tshal rab ’phel × × × tshogs gnyis ze’u [’bru] × × [blangs?] / \nTib 70 3./ longs [spyod ×] bu legs par smin te bstan dang bstan pa × ’dsin rnams / \nTib 71 4./ legs par mchod cing lus can kun gyi lta byed dpal du [’phyur ?] [bar] shog /\n\nVerse 18  \nTib 72 1./ gling bzhi mtha’ dag nyin zhag gci-(?) × snyogs(?) med ’khor ......... /\n\nTib 73 2./ ...... gti ri gang ’od zer stong ...... [’od byed pe?] .. [’od zer] rnams / \nTib 74 3./ gang gi bye ba’i char mang phod min ’jig rten kun gyi sgron ma ni / \nTib 75 4./ bstan pa’i nyin byed sgrib med mkha’ la .................. /\n\nVerse 19\n\nTib 76 1./ ........................ -n /  \nTib 77 2./ rgyal ba’i sku(?) ...... bzhin dpag bsam rkang ’thung chen(?) [po?] ... \n/ Tib 78 3./ ............... la gzhi gdung rgyud dar zhing rgyas pa dang /  \nTib 79 4./ ji srid ’khor ba ma stongs bar du brtan pa nyi[d] du [gans] gyur cig /\n\nVerse 20  \nTib 80 1./ lhun po’i dbang pos dbang chen sa gzhi ljid kyis non zhing ’dug pa ltar /\n\nTib 81 2./ [line 3] mi yi dbang pos dbang ldan mtha’ dag zhab/ngs==？== kyis rtag du non pa dang / \nTib 82 3./ gtsug rgyan skyabs gans nor bu’i ’od gis mtho’ ris mthar thug bde legs kun /  \nTib 83 4./ yid bzhin rstol(?) zhing(?) ......-n gyi ...... [rdsogs ? rgyur] cig /\n\nVerse 21  \nTib 84 1./ pad [ma rig]s [spa]s ............ mdses zhing ’phrod(?) pa ltar /\n\nTib 85 2./ [sa’i] bdag po ......-g ni dus kun dga’(?) bdes rol pa dang /  \nTib 86 3./ sems can kun gyi bsod nams las ’khrungs rgyal sras rnam ’phrul rgyal bu yang / \nTib 87 4./ tshe dang bsod nams zla tshes bzhin du go ......[-l gyur] cig /\n\nVerse 22  \nTib 88 1./ .................. [cag da ?] phan mdzad blo ldan ...... bu dam pa rnams /\n\nTib 89 2./ ’phrin las ’od dkar kun la snyoms pa’i rnyog med ston kha’i zla ba dag / \nTib 90 3./ sdug bsngal gdung bas nyen pa .................. /  \nTib 91 4./ ............ [par byas nas] ...... brgyan gyur cig /\n\n38\n\nVerse 23  \nTib 92 1./ [gter gyur] ..................-gs gsal ...... [mthun zhing] /\n\nTib 93 2./ char la dbang ba’i lha’i bu rnams char chu dus su gtong ba dang /  \nTib 94 3./ ’jig rten ’di na mu [gan du] yams ’khrug pa’i ming yang mi grag bar /  \nTib 95 4./ bde ba can gyi zhing khams bzhin du bde bas dus [rnams?] ’ad(?) bar shog /\n\nVerse 24  \nTib 96 1./ [line 4] lung(?) [gi] × × [mthun par] gsum brtson zhi × × ’di × mthar × /\n\nTib 97 2./ .................. bkod ........................... /  \nTib 98 3./ .............................. dam pa blo ldan ga ......... /  \nTib 99 4./ sha kya’i dge sbyong dge × × nyen rin chen rdo rje zhes × × /\n\nVerse 25  \nTib 100 1./ tha’i khi-...... sa’i gang(?) li’u shhri’u gim [ga]’i dben shhri spo -e -i /\n\nTib 101 2./ tha’i khing ba la shi ri thi tem se’u tu dzung gwon la sogs rnams / \nTib 102 3./ l[ung bstan lags] bzhin bya ba ’di la zhal so [mdsad] .................. \nTib 103 4./ ...... b’u ’dus(?) yid(?) ......... ’di phyir bde ba’i ’bras su .........\n\nVerse 26  \nTib 104 1./ [chos mchog ?] gsum dngos bstan pa’i sgo mo ’di la ’drim zhing mthong ba’m /\n\nTib 105 2./ mos pa bskyed cing ’di’i bsngags [pa sgro] ..................  \nTib 106 3./ .......................................  \nTib 107 4./ .......................................  \nTib 108 5./ ... ’khor ba’i rgya mtsho sdug bsngal rba rlabs khrigs pa las / \nTib 109 6./ nges par thar te bde ba’i gling du gtan du bde la spyod par shog //\n\n---\n# 五台山\n\n- **五臺（山）の側には、善巧と稱せらるる王が出でて、**\n    \n    - **翻譯：** 在五台山（地區）的旁邊，出現了一位被稱為「善巧」的王，\n        \n    - **解釋：** 這描述了一位與五台山相關的君主，他的稱號是「善巧」（善於方便、聰明）。\n        \n- **百…授記…[王]によっても、**\n    \n    - **翻譯：** 即使是藉由百…授記…的王，\n        \n    - **解釋：** 這裡的原文有缺字，但意思是這位王被授予了「授記」（佛教中對未來證悟的預言）。\n        \n- **(十)方が平定せられて(?)・・・・・[佛法]が増廣せられた。**\n    \n    - **翻譯：** 十方世界被平定，（佛法）被發揚光大。\n        \n    - **解釋：** 描述了這位王的功績：他平息了動亂，使佛法得到了廣泛傳播。\n        \n\n- **註40：**\n    \n    - **翻譯：** 將 `riṣe-liṅa` 視為中國的五台山，並解釋說接下來的內容記錄了蒙古語的王護持佛教的事蹟。\n        \n    - **解釋：** 註釋者認為，這個詞彙 `riṣe-liṅa` 指的就是五台山，而這段文字是在講述一位蒙古王如何護持佛法。\n        \n- **註41：**\n    \n    - **翻譯：** `mkhas-pa` 等同於梵語的 `kusala` 和 `kausalya`，意為「賢善」。在蒙古語的王中，有類似明宗（元朝皇帝）那樣名字與 `Kosala` 相似的例子，但似乎不是這裡的情況。並建議參考回鶻語和蒙古語碑文的相關註釋。寺本師將這與前面的註釋聯繫起來，認為這位王被稱為「五頂賢」。\n        \n    - **解釋：** 這裡在考證這位「善巧」王的身份，排除了某種可能性，並給出了另一位學者寺本師的觀點，認為這位王的全稱可能是「五頂賢」。\n        \n- **註42：**\n    \n    - **翻譯：** 只能看到「百」字，但應該是「八十」。這與蒙古和回鶻語中出現的「八十歲雲丈」相當。\n        \n    - **解釋：** 考證文字脫漏，推斷「百」應為「八十」，並將其與另一文獻中的「八十歲雲丈」這一稱謂聯繫起來。\n        \n- **註43：**\n    \n    - **翻譯：** 「授記」這個詞和「預言」一樣，也出現在蒙古和回鶻的銘文中。\n        \n    - **解釋：** 說明「授記」這個詞彙在所考證的原文中確實存在，強化了其翻譯的依據。\n\n---\n根據您提供的圖片，這是上一篇文章的後續內容，我將對其進行OCR並進行詳細翻譯。\n\n**OCR全文識別結果**\n\nの差も決して小さくない。具體的にそれらの例を若干擧げよう。まず、冒頭の法身なる佛陀を讃仰する偈は、各體に共通に有るが、例えば、チベット文と漢文との第１偈を比較すると、聲間の差の大きいのは誰しもが驚くであろう。しかも決して別のことを語っているものではない。これは、相似た內容を異なった國語でそれぞれに四句一偈の韻文に綴るともなれば、必然に起るべき事がらと受取れる。また、それにつづく、チベット文及び漢文の第２〜６偈にあたる、塔なるものの由來と意味とを説く條りは、蒙古文とウイグル文とには全く見えない。ところが西夏文はやはり塔の由來と意味とを説くけれども、その内容はチベット文や漢文に見える所とは大いにちがった風のものである。\n\n西夏文は造塔の功徳を説くという大體の趣旨は他の諸體と變りはないけれども、以下の諸偈におい一も、一句の内容は他の諸體とは語り方乃至内容が非常に違っている。さきの諸偈のあと、チベットを除ぐ各體では、三偈乃至五偈にわたって、新たにできた造塔街の荘嚴を語る。そこには十方佛、賢劫の千佛、四天王、法身と色身との舍利、陀羅尼呪文などを列舉し、ことに蒙古文とウイグル文とは曼荼羅の五尊の名を阿閦(Akşobhya)、普賢(Samantavad)、金剛手(Vajrapaņi)、阿彌陀(Amita)、釋迦牟尼(Sākyamuni)とくわしく擧げるなど、各體の記述は具體的であり詳細であるのに對して、チベット文のみは三塔と一門とを語るほかは、造塔街の造営の描寫は一切省略してある。以下の部分でも、後で別項に述べるように、蒙古文とウイグル文とがよく一致する箇所が多い。けれども、この両者がよく一致するのは、一つには両者が同じ系統の言語であることによるのであって、必ずしも、この両者がチベット文や漢文から離れているわけでもなく、例えばチベット文第20偈のように、蒙古文には省略せられていて、チベット、ウイグル、漢文の三者に共通する偈もある。また、蒙古文は東西兩壁の末尾がそれぞれ數偈ずつ後人の手によって抹殺されていることは疑いがない(Rub.II)。\n\nこの蒙古文に抹殺された部分があることと、他の諸體のいずれもがその後半部において破損がとくに甚だしいことは、刻文解釋上の大きな障害であることは言うまでもなく、それはとくに諸體の對照解釋を甚だしく妨げる。その一例を擧げれば、刻文の末尾の二三偈は、各體とも、造塔街の造営に關係したらしい高僧や屬官の名を列舉する。この條は各體とも原石の破損がとくに甚だしい部分に當っていて、同一の人名が二體以上に共通に見えていながら、その人が造塔乃至は佛塔に如何に關係したのであなるを的確に知り得ない。その中のNam-mkhah sin-kyi (?)というチベット人らしき名人のラマは、造塔街の造営事業の指導者として、重要な役割をつとめた人物と察せられるけれども、その名をチベット刻文によって決定することができない。\n\n以上述べたような次第で、各體刻文を通觀して、偈文內容について各體相互の間の關係は「大同大異」とでも呼ぶより外に言いようのない狀態である。その間にあって、チベット文がもっとも詳細であり、恐らく玉體の中で中心となったものと考えられるが、いま擧げた造塔街の荘嚴の條や、またその第15偈のあと、造塔街造営の次第を語る條など、われわれには極めて重要と考えられる部分が、チベット文だけに省略せられていては、甚だ解し難いことと言わねばならない。\n\n**OCR結果翻譯**\n\n的差異也絕不小。具體來說，我將舉幾個例子。首先，開頭讚頌法身佛陀的偈頌，雖然在各體中是共通的，但例如將藏文和漢文的第一個偈頌進行比較，其音韻上的巨大差異會令人驚訝。然而，它們所表達的內容卻絕非不同。這可以被視為一種必然的結果，因為它們是將相似的內容用不同語言各自寫成四句一偈的韻文。接著，在藏文和漢文的第二到第六個偈頌中，講述了佛塔的由來和意義，這部分在蒙古文和畏吾兒文中則完全沒有。而西夏文雖然也講述佛塔的由來和意義，但其內容與藏文和漢文所呈現的內容大相徑庭。\n\n西夏文在整體上雖然也是以講述造塔功德為宗旨，但其以下的各偈頌中，每一句的內容在語法乃至內容上都與其他文字非常不同。在前述的偈頌之後，除了藏文之外，其他各體都用了三到五個偈頌，來描述新建立的造塔街的莊嚴景象。其中列舉了十方佛、賢劫的千佛、四大天王、法身和色身舍利、陀羅尼咒文等，特別是蒙古文和畏吾兒文，更詳細列舉了曼荼羅的五尊佛名：不動佛（Akṣobhya）、普賢菩薩（Samantavada）、金剛手菩薩（Vajrapaṇi）、阿彌陀佛（Amita）、釋迦牟尼佛（Sākyamuni）等。相較於其他文字的詳細描述，藏文只講述了三座塔和一個門，對於造塔街的建造描寫則完全省略。在以下的部分，如後續章節所述，蒙古文和畏吾兒文有很多地方是高度一致的。然而，這兩者的一致性，一部分是因為它們屬於同一語系，但這並非說它們與藏文和漢文完全沒有關聯。例如，藏文的第二十個偈頌，蒙古文就有所省略，但藏文、畏吾兒文和漢文三種文字中也有共通的偈頌。此外，蒙古文在東西兩壁的末尾，有數個偈頌明顯是後人動手抹去的，這點毫無疑問 (Rub.II)。\n\n蒙古文有部分被抹去，以及其他文字後半部分損壞特別嚴重，這對刻文的解釋構成了巨大的障礙，特別是嚴重阻礙了各體之間的對照解釋。舉一個例子，刻文末尾的兩到三個偈頌，各體都列舉了與造塔街建造相關的高僧或官員的名字。這部分在各體中都損壞得特別嚴重，雖然同一個名字在兩種或兩種以上文字中都有出現，但無法確定此人與造塔或佛塔究竟有何關係。其中有一個藏語名為 Nam-mkhah sin-kyi (?) 的喇嘛，似乎是造塔街建造工程的領導者，扮演了重要角色，但由於這個名字只能從藏文刻文中確定，因此無法根據其他文字來確認。\n\n綜上所述，通覽各體刻文後，偈文內容在各體之間的關係可以被稱為「大同大異」，沒有比這更好的形容了。在這其中，藏文最為詳細，可以被視為核心部分。然而，在描述造塔街的莊嚴景象以及第十五個偈頌之後，講述造塔街建造順序等被我們認為極其重要的部分，卻唯獨在藏文中被省略了，這點令人難以理解。\n\n---\n\n# 小字刻文「造塔功德記」偈文內容對照表\n\n|偈文內容|漢文|西夏文|ウイグル文|蒙古文|チベット文|\n|---|---|---|---|---|---|\n|法身|第 1 偈|第 1 偈|第 1 偈|第 1-2 偈|第 1 偈|\n|八相|第 2 偈||||第 2 偈|\n|八相|第 3 偈|||第 3-5 偈|第 3 偈|\n|塔|第 4 偈||||第 4-5 偈|\n|塔の意昧|第 5 偈||||第 6 偈|\n|塔の歸・舍利|第 6 偈|||第 6-8 偈|第 6 偈|\n|塔の建立||第 2 偈|第 2 偈||第 7 偈|\n|三塔一門|第 7 偈|第 3-4 偈|第 3 偈||第 8 偈|\n|塔の像像・曼荼羅||第 5-6 偈|第 4 偈||第 9 偈|\n|四天王・舍利||第 6 偈||第 9-10 偈|第 10 偈|\n|陀羅尼|||第 5 偈||第 11 偈|\n|造塔の功德|第 8 偈|第 7 偈|第 6 偈|||\n|諸經名|||||第 14 偈|\n|(讚開經)|第 9 偈|第 8-9 偈|第 7-8 偈||第 12-13 偈|\n|(法華經)|第 10 偈||第 9 偈||第 14 偈|\n|(造像經)|第 11 偈||第 10-11 偈||第 15-16 偈|\n|(觀王經)|第 12 偈||第 12-13 偈||第 17-18 偈|\n|象|第 13 偈|第 11 偈|第 14 偈||第 19 偈|\n|阿育王|第 14 偈|第 12 偈|第 15 偈||第 20 偈|\n|フッベン汗||第 13 偈|第 16 偈||第 21 偈|\n|その弘法|第 15 偈|第 14 偈|第 17 偈||第 22 偈|\n|塔の德營||第 15-16 偈|第 18 偈|第 11 偈|第 23 偈|\n|喜|第 16 偈|第 17 偈|第 19 偈|第 12-13 偈|第 24 偈|\n|天子一族の福|第 17 偈|第 18 偈|第 20 偈|||\n|太陽の德|第 18 偈|第 19 偈|第 21-22 偈||第 27 偈|\n|衆生の福||第 21 偈|第 23-24 偈|||\n|如意樹の榮|第 19 偈|第 22 偈|第 25 偈|||\n|鎮嶽山の威|第 20 偈||第 21 偈||第 26 偈|\n|王妃・王子|第 21 偈|第 23 偈|第 26 偈||第 31-32 偈|\n|明月の智|第 22 偈|第 26 偈|第 27 偈|第 14-16 偈|第 28-29 偈|\n|天平豐饒|第 23 偈|第 24 偈|第 28 偈||第 33 偈|\n|偈|第 24 偈|第 25 偈|第 29 偈|第 17 偈|第 34 偈|\n|高僧|第 25 偈|第 26 偈|第 30 偈|第 18-19 偈|第 35-36 偈|\n|偈|第 26 偈||第 31 偈|第 20 偈|第 37-38 偈|\n\n---\n\n1. チベット小字刻文\n    \n\nチベット小字刻文は、既述のごとく、東西兩壁のすべてにつづけて、それぞれ四行ずつ刻せられ、その各行は大字と同じく6m餘の壁面を一気に通貨する長いものである。その文は、東壁に「造塔功徳記」の前半があり、西壁にその後半がつづく。東壁の最初と西壁の最初とに佛依文があり、東壁の最後に註記があるが、その他はすべて十五字一句から成る韻文である。破損によって不確かな個所もあるが、かゝる十五字一句が總計百八句ある。從って四句一偈とすれば二十七偈を得るはずであるけれども、中に六句一偈のもの二個所（東壁にある第7偈および西壁の最後の偈）にあり、實際には二十八偈となると考えられる。次に示すテキストおよびその和譯には、その様に偈を句句って、各偈に1-26の偈番號を附し、さらに一個内の各句には、小さな數字で1-4あるいは1-6の句番號を附した。このテキストにおいては、推定によるものはすべて「[ ]」を以って包む。一部句の一部のみが判讀せられるものには、(・ハイフン)を附し、その他大きな缺損個所は……を以って示し、缺損部の音節數が明らかに思われる箇所はXを以って一番初に代えたこと、すべて大字の部と同じ方式によった。和譯文内では別に（ ）を以って意味の補充または連絡を行なった。\n\nここに使われているチベット文字は通常のチベット文字であって、とくに注意せねばならない點は認められない。文章また通常の偈頌に用いられるチベット文語である。\n\n內容は、まず佛と最高の佛徳處なる塔を説き、次いで居層構造街塔の造營を語って、以下様々に造塔の功徳を説き、天子の徳をほめたたえ、また慶讃法會、造營に携わった人々の名をも記すもののごとくであるが、後半には破損が甚だしく、判讀し難い。他の諸體と並行する箇所を比較すると、チベット文の敘述がもっとも詳細であって、五體の中心とも見るべきものである。五體の内容が一致する部分について見る限り、あるいはこのチベット文がまずできて、他の四體はこれをそれぞれ翻譯したのではないかとさえ思われる。ただし、チベット文には、「小字刻文序說」に説いた如く、第7偈と第8偈との中間にあたる、造塔街の荘嚴を説いた條や、造塔街の落成を祝う偈、すなわち、第15偈と第16偈との中間にある條など、他の諸體には見えて、チベット文にのみ見えない箇所があり、またほかにも若干の出入がある。そういう點から、チベット刻文が他の諸體の原本にはなり得なかったと見なされる。刻文以外に何らかチベット文の原本乃至は原案が共通に使用せられたか否かという問題はここで決定し得る限りでない。\n\n1. 各句は、前後にそれぞれ普通なシェードを附して句切るのみで、偈の終始を示す特別な句讀はたい。ただ、毎行の末にはさらにシェードを一つ添えるが、これは裝飾に過ぎないもので、偈の句切りとは無關係である。そのほかにも、ところどころ、餘分のシェードを抑えた箇所があるが、いずれも空間を埋めるためだけでのうで、特別の意味は認められない。\n    \n\n**OCR結果翻譯**\n\n**1. 藏文小字刻文**\n\n正如前文所述，藏文小字刻文貫穿了東西兩壁，每行四句，與大字刻文一樣，一氣呵成地橫跨了六米多的牆面。其文體上，東壁是「造塔功德記」的前半部分，西壁是後半部分。東壁的開頭和西壁的開頭都有佛名，東壁的末尾有註記，除此之外，都是由十五個音節組成的一句韻文。雖然有些地方因破損而難以辨識，但總共有108句這樣的十五字一句。如果以四句為一偈，應該是27偈，但其中有兩處是六句一偈（東壁的第7偈和西壁的最後一個偈），所以實際應該有28偈。在接下來的文本及其日文譯文中，我會將每個偈標上1到26的偈號，每個偈內的句則用小數字1-4或1-6標示。在本文本中，所有推測的內容都用「[ ]」括起來。部分可辨識的句子則用連字號(・)標示，其他大面積的缺損部分則用「…」標示，缺損部分的音節數若能判斷，則用X代替。所有格式都與大字部分相同。在譯文中，補充或連接的意義部分用括號（ ）標示。\n\n這裡使用的藏文字體是普通的藏文，沒有特別需要注意的地方。這篇文章也是普通的藏文口語，用於偈頌。\n\n內容方面，首先讚頌了佛陀和作為最高佛德之處的佛塔，接著描述了廚層結構街道佛塔的建造，然後以多種方式講述了造塔的功德，讚頌了天子的美德，並記載了慶祝法會和參與建造的人員姓名等，但後半部分破損嚴重，難以辨識。與其他文字版本平行對比後發現，藏文的敘述最為詳細，可以說是這五種文字的核心。僅從五種文字內容一致的部分來看，甚至可以認為是先有了這篇藏文，然後其他四種文字都是從它翻譯過來的。然而，正如「小字刻文序說」中所說，藏文在第7偈和第8偈之間，以及第15偈和第16偈之間，有描述造塔街莊嚴景象和慶祝落成的偈頌，這些在其他文字中可見的內容，卻在藏文中唯獨被省略了，此外還有一些細微的出入。從這些點來看，藏文刻文不能被視為其他文字的原本。至於刻文之外是否存在某種藏文原本或原稿被共通使用的問題，在此無法得出確切的結論。"
+      },
+      {
+        "id": "jyg_uig_roehrborn_1980",
+        "title": "居庸關雲台回鶻語石刻〈造塔功德記〉德漢平行譯注（第 I–XXXI 頌與跋文）",
+        "language": "uyghur",
+        "citation": "Klaus Röhrborn & Osman Sertkaya, “Die alttürkische Inschrift am Tor-Stūpa von Chü-yung-kuan.” ZDMG 130, 1980, p. 326.",
+        "content": "K. Röhrborn-Osman Sertkaya, Die alttürkische Inschrift am Tor-Stūpa von Chü-yung-kuan, Zeitschrift der Deutschen Morgenländischen Gesellschaft 130, 1980\n\n\\footnote{K. Röhrborn-Osman Sertkaya, Die alttürkische Inschrift am Tor-Stūpa von Chü-yung-kuan, \\textsl{ Zeitschrift der Deutschen Morgenländischen Gesellschaft 130},1980, p.326.}\n\n# 頌文\n## 第1頌\nI. (d) Der _Dharmakāya_, (a) ... dessen Zahl man nicht weiß (?) ... (b) ... oben ohne Ende (?) ... (c) dessen ewige, glückhafte, reine und wesenhafte Tugenden endlos sind, (d) ist immer zu verehren!\n\n**Translation:** (d) The _Dharmakāya_, (a) ... whose number is not known (?) ... (b) ... above without end (?) ... (c) whose eternal, blissful, pure and essential virtues are endless, (d) is always to be revered!\n\n## 第2頌\nII.(a) Dam it [die W esen], die kannt haben, [ihn] erkennen stattung mit Punya und [dam it] Buddhas Disziplin halb] ist an diesem\n(a) 使有性之人能以善根識得佛法，而佛法的一半就在這裡\n\nIII.(a) Die 3 Zufluchten und der Weg, den man in allen 3 „Fahr- zeugen' ' gehen muß, (b) [diese beiden] können völlig(?) die 3 Tore der Erlösung sein, (c) Um zu lehren, daß [in Bezug auf] die 3 „Fahrzeuge\" die Frucht [nur] eine ist, (d) deshalb wurde unten [nur] ein Durchgang für die drei Stüpas [gemac\n\n（a）三皈依及三乘應行之道，（b）[這兩者]可完全（？）成為三解脫之門，（c）教導三乘之果只有一個，（d）因此，下面為三座佛塔建造了一條通道\n\nIV. (b) Die Marídalas der „Fünf Familien\", (a) des Amitābha, des Šakyamuni, des *Sarva-vijña(?), (b) des Ak^obhya und des Vajrapāņi, (c) ebenso auch (d) die Abbilder aller Buddhas, deren Name „der Erhabene\" ist, (c) in den 10 Richtungen und im Bhadrakalpa,\n(Fortsetzung in Strophe V)\n（b）五方佛，（a）阿彌陀佛、釋迦牟尼佛、一切識佛，（b）阿閩佛、金剛手佛，（c）以及（d）十方及色劫中，一切名為世尊的佛像。\n（接第五頌）\n\nV. (a) die stets die Lebewesen-Kinder Rettenden, (b) und Reliquien . . . des Rüpa- und Dharmakãya , (c) die Mahā voran Dhrtarä^ra im Osten, (d) [diese alle] wurden in un lich meisterhafter Weise [im Stūpa] plaziert.\n(a) 常救眾生子者，(b) 及色身與法身的捨利…，(c) 東方持守佛陀之前的摩訶，(d) [所有這些] 都以毫不含糊的精湛方式 [ 供奉於舍利塔中 ]。\n\nVI. (a) Über das Bauen-Lassen eines S Kloster(?) des Buddha (b) und übe einer Buddha-Statue . . . hat Budd (c) und im SaddharmapuTidarika, da Lehre ausströmt(?) (d) sowie im K a -Jüngling(?) gepredigt wurde, folge (Fortsetzung i\n（a）關於建造佛寺（b）和[保存佛像…[佛（c）以及在Saddharmapu Tidarika，[教義發源地]（d）以及在Kṛṣṇa青年時期（？）被宣講，[跟隨\n（續i）\n\nVII. (a) „Wenn man einen Stüpa des TcUhãgata , einen Caitya- Platz, (b) in der Größe eines Apfels baut und eine Figur in der Größe eines Gerstenkorns (c) [darin] aufstellt, [dann] (d) hat man sicher (c) unerschöpfliche Frucht\", (d) hat Buddha, der Lehrer\n(a) 「如果有人建造一座 TcUhãgata 的捨利塔，一個 Chaitya 的地方，(b) 像一個蘋果那麼大，並在其中放置一個大麥粒大小的人物 (c)，(d) 這個人一定會得到 (c) 取之不盡的果實，」(d) 佛陀說，導師\n\nVIII. (d) „Das Punya , das entsteht (Wh) (c) durch das Errichte eines Caityas, das die Basis der 3 Kleinodien ist, (d) ist besser (b) als das Punya , [das entsteht], (a) wenn man die 3000 Welte mit Juwelen anfüllt (b) und [sie] lange Zeit den Äryas als Al mosen spendet4 ', (d) hat er gepredigt\n(d) “透過建立三寶基礎的 Chaityas 而產生的 Punya (Wh) (c) 比透過 (a) 用寶石填滿 3000 個世界 (b) 並長期布施給聖人而產生的 Punya 更好4”，(d) 他宣講\n\nIX. (a) Wenn Lebewesen mit den 7 Kleinodien, mit Kupfer, mit Bronze, (b) mit Messing(?), mit Eisen, mit Sand die Miniatur eines Caityas (c) bauen, indem sie die gute Frucht dieses Werkes kennen oder auch nicht kennen, (d) dann kommt es\ndurch dessen gute Frucht doch zur Erlangung der Buddha- Würde.\n(a) 當眾生以 (c) 七寶、銅、青銅、(b) 黃銅、鐵、沙建造佛像時，(c) 知此善業之果，(d) 由此善業之果，便可成佛。\n\nX. (XI d) Man wird von hier aus (d.h. nac Cakravartī-rāja, der bis ans Meer herrsc Namen und gutem Ruf, mit Zufriedenh Absichten, mit Beredsamkeit, mit lang gutem . . . erstrebenswertem, bestem P Habe (Wh) und Gefolge (Wh) zahl- un sind\n(Fortsetzung in Strophe XI)\n一個人將從這裡（即前往統治大海的查克拉瓦爾蒂王城）出發，擁有名聲和良好聲譽，懷有滿足的意圖，擁有雄辯的口才，擁有長久的善……令人嚮往的、最好的P財產（Wh）和扈從（Wh）眾多，並且\n（續第11節）\n\nXI. (a) dessen Korn (Wh), Elefanten und Pferde reich sind, ausgestattet mit Vieh, (b) mit goldfarbenem es ihm gefällt(?), mit tausend Söhnen, (c) mit wunde schöner (Wh) und guter\n（a）他的穀物（Wh）、大象和馬匹都富饒，擁有牛群，（b）他因黃金而高興（？），有一千個兒子，（c）傷口美麗（Wh）且善良\n\nXII. (a) Ja mehr noch, nachdem man bei den Göttern wiedergeboren worden ist und erschienen ist, (b) [dann] weiterhin(?) wird man die itodÄi-Gesinnung entstehen lassen, (c) den unverderblichen Fa^'m -Körper . . . erlangen, (d) und ohne Ausnahme (?) kommt es zur Erlangung des Heils des ruhigen Nirvana\n且生於天中之後，（b）又生有情，（c）得不壞法身……，（d）無一例外，都可得寂靜涅槃的解脫。\n\nXIII. (d) Man erlangt eine liebliche zehnfältige Frucht, (a) wenn man ein Vihāra-Stūpa fegen läßt und reinigt und Fackeln an- zündet, (b) wenn man sich läutert, die Hände zusammenlegt und mit Verehrung Räucherwerk verbrennt, (c) wenn man niederkniet^) und Girlanden, Glocken (Wh) und Gewänder (Wh) darbringt.\n(d) 獲得十種甜蜜的果實，（a）通過打掃和淨化精舍利塔並點燃火把，（b）通過淨化自己，合掌並恭敬地焚香，（c）通過跪下^) 並供養花環，鈴鐺（Wh）和衣服（Wh）。\n\nXIV. (a) Weil jemand den Stūpa repariert hatte, wo die früheren Buddhas geboren worden sind, (b) [deshalb] wurde diese Per- son in jeder Existenz mit goldenen Elefanten ausgestattet, (c) traf am Ende als Nägapäla den Buddha, (d) entkam aus dem Samsãra, und erlangte die ArhcU-Wü\n（a）因為有人修復了過去佛誕生的佛塔，（b）因此此人於每一世都得到金像，（c）最後以 ==Nägapäla== 的身份遇見佛陀，（d）擺脫輪迴，獲得佛陀的考古學提升。\n\nXV. (a) In früherer Zeit lebte der König (Wh) namens Asoka, (b) er sammelte die Reliquien des Lehrers Buddha, des Führers, (c) ließ in allen Ländern viele Stüpas bauen (d) und machte die Disziplin des Siegreichen in der Welt glänzend und weitver- breitet.\n過去，有一位國王，名叫阿育王，他收集了佛陀的遺物，在各國建造了許多佛塔，使佛陀的教法在世間廣為傳播。\n\nXVII. (Fortsetzung von Strophe XVI) [um] das Volk (Wh) (?), [zahlreich] wie [das Wasser] des Meeres, [zum Frieden zu bringen], (b) ... (c) ... (d) hat [dieser Kaiser] ... in ... eingesetzt.\n（第十六節續）[為了]使人民（Wh）（？），[眾多]如[海水]，[和平]，（b）......（c）......（d）[這位皇帝]已任命......\n\nXVIII. (b) Die derartigen feinen [Werke] ... (a) von solchen großen, heiligen Vorfahren (c) [in dieser Inschrift erwähnend], hat ... der Bodhisattva, unser Kaiser, (d) [diesen] herrlichen, heiligen [Stūpa bauen lassen].\n(b) 提及如此精美的[作品]…(a) 由如此偉大、神聖的祖先 (c) [在此銘文中]，*菩薩*，我們的皇帝，(d) 下令建造[這座]宏偉、神聖的[佛塔*]。\n\nXIX. (a) Indem [der Kaiser] zum Nutzen für andere diesen so punya-bringenden (b) vorzüglichen, allerhöchsten Caitya errichten ließ, (c) hat er die Eminenz des ehrwürdigen [Ānandadhvaj a-Šrī] , (d) des . . . Lamas von reinem Āšaya> [dieses Bauwerk] weihen lassen.\n（a）透過建造這座帶來福報的（b）殊勝無上的佛塔，為利益他人而建，（c）他得到了尊者阿南達德瓦賈·什裡（Ānandadhvaj a-Šrī）的認可，（d）…清淨阿薩亞（Āšaya）的喇嘛為（此建築）開光。\n\nXX. (a) Durch dieses vorzügliche(?), allerhöchste Punya (b) möge die Zuflucht der Massen, die Majestät des Kaisers, unser Bodhisattva-Herr, (c) die [oben] erwähnten Tatenfrüchte (Wh) vollständig erlangen, (d) und [sein Glück] möge ständig zunehmen (Wh)!\n(a) 藉此殊勝(?)、最殊勝的福報，(b) 願大眾的皈依者、皇帝陛下、我們的菩薩主，(c) 圓滿獲得 [上述] 行動的成果 (Wh)，(d) 並 [願他的幸福] 不斷增加 (Wh)！\n\nXXII. (a) Wie der Berg-König, der Berg Sumeru, ohne sich zu bewegen, (b) [wie er] ohne Bewegung die goldene Erde (Wh) unterjocht und fest hält, (c) so möge der Herrscher, der ... seinen goldenen Fuß aufsetzen und die ganze Welt (d) unterjochen und lange Zeit (Wh) im Glück verweilen!\n(a) 猶如須彌山王不動，(b) 不動而治金地，(Wh) (c) 亦如君王…… 踏金足而治天下，(d) 而長壽安樂，(Wh)！\n\nXXII. (c) Die Lehre und Disziplin, wie eine Sonne, die die Fackel für alle ist, (b) mit ihrer einmalig(?) großen Strahlungs-Kraft, (a) die an einem einzigen Tag flammend die vier Kontinente umwandert, (d) [diese Lehre und Disziplin] möge unerschütterlich(?) in der Welt strahlend glänzen!\n(c) 願教法和戒律如同照耀一切的太陽，(b) 以其無比偉大的光芒，(a) 一日之內光芒四射地遍照四大洲，(d) 願此教法和戒律在世間閃耀而堅定不移！\n\nXXIII. (a) Die Aryas, die allen Wesen Nutzen (Wh) [bringen], (b) die reinen, unbedeckten Vollmonde in der Herbstzeit, (d) sollen sich lange Zeit ... . im Glück erquicken, und Nutzen bringen (c) den Lebewesen-Kindern durch ihren unterschiedslosen, gleichmäßigen (Wh) Glanz.\n(a) 利害（Wh）眾生的聖者，(b)秋季純淨無瑕的滿月，(d)將長久享樂……並以無差別、均勻（Wh）的光芒利害 (c) 眾生之子。\n\nXXIV. (b) Das Kopf-Diadem der großen Tugend (a) des Herrn von allen, der Majestät des Kaisers, (b) [das Kopf-Diadem] der „Drei Kleinodien“, (c) möge unmeßbar viel Adhiṣṭhita bereiten ... (d) und endlos in aller Welt Glück schaffen! \n（b）願（a）萬物之主、皇帝陛下的偉大美德的頭冠，（b）「三寶」的頭冠，（c）提供無限的Adhiṣṭhita......（d）並在全世界創造無盡的幸福！\n\nXXV. (c) Die goldenen Sproßlinge — die Blätter, Blüten und Früchte (Wh) — (b) der erleuchteten, puṇya-reichen Majestät des Kaisers — des Kalpa-Baumes —, (a) alleinige Erfüllung der ersehnten Wünsche von allen, (d) mögen sich ausbreiten, zum Himmel reichen(?) und lange Zeit ... fortbestehen!\n金色的枝條——葉子、花朵和果實 (Wh)——(b) 皇帝開悟的、富有福報的威嚴——劫樹——，(a) 唯一滿足所有人的渴望，(d) 可以蔓延，到達天堂（？）並長久存在！\n\nXXVI. (a) Wie zum Goldschmuck der rote Rubin paßt, (b) [so] der Herr von allen [zu der Kaiserin] ... (c) mögen [sie] zu allen Zeiten das Glück des guten Dharmas genießen (d) und ewig und lange Zeit bestehen.\n（a）就像紅寶石適合金飾，（b）眾王（對皇后）…（c）願他們時時刻刻享受善法帶來的快樂（d）並永世長久。\n\nXXVII. (a) Von allen törichten(?) Lebewesen ... (b) der reinherzige, dessen Āśaya rein [ist], der weise, (c) puṇya-schwere ... (d) möge, ohne zu schwinden, tausend Herbste dauern!\n(a) 一切愚癡眾生… (b) 心地清淨者，其阿耶清淨，即為智者， (c) 富於智慧… (d) 千秋不壞！\n\nXXVIII. (a) Das Herz der Begs und ... in der Welt(?) [möge] loyal werden, (b) Regen und Wind und die Vegetation (Wh) [mögen] zur[richtigen] Zeit [erscheinen], (c) die Feinde (Wh) und Krankheiten (Wh) in der Welt [mögen] vergehen(?) und (d) alle Lebewesen-Kinder [mögen] gemeinsam(?) immer [im Glück sein]!\n（b）世界上的貝格人和…的心會變得忠誠，（c）雨水、風和草木會適時出現，（c）世界上的敵人和疾病會消失，（d）所有生物和孩子們都會永遠幸福地在一起！\n\nXXIX. (XXX d) Alle guten Angelegenheiten (XXIX d) des rechtschaffenen Rinchen Rdorje, (a) der die [vom] friedlichen(?) ... .(b) befohlenen Arbeiten zuende gebracht hat (c) und der der Hauptschüler(?) des obersten Geistlichen Nan-chia Hsing-chi Lama [ist], (Fortsetzung in Strophe XXX)\n正義的仁欽多傑的一切美好事物（XXIX d），（a）他完成了和平（？）所命令的工作......（b）（c）誰是最高牧師南嘉行吉喇嘛的首席弟子（？），（續第 XXX 節）\n\nXXX. (d)[und alle guten Angelegenheiten] (c) des Direktors Balaśri T'i-tien, (a) der den Bau(?) beaufsichtigt hat ... (b) ... (d) [mögen gedeihen]!\n[和一切美好的事物] （c）主任 Balaśri T'i-tien，（a）監督施工（？）......（b）......（d）[願繁榮昌盛]！\n\nXXXI. (a) Diejenigen, die am Jahresanfang und im Herbst durch dieses Tor ziehen, (b) alle (Wh) guten ... (c) ... (d) mögen ... das Heil erlangen!\n（a）凡在年初和秋季穿過此門的人，（b）一切（Wh）善事……（c）……（d）均可……獲得救贖！\n\nKolophon. (Z. 127) Ich, der ... Bodhisattva (?) ... habe ergebenst [diese Verse] geschaffen. (Z. 128) ... der Meister Dharmasena ... (Z. 129) und der ... Šali, wir haben [diese Inschrift] ergebenst auf Sanskrit und auf Türkisch geschrieben.\n（第127行）我，*菩薩*（？）…謙卑地創作了[這些詩句]。 （第128行）……法師……（第129行）以及…沙利，我們謙卑地用梵文和土耳其文寫下了[此銘文]。\n\n---\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n'it's all greek to me' 的西夏語版\n𗧓𘋩𗫂𘓳𗼇𗟲𘟂\nŋa²-do² tja¹ ŋowr² mji²-ŋwu̱¹ ŋwu²\n1SG.-LOC. TOP. all tangut-language COP.\n\n'it's all tangut to me.'"
+      }
+    ]
+  }
+]

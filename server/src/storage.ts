@@ -425,6 +425,25 @@ export function seedSampleIfEmpty(): void {
     saveDocument(doc);
     saveNotes(doc.id, notes);
   }
+
+  // Seed bundled Juyongguan trilingual sample corpus on fresh installations (never overwrites existing user corpus)
+  if (process.env.VYUTPATTI_SKIP_STARTER_SEED !== '1') {
+    const glossCachePath = path.join(getDataDir(), 'gloss_cache.json');
+    const starterCorpusPath = path.join(
+      PROJECT_ROOT,
+      'server',
+      'philology',
+      'starter-data',
+      'juyongguan_gloss_corpus.json',
+    );
+    if (!fs.existsSync(glossCachePath) && fs.existsSync(starterCorpusPath)) {
+      try {
+        fs.copyFileSync(starterCorpusPath, glossCachePath);
+      } catch (err) {
+        console.warn('[Starter Corpus] Failed to seed bundled Juyongguan corpus:', err);
+      }
+    }
+  }
 }
 
 export function getSettings(): AppSettings {
