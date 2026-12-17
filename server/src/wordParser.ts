@@ -6,6 +6,7 @@ import * as zlib from 'node:zlib';
 import mammoth from 'mammoth';
 import { isChineseText, splitMarkdownBlocks } from './bilingualParser.js';
 import { htmlToAcademicMarkdown } from './dwBlogsService.js';
+import { execNeedsShell, findExecutable } from './platformUtils.js';
 
 const CIRCLED_NUM_MAP: Record<string, string> = {
   '①': '1', '②': '2', '③': '3', '④': '4', '⑤': '5',
@@ -788,30 +789,81 @@ function injectEstimatedPageMarkers(rawMarkdown: string): string {
 
 function convertLegacyDocWithTextutil(buffer: Buffer): Promise<string> {
   return new Promise((resolve, reject) => {
-    const tmpFile = path.join(
-      os.tmpdir(),
-      `vyutpatti_doc_${Date.now()}_${Math.random().toString(36).slice(2)}.doc`,
-    );
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti_doc_'));
+    const tmpFile = path.join(tmpDir, 'input.doc');
     fs.writeFileSync(tmpFile, buffer);
+
+    const cleanup = () => {
+      try {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      } catch {
+        // ignore
+      }
+    };
+
+    if (process.platform === 'darwin' && fs.existsSync('/usr/bin/textutil')) {
+      execFile(
+        '/usr/bin/textutil',
+        ['-convert', 'html', '-stdout', tmpFile],
+        { maxBuffer: 25 * 1024 * 1024 },
+        (err, stdout) => {
+          cleanup();
+          if (err) {
+            reject(
+              new Error(
+                '舊版 .doc 解析失敗（建議在 Word 中另存為 .docx 後再拖拽匯入）。',
+              ),
+            );
+          } else {
+            resolve(stdout);
+          }
+        },
+      );
+      return;
+    }
+
+    // Cross-platform fallback on Windows / Linux: use LibreOffice soffice if installed
+    const sofficeBin = findExecutable(
+      ['soffice', 'libreoffice'],
+      process.platform === 'win32'
+        ? [
+            'C:\\Program Files\\LibreOffice\\program\\soffice.exe',
+            'C:\\Program Files (x86)\\LibreOffice\\program\\soffice.exe',
+          ]
+        : ['/usr/bin/soffice', '/usr/bin/libreoffice'],
+    );
+    if (!sofficeBin) {
+      cleanup();
+      reject(
+        new Error(
+          '舊版 Word 97–2003 (.doc) 在 Windows/Linux 需先安裝 LibreOffice，或請直接在 Word 中另存為 .docx 後再匯入（.docx 原生跨平台支援）。',
+        ),
+      );
+      return;
+    }
+
     execFile(
-      '/usr/bin/textutil',
-      ['-convert', 'html', '-stdout', tmpFile],
-      { maxBuffer: 25 * 1024 * 1024 },
-      (err, stdout) => {
+      sofficeBin,
+      ['--headless', '--convert-to', 'html', '--outdir', tmpDir, tmpFile],
+      { maxBuffer: 25 * 1024 * 1024, timeout: 45_000, shell: execNeedsShell(sofficeBin) },
+      (err) => {
         try {
-          fs.unlinkSync(tmpFile);
+          const outHtml = path.join(tmpDir, 'input.html');
+          if (!err && fs.existsSync(outHtml)) {
+            const html = fs.readFileSync(outHtml, 'utf-8');
+            cleanup();
+            resolve(html);
+            return;
+          }
         } catch {
-          // ignore
+          // fall through to error
         }
-        if (err) {
-          reject(
-            new Error(
-              '舊版 .doc 解析失敗（建議在 Word 中另存為 .docx 後再拖拽匯入）。',
-            ),
-          );
-        } else {
-          resolve(stdout);
-        }
+        cleanup();
+        reject(
+          new Error(
+            '舊版 .doc 解析失敗（建議在 Word 中另存為 .docx 後再拖拽匯入）。',
+          ),
+        );
       },
     );
   });

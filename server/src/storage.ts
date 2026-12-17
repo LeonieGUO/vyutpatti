@@ -140,6 +140,28 @@ export function detectCloudDrives(): DetectedCloudDrive[] {
     }
   }
 
+  // Windows Google Drive for Desktop virtual drives (G:\My Drive, H:\My Drive, etc.)
+  if (process.platform === 'win32') {
+    for (const letter of ['G', 'H', 'I', 'D', 'E', 'F']) {
+      for (const subName of ['My Drive', '我的雲端硬碟', '我的云端硬盘']) {
+        const candidate = `${letter}:\\${subName}`;
+        try {
+          if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
+            results.push({
+              provider: 'google-drive',
+              label: `Google Drive (${letter}:\\${subName})`,
+              mountPath: candidate,
+              suggestedPath: path.join(candidate, 'Vyutpatti-Library'),
+            });
+            break;
+          }
+        } catch {
+          // ignore inaccessible drive letter
+        }
+      }
+    }
+  }
+
   // Legacy ~/Google Drive mount
   const legacyGDrive = path.join(home, 'Google Drive');
   if (fs.existsSync(legacyGDrive) && !results.some((r) => r.provider === 'google-drive')) {

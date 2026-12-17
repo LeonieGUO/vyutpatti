@@ -742,7 +742,7 @@ export function SettingsModal({
                             }}
                           >
                             <div>
-                              尚未偵測到 macOS <strong>Google Drive 桌面版</strong>掛載目錄。
+                              尚未偵測到 <strong>Google Drive 桌面版</strong>掛載目錄。
                             </div>
                             <div>
                               請先安裝{' '}
@@ -823,7 +823,7 @@ export function SettingsModal({
                         type="text"
                         value={customDataDir}
                         onChange={(e) => setCustomDataDir(e.target.value)}
-                        placeholder="或貼上自訂雲端資料夾路徑（如 ~/Library/CloudStorage/GoogleDrive-.../My Drive/Vyutpatti-Library）"
+                        placeholder="或貼上自訂雲端資料夾路徑（macOS 如 ~/Library/CloudStorage/.../Vyutpatti-Library；Windows 如 G:\My Drive\Vyutpatti-Library）"
                         className="flex-1 rounded-lg border px-2.5 py-1.5 text-[11px] focus:outline-none"
                         style={{
                           backgroundColor: 'var(--bg-elevated)',

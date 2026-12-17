@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { safeMirrorCopyFile } from './platformUtils.js';
 import { getDataDir } from './storage.js';
 
 const require = createRequire(import.meta.url);
@@ -85,24 +87,12 @@ function getCatalogDb(): SqliteDatabase | null {
   // Mirror onto local tmpfs/NVMe so Google Drive & Cloud Run GCS FUSE never see SQLite lock files
   const dir = path.join(os.tmpdir(), 'vyutpatti-sqlite-index');
   fs.mkdirSync(dir, { recursive: true });
-  const localPath = path.join(dir, 'tangut_catalog_2024.sqlite');
-  let needCopy = true;
-  try {
-    const dst = fs.statSync(localPath);
-    if (dst.size === size && Math.floor(dst.mtimeMs) === mtimeMs) needCopy = false;
-  } catch {
-    needCopy = true;
-  }
-  if (needCopy) {
-    const tmpCopy = `${localPath}.tmp.${process.pid}`;
-    fs.copyFileSync(sourcePath, tmpCopy);
-    fs.renameSync(tmpCopy, localPath);
-    try {
-      fs.utimesSync(localPath, st.atime, st.mtime);
-    } catch {
-      // ignore
-    }
-  }
+  const srcHash = createHash('sha256').update(path.resolve(sourcePath)).digest('hex').slice(0, 12);
+  const localPath = safeMirrorCopyFile(
+    sourcePath,
+    path.join(dir, `${srcHash}_tangut_catalog_2024.sqlite`),
+    st,
+  );
 
   const db = new Ctor(localPath, { readOnly: true });
   catalogCache = { sourcePath, mtimeMs, size, db };

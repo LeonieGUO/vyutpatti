@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { promisify } from 'node:util';
+import { getVenvPythonCandidates } from './platformUtils.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -19,8 +20,13 @@ export function getFlagrainRepoDir(): string {
   return path.join(getFlagrainHome(), 'tangut-mixocr');
 }
 
-export function getFlagrainPythonBin(): string {
-  return path.join(getFlagrainHome(), '.venv', 'bin', 'python');
+export function getFlagrainPythonBin(platform: NodeJS.Platform = process.platform): string {
+  const venvDir = path.join(getFlagrainHome(), '.venv');
+  const candidates = getVenvPythonCandidates(venvDir, platform);
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return candidates[0];
 }
 
 function getFlagrainStatePath(): string {
