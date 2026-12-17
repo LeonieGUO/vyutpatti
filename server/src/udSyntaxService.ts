@@ -204,9 +204,9 @@ const BUILTIN_TREEBANKS: BuiltinTreebankDef[] = [
 
 function getBuiltinDataDir(): string {
   // Works from both server/dist/ and server/src/
-  const candidate1 = path.resolve(__dirname, '../data/ud-treebanks');
+  const candidate1 = path.resolve(__dirname, '../philology/ud-treebanks');
   if (fs.existsSync(candidate1)) return candidate1;
-  const candidate2 = path.resolve(process.cwd(), 'server/data/ud-treebanks');
+  const candidate2 = path.resolve(process.cwd(), 'server/philology/ud-treebanks');
   if (fs.existsSync(candidate2)) return candidate2;
   return candidate1;
 }
