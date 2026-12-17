@@ -401,7 +401,7 @@ export interface LiteratureReviewRecord {
 }
 
 export interface DetectedCloudDrive {
-  provider: 'google-drive' | 'icloud';
+  provider: 'google-drive' | 'icloud' | 'nutstore' | 'baidu-netdisk' | 'aliyun-drive' | 'onedrive';
   label: string;
   mountPath: string;
   suggestedPath: string;
@@ -904,12 +904,64 @@ export interface GrammarKbRecord {
   rules: GrammarRuleEntry[];
 }
 
+export type AiProviderId =
+  | 'gemini'
+  | 'deepseek'
+  | 'qwen'
+  | 'zhipu'
+  | 'moonshot'
+  | 'volcengine'
+  | 'custom_openai';
+
+export interface AiProviderPreset {
+  id: AiProviderId;
+  label: string;
+  labelEn: string;
+  region: 'global' | 'china' | 'custom';
+  defaultBaseUrl: string;
+  defaultModel: string;
+  models: Array<{ id: string; label: string; desc: string }>;
+  consoleUrl: string;
+  consoleLabel: string;
+  currency: 'USD' | 'CNY';
+}
+
 export interface UsageDashboardSummary {
-  today: UsageTotals;
-  month: UsageTotals;
-  allTime: UsageTotals;
-  byModel: (UsageTotals & { model: string })[];
-  byFeature: (UsageTotals & { feature: UsageFeature })[];
+  today: UsageTotals & { estimatedCostCny?: number };
+  month: UsageTotals & { estimatedCostCny?: number };
+  allTime: UsageTotals & { estimatedCostCny?: number };
+  byModel: (UsageTotals & { model: string; estimatedCostCny?: number })[];
+  byFeature: (UsageTotals & { feature: UsageFeature; estimatedCostCny?: number })[];
+  byProvider?: (UsageTotals & {
+    provider: AiProviderId;
+    label: string;
+    currency: 'USD' | 'CNY';
+    consoleUrl: string;
+    estimatedCostCny?: number;
+  })[];
+  activeProvider?: {
+    id: AiProviderId;
+    label: string;
+    region: 'global' | 'china' | 'custom';
+    currency: 'USD' | 'CNY';
+    consoleUrl: string;
+    consoleLabel: string;
+    configured: boolean;
+    model: string;
+    presets: Array<{
+      id: AiProviderId;
+      label: string;
+      region: 'global' | 'china' | 'custom';
+      currency: 'USD' | 'CNY';
+      consoleUrl: string;
+      consoleLabel: string;
+    }>;
+  };
+  webdav?: {
+    enabled: boolean;
+    url: string;
+    lastSyncAt: string | null;
+  };
   subscription?: SubscriptionQuotaSummary;
   recent: UsageEntry[];
   quota: {
@@ -920,9 +972,11 @@ export interface UsageDashboardSummary {
     creditExhausted: boolean;
     paidAfterCreditUsd: number;
     monthlyBudgetUsd: number;
+    monthlyBudgetCny?: number;
     budgetRemainingUsd: number;
     overBudgetUsd: number;
     usdToEurRate: number;
+    usdToCnyRate?: number;
   };
   cloud: {
     isCloudRun: boolean;
@@ -949,6 +1003,20 @@ export type AppLanguage = 'zh' | 'en';
 
 export interface AppSettings {
   appLanguage?: AppLanguage;
+  aiProvider?: AiProviderId;
+  activeProvider?: AiProviderId;
+  openaiBaseUrl?: string;
+  openaiModel?: string;
+  openaiTranslationModel?: string;
+  hasStoredOpenAiKey?: boolean;
+  maskedOpenAiKey?: string;
+  webdavEnabled?: boolean;
+  webdavUrl?: string;
+  webdavUsername?: string;
+  hasWebDavPassword?: boolean;
+  webdavLastSyncAt?: string;
+  githubMirrorUrl?: string;
+  aiProviders?: AiProviderPreset[];
   geminiAccountEmail?: string;
   preferGeminiAccountCli?: boolean;
   subscriptionPlan?: 'google_ai_ultra' | 'google_ai_pro' | 'google_ai_free' | 'gcp_paid' | 'auto';
@@ -970,6 +1038,7 @@ export interface AppSettings {
   gcpBillingAccountId?: string;
   freeCreditUsd?: number;
   monthlyBudgetUsd?: number;
+  monthlyBudgetCny?: number;
   customFonts: {
     latin: string;
     cjk: string;

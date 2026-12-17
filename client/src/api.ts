@@ -1,5 +1,6 @@
 import type {
   ActiveReviewQueueResponse,
+  AiProviderId,
   AppSettings,
   BridgeCapabilities,
   BridgeTaskAction,
@@ -72,7 +73,11 @@ export async function fetchSettings(): Promise<AppSettings> {
 }
 
 export async function updateSettings(
-  patch: Partial<AppSettings> & { apiKey?: string },
+  patch: Partial<AppSettings> & {
+    apiKey?: string;
+    openaiApiKey?: string;
+    webdavPassword?: string;
+  },
 ): Promise<AppSettings> {
   const res = await fetch('/api/settings', {
     method: 'PUT',
@@ -80,6 +85,59 @@ export async function updateSettings(
     body: JSON.stringify(patch),
   });
   return handleJson<AppSettings>(res);
+}
+
+export async function testAiProviderApi(payload: {
+  provider: AiProviderId;
+  baseUrl?: string;
+  apiKey?: string;
+  model?: string;
+}): Promise<{ ok: boolean; provider: AiProviderId; model: string; latencyMs: number; message: string }> {
+  const res = await fetch('/api/providers/test', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson(res);
+}
+
+export async function testWebDavApi(payload: {
+  url: string;
+  username: string;
+  password?: string;
+}): Promise<{ ok: boolean; latencyMs: number; message: string }> {
+  const res = await fetch('/api/sync/webdav/test', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson(res);
+}
+
+export async function pushWebDavApi(payload?: {
+  url?: string;
+  username?: string;
+  password?: string;
+}): Promise<{ ok: boolean; uploadedCount: number; skippedCount: number; totalBytes: number; syncedAt: string }> {
+  const res = await fetch('/api/sync/webdav/push', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload || {}),
+  });
+  return handleJson(res);
+}
+
+export async function pullWebDavApi(payload?: {
+  url?: string;
+  username?: string;
+  password?: string;
+}): Promise<{ ok: boolean; downloadedCount: number; skippedCount: number; totalBytes: number; syncedAt: string }> {
+  const res = await fetch('/api/sync/webdav/pull', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload || {}),
+  });
+  return handleJson(res);
 }
 
 export async function triggerSyncNow(): Promise<{ ok: boolean }> {

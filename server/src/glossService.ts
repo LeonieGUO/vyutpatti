@@ -14,6 +14,7 @@ import {
   lookupGlossCache,
   storeGlossCache,
 } from './grammarKbService.js';
+import { isOpenAiCompatActive, streamOpenAiCompatChat } from './openaiCompatService.js';
 import { getSettings, resolveApiKey } from './storage.js';
 import { sanitizeThinkingLevelForModel } from './thinkingRouter.js';
 import { recordUsage } from './usageService.js';
@@ -891,6 +892,57 @@ export async function streamGenerateLeipzigGloss(params: {
       }
       params.onStatus?.('@Gemini 帳號暫時無回應，改用精簡省 Token Gemini API…');
     }
+  }
+
+  // 3.5 Mainland China / OpenAI-compatible API Provider (DeepSeek / Qwen / GLM / Kimi / Doubao / Custom)
+  if (isOpenAiCompatActive()) {
+    params.onStatus?.('透過中國大陸／OpenAI 相容介面串流生成萊比錫標註…');
+    const res = await streamOpenAiCompatChat({
+      systemInstruction,
+      userPrompt,
+      model: params.model,
+      temperature: 0.1,
+      maxTokens: 3072,
+      onTextDelta: params.onTextDelta,
+    });
+    recordUsage({
+      feature: 'leipzig_gloss',
+      provider: res.provider,
+      model: res.modelUsed,
+      usage: res.usage,
+      label: params.label || `萊比錫標註 (${pre.script} · ${res.provider})`,
+    });
+    const parsed = parseGlossBlocksFromOutput(res.fullText);
+    if (parsed.sentences.length === 0) {
+      throw new Error('模型未輸出有效的萊比錫 \\gla / \\glb / \\glc 結構，請重試。');
+    }
+    const syntaxNote = params.includeSyntaxNote && parsed.syntaxNote ? parsed.syntaxNote : undefined;
+    const markdown = compileLeipzigSentencesToMarkdown(parsed.sentences, syntaxNote);
+    storeGlossCache({
+      key: cacheKey,
+      lang: pre.script,
+      status: 'draft',
+      engine: `${res.provider}:${res.modelUsed}`,
+      textSnippet: (pre.normalized || raw).slice(0, 120),
+      markdown,
+      sentences: parsed.sentences,
+      syntaxNote,
+      detectedScript: pre.script,
+      updatedAt: new Date().toISOString(),
+    });
+    return {
+      markdown,
+      sentences: parsed.sentences,
+      syntaxNote,
+      detectedScript: pre.script,
+      engineUsed: 'gemini-api',
+      tokenUsage: {
+        inputTokens: res.usage.total_input_tokens,
+        outputTokens: res.usage.total_output_tokens,
+        thoughtTokens: res.usage.total_thought_tokens,
+        totalTokens: res.usage.total_tokens,
+      },
+    };
   }
 
   // 4. Compact Low-Token Gemini API Fallback

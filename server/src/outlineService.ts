@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import { completeOpenAiCompatChat, isOpenAiCompatActive } from './openaiCompatService.js';
 import { getSettings, resolveApiKey } from './storage.js';
 import type { DocumentRecord, OutlineItem } from './types.js';
 import { recordUsage } from './usageService.js';
@@ -327,11 +328,6 @@ export async function generateAiOutline(
     return [];
   }
 
-  const apiKey = resolveApiKey();
-  if (!apiKey) {
-    throw new Error('尚未設定 Gemini API Key，無法執行 AI 章節結構識別。請先於右上角「設定」填入 API Key。');
-  }
-
   const isEn = (getSettings().appLanguage || 'zh') === 'en';
   const systemInstruction = isEn
     ? `You are a scholarly editorial assistant specializing in Buddhist Studies, Tibetology, Indology, Tangut Philology, and humanities paper structure.
@@ -352,6 +348,34 @@ Rules:
 3. title 請以簡練準確的繁體中文撰寫（保留原編號如 1.、2.1、α.）；sourceTitle 放對應原文標題（可省略）；summary 用 10–24 字繁體中文概述主旨（可省略）。
 4. paragraphIndex 必須介於 0 到 ${doc.paragraphs.length - 1} 之間，依出現順序由小到大排列，不可重複。
 5. 只輸出符合 JSON 格式的物件：{"items":[{ "paragraphIndex": 0, "level": 1, "title": "...", "sourceTitle": "...", "summary": "..." }]}`;
+
+  if (isOpenAiCompatActive()) {
+    const digest = buildCompactDocumentDigest(doc, false);
+    const userPrompt = `論文標題：${doc.title}\n總段落數：${doc.paragraphs.length}\n\n段落索引（[#數字] 即為 paragraphIndex）：\n${digest}\n\n請只輸出純 JSON（{"items":[...]}），不要加入多餘解釋。`;
+    const res = await completeOpenAiCompatChat({
+      systemInstruction,
+      userPrompt,
+      model,
+      temperature: 0.15,
+      maxTokens: 4096,
+    });
+    recordUsage({
+      feature: 'outline_extract',
+      provider: res.provider,
+      model: res.modelUsed,
+      usage: res.usage,
+      label: `章節識別 · ${doc.title.slice(0, 32)} (${res.provider})`,
+    });
+    const rawItems = parseOutlineJsonPayload(res.fullText);
+    const validated = validateRawOutlineItems(doc, rawItems);
+    if (validated.length > 0) return validated;
+    throw new Error('AI 未識別出有效的章節節點，將稍後自動重試。');
+  }
+
+  const apiKey = resolveApiKey();
+  if (!apiKey) {
+    throw new Error('尚未設定 Gemini API Key，無法執行 AI 章節結構識別。請先於右上角「設定」填入 API Key。');
+  }
 
   const ai = new GoogleGenAI({ apiKey });
 

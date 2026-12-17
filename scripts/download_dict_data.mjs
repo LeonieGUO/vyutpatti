@@ -15,9 +15,11 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
 
-const DEFAULT_BASE_URL =
+const RAW_BASE_URL =
   process.env.VYUTPATTI_DICT_RELEASE_URL ||
   'https://github.com/LeonieGUO/vyutpatti/releases/download/dict-data-v1';
+const MIRROR_PREFIX = (process.env.VYUTPATTI_GITHUB_MIRROR || '').trim().replace(/\/+$/, '');
+const DEFAULT_BASE_URL = MIRROR_PREFIX ? `${MIRROR_PREFIX}/${RAW_BASE_URL}` : RAW_BASE_URL;
 
 const ASSETS = [
   {

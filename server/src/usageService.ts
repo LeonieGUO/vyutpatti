@@ -4,7 +4,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { v4 as uuidv4 } from 'uuid';
 import { execNeedsShell, findExecutable } from './platformUtils.js';
+import { AI_PROVIDER_PRESETS, getActiveAiProvider, getProviderPreset, hasOpenAiCompatKey } from './openaiCompatService.js';
 import { ensureDataDirs, getDataDir, getSettings, getStorageStats, saveSettings } from './storage.js';
+import type { AiProviderId } from './types.js';
 
 export type UsageFeature =
   | 'pdf_translate'
@@ -22,6 +24,7 @@ export interface UsageEntry {
   id: string;
   timestamp: string;
   feature: UsageFeature;
+  provider?: AiProviderId;
   model: string;
   inputTokens: number;
   outputTokens: number;
@@ -30,6 +33,7 @@ export interface UsageEntry {
   totalTokens: number;
   googleSearchUsed: boolean;
   estimatedCostUsd: number;
+  estimatedCostCny?: number;
   label?: string;
 }
 
@@ -212,6 +216,39 @@ const MODEL_PRICING_PER_1M: Record<string, { input: number; output: number }> = 
   'gemini-3.5-flash-lite': { input: 0.1, output: 0.4 },
 };
 
+const USD_TO_CNY_RATE = 7.25;
+
+/** Reference per-1M-token CNY pricing estimates for Mainland China providers (local reference only). */
+const CN_MODEL_PRICING_CNY_PER_1M: Record<string, { input: number; output: number }> = {
+  'deepseek-chat': { input: 2.0, output: 8.0 },
+  'deepseek-reasoner': { input: 4.0, output: 16.0 },
+  'qwen-plus': { input: 0.8, output: 2.0 },
+  'qwen-max': { input: 2.4, output: 9.6 },
+  'qwen-turbo': { input: 0.3, output: 0.6 },
+  'qwq-plus': { input: 1.6, output: 4.0 },
+  'glm-4-plus': { input: 5.0, output: 5.0 },
+  'glm-4-air': { input: 0.5, output: 0.5 },
+  'glm-4-flash': { input: 0.0, output: 0.0 },
+  'kimi-k2-0711-preview': { input: 4.0, output: 16.0 },
+  'moonshot-v1-8k': { input: 2.0, output: 10.0 },
+  'moonshot-v1-32k': { input: 5.0, output: 20.0 },
+  'moonshot-v1-128k': { input: 10.0, output: 30.0 },
+  'doubao-1-5-pro-32k-250115': { input: 0.8, output: 2.0 },
+  'doubao-1-5-thinking-pro-250415': { input: 4.0, output: 16.0 },
+};
+
+function inferProviderFromModel(model: string, explicit?: AiProviderId): AiProviderId {
+  if (explicit) return explicit;
+  const m = (model || '').toLowerCase();
+  if (m.startsWith('gemini-')) return 'gemini';
+  if (m.startsWith('deepseek')) return 'deepseek';
+  if (m.startsWith('qwen') || m.startsWith('qwq')) return 'qwen';
+  if (m.startsWith('glm-')) return 'zhipu';
+  if (m.startsWith('moonshot') || m.startsWith('kimi')) return 'moonshot';
+  if (m.startsWith('doubao') || m.startsWith('ep-')) return 'volcengine';
+  return 'custom_openai';
+}
+
 const GCLOUD_CANDIDATES = [
   '/opt/homebrew/share/google-cloud-sdk/bin/gcloud',
   '/opt/homebrew/bin/gcloud',
@@ -334,16 +371,48 @@ export async function detectLocalGcloudBilling(force = false): Promise<DetectedG
   return cachedGcloudInfo;
 }
 
-function estimateCostUsd(
+function estimateCostDual(
   model: string,
+  provider: AiProviderId,
   inputTokens: number,
   outputTokens: number,
   thoughtTokens: number,
-): number {
+): { usd: number; cny: number } {
+  const mLower = (model || '').toLowerCase();
+  const cnRate =
+    CN_MODEL_PRICING_CNY_PER_1M[mLower] ||
+    (provider === 'deepseek'
+      ? { input: 2.0, output: 8.0 }
+      : provider === 'qwen'
+        ? { input: 0.8, output: 2.0 }
+        : provider === 'zhipu'
+          ? { input: 1.0, output: 1.0 }
+          : provider === 'moonshot'
+            ? { input: 4.0, output: 16.0 }
+            : provider === 'volcengine'
+              ? { input: 0.8, output: 2.0 }
+              : provider === 'custom_openai'
+                ? { input: 0.0, output: 0.0 }
+                : null);
+
+  if (cnRate) {
+    const cny =
+      (inputTokens / 1_000_000) * cnRate.input +
+      ((outputTokens + thoughtTokens) / 1_000_000) * cnRate.output;
+    return {
+      usd: Number((cny / USD_TO_CNY_RATE).toFixed(6)),
+      cny: Number(cny.toFixed(6)),
+    };
+  }
+
   const rate = MODEL_PRICING_PER_1M[model] || { input: 0.5, output: 3.0 };
-  const inputCost = (inputTokens / 1_000_000) * rate.input;
-  const outputCost = ((outputTokens + thoughtTokens) / 1_000_000) * rate.output;
-  return Number((inputCost + outputCost).toFixed(6));
+  const usd =
+    (inputTokens / 1_000_000) * rate.input +
+    ((outputTokens + thoughtTokens) / 1_000_000) * rate.output;
+  return {
+    usd: Number(usd.toFixed(6)),
+    cny: Number((usd * USD_TO_CNY_RATE).toFixed(6)),
+  };
 }
 
 function getUsageLogPath(): string {
@@ -370,6 +439,7 @@ export function clearUsageLog(): void {
 export function recordUsage(params: {
   feature: UsageFeature;
   model: string;
+  provider?: AiProviderId;
   usage?: {
     total_input_tokens?: number;
     total_output_tokens?: number;
@@ -386,11 +456,14 @@ export function recordUsage(params: {
   const thoughtTokens = Number(u.total_thought_tokens || 0);
   const cachedTokens = Number(u.total_cached_tokens || 0);
   const totalTokens = Number(u.total_tokens || inputTokens + outputTokens + thoughtTokens);
+  const provider = inferProviderFromModel(params.model, params.provider);
+  const cost = estimateCostDual(params.model, provider, inputTokens, outputTokens, thoughtTokens);
 
   const entry: UsageEntry = {
     id: `use-${uuidv4().slice(0, 8)}`,
     timestamp: new Date().toISOString(),
     feature: params.feature,
+    provider,
     model: params.model,
     inputTokens,
     outputTokens,
@@ -398,7 +471,8 @@ export function recordUsage(params: {
     cachedTokens,
     totalTokens,
     googleSearchUsed: Boolean(params.googleSearchUsed),
-    estimatedCostUsd: estimateCostUsd(params.model, inputTokens, outputTokens, thoughtTokens),
+    estimatedCostUsd: cost.usd,
+    estimatedCostCny: cost.cny,
     label: params.label?.slice(0, 80),
   };
 
@@ -417,6 +491,7 @@ interface BucketTotals {
   totalTokens: number;
   googleSearchCalls: number;
   estimatedCostUsd: number;
+  estimatedCostCny: number;
 }
 
 function aggregate(entries: UsageEntry[]): BucketTotals {
@@ -428,6 +503,7 @@ function aggregate(entries: UsageEntry[]): BucketTotals {
     totalTokens: 0,
     googleSearchCalls: 0,
     estimatedCostUsd: 0,
+    estimatedCostCny: 0,
   };
   for (const e of entries) {
     out.inputTokens += e.inputTokens;
@@ -436,8 +512,13 @@ function aggregate(entries: UsageEntry[]): BucketTotals {
     out.totalTokens += e.totalTokens;
     if (e.googleSearchUsed) out.googleSearchCalls += 1;
     out.estimatedCostUsd += e.estimatedCostUsd;
+    out.estimatedCostCny +=
+      typeof e.estimatedCostCny === 'number'
+        ? e.estimatedCostCny
+        : e.estimatedCostUsd * USD_TO_CNY_RATE;
   }
   out.estimatedCostUsd = Number(out.estimatedCostUsd.toFixed(4));
+  out.estimatedCostCny = Number(out.estimatedCostCny.toFixed(4));
   return out;
 }
 
@@ -471,6 +552,27 @@ export async function getUsageDashboardSummary(forceDetectGcloud = false) {
     feature,
     ...aggregate(list),
   }));
+
+  const byProviderMap = new Map<AiProviderId, UsageEntry[]>();
+  for (const e of monthEntries) {
+    const pid = inferProviderFromModel(e.model, e.provider);
+    const arr = byProviderMap.get(pid) || [];
+    arr.push(e);
+    byProviderMap.set(pid, arr);
+  }
+  const byProvider = Array.from(byProviderMap.entries()).map(([provider, list]) => {
+    const preset = getProviderPreset(provider);
+    return {
+      provider,
+      label: preset.label,
+      currency: preset.currency,
+      consoleUrl: preset.consoleUrl,
+      ...aggregate(list),
+    };
+  });
+
+  const activeProviderId = getActiveAiProvider();
+  const activePreset = getProviderPreset(activeProviderId);
 
   const storage = getStorageStats();
   const settings = getSettings();
@@ -512,6 +614,25 @@ export async function getUsageDashboardSummary(forceDetectGcloud = false) {
     allTime: allTimeTotals,
     byModel,
     byFeature,
+    byProvider,
+    activeProvider: {
+      id: activeProviderId,
+      label: activePreset.label,
+      region: activePreset.region,
+      currency: activePreset.currency,
+      consoleUrl: activePreset.consoleUrl,
+      consoleLabel: activePreset.consoleLabel,
+      configured: activeProviderId === 'gemini' ? Boolean(settings.apiKey || process.env.GEMINI_API_KEY) : hasOpenAiCompatKey(),
+      model: activeProviderId === 'gemini' ? settings.defaultModel : (settings.openaiModel || activePreset.defaultModel),
+      presets: AI_PROVIDER_PRESETS.map((p) => ({
+        id: p.id,
+        label: p.label,
+        region: p.region,
+        currency: p.currency,
+        consoleUrl: p.consoleUrl,
+        consoleLabel: p.consoleLabel,
+      })),
+    },
     subscription,
     recent: entries.slice(0, 25),
     quota: {
@@ -527,9 +648,19 @@ export async function getUsageDashboardSummary(forceDetectGcloud = false) {
       creditExhausted,
       paidAfterCreditUsd,
       monthlyBudgetUsd,
+      monthlyBudgetCny:
+        typeof settings.monthlyBudgetCny === 'number' && Number.isFinite(settings.monthlyBudgetCny) && settings.monthlyBudgetCny >= 0
+          ? settings.monthlyBudgetCny
+          : Number((monthlyBudgetUsd * USD_TO_CNY_RATE).toFixed(2)),
       budgetRemainingUsd,
       overBudgetUsd,
       usdToEurRate: 0.92,
+      usdToCnyRate: USD_TO_CNY_RATE,
+    },
+    webdav: {
+      enabled: Boolean(settings.webdavEnabled && settings.webdavUrl),
+      url: settings.webdavUrl || '',
+      lastSyncAt: settings.webdavLastSyncAt || null,
     },
     cloud: {
       isCloudRun: Boolean(process.env.K_SERVICE),

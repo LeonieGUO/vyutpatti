@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { GlossBlock } from './GlossBlock';
+import { isSafeBareFootnoteMatch } from '../utils/readerHelpers';
 
 interface MarkdownRendererProps {
   content: string;
@@ -50,8 +51,16 @@ function preprocessFootnoteRefs(markdown: string, knownNoteIds?: Set<string>): s
         return `[${id}](#vyutpatti-fn-${encodeURIComponent(id)})`;
       });
 
-      // 2. If we have known footnote IDs in this document, also link `[1]` (not followed by `(` or `:`)
-      //    and Unicode superscript numbers `¹²` that match an existing footnote!
+      // 1b. Bare caret superscripts `^19`, `^e1` (common in PDF batch translations)
+      out = out.replace(/(?<!\[)\^([A-Za-z]?\d{1,3})\b/g, (m, id: string) => {
+        if (!knownNoteIds || knownNoteIds.size === 0 || knownNoteIds.has(id)) {
+          return `[${id}](#vyutpatti-fn-${encodeURIComponent(id)})`;
+        }
+        return m;
+      });
+
+      // 2. If we have known footnote IDs in this document, also link `[1]`, Unicode superscripts `¹²`,
+      //    circled numbers `①②`, and bare punctuation-attached PDF footnote digits (`.1`, `。1`, `”2`, `,3`, `1302,8`)
       if (knownNoteIds && knownNoteIds.size > 0) {
         out = out.replace(/(?<!\[)\[(\d{1,3})\](?![(:])/g, (m, num: string) => {
           if (knownNoteIds.has(num)) {
@@ -80,6 +89,23 @@ function preprocessFootnoteRefs(markdown: string, knownNoteIds?: Set<string>): s
           }
           return ch;
         });
+
+        // 2d. Bare punctuation-attached PDF footnote digits (skip existing Markdown links `[...](...)`)
+        const linkParts = out.split(/(\[[^\]]*\]\([^)]*\))/g);
+        out = linkParts
+          .map((part, pIdx) => {
+            if (pIdx % 2 === 1) return part; // already a markdown link (e.g. `#vyutpatti-fn-` or URL)
+            return part.replace(
+              /(?<=[.,;:?!\u201d\u2019\)\]。，；：？！？」』）\*])(\d{1,3})(?=(?:\s|$|[.,;:?!，。；：、\u201d\u2019」』）\)\]]))/g,
+              (m, num: string, offset: number, full: string) => {
+                if (isSafeBareFootnoteMatch(full, offset, offset + num.length, num, knownNoteIds)) {
+                  return `[${num}](#vyutpatti-fn-${encodeURIComponent(num)})`;
+                }
+                return m;
+              },
+            );
+          })
+          .join('');
       }
 
       return out;
