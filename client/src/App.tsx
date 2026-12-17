@@ -114,6 +114,9 @@ const TangutLexiconLookupView = lazy(() =>
 const TangutCatalogView = lazy(() =>
   import('./components/TangutCatalogView').then((m) => ({ default: m.TangutCatalogView })),
 );
+const SyntaxWorkbenchView = lazy(() =>
+  import('./components/SyntaxWorkbenchView').then((m) => ({ default: m.SyntaxWorkbenchView })),
+);
 const ImportModal = lazy(() =>
   import('./components/ImportModal').then((m) => ({ default: m.ImportModal })),
 );
@@ -222,6 +225,7 @@ export function App() {
     | 'home'
     | 'reader'
     | 'corpus'
+    | 'syntax'
     | 'lexicon'
     | 'catalog'
     | 'converter'
@@ -2149,6 +2153,7 @@ export function App() {
                 setMainView('reader');
               }}
               onEnterTangutCorpus={() => setMainView('corpus')}
+              onEnterSyntaxWorkbench={() => setMainView('syntax')}
               onEnterTangutLexicon={() => setMainView('lexicon')}
               onEnterTangutCatalog={() => setMainView('catalog')}
               onEnterTangutGloss={() => {
@@ -2173,7 +2178,12 @@ export function App() {
                   setGlossPrefillText(prefill || '');
                   setMainView('gloss');
                 }}
+                onOpenSyntaxWorkbench={() => setMainView('syntax')}
               />
+            </Suspense>
+          ) : mainView === 'syntax' ? (
+            <Suspense fallback={<LazyViewFallback />}>
+              <SyntaxWorkbenchView />
             </Suspense>
           ) : mainView === 'lexicon' ? (
             <Suspense fallback={<LazyViewFallback />}>

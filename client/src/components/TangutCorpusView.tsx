@@ -5,6 +5,7 @@ import {
   BookText,
   Check,
   CheckCircle2,
+  GitBranch,
   Languages,
   Library,
   Loader2,
@@ -40,6 +41,7 @@ import { TangutDictionaryPanel } from './TangutDictionaryPanel';
 
 interface TangutCorpusViewProps {
   onOpenTangutGloss: (prefillText?: string) => void;
+  onOpenSyntaxWorkbench?: () => void;
 }
 
 const GRAMMAR_CATEGORY_LABELS: Record<string, string> = {
@@ -89,7 +91,10 @@ const STANCE_META: Record<
   personal: { label: '個人按語', color: '#fcd34d', bg: 'rgba(245, 158, 11, 0.12)' },
 };
 
-export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
+export function TangutCorpusView({
+  onOpenTangutGloss,
+  onOpenSyntaxWorkbench,
+}: TangutCorpusViewProps) {
   const [subTab, setSubTab] = useState<'corpus' | 'concordance' | 'dictionary' | 'grammar'>('corpus');
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -288,6 +293,21 @@ export function TangutCorpusView({ onOpenTangutGloss }: TangutCorpusViewProps) {
         </div>
 
         <div className="flex items-center gap-2">
+          {onOpenSyntaxWorkbench && (
+            <button
+              type="button"
+              onClick={onOpenSyntaxWorkbench}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium transition hover:bg-white/10 cursor-pointer"
+              style={{
+                backgroundColor: 'rgba(167, 139, 250, 0.14)',
+                color: '#c4b5fd',
+              }}
+              title="前往 UD 句法檢索（Grew-match）、佛經對比統計、依存句法樹視覺化與跨語言比對"
+            >
+              <GitBranch className="w-3.5 h-3.5" />
+              <span>句法檢索與依存樹 (UD)</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onOpenTangutGloss()}

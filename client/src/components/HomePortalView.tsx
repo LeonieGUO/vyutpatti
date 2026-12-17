@@ -6,6 +6,7 @@ import {
   BookOpen,
   BookOpenText,
   Database,
+  GitBranch,
   Languages,
   Library,
   Network,
@@ -28,6 +29,7 @@ interface HomePortalViewProps {
   hmstRuleCount: number;
   onEnterReader: () => void;
   onEnterTangutCorpus: () => void;
+  onEnterSyntaxWorkbench: () => void;
   onEnterTangutLexicon: () => void;
   onEnterTangutCatalog: () => void;
   onEnterTangutGloss: () => void;
@@ -45,6 +47,7 @@ export function HomePortalView({
   hmstRuleCount,
   onEnterReader,
   onEnterTangutCorpus,
+  onEnterSyntaxWorkbench,
   onEnterTangutLexicon,
   onEnterTangutCatalog,
   onEnterTangutGloss,
@@ -131,6 +134,19 @@ export function HomePortalView({
       badge: 'Leipzig · LaTeX / Obsidian / Typst',
       accentDot: '#f59e0b',
       onClick: onEnterTangutGloss,
+    },
+    {
+      id: 'syntax-workbench',
+      title: '句法檢索、統計與依存樹視覺化',
+      subtitle: 'UD Syntax Search (Grew-match) · Dependency Trees · Cross-Linguistic Typology',
+      description:
+        '以 Grew-match 精準檢索動詞論元、格標記與修飾語語序；統計《法華經》與《華嚴經》句法差異；繪製論文級 SVG／LaTeX 依存句法樹（相容 ArboratorGrew / ConlluEditor），並與古漢語、梵語、巴利語及自訂藏語 UD 樹庫跨語言比對',
+      icon: GitBranch,
+      metric: 'UD_Tangut-MiCA (503句) · 古漢語 / 現代漢語 / 梵語 / 巴利語 · 支援上傳 .conllu',
+      badge: 'Grew-match · SVG / PNG / tikz-dependency',
+      accentDot: '#a78bfa',
+      onClick: onEnterSyntaxWorkbench,
+      fullWidth: true,
     },
     {
       id: 'tangut-catalog',

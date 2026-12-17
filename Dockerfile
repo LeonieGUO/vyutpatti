@@ -33,6 +33,7 @@ RUN npm --prefix server ci --omit=dev
 COPY --from=builder /app/server/dist ./server/dist
 COPY --from=builder /app/client/dist ./client/dist
 COPY server/philology ./server/philology
+COPY server/data ./server/data
 
 RUN mkdir -p /data
 

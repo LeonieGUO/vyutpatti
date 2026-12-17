@@ -112,6 +112,17 @@ import {
   searchTangutDictEntries,
   searchTangutDictExamples,
 } from './tangutDictService.js';
+import {
+  compareUdTreebanks,
+  computeTreebankStats,
+  deleteCustomUdTreebank,
+  exportUdTreebankConllu,
+  getCrossLinguisticUdMatrix,
+  getUdSentence,
+  listUdTreebanks,
+  searchUdTreebank,
+  uploadCustomUdTreebank,
+} from './udSyntaxService.js';
 import { AVAILABLE_MODELS } from './prompts.js';
 import {
   ADVISOR_BLOGS_FOLDER_ID,
@@ -3586,6 +3597,145 @@ app.post('/api/tangut-converter/file', upload.single('file'), async (req, res) =
     res.json(result);
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '西夏字體檔案轉換失敗。' });
+  }
+});
+
+// =============================================================================
+// Universal Dependencies Syntax Search, Statistics, Tree Visualization & Cross-Linguistic Comparison
+// =============================================================================
+app.get('/api/ud/treebanks', (_req, res) => {
+  try {
+    res.json({ treebanks: listUdTreebanks() });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取 UD 樹庫列表。' });
+  }
+});
+
+app.post('/api/ud/search', (req, res) => {
+  try {
+    const {
+      treebankId = 'txg_mica',
+      grewQuery,
+      headUpos,
+      depUpos,
+      deprel,
+      order,
+      keyword,
+      limit,
+    } = req.body || {};
+    const result = searchUdTreebank({
+      treebankId: String(treebankId || 'txg_mica'),
+      grewQuery: typeof grewQuery === 'string' ? grewQuery : undefined,
+      headUpos: typeof headUpos === 'string' ? headUpos : undefined,
+      depUpos: typeof depUpos === 'string' ? depUpos : undefined,
+      deprel: typeof deprel === 'string' ? deprel : undefined,
+      order:
+        order === 'dep_before_head' || order === 'head_before_dep' || order === 'any'
+          ? order
+          : 'any',
+      keyword: typeof keyword === 'string' ? keyword : undefined,
+      limit: limit ? Number(limit) : 60,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'UD 句法檢索失敗。' });
+  }
+});
+
+app.get('/api/ud/stats/:treebankId', (req, res) => {
+  try {
+    const stats = computeTreebankStats(req.params.treebankId);
+    res.json({ stats });
+  } catch (err) {
+    res.status(404).json({ error: err instanceof Error ? err.message : '找不到此樹庫統計。' });
+  }
+});
+
+app.get('/api/ud/compare', (req, res) => {
+  try {
+    const a = String(req.query.a || 'txg_lotus');
+    const b = String(req.query.b || 'txg_avatamsaka');
+    res.json(compareUdTreebanks(a, b));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : '雙語料庫對比統計失敗。' });
+  }
+});
+
+app.get('/api/ud/cross-linguistic', (_req, res) => {
+  try {
+    res.json(getCrossLinguisticUdMatrix());
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '跨語言 UD 類型學計算失敗。' });
+  }
+});
+
+app.get('/api/ud/sentence/:treebankId/:sentId', (req, res) => {
+  try {
+    const sentence = getUdSentence(req.params.treebankId, req.params.sentId);
+    if (!sentence) {
+      res.status(404).json({ error: '找不到指定句法樹。' });
+      return;
+    }
+    res.json({ sentence });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '讀取句法樹失敗。' });
+  }
+});
+
+app.get('/api/ud/export/:treebankId', (req, res) => {
+  try {
+    const exported = exportUdTreebankConllu(req.params.treebankId);
+    if (!exported) {
+      res.status(404).json({ error: '找不到指定的樹庫。' });
+      return;
+    }
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${exported.filename}"`);
+    res.send(exported.content);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '匯出 CoNLL-U 失敗。' });
+  }
+});
+
+app.post('/api/ud/treebanks/upload', upload.single('file'), (req, res) => {
+  try {
+    const conlluContent = req.file
+      ? req.file.buffer.toString('utf-8')
+      : String(req.body?.conlluContent || '');
+    const name = String(req.body?.name || req.file?.originalname?.replace(/\.conllu$/i, '') || '').trim();
+    if (!name) {
+      res.status(400).json({ error: '請輸入自訂樹庫名稱。' });
+      return;
+    }
+    const meta = uploadCustomUdTreebank({
+      name,
+      shortName: typeof req.body?.shortName === 'string' ? req.body.shortName : undefined,
+      language: String(req.body?.language || 'Tibetan / Sino-Tibetan'),
+      languageCode: typeof req.body?.languageCode === 'string' ? req.body.languageCode : 'und',
+      family: typeof req.body?.family === 'string' ? req.body.family : 'Sino-Tibetan / Custom',
+      description: typeof req.body?.description === 'string' ? req.body.description : undefined,
+      conlluContent,
+    });
+    notifyDataChanged('all');
+    scheduleQuietCloudPush();
+    res.json({ treebank: meta, treebanks: listUdTreebanks() });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : '上傳 CoNLL-U 樹庫失敗。' });
+  }
+});
+
+app.delete('/api/ud/treebanks/:id', (req, res) => {
+  try {
+    const deleted = deleteCustomUdTreebank(req.params.id);
+    if (!deleted) {
+      res.status(404).json({ error: '找不到可刪除的自訂樹庫（內建樹庫不可刪除）。' });
+      return;
+    }
+    notifyDataChanged('all');
+    scheduleQuietCloudPush();
+    res.json({ ok: true, treebanks: listUdTreebanks() });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '刪除樹庫失敗。' });
   }
 });
 

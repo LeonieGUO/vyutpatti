@@ -39,8 +39,14 @@ import type {
   TangutDictExample,
   TangutDictMeta,
   TangutLexiconLookupResult,
+  TreebankStats,
   TutorMode,
+  UdCompareResponse,
+  UdCrossLinguisticResponse,
+  UdTreebankMeta,
   UsageDashboardSummary,
+  ConlluSentence,
+  GrewSearchResponse,
 } from './types';
 
 async function handleJson<T>(res: Response): Promise<T> {
@@ -1421,4 +1427,100 @@ export async function convertTangutFileApi(payload: {
     body: form,
   });
   return handleJson<TangutFileConvertResult>(res);
+}
+
+// =============================================================================
+// Universal Dependencies Syntax Workbench API
+// =============================================================================
+export async function fetchUdTreebanksApi(): Promise<{ treebanks: UdTreebankMeta[] }> {
+  const res = await fetch('/api/ud/treebanks');
+  return handleJson(res);
+}
+
+export async function searchUdTreebankApi(payload: {
+  treebankId: string;
+  grewQuery?: string;
+  headUpos?: string;
+  depUpos?: string;
+  deprel?: string;
+  order?: 'any' | 'dep_before_head' | 'head_before_dep';
+  keyword?: string;
+  limit?: number;
+}): Promise<GrewSearchResponse> {
+  const res = await fetch('/api/ud/search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<GrewSearchResponse>(res);
+}
+
+export async function fetchUdTreebankStatsApi(
+  treebankId: string,
+): Promise<{ stats: TreebankStats }> {
+  const res = await fetch(`/api/ud/stats/${encodeURIComponent(treebankId)}`);
+  return handleJson(res);
+}
+
+export async function compareUdTreebanksApi(
+  idA: string,
+  idB: string,
+): Promise<UdCompareResponse> {
+  const sp = new URLSearchParams({ a: idA, b: idB });
+  const res = await fetch(`/api/ud/compare?${sp.toString()}`);
+  return handleJson<UdCompareResponse>(res);
+}
+
+export async function fetchUdCrossLinguisticApi(): Promise<UdCrossLinguisticResponse> {
+  const res = await fetch('/api/ud/cross-linguistic');
+  return handleJson<UdCrossLinguisticResponse>(res);
+}
+
+export async function fetchUdSentenceApi(
+  treebankId: string,
+  sentId: string,
+): Promise<{ sentence: ConlluSentence }> {
+  const res = await fetch(
+    `/api/ud/sentence/${encodeURIComponent(treebankId)}/${encodeURIComponent(sentId)}`,
+  );
+  return handleJson(res);
+}
+
+export async function uploadCustomUdTreebankApi(payload: {
+  name: string;
+  shortName?: string;
+  language: string;
+  languageCode?: string;
+  family?: string;
+  description?: string;
+  file?: File;
+  conlluContent?: string;
+}): Promise<{ treebank: UdTreebankMeta; treebanks: UdTreebankMeta[] }> {
+  if (payload.file) {
+    const form = new FormData();
+    form.append('file', payload.file);
+    form.append('name', payload.name);
+    if (payload.shortName) form.append('shortName', payload.shortName);
+    form.append('language', payload.language);
+    if (payload.languageCode) form.append('languageCode', payload.languageCode);
+    if (payload.family) form.append('family', payload.family);
+    if (payload.description) form.append('description', payload.description);
+    const res = await fetch('/api/ud/treebanks/upload', { method: 'POST', body: form });
+    return handleJson(res);
+  }
+  const res = await fetch('/api/ud/treebanks/upload', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson(res);
+}
+
+export async function deleteCustomUdTreebankApi(
+  id: string,
+): Promise<{ ok: boolean; treebanks: UdTreebankMeta[] }> {
+  const res = await fetch(`/api/ud/treebanks/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  return handleJson(res);
 }
