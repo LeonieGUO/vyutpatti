@@ -106,11 +106,13 @@ import {
   searchTangutCatalog,
 } from './tangutCatalogService.js';
 import {
+  getHanXiaomangPagePng,
   getLiFanwenPagePng,
   getTangutDictMeta,
   lookupTangutLexicon,
   searchTangutDictEntries,
   searchTangutDictExamples,
+  stepHanXiaomangPage,
 } from './tangutDictService.js';
 import {
   compareUdTreebanks,
@@ -3029,6 +3031,33 @@ app.get('/api/tangut-dict/li-page/:pageId', (req, res) => {
     res.send(png);
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '讀取詞典掃描頁失敗。' });
+  }
+});
+
+app.get('/api/tangut-dict/han-page/:pageId', (req, res) => {
+  try {
+    const pageId = String(req.params.pageId || '');
+    const png = getHanXiaomangPagePng(pageId);
+    if (!png) {
+      res.status(404).json({ error: '本機未找到對應之韓小忙《西夏文詞典》掃描頁。' });
+      return;
+    }
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+    res.send(png);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '讀取韓小忙詞典掃描頁失敗。' });
+  }
+});
+
+app.get('/api/tangut-dict/han-page-step/:pageId', (req, res) => {
+  try {
+    const pageId = String(req.params.pageId || '');
+    const delta = Number(req.query.delta || 1);
+    const nextPageId = stepHanXiaomangPage(pageId, delta);
+    res.json({ pageId: nextPageId });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '翻頁查詢失敗。' });
   }
 });
 

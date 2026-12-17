@@ -1298,6 +1298,21 @@ export function getLiFanwenPageUrl(pageId: string): string {
   return `/api/tangut-dict/li-page/${encodeURIComponent(pageId)}`;
 }
 
+export function getHanXiaomangPageUrl(pageId: string): string {
+  return `/api/tangut-dict/han-page/${encodeURIComponent(pageId)}`;
+}
+
+export async function stepHanXiaomangPageApi(
+  pageId: string,
+  delta: number,
+): Promise<string | null> {
+  const res = await fetch(
+    `/api/tangut-dict/han-page-step/${encodeURIComponent(pageId)}?delta=${delta >= 0 ? 1 : -1}`,
+  );
+  const data = await handleJson<{ pageId: string | null }>(res);
+  return data.pageId || null;
+}
+
 export async function batchGlossTangutDictDraftsApi(params: {
   book?: string;
   q?: string;

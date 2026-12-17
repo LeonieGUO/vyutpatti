@@ -13,11 +13,13 @@ import {
   X,
 } from 'lucide-react';
 import {
+  getHanXiaomangPageUrl,
   getLiFanwenPageUrl,
   lookupTangutLexiconApi,
+  stepHanXiaomangPageApi,
   updateGlossCorpusEntryApi,
 } from '../api';
-import type { TangutLexiconLookupResult } from '../types';
+import type { HanScanPageRef, TangutLexiconLookupResult } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 const GRAMMAR_CATEGORY_LABELS: Record<string, string> = {
@@ -49,6 +51,19 @@ function stepLiPage(pageId: string, delta: number, maxPage = 729): string | null
   return `JXH${String(num).padStart(3, '0')}`;
 }
 
+function formatHanPageCode(pageId: string): string {
+  const m = pageId.match(/^v(\d+)_0*(\d+)$/i);
+  if (!m) return pageId;
+  return `第${m[1]}冊·圖${m[2]}`;
+}
+
+interface ActiveScanState {
+  dict: 'han' | 'li';
+  pageId: string;
+  label?: string;
+  siblingPages?: HanScanPageRef[];
+}
+
 interface TangutLexiconLookupViewProps {
   onSendToGloss: (tangutText: string) => void;
 }
@@ -59,7 +74,8 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
   const [fuzzy, setFuzzy] = useState(true);
   const [result, setResult] = useState<TangutLexiconLookupResult | null>(null);
   const [loading, setLoading] = useState(false);
-  const [activeLiPage, setActiveLiPage] = useState<string | null>(null);
+  const [activeScan, setActiveScan] = useState<ActiveScanState | null>(null);
+  const [steppingPage, setSteppingPage] = useState(false);
   const [showDraftExamples, setShowDraftExamples] = useState(true);
   const [verifyingKey, setVerifyingKey] = useState<string | null>(null);
 
@@ -98,6 +114,30 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
     }
   };
 
+  const handleStepScan = async (delta: number) => {
+    if (!activeScan || steppingPage) return;
+    if (activeScan.dict === 'li') {
+      const next = stepLiPage(activeScan.pageId, delta);
+      if (next) setActiveScan({ ...activeScan, pageId: next, label: next });
+      return;
+    }
+    setSteppingPage(true);
+    try {
+      const next = await stepHanXiaomangPageApi(activeScan.pageId, delta);
+      if (next) {
+        setActiveScan({
+          ...activeScan,
+          pageId: next,
+          label: formatHanPageCode(next),
+        });
+      }
+    } finally {
+      setSteppingPage(false);
+    }
+  };
+
+  const directHanPages = result?.directHanPages || [];
+
   return (
     <div className="max-w-5xl mx-auto space-y-5 pb-16">
       {/* Header */}
@@ -119,7 +159,7 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
             </span>
           </div>
           <p className="text-[12px] m-0" style={{ color: 'var(--text-muted)' }}>
-            一站整合讀音擬音（GX2024.11／龔／韓）、韓小忙《西夏文詞典》、李範文《簡明夏漢字典》原書頁、語法助詞功能規則，以及全語料庫對齊例句。
+            一站整合韓小忙《西夏文詞典》（含全 8 冊 4,872 頁原書掃描頁）、李範文《簡明夏漢字典》（730 頁原書掃描頁）、語法助詞功能規則，以及全語料庫對齊例句。
           </p>
         </div>
       </div>
@@ -227,14 +267,262 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
             輸入任意西夏字、詞語、模糊讀音或漢語關鍵字開始查詢
           </div>
           <p className="m-0">
-            系統會同時呈現：① 語法助詞與語言學現象偵測 ② 韓小忙／李範文詞典釋義與原書掃描頁 ③ 全語料庫已審定與預標註萊比錫例句。
+            系統依序呈現：① 韓小忙《西夏文詞典》＋李範文《簡明夏漢字典》釋義與原書掃描頁 ② 語法功能與語言學現象 ③ 全語料庫對齊例句。
           </p>
         </div>
       )}
 
       {!loading && result && (
         <div className="space-y-6">
-          {/* Section 1: Grammar & Linguistic Phenomena Detection */}
+          {/* ================================================================= */}
+          {/* SECTION 1 (TOP): DICTIONARY DEFINITIONS + HAN & LI ORIGINAL SCANS */}
+          {/* ================================================================= */}
+          <section className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                <h2 className="text-[14px] font-semibold m-0" style={{ color: 'var(--text-primary)' }}>
+                  辭書讀音與釋義（韓小忙《西夏文詞典》＋ 李範文《簡明夏漢字典》）
+                </h2>
+              </div>
+              {(directHanPages.length > 0 || result.directLiPages.length > 0) && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {directHanPages.slice(0, 1).map((p) => (
+                    <button
+                      key={`direct-han-${p.pageId}`}
+                      type="button"
+                      onClick={() =>
+                        setActiveScan({
+                          dict: 'han',
+                          pageId: p.pageId,
+                          label: p.label,
+                          siblingPages: directHanPages.map((h) => ({
+                            pageId: h.pageId,
+                            label: h.label,
+                          })),
+                        })
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono cursor-pointer transition hover:opacity-90"
+                      style={{ backgroundColor: 'rgba(231, 201, 138, 0.16)', color: 'var(--accent)' }}
+                    >
+                      <FileImage className="w-3 h-3" />
+                      <span>
+                        韓小忙原書頁 {p.label}
+                        {directHanPages.length > 1 ? `（共 ${directHanPages.length} 頁）` : ''}
+                      </span>
+                    </button>
+                  ))}
+                  {result.directLiPages.map((p) => (
+                    <button
+                      key={`direct-li-${p.pageId}`}
+                      type="button"
+                      onClick={() =>
+                        setActiveScan({
+                          dict: 'li',
+                          pageId: p.pageId,
+                          label: p.pageId,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono cursor-pointer transition hover:opacity-90"
+                      style={{ backgroundColor: 'rgba(56, 189, 248, 0.14)', color: '#7dd3fc' }}
+                    >
+                      <FileImage className="w-3 h-3" />
+                      <span>李範文原書頁 {p.pageId}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {result.entries.length === 0 ? (
+              <div
+                className="rounded-xl px-4 py-4 text-xs"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                  border: '1px solid var(--border-hairline)',
+                  color: 'var(--text-muted)',
+                }}
+              >
+                詞典中未找到「{result.query}」的直接詞條。
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {result.entries.map((e) => {
+                  const hanPages = e.hanPages || [];
+                  return (
+                    <div
+                      key={e.id}
+                      className="rounded-xl p-4 space-y-2.5"
+                      style={{
+                        backgroundColor: 'rgba(255, 255, 255, 0.025)',
+                        border: '1px solid var(--border-hairline)',
+                      }}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-baseline gap-2.5">
+                          <span
+                            className="text-3xl leading-none script-safe"
+                            style={{
+                              fontFamily: "'TangutN4694', 'BabelStone Tangut', serif",
+                              color: 'var(--text-primary)',
+                            }}
+                          >
+                            {e.headword}
+                          </span>
+                          <span
+                            className="px-1.5 py-0.5 rounded text-[10.5px]"
+                            style={{
+                              backgroundColor:
+                                e.entryType === 'head'
+                                  ? 'rgba(231, 201, 138, 0.14)'
+                                  : 'rgba(129, 140, 248, 0.14)',
+                              color: e.entryType === 'head' ? 'var(--accent)' : '#a5b4fc',
+                            }}
+                          >
+                            {e.entryType === 'head' ? '單字' : '複詞'}
+                          </span>
+                          {e.gongReading && (
+                            <span className="font-mono text-[13px] font-medium" style={{ color: 'var(--accent)' }}>
+                              擬音表：{e.gongReading}
+                            </span>
+                          )}
+                          {e.reading && e.reading !== e.gongReading && (
+                            <span className="font-mono text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+                              韓：{e.reading}
+                            </span>
+                          )}
+                          {e.rhyme && (
+                            <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                              韻 {e.rhyme}
+                            </span>
+                          )}
+                          {e.klsCode && (
+                            <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                              K/L/S: {e.klsCode}
+                            </span>
+                          )}
+                          {e.fourCorner && (
+                            <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                              四角 {e.fourCorner}
+                            </span>
+                          )}
+                          {e.chineseTrans && (
+                            <span className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+                              漢字對音「{e.chineseTrans}」
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          {hanPages.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setActiveScan({
+                                  dict: 'han',
+                                  pageId: hanPages[0].pageId,
+                                  label: hanPages[0].label,
+                                  siblingPages: hanPages,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono cursor-pointer transition hover:opacity-90"
+                              style={{ backgroundColor: 'rgba(231, 201, 138, 0.14)', color: 'var(--accent)' }}
+                              title={`查看韓小忙《西夏文詞典》原書掃描頁（${hanPages.map((p) => p.pageId).join(' / ')}）`}
+                            >
+                              <FileImage className="w-3 h-3" />
+                              <span>
+                                韓小忙 {hanPages[0].label}
+                                {hanPages.length > 1 ? ` +${hanPages.length - 1}` : ''}
+                              </span>
+                            </button>
+                          )}
+                          {e.liPages.map((pid) => (
+                            <button
+                              key={pid}
+                              type="button"
+                              onClick={() =>
+                                setActiveScan({
+                                  dict: 'li',
+                                  pageId: pid,
+                                  label: pid,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono cursor-pointer transition hover:opacity-90"
+                              style={{ backgroundColor: 'rgba(56, 189, 248, 0.12)', color: '#7dd3fc' }}
+                              title={`查看李範文《簡明夏漢字典》原書掃描頁 ${pid}`}
+                            >
+                              <FileImage className="w-3 h-3" />
+                              <span>李範文 {pid}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {e.glossSummary && (
+                        <div className="text-[13.5px] font-medium" style={{ color: 'var(--text-primary)' }}>
+                          {e.glossSummary}
+                        </div>
+                      )}
+
+                      {(e.shapeNote || e.phonNote) && (
+                        <div className="space-y-1 text-[11.5px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                          {e.shapeNote && (
+                            <div>
+                              <span className="font-medium mr-1" style={{ color: 'var(--accent)' }}>〔形〕</span>
+                              <span className="script-safe">{e.shapeNote}</span>
+                            </div>
+                          )}
+                          {e.phonNote && (
+                            <div>
+                              <span className="font-medium mr-1" style={{ color: 'var(--accent)' }}>〔音〕</span>
+                              <span className="script-safe">{e.phonNote}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Related Compounds Family */}
+            {result.relatedCompounds.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-[11.5px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                  關聯構詞與複詞詞條（點擊可切換查詢）：
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {result.relatedCompounds.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setQuery(c.headword)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] cursor-pointer transition hover:opacity-85 script-safe"
+                      style={{
+                        backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                        border: '1px solid var(--border-hairline)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      <span style={{ fontFamily: "'TangutN4694', 'BabelStone Tangut', serif", fontSize: '15px' }}>
+                        {c.headword}
+                      </span>
+                      {c.glossSummary && (
+                        <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                          {c.glossSummary.slice(0, 14)}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* ================================================================= */}
+          {/* SECTION 2 (MIDDLE): GRAMMAR & LINGUISTIC PHENOMENA DETECTION      */}
+          {/* ================================================================= */}
           <section className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -277,7 +565,7 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
                   color: 'var(--text-muted)',
                 }}
               >
-                內建西夏語語法知識庫中未偵測到該詞條作為專用虛詞／形態標記之規則（多屬實詞，請參考下方詞典釋義與語料例句）。
+                內建西夏語語法知識庫中未偵測到該詞條作為專用虛詞／形態標記之規則（多屬實詞，請參考上方詞典釋義與下方語料例句）。
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -325,188 +613,9 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
             )}
           </section>
 
-          {/* Section 2: Dictionary Definitions, Readings & Li Fanwen Original Scan */}
-          <section className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                <h2 className="text-[14px] font-semibold m-0" style={{ color: 'var(--text-primary)' }}>
-                  辭書讀音與釋義（韓小忙《西夏文詞典》＋ 李範文《簡明夏漢字典》）
-                </h2>
-              </div>
-              {result.directLiPages.length > 0 && (
-                <div className="flex items-center gap-1.5">
-                  {result.directLiPages.map((p) => (
-                    <button
-                      key={p.pageId}
-                      type="button"
-                      onClick={() => setActiveLiPage(p.pageId)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono cursor-pointer"
-                      style={{ backgroundColor: 'rgba(56, 189, 248, 0.14)', color: '#7dd3fc' }}
-                    >
-                      <FileImage className="w-3 h-3" />
-                      <span>李範文原書頁 {p.pageId}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {result.entries.length === 0 ? (
-              <div
-                className="rounded-xl px-4 py-4 text-xs"
-                style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.02)',
-                  border: '1px solid var(--border-hairline)',
-                  color: 'var(--text-muted)',
-                }}
-              >
-                詞典中未找到「{result.query}」的直接詞條。
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {result.entries.map((e) => (
-                  <div
-                    key={e.id}
-                    className="rounded-xl p-4 space-y-2.5"
-                    style={{
-                      backgroundColor: 'rgba(255, 255, 255, 0.025)',
-                      border: '1px solid var(--border-hairline)',
-                    }}
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex flex-wrap items-baseline gap-2.5">
-                        <span
-                          className="text-3xl leading-none script-safe"
-                          style={{
-                            fontFamily: "'TangutN4694', 'BabelStone Tangut', serif",
-                            color: 'var(--text-primary)',
-                          }}
-                        >
-                          {e.headword}
-                        </span>
-                        <span
-                          className="px-1.5 py-0.5 rounded text-[10.5px]"
-                          style={{
-                            backgroundColor:
-                              e.entryType === 'head'
-                                ? 'rgba(231, 201, 138, 0.14)'
-                                : 'rgba(129, 140, 248, 0.14)',
-                            color: e.entryType === 'head' ? 'var(--accent)' : '#a5b4fc',
-                          }}
-                        >
-                          {e.entryType === 'head' ? '單字' : '複詞'}
-                        </span>
-                        {e.gongReading && (
-                          <span className="font-mono text-[13px] font-medium" style={{ color: 'var(--accent)' }}>
-                            擬音表：{e.gongReading}
-                          </span>
-                        )}
-                        {e.reading && e.reading !== e.gongReading && (
-                          <span className="font-mono text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-                            韓：{e.reading}
-                          </span>
-                        )}
-                        {e.rhyme && (
-                          <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                            韻 {e.rhyme}
-                          </span>
-                        )}
-                        {e.klsCode && (
-                          <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                            K/L/S: {e.klsCode}
-                          </span>
-                        )}
-                        {e.fourCorner && (
-                          <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                            四角 {e.fourCorner}
-                          </span>
-                        )}
-                        {e.chineseTrans && (
-                          <span className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
-                            漢字對音「{e.chineseTrans}」
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                        {e.liPages.map((pid) => (
-                          <button
-                            key={pid}
-                            type="button"
-                            onClick={() => setActiveLiPage(pid)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono cursor-pointer"
-                            style={{ backgroundColor: 'rgba(56, 189, 248, 0.12)', color: '#7dd3fc' }}
-                          >
-                            <FileImage className="w-3 h-3" />
-                            <span>李範文 {pid}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {e.glossSummary && (
-                      <div className="text-[13.5px] font-medium" style={{ color: 'var(--text-primary)' }}>
-                        {e.glossSummary}
-                      </div>
-                    )}
-
-                    {(e.shapeNote || e.phonNote) && (
-                      <div className="space-y-1 text-[11.5px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                        {e.shapeNote && (
-                          <div>
-                            <span className="font-medium mr-1" style={{ color: 'var(--accent)' }}>〔形〕</span>
-                            <span className="script-safe">{e.shapeNote}</span>
-                          </div>
-                        )}
-                        {e.phonNote && (
-                          <div>
-                            <span className="font-medium mr-1" style={{ color: 'var(--accent)' }}>〔音〕</span>
-                            <span className="script-safe">{e.phonNote}</span>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Related Compounds Family */}
-            {result.relatedCompounds.length > 0 && (
-              <div className="space-y-2">
-                <div className="text-[11.5px] font-medium" style={{ color: 'var(--text-muted)' }}>
-                  關聯構詞與複詞詞條（點擊可切換查詢）：
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {result.relatedCompounds.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => setQuery(c.headword)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] cursor-pointer transition hover:opacity-85 script-safe"
-                      style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                        border: '1px solid var(--border-hairline)',
-                        color: 'var(--text-primary)',
-                      }}
-                    >
-                      <span style={{ fontFamily: "'TangutN4694', 'BabelStone Tangut', serif", fontSize: '15px' }}>
-                        {c.headword}
-                      </span>
-                      {c.glossSummary && (
-                        <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                          {c.glossSummary.slice(0, 14)}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </section>
-
-          {/* Section 3: Whole-Corpus Aligned Leipzig Examples (Trusted Gold/Monograph vs. Draft) */}
+          {/* ================================================================= */}
+          {/* SECTION 3 (BOTTOM): WHOLE-CORPUS ALIGNED LEIPZIG EXAMPLES         */}
+          {/* ================================================================= */}
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -620,15 +729,15 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
         </div>
       )}
 
-      {/* Li Fanwen Original Scanned Page Lightbox */}
-      {activeLiPage && (
+      {/* Unified Original Scanned Page Lightbox (Han Xiaomang 4,872 pp. + Li Fanwen 730 pp.) */}
+      {activeScan && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md"
           style={{ backgroundColor: 'rgba(8, 8, 12, 0.84)' }}
-          onClick={() => setActiveLiPage(null)}
+          onClick={() => setActiveScan(null)}
         >
           <div
-            className="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl overflow-hidden"
+            className="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl overflow-hidden"
             style={{
               backgroundColor: 'var(--bg-elevated)',
               border: '1px solid var(--border-subtle)',
@@ -637,58 +746,112 @@ export function TangutLexiconLookupView({ onSendToGloss }: TangutLexiconLookupVi
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              className="px-4 py-3 border-b flex items-center justify-between gap-3"
+              className="px-4 py-3 border-b flex flex-wrap items-center justify-between gap-3"
               style={{ borderColor: 'var(--border-hairline)' }}
             >
-              <div className="flex items-center gap-2 text-xs">
-                <FileImage className="w-4 h-4" style={{ color: '#7dd3fc' }} />
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <FileImage
+                  className="w-4 h-4"
+                  style={{ color: activeScan.dict === 'han' ? 'var(--accent)' : '#7dd3fc' }}
+                />
                 <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  李範文《簡明夏漢字典》（2012）
+                  {activeScan.dict === 'han'
+                    ? '韓小忙《西夏文詞典》（全 8 冊原書掃描頁）'
+                    : '李範文《簡明夏漢字典》（2012）'}
                 </span>
                 <span
                   className="font-mono px-2 py-0.5 rounded"
                   style={{ backgroundColor: 'rgba(255,255,255,0.06)', color: 'var(--accent)' }}
                 >
-                  {activeLiPage}
+                  {activeScan.label || activeScan.pageId} ({activeScan.pageId})
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    const prev = stepLiPage(activeLiPage, -1);
-                    if (prev) setActiveLiPage(prev);
-                  }}
-                  className="ghost-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs cursor-pointer"
+                  disabled={steppingPage}
+                  onClick={() => void handleStepScan(-1)}
+                  className="ghost-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs cursor-pointer disabled:opacity-40"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span>上一頁</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    const next = stepLiPage(activeLiPage, 1);
-                    if (next) setActiveLiPage(next);
-                  }}
-                  className="ghost-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs cursor-pointer"
+                  disabled={steppingPage}
+                  onClick={() => void handleStepScan(1)}
+                  className="ghost-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs cursor-pointer disabled:opacity-40"
                 >
                   <span>下一頁</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveLiPage(null)}
+                  onClick={() => setActiveScan(null)}
                   className="ghost-btn p-1.5 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
+
+            {/* Multi-page quick jump pills when a Han Xiaomang headword spans 2–5 pages */}
+            {activeScan.dict === 'han' &&
+              activeScan.siblingPages &&
+              activeScan.siblingPages.length > 1 && (
+                <div
+                  className="px-4 py-2 border-b flex flex-wrap items-center gap-1.5 text-[11px]"
+                  style={{
+                    borderColor: 'var(--border-hairline)',
+                    backgroundColor: 'rgba(255,255,255,0.02)',
+                  }}
+                >
+                  <span style={{ color: 'var(--text-muted)' }}>本字條跨頁跳轉：</span>
+                  {activeScan.siblingPages.map((sp, idx) => {
+                    const isCur = sp.pageId === activeScan.pageId;
+                    return (
+                      <button
+                        key={sp.pageId}
+                        type="button"
+                        onClick={() =>
+                          setActiveScan({
+                            ...activeScan,
+                            pageId: sp.pageId,
+                            label: idx === 0 ? sp.label : formatHanPageCode(sp.pageId),
+                          })
+                        }
+                        className="px-2 py-0.5 rounded font-mono cursor-pointer transition"
+                        style={
+                          isCur
+                            ? { backgroundColor: 'rgba(231, 201, 138, 0.2)', color: 'var(--accent)' }
+                            : { backgroundColor: 'rgba(255,255,255,0.05)', color: 'var(--text-secondary)' }
+                        }
+                      >
+                        第 {idx + 1} 頁 ({sp.pageId})
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
             <div className="flex-1 overflow-y-auto p-4 flex items-center justify-center bg-[#f8f6f0]">
-              {result?.liPagesAvailable ? (
+              {activeScan.dict === 'han' ? (
+                result?.hanPagesAvailable ? (
+                  <img
+                    src={getHanXiaomangPageUrl(activeScan.pageId)}
+                    alt={`韓小忙《西夏文詞典》${activeScan.pageId}`}
+                    className="max-w-full h-auto rounded shadow"
+                  />
+                ) : (
+                  <div className="py-16 text-center text-xs text-zinc-700 space-y-2">
+                    <div className="font-semibold">韓小忙《西夏文詞典》4,872 頁高清原圖庫（388 MB）目前僅存於您的本機 Mac</div>
+                    <div>請於本機 Mac 打開 Vyutpatti（localhost:3188）即可毫秒級瀏覽高清原書掃描頁。</div>
+                  </div>
+                )
+              ) : result?.liPagesAvailable ? (
                 <img
-                  src={getLiFanwenPageUrl(activeLiPage)}
-                  alt={`李範文《簡明夏漢字典》${activeLiPage}`}
+                  src={getLiFanwenPageUrl(activeScan.pageId)}
+                  alt={`李範文《簡明夏漢字典》${activeScan.pageId}`}
                   className="max-w-full h-auto rounded shadow"
                 />
               ) : (

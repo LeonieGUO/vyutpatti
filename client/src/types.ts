@@ -592,6 +592,11 @@ export interface TangutDictExample {
   glossedEngine?: string;
 }
 
+export interface HanScanPageRef {
+  pageId: string;
+  label: string;
+}
+
 export interface TangutDictEntry {
   id: number;
   headword: string;
@@ -610,6 +615,7 @@ export interface TangutDictEntry {
   exampleCount: number;
   examples: Array<{ et: string; ez: string; citation: string; book: string }>;
   liPages: string[];
+  hanPages?: HanScanPageRef[];
 }
 
 export interface TangutLexiconLookupResult {
@@ -617,7 +623,9 @@ export interface TangutLexiconLookupResult {
   fuzzy: boolean;
   dictAvailable: boolean;
   liPagesAvailable: boolean;
+  hanPagesAvailable?: boolean;
   directLiPages: Array<{ key: string; pageId: string }>;
+  directHanPages?: Array<{ key: string; pageId: string; label: string }>;
   entries: TangutDictEntry[];
   relatedCompounds: TangutDictEntry[];
   grammarRules: GrammarRuleEntry[];

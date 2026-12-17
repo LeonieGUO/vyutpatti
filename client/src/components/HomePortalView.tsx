@@ -119,8 +119,8 @@ export function HomePortalView({
       description:
         '輸入西夏字或詞查詢讀音、韓小忙／李範文詞典釋義與原書掃描頁、模糊查詢、語法助詞功能與全語料庫對齊例句',
       icon: BookOpen,
-      metric: '25,209 詞條 · 730 頁原圖 · 語法功能偵測',
-      badge: '韓小忙 ＋ 李範文 · 模糊檢索',
+      metric: '25,209 詞條 · 韓 4,872 頁 ＋ 李 730 頁原圖',
+      badge: '韓小忙 ＋ 李範文 · 原書頁跳轉',
       accentDot: '#60a5fa',
       onClick: onEnterTangutLexicon,
     },
@@ -138,15 +138,14 @@ export function HomePortalView({
     {
       id: 'syntax-workbench',
       title: '句法檢索、統計與依存樹視覺化',
-      subtitle: 'UD Syntax Search (Grew-match) · Dependency Trees · Cross-Linguistic Typology',
+      subtitle: 'UD Syntax · Grew-match · Dependency Trees',
       description:
-        '以 Grew-match 精準檢索動詞論元、格標記與修飾語語序；統計《法華經》與《華嚴經》句法差異；繪製論文級 SVG／LaTeX 依存句法樹（相容 ArboratorGrew / ConlluEditor），並與古漢語、梵語、巴利語及自訂藏語 UD 樹庫跨語言比對',
+        'Grew-match 句法檢索、兩部佛經統計對比、SVG／LaTeX 依存樹繪製，以及古漢語、梵巴與自訂藏語 UD 跨語言比對',
       icon: GitBranch,
-      metric: 'UD_Tangut-MiCA (503句) · 古漢語 / 現代漢語 / 梵語 / 巴利語 · 支援上傳 .conllu',
-      badge: 'Grew-match · SVG / PNG / tikz-dependency',
+      metric: 'UD_Tangut-MiCA (503句) · 5 語系樹庫 · .conllu 互通',
+      badge: 'Grew-match · SVG / tikz-dependency',
       accentDot: '#a78bfa',
       onClick: onEnterSyntaxWorkbench,
-      fullWidth: true,
     },
     {
       id: 'tangut-catalog',
@@ -185,7 +184,6 @@ export function HomePortalView({
       badge: 'DharmaMitra 純 OCR · 0 額外詞典費',
       accentDot: '#818cf8',
       onClick: onEnterOtherGloss,
-      fullWidth: true,
     },
   ];
 
