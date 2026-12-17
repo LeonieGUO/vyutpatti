@@ -3,7 +3,11 @@ import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { parseBilingualMarkdown, parseGeminiPairOutput } from './bilingualParser.js';
+import {
+  normalizeExtractedPdfTocText,
+  parseBilingualMarkdown,
+  parseGeminiPairOutput,
+} from './bilingualParser.js';
 import {
   getDataDir,
   getDocument,
@@ -114,7 +118,10 @@ $(out).writeToFileAtomicallyEncodingError(${JSON.stringify(tmpOut)}, true, $.NSU
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     const parsed = JSON.parse(fs.readFileSync(tmpOut, 'utf-8')) as ExtractedPage[];
-    return parsed;
+    return parsed.map((p) => ({
+      ...p,
+      text: normalizeExtractedPdfTocText(p.text || ''),
+    }));
   } finally {
     try {
       fs.unlinkSync(tmpOut);

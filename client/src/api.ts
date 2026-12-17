@@ -506,8 +506,8 @@ export async function updateParagraphDetailed(
   docId: string,
   paragraphId: string,
   patch: Partial<
-    Pick<ParagraphItem, 'source' | 'translation' | 'bookmarked' | 'userNote' | 'tags'>
-  > & { glossMarkdown?: string | null; syncCorpus?: boolean },
+    Pick<ParagraphItem, 'source' | 'translation' | 'kind' | 'bookmarked' | 'userNote' | 'tags'>
+  > & { pageRange?: string | null; glossMarkdown?: string | null; syncCorpus?: boolean },
 ): Promise<{ paragraph: ParagraphItem; corpusSync?: ParagraphCorpusSyncInfo }> {
   const res = await fetch(
     `/api/documents/${encodeURIComponent(docId)}/paragraphs/${encodeURIComponent(paragraphId)}`,
@@ -524,11 +524,36 @@ export async function updateParagraph(
   docId: string,
   paragraphId: string,
   patch: Partial<
-    Pick<ParagraphItem, 'source' | 'translation' | 'bookmarked' | 'userNote' | 'tags'>
-  > & { glossMarkdown?: string | null; syncCorpus?: boolean },
+    Pick<ParagraphItem, 'source' | 'translation' | 'kind' | 'bookmarked' | 'userNote' | 'tags'>
+  > & { pageRange?: string | null; glossMarkdown?: string | null; syncCorpus?: boolean },
 ): Promise<ParagraphItem> {
   const data = await updateParagraphDetailed(docId, paragraphId, patch);
   return data.paragraph;
+}
+
+export async function deleteParagraphApi(
+  docId: string,
+  paragraphId: string,
+): Promise<{
+  ok: boolean;
+  deletedId: string;
+  remainingCount: number;
+  paragraphs: ParagraphItem[];
+  outline?: DocumentRecord['outline'];
+  readingProgress?: DocumentRecord['readingProgress'];
+}> {
+  const res = await fetch(
+    `/api/documents/${encodeURIComponent(docId)}/paragraphs/${encodeURIComponent(paragraphId)}`,
+    { method: 'DELETE' },
+  );
+  return handleJson<{
+    ok: boolean;
+    deletedId: string;
+    remainingCount: number;
+    paragraphs: ParagraphItem[];
+    outline?: DocumentRecord['outline'];
+    readingProgress?: DocumentRecord['readingProgress'];
+  }>(res);
 }
 
 export async function extractPhoneticGlossaryApi(

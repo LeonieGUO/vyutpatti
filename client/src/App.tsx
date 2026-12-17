@@ -35,6 +35,7 @@ import {
   deleteDocument,
   deleteFolder,
   deleteFolderLink,
+  deleteParagraphApi,
   deleteTagApi,
   fetchDocument,
   fetchDocuments,
@@ -1318,12 +1319,14 @@ export function App() {
     source: string,
     translation: string,
     syncCorpus = true,
+    pageRange?: string,
   ) => {
     if (!activeDoc) return;
     const res = await updateParagraphDetailed(activeDoc.id, pid, {
       source,
       translation,
       syncCorpus,
+      pageRange: pageRange !== undefined ? pageRange || null : undefined,
     });
     setActiveDoc((prev) =>
       prev
@@ -1334,6 +1337,35 @@ export function App() {
         : prev,
     );
     return res.corpusSync;
+  };
+
+  const handleDeleteParagraph = async (pid: string) => {
+    if (!activeDoc) return;
+    const docId = activeDoc.id;
+    const res = await deleteParagraphApi(docId, pid);
+    setActiveDoc((prev) =>
+      prev && prev.id === docId
+        ? {
+            ...prev,
+            paragraphs: res.paragraphs,
+            outline: res.outline,
+            readingProgress: res.readingProgress,
+          }
+        : prev,
+    );
+    setDocuments((prev) =>
+      prev.map((d) => (d.id === docId ? { ...d, paragraphCount: res.remainingCount } : d)),
+    );
+    setNotes((prev) => {
+      if (!prev[pid]) return prev;
+      const next = { ...prev };
+      delete next[pid];
+      return next;
+    });
+    if (activeParagraphId === pid) {
+      setActiveParagraphId(res.readingProgress?.paragraphId || res.paragraphs[0]?.id || null);
+    }
+    void refreshNotesCounts();
   };
 
   const handleSaveParagraphGlossEdit = async (
@@ -2758,6 +2790,7 @@ export function App() {
                     onToggleBookmark={(pid, val) => void handleToggleBookmark(pid, val)}
                     onSaveUserNote={handleSaveUserNote}
                     onSaveEdit={handleSaveParagraphEdit}
+                    onDeleteParagraph={handleDeleteParagraph}
                     onSaveGlossEdit={handleSaveParagraphGlossEdit}
                     onGenerateParagraphGloss={handleGenerateParagraphGloss}
                     onClearParagraphGloss={handleClearParagraphGloss}

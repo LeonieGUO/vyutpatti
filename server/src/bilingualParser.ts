@@ -28,6 +28,91 @@ export function isChineseText(text: string): boolean {
 
 const PAGE_MARKER_RE = /^<!--PAGE:(.+?)-->$/;
 
+// Matches dot leaders (`. . . .`, `.....`, `……`, `····`, `____`) followed by a page number or range
+const TOC_LEADER_AND_PAGE_RE =
+  /(?:\s*(?:(?:\.\s*){3,}|…{2,}|·{3,}|_{4,})\s*)(\d{1,4}(?:\s*[-–—]\s*\d{1,4})?|[ivxlcdm]{1,6})\b/gi;
+
+const TOC_LINE_RE =
+  /^(.+?)\s*(?:(?:\.\s*){3,}|…{2,}|·{3,}|_{4,})\s*(\d{1,4}(?:\s*[-–—]\s*\d{1,4})?|[ivxlcdm]{1,6})\s*$/i;
+
+/**
+ * Splits collapsed single-line journal/book Table of Contents blobs and formats
+ * dot-leader TOC blocks into crisp, line-by-line Markdown list items (`- Entry · **p. N**`).
+ * Non-TOC prose is returned unchanged.
+ */
+export function detectAndFormatJournalToc(rawText: string): {
+  isToc: boolean;
+  formatted: string;
+} {
+  if (!rawText || !rawText.trim()) {
+    return { isToc: false, formatted: rawText };
+  }
+
+  const normalized = rawText.replace(/\r\n/g, '\n').trim();
+  const leaderMatches = Array.from(normalized.matchAll(TOC_LEADER_AND_PAGE_RE));
+  if (leaderMatches.length < 2) {
+    return { isToc: false, formatted: rawText };
+  }
+
+  // First, split any collapsed single-line TOC entries where a dot-leader + page number
+  // is directly followed on the same line by whitespace and the start of the next entry.
+  const expanded = normalized.replace(
+    /((?:(?:\.\s*){3,}|…{2,}|·{3,}|_{4,})\s*(?:\d{1,4}(?:\s*[-–—]\s*\d{1,4})?|[ivxlcdm]{1,6}))(?=[ \t]+(?=[A-Z\u00C0-\u024F\u4E00-\u9FFF「《〈（“*]))/gi,
+    '$1\n',
+  );
+
+  const rawLines = expanded
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  let matchedCount = 0;
+  const formattedLines: string[] = [];
+
+  for (const line of rawLines) {
+    const strippedBullet = line.replace(/^[-*•▪▫]\s+/, '').trim();
+    const m = strippedBullet.match(TOC_LINE_RE);
+    if (m) {
+      const entryText = m[1].trim().replace(/[·.\s]+$/, '');
+      const pageNum = m[2].trim();
+      if (entryText) {
+        matchedCount += 1;
+        formattedLines.push(`- ${entryText} · **p. ${pageNum}**`);
+        continue;
+      }
+    }
+    // Keep short standalone section subheaders inside a TOC (e.g., "Articles", "Reviews")
+    formattedLines.push(line);
+  }
+
+  if (matchedCount < 2 || matchedCount / Math.max(1, rawLines.length) < 0.5) {
+    return { isToc: false, formatted: rawText };
+  }
+
+  return {
+    isToc: true,
+    formatted: formattedLines.join('\n'),
+  };
+}
+
+/**
+ * Lightly cleans raw PDF-extracted text on Table of Contents pages so collapsed
+ * dot-leader entries are separated onto distinct lines before sending to Gemini / Antigravity.
+ */
+export function normalizeExtractedPdfTocText(pageText: string): string {
+  if (!pageText) return pageText;
+  const normalized = pageText.replace(/\r\n/g, '\n');
+  const leaderHits = normalized.match(TOC_LEADER_AND_PAGE_RE);
+  if (!leaderHits || leaderHits.length < 2) return pageText;
+
+  return normalized
+    .replace(
+      /((?:(?:\.\s*){3,}|…{2,}|·{3,}|_{4,})\s*(?:\d{1,4}(?:\s*[-–—]\s*\d{1,4})?|[ivxlcdm]{1,6}))(?=[ \t]+(?=[A-Z\u00C0-\u024F\u4E00-\u9FFF「《〈（“*]))/gi,
+      '$1\n',
+    )
+    .replace(/(?:\.\s*){4,}/g, ' …… ');
+}
+
 export function normalizePageLabel(raw?: string): string | undefined {
   if (!raw) return undefined;
   const trimmed = raw.trim();
@@ -266,13 +351,23 @@ export function parseBilingualMarkdown(rawMarkdown: string): {
         if (!title && curr.kind === 'heading' && curr.headingLevel === 1) {
           title = `${curr.text}｜${next.text}`;
         }
+        const srcToc =
+          curr.kind === 'paragraph' || curr.kind === 'list'
+            ? detectAndFormatJournalToc(curr.text)
+            : { isToc: false, formatted: curr.text };
+        const trToc =
+          curr.kind === 'paragraph' || curr.kind === 'list'
+            ? detectAndFormatJournalToc(next.text)
+            : { isToc: false, formatted: next.text };
+        const effectiveKind: ParagraphKind =
+          srcToc.isToc || trToc.isToc ? 'list' : curr.kind;
         paragraphs.push({
           id: uuidv4(),
           index: paragraphs.length,
-          kind: curr.kind,
+          kind: effectiveKind,
           headingLevel: curr.headingLevel,
-          source: curr.text,
-          translation: next.text,
+          source: srcToc.formatted,
+          translation: trToc.formatted,
           pageRange: currEntry.pageRange || nextEntry?.pageRange,
           noteId: currNoteMeta.noteId,
           noteType: currNoteMeta.noteType,
@@ -308,13 +403,17 @@ export function parseBilingualMarkdown(rawMarkdown: string): {
 
     // Unpaired block
     const noteMeta = curr.kind === 'footnote' ? extractNoteMetaFromText(curr.text) : {};
+    const tocCheck =
+      curr.kind === 'paragraph' || curr.kind === 'list'
+        ? detectAndFormatJournalToc(curr.text)
+        : { isToc: false, formatted: curr.text };
     paragraphs.push({
       id: uuidv4(),
       index: paragraphs.length,
-      kind: curr.kind,
+      kind: tocCheck.isToc ? 'list' : curr.kind,
       headingLevel: curr.headingLevel,
-      source: currIsZh ? '' : curr.text,
-      translation: currIsZh ? curr.text : '',
+      source: currIsZh ? '' : tocCheck.formatted,
+      translation: currIsZh ? tocCheck.formatted : '',
       pageRange: currEntry.pageRange,
       noteId: noteMeta.noteId,
       noteType: noteMeta.noteType,
@@ -363,24 +462,36 @@ export function parseGeminiPairOutput(
       ? (rawKind as ParagraphKind)
       : 'paragraph';
     const headingLevel = levelM?.[1] ? parseInt(levelM[1], 10) : undefined;
-    const source = match[2].trim().replace(/^#{1,6}\s+/, (m) => (kind === 'heading' ? '' : m));
-    const translation = match[3]
+    const rawSource = match[2].trim().replace(/^#{1,6}\s+/, (m) => (kind === 'heading' ? '' : m));
+    const rawTranslation = match[3]
       .trim()
       .replace(/^#{1,6}\s+/, (m) => (kind === 'heading' ? '' : m));
 
-    if (!source && !translation) continue;
+    if (!rawSource && !rawTranslation) continue;
+
+    const srcToc =
+      kind === 'paragraph' || kind === 'list'
+        ? detectAndFormatJournalToc(rawSource)
+        : { isToc: false, formatted: rawSource };
+    const trToc =
+      kind === 'paragraph' || kind === 'list'
+        ? detectAndFormatJournalToc(rawTranslation)
+        : { isToc: false, formatted: rawTranslation };
+    const finalKind: ParagraphKind = srcToc.isToc || trToc.isToc ? 'list' : kind;
+    const source = srcToc.formatted;
+    const translation = trToc.formatted;
 
     const resolvedPage = normalizePageLabel(pageM?.[1]) || fallbackPage;
     const noteMeta =
-      kind === 'footnote'
+      finalKind === 'footnote'
         ? extractNoteMetaFromText(source || translation, noteIdM?.[1], noteTypeM?.[1])
         : {};
 
     items.push({
       id: uuidv4(),
       index: startIndex + items.length,
-      kind,
-      headingLevel: kind === 'heading' ? headingLevel || 2 : undefined,
+      kind: finalKind,
+      headingLevel: finalKind === 'heading' ? headingLevel || 2 : undefined,
       source,
       translation,
       pageRange: resolvedPage,

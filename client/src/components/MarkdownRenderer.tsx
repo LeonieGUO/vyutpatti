@@ -87,6 +87,48 @@ function preprocessFootnoteRefs(markdown: string, knownNoteIds?: Set<string>): s
     .join('');
 }
 
+/**
+ * Preserves intentional single `\n` line breaks inside structured academic paragraphs
+ * (e.g., journal Table of Contents, editorial mastheads, verse stanzas, trilingual parallel lines)
+ * while leaving fenced code blocks, GFM tables, lists, headings, and blank-line breaks untouched.
+ */
+function preserveIntentionalLineBreaks(markdown: string): string {
+  if (!markdown || !markdown.includes('\n')) return markdown;
+
+  const segments = markdown.split(/(```[\s\S]*?```)/g);
+  return segments
+    .map((seg, idx) => {
+      if (idx % 2 === 1) return seg; // never touch fenced code / gloss blocks
+      const lines = seg.replace(/\r\n/g, '\n').split('\n');
+      const out: string[] = [];
+      for (let i = 0; i < lines.length; i += 1) {
+        const cur = lines[i];
+        const next = lines[i + 1];
+        if (next === undefined) {
+          out.push(cur);
+          continue;
+        }
+        const curTrim = cur.trim();
+        const nextTrim = next.trim();
+        const isStructuralBreak =
+          !curTrim ||
+          !nextTrim ||
+          /^#{1,6}\s/.test(curTrim) ||
+          /^#{1,6}\s/.test(nextTrim) ||
+          /^\|/.test(curTrim) ||
+          /^\|/.test(nextTrim) ||
+          /^([-*_]){3,}$/.test(curTrim) ||
+          /^([-*_]){3,}$/.test(nextTrim) ||
+          /^([-*+]|\d+\.)\s/.test(nextTrim) ||
+          /  $/.test(cur);
+
+        out.push(isStructuralBreak ? cur : `${cur}  `);
+      }
+      return out.join('\n');
+    })
+    .join('');
+}
+
 export function MarkdownRenderer({
   content,
   className = '',
@@ -94,10 +136,10 @@ export function MarkdownRenderer({
   activeNoteId,
   onFootnoteClick,
 }: MarkdownRendererProps) {
-  const processedContent = useMemo(
-    () => (onFootnoteClick ? preprocessFootnoteRefs(content, knownNoteIds) : content),
-    [content, knownNoteIds, onFootnoteClick],
-  );
+  const processedContent = useMemo(() => {
+    const withBreaks = preserveIntentionalLineBreaks(content);
+    return onFootnoteClick ? preprocessFootnoteRefs(withBreaks, knownNoteIds) : withBreaks;
+  }, [content, knownNoteIds, onFootnoteClick]);
 
   return (
     <div className={`prose-scholar ${className}`}>

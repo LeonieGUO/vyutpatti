@@ -1857,6 +1857,8 @@ app.patch('/api/documents/:id/paragraphs/:pid', (req, res) => {
   const {
     source,
     translation,
+    pageRange,
+    kind,
     bookmarked,
     userNote,
     tags,
@@ -1866,6 +1868,18 @@ app.patch('/api/documents/:id/paragraphs/:pid', (req, res) => {
 
   if (typeof source === 'string') para.source = source;
   if (typeof translation === 'string') para.translation = translation;
+  if (typeof pageRange === 'string') {
+    const cleaned = pageRange.trim();
+    para.pageRange = cleaned || undefined;
+  } else if (pageRange === null) {
+    delete para.pageRange;
+  }
+  if (
+    typeof kind === 'string' &&
+    ['heading', 'paragraph', 'blockquote', 'gloss', 'footnote', 'list'].includes(kind)
+  ) {
+    para.kind = kind as typeof para.kind;
+  }
   if (typeof bookmarked === 'boolean') para.bookmarked = bookmarked;
   if (typeof glossMarkdown === 'string') {
     para.glossMarkdown = glossMarkdown.trim() || undefined;
@@ -1880,6 +1894,7 @@ app.patch('/api/documents/:id/paragraphs/:pid', (req, res) => {
     para.tags = tags.map((t: unknown) => String(t).trim()).filter(Boolean);
   }
   saveDocument(doc);
+  scheduleQuietCloudPush();
 
   // Full-site live sync: editing transcription or Leipzig gloss in Reader automatically
   // updates the Corpus, Morpheme Concordance, Lexicon Lookup & local gloss memory.
@@ -1913,6 +1928,85 @@ app.patch('/api/documents/:id/paragraphs/:pid', (req, res) => {
   }
 
   res.json({ paragraph: para, corpusSync });
+});
+
+app.delete('/api/documents/:id/paragraphs/:pid', (req, res) => {
+  const doc = getDocument(req.params.id);
+  if (!doc) {
+    res.status(404).json({ error: '找不到此文獻。' });
+    return;
+  }
+  const idx = doc.paragraphs.findIndex((p) => p.id === req.params.pid);
+  if (idx === -1) {
+    res.status(404).json({ error: '找不到此段落。' });
+    return;
+  }
+  const [removed] = doc.paragraphs.splice(idx, 1);
+  // Re-index remaining paragraphs cleanly (0..N-1)
+  const indexById = new Map<string, number>();
+  doc.paragraphs.forEach((p, i) => {
+    p.index = i;
+    indexById.set(p.id, i);
+  });
+
+  // Keep outline references synchronized after deletion
+  if (Array.isArray(doc.outline) && doc.outline.length > 0) {
+    doc.outline = doc.outline
+      .filter((item) => item.paragraphId !== removed.id)
+      .map((item) => {
+        const nextIdx = indexById.get(item.paragraphId);
+        return typeof nextIdx === 'number' ? { ...item, paragraphIndex: nextIdx } : item;
+      });
+  }
+
+  if (doc.readingProgress) {
+    if (doc.readingProgress.paragraphId === removed.id) {
+      const fallback = doc.paragraphs[Math.min(idx, doc.paragraphs.length - 1)];
+      if (fallback) {
+        doc.readingProgress = {
+          ...doc.readingProgress,
+          paragraphId: fallback.id,
+          paragraphIndex: fallback.index,
+          updatedAt: new Date().toISOString(),
+        };
+      } else {
+        delete doc.readingProgress;
+      }
+    } else {
+      const nextIdx = indexById.get(doc.readingProgress.paragraphId);
+      if (typeof nextIdx === 'number') {
+        doc.readingProgress = {
+          ...doc.readingProgress,
+          paragraphIndex: nextIdx,
+        };
+      }
+    }
+  }
+
+  saveDocument(doc);
+
+  // Clean up any orphaned Gemini notes tied to the deleted paragraph
+  try {
+    const notesMap = getNotes(doc.id);
+    if (notesMap[removed.id]) {
+      delete notesMap[removed.id];
+      saveNotes(doc.id, notesMap);
+    }
+  } catch (err) {
+    console.warn('[Paragraph Delete] non-fatal notes cleanup warning:', err);
+  }
+
+  notifyDataChanged('all');
+  scheduleQuietCloudPush();
+
+  res.json({
+    ok: true,
+    deletedId: removed.id,
+    remainingCount: doc.paragraphs.length,
+    paragraphs: doc.paragraphs,
+    outline: doc.outline,
+    readingProgress: doc.readingProgress,
+  });
 });
 
 // --- Document Phonetic Transcription ↔ HMST Tibetan Wylie Glossary ---
