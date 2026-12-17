@@ -199,6 +199,17 @@ function hasRichDetailColumn(db: SqliteDatabase): boolean {
   }
 }
 
+function hasTable(db: SqliteDatabase, tableName: string): boolean {
+  try {
+    const row = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
+      .get(tableName);
+    return Boolean(row?.name);
+  } catch {
+    return false;
+  }
+}
+
 export interface HanScanPageRef {
   pageId: string;
   label: string;
@@ -214,6 +225,9 @@ export interface TangutDictMeta {
   liIndexKeys: number;
   liPagesAvailable: boolean;
   liPagesTotal: number;
+  liOcrEntries: number;
+  liOcrExamples: number;
+  liOcrModel: string;
   books: Array<{ name: string; count: number }>;
 }
 
@@ -232,6 +246,9 @@ export function getTangutDictMeta(): TangutDictMeta {
       liIndexKeys: 0,
       liPagesAvailable: hasPages,
       liPagesTotal: 0,
+      liOcrEntries: 0,
+      liOcrExamples: 0,
+      liOcrModel: '',
       books: [],
     };
   }
@@ -259,12 +276,17 @@ export function getTangutDictMeta(): TangutDictMeta {
     liIndexKeys: Number(meta.liIndexKeys || 0),
     liPagesAvailable: hasPages,
     liPagesTotal: Number(meta.liPagesTotal || 0),
+    liOcrEntries: Number(meta.liOcrEntries || 0),
+    liOcrExamples: Number(meta.liOcrExamples || 0),
+    liOcrModel: String(meta.liOcrModel || ''),
     books: bookRows.map((r) => ({ name: String(r.name), count: Number(r.count) })),
   };
 }
 
 export interface TangutDictExample {
   id: number;
+  dictSource: 'han' | 'li';
+  pageId?: string;
   exTangut: string;
   exChinese: string;
   citation: string;
@@ -276,6 +298,20 @@ export interface TangutDictExample {
   glossedStatus?: CorpusVerificationStatus;
   glossedMarkdown?: string;
   glossedEngine?: string;
+}
+
+export interface LiFanwenOcrEntry {
+  id: number;
+  headword: string;
+  liNumber: string;
+  fourCorner: string;
+  pageId: string;
+  phonLine: string;
+  englishGloss: string;
+  chineseGloss: string;
+  examples: TangutDictEntryExample[];
+  rawOcrText: string;
+  ocrModel: string;
 }
 
 const TANGUT_ONLY_RE = /[\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}]/gu;
@@ -294,6 +330,7 @@ function lookupMatchedCorpusGloss(exTangut: string): GlossCacheEntry | null {
 export function searchTangutDictExamples(params?: {
   query?: string;
   book?: string;
+  dictSource?: 'all' | 'han' | 'li';
   limit?: number;
   offset?: number;
 }): {
@@ -308,10 +345,23 @@ export function searchTangutDictExamples(params?: {
   }
   const q = (params?.query || '').trim();
   const book = (params?.book || '').trim();
+  const hasLiEx = hasTable(db, 'li_examples');
+  const rawSrc = params?.dictSource;
+  const dictSource: 'all' | 'han' | 'li' =
+    rawSrc === 'han' || rawSrc === 'li' ? rawSrc : 'all';
   const limit = Math.min(100, Math.max(1, Number(params?.limit) || 30));
   const offset = Math.max(0, Number(params?.offset) || 0);
 
-  const totalExamples = Number(db.prepare('SELECT COUNT(*) AS c FROM han_examples').get()?.c || 0);
+  if (dictSource === 'li' && !hasLiEx) {
+    return { available: true, totalExamples: 0, filteredExamples: 0, examples: [] };
+  }
+
+  const hanCount = Number(db.prepare('SELECT COUNT(*) AS c FROM han_examples').get()?.c || 0);
+  const liCount = hasLiEx
+    ? Number(db.prepare('SELECT COUNT(*) AS c FROM li_examples').get()?.c || 0)
+    : 0;
+  const totalExamples =
+    dictSource === 'han' ? hanCount : dictSource === 'li' ? liCount : hanCount + liCount;
 
   const whereParts: string[] = ['1=1'];
   const args: unknown[] = [];
@@ -326,20 +376,61 @@ export function searchTangutDictExamples(params?: {
       args.push(term);
     }
   }
-
   const whereSql = whereParts.join(' AND ');
-  const filteredExamples = Number(
-    db.prepare(`SELECT COUNT(*) AS c FROM han_examples WHERE ${whereSql}`).get(...args)?.c || 0,
-  );
-  const rows = db
-    .prepare(
-      `SELECT id, ex_tangut, ex_chinese, citation, citation_book, headwords_csv, gloss_context
-       FROM han_examples
-       WHERE ${whereSql}
-       ORDER BY id ASC
-       LIMIT ? OFFSET ?`,
-    )
-    .all(...args, limit, offset);
+
+  let filteredExamples = 0;
+  let rows: Array<Record<string, unknown>> = [];
+
+  if (dictSource === 'han' || (dictSource === 'all' && !hasLiEx)) {
+    filteredExamples = Number(
+      db.prepare(`SELECT COUNT(*) AS c FROM han_examples WHERE ${whereSql}`).get(...args)?.c || 0,
+    );
+    rows = db
+      .prepare(
+        `SELECT id, 'han' AS dict_source, '' AS page_id, ex_tangut, ex_chinese, citation, citation_book, headwords_csv, gloss_context
+         FROM han_examples
+         WHERE ${whereSql}
+         ORDER BY id ASC
+         LIMIT ? OFFSET ?`,
+      )
+      .all(...args, limit, offset);
+  } else if (dictSource === 'li') {
+    filteredExamples = Number(
+      db.prepare(`SELECT COUNT(*) AS c FROM li_examples WHERE ${whereSql}`).get(...args)?.c || 0,
+    );
+    rows = db
+      .prepare(
+        `SELECT (id + 1000000) AS id, 'li' AS dict_source, page_id, ex_tangut, ex_chinese, citation, citation_book, headwords_csv, gloss_context
+         FROM li_examples
+         WHERE ${whereSql}
+         ORDER BY id ASC
+         LIMIT ? OFFSET ?`,
+      )
+      .all(...args, limit, offset);
+  } else {
+    const hanFiltered = Number(
+      db.prepare(`SELECT COUNT(*) AS c FROM han_examples WHERE ${whereSql}`).get(...args)?.c || 0,
+    );
+    const liFiltered = Number(
+      db.prepare(`SELECT COUNT(*) AS c FROM li_examples WHERE ${whereSql}`).get(...args)?.c || 0,
+    );
+    filteredExamples = hanFiltered + liFiltered;
+    rows = db
+      .prepare(
+        `SELECT * FROM (
+           SELECT id, 'han' AS dict_source, '' AS page_id, ex_tangut, ex_chinese, citation, citation_book, headwords_csv, gloss_context
+           FROM han_examples
+           WHERE ${whereSql}
+           UNION ALL
+           SELECT (id + 1000000) AS id, 'li' AS dict_source, page_id, ex_tangut, ex_chinese, citation, citation_book, headwords_csv, gloss_context
+           FROM li_examples
+           WHERE ${whereSql}
+         )
+         ORDER BY id ASC
+         LIMIT ? OFFSET ?`,
+      )
+      .all(...args, ...args, limit, offset);
+  }
 
   return {
     available: true,
@@ -348,8 +439,11 @@ export function searchTangutDictExamples(params?: {
     examples: rows.map((r) => {
       const exTangut = String(r.ex_tangut || '');
       const matched = lookupMatchedCorpusGloss(exTangut);
+      const pid = String(r.page_id || '').trim();
       return {
         id: Number(r.id),
+        dictSource: String(r.dict_source) === 'li' ? 'li' : 'han',
+        pageId: pid || undefined,
         exTangut,
         exChinese: String(r.ex_chinese || ''),
         citation: String(r.citation || ''),
@@ -763,6 +857,7 @@ export interface TangutLexiconLookupResult {
   directLiPages: Array<{ key: string; pageId: string }>;
   directHanPages: Array<{ key: string; pageId: string; label: string }>;
   entries: TangutDictEntry[];
+  liEntries: LiFanwenOcrEntry[];
   relatedCompounds: TangutDictEntry[];
   grammarRules: GrammarRuleEntry[];
   corpusTrustedTotal: number;
@@ -795,6 +890,7 @@ export function lookupTangutLexicon(params: {
       directLiPages: [],
       directHanPages: [],
       entries: [],
+      liEntries: [],
       relatedCompounds: [],
       grammarRules: [],
       corpusTrustedTotal: 0,
@@ -807,6 +903,7 @@ export function lookupTangutLexicon(params: {
 
   // 1. Dictionary lookup (exact + optional fuzzy phonological / character expansion)
   let entries: TangutDictEntry[] = [];
+  let liEntries: LiFanwenOcrEntry[] = [];
   let directLiPages: Array<{ key: string; pageId: string }> = [];
   let directHanPages: Array<{ key: string; pageId: string; label: string }> = [];
   let relatedCompounds: TangutDictEntry[] = [];
@@ -915,6 +1012,87 @@ export function lookupTangutLexicon(params: {
     // Enrich top matched dictionary entries' examples & compound examples with pre-glossed Leipzig alignments
     const glossMemo = new Map<string, GlossCacheEntry | null>();
     entries = entries.map((e, idx) => (idx < 8 ? enrichEntryWithGlosses(e, glossMemo) : e));
+
+    // Also query Li Fanwen OCR structured entries (`li_entries`) when available
+    if (hasTable(db, 'li_entries')) {
+      const targetHeadwords: string[] = [];
+      const seenHw = new Set<string>();
+      for (const ch of Array.from(extractTangutOnly(q))) {
+        if (!seenHw.has(ch)) {
+          seenHw.add(ch);
+          targetHeadwords.push(ch);
+        }
+      }
+      for (const e of entries.slice(0, 6)) {
+        if (e.entryType === 'head' && !seenHw.has(e.headword)) {
+          seenHw.add(e.headword);
+          targetHeadwords.push(e.headword);
+        }
+      }
+
+      const liRows: Array<Record<string, unknown>> = [];
+      const seenLiIds = new Set<number>();
+      if (targetHeadwords.length > 0) {
+        const stmt = db.prepare(
+          `SELECT id, headword, li_number, four_corner, page_id, phon_line,
+                  english_gloss, chinese_gloss, examples_json, raw_ocr_text, ocr_model
+           FROM li_entries
+           WHERE headword = ?
+           LIMIT 4`,
+        );
+        for (const hw of targetHeadwords.slice(0, 6)) {
+          for (const row of stmt.all(hw)) {
+            const rid = Number(row.id);
+            if (!seenLiIds.has(rid)) {
+              seenLiIds.add(rid);
+              liRows.push(row);
+            }
+          }
+        }
+      }
+      if (liRows.length === 0 && q.length >= 2) {
+        const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+        const wParts = terms.map(() => 'INSTR(search_blob_lower, ?) > 0');
+        const rows = db
+          .prepare(
+            `SELECT id, headword, li_number, four_corner, page_id, phon_line,
+                    english_gloss, chinese_gloss, examples_json, raw_ocr_text, ocr_model
+             FROM li_entries
+             WHERE ${wParts.join(' AND ')}
+             LIMIT 6`,
+          )
+          .all(...terms);
+        for (const row of rows) {
+          const rid = Number(row.id);
+          if (!seenLiIds.has(rid)) {
+            seenLiIds.add(rid);
+            liRows.push(row);
+          }
+        }
+      }
+
+      liEntries = liRows.map((r) => {
+        let exs: TangutDictEntryExample[] = [];
+        try {
+          exs = JSON.parse(String(r.examples_json || '[]')) as TangutDictEntryExample[];
+        } catch {
+          exs = [];
+        }
+        return {
+          id: Number(r.id),
+          headword: String(r.headword || ''),
+          liNumber: String(r.li_number || ''),
+          fourCorner: String(r.four_corner || ''),
+          pageId: String(r.page_id || ''),
+          phonLine: String(r.phon_line || ''),
+          englishGloss: String(r.english_gloss || ''),
+          chineseGloss: String(r.chinese_gloss || ''),
+          examples: exs.map((ex) => enrichExampleWithGloss(ex, glossMemo)),
+          rawOcrText: String(r.raw_ocr_text || ''),
+          ocrModel: String(r.ocr_model || 'mixocr-v4.9'),
+        };
+      });
+    }
 
     // Related compounds containing the queried Tangut headword
     const tangutQ = extractTangutOnly(q);
@@ -1028,6 +1206,7 @@ export function lookupTangutLexicon(params: {
     directLiPages,
     directHanPages,
     entries,
+    liEntries,
     relatedCompounds,
     grammarRules,
     corpusTrustedTotal,

@@ -9,7 +9,8 @@ import test from 'node:test';
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-lexicon-rich-test-'));
 process.env.VYUTPATTI_DATA_DIR = tmpDir;
 
-const { lookupTangutLexicon } = await import('../dist/tangutDictService.js');
+const { lookupTangutLexicon, searchTangutDictExamples } = await import('../dist/tangutDictService.js');
+const { detectAvailableFlagrainModels } = await import('../dist/flagrainOcrService.js');
 
 function md5Key(tangut) {
   return createHash('md5').update(`tangut:${tangut}`).digest('hex').slice(0, 24);
@@ -167,4 +168,112 @@ test('lookupTangutLexicon parses richDetail and enriches compound examples with 
   assert.ok(compEx.glossedMarkdown?.includes('\\gla 𗆋 𗫂 𗆋𘙩 𘃞'), 'pre-glossed Leipzig block should be attached inline');
 
   fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+test('lookupTangutLexicon & searchTangutDictExamples return Li Fanwen OCR entries/examples with inline Leipzig glosses', () => {
+  const tmpLiDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-li-ocr-test-'));
+  process.env.VYUTPATTI_DATA_DIR = tmpLiDir;
+
+  const exTangut = '𗉔𘈫𘟙𘒂𘋨𗗙𘓈𘞗';
+  const exKey = md5Key(exTangut);
+  fs.writeFileSync(
+    path.join(tmpLiDir, 'gloss_cache.json'),
+    JSON.stringify({
+      [exKey]: {
+        key: exKey,
+        lang: 'tangut',
+        sourceDoc: '李範文《簡明夏漢字典》（FlagRain OCR 預標註草稿）',
+        status: 'draft',
+        textSnippet: exTangut,
+        markdown: '```gloss\n\\ex 𗉔𘈫𘟙𘒂𘋨𗗙𘓈𘞗\n\\gla 𗉔 𘈫 𘟙 𘒂 𘋨 𗗙 𘓈𘞗\n\\glb ... \n\\glc 周 武 王 夏 帝 AntiERG 后裔\n\\ft 周武王夏帝之后裔(典二310）。\n```',
+        sentences: [],
+        engine: 'flagrain-mixocr-v4.9-gx2024-draft',
+        createdAt: '2026-12-17T00:00:00Z',
+        updatedAt: '2026-12-17T00:00:00Z',
+      },
+    }),
+    'utf-8',
+  );
+  fs.writeFileSync(
+    path.join(tmpLiDir, 'grammar_kb.json'),
+    JSON.stringify({ version: '1', updatedAt: '2026-12-17T00:00:00Z', sources: [], rules: [] }),
+    'utf-8',
+  );
+
+  const db = new DatabaseSync(path.join(tmpLiDir, 'tangut_dict_text.sqlite'));
+  db.exec(`
+    CREATE TABLE dict_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    CREATE TABLE han_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      headword TEXT NOT NULL, entry_type TEXT NOT NULL, reading TEXT NOT NULL,
+      gong_reading TEXT NOT NULL, rhyme TEXT NOT NULL, kls_code TEXT NOT NULL,
+      four_corner TEXT NOT NULL, strokes TEXT NOT NULL, chinese_trans TEXT NOT NULL,
+      gloss_summary TEXT NOT NULL, shape_note TEXT NOT NULL, phon_note TEXT NOT NULL,
+      source_page TEXT NOT NULL, examples_json TEXT NOT NULL, example_count INTEGER NOT NULL DEFAULT 0,
+      search_blob_lower TEXT NOT NULL, rich_detail_json TEXT NOT NULL DEFAULT '{}'
+    );
+    CREATE TABLE han_examples (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ex_tangut TEXT NOT NULL UNIQUE, ex_chinese TEXT NOT NULL, citation TEXT NOT NULL,
+      citation_book TEXT NOT NULL, headwords_csv TEXT NOT NULL, gloss_context TEXT NOT NULL,
+      search_blob_lower TEXT NOT NULL
+    );
+    CREATE TABLE li_index (lookup_key TEXT NOT NULL, key_type TEXT NOT NULL, page_id TEXT NOT NULL);
+    CREATE TABLE li_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      headword TEXT NOT NULL, li_number TEXT NOT NULL, four_corner TEXT NOT NULL,
+      page_id TEXT NOT NULL, phon_line TEXT NOT NULL, english_gloss TEXT NOT NULL,
+      chinese_gloss TEXT NOT NULL, examples_json TEXT NOT NULL, raw_ocr_text TEXT NOT NULL,
+      ocr_model TEXT NOT NULL, search_blob_lower TEXT NOT NULL
+    );
+    CREATE TABLE li_examples (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ex_tangut TEXT NOT NULL UNIQUE, ex_chinese TEXT NOT NULL, citation TEXT NOT NULL,
+      citation_book TEXT NOT NULL, headwords_csv TEXT NOT NULL, page_id TEXT NOT NULL,
+      gloss_context TEXT NOT NULL, search_blob_lower TEXT NOT NULL
+    );
+  `);
+  db.prepare(`
+    INSERT INTO li_entries (
+      headword, li_number, four_corner, page_id, phon_line, english_gloss,
+      chinese_gloss, examples_json, raw_ocr_text, ocr_model, search_blob_lower
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    '𘞗', '0001', '1010/00', 'JXH001', '(齿头音 sjwɨ 1.30 音恤)', 'race; offspring; seed',
+    '①种、苗、裔也。（名）',
+    JSON.stringify([{ et: exTangut, ez: '周武王夏帝之后裔(典二310）。', citation: '典二310', book: '典籍/史傳' }]),
+    '(齿头音 sjwɨ 1.30 音恤)\nrace; offspring; seed', 'mixocr-v4.9', '𘞗 0001 jxh001 race offspring seed 种 苗 裔',
+  );
+  db.prepare(`
+    INSERT INTO li_examples (
+      ex_tangut, ex_chinese, citation, citation_book, headwords_csv, page_id, gloss_context, search_blob_lower
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    exTangut, '周武王夏帝之后裔(典二310）。', '典二310', '典籍/史傳', '𘞗', 'JXH001', '种、苗、裔也', `${exTangut} 周武王 典二310 jxh001`,
+  );
+  db.close();
+
+  const lex = lookupTangutLexicon({ query: '𘞗', fuzzy: true });
+  assert.equal(lex.liEntries.length, 1);
+  assert.equal(lex.liEntries[0].pageId, 'JXH001');
+  assert.equal(lex.liEntries[0].englishGloss, 'race; offspring; seed');
+  assert.equal(lex.liEntries[0].examples[0].glossedKey, exKey);
+  assert.ok(lex.liEntries[0].examples[0].glossedMarkdown?.includes('AntiERG'));
+
+  const liExRes = searchTangutDictExamples({ dictSource: 'li', query: '𘞗' });
+  assert.equal(liExRes.filteredExamples, 1);
+  assert.equal(liExRes.examples[0].dictSource, 'li');
+  assert.equal(liExRes.examples[0].pageId, 'JXH001');
+  assert.equal(liExRes.examples[0].glossedKey, exKey);
+
+  // Verify semantic version sorting picks mixocr-v4.10 over mixocr-v4.9
+  const fakeRepo = path.join(tmpLiDir, 'flagrain');
+  fs.mkdirSync(path.join(fakeRepo, 'weights', 'mixocr-v4.9'), { recursive: true });
+  fs.mkdirSync(path.join(fakeRepo, 'weights', 'mixocr-v4.10'), { recursive: true });
+  fs.writeFileSync(path.join(fakeRepo, 'weights', 'mixocr-v4.9', 'model_info.json'), '{}');
+  fs.writeFileSync(path.join(fakeRepo, 'weights', 'mixocr-v4.10', 'model_info.json'), '{}');
+  const detected = detectAvailableFlagrainModels(fakeRepo);
+  assert.equal(detected.activeModel, 'mixocr-v4.10');
+
+  fs.rmSync(tmpLiDir, { recursive: true, force: true });
 });

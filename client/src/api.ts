@@ -1286,6 +1286,7 @@ export async function fetchTangutDictMetaApi(): Promise<TangutDictMeta> {
 export async function searchTangutDictExamplesApi(params?: {
   q?: string;
   book?: string;
+  dictSource?: 'all' | 'han' | 'li';
   limit?: number;
   offset?: number;
 }): Promise<{
@@ -1297,6 +1298,7 @@ export async function searchTangutDictExamplesApi(params?: {
   const sp = new URLSearchParams();
   if (params?.q) sp.set('q', params.q);
   if (params?.book) sp.set('book', params.book);
+  if (params?.dictSource && params.dictSource !== 'all') sp.set('dictSource', params.dictSource);
   if (params?.limit) sp.set('limit', String(params.limit));
   if (params?.offset) sp.set('offset', String(params.offset));
   const res = await fetch(`/api/tangut-dict/examples?${sp.toString()}`);
@@ -1443,6 +1445,22 @@ export async function checkLocalTangutGlosserHealthApi(url?: string): Promise<{
   const sp = new URLSearchParams();
   if (url?.trim()) sp.set('url', url.trim());
   const res = await fetch(`/api/tangut-glosser/health?${sp.toString()}`);
+  return handleJson(res);
+}
+
+export async function fetchFlagrainStatusApi(): Promise<import('./types').FlagrainModelStatus> {
+  const res = await fetch('/api/flagrain/status');
+  return handleJson(res);
+}
+
+export async function updateFlagrainModelApi(
+  force = true,
+): Promise<{ updated: boolean; status: import('./types').FlagrainModelStatus }> {
+  const res = await fetch('/api/flagrain/update', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ force }),
+  });
   return handleJson(res);
 }
 

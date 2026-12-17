@@ -43,6 +43,11 @@ import {
   launchGeminiAccountLogin,
 } from './geminiAccountService.js';
 import {
+  checkAndUpdateFlagrainModel,
+  getFlagrainStatus,
+  startFlagrainAutoUpdateScheduler,
+} from './flagrainOcrService.js';
+import {
   inspectPdfBuffer,
   slicePdfToBase64,
   streamParagraphTutor,
@@ -3029,9 +3034,11 @@ app.get('/api/tangut-dict/examples', (req, res) => {
   try {
     const query = typeof req.query.q === 'string' ? req.query.q : '';
     const book = typeof req.query.book === 'string' ? req.query.book : 'all';
+    const rawDict = typeof req.query.dictSource === 'string' ? req.query.dictSource : 'all';
+    const dictSource = rawDict === 'han' || rawDict === 'li' ? rawDict : 'all';
     const limit = Number(req.query.limit) || 30;
     const offset = Number(req.query.offset) || 0;
-    res.json(searchTangutDictExamples({ query, book, limit, offset }));
+    res.json(searchTangutDictExamples({ query, book, dictSource, limit, offset }));
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '檢索詞典例句失敗。' });
   }
@@ -3582,6 +3589,26 @@ app.get('/api/tangut-converter/meta', (_req, res) => {
   }
 });
 
+// --- FlagRain Tangut MixOCR Local Engine & Auto-Updater ---
+app.get('/api/flagrain/status', async (_req, res) => {
+  try {
+    const status = await getFlagrainStatus();
+    res.json(status);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取 FlagRain OCR 模型狀態。' });
+  }
+});
+
+app.post('/api/flagrain/update', async (req, res) => {
+  try {
+    const force = req.body?.force !== false;
+    const result = await checkAndUpdateFlagrainModel({ autoApply: true, force });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '檢查或更新 FlagRain OCR 模型失敗。' });
+  }
+});
+
 // --- Local Fine-Tuned Tangut NLP Auto-Glosser Health Proxy ---
 app.get('/api/tangut-glosser/health', async (req, res) => {
   const settings = getSettings();
@@ -3815,4 +3842,5 @@ app.listen(PORT, '0.0.0.0', () => {
   if (lan.length > 0) {
     console.log(`📱 Multi-device LAN access: ${lan.join(' | ')}\n`);
   }
+  startFlagrainAutoUpdateScheduler();
 });
