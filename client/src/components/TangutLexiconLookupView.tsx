@@ -43,10 +43,9 @@ const GRAMMAR_CATEGORY_LABELS: Record<string, string> = {
 };
 
 const QUICK_EXAMPLES = [
-  { label: '𘙩（泣）', q: '𘙩' },
-  { label: '𗫂（主題助詞）', q: '𗫂' },
-  { label: '𘂆（也／讓步）', q: '𘂆' },
-  { label: '𗗙（屬/為/賓格）', q: '𗗙' },
+  { label: '𗫂（TOP）', q: '𗫂' },
+  { label: '𘂆（FOC/-2DU/-CONC）', q: '𘂆' },
+  { label: '𗗙（AntiERG）', q: '𗗙' },
   { label: '𗏁𗴮（五界）', q: '𗏁𗴮' },
   { label: 'do（模糊擬音）', q: 'do' },
 ];
