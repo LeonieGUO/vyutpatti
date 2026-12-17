@@ -101,7 +101,9 @@ interface ParagraphCardProps {
     source: string,
     translation: string,
     syncCorpus?: boolean,
+    pageRange?: string,
   ) => Promise<{ syncedCount?: number } | void>;
+  onDeleteParagraph?: (id: string) => Promise<void>;
   onSaveGlossEdit?: (
     id: string,
     glossMarkdown: string,
@@ -129,6 +131,7 @@ export function ParagraphCard({
   onToggleBookmark,
   onSaveUserNote,
   onSaveEdit,
+  onDeleteParagraph,
   onSaveGlossEdit,
   onGenerateParagraphGloss,
   onClearParagraphGloss,
@@ -137,8 +140,11 @@ export function ParagraphCard({
   const [editing, setEditing] = useState(false);
   const [draftSource, setDraftSource] = useState(paragraph.source);
   const [draftTranslation, setDraftTranslation] = useState(paragraph.translation);
+  const [draftPageRange, setDraftPageRange] = useState(paragraph.pageRange || '');
   const [syncCorpusOnEdit, setSyncCorpusOnEdit] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   // Inline Leipzig Gloss editor (with live full-site Corpus sync)
   const [editingGloss, setEditingGloss] = useState(false);
@@ -177,13 +183,21 @@ export function ParagraphCard({
     e.stopPropagation();
     setDraftSource(paragraph.source);
     setDraftTranslation(paragraph.translation);
+    setDraftPageRange(paragraph.pageRange || '');
+    setConfirmingDelete(false);
     setEditing(true);
   };
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      const res = await onSaveEdit(paragraph.id, draftSource, draftTranslation, syncCorpusOnEdit);
+      const res = await onSaveEdit(
+        paragraph.id,
+        draftSource,
+        draftTranslation,
+        syncCorpusOnEdit,
+        draftPageRange.trim(),
+      );
       setEditing(false);
       if (res && typeof res.syncedCount === 'number' && res.syncedCount > 0) {
         setCorpusSyncToast(`已連動更新全站語料庫（${res.syncedCount} 筆 · 已審定 Verified）`);
@@ -191,6 +205,18 @@ export function ParagraphCard({
       }
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async (e: MouseEvent) => {
+    e.stopPropagation();
+    if (!onDeleteParagraph || deleting) return;
+    setDeleting(true);
+    try {
+      await onDeleteParagraph(paragraph.id);
+    } finally {
+      setDeleting(false);
+      setConfirmingDelete(false);
     }
   };
 
@@ -452,10 +478,25 @@ export function ParagraphCard({
             onClick={handleOpenEdit}
             className="p-1.5 rounded-lg transition hover:opacity-80 cursor-pointer"
             style={{ color: 'var(--text-muted)' }}
-            title="編輯此段原文或譯文"
+            title="編輯此段原文、譯文或頁碼"
           >
             <Edit3 className="w-3.5 h-3.5" />
           </button>
+
+          {onDeleteParagraph && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setConfirmingDelete((v) => !v);
+              }}
+              className="p-1.5 rounded-lg transition hover:bg-red-500/15 hover:text-red-400 cursor-pointer"
+              style={{ color: confirmingDelete ? '#f87171' : 'var(--text-muted)' }}
+              title="刪除此段（移除無關期刊封面、廣告或誤切段落）"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
 
           <button
             type="button"
@@ -476,10 +517,71 @@ export function ParagraphCard({
         </div>
       </div>
 
+      {/* Inline Delete Confirmation Bar */}
+      {confirmingDelete && onDeleteParagraph && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="mx-4 sm:mx-6 mb-2 px-3 py-2 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs"
+          style={{
+            backgroundColor: 'rgba(239, 68, 68, 0.08)',
+            borderColor: 'rgba(248, 113, 113, 0.35)',
+            color: 'var(--text-primary)',
+          }}
+        >
+          <span className="text-[12px] text-red-200/95">
+            確定刪除 <strong>§{paragraph.index + 1}</strong>？（刪除後段落編號將自動重排並同步雲端）
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setConfirmingDelete(false);
+              }}
+              className="px-2.5 py-1 rounded-lg text-[11px] border cursor-pointer hover:bg-white/[0.06]"
+              style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={(e) => void handleConfirmDelete(e)}
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-[11px] font-semibold bg-red-500/90 hover:bg-red-500 text-white cursor-pointer disabled:opacity-50"
+            >
+              {deleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+              {deleting ? '刪除中…' : '確認刪除'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Body */}
       <div className="px-4 sm:px-6 pb-4 sm:pb-5 pt-1">
         {editing ? (
           <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                  原始頁碼（選填）
+                </label>
+                <input
+                  type="text"
+                  value={draftPageRange}
+                  onChange={(e) => setDraftPageRange(e.target.value)}
+                  placeholder="如：第 3 頁 或 pp. 65–66"
+                  className="w-44 rounded-lg border px-2.5 py-1 text-xs focus:outline-none"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-primary)',
+                  }}
+                />
+              </div>
+              <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                按 Enter 換行將完整保留逐行排版
+              </span>
+            </div>
             <div>
               <label className="block text-xs font-medium mb-1" style={{ color: 'var(--text-muted)' }}>
                 原文 (Source)
@@ -487,7 +589,7 @@ export function ParagraphCard({
               <textarea
                 value={draftSource}
                 onChange={(e) => setDraftSource(e.target.value)}
-                rows={4}
+                rows={5}
                 className="w-full rounded-xl border p-3 text-sm leading-relaxed focus:outline-none"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
@@ -504,7 +606,7 @@ export function ParagraphCard({
               <textarea
                 value={draftTranslation}
                 onChange={(e) => setDraftTranslation(e.target.value)}
-                rows={4}
+                rows={5}
                 className="w-full rounded-xl border p-3 text-sm leading-relaxed focus:outline-none"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
@@ -515,18 +617,33 @@ export function ParagraphCard({
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label
-                className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                <input
-                  type="checkbox"
-                  checked={syncCorpusOnEdit}
-                  onChange={(e) => setSyncCorpusOnEdit(e.target.checked)}
-                  className="accent-[#e7c98a]"
-                />
-                <span>若本段含錄文或萊比錫標註，同步更新全站語料庫並標記為「已審定 Verified」</span>
-              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <label
+                  className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={syncCorpusOnEdit}
+                    onChange={(e) => setSyncCorpusOnEdit(e.target.checked)}
+                    className="accent-[#e7c98a]"
+                  />
+                  <span>若本段含錄文或萊比錫標註，同步更新全站語料庫並標記為「已審定 Verified」</span>
+                </label>
+                {onDeleteParagraph && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(false);
+                      setConfirmingDelete(true);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] text-red-400 hover:bg-red-500/15 transition cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    刪除此段
+                  </button>
+                )}
+              </div>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
