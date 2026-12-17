@@ -117,6 +117,7 @@ interface SqliteHandle {
   db: SqliteDatabase;
   syncedMtimeMs: number;
   syncedSize: number;
+  lastStatCheckMs: number;
 }
 
 interface MemoryHandle {
@@ -286,6 +287,7 @@ function insertEntryIntoDb(
     insFts: SqliteStatement;
   },
   entry: GlossCacheEntry,
+  isBulkRebuild = false,
 ): void {
   const status = resolveCorpusStatusInternal(entry);
   const lang = (entry.lang || entry.detectedScript || 'tangut').toLowerCase();
@@ -319,7 +321,9 @@ function insertEntryIntoDb(
     searchBlob.toLowerCase(),
   );
 
-  stmts.delTokens.run(entry.key);
+  if (!isBulkRebuild) {
+    stmts.delTokens.run(entry.key);
+  }
   if (status === 'verified' || status === 'imported') {
     const rank = status === 'verified' ? 0 : 1;
     for (const s of sentences) {
@@ -346,7 +350,9 @@ function insertEntryIntoDb(
     }
   }
 
-  stmts.delFts.run(entry.key);
+  if (!isBulkRebuild) {
+    stmts.delFts.run(entry.key);
+  }
   stmts.insFts.run(entry.key, searchBlob);
   void db;
 }
@@ -421,10 +427,22 @@ function ensureSqliteHandle(jsonPath: string): SqliteHandle | null {
       db,
       syncedMtimeMs: metaMtime,
       syncedSize: metaSize,
+      lastStatCheckMs: 0,
     };
   }
 
+  const nowMs = Date.now();
+  const statCacheTtlMs = process.env.K_SERVICE ? 5000 : 0;
+  if (
+    statCacheTtlMs > 0 &&
+    activeSqlite.lastStatCheckMs > 0 &&
+    nowMs - activeSqlite.lastStatCheckMs < statCacheTtlMs
+  ) {
+    return activeSqlite;
+  }
+
   const stamp = getFileStamp(resolvedJson);
+  activeSqlite.lastStatCheckMs = nowMs;
   if (!stamp.exists) {
     if (activeSqlite.syncedMtimeMs !== 0 || activeSqlite.syncedSize !== 0) {
       activeSqlite.db.exec(`
@@ -451,9 +469,11 @@ function ensureSqliteHandle(jsonPath: string): SqliteHandle | null {
     db.exec('BEGIN IMMEDIATE');
     try {
       db.exec('DELETE FROM corpus_entries; DELETE FROM corpus_tokens; DELETE FROM corpus_fts;');
+      const seenKeys = new Set<string>();
       for (const entry of Object.values(rawMap)) {
-        if (!entry || !entry.key) continue;
-        insertEntryIntoDb(db, stmts, entry);
+        if (!entry || !entry.key || seenKeys.has(entry.key)) continue;
+        seenKeys.add(entry.key);
+        insertEntryIntoDb(db, stmts, entry, true);
       }
       setMeta.run('mtimeMs', String(stamp.mtimeMs));
       setMeta.run('size', String(stamp.size));
