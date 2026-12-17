@@ -647,6 +647,42 @@ export interface HanScanPageRef {
   label: string;
 }
 
+export interface TangutDictEntryExample {
+  et: string;
+  ez: string;
+  citation: string;
+  book: string;
+  glossedKey?: string;
+  glossedStatus?: CorpusVerificationStatus;
+  glossedMarkdown?: string;
+  glossedEngine?: string;
+}
+
+export interface TangutDictSense {
+  num: string;
+  text: string;
+  examples: TangutDictEntryExample[];
+}
+
+export interface TangutDictCompoundBlock {
+  headword: string;
+  reading: string;
+  gongReading: string;
+  senses: TangutDictSense[];
+}
+
+export interface TangutDictRichDetail {
+  verifyBadges?: string[];
+  initialClass?: string;
+  radical?: string;
+  senses?: TangutDictSense[];
+  compounds?: TangutDictCompoundBlock[];
+  continuationNotes?: string[];
+  editorNotes?: string[];
+  scanSegmentSummary?: string;
+  sourceFooters?: string[];
+}
+
 export interface TangutDictEntry {
   id: number;
   headword: string;
@@ -663,7 +699,8 @@ export interface TangutDictEntry {
   phonNote: string;
   sourcePage: string;
   exampleCount: number;
-  examples: Array<{ et: string; ez: string; citation: string; book: string }>;
+  examples: TangutDictEntryExample[];
+  richDetail?: TangutDictRichDetail;
   liPages: string[];
   hanPages?: HanScanPageRef[];
 }

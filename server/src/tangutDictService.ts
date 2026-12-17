@@ -190,6 +190,15 @@ function hasHanScanTable(db: SqliteDatabase): boolean {
   }
 }
 
+function hasRichDetailColumn(db: SqliteDatabase): boolean {
+  try {
+    const rows = db.prepare('PRAGMA table_info(han_entries)').all();
+    return rows.some((r) => String(r.name || '') === 'rich_detail_json');
+  } catch {
+    return false;
+  }
+}
+
 export interface HanScanPageRef {
   pageId: string;
   label: string;
@@ -358,6 +367,42 @@ export function searchTangutDictExamples(params?: {
   };
 }
 
+export interface TangutDictEntryExample {
+  et: string;
+  ez: string;
+  citation: string;
+  book: string;
+  glossedKey?: string;
+  glossedStatus?: CorpusVerificationStatus;
+  glossedMarkdown?: string;
+  glossedEngine?: string;
+}
+
+export interface TangutDictSense {
+  num: string;
+  text: string;
+  examples: TangutDictEntryExample[];
+}
+
+export interface TangutDictCompoundBlock {
+  headword: string;
+  reading: string;
+  gongReading: string;
+  senses: TangutDictSense[];
+}
+
+export interface TangutDictRichDetail {
+  verifyBadges?: string[];
+  initialClass?: string;
+  radical?: string;
+  senses?: TangutDictSense[];
+  compounds?: TangutDictCompoundBlock[];
+  continuationNotes?: string[];
+  editorNotes?: string[];
+  scanSegmentSummary?: string;
+  sourceFooters?: string[];
+}
+
 export interface TangutDictEntry {
   id: number;
   headword: string;
@@ -374,9 +419,68 @@ export interface TangutDictEntry {
   phonNote: string;
   sourcePage: string;
   exampleCount: number;
-  examples: Array<{ et: string; ez: string; citation: string; book: string }>;
+  examples: TangutDictEntryExample[];
+  richDetail?: TangutDictRichDetail;
   liPages: string[];
   hanPages: HanScanPageRef[];
+}
+
+function enrichExampleWithGloss(
+  ex: TangutDictEntryExample,
+  memo: Map<string, GlossCacheEntry | null>,
+): TangutDictEntryExample {
+  const clean = extractTangutOnly(ex.et);
+  if (!clean) return ex;
+  let matched = memo.get(clean);
+  if (matched === undefined) {
+    matched = lookupMatchedCorpusGloss(clean);
+    memo.set(clean, matched);
+  }
+  if (!matched) return ex;
+  return {
+    ...ex,
+    glossedKey: matched.key,
+    glossedStatus: matched.status,
+    glossedMarkdown: matched.markdown,
+    glossedEngine: matched.engine,
+  };
+}
+
+function enrichEntryWithGlosses(
+  entry: TangutDictEntry,
+  memo: Map<string, GlossCacheEntry | null>,
+): TangutDictEntry {
+  const examples = (entry.examples || []).map((ex) => enrichExampleWithGloss(ex, memo));
+  let richDetail = entry.richDetail;
+  if (richDetail) {
+    richDetail = {
+      ...richDetail,
+      senses: richDetail.senses?.map((s) => ({
+        ...s,
+        examples: (s.examples || []).map((ex) => enrichExampleWithGloss(ex, memo)),
+      })),
+      compounds: richDetail.compounds?.map((c) => ({
+        ...c,
+        senses: (c.senses || []).map((s) => ({
+          ...s,
+          examples: (s.examples || []).map((ex) => enrichExampleWithGloss(ex, memo)),
+        })),
+      })),
+    };
+  }
+  return { ...entry, examples, richDetail };
+}
+
+function parseRichDetailJson(raw: unknown): TangutDictRichDetail | undefined {
+  if (!raw || typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '{}') return undefined;
+  try {
+    const parsed = JSON.parse(trimmed) as TangutDictRichDetail;
+    return parsed && typeof parsed === 'object' ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export function searchTangutDictEntries(params?: {
@@ -442,11 +546,13 @@ export function searchTangutDictEntries(params?: {
     : "ORDER BY CASE WHEN entry_type = 'head' THEN 0 ELSE 1 END, example_count DESC, id ASC";
   const orderArgs = q ? [q] : [];
 
+  const richEnabled = hasRichDetailColumn(db);
+  const richSelect = richEnabled ? ', rich_detail_json' : '';
   const rows = db
     .prepare(
       `SELECT id, headword, entry_type, reading, gong_reading, rhyme, kls_code,
               four_corner, strokes, chinese_trans, gloss_summary, shape_note,
-              phon_note, source_page, examples_json, example_count
+              phon_note, source_page, examples_json, example_count${richSelect}
        FROM han_entries
        WHERE ${whereSql}
        ${orderSql}
@@ -559,6 +665,7 @@ export function searchTangutDictEntries(params?: {
         sourcePage: String(r.source_page || ''),
         exampleCount: Number(r.example_count || 0),
         examples,
+        richDetail: richEnabled ? parseRichDetailJson(r.rich_detail_json) : undefined,
         liPages: getLiPagesForHeadword(hw),
         hanPages: getHanPagesForHeadword(hw),
       };
@@ -716,11 +823,13 @@ export function lookupTangutLexicon(params: {
       const targetFuzzy = normalizePhonFuzzy(q);
       if (targetFuzzy.length >= 2) {
         const seenIds = new Set(entries.map((e) => e.id));
+        const richEnabled = hasRichDetailColumn(db);
+        const richSelect = richEnabled ? ', rich_detail_json' : '';
         const scanRows = db
           .prepare(
             `SELECT id, headword, entry_type, reading, gong_reading, rhyme, kls_code,
                     four_corner, strokes, chinese_trans, gloss_summary, shape_note,
-                    phon_note, source_page, examples_json, example_count
+                    phon_note, source_page, examples_json, example_count${richSelect}
              FROM han_entries
              WHERE entry_type = 'head'
              ORDER BY example_count DESC`,
@@ -777,6 +886,7 @@ export function lookupTangutLexicon(params: {
               sourcePage: String(r.source_page || ''),
               exampleCount: Number(r.example_count || 0),
               examples: exs,
+              richDetail: richEnabled ? parseRichDetailJson(r.rich_detail_json) : undefined,
               liPages: liHits,
               hanPages: hanHits,
             });
@@ -801,6 +911,10 @@ export function lookupTangutLexicon(params: {
         }
       }
     }
+
+    // Enrich top matched dictionary entries' examples & compound examples with pre-glossed Leipzig alignments
+    const glossMemo = new Map<string, GlossCacheEntry | null>();
+    entries = entries.map((e, idx) => (idx < 8 ? enrichEntryWithGlosses(e, glossMemo) : e));
 
     // Related compounds containing the queried Tangut headword
     const tangutQ = extractTangutOnly(q);
