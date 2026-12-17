@@ -60,6 +60,7 @@ import {
   triggerSyncNow,
   updateDocumentTagsApi,
   updateParagraph,
+  updateParagraphDetailed,
   updateSettings,
   updateTagApi,
 } from './api';
@@ -97,6 +98,9 @@ const LiteratureReviewView = lazy(() =>
 );
 const NotesHubView = lazy(() =>
   import('./components/NotesHubView').then((m) => ({ default: m.NotesHubView })),
+);
+const PhoneticGlossaryModal = lazy(() =>
+  import('./components/PhoneticGlossaryModal').then((m) => ({ default: m.PhoneticGlossaryModal })),
 );
 const TangutConverterView = lazy(() =>
   import('./components/TangutConverterView').then((m) => ({ default: m.TangutConverterView })),
@@ -244,6 +248,8 @@ export function App() {
   const userClosedFootnotesRef = useRef(false);
   const [formattingHmst, setFormattingHmst] = useState(false);
   const [copiedCitation, setCopiedCitation] = useState(false);
+  const [phoneticModalOpen, setPhoneticModalOpen] = useState(false);
+  const [showPhoneticOverlay, setShowPhoneticOverlay] = useState(true);
   const [editingHeaderTitle, setEditingHeaderTitle] = useState(false);
   const [headerTitleDraft, setHeaderTitleDraft] = useState('');
   const [detectedGDrivePath, setDetectedGDrivePath] = useState<string | null>(null);
@@ -1298,19 +1304,48 @@ export function App() {
     void fetchDocuments().then(setDocuments).catch(() => {});
   };
 
-  const handleSaveParagraphEdit = async (pid: string, source: string, translation: string) => {
+  const handleSaveParagraphEdit = async (
+    pid: string,
+    source: string,
+    translation: string,
+    syncCorpus = true,
+  ) => {
     if (!activeDoc) return;
-    await updateParagraph(activeDoc.id, pid, { source, translation });
+    const res = await updateParagraphDetailed(activeDoc.id, pid, {
+      source,
+      translation,
+      syncCorpus,
+    });
     setActiveDoc((prev) =>
       prev
         ? {
             ...prev,
-            paragraphs: prev.paragraphs.map((p) =>
-              p.id === pid ? { ...p, source, translation } : p,
-            ),
+            paragraphs: prev.paragraphs.map((p) => (p.id === pid ? res.paragraph : p)),
           }
         : prev,
     );
+    return res.corpusSync;
+  };
+
+  const handleSaveParagraphGlossEdit = async (
+    pid: string,
+    glossMarkdown: string,
+    syncCorpus: boolean,
+  ) => {
+    if (!activeDoc) return;
+    const res = await updateParagraphDetailed(activeDoc.id, pid, {
+      glossMarkdown,
+      syncCorpus,
+    });
+    setActiveDoc((prev) =>
+      prev
+        ? {
+            ...prev,
+            paragraphs: prev.paragraphs.map((p) => (p.id === pid ? res.paragraph : p)),
+          }
+        : prev,
+    );
+    return res.corpusSync;
   };
 
   const handleGenerateParagraphGloss = async (
@@ -2588,6 +2623,53 @@ export function App() {
                     </button>
                     <button
                       type="button"
+                      onClick={() => setPhoneticModalOpen(true)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border cursor-pointer hover:opacity-85"
+                      style={{
+                        backgroundColor:
+                          (activeDoc.phoneticGlossary?.length || 0) > 0
+                            ? 'rgba(231, 201, 138, 0.14)'
+                            : 'var(--bg-subtle)',
+                        borderColor:
+                          (activeDoc.phoneticGlossary?.length || 0) > 0
+                            ? 'rgba(231, 201, 138, 0.35)'
+                            : 'var(--border-subtle)',
+                        color:
+                          (activeDoc.phoneticGlossary?.length || 0) > 0
+                            ? 'var(--accent)'
+                            : 'var(--text-secondary)',
+                      }}
+                      title="掃描論文附錄音寫表，於譯文中自動還原標準 HMST 藏文威利轉寫"
+                    >
+                      <Languages className="w-3 h-3" />
+                      <span>
+                        音寫↔Wylie
+                        {(activeDoc.phoneticGlossary?.length || 0) > 0
+                          ? ` (${activeDoc.phoneticGlossary?.length})`
+                          : ''}
+                      </span>
+                    </button>
+                    {(activeDoc.phoneticGlossary?.length || 0) > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowPhoneticOverlay((v) => !v)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border cursor-pointer hover:opacity-85"
+                        style={{
+                          backgroundColor: showPhoneticOverlay
+                            ? 'rgba(52, 211, 153, 0.12)'
+                            : 'var(--bg-subtle)',
+                          borderColor: showPhoneticOverlay
+                            ? 'rgba(52, 211, 153, 0.3)'
+                            : 'var(--border-subtle)',
+                          color: showPhoneticOverlay ? '#6ee7b7' : 'var(--text-muted)',
+                        }}
+                        title="切換段落下方即時顯示「音寫還原 (HMST)」對照條"
+                      >
+                        <span>{showPhoneticOverlay ? '音寫還原：開' : '音寫還原：關'}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
                       onClick={() => void handleCopyCitation()}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border cursor-pointer hover:opacity-85"
                       style={{
@@ -2627,6 +2709,9 @@ export function App() {
                   <ParagraphCard
                     key={para.id}
                     paragraph={para}
+                    documentTitle={activeDoc.title}
+                    phoneticGlossary={activeDoc.phoneticGlossary}
+                    showPhoneticOverlay={showPhoneticOverlay}
                     layout={settings.layout}
                     isActive={activeParagraphId === para.id}
                     noteCount={Math.ceil((notes[para.id]?.messages.length || 0) / 2)}
@@ -2639,6 +2724,7 @@ export function App() {
                     onToggleBookmark={(pid, val) => void handleToggleBookmark(pid, val)}
                     onSaveUserNote={handleSaveUserNote}
                     onSaveEdit={handleSaveParagraphEdit}
+                    onSaveGlossEdit={handleSaveParagraphGlossEdit}
                     onGenerateParagraphGloss={handleGenerateParagraphGloss}
                     onClearParagraphGloss={handleClearParagraphGloss}
                     onTextSelected={handleTextSelected}
@@ -2793,7 +2879,9 @@ export function App() {
               setActiveNoteId(nid);
               handleJumpToParagraph(pid);
             }}
-            onSaveFootnoteEdit={handleSaveParagraphEdit}
+            onSaveFootnoteEdit={async (pid, src, trans) => {
+              await handleSaveParagraphEdit(pid, src, trans);
+            }}
             onAskGeminiOnFootnote={(pid) => {
               setActiveParagraphId(pid);
               setPanelOpen(true);
@@ -3030,6 +3118,16 @@ export function App() {
             onCreateTag={handleCreateTag}
             onUpdateTag={handleUpdateTag}
             onDeleteTag={handleDeleteTag}
+          />
+        )}
+
+        {phoneticModalOpen && activeDoc && (
+          <PhoneticGlossaryModal
+            open={phoneticModalOpen}
+            document={activeDoc}
+            defaultModel={settings.translationModel || 'gemini-4-hydrogen'}
+            onClose={() => setPhoneticModalOpen(false)}
+            onDocumentUpdated={(updatedDoc) => setActiveDoc(updatedDoc)}
           />
         )}
 

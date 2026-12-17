@@ -236,6 +236,17 @@ export interface ReadingProgress {
   updatedAt: string;
 }
 
+export type PhoneticGlossaryCategory = 'proper_noun' | 'title' | 'term';
+
+export interface PhoneticGlossaryEntry {
+  id: string;
+  phonetic: string;
+  wylie: string;
+  category: PhoneticGlossaryCategory;
+  note?: string;
+  sourcePage?: string;
+}
+
 export interface DocumentRecord {
   id: string;
   title: string;
@@ -257,6 +268,7 @@ export interface DocumentRecord {
   outlineGeneratedAt?: string;
   outlineManuallyEdited?: boolean;
   readingProgress?: ReadingProgress;
+  phoneticGlossary?: PhoneticGlossaryEntry[];
   paragraphs: ParagraphItem[];
 }
 

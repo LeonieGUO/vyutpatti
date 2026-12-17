@@ -1,8 +1,9 @@
-import { useState, type MouseEvent } from 'react';
+import { useMemo, useState, type MouseEvent } from 'react';
 import {
   Bookmark,
   BookOpen,
   Check,
+  Copy,
   Database,
   Edit3,
   Languages,
@@ -16,10 +17,43 @@ import {
   X,
 } from 'lucide-react';
 import { saveGlossToCorpusApi } from '../api';
-import type { ParagraphItem } from '../types';
+import type { ParagraphItem, PhoneticGlossaryEntry } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 const ANCIENT_SCRIPT_RE = /[\u0F00-\u0FFF\u0900-\u097F\u{17000}-\u{187FF}\u{18800}-\u{18AFF}\u{18D00}-\u{18D7F}āīūṛṝḷṃḥśṣṇṭḍñṅ]/u;
+
+function escapeRegExpClient(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function matchPhoneticGlossary(
+  sourceText: string,
+  glossary?: PhoneticGlossaryEntry[],
+): Array<{ entry: PhoneticGlossaryEntry; hmstMarkdown: string; isItalic: boolean }> {
+  if (!sourceText || !glossary || glossary.length === 0) return [];
+  const sorted = [...glossary].sort((a, b) => b.phonetic.length - a.phonetic.length);
+  const hits: Array<{ entry: PhoneticGlossaryEntry; hmstMarkdown: string; isItalic: boolean }> = [];
+  const seen = new Set<string>();
+  for (const entry of sorted) {
+    const p = entry.phonetic.trim();
+    if (p.length < 2) continue;
+    try {
+      const re = new RegExp(`(?<![\\p{L}])${escapeRegExpClient(p)}(?![\\p{L}])`, 'iu');
+      if (re.test(sourceText)) {
+        const key = entry.wylie.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          const isItalic = entry.category !== 'proper_noun';
+          const hmstMarkdown = isItalic ? `*${entry.wylie}*` : entry.wylie;
+          hits.push({ entry, hmstMarkdown, isItalic });
+        }
+      }
+    } catch {
+      // Ignore invalid pattern edge cases
+    }
+  }
+  return hits;
+}
 
 function formatOriginalPageBadge(raw?: string): string | null {
   if (!raw) return null;
@@ -43,6 +77,9 @@ function formatOriginalPageBadge(raw?: string): string | null {
 
 interface ParagraphCardProps {
   paragraph: ParagraphItem;
+  documentTitle?: string;
+  phoneticGlossary?: PhoneticGlossaryEntry[];
+  showPhoneticOverlay?: boolean;
   layout: 'vertical' | 'split' | 'source' | 'translation';
   isActive: boolean;
   noteCount: number;
@@ -59,7 +96,17 @@ interface ParagraphCardProps {
     tags: string[],
     bookmarked?: boolean,
   ) => Promise<void>;
-  onSaveEdit: (id: string, source: string, translation: string) => Promise<void>;
+  onSaveEdit: (
+    id: string,
+    source: string,
+    translation: string,
+    syncCorpus?: boolean,
+  ) => Promise<{ syncedCount?: number } | void>;
+  onSaveGlossEdit?: (
+    id: string,
+    glossMarkdown: string,
+    syncCorpus: boolean,
+  ) => Promise<{ syncedCount?: number } | void>;
   onGenerateParagraphGloss: (id: string, selectedText?: string, replace?: boolean) => Promise<void>;
   onClearParagraphGloss: (id: string) => Promise<void>;
   onTextSelected: (paragraphId: string, text: string, rect: DOMRect) => void;
@@ -67,6 +114,9 @@ interface ParagraphCardProps {
 
 export function ParagraphCard({
   paragraph,
+  documentTitle,
+  phoneticGlossary,
+  showPhoneticOverlay = true,
   layout,
   isActive,
   noteCount,
@@ -79,6 +129,7 @@ export function ParagraphCard({
   onToggleBookmark,
   onSaveUserNote,
   onSaveEdit,
+  onSaveGlossEdit,
   onGenerateParagraphGloss,
   onClearParagraphGloss,
   onTextSelected,
@@ -86,7 +137,16 @@ export function ParagraphCard({
   const [editing, setEditing] = useState(false);
   const [draftSource, setDraftSource] = useState(paragraph.source);
   const [draftTranslation, setDraftTranslation] = useState(paragraph.translation);
+  const [syncCorpusOnEdit, setSyncCorpusOnEdit] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  // Inline Leipzig Gloss editor (with live full-site Corpus sync)
+  const [editingGloss, setEditingGloss] = useState(false);
+  const [draftGloss, setDraftGloss] = useState('');
+  const [syncCorpusOnGlossEdit, setSyncCorpusOnGlossEdit] = useState(true);
+  const [savingGlossEdit, setSavingGlossEdit] = useState(false);
+  const [corpusSyncToast, setCorpusSyncToast] = useState('');
+  const [copiedHmstKey, setCopiedHmstKey] = useState<string | null>(null);
 
   // Inline personal study note editor
   const [editingNote, setEditingNote] = useState(false);
@@ -123,10 +183,35 @@ export function ParagraphCard({
   const handleSave = async () => {
     setSaving(true);
     try {
-      await onSaveEdit(paragraph.id, draftSource, draftTranslation);
+      const res = await onSaveEdit(paragraph.id, draftSource, draftTranslation, syncCorpusOnEdit);
       setEditing(false);
+      if (res && typeof res.syncedCount === 'number' && res.syncedCount > 0) {
+        setCorpusSyncToast(`已連動更新全站語料庫（${res.syncedCount} 筆 · 已審定 Verified）`);
+        setTimeout(() => setCorpusSyncToast(''), 3600);
+      }
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleOpenGlossEdit = () => {
+    setDraftGloss(effectiveGlossMarkdown);
+    setSyncCorpusOnGlossEdit(true);
+    setEditingGloss(true);
+  };
+
+  const handleSaveGlossEdit = async () => {
+    if (!onSaveGlossEdit) return;
+    setSavingGlossEdit(true);
+    try {
+      const res = await onSaveGlossEdit(paragraph.id, draftGloss, syncCorpusOnGlossEdit);
+      setEditingGloss(false);
+      if (res && typeof res.syncedCount === 'number' && res.syncedCount > 0) {
+        setCorpusSyncToast(`已連動更新全站語料庫、詞素索引與辭書例句（${res.syncedCount} 筆 · 已審定 Verified）`);
+        setTimeout(() => setCorpusSyncToast(''), 4000);
+      }
+    } finally {
+      setSavingGlossEdit(false);
     }
   };
 
@@ -167,7 +252,7 @@ export function ParagraphCard({
     try {
       await saveGlossToCorpusApi({
         markdown: effectiveGlossMarkdown,
-        sourceDoc: '個人閱讀器標註語料',
+        sourceDoc: documentTitle || '個人閱讀器標註語料',
         status: 'draft',
       });
       setSavedToCorpus(true);
@@ -178,6 +263,10 @@ export function ParagraphCard({
   };
   const hasAncientScript = ANCIENT_SCRIPT_RE.test(paragraph.source || '');
   const formattedPageBadge = formatOriginalPageBadge(paragraph.pageRange);
+  const phoneticHits = useMemo(
+    () => (showPhoneticOverlay ? matchPhoneticGlossary(paragraph.source || '', phoneticGlossary) : []),
+    [showPhoneticOverlay, paragraph.source, phoneticGlossary],
+  );
 
   const isHeading = paragraph.kind === 'heading';
   const isGloss = paragraph.kind === 'gloss';
@@ -425,26 +514,40 @@ export function ParagraphCard({
                 }}
               />
             </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditing(false)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs border cursor-pointer"
-                style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer"
+                style={{ color: 'var(--text-secondary)' }}
               >
-                <X className="w-3.5 h-3.5" />
-                取消
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={handleSave}
-                className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer disabled:opacity-50"
-                style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
-              >
-                <Check className="w-3.5 h-3.5" />
-                {saving ? '儲存中…' : '儲存並同步 .md'}
-              </button>
+                <input
+                  type="checkbox"
+                  checked={syncCorpusOnEdit}
+                  onChange={(e) => setSyncCorpusOnEdit(e.target.checked)}
+                  className="accent-[#e7c98a]"
+                />
+                <span>若本段含錄文或萊比錫標註，同步更新全站語料庫並標記為「已審定 Verified」</span>
+              </label>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditing(false)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs border cursor-pointer"
+                  style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
+                >
+                  <X className="w-3.5 h-3.5" />
+                  取消
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleSave}
+                  className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  {saving ? '儲存中…' : '儲存並全站同步'}
+                </button>
+              </div>
             </div>
           </div>
         ) : isGloss ? (
@@ -590,15 +693,91 @@ export function ParagraphCard({
           </div>
         )}
 
+        {/* Live Phonetic Transcription → HMST Wylie Restoration Strip */}
+        {phoneticHits.length > 0 && !editing && (
+          <div
+            className="mt-2.5 px-3 py-2 rounded-xl border flex flex-wrap items-center gap-1.5 text-[11px]"
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.025)',
+              borderColor: 'rgba(255, 255, 255, 0.07)',
+              color: 'var(--text-secondary)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span
+              className="inline-flex items-center gap-1 font-medium mr-1"
+              style={{ color: 'var(--accent)' }}
+              title="依本文附錄音寫對照表即時還原 HMST 藏文威利轉寫（點擊任一詞條可複製 Markdown）"
+            >
+              <Languages className="w-3 h-3" />
+              <span>音寫還原 (HMST)：</span>
+            </span>
+            {phoneticHits.map(({ entry, hmstMarkdown, isItalic }) => {
+              const copied = copiedHmstKey === entry.id;
+              return (
+                <button
+                  key={entry.id}
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(hmstMarkdown);
+                    setCopiedHmstKey(entry.id);
+                    setTimeout(() => setCopiedHmstKey((k) => (k === entry.id ? null : k)), 1400);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md transition hover:bg-white/10 cursor-pointer"
+                  style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)' }}
+                  title={`點擊複製 HMST 格式：${hmstMarkdown}${entry.note ? `（${entry.note}）` : ''}`}
+                >
+                  <span style={{ color: 'var(--text-muted)' }}>{entry.phonetic}</span>
+                  <span style={{ color: 'var(--text-muted)' }}>→</span>
+                  <span
+                    className={isItalic ? 'italic' : ''}
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    {entry.wylie}
+                  </span>
+                  {copied ? (
+                    <Check className="w-2.5 h-2.5 text-emerald-400" />
+                  ) : (
+                    <Copy className="w-2.5 h-2.5 opacity-40" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Full-site Corpus Sync Confirmation Toast */}
+        {corpusSyncToast && (
+          <div
+            className="mt-2.5 px-3 py-1.5 rounded-lg text-[11px] flex items-center gap-1.5"
+            style={{ backgroundColor: 'rgba(52, 211, 153, 0.14)', color: '#6ee7b7' }}
+          >
+            <Check className="w-3.5 h-3.5 shrink-0" />
+            <span>{corpusSyncToast}</span>
+          </div>
+        )}
+
         {/* Inline Saved Leipzig Interlinear Gloss */}
         {hasSavedGloss && !editing && (
           <div className="mt-3.5 space-y-1.5" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
               <span className="inline-flex items-center gap-1 font-medium" style={{ color: 'var(--accent)' }}>
                 <Languages className="w-3 h-3" />
-                <span>本段萊比錫標註（已自動保存）</span>
+                <span>本段萊比錫標註（編輯後自動全站連動語料庫）</span>
               </span>
               <div className="flex items-center gap-1.5">
+                {onSaveGlossEdit && !editingGloss && (
+                  <button
+                    type="button"
+                    onClick={handleOpenGlossEdit}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full hover:opacity-85 cursor-pointer"
+                    style={{ backgroundColor: 'rgba(231, 201, 138, 0.14)', color: 'var(--accent)' }}
+                    title="直接修改本段萊比錫標註（儲存後自動同步更新全站語料庫並升為已審定 Verified）"
+                  >
+                    <Edit3 className="w-2.5 h-2.5" />
+                    <span>編輯 Gloss</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={savingToCorpus}
@@ -640,7 +819,64 @@ export function ParagraphCard({
                 </button>
               </div>
             </div>
-            <MarkdownRenderer content={effectiveGlossMarkdown} />
+
+            {editingGloss ? (
+              <div
+                className="rounded-xl border p-3 space-y-2.5"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: 'rgba(231, 201, 138, 0.38)',
+                }}
+              >
+                <textarea
+                  rows={8}
+                  value={draftGloss}
+                  onChange={(e) => setDraftGloss(e.target.value)}
+                  className="w-full rounded-lg border p-2.5 text-xs font-mono leading-relaxed focus:outline-none script-safe"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-primary)',
+                  }}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={syncCorpusOnGlossEdit}
+                      onChange={(e) => setSyncCorpusOnGlossEdit(e.target.checked)}
+                      className="accent-[#e7c98a]"
+                    />
+                    <span>同步更新全站語料庫、詞素索引與辭書例句（標記為「已審定 Verified」）</span>
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setEditingGloss(false)}
+                      className="px-3 py-1 rounded-lg border text-xs cursor-pointer"
+                      style={{ borderColor: 'var(--border-strong)', color: 'var(--text-muted)' }}
+                    >
+                      取消
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingGlossEdit}
+                      onClick={() => void handleSaveGlossEdit()}
+                      className="inline-flex items-center gap-1 px-3.5 py-1 rounded-full text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>{savingGlossEdit ? '同步中…' : '儲存並連動全站'}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <MarkdownRenderer content={effectiveGlossMarkdown} />
+            )}
           </div>
         )}
 
