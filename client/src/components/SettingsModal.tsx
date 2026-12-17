@@ -357,7 +357,7 @@ export function SettingsModal({
               style={{ color: 'var(--accent)' }}
             >
               <KeyRound className="w-3.5 h-3.5" />
-              {t('AI 介面供應商與模型配置（支援中國大陸直連）', 'AI Provider & Model Configuration (Gemini + China Direct)')}
+              {t('AI 介面供應商與模型配置', 'AI Provider & Model Configuration')}
             </h3>
 
             {/* Provider Selector Grid */}
@@ -1335,7 +1335,7 @@ export function SettingsModal({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--accent)' }}>
                       <Cloud className="w-3.5 h-3.5" />
-                      <span>中國大陸直連 · WebDAV 雲端書庫同步（堅果雲 / Alist / Nextcloud / NAS）</span>
+                      <span>WebDAV 雲端書庫同步（堅果雲 / Alist / Nextcloud / NAS）</span>
                     </div>
                     <button
                       type="button"

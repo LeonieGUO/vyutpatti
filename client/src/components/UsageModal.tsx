@@ -180,7 +180,7 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
             </div>
             <div>
               <h2 className="text-base font-bold m-0" style={{ color: 'var(--text-primary)' }}>
-                AI API 用量與雲端帳單監控（支援中國大陸直連）
+                AI API 用量與雲端帳單監控
               </h2>
               <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--text-muted)' }}>
                 即時追蹤 Gemini / DeepSeek / 通義千問 / 智譜 GLM / Kimi / 豆包之 Token 消耗、人民幣／美元估算與官方帳單直達
