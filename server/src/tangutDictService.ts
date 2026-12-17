@@ -1,7 +1,15 @@
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { getCorpusEntryByKey, queryCorpusFromStore } from './corpusStore.js';
+import {
+  getGrammarKb,
+  type CorpusVerificationStatus,
+  type GlossCacheEntry,
+  type GrammarRuleEntry,
+} from './grammarKbService.js';
 import { getDataDir } from './storage.js';
 
 const require = createRequire(import.meta.url);
@@ -206,6 +214,24 @@ export interface TangutDictExample {
   citationBook: string;
   headwords: string[];
   glossContext: string;
+  /** Matched aligned Leipzig gloss entry from the corpus (if pre-glossed / curated) */
+  glossedKey?: string;
+  glossedStatus?: CorpusVerificationStatus;
+  glossedMarkdown?: string;
+  glossedEngine?: string;
+}
+
+const TANGUT_ONLY_RE = /[\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}]/gu;
+
+function extractTangutOnly(s: string): string {
+  return (s.match(TANGUT_ONLY_RE) || []).join('');
+}
+
+function lookupMatchedCorpusGloss(exTangut: string): GlossCacheEntry | null {
+  const clean = extractTangutOnly(exTangut);
+  if (!clean) return null;
+  const key = createHash('md5').update(`tangut:${clean}`).digest('hex').slice(0, 24);
+  return getCorpusEntryByKey(path.join(getDataDir(), 'gloss_cache.json'), key);
 }
 
 export function searchTangutDictExamples(params?: {
@@ -262,17 +288,25 @@ export function searchTangutDictExamples(params?: {
     available: true,
     totalExamples,
     filteredExamples,
-    examples: rows.map((r) => ({
-      id: Number(r.id),
-      exTangut: String(r.ex_tangut || ''),
-      exChinese: String(r.ex_chinese || ''),
-      citation: String(r.citation || ''),
-      citationBook: String(r.citation_book || ''),
-      headwords: String(r.headwords_csv || '')
-        .split(/\s+/)
-        .filter(Boolean),
-      glossContext: String(r.gloss_context || ''),
-    })),
+    examples: rows.map((r) => {
+      const exTangut = String(r.ex_tangut || '');
+      const matched = lookupMatchedCorpusGloss(exTangut);
+      return {
+        id: Number(r.id),
+        exTangut,
+        exChinese: String(r.ex_chinese || ''),
+        citation: String(r.citation || ''),
+        citationBook: String(r.citation_book || ''),
+        headwords: String(r.headwords_csv || '')
+          .split(/\s+/)
+          .filter(Boolean),
+        glossContext: String(r.gloss_context || ''),
+        glossedKey: matched?.key,
+        glossedStatus: matched?.status,
+        glossedMarkdown: matched?.markdown,
+        glossedEngine: matched?.engine,
+      };
+    }),
   };
 }
 
@@ -442,4 +476,275 @@ export function getLiFanwenPagePng(pageId: string): Buffer | null {
   if (!row || !row.png) return null;
   const raw = row.png as Uint8Array | Buffer;
   return Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
+}
+
+// --- Unified Tangut Lexicon & Grammatical Phenomenon Lookup (Exact + Fuzzy) ---
+
+function normalizePhonFuzzy(raw: string): string {
+  return String(raw || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰ʰˑ·\-=.,;:'"`]/g, '')
+    .replace(/ŋ/g, 'ng')
+    .replace(/ɣ|ġ/g, 'g')
+    .replace(/ə|ɨ/g, 'e')
+    .replace(/ś|š/g, 's')
+    .replace(/ź|ž/g, 'z')
+    .replace(/ʔ/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+export interface TangutLexiconLookupResult {
+  query: string;
+  fuzzy: boolean;
+  dictAvailable: boolean;
+  liPagesAvailable: boolean;
+  directLiPages: Array<{ key: string; pageId: string }>;
+  entries: TangutDictEntry[];
+  relatedCompounds: TangutDictEntry[];
+  grammarRules: GrammarRuleEntry[];
+  corpusTrustedTotal: number;
+  corpusTrustedExamples: GlossCacheEntry[];
+  corpusDraftTotal: number;
+  corpusDraftExamples: GlossCacheEntry[];
+  corpusGlossDistribution: Array<{ glc: string; count: number }>;
+}
+
+export function lookupTangutLexicon(params: {
+  query: string;
+  fuzzy?: boolean;
+  limit?: number;
+}): TangutLexiconLookupResult {
+  const q = (params.query || '').trim();
+  const fuzzy = params.fuzzy !== false;
+  const limit = Math.min(40, Math.max(5, Number(params.limit) || 16));
+  const liPagesAvailable = Boolean(getPagesDb());
+  const db = getTextDb();
+  const corpusPath = path.join(getDataDir(), 'gloss_cache.json');
+
+  if (!q) {
+    return {
+      query: '',
+      fuzzy,
+      dictAvailable: Boolean(db),
+      liPagesAvailable,
+      directLiPages: [],
+      entries: [],
+      relatedCompounds: [],
+      grammarRules: [],
+      corpusTrustedTotal: 0,
+      corpusTrustedExamples: [],
+      corpusDraftTotal: 0,
+      corpusDraftExamples: [],
+      corpusGlossDistribution: [],
+    };
+  }
+
+  // 1. Dictionary lookup (exact + optional fuzzy phonological / character expansion)
+  let entries: TangutDictEntry[] = [];
+  let directLiPages: Array<{ key: string; pageId: string }> = [];
+  let relatedCompounds: TangutDictEntry[] = [];
+
+  if (db) {
+    const primary = searchTangutDictEntries({ query: q, entryType: 'all', limit });
+    entries = primary.entries;
+    directLiPages = primary.directLiPages;
+
+    // Fuzzy phonological / Latin fallback when exact search returns few hits
+    const isAsciiOrIpa = /^[A-Za-z0-9\u00C0-\u02AF\u1D00-\u1EFF¹²³⁴⁵⁶⁷⁸⁹⁰\-=.\s'ʔŋɣəɨśź]+$/.test(q);
+    if (fuzzy && entries.length < 8 && isAsciiOrIpa) {
+      const targetFuzzy = normalizePhonFuzzy(q);
+      if (targetFuzzy.length >= 2) {
+        const seenIds = new Set(entries.map((e) => e.id));
+        const scanRows = db
+          .prepare(
+            `SELECT id, headword, entry_type, reading, gong_reading, rhyme, kls_code,
+                    four_corner, strokes, chinese_trans, gloss_summary, shape_note,
+                    phon_note, source_page, examples_json, example_count
+             FROM han_entries
+             WHERE entry_type = 'head'
+             ORDER BY example_count DESC`,
+          )
+          .all();
+        const liLookupStmt = db.prepare('SELECT DISTINCT page_id FROM li_index WHERE lookup_key = ?');
+        for (const r of scanRows) {
+          if (entries.length >= limit) break;
+          const id = Number(r.id);
+          if (seenIds.has(id)) continue;
+          const r1 = normalizePhonFuzzy(String(r.reading || ''));
+          const r2 = normalizePhonFuzzy(String(r.gong_reading || ''));
+          if (
+            r1 === targetFuzzy ||
+            r2 === targetFuzzy ||
+            (targetFuzzy.length >= 3 && (r1.includes(targetFuzzy) || r2.includes(targetFuzzy)))
+          ) {
+            seenIds.add(id);
+            const hw = String(r.headword || '');
+            const liHits = liLookupStmt.all(hw).map((h) => String(h.page_id || '')).filter(Boolean);
+            let exs: TangutDictEntry['examples'] = [];
+            try {
+              exs = JSON.parse(String(r.examples_json || '[]')) as TangutDictEntry['examples'];
+            } catch {
+              exs = [];
+            }
+            entries.push({
+              id,
+              headword: hw,
+              entryType: 'head',
+              reading: String(r.reading || ''),
+              gongReading: String(r.gong_reading || ''),
+              rhyme: String(r.rhyme || ''),
+              klsCode: String(r.kls_code || ''),
+              fourCorner: String(r.four_corner || ''),
+              strokes: String(r.strokes || ''),
+              chineseTrans: String(r.chinese_trans || ''),
+              glossSummary: String(r.gloss_summary || ''),
+              shapeNote: String(r.shape_note || ''),
+              phonNote: String(r.phon_note || ''),
+              sourcePage: String(r.source_page || ''),
+              exampleCount: Number(r.example_count || 0),
+              examples: exs,
+              liPages: liHits,
+            });
+          }
+        }
+      }
+    }
+
+    // Fuzzy CJK/Tangut multi-char character-by-character expansion if no exact match
+    if (fuzzy && entries.length === 0) {
+      const tangutChars = Array.from(extractTangutOnly(q));
+      if (tangutChars.length >= 2) {
+        const seenIds = new Set<number>();
+        for (const ch of tangutChars.slice(0, 6)) {
+          const sub = searchTangutDictEntries({ query: ch, entryType: 'head', limit: 3 });
+          for (const e of sub.entries) {
+            if (!seenIds.has(e.id)) {
+              seenIds.add(e.id);
+              entries.push(e);
+            }
+          }
+        }
+      }
+    }
+
+    // Related compounds containing the queried Tangut headword
+    const tangutQ = extractTangutOnly(q);
+    if (tangutQ.length >= 1) {
+      const compRes = searchTangutDictEntries({ query: tangutQ, entryType: 'word', limit: 20 });
+      const existingHw = new Set(entries.map((e) => e.headword));
+      relatedCompounds = compRes.entries.filter((c) => !existingHw.has(c.headword)).slice(0, 16);
+    }
+  }
+
+  // 2. Grammar & linguistic phenomenon detection across ALL Tangut grammar_kb rules
+  const kb = getGrammarKb();
+  const tangutRules = kb.rules.filter((r) => r.language === 'tangut');
+  const tangutCharsInQuery = new Set(Array.from(extractTangutOnly(q)));
+  // Also include top matched headword characters when user searched by reading/Chinese!
+  for (const e of entries.slice(0, 3)) {
+    if (e.entryType === 'head') {
+      for (const ch of Array.from(extractTangutOnly(e.headword))) {
+        tangutCharsInQuery.add(ch);
+      }
+    }
+  }
+  const qLower = q.toLowerCase();
+  const qFuzzy = normalizePhonFuzzy(q);
+  const scoredRules: Array<{ rule: GrammarRuleEntry; score: number }> = [];
+
+  for (const rule of tangutRules) {
+    let score = 0;
+    const pats = rule.patterns || [];
+    for (const p of pats) {
+      if (!p) continue;
+      if (p === q || (extractTangutOnly(q) && p === extractTangutOnly(q))) {
+        score += 100;
+      } else if (tangutCharsInQuery.size > 0 && Array.from(tangutCharsInQuery).some((c) => p.includes(c))) {
+        score += 60;
+      } else if (p.toLowerCase() === qLower) {
+        score += 50;
+      } else if (fuzzy && qFuzzy.length >= 2 && normalizePhonFuzzy(p) === qFuzzy) {
+        score += 35;
+      }
+    }
+    if (rule.glossTag && rule.glossTag.toLowerCase().includes(qLower) && qLower.length >= 2) {
+      score += 45;
+    }
+    if (rule.title.toLowerCase().includes(qLower) || rule.rule.toLowerCase().includes(qLower)) {
+      score += 25;
+    }
+    if (tangutCharsInQuery.size > 0 && Array.from(tangutCharsInQuery).some((c) => rule.rule.includes(c))) {
+      score += 40;
+    }
+    if (score > 0) {
+      scoredRules.push({ rule, score });
+    }
+  }
+  scoredRules.sort((a, b) => b.score - a.score);
+  const grammarRules = scoredRules.slice(0, 12).map((s) => s.rule);
+
+  // 3. Whole-corpus aligned Leipzig examples (strictly separated into Trusted vs. Draft!)
+  const corpusQueryTerm = extractTangutOnly(q) || (entries[0]?.headword ? entries[0].headword : q);
+  const verifiedRes = queryCorpusFromStore(corpusPath, {
+    lang: 'tangut',
+    query: corpusQueryTerm,
+    status: 'verified',
+    limit: 12,
+  });
+  const importedRes = queryCorpusFromStore(corpusPath, {
+    lang: 'tangut',
+    query: corpusQueryTerm,
+    status: 'imported',
+    limit: 16,
+  });
+  const draftRes = queryCorpusFromStore(corpusPath, {
+    lang: 'tangut',
+    query: corpusQueryTerm,
+    status: 'draft',
+    limit: 16,
+  });
+
+  const corpusTrustedExamples = [...verifiedRes.entries, ...importedRes.entries].slice(0, 18);
+  const corpusTrustedTotal = verifiedRes.filteredEntries + importedRes.filteredEntries;
+
+  // Summarize gloss distribution across matched trusted corpus examples for the target Tangut word
+  const glossDistMap = new Map<string, number>();
+  const targetT = extractTangutOnly(corpusQueryTerm);
+  if (targetT) {
+    for (const entry of corpusTrustedExamples) {
+      for (const s of entry.sentences || []) {
+        for (const tok of s.tokens || []) {
+          const tokT = extractTangutOnly(tok.gla || '');
+          if (tokT && (tokT === targetT || tokT.includes(targetT))) {
+            const g = (tok.glc || '').trim();
+            if (g && g !== '—') {
+              glossDistMap.set(g, (glossDistMap.get(g) || 0) + 1);
+            }
+          }
+        }
+      }
+    }
+  }
+  const corpusGlossDistribution = Array.from(glossDistMap.entries())
+    .map(([glc, count]) => ({ glc, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 12);
+
+  return {
+    query: q,
+    fuzzy,
+    dictAvailable: Boolean(db),
+    liPagesAvailable,
+    directLiPages,
+    entries,
+    relatedCompounds,
+    grammarRules,
+    corpusTrustedTotal,
+    corpusTrustedExamples,
+    corpusDraftTotal: draftRes.filteredEntries,
+    corpusDraftExamples: draftRes.entries,
+    corpusGlossDistribution,
+  };
 }

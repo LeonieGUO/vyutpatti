@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
   Activity,
+  Archive,
   ArrowUpRight,
+  BookOpen,
   BookOpenText,
   Database,
   Languages,
@@ -12,7 +14,12 @@ import {
   StickyNote,
   Type,
 } from 'lucide-react';
-import { fetchGlossCorpus, fetchGrammarKb, fetchUsageSummary } from '../api';
+import {
+  fetchGlossCorpus,
+  fetchGrammarKb,
+  fetchTangutCatalogMetaApi,
+  fetchUsageSummary,
+} from '../api';
 import type { UsageDashboardSummary } from '../types';
 
 interface HomePortalViewProps {
@@ -21,6 +28,8 @@ interface HomePortalViewProps {
   hmstRuleCount: number;
   onEnterReader: () => void;
   onEnterTangutCorpus: () => void;
+  onEnterTangutLexicon: () => void;
+  onEnterTangutCatalog: () => void;
   onEnterTangutGloss: () => void;
   onEnterOtherGloss: () => void;
   onEnterTangutConverter: () => void;
@@ -36,6 +45,8 @@ export function HomePortalView({
   hmstRuleCount,
   onEnterReader,
   onEnterTangutCorpus,
+  onEnterTangutLexicon,
+  onEnterTangutCatalog,
   onEnterTangutGloss,
   onEnterOtherGloss,
   onEnterTangutConverter,
@@ -48,7 +59,8 @@ export function HomePortalView({
     entries: number;
     sentences: number;
     tangutRules: number;
-  }>({ entries: 0, sentences: 0, tangutRules: 0 });
+    catalogEntries: number;
+  }>({ entries: 0, sentences: 0, tangutRules: 0, catalogEntries: 0 });
   const [usage, setUsage] = useState<UsageDashboardSummary | null>(null);
 
   useEffect(() => {
@@ -56,11 +68,13 @@ export function HomePortalView({
       fetchGlossCorpus({ lang: 'tangut', limit: 1 }).catch(() => null),
       fetchGrammarKb().catch(() => null),
       fetchUsageSummary(false).catch(() => null),
-    ]).then(([corpus, kb, usageData]) => {
+      fetchTangutCatalogMetaApi().catch(() => null),
+    ]).then(([corpus, kb, usageData, catMeta]) => {
       setCorpusStats({
         entries: corpus?.totalEntries || 0,
         sentences: corpus?.totalSentences || 0,
         tangutRules: (kb?.rules || []).filter((r) => r.language === 'tangut').length,
+        catalogEntries: catMeta?.totalEntries || 0,
       });
       if (usageData) setUsage(usageData);
     });
@@ -83,17 +97,29 @@ export function HomePortalView({
     {
       id: 'tangut-corpus',
       title: '西夏語語料庫',
-      subtitle: 'Tangut Corpus & Grammar Knowledge Base',
+      subtitle: 'Tangut Corpus, Concordance & Grammar KB',
       description:
         '檢索已經過核查的西夏語語料，格式採取萊比錫標注法；內建有西夏語句法學、音系學、形態學等知識庫',
       icon: Library,
       metric:
         corpusStats.sentences > 0
-          ? `${corpusStats.sentences} 句對齊語料 · ${corpusStats.tangutRules} 條語法規則`
+          ? `${corpusStats.sentences.toLocaleString()} 句對齊語料 · ${corpusStats.tangutRules} 條語法規則`
           : '檢索西夏文對齊語料與語法庫',
-      badge: 'GX2024.11 · 0 Token 檢索',
+      badge: 'SQLite FTS5 · GX2024.11',
       accentDot: '#34d399',
       onClick: onEnterTangutCorpus,
+    },
+    {
+      id: 'tangut-lexicon',
+      title: '西夏語辭書查詢',
+      subtitle: 'Tangut Lexicon, Grammar & Fuzzy Lookup',
+      description:
+        '輸入西夏字或詞查詢讀音、韓小忙／李範文詞典釋義與原書掃描頁、模糊查詢、語法助詞功能與全語料庫對齊例句',
+      icon: BookOpen,
+      metric: '25,209 詞條 · 730 頁原圖 · 語法功能偵測',
+      badge: '韓小忙 ＋ 李範文 · 模糊檢索',
+      accentDot: '#60a5fa',
+      onClick: onEnterTangutLexicon,
     },
     {
       id: 'tangut-gloss',
@@ -101,10 +127,37 @@ export function HomePortalView({
       subtitle: 'Automated Tangut Interlinear Glossing',
       description: '自動輸出可複製至LaTex/Obsidian/ Typst等主流排版系統或筆記軟件',
       icon: ScrollText,
-      metric: `${corpusStats.tangutRules || 236} 條語法規則就緒`,
+      metric: `${corpusStats.tangutRules || 236} 條語法規則 · 本地 MLX 模型就緒`,
       badge: 'Leipzig · LaTeX / Obsidian / Typst',
       accentDot: '#f59e0b',
       onClick: onEnterTangutGloss,
+    },
+    {
+      id: 'tangut-catalog',
+      title: '存世西夏及黑水城文獻總目録 2024',
+      subtitle: 'Extant Tangut & Khara-Khoto Catalog (Zhang Enfu)',
+      description:
+        '檢索俄藏、中藏、英藏、法藏、日藏等 21 種黑水城與存世西夏文獻藏品編號、經名與原冊頁碼（支援西里爾↔拉丁互換）',
+      icon: Archive,
+      metric:
+        corpusStats.catalogEntries > 0
+          ? `${corpusStats.catalogEntries.toLocaleString()} 條文獻目錄 · 815 頁全錄`
+          : '19,974 條文獻目錄 · 815 頁全錄',
+      badge: '編者：張恩輔 · 2024 年版',
+      accentDot: '#f472b6',
+      onClick: onEnterTangutCatalog,
+    },
+    {
+      id: 'tangut-converter',
+      title: '西夏語字體轉換器',
+      subtitle: 'Tangut Font Converter (V1.5 Engine)',
+      description:
+        '支援貼上文字及拖拽 Word (.docx)／PDF 轉換景永時、台灣 tangut、新明細黑、李範文編號與 Unicode 西夏文',
+      icon: Type,
+      metric: '保留 Word 表格與腳註 · 0 Token 離線轉換',
+      badge: 'JYS · TW Tangut · XMXH · L08 ↔ Unicode',
+      accentDot: '#38bdf8',
+      onClick: onEnterTangutConverter,
     },
     {
       id: 'other-gloss',
@@ -112,21 +165,10 @@ export function HomePortalView({
       subtitle: 'Sanskrit · Classical Tibetan · Buddhist Philology',
       description: '梵語、古典藏語等',
       icon: Languages,
-      metric: '梵語 · 古典藏語 · 混排原典',
+      metric: '梵語（Tiro Devanagari Sanskrit）· 古典藏語 · 混排原典',
       badge: 'DharmaMitra 純 OCR · 0 額外詞典費',
       accentDot: '#818cf8',
       onClick: onEnterOtherGloss,
-    },
-    {
-      id: 'tangut-converter',
-      title: '西夏語字體轉換器',
-      subtitle: 'Tangut Font Converter (V1.5 Engine)',
-      description: '支援貼上文字及拖拽 Word (.docx)／PDF 轉換景永時、台灣 tangut、新明細黑、李範文編號與 Unicode 西夏文',
-      icon: Type,
-      metric: '保留 Word 表格與腳註 · 0 Token 離線轉換',
-      badge: 'JYS · TW Tangut · XMXH · L08 ↔ Unicode',
-      accentDot: '#38bdf8',
-      onClick: onEnterTangutConverter,
       fullWidth: true,
     },
   ];

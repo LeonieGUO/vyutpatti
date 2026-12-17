@@ -32,9 +32,12 @@ import type {
   StorageInfo,
   StyleGuideRecord,
   TagRecord,
+  TangutCatalogEntry,
+  TangutCatalogMeta,
   TangutDictEntry,
   TangutDictExample,
   TangutDictMeta,
+  TangutLexiconLookupResult,
   TutorMode,
   UsageDashboardSummary,
 } from './types';
@@ -1229,6 +1232,46 @@ export async function batchGlossTangutDictDraftsApi(params: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
   });
+  return handleJson(res);
+}
+
+// --- Unified Tangut Lexicon & Grammar Lookup ---
+export async function lookupTangutLexiconApi(params: {
+  q: string;
+  fuzzy?: boolean;
+  limit?: number;
+}): Promise<TangutLexiconLookupResult> {
+  const sp = new URLSearchParams();
+  sp.set('q', params.q);
+  if (params.fuzzy === false) sp.set('fuzzy', '0');
+  if (params.limit) sp.set('limit', String(params.limit));
+  const res = await fetch(`/api/tangut-lexicon/lookup?${sp.toString()}`);
+  return handleJson<TangutLexiconLookupResult>(res);
+}
+
+// --- Zhang Enfu (2024) Extant Tangut & Khara-Khoto Manuscript Catalog ---
+export async function fetchTangutCatalogMetaApi(): Promise<TangutCatalogMeta> {
+  const res = await fetch('/api/tangut-catalog/meta');
+  return handleJson<TangutCatalogMeta>(res);
+}
+
+export async function searchTangutCatalogApi(params?: {
+  q?: string;
+  collection?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<{
+  available: boolean;
+  totalEntries: number;
+  filteredEntries: number;
+  entries: TangutCatalogEntry[];
+}> {
+  const sp = new URLSearchParams();
+  if (params?.q) sp.set('q', params.q);
+  if (params?.collection) sp.set('collection', params.collection);
+  if (params?.limit) sp.set('limit', String(params.limit));
+  if (params?.offset) sp.set('offset', String(params.offset));
+  const res = await fetch(`/api/tangut-catalog/search?${sp.toString()}`);
   return handleJson(res);
 }
 
