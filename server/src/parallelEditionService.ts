@@ -1,8 +1,12 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { ParallelLang, ParallelWitness } from './grammarKbService.js';
 import { getDataDir } from './storage.js';
 import { searchUdTreebank } from './udSyntaxService.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export interface ParallelEditionUnit {
   id: string;
@@ -162,13 +166,55 @@ function buildUdParallelEditions(): ParallelEditionRecord[] {
   return out;
 }
 
-export function listParallelEditions(): ParallelEditionSummary[] {
-  const userEditions = loadUserParallelEditions();
-  const userIds = new Set(userEditions.map((e) => e.id));
-  const combined = [
-    ...userEditions,
-    ...buildUdParallelEditions().filter((e) => !userIds.has(e.id)),
+let cachedStarterEditions: ParallelEditionRecord[] | null = null;
+
+function loadBundledStarterParallelEditions(): ParallelEditionRecord[] {
+  if (cachedStarterEditions) return cachedStarterEditions;
+  const candidates = [
+    path.resolve(__dirname, '../philology/starter-data/juyongguan_parallel_editions.json'),
+    path.resolve(__dirname, '../../server/philology/starter-data/juyongguan_parallel_editions.json'),
   ];
+  for (const fp of candidates) {
+    if (!fs.existsSync(fp)) continue;
+    try {
+      const raw = JSON.parse(fs.readFileSync(fp, 'utf-8'));
+      const list = Array.isArray(raw)
+        ? (raw as ParallelEditionRecord[])
+        : raw && Array.isArray(raw.editions)
+          ? (raw.editions as ParallelEditionRecord[])
+          : [];
+      cachedStarterEditions = list;
+      return list;
+    } catch {
+      // ignore corrupted starter file
+    }
+  }
+  cachedStarterEditions = [];
+  return [];
+}
+
+function getAllParallelEditions(): ParallelEditionRecord[] {
+  const userEditions = loadUserParallelEditions();
+  const seenIds = new Set(userEditions.map((e) => e.id));
+  const combined: ParallelEditionRecord[] = [...userEditions];
+
+  for (const starter of loadBundledStarterParallelEditions()) {
+    if (!seenIds.has(starter.id)) {
+      seenIds.add(starter.id);
+      combined.push(starter);
+    }
+  }
+  for (const ud of buildUdParallelEditions()) {
+    if (!seenIds.has(ud.id)) {
+      seenIds.add(ud.id);
+      combined.push(ud);
+    }
+  }
+  return combined;
+}
+
+export function listParallelEditions(): ParallelEditionSummary[] {
+  const combined = getAllParallelEditions();
 
   return combined.map((e) => ({
     id: e.id,
@@ -202,8 +248,7 @@ export function getParallelEdition(
   units: ParallelEditionUnit[];
   referenceAppendices: NonNullable<ParallelEditionRecord['referenceAppendices']>;
 } | null {
-  const userEditions = loadUserParallelEditions();
-  const all = [...userEditions, ...buildUdParallelEditions()];
+  const all = getAllParallelEditions();
   const found = all.find((e) => e.id === id);
   if (!found) return null;
 

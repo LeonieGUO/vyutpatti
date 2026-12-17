@@ -3,6 +3,9 @@ import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { createGunzip } from 'node:zlib';
 import { getCorpusEntryByKey, queryCorpusFromStore } from './corpusStore.js';
 import {
   getGrammarKb,
@@ -335,7 +338,36 @@ function lookupMatchedCorpusGloss(exTangut: string): GlossCacheEntry | null {
   const clean = extractTangutOnly(exTangut);
   if (!clean) return null;
   const key = createHash('md5').update(`tangut:${clean}`).digest('hex').slice(0, 24);
-  return getCorpusEntryByKey(path.join(getDataDir(), 'gloss_cache.json'), key);
+  const userEntry = getCorpusEntryByKey(path.join(getDataDir(), 'gloss_cache.json'), key);
+  if (userEntry) return userEntry;
+
+  // Fallback to pre-glossed dictionary examples embedded inside tangut_dict_text.sqlite
+  const db = getTextDb();
+  if (db && hasTable(db, 'dict_example_glosses')) {
+    try {
+      const row = db
+        .prepare('SELECT status, markdown FROM dict_example_glosses WHERE key = ?')
+        .get(key);
+      if (row && row.markdown) {
+        const st = String(row.status || 'draft');
+        const resolvedStatus: CorpusVerificationStatus =
+          st === 'verified' || st === 'imported' || st === 'draft' ? st : 'draft';
+        return {
+          key,
+          lang: 'tangut',
+          status: resolvedStatus,
+          textSnippet: clean.slice(0, 48),
+          markdown: String(row.markdown),
+          sentences: [],
+          detectedScript: 'Tangut',
+          updatedAt: '',
+        };
+      }
+    } catch {
+      // ignore if embedded table unavailable
+    }
+  }
+  return null;
 }
 
 export function searchTangutDictExamples(params?: {
@@ -1230,4 +1262,240 @@ export function lookupTangutLexicon(params: {
     corpusDraftExamples: draftRes.entries,
     corpusGlossDistribution,
   };
+}
+
+// ============================================================================
+// Automatic GitHub Release Dictionary Pack Bootstrap (for fresh git clones)
+// ============================================================================
+
+const DEFAULT_DICT_RELEASE_BASE =
+  'https://github.com/LeonieGUO/vyutpatti/releases/download/dict-data-v1';
+
+interface DictReleaseAssetDef {
+  id: 'text_db' | 'li_pages' | 'han_pages';
+  assetName: string;
+  targetFile: string;
+  label: string;
+  gzipped: boolean;
+  required: boolean;
+}
+
+const DICT_RELEASE_ASSETS: DictReleaseAssetDef[] = [
+  {
+    id: 'text_db',
+    assetName: 'tangut_dict_text.sqlite.gz',
+    targetFile: 'tangut_dict_text.sqlite',
+    label: '韓小忙《西夏文詞典》＋李範文《簡明夏漢字典》完整文本與對齊例句庫',
+    gzipped: true,
+    required: true,
+  },
+  {
+    id: 'li_pages',
+    assetName: 'li_fanwen_pages.sqlite',
+    targetFile: 'li_fanwen_pages.sqlite',
+    label: '李範文《簡明夏漢字典》730 頁原書掃描圖庫',
+    gzipped: false,
+    required: false,
+  },
+  {
+    id: 'han_pages',
+    assetName: 'han_xiaomang_pages.sqlite',
+    targetFile: 'han_xiaomang_pages.sqlite',
+    label: '韓小忙《西夏文詞典》4,872 頁原書掃描圖庫',
+    gzipped: false,
+    required: false,
+  },
+];
+
+export interface TangutDictBootstrapStatus {
+  phase: 'idle' | 'downloading' | 'ready' | 'partial' | 'error';
+  textDbReady: boolean;
+  liPagesReady: boolean;
+  hanPagesReady: boolean;
+  currentAsset?: string;
+  currentLabel?: string;
+  downloadedBytes: number;
+  totalBytes: number;
+  percent: number;
+  completedAssets: string[];
+  releaseUrl: string;
+  targetDir: string;
+  error?: string;
+  updatedAt: string;
+}
+
+const dictBootstrapState: TangutDictBootstrapStatus = {
+  phase: 'idle',
+  textDbReady: false,
+  liPagesReady: false,
+  hanPagesReady: false,
+  downloadedBytes: 0,
+  totalBytes: 0,
+  percent: 0,
+  completedAssets: [],
+  releaseUrl: process.env.VYUTPATTI_DICT_RELEASE_URL || DEFAULT_DICT_RELEASE_BASE,
+  targetDir: path.join(os.homedir(), '.vyutpatti-dictionaries'),
+  updatedAt: new Date().toISOString(),
+};
+
+let activeBootstrapPromise: Promise<TangutDictBootstrapStatus> | null = null;
+
+function refreshAssetReadiness(): void {
+  dictBootstrapState.textDbReady = Boolean(findTextDbSource());
+  dictBootstrapState.liPagesReady = Boolean(findPagesDbSource());
+  dictBootstrapState.hanPagesReady = Boolean(findHanPagesDbSource());
+  const done: string[] = [];
+  if (dictBootstrapState.textDbReady) done.push('text_db');
+  if (dictBootstrapState.liPagesReady) done.push('li_pages');
+  if (dictBootstrapState.hanPagesReady) done.push('han_pages');
+  dictBootstrapState.completedAssets = done;
+  if (dictBootstrapState.phase !== 'downloading') {
+    if (done.length === DICT_RELEASE_ASSETS.length) {
+      dictBootstrapState.phase = 'ready';
+      dictBootstrapState.percent = 100;
+    } else if (dictBootstrapState.textDbReady && dictBootstrapState.phase !== 'error') {
+      dictBootstrapState.phase = 'partial';
+    }
+  }
+  dictBootstrapState.updatedAt = new Date().toISOString();
+}
+
+export function getTangutDictBootstrapStatus(): TangutDictBootstrapStatus {
+  refreshAssetReadiness();
+  return { ...dictBootstrapState };
+}
+
+async function downloadSingleAsset(
+  baseUrl: string,
+  targetDir: string,
+  asset: DictReleaseAssetDef,
+): Promise<void> {
+  fs.mkdirSync(targetDir, { recursive: true });
+  const finalPath = path.join(targetDir, asset.targetFile);
+  const tmpPath = `${finalPath}.download.${process.pid}.tmp`;
+  const url = `${baseUrl.replace(/\/+$/, '')}/${asset.assetName}`;
+
+  dictBootstrapState.currentAsset = asset.id;
+  dictBootstrapState.currentLabel = asset.label;
+  dictBootstrapState.downloadedBytes = 0;
+  dictBootstrapState.totalBytes = 0;
+  dictBootstrapState.percent = 0;
+  dictBootstrapState.updatedAt = new Date().toISOString();
+
+  const res = await fetch(url, {
+    redirect: 'follow',
+    headers: { 'User-Agent': 'Vyutpatti-DictBootstrap/1.46' },
+  });
+  if (!res.ok || !res.body) {
+    throw new Error(`HTTP ${res.status} downloading ${asset.assetName}`);
+  }
+  const totalBytes = Number(res.headers.get('content-length') || 0);
+  dictBootstrapState.totalBytes = totalBytes;
+
+  let received = 0;
+  const webReader = res.body.getReader();
+  const nodeReadable = new Readable({
+    async read() {
+      try {
+        const { done, value } = await webReader.read();
+        if (done) {
+          this.push(null);
+          return;
+        }
+        received += value.byteLength;
+        dictBootstrapState.downloadedBytes = received;
+        if (totalBytes > 0) {
+          dictBootstrapState.percent = Math.min(99, Math.round((received / totalBytes) * 100));
+        }
+        dictBootstrapState.updatedAt = new Date().toISOString();
+        this.push(Buffer.from(value));
+      } catch (err) {
+        this.destroy(err instanceof Error ? err : new Error(String(err)));
+      }
+    },
+  });
+
+  try {
+    const outStream = fs.createWriteStream(tmpPath);
+    if (asset.gzipped) {
+      await pipeline(nodeReadable, createGunzip(), outStream);
+    } else {
+      await pipeline(nodeReadable, outStream);
+    }
+    fs.renameSync(tmpPath, finalPath);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // ignore cleanup error
+    }
+    throw err;
+  }
+}
+
+export async function ensureTangutDictionariesBootstrapped(options?: {
+  textOnly?: boolean;
+  force?: boolean;
+}): Promise<TangutDictBootstrapStatus> {
+  if (
+    !options?.force &&
+    (process.env.VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD === '1' ||
+      process.env.NODE_ENV === 'test' ||
+      Boolean(process.env.K_SERVICE))
+  ) {
+    return getTangutDictBootstrapStatus();
+  }
+
+  refreshAssetReadiness();
+  const wanted = DICT_RELEASE_ASSETS.filter((a) => !options?.textOnly || a.required);
+  const missing = wanted.filter((a) => {
+    if (a.id === 'text_db') return !dictBootstrapState.textDbReady;
+    if (a.id === 'li_pages') return !dictBootstrapState.liPagesReady;
+    if (a.id === 'han_pages') return !dictBootstrapState.hanPagesReady;
+    return true;
+  });
+
+  if (missing.length === 0) {
+    return getTangutDictBootstrapStatus();
+  }
+
+  if (activeBootstrapPromise) return activeBootstrapPromise;
+
+  const baseUrl = process.env.VYUTPATTI_DICT_RELEASE_URL || DEFAULT_DICT_RELEASE_BASE;
+  const targetDir = path.join(os.homedir(), '.vyutpatti-dictionaries');
+  dictBootstrapState.releaseUrl = baseUrl;
+  dictBootstrapState.targetDir = targetDir;
+  dictBootstrapState.phase = 'downloading';
+  dictBootstrapState.error = undefined;
+
+  activeBootstrapPromise = (async () => {
+    try {
+      for (const asset of missing) {
+        console.log(`📚 [DictBootstrap] Auto-downloading ${asset.assetName} from GitHub Release…`);
+        await downloadSingleAsset(baseUrl, targetDir, asset);
+        refreshAssetReadiness();
+        console.log(`✅ [DictBootstrap] Installed ${asset.targetFile}`);
+      }
+      dictBootstrapState.currentAsset = undefined;
+      dictBootstrapState.currentLabel = undefined;
+      dictBootstrapState.phase =
+        dictBootstrapState.textDbReady &&
+        dictBootstrapState.liPagesReady &&
+        dictBootstrapState.hanPagesReady
+          ? 'ready'
+          : 'partial';
+      dictBootstrapState.percent = 100;
+      dictBootstrapState.updatedAt = new Date().toISOString();
+    } catch (err) {
+      dictBootstrapState.error = err instanceof Error ? err.message : String(err);
+      dictBootstrapState.phase = dictBootstrapState.textDbReady ? 'partial' : 'error';
+      dictBootstrapState.updatedAt = new Date().toISOString();
+      console.warn(`⚠️ [DictBootstrap] Dictionary download interrupted: ${dictBootstrapState.error}`);
+    } finally {
+      activeBootstrapPromise = null;
+    }
+    return getTangutDictBootstrapStatus();
+  })();
+
+  return activeBootstrapPromise;
 }

@@ -1691,3 +1691,36 @@ export async function deleteCustomUdTreebankApi(
   });
   return handleJson(res);
 }
+
+export interface TangutDictBootstrapStatus {
+  phase: 'idle' | 'downloading' | 'ready' | 'partial' | 'error';
+  textDbReady: boolean;
+  liPagesReady: boolean;
+  hanPagesReady: boolean;
+  currentAsset?: string;
+  currentLabel?: string;
+  downloadedBytes: number;
+  totalBytes: number;
+  percent: number;
+  completedAssets: string[];
+  releaseUrl: string;
+  targetDir: string;
+  error?: string;
+  updatedAt: string;
+}
+
+export async function fetchTangutDictBootstrapStatusApi(): Promise<TangutDictBootstrapStatus> {
+  const res = await fetch('/api/tangut-lexicon/bootstrap-status');
+  return handleJson<TangutDictBootstrapStatus>(res);
+}
+
+export async function triggerTangutDictBootstrapApi(options?: {
+  textOnly?: boolean;
+}): Promise<TangutDictBootstrapStatus> {
+  const res = await fetch('/api/tangut-lexicon/bootstrap', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(options || {}),
+  });
+  return handleJson<TangutDictBootstrapStatus>(res);
+}
