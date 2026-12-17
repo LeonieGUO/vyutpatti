@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   BookCheck,
   BookOpenText,
   Check,
@@ -101,6 +103,12 @@ const TangutConverterView = lazy(() =>
 );
 const TangutCorpusView = lazy(() =>
   import('./components/TangutCorpusView').then((m) => ({ default: m.TangutCorpusView })),
+);
+const TangutLexiconLookupView = lazy(() =>
+  import('./components/TangutLexiconLookupView').then((m) => ({ default: m.TangutLexiconLookupView })),
+);
+const TangutCatalogView = lazy(() =>
+  import('./components/TangutCatalogView').then((m) => ({ default: m.TangutCatalogView })),
 );
 const ImportModal = lazy(() =>
   import('./components/ImportModal').then((m) => ({ default: m.ImportModal })),
@@ -206,9 +214,25 @@ export function App() {
     scrollRatio: number;
   } | null>(null);
 
-  const [mainView, setMainView] = useState<
-    'home' | 'reader' | 'corpus' | 'converter' | 'dw-blogs' | 'kb' | 'notes' | 'gloss' | 'review'
-  >('home');
+  type MainViewId =
+    | 'home'
+    | 'reader'
+    | 'corpus'
+    | 'lexicon'
+    | 'catalog'
+    | 'converter'
+    | 'dw-blogs'
+    | 'kb'
+    | 'notes'
+    | 'gloss'
+    | 'review';
+
+  const [mainView, setMainView] = useState<MainViewId>('home');
+  const [navHistory, setNavHistory] = useState<Array<{ view: MainViewId; docId: string | null }>>([
+    { view: 'home', docId: null },
+  ]);
+  const [navIndex, setNavIndex] = useState(0);
+  const isReplayingNavRef = useRef(false);
   const [glossPresetMode, setGlossPresetMode] = useState<'tangut' | 'other' | undefined>(undefined);
   const [glossPrefillText, setGlossPrefillText] = useState<string>('');
   const [glossingParaIds, setGlossingParaIds] = useState<Record<string, boolean>>({});
@@ -267,6 +291,76 @@ export function App() {
   const [translatePreview, setTranslatePreview] = useState('');
   const [translateError, setTranslateError] = useState('');
   const translateAbortRef = useRef<AbortController | null>(null);
+
+  // Record view & document transitions into Back/Forward navigation history
+  useEffect(() => {
+    if (isReplayingNavRef.current) {
+      isReplayingNavRef.current = false;
+      return;
+    }
+    const snap = { view: mainView, docId: mainView === 'reader' ? activeDoc?.id ?? null : null };
+    setNavHistory((prev) => {
+      const cur = prev[navIndex];
+      if (cur && cur.view === snap.view && cur.docId === snap.docId) {
+        return prev;
+      }
+      const next = [...prev.slice(0, navIndex + 1), snap].slice(-60);
+      setNavIndex(next.length - 1);
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mainView, activeDoc?.id]);
+
+  const applyNavSnapshot = useCallback(
+    async (snap: { view: MainViewId; docId: string | null }) => {
+      isReplayingNavRef.current = true;
+      setMainView(snap.view);
+      if (snap.view === 'reader' && snap.docId && snap.docId !== activeDocIdRef.current) {
+        try {
+          const { document: doc, notes: docNotes } = await fetchDocument(snap.docId);
+          setActiveDoc(doc);
+          setNotes(docNotes);
+          activeDocIdRef.current = doc.id;
+        } catch {
+          // ignore if deleted
+        }
+      }
+    },
+    [],
+  );
+
+  const canGoBack = navIndex > 0;
+  const canGoForward = navIndex < navHistory.length - 1;
+
+  const handleNavBack = useCallback(() => {
+    if (navIndex <= 0) return;
+    const nextIdx = navIndex - 1;
+    setNavIndex(nextIdx);
+    void applyNavSnapshot(navHistory[nextIdx]);
+  }, [applyNavSnapshot, navHistory, navIndex]);
+
+  const handleNavForward = useCallback(() => {
+    if (navIndex >= navHistory.length - 1) return;
+    const nextIdx = navIndex + 1;
+    setNavIndex(nextIdx);
+    void applyNavSnapshot(navHistory[nextIdx]);
+  }, [applyNavSnapshot, navHistory, navIndex]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          handleNavBack();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          handleNavForward();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [handleNavBack, handleNavForward]);
 
   // Apply theme & typography CSS variables whenever settings change
   useEffect(() => {
@@ -1735,6 +1829,28 @@ export function App() {
             </div>
           </button>
 
+          {/* Back / Forward Navigation History Buttons (e.g. Blog Post <-> Blog List) */}
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              disabled={!canGoBack}
+              onClick={handleNavBack}
+              className="ghost-btn p-1.5 cursor-pointer disabled:opacity-25 disabled:cursor-default"
+              title="退回上一頁（快捷鍵 Alt + ←）"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={!canGoForward}
+              onClick={handleNavForward}
+              className="ghost-btn p-1.5 cursor-pointer disabled:opacity-25 disabled:cursor-default"
+              title="前進下一頁（快捷鍵 Alt + →）"
+            >
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
           {activeDoc && mainView === 'reader' && (
             <>
               <span className="hidden xl:inline text-xs opacity-30" style={{ color: 'var(--text-muted)' }}>
@@ -1998,6 +2114,8 @@ export function App() {
                 setMainView('reader');
               }}
               onEnterTangutCorpus={() => setMainView('corpus')}
+              onEnterTangutLexicon={() => setMainView('lexicon')}
+              onEnterTangutCatalog={() => setMainView('catalog')}
               onEnterTangutGloss={() => {
                 setGlossPresetMode('tangut');
                 setMainView('gloss');
@@ -2021,6 +2139,20 @@ export function App() {
                   setMainView('gloss');
                 }}
               />
+            </Suspense>
+          ) : mainView === 'lexicon' ? (
+            <Suspense fallback={<LazyViewFallback />}>
+              <TangutLexiconLookupView
+                onSendToGloss={(prefill) => {
+                  setGlossPresetMode('tangut');
+                  setGlossPrefillText(prefill || '');
+                  setMainView('gloss');
+                }}
+              />
+            </Suspense>
+          ) : mainView === 'catalog' ? (
+            <Suspense fallback={<LazyViewFallback />}>
+              <TangutCatalogView />
             </Suspense>
           ) : mainView === 'converter' ? (
             <Suspense fallback={<LazyViewFallback />}>

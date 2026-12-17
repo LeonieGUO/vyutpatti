@@ -38,16 +38,36 @@
 }
 
 @font-face {
+  font-family: "Tiro Devanagari Sanskrit";
+  src: url("/fonts/TiroDevanagariSanskrit-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Tiro Devanagari Sanskrit";
+  src: url("/fonts/TiroDevanagariSanskrit-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "VyutpattiDevanagari";
-  src:
-    local("Kohinoor Devanagari"),
-    local("Kohinoor Devanagari Regular"),
-    local("Devanagari Sangam MN"),
-    local("Noto Serif Devanagari"),
-    local("Siddhanta");
+  src: url("/fonts/TiroDevanagariSanskrit-Regular.ttf") format("truetype");
   unicode-range: U+0900-097F, U+A8E0-A8FF, U+1CD0-1CFF;
   font-weight: 400 700;
   font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "VyutpattiDevanagari";
+  src: url("/fonts/TiroDevanagariSanskrit-Italic.ttf") format("truetype");
+  unicode-range: U+0900-097F, U+A8E0-A8FF, U+1CD0-1CFF;
+  font-weight: 400 700;
+  font-style: italic;
   font-display: swap;
 }
 
@@ -282,8 +302,8 @@
   --font-editorial: "Cormorant Garamond", "Baskerville", "Georgia", "Noto Serif TC", "Songti TC", serif;
   --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
   --font-mono: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-source-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", "Gentium Plus", "Cormorant Garamond", "Kohinoor Devanagari", "Noto Serif Devanagari", "Kailasa", "Noto Serif TC", Georgia, serif;
-  --font-zh-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "Noto Serif TC", "Songti TC", "CharisSIL", "Gentium Plus", "Kohinoor Devanagari", "Kailasa", serif;
+  --font-source-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", "Gentium Plus", "Cormorant Garamond", "Tiro Devanagari Sanskrit", "Noto Serif Devanagari", "Kailasa", "Noto Serif TC", Georgia, serif;
+  --font-zh-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "Noto Serif TC", "Songti TC", "CharisSIL", "Gentium Plus", "Tiro Devanagari Sanskrit", "Kailasa", serif;
   --reader-font-size: 17px;
   --reader-line-height: 1.85;
 }

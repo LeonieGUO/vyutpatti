@@ -574,6 +574,10 @@ export interface TangutDictExample {
   citationBook: string;
   headwords: string[];
   glossContext: string;
+  glossedKey?: string;
+  glossedStatus?: CorpusVerificationStatus;
+  glossedMarkdown?: string;
+  glossedEngine?: string;
 }
 
 export interface TangutDictEntry {
@@ -594,6 +598,43 @@ export interface TangutDictEntry {
   exampleCount: number;
   examples: Array<{ et: string; ez: string; citation: string; book: string }>;
   liPages: string[];
+}
+
+export interface TangutLexiconLookupResult {
+  query: string;
+  fuzzy: boolean;
+  dictAvailable: boolean;
+  liPagesAvailable: boolean;
+  directLiPages: Array<{ key: string; pageId: string }>;
+  entries: TangutDictEntry[];
+  relatedCompounds: TangutDictEntry[];
+  grammarRules: GrammarRuleEntry[];
+  corpusTrustedTotal: number;
+  corpusTrustedExamples: GlossCorpusEntry[];
+  corpusDraftTotal: number;
+  corpusDraftExamples: GlossCorpusEntry[];
+  corpusGlossDistribution: Array<{ glc: string; count: number }>;
+}
+
+export interface TangutCatalogMeta {
+  available: boolean;
+  title: string;
+  editor: string;
+  academiaUrl: string;
+  totalPages: number;
+  totalEntries: number;
+  collections: Array<{ name: string; count: number; startPage: number }>;
+}
+
+export interface TangutCatalogEntry {
+  id: number;
+  collection: string;
+  section: string;
+  callNumber: string;
+  title: string;
+  volumePage: string;
+  catalogPage: number;
+  pdfPage: number;
 }
 
 export interface GrammarRuleEntry {

@@ -113,7 +113,7 @@ export const FALLBACK_SETTINGS: AppSettings = {
     latin: "'Gentium Plus', 'Cormorant Garamond', Georgia, serif",
     cjk: "'Noto Serif TC', 'Songti TC', 'PingFang TC', serif",
     tibetan: "'VyutpattiTibetan', 'Kailasa', 'QomolangmaUme', serif",
-    devanagari: "'Kohinoor Devanagari', 'Noto Serif Devanagari', serif",
+    devanagari: "'Tiro Devanagari Sanskrit', 'Noto Serif Devanagari', serif",
     tangut: "'TangutN4694', 'BabelStone Tangut', serif",
   },
 };

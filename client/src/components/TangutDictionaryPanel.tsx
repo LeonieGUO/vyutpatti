@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   BookOpen,
   Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -17,8 +18,10 @@ import {
   getLiFanwenPageUrl,
   searchTangutDictEntriesApi,
   searchTangutDictExamplesApi,
+  updateGlossCorpusEntryApi,
 } from '../api';
 import type { TangutDictEntry, TangutDictExample, TangutDictMeta } from '../types';
+import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface TangutDictionaryPanelProps {
   query: string;
@@ -58,6 +61,7 @@ export function TangutDictionaryPanel({
   const [batchRunning, setBatchRunning] = useState(false);
   const [batchStatus, setBatchStatus] = useState('');
   const [batchError, setBatchError] = useState('');
+  const [verifyingKey, setVerifyingKey] = useState<string | null>(null);
 
   useEffect(() => {
     void fetchTangutDictMetaApi()
@@ -99,6 +103,21 @@ export function TangutDictionaryPanel({
     await navigator.clipboard.writeText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 1500);
+  };
+
+  const handleVerifyInline = async (ex: TangutDictExample) => {
+    if (!ex.glossedKey || verifyingKey) return;
+    setVerifyingKey(ex.glossedKey);
+    try {
+      await updateGlossCorpusEntryApi(ex.glossedKey, { status: 'verified' });
+      setExamples((prev) =>
+        prev.map((item) =>
+          item.id === ex.id ? { ...item, glossedStatus: 'verified' } : item,
+        ),
+      );
+    } finally {
+      setVerifyingKey(null);
+    }
   };
 
   const handleBatchGlossToDrafts = async (count: number) => {
@@ -328,6 +347,37 @@ export function TangutDictionaryPanel({
                       </div>
 
                       <div className="flex items-center gap-1 shrink-0">
+                        {ex.glossedStatus && (
+                          <span
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-medium"
+                            style={
+                              ex.glossedStatus === 'verified'
+                                ? { backgroundColor: 'rgba(52, 211, 153, 0.14)', color: '#6ee7b7' }
+                                : ex.glossedStatus === 'imported'
+                                  ? { backgroundColor: 'rgba(56, 189, 248, 0.14)', color: '#7dd3fc' }
+                                  : { backgroundColor: 'rgba(245, 158, 11, 0.14)', color: '#fcd34d' }
+                            }
+                          >
+                            {ex.glossedStatus === 'verified'
+                              ? '已審定 Verified'
+                              : ex.glossedStatus === 'imported'
+                                ? '文獻摘錄'
+                                : '已對齊・未校對 Draft'}
+                          </span>
+                        )}
+                        {ex.glossedKey && ex.glossedStatus === 'draft' && (
+                          <button
+                            type="button"
+                            disabled={verifyingKey === ex.glossedKey}
+                            onClick={() => void handleVerifyInline(ex)}
+                            className="ghost-btn inline-flex items-center gap-1 px-2 py-1 text-[11px] cursor-pointer disabled:opacity-40"
+                            style={{ color: '#6ee7b7' }}
+                            title="確認此萊比錫預標註正確，升級為人工審定"
+                          >
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>標記已審定</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => void handleCopy(`ex-${ex.id}`, ex.exTangut)}
@@ -346,27 +396,33 @@ export function TangutDictionaryPanel({
                           onClick={() => onSendToGloss(ex.exTangut)}
                           className="ghost-btn inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium cursor-pointer"
                           style={{ color: 'var(--accent)' }}
-                          title="帶入西夏語自動萊比錫標註工作台（可用本地 MLX 模型 0 Token 生成，校對後再審定入庫）"
+                          title="帶入西夏語自動萊比錫標註工作台微調或重新生成"
                         >
                           <Sparkles className="w-3 h-3" />
-                          <span>送入自動 Gloss</span>
+                          <span>{ex.glossedMarkdown ? '重標 Gloss' : '送入自動 Gloss'}</span>
                         </button>
                       </div>
                     </div>
 
-                    <div
-                      className="text-[20px] leading-snug script-safe"
-                      style={{
-                        fontFamily: "'TangutN4694', 'BabelStone Tangut', serif",
-                        color: 'var(--text-primary)',
-                      }}
-                    >
-                      {ex.exTangut}
-                    </div>
+                    {ex.glossedMarkdown ? (
+                      <MarkdownRenderer content={ex.glossedMarkdown} />
+                    ) : (
+                      <>
+                        <div
+                          className="text-[20px] leading-snug script-safe"
+                          style={{
+                            fontFamily: "'TangutN4694', 'BabelStone Tangut', serif",
+                            color: 'var(--text-primary)',
+                          }}
+                        >
+                          {ex.exTangut}
+                        </div>
 
-                    <div className="text-[12.5px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                      {ex.exChinese}
-                    </div>
+                        <div className="text-[12.5px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                          {ex.exChinese}
+                        </div>
+                      </>
+                    )}
                   </div>
                 ))}
               </div>

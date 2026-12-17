@@ -93,8 +93,13 @@ import {
   saveStyleGuide,
 } from './styleGuideService.js';
 import {
+  getTangutCatalogMeta,
+  searchTangutCatalog,
+} from './tangutCatalogService.js';
+import {
   getLiFanwenPagePng,
   getTangutDictMeta,
+  lookupTangutLexicon,
   searchTangutDictEntries,
   searchTangutDictExamples,
 } from './tangutDictService.js';
@@ -2768,6 +2773,39 @@ app.get('/api/corpus/concordance', (req, res) => {
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '無法建立語素考釋索引。' });
+  }
+});
+
+// --- Unified Tangut Lexicon & Grammar Phenomenon Lookup ---
+app.get('/api/tangut-lexicon/lookup', (req, res) => {
+  try {
+    const query = typeof req.query.q === 'string' ? req.query.q : '';
+    const fuzzy = req.query.fuzzy !== '0' && req.query.fuzzy !== 'false';
+    const limit = Number(req.query.limit) || 16;
+    res.json(lookupTangutLexicon({ query, fuzzy, limit }));
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '西夏語辭書查詢失敗。' });
+  }
+});
+
+// --- Zhang Enfu (2024) Extant Tangut & Khara-Khoto Manuscript Catalog ---
+app.get('/api/tangut-catalog/meta', (_req, res) => {
+  try {
+    res.json(getTangutCatalogMeta());
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取黑水城文獻總目録資訊。' });
+  }
+});
+
+app.get('/api/tangut-catalog/search', (req, res) => {
+  try {
+    const query = typeof req.query.q === 'string' ? req.query.q : '';
+    const collection = typeof req.query.collection === 'string' ? req.query.collection : 'all';
+    const limit = Number(req.query.limit) || 40;
+    const offset = Number(req.query.offset) || 0;
+    res.json(searchTangutCatalog({ query, collection, limit, offset }));
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '檢索黑水城文獻總目録失敗。' });
   }
 });
 
