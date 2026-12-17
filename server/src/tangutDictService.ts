@@ -1017,16 +1017,20 @@ export function lookupTangutLexicon(params: {
     if (hasTable(db, 'li_entries')) {
       const targetHeadwords: string[] = [];
       const seenHw = new Set<string>();
-      for (const ch of Array.from(extractTangutOnly(q))) {
+      const directTangutChars = Array.from(extractTangutOnly(q));
+      for (const ch of directTangutChars) {
         if (!seenHw.has(ch)) {
           seenHw.add(ch);
           targetHeadwords.push(ch);
         }
       }
-      for (const e of entries.slice(0, 6)) {
-        if (e.entryType === 'head' && !seenHw.has(e.headword)) {
-          seenHw.add(e.headword);
-          targetHeadwords.push(e.headword);
+      // Only expand to matched Han headwords when user searched by reading/Chinese/code (not explicit Tangut chars)
+      if (directTangutChars.length === 0) {
+        for (const e of entries.slice(0, 6)) {
+          if (e.entryType === 'head' && !seenHw.has(e.headword)) {
+            seenHw.add(e.headword);
+            targetHeadwords.push(e.headword);
+          }
         }
       }
 
