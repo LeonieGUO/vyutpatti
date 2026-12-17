@@ -105,6 +105,9 @@ const PhoneticGlossaryModal = lazy(() =>
 const TangutConverterView = lazy(() =>
   import('./components/TangutConverterView').then((m) => ({ default: m.TangutConverterView })),
 );
+const TangutImeView = lazy(() =>
+  import('./components/TangutImeView').then((m) => ({ default: m.TangutImeView })),
+);
 const TangutCorpusView = lazy(() =>
   import('./components/TangutCorpusView').then((m) => ({ default: m.TangutCorpusView })),
 );
@@ -229,6 +232,7 @@ export function App() {
     | 'lexicon'
     | 'catalog'
     | 'converter'
+    | 'ime'
     | 'dw-blogs'
     | 'kb'
     | 'notes'
@@ -236,6 +240,7 @@ export function App() {
     | 'review';
 
   const [mainView, setMainView] = useState<MainViewId>('home');
+  const [lexiconPrefillQuery, setLexiconPrefillQuery] = useState('');
   const [navHistory, setNavHistory] = useState<Array<{ view: MainViewId; docId: string | null }>>([
     { view: 'home', docId: null },
   ]);
@@ -2165,6 +2170,7 @@ export function App() {
                 setMainView('gloss');
               }}
               onEnterTangutConverter={() => setMainView('converter')}
+              onEnterTangutIme={() => setMainView('ime')}
               onEnterKnowledgeBase={() => setMainView('kb')}
               onEnterReview={() => setMainView('review')}
               onEnterNotes={() => setMainView('notes')}
@@ -2188,10 +2194,28 @@ export function App() {
           ) : mainView === 'lexicon' ? (
             <Suspense fallback={<LazyViewFallback />}>
               <TangutLexiconLookupView
+                initialQuery={lexiconPrefillQuery}
                 onSendToGloss={(prefill) => {
                   setGlossPresetMode('tangut');
                   setGlossPrefillText(prefill || '');
                   setMainView('gloss');
+                }}
+              />
+            </Suspense>
+          ) : mainView === 'ime' ? (
+            <Suspense fallback={<LazyViewFallback />}>
+              <TangutImeView
+                onSendToLexicon={(text) => {
+                  setLexiconPrefillQuery(text);
+                  setMainView('lexicon');
+                }}
+                onSendToGloss={(text) => {
+                  setGlossPresetMode('tangut');
+                  setGlossPrefillText(text);
+                  setMainView('gloss');
+                }}
+                onSendToConverter={() => {
+                  setMainView('converter');
                 }}
               />
             </Suspense>

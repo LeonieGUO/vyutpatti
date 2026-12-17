@@ -1373,6 +1373,84 @@ export async function lookupTangutLexiconApi(params: {
   return handleJson<TangutLexiconLookupResult>(res);
 }
 
+// --- Tangut Online IME, Radicals, Similar Glyphs & Chinese-Semantic Lookup ---
+export async function queryTangutImeApi(params: {
+  mode?: import('./types').TangutImeMode;
+  q: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<import('./types').TangutImeQueryResult> {
+  const sp = new URLSearchParams();
+  if (params.mode) sp.set('mode', params.mode);
+  sp.set('q', params.q);
+  if (params.page) sp.set('page', String(params.page));
+  if (params.pageSize) sp.set('pageSize', String(params.pageSize));
+  const res = await fetch(`/api/tangut-ime/query?${sp.toString()}`);
+  return handleJson(res);
+}
+
+export async function fetchTangutRadicalsApi(params?: {
+  position?: string;
+  limit?: number;
+}): Promise<{ totalRadicals: number; radicals: import('./types').TangutRadicalInfo[] }> {
+  const sp = new URLSearchParams();
+  if (params?.position && params.position !== 'all') sp.set('position', params.position);
+  if (params?.limit) sp.set('limit', String(params.limit));
+  const res = await fetch(`/api/tangut-lexicon/radicals?${sp.toString()}`);
+  return handleJson(res);
+}
+
+export async function searchTangutByRadicalsApi(params: {
+  components: string[];
+  position?: string;
+  strokes?: number;
+  limit?: number;
+}): Promise<{
+  components: string[];
+  position: string;
+  total: number;
+  matches: import('./types').TangutRadicalCharMatch[];
+}> {
+  const sp = new URLSearchParams();
+  sp.set('components', params.components.join(','));
+  if (params.position && params.position !== 'all') sp.set('position', params.position);
+  if (params.strokes) sp.set('strokes', String(params.strokes));
+  if (params.limit) sp.set('limit', String(params.limit));
+  const res = await fetch(`/api/tangut-lexicon/by-radical?${sp.toString()}`);
+  return handleJson(res);
+}
+
+export async function findSimilarTangutGlyphsApi(params: {
+  char: string;
+  limit?: number;
+}): Promise<{
+  target: string;
+  targetInfo: import('./types').TangutRadicalCharMatch | null;
+  similar: import('./types').SimilarGlyphMatch[];
+}> {
+  const sp = new URLSearchParams();
+  sp.set('char', params.char);
+  if (params.limit) sp.set('limit', String(params.limit));
+  const res = await fetch(`/api/tangut-lexicon/similar?${sp.toString()}`);
+  return handleJson(res);
+}
+
+export async function searchTangutByChineseApi(params: {
+  q: string;
+  limit?: number;
+}): Promise<{
+  query: string;
+  normalizedQuery: string;
+  total: number;
+  matches: import('./types').ChineseMeaningMatch[];
+}> {
+  const sp = new URLSearchParams();
+  sp.set('q', params.q);
+  if (params.limit) sp.set('limit', String(params.limit));
+  const res = await fetch(`/api/tangut-lexicon/by-chinese?${sp.toString()}`);
+  return handleJson(res);
+}
+
 // --- Zhang Enfu (2024) Extant Tangut & Khara-Khoto Manuscript Catalog ---
 export async function fetchTangutCatalogMetaApi(): Promise<TangutCatalogMeta> {
   const res = await fetch('/api/tangut-catalog/meta');

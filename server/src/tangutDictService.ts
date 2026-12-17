@@ -157,6 +157,17 @@ function getTextDb(): SqliteDatabase | null {
   return textDbCache?.db || null;
 }
 
+export function getTangutDictReadOnlyDb(): { db: SqliteDatabase; signature: string } | null {
+  const src = findTextDbSource();
+  if (!src) return null;
+  textDbCache = openReadOnlyMirroredDb(src, 'tangut_dict_text.sqlite', textDbCache, true);
+  if (!textDbCache) return null;
+  return {
+    db: textDbCache.db,
+    signature: `${textDbCache.sourcePath}:${textDbCache.mtimeMs}:${textDbCache.size}`,
+  };
+}
+
 function getPagesDb(): SqliteDatabase | null {
   const src = findPagesDbSource();
   if (!src) return null;

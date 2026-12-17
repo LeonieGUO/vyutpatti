@@ -682,6 +682,76 @@ export interface FlagrainModelStatus {
   lastError?: string;
 }
 
+export type TangutImeMode = 'four_corner' | 'xhzd_no' | 'phonetic' | 'chinese' | 'auto';
+
+export interface TangutImeCandidate {
+  tangut: string;
+  xhzdNo: string;
+  fourCorner: string;
+  matchedPrefix?: string;
+  remainingCode?: string;
+  gongReading: string;
+  gxReading: string;
+  rhyme: string;
+  glossSummary: string;
+  strokes: string;
+  radical: string;
+}
+
+export interface TangutImeQueryResult {
+  mode: TangutImeMode;
+  resolvedMode: Exclude<TangutImeMode, 'auto'>;
+  query: string;
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  candidates: TangutImeCandidate[];
+}
+
+export interface TangutRadicalInfo {
+  glyph: string;
+  count: number;
+  positions: Record<string, number>;
+}
+
+export interface TangutRadicalCharMatch {
+  headword: string;
+  gongReading: string;
+  glossSummary: string;
+  strokes: string;
+  fourCorner: string;
+  xhzdNo: string;
+  radical: string;
+  exampleCount: number;
+}
+
+export interface SimilarGlyphMatch {
+  headword: string;
+  score: number;
+  reasons: string[];
+  gongReading: string;
+  glossSummary: string;
+  strokes: string;
+  fourCorner: string;
+  xhzdNo: string;
+  radical: string;
+}
+
+export interface ChineseMeaningMatch {
+  headword: string;
+  score: number;
+  matchedGloss: string;
+  gongReading: string;
+  gxReading: string;
+  fourCorner: string;
+  xhzdNo: string;
+  strokes: string;
+  radical: string;
+  liEnglishGloss: string;
+  exampleCount: number;
+}
+
 export interface HanScanPageRef {
   pageId: string;
   label: string;

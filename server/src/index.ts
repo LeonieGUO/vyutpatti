@@ -121,6 +121,14 @@ import {
   stepHanXiaomangPage,
 } from './tangutDictService.js';
 import {
+  findSimilarTangutGlyphs,
+  listTangutRadicals,
+  queryTangutIme,
+  searchTangutByChineseMeaning,
+  searchTangutByRadicals,
+  type TangutImeMode,
+} from './tangutImeService.js';
+import {
   compareUdTreebanks,
   computeTreebankStats,
   deleteCustomUdTreebank,
@@ -2997,6 +3005,75 @@ app.get('/api/tangut-lexicon/lookup', (req, res) => {
     res.json(lookupTangutLexicon({ query, fuzzy, limit }));
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '西夏語辭書查詢失敗。' });
+  }
+});
+
+// --- Tangut Online IME (Four-Corner / XHZD Serial / Phonetic / Chinese) ---
+app.get('/api/tangut-ime/query', (req, res) => {
+  try {
+    const rawMode = typeof req.query.mode === 'string' ? req.query.mode : 'auto';
+    const mode: TangutImeMode =
+      rawMode === 'four_corner' ||
+      rawMode === 'xhzd_no' ||
+      rawMode === 'phonetic' ||
+      rawMode === 'chinese'
+        ? rawMode
+        : 'auto';
+    const q = typeof req.query.q === 'string' ? req.query.q : '';
+    const page = Number(req.query.page) || 1;
+    const pageSize = Number(req.query.pageSize) || 5;
+    res.json(queryTangutIme({ mode, q, page, pageSize }));
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '西夏文在線輸入法檢索失敗。' });
+  }
+});
+
+// --- Tangut Radical / Component Lookup ---
+app.get('/api/tangut-lexicon/radicals', (req, res) => {
+  try {
+    const position = typeof req.query.position === 'string' ? req.query.position : 'all';
+    const limit = Number(req.query.limit) || 120;
+    res.json(listTangutRadicals({ position, limit }));
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取西夏文部首部件表。' });
+  }
+});
+
+app.get('/api/tangut-lexicon/by-radical', (req, res) => {
+  try {
+    const rawComps = typeof req.query.components === 'string' ? req.query.components : '';
+    const components = rawComps
+      .split(/[,\s]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const position = typeof req.query.position === 'string' ? req.query.position : 'all';
+    const strokes = Number(req.query.strokes) || 0;
+    const limit = Number(req.query.limit) || 80;
+    res.json(searchTangutByRadicals({ components, position, strokes, limit }));
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '部首檢索西夏字失敗。' });
+  }
+});
+
+// --- Tangut Visually Similar / Confusable Glyph Lookup ---
+app.get('/api/tangut-lexicon/similar', (req, res) => {
+  try {
+    const char = typeof req.query.char === 'string' ? req.query.char : '';
+    const limit = Number(req.query.limit) || 24;
+    res.json(findSimilarTangutGlyphs({ char, limit }));
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '形近字檢索失敗。' });
+  }
+});
+
+// --- Chinese Semantic -> Tangut Character Jump ---
+app.get('/api/tangut-lexicon/by-chinese', (req, res) => {
+  try {
+    const q = typeof req.query.q === 'string' ? req.query.q : '';
+    const limit = Number(req.query.limit) || 36;
+    res.json(searchTangutByChineseMeaning({ q, limit }));
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '漢字近義西夏字檢索失敗。' });
   }
 });
 
