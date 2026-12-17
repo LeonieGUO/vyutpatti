@@ -1,4 +1,5 @@
 import type {
+  ActiveReviewQueueResponse,
   AppSettings,
   BridgeCapabilities,
   BridgeTaskAction,
@@ -1219,6 +1220,21 @@ export async function fetchMorphemeConcordanceApi(params?: {
   if (params?.offset) sp.set('offset', String(params.offset));
   const res = await fetch(`/api/corpus/concordance?${sp.toString()}`);
   return handleJson<MorphemeConcordanceResponse>(res);
+}
+
+export async function fetchActiveReviewQueue(params?: {
+  scope?: 'imported' | 'draft' | 'all';
+  focus?: 'all' | 'ambiguous_particles' | 'non_yueji_tags' | 'glued_affixes' | 'uncertain';
+  source?: string;
+  limit?: number;
+}): Promise<ActiveReviewQueueResponse> {
+  const sp = new URLSearchParams();
+  if (params?.scope) sp.set('scope', params.scope);
+  if (params?.focus) sp.set('focus', params.focus);
+  if (params?.source) sp.set('source', params.source);
+  if (params?.limit) sp.set('limit', String(params.limit));
+  const res = await fetch(`/api/corpus/review-queue?${sp.toString()}`);
+  return handleJson<ActiveReviewQueueResponse>(res);
 }
 
 export async function addCorpusInterpretationApi(

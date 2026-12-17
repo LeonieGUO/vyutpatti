@@ -581,6 +581,29 @@ export interface GlossCorpusResponse {
   storageEngine?: 'sqlite-fts5' | 'memory-index';
 }
 
+export interface ActiveReviewQueueItem {
+  entry: GlossCorpusEntry;
+  priorityScore: number;
+  reasons: string[];
+  ambiguousParticles: string[];
+  legacyTags: string[];
+  hasGluedAffix: boolean;
+  hasUncertainToken: boolean;
+  yuejiNormalizedMarkdown: string;
+  changedByYuejiNorm: boolean;
+}
+
+export interface ActiveReviewQueueResponse {
+  standard: string;
+  verifiedCount: number;
+  importedCount: number;
+  draftCount: number;
+  nextMilestone: number;
+  totalCandidates: number;
+  items: ActiveReviewQueueItem[];
+  storageEngine?: 'sqlite-fts5' | 'memory-index';
+}
+
 export interface MorphemeConcordanceItem {
   headword: string;
   totalOccurrences: number;
