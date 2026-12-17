@@ -93,6 +93,17 @@ import {
   streamGenerateLiteratureReview,
 } from './literatureReviewService.js';
 import { extractHeuristicOutline, generateAiOutline } from './outlineService.js';
+import {
+  AI_PROVIDER_PRESETS,
+  getActiveAiProvider,
+  hasOpenAiCompatKey,
+  testOpenAiCompatConnection,
+} from './openaiCompatService.js';
+import {
+  pullLibraryFromWebDav,
+  pushLibraryToWebDav,
+  testWebDavConnection,
+} from './webdavSyncService.js';
 import { getParallelEdition, listParallelEditions } from './parallelEditionService.js';
 import {
   applyPhoneticGlossaryToDocument,
@@ -292,7 +303,8 @@ app.get('/api/health', (_req, res) => {
     version: APP_VERSION,
     isCloud: IS_CLOUD_RUN,
     authRequired: isAuthEnabled(),
-    hasApiKey: Boolean(resolveApiKey()),
+    hasApiKey: Boolean(resolveApiKey() || hasOpenAiCompatKey()),
+    activeProvider: getActiveAiProvider(),
     models: AVAILABLE_MODELS,
   });
 });
@@ -1018,38 +1030,133 @@ app.get('/api/settings', (_req, res) => {
   const maskedKey = settings.apiKey
     ? `${settings.apiKey.slice(0, 6)}••••••${settings.apiKey.slice(-4)}`
     : '';
+  const maskedOpenAiKey = settings.openaiApiKey
+    ? `${settings.openaiApiKey.slice(0, 6)}••••••${settings.openaiApiKey.slice(-4)}`
+    : '';
   res.json({
     ...settings,
     apiKey: undefined,
+    openaiApiKey: undefined,
+    webdavPassword: undefined,
     hasStoredApiKey: Boolean(settings.apiKey),
     hasEnvApiKey: hasEnvKey,
-    hasApiKey: Boolean(resolveApiKey()),
+    hasStoredOpenAiKey: Boolean(settings.openaiApiKey),
+    maskedOpenAiKey,
+    hasWebDavPassword: Boolean(settings.webdavPassword),
+    hasApiKey: Boolean(resolveApiKey() || hasOpenAiCompatKey()),
+    activeProvider: getActiveAiProvider(),
     maskedApiKey: maskedKey,
     models: AVAILABLE_MODELS,
+    aiProviders: AI_PROVIDER_PRESETS,
   });
 });
 
 app.put('/api/settings', (req, res) => {
   const body = req.body || {};
   const update = { ...body };
-  // If apiKey is omitted or undefined, do not erase existing key; empty string clears it
+  // If secret fields are omitted or undefined, preserve existing secrets; empty string clears them
   if (update.apiKey === undefined) {
     delete update.apiKey;
+  }
+  if (update.openaiApiKey === undefined) {
+    delete update.openaiApiKey;
+  }
+  if (update.webdavPassword === undefined) {
+    delete update.webdavPassword;
   }
   const saved = saveSettings(update);
   const hasEnvKey = Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
   const maskedKey = saved.apiKey
     ? `${saved.apiKey.slice(0, 6)}••••••${saved.apiKey.slice(-4)}`
     : '';
+  const maskedOpenAiKey = saved.openaiApiKey
+    ? `${saved.openaiApiKey.slice(0, 6)}••••••${saved.openaiApiKey.slice(-4)}`
+    : '';
   res.json({
     ...saved,
     apiKey: undefined,
+    openaiApiKey: undefined,
+    webdavPassword: undefined,
     hasStoredApiKey: Boolean(saved.apiKey),
     hasEnvApiKey: hasEnvKey,
-    hasApiKey: Boolean(resolveApiKey()),
+    hasStoredOpenAiKey: Boolean(saved.openaiApiKey),
+    maskedOpenAiKey,
+    hasWebDavPassword: Boolean(saved.webdavPassword),
+    hasApiKey: Boolean(resolveApiKey() || hasOpenAiCompatKey()),
+    activeProvider: getActiveAiProvider(),
     maskedApiKey: maskedKey,
     models: AVAILABLE_MODELS,
+    aiProviders: AI_PROVIDER_PRESETS,
   });
+});
+
+// --- Mainland China / OpenAI-Compatible AI Provider Presets & Connection Test ---
+app.get('/api/providers', (_req, res) => {
+  res.json({
+    activeProvider: getActiveAiProvider(),
+    providers: AI_PROVIDER_PRESETS,
+  });
+});
+
+app.post('/api/providers/test', async (req, res) => {
+  try {
+    const settings = getSettings();
+    const provider = req.body?.provider || settings.aiProvider || 'deepseek';
+    const baseUrl = req.body?.baseUrl ?? settings.openaiBaseUrl;
+    const apiKey =
+      typeof req.body?.apiKey === 'string' && req.body.apiKey.trim()
+        ? req.body.apiKey.trim()
+        : settings.openaiApiKey;
+    const model = req.body?.model ?? settings.openaiModel;
+    const result = await testOpenAiCompatConnection({ provider, baseUrl, apiKey, model });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ ok: false, message: err instanceof Error ? err.message : '介面測試失敗。' });
+  }
+});
+
+// --- Mainland China Cloud Sync: WebDAV (Nutstore 堅果雲 / Alist / Nextcloud / NAS) ---
+app.post('/api/sync/webdav/test', async (req, res) => {
+  try {
+    const settings = getSettings();
+    const result = await testWebDavConnection({
+      url: String(req.body?.url || settings.webdavUrl || ''),
+      username: String(req.body?.username || settings.webdavUsername || ''),
+      password:
+        typeof req.body?.password === 'string' && req.body.password.trim()
+          ? req.body.password.trim()
+          : String(settings.webdavPassword || ''),
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ ok: false, message: err instanceof Error ? err.message : 'WebDAV 連線測試失敗。' });
+  }
+});
+
+app.post('/api/sync/webdav/push', async (req, res) => {
+  try {
+    const result = await pushLibraryToWebDav({
+      url: req.body?.url,
+      username: req.body?.username,
+      password: req.body?.password,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'WebDAV 上傳同步失敗。' });
+  }
+});
+
+app.post('/api/sync/webdav/pull', async (req, res) => {
+  try {
+    const result = await pullLibraryFromWebDav({
+      url: req.body?.url,
+      username: req.body?.username,
+      password: req.body?.password,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'WebDAV 拉取同步失敗。' });
+  }
 });
 
 // --- DW's Blogs Feed & 1-Click Translation Pipeline ---

@@ -142,11 +142,15 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
     ? Math.min(100, (summary.cloud.storageBytes / summary.cloud.gcsFreeTierBytes) * 100)
     : 0;
   const eurRate = summary?.quota?.usdToEurRate || 0.92;
+  const cnyRate = summary?.quota?.usdToCnyRate || 7.25;
   const isEurBilling = summary?.cloud.billingCurrency === 'EUR';
-  const fmtMoney = (usd: number) =>
-    isEurBilling
-      ? `$${usd.toFixed(4)}（≈ €${(usd * eurRate).toFixed(4)}）`
-      : `$${usd.toFixed(4)}`;
+  const isCnyPrimary = summary?.activeProvider?.currency === 'CNY';
+  const fmtMoney = (usd: number, explicitCny?: number) => {
+    const cny = typeof explicitCny === 'number' ? explicitCny : usd * cnyRate;
+    if (isCnyPrimary) return `¥${cny.toFixed(4)}（≈ $${usd.toFixed(4)}）`;
+    if (isEurBilling) return `$${usd.toFixed(4)}（≈ €${(usd * eurRate).toFixed(4)} · ¥${cny.toFixed(2)}）`;
+    return `$${usd.toFixed(4)}（≈ ¥${cny.toFixed(2)}）`;
+  };
 
   return (
     <div
@@ -176,10 +180,10 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
             </div>
             <div>
               <h2 className="text-base font-bold m-0" style={{ color: 'var(--text-primary)' }}>
-                Google Cloud 與 Gemini API 用量監控
+                AI API 用量與雲端帳單監控（支援中國大陸直連）
               </h2>
               <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                即時追蹤每次翻譯與問答的 Token 消耗、雲端容量與一鍵直達官方帳單中心
+                即時追蹤 Gemini / DeepSeek / 通義千問 / 智譜 GLM / Kimi / 豆包之 Token 消耗、人民幣／美元估算與官方帳單直達
               </p>
             </div>
           </div>
@@ -213,6 +217,109 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
             </div>
           ) : (
             <>
+              {/* Active AI Provider & Mainland China Direct Billing Consoles */}
+              {summary.activeProvider && (
+                <section
+                  className="rounded-2xl border p-4 space-y-3"
+                  style={{
+                    backgroundColor: 'rgba(52, 211, 153, 0.04)',
+                    borderColor: 'rgba(52, 211, 153, 0.25)',
+                  }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Cpu className="w-4 h-4" style={{ color: '#34d399' }} />
+                      <h3 className="text-xs font-bold tracking-wider m-0" style={{ color: 'var(--text-primary)' }}>
+                        目前啟用介面：{summary.activeProvider.label}
+                      </h3>
+                      <span
+                        className="px-2 py-0.5 rounded-full font-mono text-[10.5px]"
+                        style={{ backgroundColor: 'rgba(255,255,255,0.08)', color: 'var(--accent)' }}
+                      >
+                        {summary.activeProvider.model}
+                      </span>
+                      <span
+                        className="px-2 py-0.5 rounded-full text-[10px] font-medium"
+                        style={{
+                          backgroundColor: summary.activeProvider.configured
+                            ? 'rgba(52, 211, 153, 0.16)'
+                            : 'rgba(251, 191, 36, 0.16)',
+                          color: summary.activeProvider.configured ? '#6ee7b7' : '#fcd34d',
+                        }}
+                      >
+                        {summary.activeProvider.configured ? '已配置金鑰' : '尚未設定金鑰'}
+                      </span>
+                    </div>
+                    {summary.webdav?.enabled && (
+                      <span
+                        className="text-[10.5px] px-2 py-0.5 rounded-full"
+                        style={{ backgroundColor: 'rgba(56, 189, 248, 0.14)', color: '#7dd3fc' }}
+                      >
+                        WebDAV 同步已啟用{summary.webdav.lastSyncAt ? ` · ${new Date(summary.webdav.lastSyncAt).toLocaleDateString()}` : ''}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Quick China & Global Billing Console Links */}
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span style={{ color: 'var(--text-muted)' }}>中國大陸／國內 API 帳單與額度直達：</span>
+                    {summary.activeProvider.presets
+                      .filter((p) => p.region === 'china' && p.consoleUrl)
+                      .map((p) => (
+                        <a
+                          key={p.id}
+                          href={p.consoleUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border no-underline hover:opacity-85 transition"
+                          style={{
+                            backgroundColor: 'var(--bg-elevated)',
+                            borderColor:
+                              p.id === summary.activeProvider?.id
+                                ? 'rgba(52, 211, 153, 0.5)'
+                                : 'var(--border-subtle)',
+                            color: 'var(--text-primary)',
+                          }}
+                        >
+                          <span>{p.consoleLabel}</span>
+                          <ExternalLink className="w-3 h-3 opacity-60" />
+                        </a>
+                      ))}
+                  </div>
+
+                  {/* Monthly Breakdown by Provider (CNY + USD) */}
+                  {summary.byProvider && summary.byProvider.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                      {summary.byProvider.map((row) => (
+                        <div
+                          key={row.provider}
+                          className="rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                          style={{
+                            backgroundColor: 'var(--bg-elevated)',
+                            border: '1px solid var(--border-subtle)',
+                          }}
+                        >
+                          <div className="min-w-0">
+                            <div className="font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                              {row.label.replace(/（.*?）/g, '')}
+                            </div>
+                            <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                              本月 {row.calls} 次呼叫 · {fmtNum(row.totalTokens)} tokens
+                            </div>
+                          </div>
+                          <div className="text-right font-mono text-[11px] shrink-0" style={{ color: '#6ee7b7' }}>
+                            <div>¥{(row.estimatedCostCny ?? row.estimatedCostUsd * cnyRate).toFixed(4)}</div>
+                            <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                              ${row.estimatedCostUsd.toFixed(4)}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+
               {/* Google AI Ultra / Paid Subscription & Periodic Live Quota Monitor */}
               {summary.subscription && (
                 <section

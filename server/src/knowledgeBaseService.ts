@@ -3,6 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { GoogleGenAI } from '@google/genai';
 import { exportObsidianNotesMarkdown } from './bilingualParser.js';
+import { isOpenAiCompatActive, streamOpenAiCompatChat } from './openaiCompatService.js';
 import {
   getDocument,
   getNotes,
@@ -594,7 +595,6 @@ export async function streamKnowledgeBaseAsk(params: {
   interactionId?: string;
   usedCloudStore: boolean;
 }> {
-  const ai = getClient();
   const settings = getSettings();
   const cloudStoreName = settings.cloudFileSearchStoreName;
   const shouldUseCloud = Boolean(params.useCloudStore && cloudStoreName);
@@ -620,6 +620,43 @@ export async function streamKnowledgeBaseAsk(params: {
 2. **清楚區分來源與外部知識**：若某問題在已勾選的文獻中沒有直接提及，請明確說明「在目前已勾選的書庫文獻中未直接討論此點」，再決定是否結合聯網檢索或學界常識補充，絕不張冠李戴或捏造引文。
 3. **全程使用繁體中文**，精準保留梵文 IAST、古典藏文 Unicode/Wylie、西夏文與 HMST 學術引著格式。
 4. **深度整合與批判比較**：不只羅列摘要，請主動進行跨論文的觀點對照、術語對勘、思想譜系梳理與方法論比較。${getStyleGuidePromptBlock('generalQA')}`;
+
+  if (isOpenAiCompatActive()) {
+    const promptWithContext = [
+      contextText
+        ? isEn
+          ? `[Selected Knowledge Base Sources (${sourceRefs.length})]\n${contextText}`
+          : `【已勾選的知識庫來源（共 ${sourceRefs.length} 篇）】\n${contextText}`
+        : '',
+      isEn ? `\n[User Question]\n${params.question}` : `\n【使用者跨文獻提問】\n${params.question}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+    const res = await streamOpenAiCompatChat({
+      systemInstruction,
+      userPrompt: promptWithContext,
+      model: params.model,
+      onTextDelta: params.onTextDelta,
+      onThoughtDelta: params.onThoughtDelta,
+    });
+    recordUsage({
+      feature: 'kb_chat',
+      provider: res.provider,
+      model: res.modelUsed,
+      usage: res.usage,
+      googleSearchUsed: false,
+      label: `知識庫 (${params.selectedDocIds.length}篇 · ${res.provider})`,
+    });
+    return {
+      fullText: res.fullText,
+      thoughtSummary: res.thoughtSummary,
+      sources: sourceRefs,
+      citations: [],
+      usedCloudStore: false,
+    };
+  }
+
+  const ai = getClient();
 
   const inputPrompt = params.previousInteractionId
     ? isEn

@@ -354,8 +354,35 @@ export interface BridgeTaskRecord {
 
 export type AppLanguage = 'zh' | 'en';
 
+export type AiProviderId =
+  | 'gemini'
+  | 'deepseek'
+  | 'qwen'
+  | 'zhipu'
+  | 'moonshot'
+  | 'volcengine'
+  | 'custom_openai';
+
 export interface AppSettings {
   apiKey?: string;
+  /** Active AI API provider: Google Gemini or China-mainland / OpenAI-compatible endpoints */
+  aiProvider?: AiProviderId;
+  /** API Key for the selected OpenAI-compatible / China provider (DeepSeek, Qwen, GLM, Kimi, Doubao, custom) */
+  openaiApiKey?: string;
+  /** Base URL for the OpenAI-compatible provider (e.g. https://api.deepseek.com/v1) */
+  openaiBaseUrl?: string;
+  /** Primary chat / tutor / gloss model ID for the OpenAI-compatible provider */
+  openaiModel?: string;
+  /** Translation model ID for the OpenAI-compatible provider (falls back to openaiModel) */
+  openaiTranslationModel?: string;
+  /** China-friendly WebDAV cloud sync (Nutstore 堅果雲, Alist, Nextcloud, Synology NAS) */
+  webdavEnabled?: boolean;
+  webdavUrl?: string;
+  webdavUsername?: string;
+  webdavPassword?: string;
+  webdavLastSyncAt?: string;
+  /** Optional GitHub Release mirror prefix for downloading Tangut dictionary packs in Mainland China */
+  githubMirrorUrl?: string;
   appLanguage?: AppLanguage;
   geminiAccountEmail?: string;
   preferGeminiAccountCli?: boolean;
@@ -378,6 +405,7 @@ export interface AppSettings {
   gcpBillingAccountId?: string;
   freeCreditUsd?: number;
   monthlyBudgetUsd?: number;
+  monthlyBudgetCny?: number;
   customFonts: {
     latin: string;
     cjk: string;
@@ -389,6 +417,16 @@ export interface AppSettings {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   apiKey: '',
+  aiProvider: 'gemini',
+  openaiApiKey: '',
+  openaiBaseUrl: '',
+  openaiModel: 'deepseek-chat',
+  openaiTranslationModel: 'deepseek-chat',
+  webdavEnabled: false,
+  webdavUrl: '',
+  webdavUsername: '',
+  webdavPassword: '',
+  githubMirrorUrl: '',
   appLanguage: 'zh',
   geminiAccountEmail: '',
   preferGeminiAccountCli: true,

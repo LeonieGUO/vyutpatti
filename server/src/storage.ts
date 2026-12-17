@@ -273,7 +273,7 @@ function removeSingleDocumentIndex(id: string): void {
 export const ADVISOR_BLOGS_FOLDER_ID = 'folder-advisor-blogs';
 
 export interface DetectedCloudDrive {
-  provider: 'google-drive' | 'icloud';
+  provider: 'google-drive' | 'icloud' | 'nutstore' | 'baidu-netdisk' | 'aliyun-drive' | 'onedrive';
   label: string;
   mountPath: string;
   suggestedPath: string;
@@ -351,6 +351,67 @@ export function detectCloudDrives(): DetectedCloudDrive[] {
       mountPath: legacyGDrive,
       suggestedPath: path.join(legacyGDrive, 'Vyutpatti-Library'),
     });
+  }
+
+  // China-mainland & universal desktop cloud sync drives (Nutstore 堅果雲, OneDrive, Baidu Netdisk, Aliyun Drive)
+  const domesticCandidates: Array<{
+    provider: DetectedCloudDrive['provider'];
+    label: string;
+    paths: string[];
+  }> = [
+    {
+      provider: 'nutstore',
+      label: '堅果雲 Nutstore（中國大陸直連推薦）',
+      paths: [
+        path.join(home, 'Nutstore Files'),
+        path.join(home, '我的坚果云'),
+        path.join(home, '我的堅果雲'),
+        path.join(home, 'Documents', 'Nutstore Files'),
+        path.join(home, 'Documents', '我的坚果云'),
+      ],
+    },
+    {
+      provider: 'onedrive',
+      label: 'OneDrive（中／外通用同步盤）',
+      paths: [
+        path.join(home, 'OneDrive'),
+        path.join(home, 'Library', 'CloudStorage', 'OneDrive-Personal'),
+      ],
+    },
+    {
+      provider: 'baidu-netdisk',
+      label: '百度網盤同步空間（中國大陸直連）',
+      paths: [
+        path.join(home, 'BaiduNetdisk'),
+        path.join(home, '百度网盘'),
+        path.join(home, 'Documents', 'BaiduNetdisk'),
+      ],
+    },
+    {
+      provider: 'aliyun-drive',
+      label: '阿里雲盤同步目錄（中國大陸直連）',
+      paths: [
+        path.join(home, 'AliyunDrive'),
+        path.join(home, '阿里云盘'),
+      ],
+    },
+  ];
+  for (const cand of domesticCandidates) {
+    for (const p of cand.paths) {
+      try {
+        if (fs.existsSync(p) && fs.statSync(p).isDirectory()) {
+          results.push({
+            provider: cand.provider,
+            label: cand.label,
+            mountPath: p,
+            suggestedPath: path.join(p, 'Vyutpatti-Library'),
+          });
+          break;
+        }
+      } catch {
+        // ignore inaccessible folder
+      }
+    }
   }
 
   return results;

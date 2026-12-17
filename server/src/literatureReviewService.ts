@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import { isOpenAiCompatActive, streamOpenAiCompatChat } from './openaiCompatService.js';
 import { getDocument, getSettings, resolveApiKey } from './storage.js';
 import { getStyleGuidePromptBlock } from './styleGuideService.js';
 import { sanitizeThinkingLevelForModel } from './thinkingRouter.js';
@@ -280,7 +281,6 @@ export async function streamGenerateLiteratureReview(params: {
   citations: CitationItem[];
   selectedDocTitles: string[];
 }> {
-  const ai = getClient();
   const { docs, bundleText } = buildReviewCorpusBundle(params.docIds, params.includeUserNotes);
 
   const targetLang: AppLanguage = getSettings().appLanguage || 'zh';
@@ -315,6 +315,33 @@ export async function streamGenerateLiteratureReview(params: {
           '請立即開始撰寫重點突出、絕不囉唆的繁體中文學術文獻綜述。',
         ]
   ).join('\n\n');
+
+  if (isOpenAiCompatActive()) {
+    const res = await streamOpenAiCompatChat({
+      systemInstruction,
+      userPrompt,
+      model: params.model,
+      temperature: 0.25,
+      onTextDelta: params.onTextDelta,
+      onThoughtDelta: params.onThoughtDelta,
+    });
+    recordUsage({
+      feature: 'literature_review',
+      provider: res.provider,
+      model: res.modelUsed,
+      usage: res.usage,
+      googleSearchUsed: false,
+      label: `${params.topic?.trim() || `文獻綜述 (${docs.length}篇)`} (${res.provider})`,
+    });
+    return {
+      fullText: res.fullText,
+      thoughtSummary: res.thoughtSummary,
+      citations: [],
+      selectedDocTitles: docs.map((d) => d.title),
+    };
+  }
+
+  const ai = getClient();
 
   const stream = await ai.interactions.create({
     model: params.model,

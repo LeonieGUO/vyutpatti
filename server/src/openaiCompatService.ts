@@ -1,0 +1,453 @@
+import { getSettings } from './storage.js';
+import type { AiProviderId } from './types.js';
+
+export interface AiProviderPreset {
+  id: AiProviderId;
+  label: string;
+  labelEn: string;
+  region: 'global' | 'china' | 'custom';
+  defaultBaseUrl: string;
+  defaultModel: string;
+  models: Array<{ id: string; label: string; desc: string }>;
+  consoleUrl: string;
+  consoleLabel: string;
+  currency: 'USD' | 'CNY';
+  envKeyNames: string[];
+}
+
+export const AI_PROVIDER_PRESETS: AiProviderPreset[] = [
+  {
+    id: 'gemini',
+    label: 'Google Gemini（官方）',
+    labelEn: 'Google Gemini (Official)',
+    region: 'global',
+    defaultBaseUrl: 'https://generativelanguage.googleapis.com',
+    defaultModel: 'gemini-4-neon',
+    models: [
+      { id: 'gemini-4-neon', label: 'Gemini 4 Neon', desc: '主力推薦 · 支援原生 PDF 與自適應思考' },
+      { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', desc: '輕量高速多模態' },
+      { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon', desc: '深度重推理模型' },
+      { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', desc: '超低成本日常問答' },
+    ],
+    consoleUrl: 'https://aistudio.google.com/apikey',
+    consoleLabel: 'Google AI Studio',
+    currency: 'USD',
+    envKeyNames: ['GEMINI_API_KEY'],
+  },
+  {
+    id: 'deepseek',
+    label: 'DeepSeek 深度求索（中國大陸直連）',
+    labelEn: 'DeepSeek (Mainland China Direct)',
+    region: 'china',
+    defaultBaseUrl: 'https://api.deepseek.com/v1',
+    defaultModel: 'deepseek-chat',
+    models: [
+      { id: 'deepseek-chat', label: 'DeepSeek-V3 (deepseek-chat)', desc: '性價比極高 · 約 ¥2/百萬輸入 · 適合論文翻譯與日常問答' },
+      { id: 'deepseek-reasoner', label: 'DeepSeek-R1 (deepseek-reasoner)', desc: '深度推理鏈 · 約 ¥4/百萬輸入 · 適合語文學考證與文獻綜述' },
+    ],
+    consoleUrl: 'https://platform.deepseek.com/usage',
+    consoleLabel: 'DeepSeek 開放平台',
+    currency: 'CNY',
+    envKeyNames: ['DEEPSEEK_API_KEY', 'OPENAI_API_KEY'],
+  },
+  {
+    id: 'qwen',
+    label: '阿里雲百煉 · 通義千問 Qwen（直連）',
+    labelEn: 'Alibaba Cloud DashScope · Qwen',
+    region: 'china',
+    defaultBaseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    defaultModel: 'qwen-plus',
+    models: [
+      { id: 'qwen-plus', label: 'Qwen-Plus（均衡主力）', desc: '約 ¥0.8/百萬輸入 · 中英藏梵古文獻理解穩定' },
+      { id: 'qwen-max', label: 'Qwen-Max（旗艦）', desc: '約 ¥2.4/百萬輸入 · 適合複雜論文精譯與綜述' },
+      { id: 'qwen-turbo', label: 'Qwen-Turbo（極速低價）', desc: '約 ¥0.3/百萬輸入 · 適合快速大綱與批次預處理' },
+      { id: 'qwq-plus', label: 'QwQ-Plus（深度思考）', desc: '推理鏈模型 · 適合語法分析與校勘' },
+    ],
+    consoleUrl: 'https://bailian.console.aliyun.com/',
+    consoleLabel: '阿里雲百煉控制台',
+    currency: 'CNY',
+    envKeyNames: ['DASHSCOPE_API_KEY', 'QWEN_API_KEY', 'OPENAI_API_KEY'],
+  },
+  {
+    id: 'zhipu',
+    label: '智譜清言 GLM BigModel（直連）',
+    labelEn: 'Zhipu AI · GLM BigModel',
+    region: 'china',
+    defaultBaseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+    defaultModel: 'glm-4-plus',
+    models: [
+      { id: 'glm-4-plus', label: 'GLM-4-Plus（旗艦）', desc: '約 ¥5/百萬 Token · 中文學術行文自然流暢' },
+      { id: 'glm-4-air', label: 'GLM-4-Air（高性價比）', desc: '約 ¥0.5/百萬 Token · 適合長文翻譯' },
+      { id: 'glm-4-flash', label: 'GLM-4-Flash（免費額度）', desc: '官方長期免費 · 適合零成本測試與基礎整理' },
+    ],
+    consoleUrl: 'https://open.bigmodel.cn/finance/overview',
+    consoleLabel: '智譜開放平台帳單',
+    currency: 'CNY',
+    envKeyNames: ['ZHIPU_API_KEY', 'BIGMODEL_API_KEY', 'OPENAI_API_KEY'],
+  },
+  {
+    id: 'moonshot',
+    label: '月之暗面 Kimi / Moonshot（直連）',
+    labelEn: 'Moonshot AI · Kimi',
+    region: 'china',
+    defaultBaseUrl: 'https://api.moonshot.cn/v1',
+    defaultModel: 'kimi-k2-0711-preview',
+    models: [
+      { id: 'kimi-k2-0711-preview', label: 'Kimi K2（新一代主力）', desc: '約 ¥4/百萬輸入 · 長上下文與學術翻譯極佳' },
+      { id: 'moonshot-v1-32k', label: 'Moonshot v1 32K', desc: '約 ¥12/百萬 Token · 經典長文穩定版' },
+      { id: 'moonshot-v1-128k', label: 'Moonshot v1 128K', desc: '超長篇幅整本專著上下文' },
+    ],
+    consoleUrl: 'https://platform.moonshot.cn/console/account',
+    consoleLabel: 'Moonshot 開放平台',
+    currency: 'CNY',
+    envKeyNames: ['MOONSHOT_API_KEY', 'KIMI_API_KEY', 'OPENAI_API_KEY'],
+  },
+  {
+    id: 'volcengine',
+    label: '火山方舟 · 豆包 Doubao（直連）',
+    labelEn: 'Volcengine Ark · Doubao',
+    region: 'china',
+    defaultBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+    defaultModel: 'doubao-1-5-pro-32k-250115',
+    models: [
+      { id: 'doubao-1-5-pro-32k-250115', label: 'Doubao-1.5-Pro-32K', desc: '約 ¥0.8/百萬輸入（也可填寫您的方舟 Endpoint ID `ep-...`）' },
+      { id: 'doubao-1-5-thinking-pro-250415', label: 'Doubao-1.5-Thinking-Pro', desc: '深度思考模型 · 適合語法與文獻分析' },
+    ],
+    consoleUrl: 'https://console.volcengine.com/ark/region:ark+cn-beijing/openManagement',
+    consoleLabel: '火山方舟控制台',
+    currency: 'CNY',
+    envKeyNames: ['ARK_API_KEY', 'VOLCENGINE_API_KEY', 'OPENAI_API_KEY'],
+  },
+  {
+    id: 'custom_openai',
+    label: '自訂 OpenAI 相容介面（中轉站 / Ollama）',
+    labelEn: 'Custom OpenAI-Compatible (Relay / Ollama)',
+    region: 'custom',
+    defaultBaseUrl: 'http://127.0.0.1:11434/v1',
+    defaultModel: 'qwen2.5:14b',
+    models: [
+      { id: 'qwen2.5:14b', label: '自訂模型（請於下方直接輸入模型 ID）', desc: '相容 OneAPI / NewAPI / SiliconFlow / OpenRouter / 本地 Ollama' },
+    ],
+    consoleUrl: '',
+    consoleLabel: '自訂控制台',
+    currency: 'CNY',
+    envKeyNames: ['OPENAI_API_KEY'],
+  },
+];
+
+export function getProviderPreset(providerId?: AiProviderId | string): AiProviderPreset {
+  return AI_PROVIDER_PRESETS.find((p) => p.id === providerId) || AI_PROVIDER_PRESETS[0];
+}
+
+export function getActiveAiProvider(): AiProviderId {
+  const s = getSettings();
+  const p = s.aiProvider;
+  if (
+    p === 'deepseek' ||
+    p === 'qwen' ||
+    p === 'zhipu' ||
+    p === 'moonshot' ||
+    p === 'volcengine' ||
+    p === 'custom_openai'
+  ) {
+    return p;
+  }
+  return 'gemini';
+}
+
+export function isOpenAiCompatActive(): boolean {
+  return getActiveAiProvider() !== 'gemini';
+}
+
+export function resolveOpenAiCompatConfig(overrideModel?: string): {
+  provider: AiProviderId;
+  preset: AiProviderPreset;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+} {
+  const s = getSettings();
+  const provider = getActiveAiProvider();
+  const preset = getProviderPreset(provider);
+  const baseUrl = (s.openaiBaseUrl?.trim() || preset.defaultBaseUrl).replace(/\/+$/, '');
+
+  let apiKey = s.openaiApiKey?.trim() || '';
+  if (!apiKey) {
+    for (const envName of preset.envKeyNames) {
+      const val = process.env[envName]?.trim();
+      if (val) {
+        apiKey = val;
+        break;
+      }
+    }
+  }
+
+  // Allow localhost / Ollama without a real API key
+  const isLocalEndpoint = /^https?:\/\/(?:127\.0\.0\.1|localhost|0\.0\.0\.0)(?::\d+)?/i.test(baseUrl);
+  if (!apiKey && isLocalEndpoint) {
+    apiKey = 'ollama-local';
+  }
+
+  const configuredModel = s.openaiModel?.trim() || preset.defaultModel;
+  // Ignore Gemini model IDs when routing to an OpenAI-compatible provider
+  const isGeminiModelId = Boolean(overrideModel && /^gemini-/i.test(overrideModel));
+  const model =
+    overrideModel && !isGeminiModelId
+      ? overrideModel
+      : configuredModel || preset.defaultModel;
+
+  return { provider, preset, baseUrl, apiKey, model };
+}
+
+export function resolveOpenAiTranslationModel(): string {
+  const s = getSettings();
+  const cfg = resolveOpenAiCompatConfig();
+  const tr = s.openaiTranslationModel?.trim();
+  if (tr && !/^gemini-/i.test(tr)) return tr;
+  return cfg.model;
+}
+
+export function hasOpenAiCompatKey(): boolean {
+  if (!isOpenAiCompatActive()) return false;
+  const cfg = resolveOpenAiCompatConfig();
+  return Boolean(cfg.apiKey && cfg.baseUrl);
+}
+
+export interface OpenAiCompatUsage {
+  total_input_tokens: number;
+  total_output_tokens: number;
+  total_thought_tokens: number;
+  total_cached_tokens: number;
+  total_tokens: number;
+}
+
+export async function streamOpenAiCompatChat(params: {
+  systemInstruction: string;
+  userPrompt: string;
+  model?: string;
+  temperature?: number;
+  maxTokens?: number;
+  onTextDelta?: (text: string) => void;
+  onThoughtDelta?: (thought: string) => void;
+}): Promise<{
+  fullText: string;
+  thoughtSummary: string;
+  modelUsed: string;
+  provider: AiProviderId;
+  usage: OpenAiCompatUsage;
+}> {
+  const cfg = resolveOpenAiCompatConfig(params.model);
+  if (!cfg.apiKey) {
+    throw new Error(
+      `尚未設定 ${cfg.preset.label} 的 API Key。請點擊「設定」填寫 API Key（中國大陸直連，無需代理）。`,
+    );
+  }
+
+  const url = `${cfg.baseUrl}/chat/completions`;
+  const isReasoner = /reasoner|qwq|thinking/i.test(cfg.model);
+  const body: Record<string, unknown> = {
+    model: cfg.model,
+    stream: true,
+    messages: [
+      ...(params.systemInstruction ? [{ role: 'system', content: params.systemInstruction }] : []),
+      { role: 'user', content: params.userPrompt },
+    ],
+  };
+  if (typeof params.temperature === 'number' && !isReasoner) {
+    body.temperature = params.temperature;
+  }
+  if (typeof params.maxTokens === 'number') {
+    body.max_tokens = params.maxTokens;
+  }
+  // Request token usage in final SSE chunk (supported by DeepSeek, Qwen DashScope, Moonshot, Volcengine, OpenAI)
+  if (cfg.provider !== 'zhipu') {
+    body.stream_options = { include_usage: true };
+  }
+
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${cfg.apiKey}`,
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => '');
+    throw new Error(
+      `${cfg.preset.label} 請求失敗 (HTTP ${resp.status})：${errText.slice(0, 300) || resp.statusText}`,
+    );
+  }
+
+  if (!resp.body) {
+    throw new Error(`${cfg.preset.label} 未回傳串流回應。`);
+  }
+
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  let fullText = '';
+  let thoughtSummary = '';
+  const usage: OpenAiCompatUsage = {
+    total_input_tokens: 0,
+    total_output_tokens: 0,
+    total_thought_tokens: 0,
+    total_cached_tokens: 0,
+    total_tokens: 0,
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    let nlIdx = buffer.indexOf('\n');
+    while (nlIdx !== -1) {
+      const line = buffer.slice(0, nlIdx).trim();
+      buffer = buffer.slice(nlIdx + 1);
+      nlIdx = buffer.indexOf('\n');
+
+      if (!line || !line.startsWith('data:')) continue;
+      const payload = line.slice(5).trim();
+      if (payload === '[DONE]') continue;
+
+      try {
+        const parsed = JSON.parse(payload) as {
+          choices?: Array<{
+            delta?: { content?: string | null; reasoning_content?: string | null };
+          }>;
+          usage?: {
+            prompt_tokens?: number;
+            completion_tokens?: number;
+            total_tokens?: number;
+            prompt_cache_hit_tokens?: number;
+            completion_tokens_details?: { reasoning_tokens?: number };
+          };
+        };
+
+        const delta = parsed.choices?.[0]?.delta;
+        if (delta?.reasoning_content) {
+          thoughtSummary += delta.reasoning_content;
+          params.onThoughtDelta?.(delta.reasoning_content);
+        }
+        if (delta?.content) {
+          fullText += delta.content;
+          params.onTextDelta?.(delta.content);
+        }
+
+        if (parsed.usage) {
+          usage.total_input_tokens = Number(parsed.usage.prompt_tokens || 0);
+          usage.total_output_tokens = Number(parsed.usage.completion_tokens || 0);
+          usage.total_thought_tokens = Number(
+            parsed.usage.completion_tokens_details?.reasoning_tokens || 0,
+          );
+          usage.total_cached_tokens = Number(parsed.usage.prompt_cache_hit_tokens || 0);
+          usage.total_tokens = Number(
+            parsed.usage.total_tokens || usage.total_input_tokens + usage.total_output_tokens,
+          );
+        }
+      } catch {
+        // Ignore partial SSE comment/keepalive frames
+      }
+    }
+  }
+
+  // Fallback rough token estimation if provider omitted stream usage chunk (e.g. Zhipu / local Ollama)
+  if (usage.total_tokens === 0) {
+    const estIn = Math.ceil((params.systemInstruction.length + params.userPrompt.length) / 2.2);
+    const estOut = Math.ceil((fullText.length + thoughtSummary.length) / 2.2);
+    usage.total_input_tokens = estIn;
+    usage.total_output_tokens = estOut;
+    usage.total_tokens = estIn + estOut;
+  }
+
+  return { fullText, thoughtSummary, modelUsed: cfg.model, provider: cfg.provider, usage };
+}
+
+export async function completeOpenAiCompatChat(params: {
+  systemInstruction: string;
+  userPrompt: string;
+  model?: string;
+  temperature?: number;
+  maxTokens?: number;
+}): Promise<{
+  fullText: string;
+  thoughtSummary: string;
+  modelUsed: string;
+  provider: AiProviderId;
+  usage: OpenAiCompatUsage;
+}> {
+  return streamOpenAiCompatChat(params);
+}
+
+export async function testOpenAiCompatConnection(params: {
+  provider: AiProviderId;
+  baseUrl?: string;
+  apiKey?: string;
+  model?: string;
+}): Promise<{ ok: boolean; provider: AiProviderId; model: string; latencyMs: number; message: string }> {
+  const preset = getProviderPreset(params.provider);
+  const baseUrl = (params.baseUrl?.trim() || preset.defaultBaseUrl).replace(/\/+$/, '');
+  const model = params.model?.trim() || preset.defaultModel;
+  const isLocal = /^https?:\/\/(?:127\.0\.0\.1|localhost|0\.0\.0\.0)(?::\d+)?/i.test(baseUrl);
+  const apiKey = params.apiKey?.trim() || (isLocal ? 'ollama-local' : '');
+
+  if (!apiKey) {
+    return {
+      ok: false,
+      provider: params.provider,
+      model,
+      latencyMs: 0,
+      message: `請先輸入 ${preset.label} 的 API Key。`,
+    };
+  }
+
+  const t0 = Date.now();
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15_000);
+    const resp = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      signal: ctrl.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 16,
+        messages: [{ role: 'user', content: 'Reply OK' }],
+      }),
+    });
+    clearTimeout(timer);
+    const latencyMs = Date.now() - t0;
+    if (!resp.ok) {
+      const txt = await resp.text().catch(() => '');
+      return {
+        ok: false,
+        provider: params.provider,
+        model,
+        latencyMs,
+        message: `HTTP ${resp.status}: ${txt.slice(0, 180) || resp.statusText}`,
+      };
+    }
+    const json = (await resp.json()) as { choices?: Array<{ message?: { content?: string } }> };
+    const reply = json.choices?.[0]?.message?.content?.trim() || 'OK';
+    return {
+      ok: true,
+      provider: params.provider,
+      model,
+      latencyMs,
+      message: `連線成功（${latencyMs}ms · 回覆：${reply.slice(0, 30)}）`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      provider: params.provider,
+      model,
+      latencyMs: Date.now() - t0,
+      message: err instanceof Error ? err.message : '無法連線至該介面',
+    };
+  }
+}

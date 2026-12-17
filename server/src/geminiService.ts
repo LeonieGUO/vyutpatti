@@ -1,5 +1,11 @@
 import { GoogleGenAI } from '@google/genai';
 import { PDFDocument } from 'pdf-lib';
+import { extractText } from 'unpdf';
+import {
+  isOpenAiCompatActive,
+  resolveOpenAiTranslationModel,
+  streamOpenAiCompatChat,
+} from './openaiCompatService.js';
 import { buildParagraphContextPrompt, buildTranslationSystemPrompt, buildTutorSystemPrompt } from './prompts.js';
 import { buildPhoneticGlossaryPromptBlock } from './phoneticGlossaryService.js';
 import { getSettings, resolveApiKey } from './storage.js';
@@ -194,7 +200,6 @@ export async function streamTranslatePdfBatch(params: {
   targetLang?: AppLanguage;
   callbacks: StreamCallbacks;
 }): Promise<{ fullText: string; thinkingLevel: string; thinkingReason: string }> {
-  const ai = getClient();
   const targetLang: AppLanguage = params.targetLang || getSettings().appLanguage || 'zh';
   const isEn = targetLang === 'en';
   const systemInstruction = buildTranslationSystemPrompt(params.domain, targetLang);
@@ -239,6 +244,44 @@ export async function streamTranslatePdfBatch(params: {
   )
     .filter(Boolean)
     .join('\n\n');
+
+  // Mainland China / OpenAI-compatible provider path: extract PDF slice text locally via unpdf (0 token) & stream!
+  if (isOpenAiCompatActive()) {
+    const buf = Buffer.from(params.pdfBase64, 'base64');
+    const extracted = await extractText(new Uint8Array(buf), { mergePages: false });
+    const rawPages = Array.isArray(extracted.text) ? extracted.text : [String(extracted.text || '')];
+    const startPg = params.startPage || 1;
+    const pagedText = rawPages
+      .map((pgTxt, idx) => `<!--PAGE:${startPg + idx}-->\n${String(pgTxt || '').trim()}`)
+      .filter((s) => s.length > 16)
+      .join('\n\n');
+    if (!pagedText.trim()) {
+      throw new Error(
+        '此 PDF 切片為純掃描圖片（無內嵌文字層），OpenAI 相容文字模型無法直接讀取影像 PDF。請先對西夏／梵藏掃描件進行 OCR，或切換為支援原生 PDF 影像的多模態引擎。',
+      );
+    }
+    const res = await streamOpenAiCompatChat({
+      systemInstruction,
+      userPrompt: `${userPrompt}\n\n${isEn ? '[Extracted PDF Text by Page]' : '【本機無損提取之 PDF 逐頁原文】'}\n${pagedText}`,
+      model: resolveOpenAiTranslationModel(),
+      onTextDelta: params.callbacks.onTextDelta,
+      onThoughtDelta: params.callbacks.onThoughtDelta,
+    });
+    recordUsage({
+      feature: 'pdf_translate',
+      provider: res.provider,
+      model: res.modelUsed,
+      usage: res.usage,
+      label: `PDF ${params.pageRangeLabel} (${res.provider})`,
+    });
+    return {
+      fullText: res.fullText,
+      thinkingLevel: decision.thinkingLevel,
+      thinkingReason: `${res.provider} · ${res.modelUsed}`,
+    };
+  }
+
+  const ai = getClient();
 
   const stream = await ai.interactions.create({
     model: params.model,
@@ -285,7 +328,6 @@ export async function streamTranslateTextSection(params: {
   targetLang?: AppLanguage;
   callbacks: StreamCallbacks;
 }): Promise<{ fullText: string; thinkingLevel: string; thinkingReason: string }> {
-  const ai = getClient();
   const targetLang: AppLanguage = params.targetLang || getSettings().appLanguage || 'zh';
   const isEn = targetLang === 'en';
   const systemInstruction = buildTranslationSystemPrompt(params.domain, targetLang);
@@ -321,6 +363,30 @@ export async function streamTranslateTextSection(params: {
   )
     .filter(Boolean)
     .join('\n\n');
+
+  if (isOpenAiCompatActive()) {
+    const res = await streamOpenAiCompatChat({
+      systemInstruction,
+      userPrompt,
+      model: resolveOpenAiTranslationModel(),
+      onTextDelta: params.callbacks.onTextDelta,
+      onThoughtDelta: params.callbacks.onThoughtDelta,
+    });
+    recordUsage({
+      feature: 'text_translate',
+      provider: res.provider,
+      model: res.modelUsed,
+      usage: res.usage,
+      label: `分節翻譯 ${params.sectionIndex + 1}/${params.totalSections} (${res.provider})`,
+    });
+    return {
+      fullText: res.fullText,
+      thinkingLevel: decision.thinkingLevel,
+      thinkingReason: `${res.provider} · ${res.modelUsed}`,
+    };
+  }
+
+  const ai = getClient();
 
   const stream = await ai.interactions.create({
     model: params.model,
@@ -369,12 +435,45 @@ export async function streamParagraphTutor(params: {
   citations: CitationItem[];
   interactionId?: string;
 }> {
-  const ai = getClient();
   const targetLang: AppLanguage = params.targetLang || getSettings().appLanguage || 'zh';
   const isEn = targetLang === 'en';
   const systemInstruction = buildTutorSystemPrompt(params.mode, params.domain, targetLang);
 
-  // If continuing an existing Gemini session on the same paragraph, keep follow-up crisp while still anchoring any new selectedText
+  if (isOpenAiCompatActive()) {
+    // OpenAI-compatible stateless chat always includes full paragraph context for accurate follow-ups
+    const fullContextPrompt = buildParagraphContextPrompt({
+      paperTitle: params.paperTitle,
+      paragraphIndex: params.paragraphIndex,
+      paragraphSource: params.paragraphSource,
+      paragraphTranslation: params.paragraphTranslation,
+      prevParagraph: params.prevParagraph,
+      nextParagraph: params.nextParagraph,
+      selectedText: params.selectedText,
+      userQuestion: params.userQuestion,
+      targetLang,
+    });
+    const res = await streamOpenAiCompatChat({
+      systemInstruction,
+      userPrompt: fullContextPrompt,
+      model: params.model,
+      onTextDelta: params.callbacks.onTextDelta,
+      onThoughtDelta: params.callbacks.onThoughtDelta,
+    });
+    recordUsage({
+      feature: 'paragraph_tutor',
+      provider: res.provider,
+      model: res.modelUsed,
+      usage: res.usage,
+      googleSearchUsed: false,
+      label: `${params.mode} · §${params.paragraphIndex + 1} (${res.provider})`,
+    });
+    return {
+      fullText: res.fullText,
+      thoughtSummary: res.thoughtSummary,
+      citations: [],
+    };
+  }
+
   const inputPrompt = params.previousInteractionId
     ? [
         params.selectedText
@@ -399,6 +498,8 @@ export async function streamParagraphTutor(params: {
         userQuestion: params.userQuestion,
         targetLang,
       });
+
+  const ai = getClient();
 
   const decision = selectAdaptiveThinkingLevel({
     task: 'tutor',
