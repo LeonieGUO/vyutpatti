@@ -124,6 +124,75 @@ Open `http://127.0.0.1:3188` in your browser (or launch `Vyutpatti.app` / `pytho
 
 ---
 
+## Project Structure
+
+```text
+vyutpatti/
+├── start_vyutpatti.py          # Cross-platform launcher & local setup helper
+├── package.json                # Root workspace scripts (build, start, download-dicts, test)
+├── MODEL_CARD.md               # Tangut Leipzig Glosser V3 benchmarks, specs & data governance
+├── CLOUD_DEPLOY.md             # Docker / Google Cloud Run + GCS deployment guide
+├── Dockerfile                  # Production multi-stage container build
+├── client/                     # React + TypeScript + Vite philological workbench UI
+│   ├── public/
+│   │   ├── fonts/              # Bundled Charis SIL, Tiro Devanagari, Qomolangma & Tangut N4694
+│   │   └── manuscript-bg.jpg   # Bundled manuscript backdrop & cover artwork
+│   └── src/
+│       ├── components/         # Reader, ⌘K Global Search, Gloss Studio, Corpus, Dict, IME, UD Tree
+│       ├── utils/              # Diacritic/CJK search normalization, HMST & export helpers
+│       └── i18n.tsx            # Live 中文 / EN interface & translation-target switcher
+├── server/                     # Node.js 22+ Express API & zero-dependency node:sqlite + FTS5 engine
+│   ├── src/                    # Corpus store, Reader search, Gloss/KB services, FlagRain OCR, WebDAV
+│   ├── philology/
+│   │   ├── src/                # Offline Tibetan/Sanskrit translit, Tangut lookup & OCR bridges
+│   │   ├── starter-data/       # Bundled Atiśa sample paper & Juyongguan multilingual starter corpus
+│   │   ├── ud-treebanks/       # Bundled Tangut (MiCA), Classical/Modern Chinese, Sanskrit & Pāli UD
+│   │   └── tangut_ime_table.json # 6,090-glyph Four-Corner & Xia-Han Zidian IME table
+│   └── tests/                  # Automated regression suite (isolation, HMST, search & corpus sync)
+└── scripts/                    # Dictionary download, SQLite builders, OCR & parallel corpus scripts
+```
+
+---
+
+## Training
+
+Local training for Vyutpatti's companion Tangut Leipzig auto-glosser (`tangut-glosser` V3 · Yue Ji Standard) runs on **Apple Silicon via MLX** (or on NVIDIA GPUs via PyTorch QLoRA). On a **16 GB Apple M4**, fine-tuning the default `Qwen2.5-3B-Instruct-4bit` adapter (`rank=24`, `14` layers, `500` steps) completes in approximately **20 minutes** with zero memory swap.
+
+```bash
+# Install Apple Silicon MLX training & inference dependencies
+python3 -m venv .venv-mlx
+.venv-mlx/bin/pip install mlx mlx-lm
+
+# Build Yue Ji-standard V3 splits & run In-Domain / OOD dictionary baseline evaluation
+bash scripts/run_pipeline.sh
+
+# Fine-tune QLoRA adapter on 16 GB Apple Silicon (swap-free)
+.venv-mlx/bin/python -m tangut_glosser.train_mlx --config configs/mlx_lora_m4_v3.yaml
+
+# Evaluate In-Domain & Out-of-Domain generalization
+.venv-mlx/bin/python -m tangut_glosser.predict_mlx \
+  --test data/splits_v3/test.jsonl --out data/mlx_v3_indomain_preds.jsonl
+.venv-mlx/bin/python -m tangut_glosser.evaluate \
+  --test data/splits_v3/test.jsonl --pred-jsonl data/mlx_v3_indomain_preds.jsonl
+
+# Launch local zero-token inference endpoint for Vyutpatti (Settings → Local Glosser)
+.venv-mlx/bin/python -m tangut_glosser.serve_api --port 8765
+```
+
+<details>
+<summary>Full <code>tangut-glosser</code> V3 reproduction pipeline &amp; active-learning flywheel</summary>
+
+1. **Data Quarantine & Canonical Normalization**: `scripts/run_pipeline.sh` extracts only human-verified (`Verified`, 2× upsampled) and validated scholarly (`Imported`) Leipzig examples from your authorized local `Vyutpatti-Library` alongside open resources (`UD_Tangut-MiCA`, `semakosa/tangut-tools` `GX2024.11`, and the bundled *Juyongguan* starter corpus), strictly quarantining all unverified `draft` records and normalizing affixes/tags to **Yue Ji's *A Tangut Primer*** standard.
+2. **Lexicon-Augmented Prompting**: Each training and inference sample is enriched offline with `GX2024.11` phonological readings, closed-class functional candidates, and **Han Xiaomang** / **Li Fanwen** dictionary glosses so the adapter focuses capacity on contextual word segmentation and functional disambiguation.
+3. **Optional 7B Scale-Up**: Machines with 24 GB+ unified memory or VRAM can switch to `--config configs/mlx_lora_m4_v3_7b.yaml` (`Qwen2.5-7B-Instruct-4bit`).
+4. **Human-in-the-Loop Flywheel**: Proofreading ambiguous morphemes in Vyutpatti's **Active Review** queue or inline Reader gloss editor immediately promotes entries to `Verified` and syncs custom terminology to `grammar_kb.json` (deterministically enforced at inference time and fed back into the next V3.x training cycle).
+
+</details>
+
+Full V3 training splits and fine-tuned adapter weights depend on local personal libraries, copyrighted scholarly monographs, and intermediate artifacts and are not distributed in this repository. Cross-genre monograph benchmarks, data quarantine rules, and full model details are documented in [MODEL_CARD.md](MODEL_CARD.md).
+
+---
+
 ## Acknowledgments
 
 Vyutpatti builds upon and gratefully acknowledges the open scholarly resources, digital philology platforms, linguistic datasets, and font infrastructures created by the academic and open-source communities:
@@ -265,6 +334,75 @@ npm start
 > - **PDF 與 Word 匯入**：Windows／Linux 自動以純 JS `unpdf` 進行本機零 Token PDF 擷取（macOS 優先使用 PDFKit 並以 `unpdf` 備援）；現代 `.docx`（含腳註與尾註）全平台透過 `mammoth` 原生解析。
 > - **內建辭書、範例論文與語料**：首次啟動會自動置入開放取用範例論文**馬洲洋（Zhouyang Ma）《*Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources*》**（*JAOS* 145.1, 2025；[OEAW 開放取用 PDF](https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf)）與**〈居庸關雲台東壁造塔功德記〉**多語範例語料（177 條審定萊比錫語料 + 264 單元多語平行對勘），並自動從 [`dict-data-v1`](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) 下載完整西夏辭書數據包至 `~/.vyutpatti-dictionaries/`。可執行 `npm run download-dicts -- --text-only` 僅下載 38 MB 純文字精簡包，或設定 `VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD=1` 停用自動下載。
 > - **Cloud Run 雲端部署**：如需具存取密碼保護與 Google Cloud Storage 持久化儲存之容器化部署，請參閱 [CLOUD_DEPLOY.md](CLOUD_DEPLOY.md)。
+
+---
+
+## 專案結構
+
+```text
+vyutpatti/
+├── start_vyutpatti.py          # 跨平台啟動腳本與本機環境初始化入口
+├── package.json                # 根目錄指令腳本（build、start、download-dicts、test）
+├── MODEL_CARD.md               # 西夏語自動萊比錫標註模型（V3）評測數據與資料治理說明
+├── CLOUD_DEPLOY.md             # Docker / Google Cloud Run + GCS 雲端部署指南
+├── Dockerfile                  # 多階段容器建置檔
+├── client/                     # React + TypeScript + Vite 多語語文學前端工作台
+│   ├── public/
+│   │   ├── fonts/              # 內嵌 Charis SIL、Tiro Devanagari、Qomolangma 與 Tangut N4694
+│   │   └── manuscript-bg.jpg   # 內嵌手稿背景與封面素材
+│   └── src/
+│       ├── components/         # 閱讀器、⌘K 全站檢索、標註工作台、語料庫、辭書、輸入法、UD 樹圖
+│       ├── utils/              # 變音符號／繁簡容錯檢索正規化、HMST 與出版匯出工具
+│       └── i18n.tsx            # 全站 中文 / EN 介面與翻譯目標語即時切換
+├── server/                     # Node.js 22+ Express API 與零依賴 node:sqlite + FTS5 引擎
+│   ├── src/                    # 語料庫、書庫檢索、標註／知識庫服務、FlagRain OCR、WebDAV 同步
+│   ├── philology/
+│   │   ├── src/                # 離線梵藏轉寫、西夏字形擬音查詢與 OCR 橋接腳本
+│   │   ├── starter-data/       # 內附阿底峽範例論文與居庸關雲台多語範例語料
+│   │   ├── ud-treebanks/       # 內附西夏（MiCA）、古漢、現代漢、梵語與巴利語 UD 樹庫
+│   │   └── tangut_ime_table.json # 6,090 字四角號碼與《夏漢字典》序號西夏輸入法碼表
+│   └── tests/                  # 自動化回歸測試（三態隔離、HMST、檢索與閱讀器連動）
+└── scripts/                    # 辭書自動下載、SQLite 建置、FlagRain OCR 與平行語料匯入腳本
+```
+
+---
+
+## 模型訓練
+
+Vyutpatti 配套之本機西夏語自動萊比錫標註模型（`tangut-glosser` V3 · 姬越標準）支援於 **Apple Silicon 透過 MLX**（或於 NVIDIA GPU 透過 PyTorch QLoRA）進行本機微調。在 **16 GB Apple M4** 上，微調預設的 `Qwen2.5-3B-Instruct-4bit` 適配器（`rank=24`、`14` 層、`500` 步）約需 **20 分鐘**，全程無記憶體置換。
+
+```bash
+# 安裝 Apple Silicon MLX 訓練與推論依賴
+python3 -m venv .venv-mlx
+.venv-mlx/bin/pip install mlx mlx-lm
+
+# 建置姬越標準 V3 資料集切分，並執行同域／跨域詞典基準評測
+bash scripts/run_pipeline.sh
+
+# 於 16 GB Apple Silicon 執行 QLoRA 微調（零記憶體置換）
+.venv-mlx/bin/python -m tangut_glosser.train_mlx --config configs/mlx_lora_m4_v3.yaml
+
+# 執行同域與跨域專著泛化能力評測
+.venv-mlx/bin/python -m tangut_glosser.predict_mlx \
+  --test data/splits_v3/test.jsonl --out data/mlx_v3_indomain_preds.jsonl
+.venv-mlx/bin/python -m tangut_glosser.evaluate \
+  --test data/splits_v3/test.jsonl --pred-jsonl data/mlx_v3_indomain_preds.jsonl
+
+# 啟動本機零 Token 推論服務供 Vyutpatti 連線（設定 → 本機自動標註模型）
+.venv-mlx/bin/python -m tangut_glosser.serve_api --port 8765
+```
+
+<details>
+<summary>完整 <code>tangut-glosser</code> V3 復現管線與主動學習迭代流程</summary>
+
+1. **未校對初稿隔離與標準統一**：`scripts/run_pipeline.sh` 僅從研究者本機合法持有的 `Vyutpatti-Library` 中提取人工審定（`Verified`，享有 2× 過採樣權重）與經嚴格校驗之學界標註語料（`Imported`），並結合開源資料（`UD_Tangut-MiCA`、`semakosa/tangut-tools` 的 `GX2024.11` 與內附〈居庸關〉範例語料），嚴格隔離所有未校對 `draft` 條目，並統一正規化至**姬越（Yue Ji）《*A Tangut Primer*》**切分與萊比錫標籤體系。
+2. **離線辭書增強提示**：每條訓練與推論樣本皆離線注入 `GX2024.11` 擬音、閉合類虛詞候選以及**韓小忙**／**李範文**詞典釋義候選，使 QLoRA 參數專注於語境分詞與高歧義虛詞消歧。
+3. **可選 7B 進階配置**：具備 24 GB 以上統一記憶體或顯存之設備，可改用 `--config configs/mlx_lora_m4_v3_7b.yaml`（`Qwen2.5-7B-Instruct-4bit`）。
+4. **人機協作主動學習飛輪**：透過 Vyutpatti 的**「主動審校」佇列**或閱讀器段內萊比錫編輯器修正高歧義詞素後，條目將即時升級為 `Verified` 黃金語料，並自動同步專屬術語規則至 `grammar_kb.json`（於推論時確定性強制生效，並於下輪 V3.x 微調中持續回饋強化）。
+
+</details>
+
+V3 完整訓練語料切分與微調後權重仰賴本機個人書庫、受版權保護之學術專著及中間建置產物，均不隨本公開倉庫分發。同域／跨域專著等其他評測數據、資料隔離規範及詳細說明見 [MODEL_CARD.md](MODEL_CARD.md)。
 
 ---
 
