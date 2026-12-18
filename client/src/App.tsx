@@ -21,6 +21,7 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  Search,
   Sparkles,
   Star,
   StickyNote,
@@ -72,7 +73,9 @@ import { HomePortalView } from './components/HomePortalView';
 import { LoginGate } from './components/LoginGate';
 import { ParagraphCard } from './components/ParagraphCard';
 import { ReaderOutlineSidebar } from './components/ReaderOutlineSidebar';
+import { ReaderSearchModal } from './components/ReaderSearchModal';
 import { Sidebar, type ParagraphFilter } from './components/Sidebar';
+import { normalizeForSearch, tokenizeSearchQuery } from './utils/searchNormalize';
 import { I18nProvider, LanguageSwitcher, useI18n } from './i18n';
 import {
   FALLBACK_SETTINGS,
@@ -293,6 +296,29 @@ function AppWorkspace({
   const [autoBindingGDrive, setAutoBindingGDrive] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [readerSearchOpen, setReaderSearchOpen] = useState(false);
+  const [readerSearchInitialQuery, setReaderSearchInitialQuery] = useState('');
+  const [readerSearchInitialScope, setReaderSearchInitialScope] = useState<'all' | 'metadata' | 'fulltext'>('all');
+
+  const openReaderSearch = useCallback(
+    (initialQuery = '', scope: 'all' | 'metadata' | 'fulltext' = 'all') => {
+      setReaderSearchInitialQuery(initialQuery);
+      setReaderSearchInitialScope(scope);
+      setReaderSearchOpen(true);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const onGlobalSearchShortcut = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setReaderSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onGlobalSearchShortcut);
+    return () => window.removeEventListener('keydown', onGlobalSearchShortcut);
+  }, []);
   const [filter, setFilter] = useState<ParagraphFilter>('all');
 
   const [importOpen, setImportOpen] = useState(false);
@@ -1813,17 +1839,20 @@ function AppWorkspace({
 
   const filteredParagraphs = useMemo(() => {
     if (!activeDoc) return [];
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.trim();
+    const qNorm = normalizeForSearch(q);
+    const qTerms = q ? tokenizeSearchQuery(q) : [];
     const liftFootnotesToRight = footnoteEntries.length > 0 && filter === 'all' && !q;
     return activeDoc.paragraphs.filter((p) => {
       if (liftFootnotesToRight && footnoteParaIdSet.has(p.id)) return false;
       if (filter === 'notes' && !(notes[p.id]?.messages.length > 0)) return false;
       if (filter === 'bookmarks' && !p.bookmarked) return false;
-      if (q) {
-        return (
-          p.source.toLowerCase().includes(q) ||
-          p.translation.toLowerCase().includes(q)
+      if (qNorm) {
+        const hay = normalizeForSearch(
+          `${p.source} ${p.translation} ${p.glossMarkdown || ''} ${p.userNote || ''}`,
         );
+        if (hay.includes(qNorm)) return true;
+        return qTerms.length > 0 && qTerms.every((term) => hay.includes(term));
       }
       return true;
     });
@@ -2058,9 +2087,28 @@ function AppWorkspace({
           })}
         </nav>
 
-        {/* Right: Language Switcher + Borderless Ghost Actions + Restrained Accent Gemini Tutor */}
+        {/* Right: Language Switcher + Global Search + Borderless Ghost Actions + Restrained Accent Gemini Tutor */}
         <div className="flex items-center gap-1.5 shrink-0">
           <LanguageSwitcher compact />
+          <button
+            type="button"
+            onClick={() => openReaderSearch('', 'all')}
+            className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[12px] font-medium cursor-pointer border rounded-lg"
+            style={{
+              borderColor: 'var(--border-hairline)',
+              backgroundColor: 'var(--bg-subtle)',
+            }}
+            title={t('全庫檢索論文、作者、標題與全文關鍵詞（快捷鍵 ⌘K / Ctrl+K）', 'Search papers, authors, headings & full-text keywords (⌘K / Ctrl+K)')}
+          >
+            <Search className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+            <span className="hidden md:inline">{t('檢索', 'Search')}</span>
+            <kbd
+              className="hidden xl:inline text-[10px] font-mono px-1 py-0.2 rounded opacity-65"
+              style={{ backgroundColor: 'var(--bg-elevated)' }}
+            >
+              ⌘K
+            </kbd>
+          </button>
           <button
             type="button"
             onClick={() => setImportOpen(true)}
@@ -2221,6 +2269,7 @@ function AppWorkspace({
             isNotesHubView={mainView === 'notes'}
             notesHubTotalCount={notesHubCounts.total}
             onOpenTagManager={() => setTagManagerOpen(true)}
+            onOpenGlobalSearch={(q, scope) => openReaderSearch(q || '', scope || 'all')}
           />
         )}
 
@@ -3312,6 +3361,15 @@ function AppWorkspace({
             }}
           />
         )}
+      <ReaderSearchModal
+        open={readerSearchOpen}
+        initialQuery={readerSearchInitialQuery}
+        initialScope={readerSearchInitialScope}
+        folders={folders}
+        onClose={() => setReaderSearchOpen(false)}
+        onJumpToDoc={(docId, paragraphId) => void handleJumpToDocAndParagraph(docId, paragraphId)}
+      />
+
       </Suspense>
     </div>
   );

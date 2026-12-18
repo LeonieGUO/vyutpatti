@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { normalizeForSearch, tokenizeSearchQuery } from '../utils/searchNormalize';
 import {
   getTagStyle,
   type DocumentRecord,
@@ -89,6 +90,7 @@ interface SidebarProps {
   isNotesHubView: boolean;
   notesHubTotalCount: number;
   onOpenTagManager: () => void;
+  onOpenGlobalSearch: (initialQuery?: string, scope?: 'all' | 'metadata' | 'fulltext') => void;
 }
 
 export function Sidebar({
@@ -120,9 +122,11 @@ export function Sidebar({
   isNotesHubView,
   notesHubTotalCount,
   onOpenTagManager,
+  onOpenGlobalSearch,
 }: SidebarProps) {
   const { t } = useI18n();
   const [tab, setTab] = useState<'library' | 'outline'>('library');
+  const [libraryQuery, setLibraryQuery] = useState('');
   const [selectedFolderFilter, setSelectedFolderFilter] = useState<string>('all'); // 'all' | 'uncategorized' | folderId
   const [selectedTagFilter, setSelectedTagFilter] = useState<string | null>(null);
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
@@ -333,6 +337,27 @@ export function Sidebar({
     }
   }
 
+  const folderNameById = new Map(folders.map((f) => [f.id, f.name]));
+  const libTrimmed = libraryQuery.trim();
+  const libTerms = libTrimmed ? tokenizeSearchQuery(libTrimmed) : [];
+  const libNormFull = libTrimmed ? normalizeForSearch(libTrimmed) : '';
+
+  const librarySearchMatches = libTrimmed
+    ? documents.filter((d) => {
+        const hay = normalizeForSearch(
+          [
+            d.title,
+            d.authors || '',
+            d.citation || '',
+            (d.tags || []).join(' '),
+            d.folderId ? folderNameById.get(d.folderId) || '' : '',
+          ].join(' '),
+        );
+        if (libNormFull && hay.includes(libNormFull)) return true;
+        return libTerms.length > 0 && libTerms.every((term) => hay.includes(term));
+      })
+    : [];
+
   const visibleDocuments = documents.filter((d) => {
     if (selectedTagFilter && !(d.tags || []).includes(selectedTagFilter)) return false;
     if (selectedFolderFilter === 'all') return true;
@@ -441,7 +466,160 @@ export function Sidebar({
 
       {/* Content */}
       {tab === 'library' ? (
-        <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+        <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-3.5">
+          {/* Paper / Monograph Search + Global Full-Text Entry */}
+          <div className="space-y-1.5 px-0.5">
+            <div
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition"
+              style={{
+                backgroundColor: 'var(--bg-subtle)',
+                borderColor: libTrimmed ? 'var(--accent)' : 'var(--border-hairline)',
+              }}
+            >
+              <Search
+                className="w-3.5 h-3.5 shrink-0"
+                style={{ color: libTrimmed ? 'var(--accent)' : 'var(--text-muted)' }}
+              />
+              <input
+                type="text"
+                value={libraryQuery}
+                onChange={(e) => setLibraryQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && libTrimmed) {
+                    e.preventDefault();
+                    onOpenGlobalSearch(libTrimmed, 'all');
+                  } else if (e.key === 'Escape' && libTrimmed) {
+                    setLibraryQuery('');
+                  }
+                }}
+                placeholder={t('檢索論文、作者、題目或標籤…', 'Search papers, authors, titles…')}
+                className="w-full bg-transparent text-[12px] focus:outline-none"
+                style={{ color: 'var(--text-primary)' }}
+              />
+              {libTrimmed && (
+                <button
+                  type="button"
+                  onClick={() => setLibraryQuery('')}
+                  className="p-0.5 rounded hover:opacity-80 cursor-pointer shrink-0"
+                  style={{ color: 'var(--text-muted)' }}
+                  title={t('清除檢索', 'Clear')}
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            {libTrimmed ? (
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => onOpenGlobalSearch(libTrimmed, 'fulltext')}
+                  className="w-full flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg text-[11.5px] font-medium transition cursor-pointer border"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    borderColor: 'rgba(231, 201, 138, 0.35)',
+                    color: 'var(--accent)',
+                  }}
+                >
+                  <span className="truncate inline-flex items-center gap-1.5">
+                    <Sparkles className="w-3 h-3 shrink-0" />
+                    <span className="truncate">
+                      {t(`全庫全文檢索「${libTrimmed}」`, `Full-text search "${libTrimmed}"`)}
+                    </span>
+                  </span>
+                  <span className="text-[10px] font-mono shrink-0">↵</span>
+                </button>
+
+                <div
+                  className="text-[10.5px] px-1.5 flex items-center justify-between"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  <span>
+                    {t(
+                      `題目／作者匹配：${librarySearchMatches.length} 篇`,
+                      `Title/Author matches: ${librarySearchMatches.length}`,
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onOpenGlobalSearch(libTrimmed, 'metadata')}
+                    className="hover:underline cursor-pointer"
+                    style={{ color: 'var(--accent)' }}
+                  >
+                    {t('含章節標題 ↗', 'Include headings ↗')}
+                  </button>
+                </div>
+
+                {librarySearchMatches.length === 0 ? (
+                  <div
+                    className="text-[11.5px] px-2 py-2 rounded-lg text-center"
+                    style={{
+                      backgroundColor: 'var(--bg-subtle)',
+                      color: 'var(--text-muted)',
+                    }}
+                  >
+                    {t(
+                      '書名與作者無直接匹配，請點上方按鈕檢索全庫正文',
+                      'No title/author match — click above to search full text',
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-1 max-h-[54vh] overflow-y-auto pr-0.5">
+                    {librarySearchMatches.map((doc) => {
+                      const isActive = activeDoc?.id === doc.id && !isDwBlogsView && !isNotesHubView;
+                      const fName = doc.folderId ? folderNameById.get(doc.folderId) : undefined;
+                      return (
+                        <button
+                          key={doc.id}
+                          type="button"
+                          onClick={() => onSelectDocument(doc.id)}
+                          data-active={isActive}
+                          className="nav-row w-full text-left px-2 py-2 rounded-lg cursor-pointer transition"
+                        >
+                          <div className="flex items-start gap-1.5">
+                            <FileText
+                              className="w-3.5 h-3.5 shrink-0 mt-0.5"
+                              style={{ color: isActive ? 'var(--accent)' : 'var(--text-muted)' }}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div
+                                className="text-[12px] leading-snug line-clamp-2 font-medium"
+                                style={{ color: 'var(--text-primary)' }}
+                              >
+                                {doc.title}
+                              </div>
+                              <div
+                                className="text-[10.5px] mt-0.5 truncate"
+                                style={{ color: 'var(--text-muted)' }}
+                              >
+                                {[doc.authors, fName].filter(Boolean).join(' · ') || `${doc.paragraphCount} 段`}
+                              </div>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onOpenGlobalSearch('', 'all')}
+                className="w-full flex items-center justify-between px-2.5 py-1 rounded-md text-[11px] transition hover:bg-white/[0.04] cursor-pointer"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Sparkles className="w-3 h-3" style={{ color: 'var(--accent)' }} />
+                  <span>{t('全庫全文關鍵詞檢索（如 阿底峽 / Atisa）', 'Global full-text search (e.g. Atisa)')}</span>
+                </span>
+                <span className="font-mono text-[10px] opacity-75">⌘K</span>
+              </button>
+            )}
+          </div>
+
+          {!libTrimmed && (
+            <>
           {/* Folders / Collections Section (Borderless Apple Finder × Linear Hierarchy) */}
           <div className="space-y-1">
             <div className="flex items-center justify-between px-2 pb-1">
@@ -1294,6 +1472,8 @@ export function Sidebar({
               })
             )}
           </div>
+            </>
+          )}
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4">

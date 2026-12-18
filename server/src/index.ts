@@ -85,6 +85,7 @@ import {
   formatDwBlogHmstTitle,
   generateHmstCitation,
   searchKnowledgeBase,
+  searchReaderLibrary,
   streamKnowledgeBaseAsk,
   syncDocumentsToGeminiCloud,
 } from './knowledgeBaseService.js';
@@ -882,6 +883,22 @@ app.get('/api/kb/search', (req, res) => {
   const docIds = docIdsParam ? docIdsParam.split(',').filter(Boolean) : undefined;
   const hits = searchKnowledgeBase(q, docIds, 80);
   res.json({ query: q, hits });
+});
+
+app.get('/api/reader/search', (req, res) => {
+  const q = String(req.query.q || '').trim();
+  const rawScope = String(req.query.scope || 'all').trim();
+  const scope: 'all' | 'metadata' | 'fulltext' =
+    rawScope === 'metadata' || rawScope === 'fulltext' ? rawScope : 'all';
+  const folderId = String(req.query.folderId || '').trim() || undefined;
+  const maxMatchesPerDoc = Math.min(Math.max(Number(req.query.maxMatchesPerDoc) || 5, 1), 20);
+  const result = searchReaderLibrary({
+    query: q,
+    scope,
+    folderId,
+    maxMatchesPerDoc,
+  });
+  res.json(result);
 });
 
 app.get('/api/kb/sessions', (_req, res) => {
