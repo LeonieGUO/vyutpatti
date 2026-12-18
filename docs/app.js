@@ -1900,18 +1900,101 @@
       .toLowerCase();
   }
 
+  const READER_SUP_MAP = { '⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9' };
+  const READER_CIRC_MAP = {
+    '①':'1','②':'2','③':'3','④':'4','⑤':'5','⑥':'6','⑦':'7','⑧':'8','⑨':'9','⑩':'10',
+    '⑪':'11','⑫':'12','⑬':'13','⑭':'14','⑮':'15','⑯':'16','⑰':'17','⑱':'18','⑲':'19','⑳':'20'
+  };
+  const READER_ABBREV_DOT_RE =
+    /(?:^|[\s(\[「『（])(?:pp?|vols?|nos?|ch|chap|figs?|pls?|inv|fols?|ff?|vs?|mss?|nn?|ss?|ll?|ed|ser|pt|fasc|sect|art|par|ca|cf|st|dr|mr|ms|mt|no|nr|bd|hrsg|s|t)\.$/i;
+  const READER_BARE_PUNCT_FN_RE =
+    /(?<=[.,;:?!\u201d\u2019\)\]。，；：？！？」』）\*])(\d{1,3})(?=(?:\s|$|[.,;:?!，。；：、\u201d\u2019」』）\)\]]))/g;
+
+  function isSafeBareReaderFnMatch(text, digitStart, digitEnd, num, knownIds) {
+    if (!knownIds || !knownIds.has(num)) return false;
+    if (digitStart < 1) return false;
+    const punct = text[digitStart - 1];
+    const nextChar = digitEnd < text.length ? text[digitEnd] : '';
+    if (nextChar && /[-–—/:]/.test(nextChar)) return false;
+    const prevBeforePunct = digitStart >= 2 ? text[digitStart - 2] : '';
+    if (punct === '.') {
+      if (/\d/.test(prevBeforePunct)) return false;
+      const lookbehind = text.slice(Math.max(0, digitStart - 14), digitStart);
+      if (READER_ABBREV_DOT_RE.test(lookbehind)) return false;
+    } else if (punct === ',') {
+      if (/\d/.test(prevBeforePunct) && num.length === 3) return false;
+    } else if (punct === ':') {
+      if (/\d/.test(prevBeforePunct)) return false;
+    }
+    return true;
+  }
+
+  function makeReaderFnBadge(id) {
+    const sel = STATE.readerActiveNote === id ? ' is-selected' : '';
+    return `<button type="button" class="reader-fn-badge${sel}" title="${esc(t('點擊在右側同步檢視頁下注 [' + id + ']', 'Jump to synced footnote [' + id + ']'))}" onclick="event.stopPropagation();window.VyutpattiWeb.focusReaderNote('${esc(id)}')">${esc(id)}</button>`;
+  }
+
+  function findReaderReferencedFnIds(text, knownFnSet) {
+    if (!text || !knownFnSet || knownFnSet.size === 0) return [];
+    const found = [];
+    const add = (id) => { if (id && knownFnSet.has(id) && !found.includes(id)) found.push(id); };
+    let m;
+    const re1 = /\[\^([A-Za-z0-9_*†‡-]+)\](?!:)/g;
+    while ((m = re1.exec(text)) !== null) add(m[1]);
+    const re2 = /(?<!\[)\^([A-Za-z]?\d{1,3})\b/g;
+    while ((m = re2.exec(text)) !== null) add(m[1]);
+    const re3 = /(?<!\[)\[(\d{1,3})\](?![(:])/g;
+    while ((m = re3.exec(text)) !== null) add(m[1]);
+    const re4 = /[⁰¹²³⁴⁵⁶⁷⁸⁹]{1,3}/g;
+    while ((m = re4.exec(text)) !== null) {
+      const ascii = Array.from(m[0]).map((c) => READER_SUP_MAP[c] || '').join('');
+      add(ascii);
+    }
+    const re5 = /[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]/g;
+    while ((m = re5.exec(text)) !== null) add(READER_CIRC_MAP[m[0]]);
+    READER_BARE_PUNCT_FN_RE.lastIndex = 0;
+    while ((m = READER_BARE_PUNCT_FN_RE.exec(text)) !== null) {
+      if (isSafeBareReaderFnMatch(text, m.index, m.index + m[1].length, m[1], knownFnSet)) {
+        add(m[1]);
+      }
+    }
+    return found;
+  }
+
   function renderReaderInlineMd(raw, knownFnSet) {
-    let s = esc(raw || '');
+    // 1. Replace footnote markers on raw text using safe sentinel tokens BEFORE HTML/Markdown formatting
+    let src = String(raw || '');
+    const tokens = [];
+    const stash = (id) => {
+      const key = `\uE000FN${tokens.length}\uE001`;
+      tokens.push(makeReaderFnBadge(id));
+      return key;
+    };
+
+    if (knownFnSet && knownFnSet.size > 0) {
+      src = src.replace(/\[\^([A-Za-z0-9_*†‡-]+)\](?!:)/g, (m, id) => (knownFnSet.has(id) ? stash(id) : m));
+      src = src.replace(/(?<!\[)\^([A-Za-z]?\d{1,3})\b/g, (m, id) => (knownFnSet.has(id) ? stash(id) : m));
+      src = src.replace(/(?<!\[)\[(\d{1,3})\](?![(:])/g, (m, num) => (knownFnSet.has(num) ? stash(num) : m));
+      src = src.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]{1,3}/g, (m) => {
+        const ascii = Array.from(m).map((c) => READER_SUP_MAP[c] || '').join('');
+        return ascii && knownFnSet.has(ascii) ? stash(ascii) : m;
+      });
+      src = src.replace(/[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]/g, (ch) => {
+        const ascii = READER_CIRC_MAP[ch];
+        return ascii && knownFnSet.has(ascii) ? stash(ascii) : ch;
+      });
+      // Punctuation-attached bare PDF footnote digits (e.g. `。30`, `.1`, `”2`, `,3`)
+      src = src.replace(READER_BARE_PUNCT_FN_RE, (m, num, offset, full) => {
+        return isSafeBareReaderFnMatch(full, offset, offset + num.length, num, knownFnSet) ? stash(num) : m;
+      });
+    }
+
+    let s = esc(src);
     s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
-    s = s.replace(/\[\^(\d{1,3})\](?!:)|(?<!\[)\^(\d{1,3})\b/g, function (m, g1, g2) {
-      const id = g1 || g2;
-      if (!knownFnSet || knownFnSet.has(id)) {
-        return `<button type="button" class="reader-fn-badge" title="${esc(t('點擊檢視腳註 ' + id, 'Jump to footnote ' + id))}" onclick="window.VyutpattiWeb.focusReaderNote('${esc(id)}')">${esc(id)}</button>`;
-      }
-      return `<sup>${esc(id)}</sup>`;
-    });
+    // Restore clickable golden footnote badges
+    s = s.replace(/\uE000FN(\d+)\uE001/g, (_m, idx) => tokens[Number(idx)] || '');
     return s;
   }
 
@@ -1984,10 +2067,14 @@
     return blocks;
   }
 
+  function formatGlcTagsHtml(glc) {
+    return esc(glc || '').replace(/\b([A-Z]{2,}[0-9]*)\b/g, '<span class="glc-tag">$1</span>');
+  }
+
   function renderReaderGlossHtml(glossMd, keyPrefix) {
     const blocks = parseGlossMarkdownBlocks(glossMd);
     if (!blocks.length) return '';
-    return blocks
+    const cardsHtml = blocks
       .map((g, bi) => {
         const gid = `${keyPrefix}-g${bi}`;
         READER_GLOSS_STORE.set(gid, g);
@@ -1998,31 +2085,41 @@
           .map(
             (tk) => `
             <div class="gloss-tok">
-              <button type="button" class="tok-btn txg" title="${esc(t('點擊於西夏辭書查詞', 'Look up in Tangut Lexicon'))}" onclick="window.VyutpattiWeb.lookup('${esc(tk[0])}')">${esc(tk[0])}</button>
+              <button type="button" class="tok-btn txg" title="${esc(t('點擊於西夏辭書查詞', 'Look up in Tangut Lexicon'))}" onclick="event.stopPropagation();window.VyutpattiWeb.lookup('${esc(tk[0])}')">${esc(tk[0])}</button>
               <span class="t-phon ipa">${esc(tk[1])}</span>
-              <span class="t-gl">${esc(tk[2])}</span>
+              <span class="t-gl">${formatGlcTagsHtml(tk[2])}</span>
             </div>`
           )
           .join('');
         return `
           <div class="reader-gloss-wrap">
-            <div class="gloss-header" style="margin-bottom:8px;">
-              <span style="display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;">
-                <span class="reader-badge" style="color:var(--accent);border-color:var(--border-accent);">Leipzig Gloss · ${esc(g.n)}</span>
-                <span class="txg" style="color:var(--text-primary);font-size:15px;">${esc(exText)}</span>
-              </span>
+            <div class="gloss-header" style="margin-bottom:4px;">
+              <span style="font-size:13px;font-weight:500;color:var(--text-secondary);">${esc(g.n)}</span>
               <span class="export-btns">
                 ${speakHtml}
-                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','obsidian',this)">Obsidian</button>
-                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','latex',this)">LaTeX</button>
-                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','typst',this)">Typst</button>
+                <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.toggleReaderGlossRaw('${esc(gid)}')">${esc(t('原始碼', 'Raw'))}</button>
+                <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','obsidian',this)">Obsidian</button>
+                <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','latex',this)">LaTeX</button>
+                <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','typst',this)">Typst</button>
               </span>
             </div>
+            <div class="reader-gloss-ex txg">${esc(exText)}</div>
             <div class="gloss-row">${toks}</div>
-            ${g.ft ? `<div class="gloss-ft"><span>${esc(g.ft)}</span></div>` : ''}
+            ${g.ft ? `<div class="gloss-ft" style="font-style:italic;"><span>${esc(g.ft)}</span></div>` : ''}
+            <pre id="rgl-raw-${esc(gid)}" class="reader-gloss-raw" style="display:none;">${esc(g.raw || '')}</pre>
           </div>`;
       })
       .join('');
+    return `
+      <div class="reader-gloss-section">
+        <div class="reader-gloss-sec-head">
+          <span style="display:inline-flex;align-items:center;gap:6px;">
+            <span style="width:6px;height:6px;border-radius:999px;background:var(--accent);display:inline-block;"></span>
+            <span>${esc(t('本段萊比錫標註（本機版編輯將自動同步語料庫）', 'Paragraph Leipzig Gloss (live corpus sync in Desktop App)'))}</span>
+          </span>
+        </div>
+        ${cardsHtml}
+      </div>`;
   }
 
   function syncReaderPaneClasses() {
@@ -2157,12 +2254,21 @@
         const isHeading = p.kind === 'heading';
         const hCls = p.headingLevel === 1 ? 'h1' : p.headingLevel === 3 ? 'h3' : 'h2';
         const pageBadge = formatReaderPageLabel(p.pageRange);
+        const refFnIds = findReaderReferencedFnIds((p.source || '') + '\n' + (p.translation || ''), knownFnSet);
+        const fnPills = refFnIds
+          .map((fid) => {
+            const sel = STATE.readerActiveNote === fid ? ' is-selected' : '';
+            const lbl = getLang() === 'en' ? `Fn ${fid}` : `註 ${fid}`;
+            return `<button type="button" class="reader-meta-fn-pill${sel}" onclick="event.stopPropagation();window.VyutpattiWeb.focusReaderNote('${esc(fid)}')">${esc(lbl)}</button>`;
+          })
+          .join('');
         const metaRow = `
           <div class="reader-meta-row">
             <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span class="reader-badge">§${p.secNum || p.idx + 1}</span>
               ${pageBadge ? `<span class="reader-badge">${esc(pageBadge)}</span>` : ''}
-              ${p.glossMarkdown ? `<span class="reader-badge" style="color:var(--emerald);border-color:rgba(52,211,153,0.32);">Leipzig Gloss</span>` : ''}
+              ${fnPills}
+              ${!isHeading ? `<span style="font-size:11px;color:var(--text-muted);">${esc(t('原文 / 譯文', 'Source / Translation'))}</span>` : ''}
             </span>
           </div>`;
 
@@ -2470,9 +2576,18 @@
         STATE.readerNotesOpen = true;
         syncReaderPaneClasses();
       }
-      if (STATE.cache.readerDoc) renderReaderFootnotes(STATE.cache.readerDoc);
+      if (STATE.cache.readerDoc) {
+        renderReaderFootnotes(STATE.cache.readerDoc);
+        // Update active gold highlight on inline badges and meta pills without losing scroll position
+        document.querySelectorAll('.reader-fn-badge.is-selected, .reader-meta-fn-pill.is-selected').forEach((el) => el.classList.remove('is-selected'));
+        document.querySelectorAll(`.reader-fn-badge[onclick*="'${noteId}'"], .reader-meta-fn-pill[onclick*="'${noteId}'"]`).forEach((el) => el.classList.add('is-selected'));
+      }
       const el = document.getElementById('rfn-' + noteId);
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    },
+    toggleReaderGlossRaw: function (gid) {
+      const el = document.getElementById('rgl-raw-' + gid);
+      if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
     },
     exportReaderGloss: function (gid, fmt, btn) {
       const g = READER_GLOSS_STORE.get(gid);
