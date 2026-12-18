@@ -12,6 +12,8 @@ import {
   Keyboard,
   Languages,
   Loader2,
+  Pencil,
+  Save,
   Scale,
   Search,
   Shapes,
@@ -98,12 +100,54 @@ interface DictExampleItemProps {
 }
 
 function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: DictExampleItemProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editDraft, setEditDraft] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [localMarkdown, setLocalMarkdown] = useState<string | null>(null);
+  const [localStatus, setLocalStatus] = useState<TangutDictEntryExample['glossedStatus'] | null>(null);
+
+  useEffect(() => {
+    setLocalMarkdown(null);
+    setLocalStatus(null);
+    setIsEditing(false);
+    setEditError(null);
+  }, [ex.glossedKey, ex.glossedMarkdown, ex.glossedStatus]);
+
+  const effectiveMarkdown = localMarkdown ?? ex.glossedMarkdown;
+  const effectiveStatus = localStatus ?? ex.glossedStatus;
+
+  const startEditing = () => {
+    setEditDraft(effectiveMarkdown || '');
+    setEditError(null);
+    setIsEditing(true);
+  };
+
+  const handleSaveInlineEdit = async () => {
+    if (!ex.glossedKey || !editDraft.trim()) return;
+    setSavingEdit(true);
+    setEditError(null);
+    try {
+      const res = await updateGlossCorpusEntryApi(ex.glossedKey, {
+        markdown: editDraft.trim(),
+        status: 'verified',
+      });
+      setLocalMarkdown(res.entry?.markdown || editDraft.trim());
+      setLocalStatus('verified');
+      setIsEditing(false);
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : '儲存失敗');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   const statusBadge =
-    ex.glossedStatus === 'verified'
+    effectiveStatus === 'verified'
       ? { label: '已審定 Verified', bg: 'rgba(52, 211, 153, 0.16)', color: '#6ee7b7' }
-      : ex.glossedStatus === 'imported'
+      : effectiveStatus === 'imported'
         ? { label: '文獻摘錄 Imported', bg: 'rgba(56, 189, 248, 0.14)', color: '#7dd3fc' }
-        : ex.glossedMarkdown
+        : effectiveMarkdown
           ? { label: '詞典預標註 Draft', bg: 'rgba(245, 158, 11, 0.14)', color: '#fcd34d' }
           : null;
 
@@ -115,7 +159,7 @@ function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: DictExam
         border: '1px solid rgba(255, 255, 255, 0.06)',
       }}
     >
-      {ex.glossedMarkdown ? (
+      {effectiveMarkdown ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -135,7 +179,19 @@ function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: DictExam
             </div>
             <div className="flex items-center gap-1">
               <TangutSpeakButton text={ex.et} compact label="朗讀" />
-              {ex.glossedKey && ex.glossedStatus === 'draft' && (
+              {ex.glossedKey && (
+                <button
+                  type="button"
+                  onClick={() => (isEditing ? setIsEditing(false) : startEditing())}
+                  className="ghost-btn inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] cursor-pointer"
+                  style={{ color: isEditing ? 'var(--text-primary)' : '#93c5fd' }}
+                  title="直接在詞典卡片上修改萊比錫標註並自動儲存至語料庫"
+                >
+                  <Pencil className="w-3 h-3" />
+                  <span>{isEditing ? '取消' : '編輯'}</span>
+                </button>
+              )}
+              {ex.glossedKey && effectiveStatus === 'draft' && !isEditing && (
                 <button
                   type="button"
                   disabled={verifyingKey === ex.glossedKey}
@@ -158,7 +214,58 @@ function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: DictExam
               </button>
             </div>
           </div>
-          <MarkdownRenderer content={ex.glossedMarkdown} />
+          {isEditing ? (
+            <div className="space-y-2 pt-1">
+              <textarea
+                value={editDraft}
+                onChange={(ev) => setEditDraft(ev.target.value)}
+                rows={8}
+                spellCheck={false}
+                className="w-full rounded-lg p-2.5 text-[12px] font-mono leading-relaxed script-safe focus:outline-none"
+                style={{
+                  backgroundColor: 'rgba(0, 0, 0, 0.42)',
+                  border: '1px solid rgba(231, 201, 138, 0.36)',
+                  color: 'var(--text-primary)',
+                }}
+              />
+              {editError && (
+                <div className="text-[11px]" style={{ color: '#fca5a5' }}>
+                  {editError}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                  儲存後將立即寫入語料庫並標記為「已審定 Verified」。
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditing(false)}
+                    className="ghost-btn px-2.5 py-1 text-[11px] cursor-pointer"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingEdit}
+                    onClick={() => void handleSaveInlineEdit()}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer transition hover:opacity-90"
+                    style={{
+                      backgroundColor: 'rgba(52, 211, 153, 0.18)',
+                      border: '1px solid rgba(52, 211, 153, 0.42)',
+                      color: '#6ee7b7',
+                    }}
+                  >
+                    {savingEdit ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+                    <span>儲存並審定</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <MarkdownRenderer content={effectiveMarkdown} />
+          )}
           {ex.ez && (
             <div
               className="text-[11.5px] leading-relaxed pt-1 border-t script-safe"
