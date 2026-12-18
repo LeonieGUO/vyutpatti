@@ -49,7 +49,7 @@ Its editorial, transliteration, and bibliographical conventions strictly follow 
 
 ### 2. Automated Leipzig Interlinear Glossing & Local Fine-Tuned Tangut NLP Model
 All primary-language citations—whether rendered inline inside the reader or authored in the dedicated Gloss Studio—strictly conform to the **Leipzig Glossing Rules** with deterministic 1-to-1 token alignment validation:
-- **Local Fine-Tuned Tangut NLP Auto-Glosser (`tangut-glosser` V3 · Yue Ji Standard)**: Supports a dedicated locally fine-tuned QLoRA model (trained via Apple Silicon MLX or PyTorch on curated interlinear grammars, annotated editions, `UD_Tangut-MiCA`, and `GX2024.11` phonological tables from `semakosa/tangut-tools`) anchored strictly to **Yue Ji's *A Tangut Primer*** segmentation and Leipzig glossing standard (independent prefix tokens with trailing `-`, suffix/enclitic tokens with leading `-`, multi-character lexical compounds joined by `.` in `GX2024.11`), enriched with offline **Han Xiaomang** & **Li Fanwen** lexicon candidates, gold-standard upsampling, immediate injection & deterministic enforcement of user-verified terminology overrides from `grammar_kb.json` and `Verified` corpus entries, and dual in-domain + out-of-domain cross-genre benchmarks. Scholars can toggle and test the local inference endpoint (`http://127.0.0.1:8765`) directly inside **Settings** for zero-API-token automated Tangut Leipzig glossing, with seamless fallback to Gemini when offline.
+- **Local Fine-Tuned Tangut NLP Auto-Glosser (`tangut-glosser` V3 · Unified Leipzig Standard)**: Supports a dedicated locally fine-tuned QLoRA model (trained via Apple Silicon MLX or PyTorch on curated interlinear grammars, annotated editions, `UD_Tangut-MiCA`, and `GX2024.11` phonological tables from `semakosa/tangut-tools`) anchored strictly to a unified morphological segmentation and Leipzig glossing standard (independent prefix tokens with trailing `-`, suffix/enclitic tokens with leading `-`, multi-character lexical compounds joined by `.` in `GX2024.11`), enriched with offline **Han Xiaomang** & **Li Fanwen** lexicon candidates, gold-standard upsampling, immediate injection & deterministic enforcement of user-verified terminology overrides from `grammar_kb.json` and `Verified` corpus entries, and dual in-domain + out-of-domain cross-genre benchmarks. Scholars can toggle and test the local inference endpoint (`http://127.0.0.1:8765`) directly inside **Settings** for zero-API-token automated Tangut Leipzig glossing, with seamless fallback to Gemini when offline.
 - **Self-Contained Philological Engine & Auto-Updating Local FlagRain Tangut OCR**: Built-in local preprocessing handles space-free Classical Tibetan Unicode ↔ hyphenated EWTS Wylie conversion, Devanagari ↔ IAST transliteration, offline Tangut lexical and phonological lookup (`GX2024.11` & Gong Hwang-cherng reconstructions), and pure OCR bridges—running **FlagRain `tangut-mixocr`** (`mixocr-v4.9`, ONNX Runtime) locally on CPU with automatic 12-hour GitHub upstream model checks and one-click updates in **Settings** (seamlessly falling back to `ocr.flagrain.cn` on stateless cloud deployments), alongside DharmaMitra OCR for Sanskrit/Tibetan without invoking external dictionary billing APIs.
 - **Publication-Grade Multi-Script & Full-Coverage IPA Typography**: Bundles complete, unsubsetted **Charis SIL** (`Regular` & `Italic`) with OpenType `ccmp`/`mark`/`mkmk` positioning for full IPA and combining-diacritic fidelity (e.g., `ɨ̣`, `mji̠j¹`, `ə̱`, `ˑ`, `ɣ`, `ŋ`, `dź`, `ś`, superscript tone numerals), **Tiro Devanagari Sanskrit** (`Regular` & `Italic`) for classical Sanskrit Devanagari typography across the entire site, **Qomolangma Ume** for Tibetan, **Tangut N4694** (`U+17000–U+18D7F`), and the bundled manuscript background artwork (`client/public/manuscript-bg.jpg`) so every cloned installation renders identically out of the box.
 - **Publication-Ready 1-Click Exports**:
@@ -70,7 +70,7 @@ Legacy Tangut scholarship frequently encodes Tangut graphs in incompatible non-U
   - **`Verified` (Human-Verified Gold)**: Highest priority for prompt terminology memory, local model overrides, and fine-tuning datasets; protected against accidental downgrade; automatically assigned when a scholar edits and saves a Leipzig gloss inline in the Reader or Corpus editor.
   - **`Imported` (Scholarly Reference)**: Curated interlinear examples from reference grammars, monographs, annotated editions, and `UD_Tangut-MiCA` (tagged cleanly by primary source, e.g., *Lotus Sūtra* Ch. 25 and *Avataṃsaka Sūtra* Fasc. 77).
   - **`Draft` (Unverified AI Draft)**: Automatically quarantined from prompt few-shot hints, Morpheme Concordance aggregation, and NLP training sets until a scholar proofreads and promotes the entry via the inline editor.
-- **Active-Learning Gold Review Queue (Yue Ji Standard)**: Built directly into the Tangut Corpus workspace (`Active Review` tab / `GET /api/corpus/review-queue`), automatically scoring and prioritizing unverified entries containing high-ambiguity functional morphemes (e.g., `𗗙` `-OBJ`/`-GEN`, `𘂆` `FOC`/`-2DU`/`CONC`, `𗫂` `TOP`, directional prefixes `DIR1-`/`DIR2-`), legacy non-Yue-Ji tags, glued affixes, or uncertain tokens, with live Yue Ji auto-normalization previews and one-click promotion to `Verified` gold training data.
+- **Active-Learning Gold Review Queue (Unified Leipzig Standard)**: Built directly into the Tangut Corpus workspace (`Active Review` tab / `GET /api/corpus/review-queue`), automatically scoring and prioritizing unverified entries containing high-ambiguity functional morphemes (e.g., `𗗙` `-OBJ`/`-GEN`, `𘂆` `FOC`/`-2DU`/`CONC`, `𗫂` `TOP`, directional prefixes `DIR1-`/`DIR2-`), legacy non-canonical tags, glued affixes, or uncertain tokens, with live canonical auto-normalization previews and one-click promotion to `Verified` gold training data.
 - **Zero-Dependency SQLite + FTS5 Indexing & Atomic JSON Sync**: Powered by Node's built-in `node:sqlite` + FTS5 full-text search (with automatic local SSD mirroring to prevent cloud-mount locking on Google Drive or Cloud Run GCS FUSE, atomic JSON write-back for portability, and automated regression tests covering isolation, active-learning review prioritization, HMST orthography, phonetic restoration, and live Reader-to-Corpus sync).
 - **Bundled Multilingual Sample Corpus (*Juyongguan Cloud Platform* / 居庸關雲台東壁〈造塔功德記〉) & Multi-Lingual Parallel Text Collation (`Tangut` · `Classical Tibetan` · `Classical Chinese` · `Old Uyghur`)**: Ships out of the box on every fresh clone with **177 `Verified` Leipzig-glossed Tangut corpus entries** and the full **264-unit multilingual parallel edition** of the *Juyongguan Cloud Platform East-Wall Inscription* (*Zaota Gongdeji* / 造塔功德記) as an immediately browsable starter test corpus (alongside built-in `UD_Tangut-MiCA` *Lotus Sūtra* and *Avataṃsaka Sūtra* parallel editions). Supports both **Side-by-Side Multi-Column Collation** and **Stacked Interlinear Gloss** modes, language-track visibility toggles, reference appendices, and FTS5 cross-language search.
 - **Multi-Scholar Philological Apparatus (Competing Interpretations)**: Attach unlimited structured scholarly interpretations directly beneath any canonical Leipzig gloss block—recording scholar name, HMST citation/page/footnote, target morpheme, proposed phonological or syntactic reading, epistemic stance (`Consensus`, `Alternative`, `Critique`, or `Personal Note`), and commentary—all indexed by FTS5.
@@ -156,14 +156,14 @@ vyutpatti/
 
 ## Training
 
-Local training for Vyutpatti's companion Tangut Leipzig auto-glosser (`tangut-glosser` V3 · Yue Ji Standard) runs on **Apple Silicon via MLX** (or on NVIDIA GPUs via PyTorch QLoRA). On a **16 GB Apple M4**, fine-tuning the default `Qwen2.5-3B-Instruct-4bit` adapter (`rank=24`, `14` layers, `500` steps) completes in approximately **20 minutes** with zero memory swap.
+Local training for Vyutpatti's companion Tangut Leipzig auto-glosser (`tangut-glosser` V3 · Unified Leipzig Standard) runs on **Apple Silicon via MLX** (or on NVIDIA GPUs via PyTorch QLoRA). On a **16 GB Apple M4**, fine-tuning the default `Qwen2.5-3B-Instruct-4bit` adapter (`rank=24`, `14` layers, `500` steps) completes in approximately **20 minutes** with zero memory swap.
 
 ```bash
 # Install Apple Silicon MLX training & inference dependencies
 python3 -m venv .venv-mlx
 .venv-mlx/bin/pip install mlx mlx-lm
 
-# Build Yue Ji-standard V3 splits & run In-Domain / OOD dictionary baseline evaluation
+# Build canonical V3 splits & run In-Domain / OOD dictionary baseline evaluation
 bash scripts/run_pipeline.sh
 
 # Fine-tune QLoRA adapter on 16 GB Apple Silicon (swap-free)
@@ -182,7 +182,7 @@ bash scripts/run_pipeline.sh
 <details>
 <summary>Full <code>tangut-glosser</code> V3 reproduction pipeline &amp; active-learning flywheel</summary>
 
-1. **Data Quarantine & Canonical Normalization**: `scripts/run_pipeline.sh` extracts only human-verified (`Verified`, 2× upsampled) and validated scholarly (`Imported`) Leipzig examples from your authorized local `Vyutpatti-Library` alongside open resources (`UD_Tangut-MiCA`, `semakosa/tangut-tools` `GX2024.11`, and the bundled *Juyongguan* starter corpus), strictly quarantining all unverified `draft` records and normalizing affixes/tags to **Yue Ji's *A Tangut Primer*** standard.
+1. **Data Quarantine & Canonical Normalization**: `scripts/run_pipeline.sh` extracts only human-verified (`Verified`, 2× upsampled) and validated scholarly (`Imported`) Leipzig examples from your authorized local `Vyutpatti-Library` alongside open resources (`UD_Tangut-MiCA`, `semakosa/tangut-tools` `GX2024.11`, and the bundled *Juyongguan* starter corpus), strictly quarantining all unverified `draft` records and normalizing affixes/tags to a unified canonical Leipzig standard.
 2. **Lexicon-Augmented Prompting**: Each training and inference sample is enriched offline with `GX2024.11` phonological readings, closed-class functional candidates, and **Han Xiaomang** / **Li Fanwen** dictionary glosses so the adapter focuses capacity on contextual word segmentation and functional disambiguation.
 3. **Optional 7B Scale-Up**: Machines with 24 GB+ unified memory or VRAM can switch to `--config configs/mlx_lora_m4_v3_7b.yaml` (`Qwen2.5-7B-Instruct-4bit`).
 4. **Human-in-the-Loop Flywheel**: Proofreading ambiguous morphemes in Vyutpatti's **Active Review** queue or inline Reader gloss editor immediately promotes entries to `Verified` and syncs custom terminology to `grammar_kb.json` (deterministically enforced at inference time and fed back into the next V3.x training cycle).
@@ -219,7 +219,7 @@ The core function of this reader is to perform automated interlinear annotation 
 
 The initial impetus for developing this tool arose from my desire to engage deeply with the French-language linguistic descriptions of Tangut produced by Guillaume Jacques and his research group, early Russian-language monographs on Tangut philology, and Alexander Zorin's recent Russian monographs. Because this coincided with a period of intensive preparation for German examinations, I had no time to undertake systematic French study, and had previously relied on friends fluent in French and Russian to help read this scholarship. Vyutpatti grew directly out of that practical necessity.
 
-At its current stage, the system automatically generates preliminary grammatical glosses and ingests them into a personal corpus. It has not yet been corrected or fine-tuned against my own meticulously annotated gold-standard database; the output still relies entirely on the underlying model's linguistic competence together with embedded reference rules. *(Update: Since writing this postscript, Vyutpatti has added the Yue Ji-standard Active-Learning Gold Review Queue, automatic terminology synchronization to the Knowledge Base upon manual correction, and iterative local QLoRA fine-tuning via `tangut-glosser` V3.)*
+At its current stage, the system automatically generates preliminary grammatical glosses and ingests them into a personal corpus. It has not yet been corrected or fine-tuned against my own meticulously annotated gold-standard database; the output still relies entirely on the underlying model's linguistic competence together with embedded reference rules. *(Update: Since writing this postscript, Vyutpatti has added the Active-Learning Gold Review Queue, automatic terminology synchronization to the Knowledge Base upon manual correction, and iterative local QLoRA fine-tuning via `tangut-glosser` V3.)*
 
 In the course of research, I have repeatedly felt the need to systematically collect new insights into the semantics and syntactic functions of Tangut graphs scattered across monographs, journal articles, and footnotes. Within existing scholarship, even an article of modest overall quality may contain an incisive footnote; conversely, a study may cite an invaluable primary example while offering a flawed interpretation of it. Aggregating these dispersed clues into a searchable philological reference—modeled in spirit on Nathan Hill's Tibetan verb lexicon—would be of immense scholarly value.
 
@@ -263,7 +263,7 @@ MIT License. See [LICENSE](LICENSE).
 
 ### 2. 自動化萊比錫逐詞標註與本地微調西夏語 NLP 模型
 所有原典語料引文——無論於閱讀器段落下方即時生成，或在獨立的萊比錫標註工作台編撰——均嚴格遵循**萊比錫語法標註規則**，並經過確定性的逐詞 1 對 1 對齊校驗：
-- **本地微調西夏語 NLP 自動標註引擎（`tangut-glosser` V3 · 姬越標準）**：支援以 Apple Silicon MLX 或 PyTorch 在本機微調的專屬 QLoRA 模型（訓練集整合審校語法書、標註本、`UD_Tangut-MiCA` 與 `semakosa/tangut-tools` 的 `GX2024.11` 擬音表），嚴格遵循**姬越（Yue Ji）《*A Tangut Primer*》**切分與萊比錫標註體例（前綴獨立帶尾連字號 `-`、後綴／附著成分帶首連字號 `-`、多字複合詞擬音以 `.` 連接），融合離線**韓小忙**與**李範文**詞典候選、黃金語料過採樣、雙重同域／跨域基準評測，並於推論與後處理階段即時套用使用者在 `grammar_kb.json` 與 `Verified` 語料中審定的專屬詞彙規則。研究者可在**設定**中一鍵啟用本機端點（`http://127.0.0.1:8765`），達成零 API Token 自動標註，離線時自動無縫回退至 Gemini。
+- **本地微調西夏語 NLP 自動標註引擎（`tangut-glosser` V3 · 統一萊比錫標準）**：支援以 Apple Silicon MLX 或 PyTorch 在本機微調的專屬 QLoRA 模型（訓練集整合審校語法書、標註本、`UD_Tangut-MiCA` 與 `semakosa/tangut-tools` 的 `GX2024.11` 擬音表），嚴格遵循統一的詞法切分與萊比錫標註體例（前綴獨立帶尾連字號 `-`、後綴／附著成分帶首連字號 `-`、多字複合詞擬音以 `.` 連接），融合離線**韓小忙**與**李範文**詞典候選、黃金語料過採樣、雙重同域／跨域基準評測，並於推論與後處理階段即時套用使用者在 `grammar_kb.json` 與 `Verified` 語料中審定的專屬詞彙規則。研究者可在**設定**中一鍵啟用本機端點（`http://127.0.0.1:8765`），達成零 API Token 自動標註，離線時自動無縫回退至 Gemini。
 - **內建離線語文學引擎與自動更新本機 FlagRain 西夏 OCR**：無需外部付費 API 即可完成無空格古典藏文 Unicode ↔ 連字號 EWTS 威利互轉、天城體 ↔ IAST 轉寫、離線西夏字形與擬音檢索（`GX2024.11` 與龔煌城擬音），並於本機 CPU 直接運行 **FlagRain `tangut-mixocr`**（`mixocr-v4.9`，ONNX Runtime），每 12 小時自動檢查 GitHub 上游模型更新並支援於**設定**一鍵升級（雲端無狀態部署時自動回退至 `ocr.flagrain.cn`），同時銜接 DharmaMitra 進行梵藏純 OCR 擷取。
 - **出版級多文字與全覆蓋國際音標（IPA）排版**：完整內嵌未裁剪的 **Charis SIL**（支援 OpenType `ccmp`/`mark`/`mkmk` 精確定位，無缺字呈現 `ɨ̣`、`mji̠j¹`、`ə̱`、`ˑ`、`ɣ`、`ŋ`、`dź`、`ś` 與上標聲調數字）、全站古典梵文 **Tiro Devanagari Sanskrit**、藏文 **Qomolangma Ume**、西夏文 **Tangut N4694**（`U+17000–U+18D7F`）與手稿背景底圖。
 - **出版級一鍵匯出**：
@@ -284,7 +284,7 @@ MIT License. See [LICENSE](LICENSE).
   - **`Verified`（人工審定黃金語料）**：最高優先級，自動回饋至標註記憶、本地模型覆寫與微調訓練集，並受防降級保護；於閱讀器或語料庫編修儲存時自動賦予。
   - **`Imported`（學界文獻匯入）**：收錄權威語法書、專著、標註本與 `UD_Tangut-MiCA`（如《法華經・普門品》與《華嚴經》卷七十七）。
   - **`Draft`（未校對初稿）**：在人工審定前嚴格隔離，不參與詞素彙總、提示詞回饋與模型訓練。
-- **主動學習黃金審校佇列（姬越標準）**：內建於西夏語語料庫「主動審校」分頁，自動為高歧義虛詞與功能詞素（如 `𗗙`、`𘂆`、`𗫂`、趨向前綴 `DIR1-`/`DIR2-`）、非姬越舊標籤、黏連詞綴或存疑詞項評分排序，提供即時姬越標準自動正規化預覽與一鍵升級為 `Verified` 黃金訓練語料。
+- **主動學習黃金審校佇列（統一萊比錫標準）**：內建於西夏語語料庫「主動審校」分頁，自動為高歧義虛詞與功能詞素（如 `𗗙`、`𘂆`、`𗫂`、趨向前綴 `DIR1-`/`DIR2-`）、待統一舊標籤、黏連詞綴或存疑詞項評分排序，提供即時統一標準自動正規化預覽與一鍵升級為 `Verified` 黃金訓練語料。
 - **零外部依賴 SQLite + FTS5 索引與原子 JSON 同步**：基於 Node.js 內建 `node:sqlite` 與 FTS5 全文檢索，自動將索引鏡像至本機 SSD 以避免 Google Drive 或 Cloud Run GCS FUSE 雲端掛載鎖檔，同時以原子寫回維持可攜式 JSON 同步。
 - **開箱即用多語範例語料（居庸關雲台東壁〈造塔功德記〉）與多語平行對勘（西夏文・藏文・漢文・回鶻文）**：每次全新克隆即可開箱瀏覽 **177 條已審定西夏文萊比錫語料**與完整的 **264 單元〈居庸關雲台東壁造塔功德記〉多語平行對勘本**（另附 `UD_Tangut-MiCA` 佛經對勘本），支援**多欄並排對勘**與**上下疊排逐詞標註**視圖、語種軌道開關與 FTS5 跨語全文檢索。
 - **多學者校勘考異（Apparatus）與跨專著詞素索引（Morpheme Concordance）**：可在任一標準萊比錫語料下方無限附加結構化異說考釋（學者姓名、HMST 出處、目標詞素、擬音／句法見解、立場標籤「共識／異說／商榷／個人按語」與考釋正文）；詞素索引則按字頭彙總所有可信語料，呈現 `GX2024.11` 擬音、跨專著釋義分佈、語境引例（KWIC）與一鍵篩選「學界歧義詞素」。
@@ -369,14 +369,14 @@ vyutpatti/
 
 ## 模型訓練
 
-Vyutpatti 配套之本機西夏語自動萊比錫標註模型（`tangut-glosser` V3 · 姬越標準）支援於 **Apple Silicon 透過 MLX**（或於 NVIDIA GPU 透過 PyTorch QLoRA）進行本機微調。在 **16 GB Apple M4** 上，微調預設的 `Qwen2.5-3B-Instruct-4bit` 適配器（`rank=24`、`14` 層、`500` 步）約需 **20 分鐘**，全程無記憶體置換。
+Vyutpatti 配套之本機西夏語自動萊比錫標註模型（`tangut-glosser` V3 · 統一萊比錫標準）支援於 **Apple Silicon 透過 MLX**（或於 NVIDIA GPU 透過 PyTorch QLoRA）進行本機微調。在 **16 GB Apple M4** 上，微調預設的 `Qwen2.5-3B-Instruct-4bit` 適配器（`rank=24`、`14` 層、`500` 步）約需 **20 分鐘**，全程無記憶體置換。
 
 ```bash
 # 安裝 Apple Silicon MLX 訓練與推論依賴
 python3 -m venv .venv-mlx
 .venv-mlx/bin/pip install mlx mlx-lm
 
-# 建置姬越標準 V3 資料集切分，並執行同域／跨域詞典基準評測
+# 建置統一標準 V3 資料集切分，並執行同域／跨域詞典基準評測
 bash scripts/run_pipeline.sh
 
 # 於 16 GB Apple Silicon 執行 QLoRA 微調（零記憶體置換）
@@ -395,7 +395,7 @@ bash scripts/run_pipeline.sh
 <details>
 <summary>完整 <code>tangut-glosser</code> V3 復現管線與主動學習迭代流程</summary>
 
-1. **未校對初稿隔離與標準統一**：`scripts/run_pipeline.sh` 僅從研究者本機合法持有的 `Vyutpatti-Library` 中提取人工審定（`Verified`，享有 2× 過採樣權重）與經嚴格校驗之學界標註語料（`Imported`），並結合開源資料（`UD_Tangut-MiCA`、`semakosa/tangut-tools` 的 `GX2024.11` 與內附〈居庸關〉範例語料），嚴格隔離所有未校對 `draft` 條目，並統一正規化至**姬越（Yue Ji）《*A Tangut Primer*》**切分與萊比錫標籤體系。
+1. **未校對初稿隔離與標準統一**：`scripts/run_pipeline.sh` 僅從研究者本機合法持有的 `Vyutpatti-Library` 中提取人工審定（`Verified`，享有 2× 過採樣權重）與經嚴格校驗之學界標註語料（`Imported`），並結合開源資料（`UD_Tangut-MiCA`、`semakosa/tangut-tools` 的 `GX2024.11` 與內附〈居庸關〉範例語料），嚴格隔離所有未校對 `draft` 條目，並統一正規化至標準詞法切分與萊比錫標籤體系。
 2. **離線辭書增強提示**：每條訓練與推論樣本皆離線注入 `GX2024.11` 擬音、閉合類虛詞候選以及**韓小忙**／**李範文**詞典釋義候選，使 QLoRA 參數專注於語境分詞與高歧義虛詞消歧。
 3. **可選 7B 進階配置**：具備 24 GB 以上統一記憶體或顯存之設備，可改用 `--config configs/mlx_lora_m4_v3_7b.yaml`（`Qwen2.5-7B-Instruct-4bit`）。
 4. **人機協作主動學習飛輪**：透過 Vyutpatti 的**「主動審校」佇列**或閱讀器段內萊比錫編輯器修正高歧義詞素後，條目將即時升級為 `Verified` 黃金語料，並自動同步專屬術語規則至 `grammar_kb.json`（於推論時確定性強制生效，並於下輪 V3.x 微調中持續回饋強化）。
@@ -432,7 +432,7 @@ Vyutpatti 的建置深深得益於學術界與開源社群所打造的開放語�
 
 最初動念開發這套工具，是出於研讀向柏霖（Guillaume Jacques）及其研究團隊以法文撰寫的西夏語語言學描寫、早期俄語西夏語文學專著，以及亞歷山大·佐林（Alexander Zorin）近年俄文專著的切身需求。當時正值密集備考德語階段，無暇系統學習法語，以往只能仰賴精通法、俄語的友人協助閱讀這些研究。Vyutpatti 正是從這份實際的研究需求中生長出來的。
 
-在最初階段，系統會自動生成初步的語法標註並匯入個人語料庫，當時尚未以個人精校的黃金資料庫進行修正與微調，輸出仍主要依賴底層模型的語言能力與內建參考規則。*（更新：自撰寫此段後記以來，Vyutpatti 已陸續實作遵循姬越標準的主動學習黃金審校佇列、人工校定自動回寫知識庫術語規則，以及透過 `tangut-glosser` V3 展開的本機 QLoRA 迭代微調。）*
+在最初階段，系統會自動生成初步的語法標註並匯入個人語料庫，當時尚未以個人精校的黃金資料庫進行修正與微調，輸出仍主要依賴底層模型的語言能力與內建參考規則。*（更新：自撰寫此段後記以來，Vyutpatti 已陸續實作主動學習黃金審校佇列、人工校定自動回寫知識庫術語規則，以及透過 `tangut-glosser` V3 展開的本機 QLoRA 迭代微調。）*
 
 在研究過程中，我時常感到有必要將散落於各類專著、期刊論文與腳註之中、關於個別西夏字詞義與句法功能的新見解系統性地蒐集起來。既有的學術文獻裡，即便整體水準平平的文章也可能在某條腳註藏有精闢洞見；反之某篇論著或許引用了極為珍貴的原典例句，卻給出了值得商榷的詮釋。若能效法內藤丘（Nathan Hill）編纂藏語動詞詞典的精神，將這些零散線索匯聚成可檢索的語文學參照庫，對學界必具有極大的參考價值。
 

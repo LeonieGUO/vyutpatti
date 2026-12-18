@@ -1,6 +1,6 @@
 <div align="center">
 
-# Model Card — `tangut-glosser` (V3 · Yue Ji Standard)
+# Model Card — `tangut-glosser` (V3 · Unified Leipzig Standard)
 
 <p>
   <strong>Lexicon-Augmented Local QLoRA Model for Automated Tangut Leipzig Interlinear Glossing</strong><br />
@@ -25,15 +25,15 @@
 |---|---|
 | **Base Model** | `mlx-community/Qwen2.5-3B-Instruct-4bit` (default, swap-free on 16 GB Apple Silicon) · optional `Qwen2.5-7B-Instruct-4bit` (24 GB+ RAM) |
 | **Fine-Tuning Method** | 4-bit QLoRA via Apple `mlx-lm` (`num_layers=14`, `rank=24`, `scale=24.0`, `dropout=0.05`, `lr=7e-5`, `max_seq_length=896`, `500` iterations, `mask_prompt=true`) |
-| **Glossing Standard** | **Yue Ji (*A Tangut Primer*)** canonical morphological segmentation & Leipzig tagset (`GX2024.11` phonological transcription) |
+| **Glossing Standard** | Unified canonical morphological segmentation & Leipzig tagset (`GX2024.11` phonological transcription) |
 | **Inference Augmentation** | Offline **Han Xiaomang** & **Li Fanwen** lexical candidates + `GX2024.11` readings + closed-class functional candidates + live user-verified overrides from `grammar_kb.json` and `Verified` corpus entries |
 | **Target Task** | Contextual word segmentation, functional morpheme disambiguation, 1-to-1 aligned `\gla`/`\glb`/`\glc` Leipzig gloss generation, and scholarly translation (`\ft`) |
 
 ---
 
-### 2. Canonical Segmentation & Leipzig Standard (Yue Ji Standard)
+### 2. Canonical Segmentation & Unified Leipzig Standard
 
-To prevent multi-monograph tag fragmentation, all training and evaluation splits are normalized to a single canonical standard anchored to **Yue Ji's *A Tangut Primer***:
+To prevent multi-monograph tag fragmentation, all training and evaluation splits are normalized to a single canonical segmentation and Leipzig glossing standard:
 
 - **Lexical compounds**: Kept grouped as a single token with `.` joining `GX2024.11` syllables (e.g., `𗰗𗍫` → `ġha̱h².nnə¹`).
 - **Prefixes**: Split as independent tokens with a trailing hyphen `-` (`DIR1-`, `DIR2-`, `NEG-`, `PROH-`, `POT-`, `PL-`).
@@ -91,15 +91,15 @@ Evaluated on an **Apple M4 (16 GB Unified Memory)** using dual splits:
 |---|---|
 | **基礎模型** | `mlx-community/Qwen2.5-3B-Instruct-4bit`（預設，可於 16 GB Apple Silicon 無置換流暢訓練）· 可選 `Qwen2.5-7B-Instruct-4bit`（24 GB+ 記憶體） |
 | **微調方法** | 透過 Apple `mlx-lm` 進行 4-bit QLoRA 微調（`num_layers=14`、`rank=24`、`scale=24.0`、`dropout=0.05`、`lr=7e-5`、`max_seq_length=896`、`500` 步、`mask_prompt=true`） |
-| **標註體系** | **姬越（Yue Ji）《*A Tangut Primer*》**統一詞法切分與萊比錫標籤體系（搭配 `GX2024.11` 擬音） |
+| **標註體系** | 統一詞法切分與萊比錫標籤體系（搭配 `GX2024.11` 擬音） |
 | **推論增強機制** | 離線注入**韓小忙**與**李範文**詞典候選義項、`GX2024.11` 擬音、閉合類虛詞候選，以及使用者於 `grammar_kb.json` 與 `Verified` 語料庫中審定的個人術語覆寫規則 |
 | **核心任務** | 語境分詞、功能虛詞消歧、嚴格 1 對 1 對齊之 `\gla`/`\glb`/`\glc` 萊比錫標註與學術語譯（`\ft`） |
 
 ---
 
-### 2. 姬越標準統一體系（V3）
+### 2. 統一詞法切分與萊比錫標註體系（V3）
 
-為避免不同專著標籤體系混雜導致模型分歧，所有訓練與評測集均統一正規化至**姬越《*A Tangut Primer*》**體系：
+為避免不同專著標籤體系混雜導致模型分歧，所有訓練與評測集均統一正規化至單一標準體系：
 
 - **實詞複合詞**：保留為單一詞項，多音節 `GX2024.11` 擬音以 `.` 連接（如 `𗰗𗍫` → `ġha̱h².nnə¹`）。
 - **前綴**：獨立成詞並附尾連字號 `-`（`DIR1-`、`DIR2-`、`NEG-`、`PROH-`、`POT-`、`PL-`）。
