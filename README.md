@@ -3,85 +3,190 @@
 > *Man treibt Philosophie, weil man es will.*  
 > *Man treibt Philologie, weil man es muss.*
 
-**Vyutpatti** is an open-source philological reading workbench, automated Leipzig interlinear glossing suite, multi-encoding Tangut font converter, and structured corpus environment built for **Sanskrit**, **Classical Tibetan**, and **Tangut** Buddhist Studies and Historical-Comparative Linguistics.
+**Vyutpatti** is an open-source philological reading workbench, automated Leipzig interlinear glossing suite, multi-encoding Tangut font converter, and NotebookLM-style structured corpus & knowledge base built for **Sanskrit**, **Classical Tibetan**, and **Tangut** Buddhist Studies and Historical-Comparative Linguistics.
+
+**Vyutpatti（ཚིག་དོན་རིག་པ།）**是一套面向**梵語**、**古典藏語**與**西夏語**佛教研究及歷史比較語言學的開源多語語文學閱讀工作台、自動化萊比錫逐詞標註系統、多編碼西夏字體轉換器，以及 NotebookLM 式結構化語料庫與知識庫環境。
 
 Its editorial, transliteration, and bibliographical conventions strictly follow Dorji Wangchuk, *Hamburg Manual of Style for Tibetology (HMST)*, version of November 3, 2026 (Hamburg: Universität Hamburg, 2026).
 
+本專案的編輯體例、轉寫規範與書目引著嚴格遵循多傑旺秋（Dorji Wangchuk）教授所編《漢堡藏學體例手冊》（*Hamburg Manual of Style for Tibetology, HMST*，2026 年 11 月 3 日版，漢堡大學）。
+
 ---
 
-## Core Architecture & Modules
+## Core Architecture & Modules · 核心架構與功能模組
 
-### 1. Multilingual Philological Reading Workbench with Automated OCR, Inline Glossing & Live Corpus Sync
-- **Automated OCR, Inline Leipzig Glossing & Full-Site Live Synchronization**: Directly inside the reading workflow, Vyutpatti recognizes and extracts **Tangut**, **Sanskrit**, and **Classical Tibetan** passages embedded within academic monographs and journal articles (via built-in OCR pipelines and embedded PDF/OOXML font-table decoding) and renders strict **Leipzig Glossing Rules** interlinear blocks (`\num`, `\ex`, `\gla`, `\glb`, `\glc`, `\ft`) directly beneath each paragraph. Scholars can edit transcriptions (`source`) or Leipzig gloss blocks inline inside the Reader—automatically synchronizing updates across the **Tangut Corpus**, **Morpheme Concordance Index**, **Lexicon Lookup**, and local gloss memory while cleanly migrating modified keys and promoting human-proofread edits to **`Verified`** status.
-- **Appendix Phonetic Transcription ↔ HMST Tibetan Wylie Restoration**: Tibetology papers often employ phonetic transcriptions in running prose (e.g., *Khenpo Wangchuk Sönam*, *Nyingma*, *Sakya*, *Yasel*, *Lama*) and relegate Tibetan Wylie equivalents to an appendix or glossary table. Vyutpatti provides:
-  - **Zero-Token Heuristic Scanner & Optional AI Extractor**: Automatically parses appendix tables, glossary lists, and inline `Phonetic (Wylie)` definitions into an editable per-document glossary normalized to HMST orthography.
-  - **Live Paragraph Restoration Bar & 0-Token Retroactive Annotation**: Displays an unobtrusive HMST restoration strip beneath matching paragraphs (with one-click Markdown copy), injects matched glossary pairs into live translation prompts, and supports one-click idempotent zero-token retroactive annotation across already-translated paragraphs.
+### 1. Multilingual Philological Reading Workbench with Automated OCR, Inline Glossing & Live Corpus Sync · 多語語文學閱讀工作台（內建 OCR、段內逐詞標註與全站即時連動）
+
+- **Automated OCR, Inline Leipzig Glossing & Full-Site Live Synchronization**: Directly inside the reading workflow, Vyutpatti recognizes and extracts **Tangut**, **Sanskrit**, and **Classical Tibetan** passages embedded within academic monographs and journal articles (via built-in OCR pipelines and embedded PDF/OOXML font-table decoding) and renders strict **Leipzig Glossing Rules** interlinear blocks (`\num`, `\ex`, `\gla`, `\glb`, `\glc`, `\ft`) directly beneath each paragraph. Scholars can edit transcriptions (`source`) or Leipzig gloss blocks inline inside the Reader—automatically synchronizing updates across the **Tangut Corpus**, **Morpheme Concordance Index**, **Lexicon Lookup**, **Terminology & Grammar Knowledge Base (`grammar_kb.json`)**, and local gloss memory while cleanly migrating modified keys and promoting human-proofread edits to **`Verified`** status.
+
+  **自動 OCR、段內萊比錫標註與全站即時連動**：在閱讀學術專著與期刊論文的同時，Vyutpatti 可直接辨識並擷取文中夾雜的**西夏文**、**梵文**與**古典藏文**引文（結合內建 OCR 管線與 PDF／OOXML 內嵌字體編碼解碼），在段落下方即時渲染嚴格遵循**萊比錫語法標註規則**的四行對齊區塊（`\num`、`\ex`、`\gla`、`\glb`、`\glc`、`\ft`）。研究者可於閱讀器內直接修正原典錄文或逐詞標註，系統會自動將校定結果同步至**西夏語語料庫**、**詞素索引**、**辭書例句**、**語法與術語知識庫（`grammar_kb.json`）**及本機標註記憶，同時平滑遷移修改後的索引鍵，並自動升級為最高優先級的 **`Verified`（已審定）** 黃金語料。
+
+- **Appendix Phonetic Transcription ↔ HMST Tibetan Wylie Restoration**: Tibetology papers often employ phonetic transcriptions in running prose (e.g., *Khenpo Wangchuk Sönam*, *Nyingma*, *Sakya*, *Yasel*, *Lama*) and relegate Tibetan Wylie equivalents to an appendix or glossary table. Vyutpatti provides a **Zero-Token Heuristic Scanner & Optional AI Extractor** that parses appendix tables, glossary lists, and inline `Phonetic (Wylie)` definitions into an editable per-document glossary normalized to HMST orthography, paired with a **Live Paragraph Restoration Bar & 0-Token Retroactive Annotation** strip beneath matching paragraphs (with one-click Markdown copy) that injects matched glossary pairs into live translation prompts and retroactively annotates already-translated paragraphs at zero token cost.
+
+  **附錄音譯 ↔ HMST 藏文威利轉寫自動還原**：藏學論文常於正文採用音譯拼寫（如 *Khenpo Wangchuk Sönam*、*Nyingma*、*Sakya*、*Yasel*、*Lama*），而將藏文威利轉寫置於文末附錄或詞表。Vyutpatti 內建**零 Token 啟發式掃描器與可選 AI 擷取器**，可自動解析附錄表格、詞表與行內對照，整理為符合 HMST 正字法的可編輯文獻專名表；閱讀時於對應段落下方呈現**即時還原條（支援一鍵複製 Markdown）**，並同步注入即時翻譯提示詞，亦支援一鍵零 Token 批次補註已翻譯段落。
+
 - **Strict HMST Orthography Enforcement**: Enforces *Hamburg Manual of Style for Tibetology* typography across translations, literature reviews, citations, and Q&A—strictly distinguishing roman hyphenated proper nouns with root-letter (*ming gzhi*) capitalization (`mKhan-po dBang-phyug-bsod-nams`, `rNying-ma`, `Sa-skya`, `bKa’-brgyud`, `dGe-lugs`, `sDe-dge`, `rDzogs-chen`), italicized space-separated Tibetan book titles with initial root-letter capitalization and preserved `g.y` dot (`*g.Ya’ sel*`, `*bKa’ ’gyur*`, `*bsTan ’gyur*`), italicized lowercase common terms and textual citations (`*bla ma*`, `*gter ma*`, `*snang sog gong gsum zhes pa ma gtogs*`), curly apostrophes `’` (`U+2019`), and full Sanskrit IAST conventions.
-- **Bilingual Interface & Adaptive Target Translation Language (`中文` / `English`)**: Features a one-click **`中文 / EN`** switcher across the Home Portal, Top Bar, Login Gate, and **Settings** that instantaneously switches both the entire web interface AND the target language of every AI workflow (Reader paper translation, Leipzig interlinear gloss `\glc`/`\ft`, Gemini Academic Tutor, Cross-Document Knowledge Base Q&A, AI hierarchical outlines, phonetic-to-Wylie annotations, and *Forschungsgeschichte* literature reviews). In **Chinese (`zh`)** mode, foreign scholarship (English, French, German, Russian, Japanese, Tibetan, Sanskrit, Tangut) translates into academic Chinese while preserving Simplified or Traditional Chinese originals verbatim without forced script conversion; in **English (`en`)** mode, non-English scholarship (Chinese, German, French, Russian, Japanese, Tibetan, Sanskrit, Tangut) translates into rigorous scholarly English while preserving English originals verbatim.
+
+  **嚴格執行 HMST 藏學正字法規範**：在譯文、文獻綜述、引著與問答全流程貫徹《漢堡藏學體例手冊》排版體例——精確區分正體連字號專名與基字（*ming gzhi*）大寫（`mKhan-po dBang-phyug-bsod-nams`、`rNying-ma`、`Sa-skya`、`bKa’-brgyud`、`dGe-lugs`、`sDe-dge`、`rDzogs-chen`）、斜體分詞藏文書名與首音節基字大寫及 `g.y` 隔音點（`*g.Ya’ sel*`、`*bKa’ ’gyur*`、`*bsTan ’gyur*`）、斜體小寫普通術語與引文（`*bla ma*`、`*gter ma*`）、彎撇號 `’`（`U+2019`），以及完整的梵文 IAST 轉寫體例。
+
+- **Bilingual Interface & Adaptive Target Translation Language (`中文` / `English`)**: Features a one-click **`中文 / EN`** switcher across the Home Portal, Top Bar, Login Gate, and **Settings** that instantaneously switches both the entire web interface AND the target language of every AI workflow (Reader paper translation, Leipzig interlinear gloss `\glc`/`\ft`, Gemini Academic Tutor, Cross-Document Knowledge Base Q&A, AI hierarchical outlines, phonetic-to-Wylie annotations, and *Forschungsgeschichte* literature reviews). In **Chinese (`zh`)** mode, foreign scholarship (English, French, German, Russian, Japanese, Tibetan, Sanskrit, Tangut) translates into academic Chinese while preserving Simplified or Traditional Chinese originals verbatim without forced script conversion; in **English (`en`)** mode, non-English scholarship translates into rigorous scholarly English while preserving English originals verbatim.
+
+  **中英雙語介面與自適應翻譯目標語（`中文` / `English`）**：首頁、頂部導覽列、登入閘道與**設定**均提供一鍵 **`中文 / EN`** 切換，即時聯動全站介面與所有 AI 工作流（論文翻譯、萊比錫逐詞標註 `\glc`/`\ft`、學術導師問答、跨文獻知識庫檢索、AI 層級大綱、專名還原與研究史綜述）。在**中文模式**下，英、法、德、俄、日、藏、梵、西夏等外文文獻自動譯為學術中文，中文原文則依繁簡原貌保留；在**英文模式**下，非英文文獻自動譯為嚴謹學術英文，英文原文保持原貌。
+
 - **Paragraph-Aligned Bilingual Reading, Inline Editing/Deletion & Automatic Journal TOC Parsing**: Supports drag-and-drop import of PDFs (automatic internal batch slicing with exact source page tagging and automatic detection/line-by-line list formatting of journal and monograph Table of Contents pages with dot-leaders), Word (`.docx`) documents, and bilingual Markdown, and can also automatically fetch, process, and read scholarly blog and web articles. Preserves intentional multi-line typography (mastheads, stanzas, trilingual parallels, TOC entries) and provides inline paragraph editing (source, translation, page label) and two-step deletion (for removing unrelated journal covers, advertisements, or front matter) with automatic paragraph re-indexing, outline synchronization, and cloud sync.
+
+  **段落對照雙語閱讀、行內編修刪段與期刊目錄自動排版**：支援拖曳匯入 PDF（內部分批切頁、精確標註原文頁碼，並自動辨識期刊與專著目錄頁逐條排版）、Word（`.docx`）與雙語 Markdown，亦可自動擷取、處理並閱讀學術部落格與網頁文章。完整保留刊頭、偈頌、多語對照與目錄等多行排版，並提供行內段落編修（原文、譯文、頁碼）與二段確認刪段（便於清除期刊封面、廣告或雜頁），同時自動重排段號、同步大綱與雲端備份。
+
 - **Cross-Document Knowledge Base & Historiographic Literature Review**: Full-text retrieval and synthesis across imported monographs, journal articles, blogs, and study notes, generating chronological research histories (*Forschungsgeschichte*) and doctrinal/linguistic lineage reviews adhering strictly to HMST citation and bibliography standards.
 
-### 2. Automated Leipzig Interlinear Glossing & Local Fine-Tuned Tangut NLP Model
-All primary-language citations—whether rendered inline inside the reader or authored in the dedicated Gloss Studio—strictly conform to the **Leipzig Glossing Rules** with deterministic 1-to-1 token alignment validation:
-- **Local Fine-Tuned Tangut NLP Auto-Glosser (`tangut-glosser` V3 · Yue Ji Standard)**: Supports a dedicated locally fine-tuned QLoRA model (trained via Apple Silicon MLX or PyTorch on curated interlinear grammars, annotated editions, `UD_Tangut-MiCA`, and `GX2024.11` phonological tables from `semakosa/tangut-tools`) anchored strictly to **Yue Ji's *A Tangut Primer*** segmentation and Leipzig glossing standard (independent prefix tokens with trailing `-`, suffix/enclitic tokens with leading `-`, multi-character lexical compounds joined by `.` in `GX2024.11`), enriched with offline **Han Xiaomang** & **Li Fanwen** lexicon candidates, gold-standard upsampling, and dual in-domain + out-of-domain cross-genre benchmarks. Scholars can toggle and test the local inference endpoint (`http://127.0.0.1:8765`) directly inside **Settings** for zero-API-token automated Tangut Leipzig glossing, with seamless fallback to Gemini when offline.
-- **Self-Contained Philological Engine & Auto-Updating Local FlagRain Tangut OCR**: Built-in local preprocessing handles space-free Classical Tibetan Unicode ↔ hyphenated EWTS Wylie conversion, Devanagari ↔ IAST transliteration, offline Tangut lexical and phonological lookup (`GX2024.11` & Gong Hwang-cherng reconstructions), and pure OCR bridges—running **FlagRain `tangut-mixocr`** (`mixocr-v4.9`, ONNX Runtime) locally on CPU with automatic 12-hour GitHub upstream model checks and one-click updates in **Settings** (seamlessly falling back to `ocr.flagrain.cn` on stateless cloud deployments), alongside DharmaMitra OCR for Sanskrit/Tibetan without invoking external dictionary billing APIs.
-- **Publication-Grade Multi-Script & Full-Coverage IPA Typography**: Bundles complete, unsubsetted **Charis SIL** (`Regular` & `Italic`) with OpenType `ccmp`/`mark`/`mkmk` positioning for full IPA and combining-diacritic fidelity (e.g., `ɨ̣`, `mji̠j¹`, `ə̱`, `ˑ`, `ɣ`, `ŋ`, `dź`, `ś`, superscript tone numerals), **Tiro Devanagari Sanskrit** (`Regular` & `Italic`) for classical Sanskrit Devanagari typography across the entire site, **Qomolangma Ume** for Tibetan, **Tangut N4694** (`U+17000–U+18D7F`), and the bundled manuscript background artwork (`client/public/manuscript-bg.jpg`) so every cloned installation renders identically out of the box.
-- **Publication-Ready 1-Click Exports**:
-  - **LaTeX (`ExPex`)**: Compiles directly to `\ex ... \begingl \gla ... \glb ... \glc ... \endgl \xe` with `\textsc{...}` small-caps morphological abbreviations.
-  - **Obsidian (`obsidian-ling-gloss`)**: Outputs clean fenced ```` ```gloss ```` blocks ready for immediate rendering inside Obsidian research vaults.
-  - **Typst (`typst.app` / `@preview/leipzig-glossing:0.5.0`)**: Exports ready-to-compile `#example((...))` calls with `#smallcaps[...]` grammatical tags.
-
-### 3. Built-In Tangut Font Converter (`V1.5` Engine) & Online Unicode Tangut Input Method
-Legacy Tangut scholarship frequently encodes Tangut graphs in incompatible non-Unicode CJK or PUA typefaces, while cross-device research often lacks a locally installed Rime/Tangut IME. Vyutpatti integrates both suites directly on the 3-column home portal at zero API token cost:
-- **Online Unicode Tangut Input Method (`tangut_xhzd` 6,090-Glyph Table · Zero-Token Offline)**: Type standard Unicode Tangut directly in the browser (both in a dedicated **Online Tangut IME** workspace and via a collapsible inline IME bar inside Lexicon Lookup) using **Four-Corner Codes** (`a–e` selection keys, remaining-code highlighting, `[`/`]` paging, and a collapsible Four-Corner reference cheatsheet), **Li Fanwen *Xia-Han Zidian* serial numbers (`0001–6090`)**, **fuzzy Gong Hwang-cherng / GX2024.11 phonological readings**, or **Chinese semantic keywords**—with one-click handoff to Lexicon Lookup, Leipzig Gloss Studio, or the Font Converter.
-- **Bidirectional Font Encoding Conversion**: Converts losslessly across **Jing Yongshi (JYS / `Xixia Ziti`, 5,992 glyphs)**, **Taiwan `tangut` font (5,735 glyphs)**, **Taiwan XMXH PUA font (`Xin Mingxihei`, 5,778 glyphs)**, **Li Fanwen *Xia-Han Zidian* indices (`L08-xxxx`, 6,006 entries)**, and **Standard Unicode Tangut (`U+17000–U+18D7F`)** (with an optional scoped `XXZT` glyph preview toggle when a local `XXZT_JYS.ttf` is placed in `client/public/fonts/`).
-- **Paste Text or Drag-and-Drop Word (`.docx`) / PDF / Text**:
-  - **Layout-Preserving `.docx` Conversion**: Parses OOXML runs (`w:r` / `w:rFonts`) across `document.xml`, `footnotes.xml`, `endnotes.xml`, headers, and footers, converting *only* runs tagged with legacy Tangut fonts so regular Chinese/Latin prose stays completely untouched, while preserving tables, highlights, and footnotes in the downloadable converted `.docx`.
-  - **PDF & Plain-Text Support**: Extracts text from dragged `.pdf`, `.txt`, `.md`, or `.csv` files, converts instantaneously at zero token cost, and allows one-click handoff to the Leipzig Gloss Studio.
-
-### 4. Tangut Corpus, Philological Apparatus, Morpheme Concordance & Private Dictionary Suite
-- **Three-State Philological Isolation (`Verified` / `Imported` / `Draft`)**: Eliminates AI error propagation by strictly separating temporary AI responses (`gloss_runtime_cache.json`) from the permanent curated corpus (`gloss_cache.json`, with zero silent eviction). Every corpus record carries an explicit curation state:
-  - **`Verified` (Human-Verified Gold)**: Highest priority for prompt terminology memory and fine-tuning datasets; protected against accidental downgrade; automatically assigned when a scholar edits and saves a Leipzig gloss inline in the Reader or Corpus editor.
-  - **`Imported` (Scholarly Reference)**: Curated interlinear examples from reference grammars, monographs, annotated editions, and `UD_Tangut-MiCA` (tagged cleanly by primary source, e.g., *Lotus Sūtra* Ch. 25 and *Avataṃsaka Sūtra* Fasc. 77).
-  - **`Draft` (Unverified AI Draft)**: Automatically quarantined from prompt few-shot hints, Morpheme Concordance aggregation, and NLP training sets until a scholar proofreads and promotes the entry via the inline editor.
-- **Active-Learning Gold Review Queue (Yue Ji Standard)**: Built directly into the Tangut Corpus workspace (`Active Review` tab / `GET /api/corpus/review-queue`), automatically scoring and prioritizing unverified entries containing high-ambiguity functional morphemes (e.g., `𗗙` `-OBJ`/`-GEN`, `𘂆` `FOC`/`-2DU`/`CONC`, `𗫂` `TOP`, directional prefixes `DIR1-`/`DIR2-`), legacy non-Yue-Ji tags, glued affixes, or uncertain tokens, with live Yue Ji auto-normalization previews and one-click promotion to `Verified` gold training data.
-- **Zero-Dependency SQLite + FTS5 Indexing & Atomic JSON Sync**: Powered by Node's built-in `node:sqlite` + FTS5 full-text search (with automatic local SSD mirroring to prevent cloud-mount locking on Google Drive or Cloud Run GCS FUSE, atomic JSON write-back for portability, and automated regression tests covering isolation, active-learning review prioritization, HMST orthography, phonetic restoration, and live Reader-to-Corpus sync).
-- **Bundled Multilingual Sample Corpus (*Juyongguan Cloud Platform* / 居庸關雲台東壁〈造塔功德記〉) & Multi-Lingual Parallel Text Collation (`Tangut` · `Classical Tibetan` · `Classical Chinese` · `Old Uyghur`)**: Ships out of the box on every fresh clone with **177 `Verified` Leipzig-glossed Tangut corpus entries** and the full **264-unit multilingual parallel edition** of the *Juyongguan Cloud Platform East-Wall Inscription* (*Zaota Gongdeji* / 造塔功德記) as an immediately browsable starter test corpus (alongside built-in `UD_Tangut-MiCA` *Lotus Sūtra* and *Avataṃsaka Sūtra* parallel editions). Supports both **Side-by-Side Multi-Column Collation** and **Stacked Interlinear Gloss** modes, language-track visibility toggles, reference appendices, and FTS5 cross-language search.
-- **Multi-Scholar Philological Apparatus (Competing Interpretations)**: Attach unlimited structured scholarly interpretations directly beneath any canonical Leipzig gloss block—recording scholar name, HMST citation/page/footnote, target morpheme, proposed phonological or syntactic reading, epistemic stance (`Consensus`, `Alternative`, `Critique`, or `Personal Note`), and commentary—all indexed by FTS5.
-- **Cross-Monograph Morpheme Concordance Index**: Aggregates all trusted (`Verified` & `Imported`) tokens by headword to display attested `GX2024.11` reconstructions, competing gloss distributions across monographs, source breakdowns, linked scholarly apparatus, and expandable KWIC context examples—with a one-click filter spotlighting morphemes with cross-monograph analytical divergences.
-- **Unified Tangut Lexicon, Radicals, Similar Glyphs & Grammatical Phenomenon Lookup**: Dedicated dictionary workspace featuring an embedded inline Tangut IME, four interactive discovery modes—**(a) General Exact & Fuzzy Lookup** (diacritic/tone-stripped phonological matching, multi-character decomposition, Chinese glosses, four-corner codes, and K/L/S indices), **(b) Radical & Component Decomposition Lookup** (742 Tangut components with positional `Left`/`Right`/`Top` filters, stroke filtering, and multi-component intersection), **(c) Visually Similar / Confusable Glyph Comparison** (ranking paleographically confusable glyphs by same-position components, four-corner overlap, stroke proximity, and dictionary cross-references—also accessible via a one-click button on every headword card), and **(d) Chinese-to-Tangut Semantic Jump** (ranking semantically corresponding Tangut graphs from Han Xiaomang and Li Fanwen definitions with Traditional/Simplified normalization and instant one-click jump)—plus a sticky, zero-scroll **Segmented Section Switcher Bar** beneath the search input. Results are organized across three structured panels: (1) exact primary entries from Han Xiaomang's *Xixiawen Cidian* followed immediately by **Li Fanwen's *Jianming Xia-Han Zidian*** (locally OCR'd via auto-updating **FlagRain `tangut-mixocr`** with phonology lines, English and Chinese glosses, collapsible raw OCR transcripts, and clickable original scanned page buttons across all 730 pages alongside Han Xiaomang's 4,872 pages), with attested primary examples from both dictionaries rendered inline via pre-glossed **Leipzig interlinear blocks** and incidental cross-mentions neatly separated underneath; (2) **automatic grammatical-particle & linguistic-rule detection** cross-referenced against the embedded grammar knowledge base (e.g., `TOP`, `AntiERG`, `FOC/-2DU/-CONC`, directional prefixes, and converbs); and (3) stratified whole-corpus Leipzig examples (`Verified` / `Imported` vs. `Draft`).
-- **Complete Included Tangut Dictionary Data Pack (Auto-Downloaded from GitHub Releases)**: Every cloned installation automatically receives the complete pre-built Tangut lexicographical data pack—hosted directly on this repository's [`dict-data-v1` GitHub Release](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) and downloaded automatically into `~/.vyutpatti-dictionaries/` on first `npm start` (or manually via `npm run download-dicts`, with `--text-only` for a fast 38 MB text-only install). The included pack contains:
-  - **`tangut_dict_text.sqlite.gz` (~38 MB compressed)**: Full **Han Xiaomang *Xixiawen Cidian*** (25,209 rich entries, 21,651 primary examples, 742 positional components/radicals) + **Li Fanwen *Jianming Xia-Han Zidian*** (4,505 FlagRain `mixocr-v4.9` OCR entries and 10,883 examples) + **22,714 pre-glossed Leipzig interlinear alignments** rendered directly inside the dictionary interface.
-  - **`li_fanwen_pages.sqlite` (~137 MB) & `han_xiaomang_pages.sqlite` (~388 MB)**: All **730** clickable original scanned pages of Li Fanwen's *Jianming Xia-Han Zidian* and all **4,872** clickable original scanned pages of Han Xiaomang's *Xixiawen Cidian* for immediate side-by-side verification (for non-commercial academic study and philological research).
-  - Local rebuild scripts (`scripts/build_tangut_dictionaries.py`, `scripts/upgrade_han_rich_detail.py`, `scripts/ocr_li_fanwen_flagrain.py`, and `scripts/ingest_li_fanwen_ocr.py`) remain included for scholars who wish to index custom GoldenDict (`.mdx`/`.mdd`) resources.
-- **Extant Tangut & Khara-Khoto Manuscript Catalog (2024 Edition)**: Includes a local SQLite + FTS5 catalog indexing pipeline (`scripts/build_tangut_catalog_2024.mjs`) for Zhang Enfu's *General Catalog of Extant Tangut and Khara-Khoto Manuscripts (2024 Edition)* (815 pages, 21 major global collections, nearly 20,000 call-number entries), featuring automatic **Cyrillic ↔ Latin homoglyph and Roman-numeral normalization** (so Latin queries like `TK106` or `Inv.5522` transparently match Russian shelfmarks `ТК106` and `Инв.No.5522`).
-- **Targeted Grammar Rule Injection**: Stores hundreds of structured grammatical, phonological, lexical, and textual-criticism rules (directional prefixes, verb stem A/B alternation, hierarchical person agreement, inclusory constructions, case postpositions, converbs, Tibetan-Tangut calques, and manuscript variants) in `grammar_kb.json`. When glossing a passage, only rules matching morphemes present in the target sentence are injected, improving morphological accuracy while keeping token consumption minimal.
-- **Zero-Token Verified Gloss Memory**: Exact clause hits return instantaneously at zero token cost, and recurring lexical items reuse only **`Verified`** and **`Imported`** corpus conventions (never unreviewed AI drafts).
-
-### 5. Universal Dependencies Syntax Search, Statistics, Tree Visualization & Cross-Linguistic Typology
-Accessible directly from both the Home Portal and the Tangut Corpus workspace, Vyutpatti embeds a zero-dependency Universal Dependencies (CoNLL-U) syntactic workbench:
-- **Grew-match Pattern Query Engine**: Supports full `pattern { ... }` and `without { ... }` structural queries (matching node `upos`, `lemma`, `form`, `deprel`, `FEATS`, `Gloss`, `LTranslit` regexes, directed dependency edges `H -[obj|obl]-> D`, and linear precedence `A < B` / `A << B`), paired with one-click linguistic presets (OV/VO argument order, postpositional case markers `N-ADP`, adjectival `amod`, genitive `nmod`, oblique `obl+case`, `advcl`, `acl`, and `det`) and live head-final vs. head-initial ratios.
-- **Dual-Sūtra & Subcorpus Statistical Comparison**: Compares the two Tangut Buddhist sūtras in `UD_Tangut-MiCA`—*Lotus Sūtra* Ch. 25 (*Guanyin* / *Samantamukha*, 84 sentences) vs. *Avataṃsaka Sūtra* Fasc. 77 (419 sentences)—or any two treebanks across sentence length, Mean Dependency Distance (MDD), head-final rate, non-projectivity, 8-dimension word-order profiles, high-frequency case markers (`deprel=case`), verb argument frames, and clickable UPOS/DEPREL divergence tables (`Δ%`).
-- **Publication-Grade Interactive SVG Dependency Tree Visualizer & Round-Trip CoNLL-U I/O**: Renders non-overlapping Bézier dependency arcs with multi-script typography (`Tangut N4694`, `Tiro Devanagari Sanskrit`, `Qomolangma Ume`, `Charis SIL` IPA), light white-paper publication mode vs. dark mode, 10-column token inspection, and one-click exports to **vector `.svg`**, **2× Retina `.png`**, **LaTeX `tikz-dependency`**, and standard **`.conllu`** (fully interoperable with **ArboratorGrew**, **ConlluEditor**, and **Grew-match Web**). Scholars can also upload custom `.conllu` treebanks (e.g., Classical Tibetan, rGyalrong, or externally edited files) directly into the workbench.
-- **Cross-Linguistic Sino-Tibetan & Buddhist Indic UD Comparison**: Bundles official Universal Dependencies reference treebanks—**Tangut (`UD_Tangut-MiCA`)**, **Classical Chinese (`UD_Classical_Chinese-Kyoto`)**, **Modern Chinese (`UD_Chinese-GSD`)**, **Sanskrit (`UD_Sanskrit-UFAL`)**, and **Pāli (`UD_Pali-PaliCanon`)**—plus any user-uploaded treebank into a unified 8-parameter typological comparison matrix (`OV`, `SV`, `Postp N-ADP`, `Adj-N`, `Gen-N`, `Dem-N`, `Rel-N`, `V-Aux`) and syntactic complexity dashboard.
-
-### 6. Cross-Platform Runtime, Multi-Channel Execution, Sync & Quota Governance
-- **Native Cross-Platform Desktop Support (macOS · Windows 10/11 · Linux)**: Runs out of the box with zero C++ compilation (`node:sqlite` built into Node.js 22.13+), automatic pure-JS `unpdf` zero-token local PDF page extraction on Windows/Linux (paired with macOS PDFKit + `unpdf` fallback on macOS), cross-platform Python venv (`.venv\Scripts\python.exe` & `.venv/bin/python3`) and CLI shim (`.cmd`/`.exe`) resolution, Windows-safe SQLite mirroring, and automatic detection of both macOS and Windows Google Drive Desktop mounts.
-- **Multi-Channel Execution & Mainland China-Direct AI Providers**: Supports **Google Gemini** (`Gemini 4 Neon` primary with adaptive `low` / `medium` / `high` thinking depth), zero-API-billing execution via the locally fine-tuned `tangut-glosser` NLP engine and local Antigravity CLI (`agy`), AND native OpenAI-compatible streaming adapters for **Mainland China-direct APIs**—**DeepSeek** (`deepseek-chat` / `deepseek-reasoner`), **Alibaba Cloud DashScope Qwen** (`qwen-plus` / `qwen-max` / `qwq-plus`), **Zhipu GLM BigModel** (`glm-4-plus` / `glm-4-air` / `glm-4-flash`), **Moonshot Kimi** (`kimi-k2` / `moonshot-v1`), **Volcengine Ark Doubao**, and **Custom OpenAI-Compatible / Local Ollama** endpoints (with automatic zero-token `unpdf` text extraction for PDF batch translation and live connectivity testing in **Settings**).
-- **Unified Multi-Provider Subscription & Dual-Currency (`CNY ¥` / `USD $`) Usage Monitor**: Periodically monitors active Google AI subscription tier alongside per-provider token consumption and dual-currency cost estimates (`CNY ¥` & `USD $`) across Gemini and all Chinese OpenAI-compatible providers, with direct links to DeepSeek, Alibaba Cloud Bailian, Zhipu, Moonshot, Volcengine, and Google Cloud billing consoles.
-- **Cloud-Backed Library & China-Direct WebDAV Sync**: Persists all documents, footnotes, phonetic glossaries, notes, HMST rules, grammar rules, and gloss corpora as inspectable JSON and Markdown files in a user-selected directory (auto-detecting **Nutstore / 堅果雲**, **OneDrive**, **Baidu Netdisk**, **Aliyun Drive**, **Google Drive**, and **iCloud Drive**), with native zero-dependency **WebDAV Push/Pull Sync** (Nutstore / Alist / Nextcloud / Synology NAS), optional GitHub Release mirror support (`VYUTPATTI_GITHUB_MIRROR`), and bidirectional Google Cloud Storage / Cloud Run deployment.
+  **跨文獻 NotebookLM 式知識庫與研究史綜述**：跨已匯入的專著、期刊論文、學術部落格與個人讀書筆記進行全文檢索與綜合分析，自動梳理按年代推進的學術研究史（*Forschungsgeschichte*）與教義／語言學脈絡綜述，並嚴格套用 HMST 引著與參考文獻格式。
 
 ---
 
-## Quick Start
+### 2. Automated Leipzig Interlinear Glossing & Local Fine-Tuned Tangut NLP Model · 自動化萊比錫逐詞標註與本地微調西夏語 NLP 模型
+
+All primary-language citations—whether rendered inline inside the reader or authored in the dedicated Gloss Studio—strictly conform to the **Leipzig Glossing Rules** with deterministic 1-to-1 token alignment validation:
+
+所有原典語料引文——無論於閱讀器段落下方即時生成，或在獨立的萊比錫標註工作台編撰——均嚴格遵循**萊比錫語法標註規則**，並經過確定性的逐詞 1 對 1 對齊校驗：
+
+- **Local Fine-Tuned Tangut NLP Auto-Glosser (`tangut-glosser` V3 · Yue Ji Standard)**: Supports a dedicated locally fine-tuned QLoRA model (trained via Apple Silicon MLX or PyTorch on curated interlinear grammars, annotated editions, `UD_Tangut-MiCA`, and `GX2024.11` phonological tables from `semakosa/tangut-tools`) anchored strictly to **Yue Ji's *A Tangut Primer*** segmentation and Leipzig glossing standard (independent prefix tokens with trailing `-`, suffix/enclitic tokens with leading `-`, multi-character lexical compounds joined by `.` in `GX2024.11`), enriched with offline **Han Xiaomang** & **Li Fanwen** lexicon candidates, gold-standard upsampling, immediate injection & deterministic enforcement of user-verified terminology overrides from `grammar_kb.json` and `Verified` corpus entries, and dual in-domain + out-of-domain cross-genre benchmarks. Scholars can toggle and test the local inference endpoint (`http://127.0.0.1:8765`) directly inside **Settings** for zero-API-token automated Tangut Leipzig glossing, with seamless fallback to Gemini when offline.
+
+  **本地微調西夏語 NLP 自動標註引擎（`tangut-glosser` V3 · 姬越標準）**：支援以 Apple Silicon MLX 或 PyTorch 在本機微調的專屬 QLoRA 模型（訓練集整合審校語法書、標註本、`UD_Tangut-MiCA` 與 `semakosa/tangut-tools` 的 `GX2024.11` 擬音表），嚴格遵循**姬越（Yue Ji）《*A Tangut Primer*》**切分與萊比錫標註體例（前綴獨立帶尾連字號 `-`、後綴／附著成分帶首連字號 `-`、多字複合詞擬音以 `.` 連接），融合離線**韓小忙**與**李範文**詞典候選、黃金語料過採樣、雙重同域／跨域基準評測，並於推論與後處理階段即時套用使用者在 `grammar_kb.json` 與 `Verified` 語料中審定的專屬詞彙規則。研究者可在**設定**中一鍵啟用與測試本機端點（`http://127.0.0.1:8765`），達成零 API Token 西夏語自動標註，離線時自動無縫回退至 Gemini。
+
+- **Self-Contained Philological Engine & Auto-Updating Local FlagRain Tangut OCR**: Built-in local preprocessing handles space-free Classical Tibetan Unicode ↔ hyphenated EWTS Wylie conversion, Devanagari ↔ IAST transliteration, offline Tangut lexical and phonological lookup (`GX2024.11` & Gong Hwang-cherng reconstructions), and pure OCR bridges—running **FlagRain `tangut-mixocr`** (`mixocr-v4.9`, ONNX Runtime) locally on CPU with automatic 12-hour GitHub upstream model checks and one-click updates in **Settings** (seamlessly falling back to `ocr.flagrain.cn` on stateless cloud deployments), alongside DharmaMitra OCR for Sanskrit/Tibetan without invoking external dictionary billing APIs.
+
+  **內建離線語文學引擎與自動更新本機 FlagRain 西夏 OCR**：內建本機前處理管線，無需外部付費 API 即可完成無空格古典藏文 Unicode ↔ 連字號 EWTS 威利互轉、天城體 ↔ IAST 轉寫、離線西夏字形與擬音檢索（`GX2024.11` 與龔煌城擬音），並於本機 CPU 直接運行 **FlagRain `tangut-mixocr`**（`mixocr-v4.9`，ONNX Runtime），每 12 小時自動檢查 GitHub 上游模型更新並支援於**設定**一鍵升級（雲端無狀態部署時自動回退至 `ocr.flagrain.cn`），同時銜接 DharmaMitra 進行梵藏純 OCR 擷取。
+
+- **Publication-Grade Multi-Script & Full-Coverage IPA Typography**: Bundles complete, unsubsetted **Charis SIL** (`Regular` & `Italic`) with OpenType `ccmp`/`mark`/`mkmk` positioning for full IPA and combining-diacritic fidelity (e.g., `ɨ̣`, `mji̠j¹`, `ə̱`, `ˑ`, `ɣ`, `ŋ`, `dź`, `ś`, superscript tone numerals), **Tiro Devanagari Sanskrit** (`Regular` & `Italic`) for classical Sanskrit Devanagari typography across the entire site, **Qomolangma Ume** for Tibetan, **Tangut N4694** (`U+17000–U+18D7F`), and the bundled manuscript background artwork (`client/public/manuscript-bg.jpg`) so every cloned installation renders identically out of the box.
+
+  **出版級多文字與全覆蓋國際音標（IPA）排版**：完整內嵌未裁剪的 **Charis SIL**（正體／斜體，支援 OpenType `ccmp`/`mark`/`mkmk` 精確定位，無缺字呈現 `ɨ̣`、`mji̠j¹`、`ə̱`、`ˑ`、`ɣ`、`ŋ`、`dź`、`ś` 與上標聲調數字）、全站古典梵文 **Tiro Devanagari Sanskrit**、藏文 **Qomolangma Ume**、西夏文 **Tangut N4694**（`U+17000–U+18D7F`）與手稿背景底圖，確保任何從 GitHub 克隆安裝的環境開箱即有一致視覺表現。
+
+- **Publication-Ready 1-Click Exports**: Exports cleanly to **LaTeX (`ExPex`)** (`\ex ... \begingl \gla ... \glb ... \glc ... \endgl \xe` with `\textsc{...}` small-caps morphological tags), **Obsidian (`obsidian-ling-gloss`)** (standard fenced ```` ```gloss ```` blocks), and **Typst (`typst.app` / `@preview/leipzig-glossing:0.5.0`)** (`#example((...))` with `#smallcaps[...]` tags).
+
+  **出版級一鍵匯出**：支援一鍵輸出 **LaTeX（`ExPex`）**（含 `\textsc{...}` 小型大寫語法標籤）、**Obsidian（`obsidian-ling-gloss`）** 標準 ```` ```gloss ```` 代碼塊，以及 **Typst（`@preview/leipzig-glossing:0.5.0`）** 可直接編譯的 `#example((...))` 語法。
+
+---
+
+### 3. Built-In Tangut Font Converter (`V1.5` Engine) & Online Unicode Tangut Input Method · 內建西夏字體轉碼器（V1.5 引擎）與線上 Unicode 西夏文輸入法
+
+Legacy Tangut scholarship frequently encodes Tangut graphs in incompatible non-Unicode CJK or PUA typefaces, while cross-device research often lacks a locally installed Rime/Tangut IME. Vyutpatti integrates both suites directly on the 3-column home portal at zero API token cost:
+
+早期西夏學文獻普遍採用彼此不相容的非 Unicode 舊字體（CJK 映射或私用區 PUA），而跨裝置研究時又常缺乏本機西夏輸入法。Vyutpatti 在首頁三欄入口直接整合兩套零 Token 離線工具：
+
+- **Online Unicode Tangut Input Method (`tangut_xhzd` 6,090-Glyph Table · Zero-Token Offline)**: Type standard Unicode Tangut directly in the browser (both in a dedicated **Online Tangut IME** workspace and via a collapsible inline IME bar inside Lexicon Lookup) using **Four-Corner Codes** (`a–e` selection keys, remaining-code highlighting, `[`/`]` paging, and a collapsible Four-Corner reference cheatsheet), **Li Fanwen *Xia-Han Zidian* serial numbers (`0001–6090`)**, **fuzzy Gong Hwang-cherng / GX2024.11 phonological readings**, or **Chinese semantic keywords**—with one-click handoff to Lexicon Lookup, Leipzig Gloss Studio, or the Font Converter.
+
+  **線上 Unicode 西夏文輸入法（`tangut_xhzd` 6,090 字碼表 · 離線零 Token）**：免安裝系統輸入法，於獨立工作台或辭書查字內嵌工具列直接透過**四角號碼**（`a–e` 選字、剩餘碼高亮、`[`/`]` 翻頁與四角口訣速查表）、**李範文《夏漢字典》序號（`0001–6090`）**、**龔煌城／GX2024.11 模糊擬音**或**漢語釋義關鍵字**輸入標準 Unicode 西夏字，並可一鍵送往辭書檢索、萊比錫標註或字體轉碼器。
+
+- **Bidirectional Font Encoding Conversion**: Converts losslessly across **Jing Yongshi (JYS / `Xixia Ziti`, 5,992 glyphs)**, **Taiwan `tangut` font (5,735 glyphs)**, **Taiwan XMXH PUA font (`Xin Mingxihei`, 5,778 glyphs)**, **Li Fanwen *Xia-Han Zidian* indices (`L08-xxxx`, 6,006 entries)**, and **Standard Unicode Tangut (`U+17000–U+18D7F`)** (with an optional scoped `XXZT` glyph preview toggle when a local `XXZT_JYS.ttf` is placed in `client/public/fonts/`).
+
+  **多編碼雙向無損互轉**：支援**景永時西夏字體（JYS / `XXZT`，5,992 字）**、**台灣 `tangut` 字體（5,735 字）**、**台灣新明細黑 PUA 字體（XMXH，5,778 字）**、**李範文《夏漢字典》編號（`L08-xxxx`，6,006 條）**與**標準 Unicode 西夏文（`U+17000–U+18D7F`）**雙向無損轉換（若於本機 `client/public/fonts/` 放入 `XXZT_JYS.ttf`，另可切換局部舊字體字形預覽）。
+
+- **Paste Text or Drag-and-Drop Word (`.docx`) / PDF / Text**: Parses OOXML runs (`w:r` / `w:rFonts`) across `document.xml`, `footnotes.xml`, `endnotes.xml`, headers, and footers, converting *only* runs tagged with legacy Tangut fonts so regular Chinese/Latin prose stays completely untouched while preserving tables, highlights, and footnotes in the downloadable converted `.docx`; also supports zero-token text extraction and instant conversion for dragged `.pdf`, `.txt`, `.md`, and `.csv` files.
+
+  **保留版面之 Word（`.docx`）／PDF／純文字轉碼**：精準解析 OOXML 內文、腳註、尾註、頁首與頁尾的字體標籤（`w:rFonts`），僅轉換標記為舊西夏字體的文字片段，絕不誤傷正常漢字與拉丁文，同時完整保留表格、螢光標記與註腳以供下載；亦支援拖曳 `.pdf`、`.txt`、`.md`、`.csv` 零 Token 即時擷取與轉換。
+
+---
+
+### 4. Tangut Corpus, Philological Apparatus, Morpheme Concordance & Private Dictionary Suite · 西夏語語料庫、校勘考異、詞素索引與全功能辭書系統
+
+- **Three-State Philological Isolation (`Verified` / `Imported` / `Draft`)**: Eliminates AI error propagation by strictly separating temporary AI responses (`gloss_runtime_cache.json`) from the permanent curated corpus (`gloss_cache.json`, with zero silent eviction). Every corpus record carries an explicit curation state: **`Verified`** (human-verified gold, highest priority for prompt memory, local model overrides, and fine-tuning, protected against accidental downgrade), **`Imported`** (curated scholarly references from monographs, grammars, and `UD_Tangut-MiCA`), and **`Draft`** (unverified AI drafts strictly quarantined from prompt hints, Morpheme Concordance, and model training until proofread).
+
+  **三態語料隔離機制（`Verified` / `Imported` / `Draft`）**：嚴格區隔暫存 AI 回應（`gloss_runtime_cache.json`）與永久典藏語料庫（`gloss_cache.json`，永不靜默淘汰），杜絕 AI 幻覺自我污染。每條語料皆具明確審校狀態：**`Verified`（人工審定黃金語料）**擁有最高優先權，自動回饋至標註記憶、本地模型覆寫與微調訓練集且受防降級保護；**`Imported`（學界文獻匯入）**收錄權威語法書、專著與 `UD_Tangut-MiCA`；**`Draft`（未校對初稿）**在人工審定前嚴格隔離，不參與詞素彙總、提示詞回饋與模型訓練。
+
+- **Active-Learning Gold Review Queue (Yue Ji Standard)**: Built directly into the Tangut Corpus workspace (`Active Review` tab / `GET /api/corpus/review-queue`), automatically scoring and prioritizing unverified entries containing high-ambiguity functional morphemes (e.g., `𗗙` `-OBJ`/`-GEN`, `𘂆` `FOC`/`-2DU`/`CONC`, `𗫂` `TOP`, directional prefixes `DIR1-`/`DIR2-`), legacy non-Yue-Ji tags, glued affixes, or uncertain tokens, with live Yue Ji auto-normalization previews and one-click promotion to `Verified` gold training data.
+
+  **主動學習黃金審校佇列（姬越標準）**：內建於西夏語語料庫的「主動審校」分頁，自動為高歧義虛詞與功能詞素（如 `𗗙`、 `𘂆`、`𗫂`、趨向前綴 `DIR1-`/`DIR2-`）、非姬越舊標籤、黏連詞綴或存疑詞項評分排序，提供即時姬越標準自動正規化預覽與一鍵升級為 `Verified` 黃金訓練語料。
+
+- **Zero-Dependency SQLite + FTS5 Indexing & Atomic JSON Sync**: Powered by Node's built-in `node:sqlite` + FTS5 full-text search (with automatic local SSD mirroring to prevent cloud-mount locking on Google Drive or Cloud Run GCS FUSE, atomic JSON write-back for portability, and automated regression tests covering isolation, active-learning review prioritization, HMST orthography, phonetic restoration, and live Reader-to-Corpus sync).
+
+  **零外部依賴 SQLite + FTS5 索引與原子 JSON 同步**：基於 Node.js 內建 `node:sqlite` 與 FTS5 全文檢索，自動將索引鏡像至本機 SSD 以避免 Google Drive 或 Cloud Run GCS FUSE 雲端掛載鎖檔，同時以原子寫回維持可攜式 JSON 同步，並具備完整回歸測試套件。
+
+- **Bundled Multilingual Sample Corpus (*Juyongguan Cloud Platform* / 居庸關雲台東壁〈造塔功德記〉) & Multi-Lingual Parallel Text Collation (`Tangut` · `Classical Tibetan` · `Classical Chinese` · `Old Uyghur`)**: Ships out of the box on every fresh clone with **177 `Verified` Leipzig-glossed Tangut corpus entries** and the full **264-unit multilingual parallel edition** of the *Juyongguan Cloud Platform East-Wall Inscription* (*Zaota Gongdeji* / 造塔功德記) as an immediately browsable starter test corpus (alongside built-in `UD_Tangut-MiCA` *Lotus Sūtra* and *Avataṃsaka Sūtra* parallel editions). Supports both **Side-by-Side Multi-Column Collation** and **Stacked Interlinear Gloss** modes, language-track visibility toggles, reference appendices, and FTS5 cross-language search.
+
+  **開箱即用多語範例語料（居庸關雲台東壁〈造塔功德記〉）與多語平行對勘（西夏文・藏文・漢文・回鶻文）**：每次全新克隆即可開箱瀏覽 **177 條已審定西夏文萊比錫語料**與完整的 **264 單元〈居庸關雲台東壁造塔功德記〉多語平行對勘本**（另附 `UD_Tangut-MiCA`《法華經・普門品》與《華嚴經》卷七十七對勘本），支援**多欄並排對勘**與**上下疊排逐詞標註**兩種視圖、語種軌道開關、參考附錄與 FTS5 跨語全文檢索。
+
+- **Multi-Scholar Philological Apparatus & Cross-Monograph Morpheme Concordance Index**: Attach unlimited structured scholarly interpretations directly beneath any canonical Leipzig gloss block—recording scholar name, HMST citation, target morpheme, proposed reading, epistemic stance (`Consensus`, `Alternative`, `Critique`, or `Personal Note`), and commentary—all indexed by FTS5. The Morpheme Concordance aggregates all trusted (`Verified` & `Imported`) tokens by headword to display attested `GX2024.11` reconstructions, competing gloss distributions across monographs, source breakdowns, and expandable KWIC examples, with a one-click filter spotlighting cross-monograph analytical divergences.
+
+  **多學者校勘考異（Apparatus）與跨專著詞素索引（Morpheme Concordance）**：可在任一標準萊比錫語料下方無限附加結構化異說考釋（學者姓名、HMST 出處頁碼、目標詞素、擬音／句法見解、立場標籤「共識／異說／商榷／個人按語」與考釋正文），全數納入 FTS5 索引；詞素索引則按字頭彙總所有可信語料，呈現 `GX2024.11` 擬音、跨專著釋義分佈、語境引例（KWIC）與一鍵篩選「學界歧義詞素」。
+
+- **Unified Tangut Lexicon, Radicals, Similar Glyphs & Grammatical Phenomenon Lookup**: Dedicated dictionary workspace featuring an embedded inline Tangut IME, four interactive discovery modes—**(a) General Exact & Fuzzy Lookup**, **(b) Radical & Component Decomposition Lookup** (742 positional components), **(c) Visually Similar / Confusable Glyph Comparison**, and **(d) Chinese-to-Tangut Semantic Jump**—plus a sticky **Segmented Section Switcher Bar**. Results organize primary entries from Han Xiaomang's *Xixiawen Cidian* and **Li Fanwen's *Jianming Xia-Han Zidian*** (with pre-glossed Leipzig interlinear examples and clickable original scanned pages across all 730 + 4,872 pages), **automatic grammatical-particle & linguistic-rule detection** cross-referenced against `grammar_kb.json`, and stratified whole-corpus examples (`Verified`/`Imported` vs. `Draft`).
+
+  **統合西夏辭書、構件部首、形近字對比與語法現象偵測**：內嵌西夏輸入法與四大查字模式——**(a) 綜合精確與模糊檢索**（支援去附加符／去聲調擬音、多字拆解、漢義、四角與 K/L/S 碼）、**(b) 742 構件與方位部首拆字檢索**、**(c) 形近易混西夏字對比排行**、**(d) 漢義反查西夏字跳轉**——並配備吸頂分段切換列。查字結果分為三大區：(1) 韓小忙《西夏文詞典》與李範文《簡明夏漢字典》精確主條目（附預標註萊比錫例句與 730 + 4,872 頁可點擊原書掃描頁）；(2) 自動交叉比對 `grammar_kb.json` 的**虛詞／語法與個人術語規則偵測**；(3) 分層全站語料例句。
+
+- **Complete Included Tangut Dictionary Data Pack (Auto-Downloaded from GitHub Releases)**: Every cloned installation automatically receives the complete pre-built Tangut lexicographical data pack—hosted directly on this repository's [`dict-data-v1` GitHub Release](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) and downloaded automatically into `~/.vyutpatti-dictionaries/` on first `npm start` (or manually via `npm run download-dicts`, with `--text-only` for a fast 38 MB text-only install): **`tangut_dict_text.sqlite.gz`** (~38 MB compressed: 25,209 Han Xiaomang entries, 21,651 primary examples, 742 components, 4,505 FlagRain `mixocr-v4.9` Li Fanwen entries, 10,883 examples, and 22,714 pre-glossed Leipzig alignments) plus **`li_fanwen_pages.sqlite`** (~137 MB, 730 scanned pages) and **`han_xiaomang_pages.sqlite`** (~388 MB, 4,872 scanned pages) for non-commercial academic study and philological research, alongside full local rebuild scripts for custom GoldenDict (`.mdx`/`.mdd`) resources.
+
+  **內附完整西夏辭書數據包（自動自 GitHub Releases 下載）**：首次執行 `npm start` 即自動從本倉庫 [`dict-data-v1` Release](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) 下載預建辭書包至 `~/.vyutpatti-dictionaries/`（亦可用 `npm run download-dicts` 手動下載，或加 `--text-only` 僅下載 38 MB 純文字與例句包）：內含 **`tangut_dict_text.sqlite.gz`**（韓小忙 25,209 條、21,651 主例句、742 構件 + 李範文 4,505 條 OCR 條目、10,883 例句 + 22,714 條預標註萊比錫對齊例句）以及 **`li_fanwen_pages.sqlite`**（730 頁掃描圖）與 **`han_xiaomang_pages.sqlite`**（4,872 頁掃描圖，限非商業學術研究），並保留本機重建腳本供自訂 GoldenDict（`.mdx`/`.mdd`）索引使用。
+
+- **Extant Tangut & Khara-Khoto Manuscript Catalog (2024 Edition)**: Includes a local SQLite + FTS5 catalog indexing pipeline (`scripts/build_tangut_catalog_2024.mjs`) for Zhang Enfu's *General Catalog of Extant Tangut and Khara-Khoto Manuscripts (2024 Edition)* (815 pages, 21 major global collections, nearly 20,000 call-number entries), featuring automatic **Cyrillic ↔ Latin homoglyph and Roman-numeral normalization** (so Latin queries like `TK106` or `Inv.5522` transparently match Russian shelfmarks `ТК106` and `Инв.No.5522`).
+
+  **《存世西夏及黑水城文獻總目錄（2024）》館藏檢索系統**：內建張恩輔編著 815 頁、橫跨全球 21 大館藏近兩萬筆編號的 SQLite + FTS5 索引管線，具備**西里爾字母 ↔ 拉丁字母同形異碼與羅馬數字自動正規化**（輸入拉丁字 `TK106` 或 `Inv.5522` 即可直接命中俄藏 `ТК106` 與 `Инв.No.5522`）。
+
+- **Targeted Grammar Rule Injection & Zero-Token Verified Gloss Memory**: Stores hundreds of structured grammatical, phonological, lexical, textual-criticism, and auto-synced user-verified terminology rules in `grammar_kb.json`. When glossing a passage, user-verified terminology rules are prioritized first alongside only morpheme-matched rules, while exact clause hits return instantaneously at zero token cost and recurring lexical items strictly reuse `Verified` and `Imported` conventions.
+
+  **按需精準語法／術語規則注入與零 Token 審定記憶**：於 `grammar_kb.json` 典藏數百條結構化語法、音韻、詞彙、校勘與人工校定自動同步的個人術語規則；標註時優先注入命中的個人審定術語與當句相關語法規則，大幅提升形態學準確率並節省 Token；完全命中的已標句子零 Token 瞬時回傳，重複詞項亦嚴格只復用 `Verified` 與 `Imported` 慣例。
+
+---
+
+### 5. Universal Dependencies Syntax Search, Statistics, Tree Visualization & Cross-Linguistic Typology · Universal Dependencies 句法檢索、統計、樹狀圖可視化與跨語言類型學
+
+Accessible directly from both the Home Portal and the Tangut Corpus workspace, Vyutpatti embeds a zero-dependency Universal Dependencies (CoNLL-U) syntactic workbench:
+
+從首頁與西夏語語料庫皆可直接進入零外部依賴的 Universal Dependencies（CoNLL-U）句法工作台：
+
+- **Grew-match Pattern Query Engine**: Supports full `pattern { ... }` and `without { ... }` structural queries (matching node `upos`, `lemma`, `form`, `deprel`, `FEATS`, `Gloss`, `LTranslit` regexes, directed dependency edges `H -[obj|obl]-> D`, and linear precedence `A < B` / `A << B`), paired with one-click linguistic presets (OV/VO argument order, postpositional case markers `N-ADP`, adjectival `amod`, genitive `nmod`, oblique `obl+case`, `advcl`, `acl`, and `det`) and live head-final vs. head-initial ratios.
+
+  **Grew-match 結構模式檢索引擎**：完整支援 `pattern { ... }` 與 `without { ... }` 句法結構查詢（涵蓋節點屬性正則、有向依存邊 `H -[obj|obl]-> D` 與線性語序 `A < B` / `A << B`），內建多組語言學常用預設查詢（OV/VO、後置格標記 `N-ADP`、定語 `amod`、屬格 `nmod` 等）並即時計算中心語後置／前置比例。
+
+- **Dual-Sūtra & Subcorpus Statistical Comparison**: Compares the two Tangut Buddhist sūtras in `UD_Tangut-MiCA`—*Lotus Sūtra* Ch. 25 (*Guanyin* / *Samantamukha*, 84 sentences) vs. *Avataṃsaka Sūtra* Fasc. 77 (419 sentences)—or any two treebanks across sentence length, Mean Dependency Distance (MDD), head-final rate, non-projectivity, 8-dimension word-order profiles, high-frequency case markers (`deprel=case`), verb argument frames, and clickable UPOS/DEPREL divergence tables (`Δ%`).
+
+  **雙經文與子語料庫句法統計對比**：即時對比 `UD_Tangut-MiCA` 所收西夏文《法華經・觀世音菩薩普門品》（84 句）與《華嚴經》卷七十七（419 句）——或任意兩套樹庫——之句長、平均依存距離（MDD）、中心語後置率、非投射率、八維語序畫像、高頻格助詞、動詞論元框架與可點擊之詞性／依存關係差異表（`Δ%`）。
+
+- **Publication-Grade Interactive SVG Dependency Tree Visualizer & Round-Trip CoNLL-U I/O**: Renders non-overlapping Bézier dependency arcs with multi-script typography (`Tangut N4694`, `Tiro Devanagari Sanskrit`, `Qomolangma Ume`, `Charis SIL` IPA), light white-paper publication mode vs. dark mode, 10-column token inspection, and one-click exports to **vector `.svg`**, **2× Retina `.png`**, **LaTeX `tikz-dependency`**, and standard **`.conllu`** (fully interoperable with **ArboratorGrew**, **ConlluEditor**, and **Grew-match Web**), plus custom `.conllu` treebank upload.
+
+  **出版級互動 SVG 依存樹繪圖與標準 CoNLL-U 雙向互通**：繪製無重疊貝茲曲線依存弧，完整支援多文字與 IPA 排版、白底論文出版模式／深色閱讀模式切換、十欄詞元詳查，並支援一鍵匯出**向量 `.svg`**、**2× 高清 `.png`**、**LaTeX `tikz-dependency`** 與標準 **`.conllu`**（與 **ArboratorGrew**、**ConlluEditor** 及 **Grew-match Web** 完全互通），亦支援上傳自訂 `.conllu` 樹庫（如古典藏語、嘉絨語等）。
+
+- **Cross-Linguistic Sino-Tibetan & Buddhist Indic UD Comparison**: Bundles official Universal Dependencies reference treebanks—**Tangut (`UD_Tangut-MiCA`)**, **Classical Chinese (`UD_Classical_Chinese-Kyoto`)**, **Modern Chinese (`UD_Chinese-GSD`)**, **Sanskrit (`UD_Sanskrit-UFAL`)**, and **Pāli (`UD_Pali-PaliCanon`)**—plus any user-uploaded treebank into a unified 8-parameter typological comparison matrix (`OV`, `SV`, `Postp N-ADP`, `Adj-N`, `Gen-N`, `Dem-N`, `Rel-N`, `V-Aux`) and syntactic complexity dashboard.
+
+  **跨漢藏與佛教印度語系 UD 類型學矩陣**：內建**西夏語（`UD_Tangut-MiCA`）**、**古漢語（`UD_Classical_Chinese-Kyoto`）**、**現代漢語（`UD_Chinese-GSD`）**、**梵語（`UD_Sanskrit-UFAL`）**與**巴利語（`UD_Pali-PaliCanon`）**五套官方 UD 參考樹庫（並可併入自訂上傳樹庫），在統一的八項語序參數矩陣與句法複雜度儀表板中進行跨語量化比較。
+
+---
+
+### 6. Cross-Platform Runtime, Multi-Channel Execution, Sync & Quota Governance · 跨平台運行環境、多通道模型執行、雲端同步與額度治理
+
+- **Native Cross-Platform Desktop Support (macOS · Windows 10/11 · Linux)**: Runs out of the box with zero C++ compilation (`node:sqlite` built into Node.js 22.13+), automatic pure-JS `unpdf` zero-token local PDF page extraction on Windows/Linux (paired with macOS PDFKit + `unpdf` fallback on macOS), cross-platform Python venv and CLI shim resolution, Windows-safe SQLite mirroring, and automatic detection of both macOS and Windows Google Drive Desktop mounts.
+
+  **原生跨平台桌面支援（macOS · Windows 10/11 · Linux）**：全程免 C++ 編譯（採用 Node.js 22.13+ 內建 `node:sqlite`），Windows／Linux 自動以純 JS `unpdf` 零 Token 擷取 PDF 頁面（macOS 併用 PDFKit 與 `unpdf` 備援），跨平台解析 Python 虛擬環境與 CLI 路徑，具備 Windows 安全 SQLite 鏡像與雙平台雲端硬碟掛載自動偵測。
+
+- **Multi-Channel Execution & Mainland China-Direct AI Providers**: Supports **Google Gemini** (`Gemini 4 Neon` primary with adaptive `low` / `medium` / `high` thinking depth), zero-API-billing execution via the locally fine-tuned `tangut-glosser` NLP engine and local Antigravity CLI (`agy`), AND native OpenAI-compatible streaming adapters for **Mainland China-direct APIs**—**DeepSeek**, **Alibaba Cloud DashScope Qwen**, **Zhipu GLM BigModel**, **Moonshot Kimi**, **Volcengine Ark Doubao**, and **Custom OpenAI-Compatible / Local Ollama** endpoints (with live connectivity testing in **Settings**).
+
+  **多通道 AI 執行與中國大陸直連模型介面**：支援 **Google Gemini**（`Gemini 4 Neon` 搭配自適應思考深度）、零 API 費用的本機微調 `tangut-glosser` 模型與本機 Antigravity CLI（`agy`），並原生內建 OpenAI 相容串流轉接器，直連 **DeepSeek**、**阿里雲百煉 Qwen**、**智譜 GLM**、**月之暗面 Kimi**、**火山引擎豆包**以及**自訂 OpenAI 相容／本機 Ollama** 端點（可於**設定**即時測通）。
+
+- **Unified Multi-Provider Subscription & Dual-Currency (`CNY ¥` / `USD $`) Usage Monitor**: Periodically monitors active Google AI subscription tier alongside per-provider token consumption and dual-currency cost estimates (`CNY ¥` & `USD $`) across Gemini and all Chinese OpenAI-compatible providers, with direct links to each provider's billing console.
+
+  **多供應商訂閱狀態與人民幣／美元雙幣（`CNY ¥` / `USD $`）用量監控**：統一監控 Google AI 訂閱額度與各模型供應商的 Token 消耗及雙幣費用估算，並提供各大平台帳單後台直達連結。
+
+- **Cloud-Backed Library & China-Direct WebDAV Sync**: Persists all documents, footnotes, phonetic glossaries, notes, HMST rules, grammar rules, and gloss corpora as inspectable JSON and Markdown files in a user-selected directory (auto-detecting **Nutstore / 堅果雲**, **OneDrive**, **Baidu Netdisk**, **Aliyun Drive**, **Google Drive**, and **iCloud Drive**), with native zero-dependency **WebDAV Push/Pull Sync** (Nutstore / Alist / Nextcloud / Synology NAS), optional GitHub Release mirror support (`VYUTPATTI_GITHUB_MIRROR`), and bidirectional Google Cloud Storage / Cloud Run deployment.
+
+  **可讀純文字書庫與直連 WebDAV 同步**：所有文獻、註腳、專名表、筆記、HMST 體例、語法規則與語料庫皆以可檢視的 JSON 與 Markdown 儲存於自選資料夾（自動偵測**堅果雲**、**OneDrive**、**百度網盤**、**阿里雲盤**、**Google Drive** 與 **iCloud Drive**），內建零依賴 **WebDAV 推拉同步**（支援堅果雲／Alist／Nextcloud／群暉 NAS）、GitHub Release 鏡像變數（`VYUTPATTI_GITHUB_MIRROR`），以及 Google Cloud Storage / Cloud Run 雲端雙向部署。
+
+---
+
+## Quick Start · 快速開始
 
 Vyutpatti runs natively on **macOS, Windows (10/11), and Linux** with zero native C++ build steps.
 
-### Prerequisites
+Vyutpatti 可於 **macOS、Windows（10/11）與 Linux** 原生運行，無需任何本機 C++ 編譯步驟。
+
+### Prerequisites · 環境需求
 - **Node.js `>= 22.13` (LTS or Node 24+)** — required for the built-in `node:sqlite` + FTS5 engine powering the Tangut dictionary databases, scanned-page stores, and corpus index (no C++ compiler or `node-gyp` needed on Windows).
+
+  **Node.js `>= 22.13`（LTS 或 Node 24+）**：用於啟用內建 `node:sqlite` + FTS5 引擎，驅動西夏辭書資料庫、掃描頁存儲與語料庫全文索引（Windows 無需安裝 C++ 編譯器或 `node-gyp`）。
+
 - **Python 3** (optional — only needed for local transliteration helpers, FlagRain ONNX OCR, or local MLX/dictionary scripts; automatically detects both `.venv/bin/python3` on macOS/Linux and `.venv\Scripts\python.exe` / `python` on Windows).
 
-### Local Setup (macOS / Windows PowerShell / Linux)
+  **Python 3（選裝）**：僅於需要本機轉寫輔助、FlagRain ONNX 本機西夏 OCR 或本機 MLX／辭書重建腳本時使用；程式會自動偵測 macOS/Linux 與 Windows 的虛擬環境路徑。
+
+### Local Setup (macOS / Windows PowerShell / Linux) · 本機安裝與啟動
 ```bash
 git clone https://github.com/LeonieGUO/vyutpatti.git
 cd vyutpatti
@@ -93,50 +198,114 @@ npm start
 
 Open `http://127.0.0.1:3188` in your browser (or launch `Vyutpatti.app` / `python3 start_vyutpatti.py` on macOS).
 
-> **Cross-Platform Notes (Windows / Linux / macOS)**:
-> - **PDF & Word Import**: Local zero-token PDF page extraction automatically uses pure-JS `unpdf` on Windows/Linux (and macOS PDFKit + `unpdf` fallback on macOS). Modern `.docx` files with footnotes and endnotes are parsed natively across all OSes via `mammoth`; legacy Word 97–2003 `.doc` files use LibreOffice (`soffice`) if installed on Windows/Linux (or save as `.docx` first).
-> - **Cloud Drive Sync**: Auto-detects both macOS `~/Library/CloudStorage/GoogleDrive-*` and Windows Google Drive Desktop drives (`G:\My Drive`, etc.).
-> - **Included Dictionary, Sample Paper & Corpus Data**: On first launch, Vyutpatti automatically seeds the open-access sample reading paper **Zhouyang Ma, *“Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources”*** (*JAOS* 145.1, 2025; [OEAW Open Access PDF](https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf)), the bundled **Juyongguan Cloud Platform (居庸關雲台東壁〈造塔功德記〉)** trilingual starter corpus (177 verified Leipzig entries + 264 multilingual parallel units), and automatically downloads the complete Tangut dictionary data pack (Han Xiaomang & Li Fanwen entries, 22,714 pre-glossed examples, and clickable original scanned pages) from the [`dict-data-v1` GitHub Release](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) into `~/.vyutpatti-dictionaries/` (`%USERPROFILE%\.vyutpatti-dictionaries\` on Windows). You can also pre-download it manually at any time via `npm run download-dicts` (or `npm run download-dicts -- --text-only` for the compact 38 MB text + gloss pack without scan images; set `VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD=1` on macOS/Linux or `$env:VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD="1"` in Windows PowerShell to disable auto-download).
+啟動後於瀏覽器開啟 `http://127.0.0.1:3188` 即可使用（macOS 亦可直接開啟 `Vyutpatti.app` 或執行 `python3 start_vyutpatti.py`）。
 
-### Cloud Run Deployment (Optional)
+> **Cross-Platform Notes (Windows / Linux / macOS) · 跨平台說明**：
+> - **PDF & Word Import / PDF 與 Word 匯入**: Local zero-token PDF page extraction automatically uses pure-JS `unpdf` on Windows/Linux (and macOS PDFKit + `unpdf` fallback on macOS). Modern `.docx` files with footnotes and endnotes are parsed natively across all OSes via `mammoth`; legacy Word 97–2003 `.doc` files use LibreOffice (`soffice`) if installed on Windows/Linux (or save as `.docx` first).
+>
+>   Windows／Linux 自動以純 JS `unpdf` 進行本機零 Token PDF 擷取（macOS 優先使用 PDFKit 並以 `unpdf` 備援）。現代 `.docx`（含腳註與尾註）全平台透過 `mammoth` 原生解析；舊版 `.doc` 檔可透過本機 LibreOffice 轉換或先另存為 `.docx`。
+>
+> - **Cloud Drive Sync / 雲端硬碟同步**: Auto-detects both macOS `~/Library/CloudStorage/GoogleDrive-*` and Windows Google Drive Desktop drives (`G:\My Drive`, etc.), as well as Nutstore, OneDrive, iCloud, and WebDAV.
+>
+>   自動偵測 macOS 與 Windows 桌面端 Google Drive、堅果雲、OneDrive、iCloud 及 WebDAV 路徑。
+>
+> - **Included Dictionary, Sample Paper & Corpus Data / 內建辭書、範例論文與語料數據**: On first launch, Vyutpatti automatically seeds the open-access sample reading paper **Zhouyang Ma, *“Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources”*** (*JAOS* 145.1, 2025; [OEAW Open Access PDF](https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf)), the bundled **Juyongguan Cloud Platform (居庸關雲台東壁〈造塔功德記〉)** trilingual starter corpus (177 verified Leipzig entries + 264 multilingual parallel units), and automatically downloads the complete Tangut dictionary data pack (Han Xiaomang & Li Fanwen entries, 22,714 pre-glossed examples, and clickable original scanned pages) from the [`dict-data-v1` GitHub Release](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) into `~/.vyutpatti-dictionaries/` (`%USERPROFILE%\.vyutpatti-dictionaries\` on Windows). You can also pre-download it manually at any time via `npm run download-dicts` (or `npm run download-dicts -- --text-only` for the compact 38 MB text + gloss pack without scan images; set `VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD=1` on macOS/Linux or `$env:VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD="1"` in Windows PowerShell to disable auto-download).
+>
+>   首次啟動會自動置入開放取用範例論文**馬洲洋（Zhouyang Ma）《*Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources*》**（*JAOS* 145.1, 2025）與**〈居庸關雲台東壁造塔功德記〉**多語範例語料（177 條審定萊比錫語料 + 264 單元多語平行對勘），並自動從 [`dict-data-v1` Release](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) 下載完整西夏辭書數據包至 `~/.vyutpatti-dictionaries/`。亦可隨時手動執行 `npm run download-dicts`（加 `--text-only` 僅下載 38 MB 文字與例句精簡包，或設定環境變數 `VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD=1` 停用自動下載）。
+
+### Cloud Run Deployment (Optional) · Cloud Run 雲端部署（選用）
 See [CLOUD_DEPLOY.md](CLOUD_DEPLOY.md) for container deployment with access-password protection and Google Cloud Storage persistence.
+
+如需具存取密碼保護與 Google Cloud Storage 持久化儲存之容器化部署，請參閱 [CLOUD_DEPLOY.md](CLOUD_DEPLOY.md)。
 
 ---
 
-## Acknowledgments
+## Acknowledgments · 致謝
 
 Vyutpatti builds upon and gratefully acknowledges the open scholarly resources, digital philology platforms, linguistic datasets, and font infrastructures created by the academic and open-source communities:
 
+Vyutpatti 的建置深深得益於學術界與開源社群所打造的開放語文學資源、數位人文平台、語言學語料集與字體基礎設施，謹此致以誠摯謝意：
+
 - **Prof. Dorji Wangchuk (Universität Hamburg)**: For the *Hamburg Manual of Style for Tibetology (HMST)*, which serves as Vyutpatti's living reference for transliteration, citations, and academic formatting.
+
+  **多傑旺秋教授（Dorji Wangchuk，漢堡大學）**：感謝其編纂的《漢堡藏學體例手冊》（*HMST*），作為 Vyutpatti 轉寫、引著與學術排版體例的核心準繩。
+
 - **Gu-Jin Wenzi Jicheng (古今文字集成, [ccamc.org](http://ccamc.org)) & Jerry You (`tangut_xhzd`)**: For foundational digital lexical indexing, Tangut glyph-to-reconstruction references, historical phonological data, and the 6,090-entry Four-Corner and *Xia-Han Zidian* serial input tables (`tangutUnicode2023` / `tangut_xhzd`) that power Vyutpatti's online Tangut input method and offline lookup.
+
+  **古今文字集成（[ccamc.org](http://ccamc.org)）與 Jerry You（`tangut_xhzd`）**：提供西夏文字數位索引、字形與擬音對照資料，以及驅動本系統線上西夏輸入法與離線查字的 6,090 字四角號碼及《夏漢字典》序號碼表。
+
 - **Tangut Script Annotation Tool ([tinbreaker.github.io/Tangut-Script-Annotation-Tool](https://tinbreaker.github.io/Tangut-Script-Annotation-Tool/))**: For open Tangut textual annotation workflows and lexicographical reference resources.
+
+  **Tangut Script Annotation Tool**：提供開放的西夏文獻標註流程與辭書參考資源。
+
 - **Universal Dependencies — `UD_Tangut-MiCA` ([github.com/UniversalDependencies/UD_Tangut-MiCA](https://github.com/UniversalDependencies/UD_Tangut-MiCA)) & Comparative UD Treebanks (`UD_Classical_Chinese-Kyoto`, `UD_Chinese-GSD`, `UD_Sanskrit-UFAL`, `UD_Pali-PaliCanon`)**: For the annotated Tangut CoNLL-U dependency treebank and official Sino-Tibetan and Indic reference treebanks powering Vyutpatti's Grew-match syntactic search, SVG dependency tree visualization, cross-linguistic typology matrix, and local Tangut NLP training pipeline.
+
+  **Universal Dependencies（`UD_Tangut-MiCA` 及對照語種樹庫）**：提供西夏文 CoNLL-U 依存樹庫與古漢語、現代漢語、梵語、巴利語官方參考樹庫，支撐 Vyutpatti 的 Grew-match 句法檢索、SVG 依存樹可視化、跨語類型學矩陣與本機西夏 NLP 訓練管線。
+
 - **Grew / ArboratorGrew & ConlluEditor Ecosystem ([grew.fr](https://grew.fr), [arborator.grew.fr](https://arborator.grew.fr))**: For establishing the CoNLL-U pattern-matching query conventions and collaborative dependency-tree annotation standards that Vyutpatti's syntax workbench interoperates with.
+
+  **Grew / ArboratorGrew 與 ConlluEditor 生態系**：奠定本系統句法工作台所互通之 CoNLL-U 結構查詢語法與協作式依存樹標註標準。
+
 - **`semakosa/tangut-tools` ([github.com/semakosa/tangut-tools](https://github.com/semakosa/tangut-tools))**: Developed by Xun Gong (University of Vienna) and collaborators, providing the `tgtortho` finite-state orthography/phonology library and `GX2024.11` phonological dataset used for unified phonological normalization and model training.
+
+  **`semakosa/tangut-tools`**：由維也納大學龔勳（Xun Gong）與合作者開發，提供用於統一音韻正規化與模型訓練的 `tgtortho` 有限狀態音韻庫及 `GX2024.11` 擬音數據集。
+
 - **DharmaMitra ([dharmamitra.org](https://dharmamitra.org))**: For providing high-accuracy OCR infrastructure for Sanskrit and Classical Tibetan philological materials.
+
+  **DharmaMitra（[dharmamitra.org](https://dharmamitra.org)）**：提供高精度梵文與古典藏文語文學 OCR 基礎設施。
+
 - **FlagRain Tangut OCR (`FlagRain/tangut-mixocr`, [github.com/FlagRain/tangut-mixocr](https://github.com/FlagRain/tangut-mixocr) · [ocr.flagrain.cn](https://ocr.flagrain.cn))**: For the open-source mixed Tangut–Chinese ONNX line-level OCR engine (`mixocr-v4.9`) and proofreading web platform powering Vyutpatti's auto-updating local Tangut OCR and dictionary digitization pipeline.
+
+  **FlagRain 西夏文 OCR（`FlagRain/tangut-mixocr`）**：提供開源的西夏—漢字混合行級 ONNX OCR 引擎（`mixocr-v4.9`）與線上校對平台，驅動 Vyutpatti 的自動更新本機西夏 OCR 與辭書數位化管線。
+
 - **Tangut Converter V1.5 Contributors**: For compiling and maintaining the cross-encoding mapping tables bridging Jing Yongshi (`JYS`), Taiwan `tangut`, Taiwan XMXH, Li Fanwen *Xia-Han Zidian* indices (`L08`), and Unicode Tangut.
+
+  **西夏字體轉碼器 V1.5 貢獻者**：編纂並維護銜接景永時（`JYS`）、台灣 `tangut`、台灣新明細黑（XMXH）、李範文《夏漢字典》編號（`L08`）與 Unicode 西夏文的跨編碼對照表。
+
 - **Tangut Phonology, Lexicography & Unicode Font Pioneers**: **Gong Xun** (`GX2024.11` phonological dataset), **Hwang-cherng Gong** (GHC reconstructions), **Li Fanwen** (*Xia-Han Zidian* numbering), **Andrew West** (**BabelStone Tangut** & Unicode Tangut encoding / N4694), and the **Tangut Unicode / Mojikyo** research community.
+
+  **西夏音韻學、辭書學與 Unicode 字體先驅**：感謝**龔勳**（`GX2024.11` 擬音體系）、**龔煌城**（GHC 擬音）、**李範文**（《夏漢字典》編號體系）、**魏安（Andrew West）**（**BabelStone Tangut** 與 Unicode 西夏文編碼／N4694），以及西夏文 Unicode 與文字鏡（Mojikyo）研究社群。
+
 - **Zhang Enfu (張恩輔) — *General Catalog of Extant Tangut and Khara-Khoto Manuscripts* (2024 Edition, [Academia.edu](https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_))**: For compiling the comprehensive 815-page international bibliography and shelfmark catalog of extant Tangut and Khara-Khoto collections (Russian, Chinese, British, French, Japanese, and global holdings) under the International Khara-Khoto Project.
+
+  **張恩輔《存世西夏及黑水城文獻總目錄（2024）》**：編纂涵蓋俄、中、英、法、日及全球各大館藏的 815 頁國際黑水城文獻總目與館藏編號檢索系統。
+
 - **SIL International & Tiro Typeworks**: For the open-licensed **Charis SIL**, **Gentium Plus**, and **Tiro Devanagari Sanskrit** typefaces that ensure complete, tofu-free rendering of IPA, philological combining diacritics, and classical Sanskrit Devanagari.
+
+  **SIL International 與 Tiro Typeworks**：提供開源授權的 **Charis SIL**、**Gentium Plus** 與 **Tiro Devanagari Sanskrit** 字體，確保全站 IPA 音標、語文學附加符號與古典梵文天城體無缺字呈現。
+
 - **Zhouyang Ma (馬洲洋) & Classmates in the Tangut Language Course**: Warmest gratitude to my Tangut teacher, Zhouyang Ma—whose open-access study *“Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources”* (*JAOS* 145.1, 2025; [OEAW Open Access PDF](https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf)) also serves as Vyutpatti's bundled sample reading paper—and to my classmates in the Tangut course for giving me the inspiration and motivation to build this web application.
+
+  **馬洲洋老師與西夏語課堂同學**：由衷感謝我的西夏語老師馬洲洋——其開放取用論文《*Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources*》（*JAOS* 145.1, 2025）亦作為 Vyutpatti 內附的範例閱讀文獻——以及一同修習西夏語的同學們，給予我開發這套應用程式的靈感與動力。
 
 ---
 
-## Postscript
+## Postscript · 後記
 
 The core function of this reader is to perform automated interlinear annotation on primary textual materials cited within academic literature. Functionally, it embeds dedicated processing modules for Sanskrit, Classical Tibetan, and Tangut directly into the reading environment, paired with interactive philological consultation.
 
+這套系統最核心的功能，是針對學術文獻中所引用的原典語料進行自動化逐詞標註。在架構設計上，它將梵語、古典藏語與西夏語的專屬處理模組直接嵌入閱讀介面，並結合互動式的語文學檢索與諮詢。
+
 The initial impetus for developing this tool arose from my desire to engage deeply with the French-language linguistic descriptions of Tangut produced by Guillaume Jacques and his research group, early Russian-language monographs on Tangut philology, and Alexander Zorin's recent Russian monographs. Because this coincided with a period of intensive preparation for German examinations, I had no time to undertake systematic French study, and had previously relied on friends fluent in French and Russian to help read this scholarship. Vyutpatti grew directly out of that practical necessity.
 
-At its current stage, the system automatically generates preliminary grammatical glosses and ingests them into a personal corpus. It has not yet been corrected or fine-tuned against my own meticulously annotated gold-standard database; the output still relies entirely on the underlying model's linguistic competence together with embedded reference rules. *(Update: Since writing this postscript, Vyutpatti has added the Yue Ji-standard Active-Learning Gold Review Queue and begun iterative local QLoRA fine-tuning via `tangut-glosser` V3.)*
+最初動念開發這套工具，是出於研讀向柏霖（Guillaume Jacques）及其研究團隊以法文撰寫的西夏語語言學描寫、早期俄語西夏語文學專著，以及亞歷山大·佐林（Alexander Zorin）近年俄文專著的切身需求。當時正值密集備考德語階段，無暇系統學習法語，以往只能仰賴精通法、俄語的友人協助閱讀這些研究。Vyutpatti 正是從這份實際的研究需求中生長出來的。
+
+At its current stage, the system automatically generates preliminary grammatical glosses and ingests them into a personal corpus. It has not yet been corrected or fine-tuned against my own meticulously annotated gold-standard database; the output still relies entirely on the underlying model's linguistic competence together with embedded reference rules. *(Update: Since writing this postscript, Vyutpatti has added the Yue Ji-standard Active-Learning Gold Review Queue, automatic terminology synchronization to the Knowledge Base upon manual correction, and iterative local QLoRA fine-tuning via `tangut-glosser` V3.)*
+
+在最初階段，系統會自動生成初步的語法標註並匯入個人語料庫，當時尚未以個人精校的黃金資料庫進行修正與微調，輸出仍主要依賴底層模型的語言能力與內建參考規則。*（更新：自撰寫此段後記以來，Vyutpatti 已陸續實作遵循姬越標準的主動學習黃金審校佇列、人工校定自動回寫知識庫術語規則，以及透過 `tangut-glosser` V3 展開的本機 QLoRA 迭代微調。）*
 
 In the course of research, I have repeatedly felt the need to systematically collect new insights into the semantics and syntactic functions of Tangut graphs scattered across monographs, journal articles, and footnotes. Within existing scholarship, even an article of modest overall quality may contain an incisive footnote; conversely, a study may cite an invaluable primary example while offering a flawed interpretation of it. Aggregating these dispersed clues into a searchable philological reference—modeled in spirit on Nathan Hill's Tibetan verb lexicon—would be of immense scholarly value.
 
+在研究過程中，我時常感到有必要將散落於各類專著、期刊論文與腳註之中、關於個別西夏字詞義與句法功能的新見解系統性地蒐集起來。既有的學術文獻裡，即便整體水準平平的文章，也可能在某條腳註藏有精闢洞見；反之，某篇論著或許引用了極為珍貴的原典例句，卻給出了值得商榷的詮釋。若能效法內森·希爾（Nathan Hill）編纂藏語動詞詞典的精神，將這些零散線索匯聚成可檢索的語文學參照庫，對學界必將具有極大的參考價值。
+
 From a technical standpoint, whereas Handwritten Text Recognition (HTR) for Tangut manuscripts remains genuinely difficult, Optical Character Recognition (OCR) for standardized computer Tangut fonts such as **Tangut N4694** and other common digital typefaces is comparatively tractable: comprehensive recognition and entry extraction can readily yield new lexical inventories. The primary technical bottleneck still to be overcome lies in mixed-script OCR where Tangut graphs are typeset alongside Chinese, German, French, English, Japanese, and the International Phonetic Alphabet (IPA). Yet as artificial intelligence continues to mature, the technical threshold for mixed-script philological recognition is steadily falling, and robust solutions are becoming increasingly feasible.
+
+從技術層面來看，西夏寫本的手寫體辨識（HTR）確實依然艱鉅，但針對 **Tangut N4694** 等標準電腦西夏字體與常見數位印刷字體的光學字元辨識（OCR）已相當可行：透過全面辨識與條目擷取，便能迅速建構新的詞彙索引。當前仍待突破的主要技術瓶頸，在於西夏字與漢、德、法、英、日文及國際音標（IPA）混排時的多文字混合 OCR。然而隨著人工智慧技術日趨成熟，語文學混排辨識的技術門檻正不斷降低，穩健可靠的解決方案也越來越觸手可及。
 
 ---
 
-## License
+## License · 授權協議
 
 MIT License. See [LICENSE](LICENSE).
+
+採用 MIT 授權條款，詳見 [LICENSE](LICENSE)。
