@@ -47,6 +47,20 @@
       .replace(/"/g, '&quot;');
   }
 
+  /* -------------------- Vyutpatti Lucide SVG Icon Library -------------------- */
+  const ICONS = {
+    volume: '<svg class="ui-ico ico-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>',
+    stop: '<svg class="ui-ico ui-ico-sm ico-stop" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="5" y="5" rx="2"/></svg>',
+    loader: '<svg class="ui-ico ui-spin ico-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
+    alert: '<svg class="ui-ico ui-ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+    fileImage: '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><circle cx="10" cy="12" r="2"/><path d="m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22"/></svg>',
+    image: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>',
+    bookOpen: '<svg class="ui-ico ui-ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+    shapes: '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/></svg>',
+    checkCircle: '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+    sparkles: '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>',
+  };
+
   /* -------------------- Tangut Speech Synthesizer (Chimera WASM) -------------------- */
   function renderSpeakBtnHtml(text, reading, opts) {
     const cleanText = String(text || '').trim();
@@ -54,7 +68,7 @@
     const compact = opts && opts.compact;
     const label = opts && opts.label != null ? opts.label : t('朗讀', 'Speak');
     const title = t('西夏語擬音物理聲道朗讀（GX202411 / GHC · Chimera WASM）', 'Play reconstructed Tangut pronunciation (GX202411 / GHC · Chimera WASM)');
-    return `<button type="button" class="speak-btn${compact ? ' compact' : ''}" data-speak-text="${esc(cleanText)}" data-speak-reading="${esc(reading || '')}" title="${esc(title)}" onclick="window.VyutpattiWeb.speakBtn(this)">🔊${label ? ' ' + esc(label) : ''}</button>`;
+    return `<button type="button" class="speak-btn${compact ? ' compact' : ''}" data-speak-text="${esc(cleanText)}" data-speak-reading="${esc(reading || '')}" title="${esc(title)}" onclick="window.VyutpattiWeb.speakBtn(this)">${ICONS.volume}${ICONS.loader}${ICONS.stop}${label ? `<span>${esc(label)}</span>` : ''}</button>`;
   }
 
   function syncSynthBarUi() {
@@ -84,18 +98,18 @@
       if (!toast || !titleEl || !ipaEl) return;
       if (st.status === 'loading') {
         toast.classList.add('is-open');
-        if (dotEl) dotEl.textContent = '⏳';
+        if (dotEl) dotEl.innerHTML = ICONS.loader;
         titleEl.textContent = (st.text || '').slice(0, 24);
         ipaEl.textContent = t('正在物理聲道合成西夏語擬音…', 'Synthesizing Tangut vocal tract…');
       } else if (st.status === 'playing') {
         toast.classList.add('is-open');
-        if (dotEl) dotEl.textContent = '🔊';
+        if (dotEl) dotEl.innerHTML = ICONS.volume;
         titleEl.textContent = (st.text || '').slice(0, 24) + (st.text && st.text.length > 24 ? '…' : '');
         const sysLbl = st.system === 'ghc' ? 'GHC' : 'GX202411';
         ipaEl.textContent = `${st.ipa || ''} · ${sysLbl}`;
       } else if (st.status === 'error') {
         toast.classList.add('is-open');
-        if (dotEl) dotEl.textContent = '⚠️';
+        if (dotEl) dotEl.innerHTML = ICONS.alert;
         titleEl.textContent = t('無法朗讀此條目', 'Cannot synthesize entry');
         ipaEl.textContent = st.error || '';
         setTimeout(() => { toast.classList.remove('is-open'); }, 3200);
@@ -606,8 +620,8 @@
             </span>
             <span style="display:inline-flex;align-items:center;gap:4px;">
               ${renderSpeakBtnHtml(et, '', { compact: true, label: t('朗讀', 'Speak') })}
-              <button type="button" class="ex-act-verify" title="${esc(t('需本機安裝版審定入庫', 'Requires local app to verify'))}" onclick="window.VyutpattiWeb.promptLocalReview('${esc(t('審定並入庫', 'Verify to Corpus'))}')">✓ ${esc(t('審定', 'Verify'))}</button>
-              <button type="button" class="ex-act-regloss" title="${esc(t('需本機安裝版重新標註', 'Requires local app to re-gloss'))}" onclick="window.VyutpattiWeb.promptLocalReview('${esc(t('重新標註', 'Re-gloss'))}')">✦ ${esc(t('重標', 'Re-gloss'))}</button>
+              <button type="button" class="ex-act-verify" title="${esc(t('需本機安裝版審定入庫', 'Requires local app to verify'))}" onclick="window.VyutpattiWeb.promptLocalReview('${esc(t('審定並入庫', 'Verify to Corpus'))}')">${ICONS.checkCircle}<span>${esc(t('審定', 'Verify'))}</span></button>
+              <button type="button" class="ex-act-regloss" title="${esc(t('需本機安裝版重新標註', 'Requires local app to re-gloss'))}" onclick="window.VyutpattiWeb.promptLocalReview('${esc(t('重新標註', 'Re-gloss'))}')">${ICONS.sparkles}<span>${esc(t('重標', 'Re-gloss'))}</span></button>
             </span>
           </div>
           <div class="dict-gloss-box">
@@ -748,9 +762,9 @@
             ${vbs.map((b) => `<span class="han-verify-badge">${esc(b)}</span>`).join('')}
           </div>
           <div class="han-head-btns">
-            ${isHead ? `<button type="button" class="pill-sim" onclick="window.VyutpattiWeb.findSimilar('${esc(hw)}')">✦ ${esc(t('形近字', 'Similar'))}</button>` : ''}
-            ${hanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('${esc(t('韓小忙 ', 'Han '))}${esc(hanScan)}')">🖼 ${esc(t('韓小忙 ', 'Han '))}${esc(hanScan + hanExtra)}</button>` : ''}
-            ${liScan ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${esc(t('李範文 ', 'Li '))}${esc(liScan)}')">🖼 ${esc(t('李範文 ', 'Li '))}${esc(liScan)}</button>` : ''}
+            ${isHead ? `<button type="button" class="pill-sim" onclick="window.VyutpattiWeb.findSimilar('${esc(hw)}')">${ICONS.shapes}<span>${esc(t('形近字', 'Similar'))}</span></button>` : ''}
+            ${hanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('${esc(t('韓小忙 ', 'Han '))}${esc(hanScan)}')">${ICONS.fileImage}<span>${esc(t('韓小忙 ', 'Han '))}${esc(hanScan + hanExtra)}</span></button>` : ''}
+            ${liScan ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${esc(t('李範文 ', 'Li '))}${esc(liScan)}')">${ICONS.fileImage}<span>${esc(t('李範文 ', 'Li '))}${esc(liScan)}</span></button>` : ''}
           </div>
         </div>
 
@@ -779,7 +793,7 @@
             ${li.ln ? `<span class="micro-badge">LFW ${esc(li.ln)}</span>` : ''}
             ${li.fc ? `<span class="micro-badge">${esc(t('四角', '4C'))} ${esc(li.fc)}</span>` : ''}
           </div>
-          ${li.pg ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${esc(t('李範文 ', 'Li '))}${esc(li.pg)}')">🖼 ${esc(t('李範文 ', 'Li '))}${esc(li.pg)}</button>` : ''}
+          ${li.pg ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${esc(t('李範文 ', 'Li '))}${esc(li.pg)}')">${ICONS.fileImage}<span>${esc(t('李範文 ', 'Li '))}${esc(li.pg)}</span></button>` : ''}
         </div>
         ${li.ph ? `<div class="han-note-line ipa" style="color:#7dd3fc;">${esc(li.ph)}</div>` : ''}
         ${li.cn ? `<div class="han-note-line" style="color:var(--text-primary);">${esc(li.cn)}</div>` : ''}
@@ -1204,12 +1218,12 @@
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
             <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text-primary);">
-              <span style="color:var(--accent);">📖</span>
+              <span style="color:var(--accent);display:inline-flex;align-items:center;">${ICONS.bookOpen}</span>
               <span>${esc(t('辭書讀音與釋義（韓小忙《西夏文詞典》＋ 李範文《簡明夏漢字典》）', 'Lexicon Readings & Definitions (Han Xiaomang + Li Fanwen)'))}</span>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              ${topHanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('${esc(t('韓小忙 ', 'Han '))}${esc(topHanScan)}')">🖼 ${esc(t('韓小忙原書頁 ', 'Han Scan '))}${esc(topHanScan)}</button>` : ''}
-              ${topLiScan ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${esc(t('李範文 ', 'Li '))}${esc(topLiScan)}')">🖼 ${esc(t('李範文原書頁 ', 'Li Scan '))}${esc(topLiScan)}</button>` : ''}
+              ${topHanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('${esc(t('韓小忙 ', 'Han '))}${esc(topHanScan)}')">${ICONS.fileImage}<span>${esc(t('韓小忙原書頁 ', 'Han Scan '))}${esc(topHanScan)}</span></button>` : ''}
+              ${topLiScan ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${esc(t('李範文 ', 'Li '))}${esc(topLiScan)}')">${ICONS.fileImage}<span>${esc(t('李範文原書頁 ', 'Li Scan '))}${esc(topLiScan)}</span></button>` : ''}
             </div>
           </div>`;
 
@@ -2070,8 +2084,8 @@
       stage.style.display = open ? 'block' : 'none';
       if (btn) {
         btn.innerHTML = open
-          ? `<span class="zh-only">收合拓片對讀面板</span><span class="en-only">Hide Collation Panel</span>`
-          : `<span class="zh-only">🔍 展開拓片對讀面板</span><span class="en-only">🔍 Inline Collation Panel</span>`;
+          ? `${ICONS.image}<span class="zh-only">收合拓片對讀面板</span><span class="en-only">Hide Collation Panel</span>`
+          : `${ICONS.image}<span class="zh-only">展開拓片對讀面板</span><span class="en-only">Inline Collation Panel</span>`;
       }
       if (open && !body.dataset.inited) {
         body.dataset.inited = '1';
