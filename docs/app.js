@@ -333,9 +333,11 @@
     return STATE.cache.radicals;
   }
 
+  const DATA_VER = '20261218b';
+
   async function loadDictShard(sid) {
     if (STATE.cache.shards.has(sid)) return STATE.cache.shards.get(sid);
-    const res = await fetch('./webdata/dict_shards/' + sid + '.json');
+    const res = await fetch('./webdata/dict_shards/' + sid + '.json?v=' + DATA_VER);
     if (!res.ok) throw new Error('Failed to load dict shard ' + sid);
     const data = await res.json();
     STATE.cache.shards.set(sid, data);
@@ -352,7 +354,7 @@
 
   async function loadPreglossShard(sid) {
     if (STATE.cache.preglossShards.has(sid)) return STATE.cache.preglossShards.get(sid);
-    const res = await fetch('./webdata/pregloss_shards/' + sid + '.json');
+    const res = await fetch('./webdata/pregloss_shards/' + sid + '.json?v=' + DATA_VER);
     if (!res.ok) return {};
     const data = await res.json();
     STATE.cache.preglossShards.set(sid, data);
