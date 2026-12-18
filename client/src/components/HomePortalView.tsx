@@ -96,8 +96,8 @@ export function HomePortalView({
       title: t('文本閱讀器', 'Bilingual Academic Reader'),
       subtitle: t('多語文獻 · 筆記 · 知識庫 · 綜述', 'Multilingual Papers · Notes · KB · Review'),
       description: t(
-        '多語言論文、專著精讀；個人讀書筆記；知識庫；文獻綜述',
-        'Close reading of multilingual papers & monographs; personal study notes; cross-document Knowledge Base; Forschungsgeschichte reviews',
+        '多語言論文、專著精讀（內建萊比錫標注法）；個人讀書筆記；知識庫；文獻綜述',
+        'Close reading of multilingual papers & monographs (with built-in Leipzig glossing); personal study notes; cross-document Knowledge Base; Forschungsgeschichte reviews',
       ),
       icon: BookOpenText,
       metric: t(

@@ -474,6 +474,7 @@
     const valid = ['home', 'reader', 'lexicon', 'ime', 'converter', 'corpus', 'catalog'];
     if (!valid.includes(view)) view = 'home';
     STATE.view = view;
+    document.body.classList.toggle('is-reader-view', view === 'reader');
 
     valid.forEach((v) => {
       const el = document.getElementById('view-' + v);
@@ -1875,9 +1876,19 @@
 
   async function loadReaderDoc() {
     if (STATE.cache.readerDoc) return STATE.cache.readerDoc;
-    const raw = await fetchJson('./webdata/reader_ma_2025.json?v=20261218c');
+    const raw = await fetchJson('./webdata/reader_ma_2025.json?v=20261218d');
     STATE.cache.readerDoc = raw;
     return raw;
+  }
+
+  function formatReaderPageLabel(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    const m = s.match(/^(?:pp?\.?\s*)?(\d+)\s*[-–—]\s*(\d+)$/i);
+    if (m) return currentLang() === 'en' ? `pp. ${m[1]}–${m[2]}` : `原文 第 ${m[1]}–${m[2]} 頁`;
+    const m1 = s.match(/^(?:pp?\.?\s*)?(\d+)$/i);
+    if (m1) return currentLang() === 'en' ? `p. ${m1[1]}` : `原文 第 ${m1[1]} 頁`;
+    return currentLang() === 'en' ? s : (s.startsWith('原文') ? s : `原文 ${s}`);
   }
 
   function normReaderSearch(str) {
@@ -2013,21 +2024,29 @@
   }
 
   function syncReaderPaneClasses() {
-    const shell = document.getElementById('reader-shell');
     const oPane = document.getElementById('reader-outline-pane');
     const nPane = document.getElementById('reader-notes-pane');
-    if (shell) {
-      shell.classList.toggle('no-outline', !STATE.readerOutlineOpen);
-      shell.classList.toggle('no-notes', !STATE.readerNotesOpen);
-    }
+    const centerInner = document.getElementById('reader-center-inner');
     if (oPane) oPane.style.display = STATE.readerOutlineOpen ? '' : 'none';
     if (nPane) nPane.style.display = STATE.readerNotesOpen ? '' : 'none';
+    if (centerInner) centerInner.classList.toggle('is-split', STATE.readerMode === 'split');
     document.getElementById('rtog-outline')?.classList.toggle('is-active', STATE.readerOutlineOpen);
     document.getElementById('rtog-notes')?.classList.toggle('is-active', STATE.readerNotesOpen);
     ['vertical', 'split', 'source', 'translation'].forEach((m) => {
       document.getElementById('rmode-' + m)?.classList.toggle('is-active', STATE.readerMode === m);
     });
-    document.getElementById('rfilter-gloss')?.classList.toggle('is-active', STATE.readerOnlyGloss);
+    document.getElementById('rfilter-gloss')?.classList.toggle('is-accent', STATE.readerOnlyGloss);
+  }
+
+  function updateReaderProgress(secNum) {
+    const doc = STATE.cache.readerDoc;
+    if (!doc) return;
+    const total = (doc.stats && doc.stats.totalCount) || 276;
+    const cur = Math.min(total, Math.max(1, Number(secNum) || 1));
+    const txt = document.getElementById('reader-prog-text');
+    const fill = document.getElementById('reader-prog-fill');
+    if (txt) txt.textContent = `${cur} / ${total}`;
+    if (fill) fill.style.width = `${Math.max(2, Math.round((cur / total) * 100))}%`;
   }
 
   function renderReaderOutline(doc) {
@@ -2037,35 +2056,58 @@
     if (cnt) cnt.textContent = String((doc.outline || []).length);
     const isEn = currentLang() === 'en';
     el.innerHTML = (doc.outline || [])
-      .map((item) => {
-        const label = isEn ? item.title : (item.titleZh || item.title);
+      .map((item, idx) => {
+        const primary = isEn ? item.title : (item.titleZh || item.title);
+        const secondary = isEn ? (item.titleZh || '') : item.title;
         const lvl = item.level <= 1 ? 'lvl-1' : item.level >= 3 ? 'lvl-3' : 'lvl-2';
-        return `<button type="button" class="reader-outline-btn ${lvl}" title="${esc(item.title)}" onclick="window.VyutpattiWeb.jumpReaderPara('${esc(item.id)}')">${esc(label)}</button>`;
+        const isActive = STATE.readerActiveOutlineId ? STATE.readerActiveOutlineId === item.id : idx === 0;
+        return `
+          <button type="button" class="reader-outline-btn ${lvl}${isActive ? ' is-active' : ''}" title="${esc(item.title)}" onclick="window.VyutpattiWeb.jumpReaderPara('${esc(item.id)}', ${item.secNum || 1})">
+            <span style="min-width:0;flex:1;">
+              <span class="reader-outline-zh">${esc(primary)}</span>
+              ${secondary && secondary !== primary ? `<span class="reader-outline-en">${esc(secondary)}</span>` : ''}
+            </span>
+            <span class="reader-outline-sec">§${item.secNum || ''}</span>
+          </button>`;
       })
       .join('');
   }
 
-  function renderReaderFootnotes(doc) {
+  function renderReaderFootnotes(docArg) {
+    const doc = docArg || STATE.cache.readerDoc;
+    if (!doc) return;
     const el = document.getElementById('reader-footnotes');
     const cnt = document.getElementById('reader-notes-count');
+    const fnQEl = document.getElementById('reader-fn-search');
     if (!el) return;
-    const list = doc.footnoteList || [];
+    const rawQ = (fnQEl ? fnQEl.value : '').trim();
+    const normQ = normReaderSearch(rawQ);
+    const allList = doc.footnoteList || [];
+    const list = normQ
+      ? allList.filter((fn) => normReaderSearch(`${fn.id} ${fn.source} ${fn.translation}`).includes(normQ))
+      : allList;
     if (cnt) cnt.textContent = String(list.length);
     const mode = STATE.readerMode;
     el.innerHTML = list
       .map((fn) => {
         const isActive = STATE.readerActiveNote === fn.id;
-        const badgeLabel = fn.id === 'author' ? t('作者按', 'Note') : `[${fn.id}]`;
+        const badgeLabel = currentLang() === 'en' ? (fn.id === '*' ? 'Note *' : `Fn ${fn.id}`) : `註 ${fn.id}`;
         const showSrc = mode !== 'translation';
         const showTr = mode !== 'source' && fn.translation;
+        const backBtn = fn.citedParaId && fn.citedSecNum
+          ? `<button type="button" class="mini-act" style="padding:1px 6px;font-size:10.5px;" title="${esc(t('跳回正文 §' + fn.citedSecNum, 'Jump to paragraph §' + fn.citedSecNum))}" onclick="window.VyutpattiWeb.jumpReaderPara('${esc(fn.citedParaId)}', ${fn.citedSecNum})">↳ §${fn.citedSecNum}</button>`
+          : '';
         return `
           <div id="rfn-${esc(fn.id)}" class="reader-fn-item${isActive ? ' is-active' : ''}">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
-              <span class="reader-badge" style="color:var(--accent);border-color:var(--border-accent);">${esc(badgeLabel)}</span>
-              ${fn.pageRange ? `<span style="font-size:10.5px;color:var(--text-muted);">${esc(fn.pageRange)}</span>` : ''}
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+              <span style="display:inline-flex;align-items:center;gap:6px;">
+                <span class="reader-badge" style="color:var(--accent);border-color:var(--border-accent);">${esc(badgeLabel)}</span>
+                ${fn.pageRange ? `<span style="font-size:10.5px;color:var(--text-muted);">${esc(fn.pageRange)}</span>` : ''}
+              </span>
+              ${backBtn}
             </div>
-            ${showSrc ? `<div class="reader-src" style="font-size:12.5px;line-height:1.62;">${renderReaderMd(fn.source)}</div>` : ''}
-            ${showTr ? `<div class="reader-zh" style="font-size:12.5px;line-height:1.68;margin-top:6px;padding-top:6px;border-top:1px dashed var(--border-hairline);">${renderReaderMd(fn.translation)}</div>` : ''}
+            ${showSrc ? `<div class="reader-src" style="font-size:12.5px;line-height:1.65;">${renderReaderMd(fn.source)}</div>` : ''}
+            ${showTr ? `<div class="reader-fn-tr reader-zh">${renderReaderMd(fn.translation)}</div>` : ''}
             ${fn.glossMarkdown ? renderReaderGlossHtml(fn.glossMarkdown, 'fn-' + fn.id) : ''}
           </div>`;
       })
@@ -2094,15 +2136,13 @@
     });
 
     if (statusEl) {
-      statusEl.textContent = rawQ || STATE.readerOnlyGloss
-        ? t(
-            `顯示 ${filtered.length} / ${doc.body.length} 段${rawQ ? `（檢索：「${rawQ}」）` : ''}${STATE.readerOnlyGloss ? ' · 僅顯示含萊比錫標注段落' : ''}`,
-            `Showing ${filtered.length} of ${doc.body.length} paragraphs${rawQ ? ` matching "${rawQ}"` : ''}${STATE.readerOnlyGloss ? ' · With Leipzig gloss only' : ''}`
-          )
-        : t(
-            `已就緒：全篇 ${doc.body.length} 段雙語正文 · ${doc.footnoteList.length} 條同步腳註 · ${doc.stats.glossCount} 處段內萊比錫標注（點擊西夏字可查詞，點擊朗讀可試聽擬音）`,
-            `Ready: ${doc.body.length} aligned bilingual paragraphs · ${doc.footnoteList.length} synced footnotes · ${doc.stats.glossCount} inline Leipzig glosses (click any Tangut token to look up, or play CHIMERA audio)`
-          );
+      statusEl.style.display = rawQ || STATE.readerOnlyGloss ? '' : 'none';
+      if (rawQ || STATE.readerOnlyGloss) {
+        statusEl.textContent = t(
+          `篩選結果：顯示 ${filtered.length} / ${doc.body.length} 段正文${rawQ ? `（關鍵詞：「${rawQ}」）` : ''}${STATE.readerOnlyGloss ? ' · 僅顯示含萊比錫標注段落' : ''}`,
+          `Filtered: ${filtered.length} of ${doc.body.length} paragraphs${rawQ ? ` matching "${rawQ}"` : ''}${STATE.readerOnlyGloss ? ' · With Leipzig gloss only' : ''}`
+        );
+      }
     }
 
     if (!filtered.length) {
@@ -2114,11 +2154,12 @@
       .map((p) => {
         const isHeading = p.kind === 'heading';
         const hCls = p.headingLevel === 1 ? 'h1' : p.headingLevel === 3 ? 'h3' : 'h2';
+        const pageBadge = formatReaderPageLabel(p.pageRange);
         const metaRow = `
           <div class="reader-meta-row">
             <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <span class="reader-badge">§${p.idx + 1}</span>
-              ${p.pageRange ? `<span class="reader-badge">${esc(p.pageRange)}</span>` : ''}
+              <span class="reader-badge">§${p.secNum || p.idx + 1}</span>
+              ${pageBadge ? `<span class="reader-badge">${esc(pageBadge)}</span>` : ''}
               ${p.glossMarkdown ? `<span class="reader-badge" style="color:var(--emerald);border-color:rgba(52,211,153,0.32);">Leipzig Gloss</span>` : ''}
             </span>
           </div>`;
@@ -2126,8 +2167,8 @@
         let innerHtml = '';
         if (isHeading) {
           innerHtml = `
-            ${mode !== 'translation' ? `<div class="reader-heading-src ${hCls}">${renderReaderInlineMd(p.source, knownFnSet)}</div>` : ''}
-            ${mode !== 'source' && p.translation ? `<div class="reader-heading-zh">${renderReaderInlineMd(p.translation, knownFnSet)}</div>` : ''}`;
+            ${mode !== 'translation' ? `<div class="reader-heading-src ${hCls}">${renderReaderMd(p.source, knownFnSet)}</div>` : ''}
+            ${mode !== 'source' && p.translation ? `<div class="reader-heading-zh">${renderReaderMd(p.translation, knownFnSet)}</div>` : ''}`;
         } else if (mode === 'split') {
           innerHtml = `
             <div class="reader-split">
@@ -2145,7 +2186,7 @@
         }
 
         const glossHtml = p.glossMarkdown ? renderReaderGlossHtml(p.glossMarkdown, 'p-' + p.id) : '';
-        return `<article id="rpara-${esc(p.id)}" class="reader-card${isHeading ? ' is-heading' : ''}">${metaRow}${innerHtml}${glossHtml}</article>`;
+        return `<article id="rpara-${esc(p.id)}" class="reader-card" onclick="window.VyutpattiWeb.selectReaderPara(${p.secNum || p.idx + 1})">${metaRow}${innerHtml}${glossHtml}</article>`;
       })
       .join('');
   }
@@ -2391,18 +2432,38 @@
       syncReaderPaneClasses();
     },
     renderReader: renderReader,
-    jumpReaderPara: function (paraId) {
+    renderReaderFootnotes: function () {
+      if (STATE.cache.readerDoc) renderReaderFootnotes(STATE.cache.readerDoc);
+    },
+    selectReaderPara: function (secNum) {
+      updateReaderProgress(secNum);
+    },
+    copyReaderCitation: function (btn) {
+      const cit = (STATE.cache.readerDoc && STATE.cache.readerDoc.citation) ||
+        'Ma, Zhouyang. 2025. “Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources.” Journal of the American Oriental Society 145(1): 65–88.';
+      copyText(cit, btn);
+    },
+    jumpReaderPara: function (paraId, secNum) {
       const qEl = document.getElementById('reader-search');
       if (qEl && qEl.value) {
         qEl.value = '';
         STATE.readerOnlyGloss = false;
         renderReader();
       }
+      STATE.readerActiveOutlineId = paraId;
+      if (secNum) updateReaderProgress(secNum);
+      if (STATE.cache.readerDoc) renderReaderOutline(STATE.cache.readerDoc);
       const el = document.getElementById('rpara-' + paraId);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.classList.add('is-active');
+        setTimeout(() => el.classList.remove('is-active'), 1800);
+      }
     },
     focusReaderNote: function (noteId) {
       STATE.readerActiveNote = String(noteId);
+      const fnQ = document.getElementById('reader-fn-search');
+      if (fnQ && fnQ.value) fnQ.value = '';
       if (!STATE.readerNotesOpen) {
         STATE.readerNotesOpen = true;
         syncReaderPaneClasses();

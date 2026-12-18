@@ -1636,114 +1636,256 @@
       user-select: none;
     }
 
-    /* Online Bilingual Reader Test Page (Authentic Vyutpatti Style) */
-    .reader-toolbar {
+    /* Online Bilingual Reader Test Page (1:1 Desktop Vyutpatti 3-Pane Interface) */
+    body.is-reader-view .container {
+      max-width: 100%;
+      width: 100%;
+      padding: 0;
+    }
+    .vr-workspace {
+      display: flex;
+      min-height: calc(100vh - 47px);
+      width: 100%;
+      position: relative;
+    }
+    .vr-left-pane {
+      width: 266px;
+      flex-shrink: 0;
       position: sticky;
-      top: 54px;
-      z-index: 30;
+      top: 47px;
+      height: calc(100vh - 47px);
+      overflow-y: auto;
+      background: var(--bg-chrome);
+      border-right: 1px solid var(--border-hairline);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+    }
+    .vr-right-pane {
+      width: 344px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 47px;
+      height: calc(100vh - 47px);
+      overflow-y: auto;
+      background: var(--bg-chrome);
+      border-left: 1px solid var(--border-hairline);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+    }
+    .vr-pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+    .vr-pane-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 8px 12px 6px;
+      flex-shrink: 0;
+    }
+    .vr-pane-tab {
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .vr-pane-tab.is-active {
+      background: var(--accent-soft);
+      border-color: var(--border-accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .vr-progress-wrap {
+      padding: 6px 14px 10px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .vr-progress-bar {
+      height: 3px;
+      border-radius: 99px;
+      background: var(--bg-subtle);
+      margin-top: 5px;
+      overflow: hidden;
+    }
+    .vr-progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 180ms ease;
+    }
+    .vr-outline-list {
+      padding: 8px 8px 24px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .reader-outline-btn {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 7px 9px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+      margin-bottom: 3px;
+    }
+    .reader-outline-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
+    .reader-outline-btn.is-active {
+      background: var(--accent-soft);
+      border-color: var(--border-accent);
+      color: var(--accent);
+    }
+    .reader-outline-btn.lvl-3 { padding-left: 20px; }
+    .reader-outline-zh {
+      display: block;
+      font-size: 12px;
+      line-height: 1.4;
+      font-weight: 500;
+      color: inherit;
+    }
+    .reader-outline-en {
+      display: block;
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: var(--text-muted);
+      margin-top: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 185px;
+    }
+    .reader-outline-sec {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .vr-center-pane {
+      flex: 1;
+      min-width: 0;
+      padding: 22px 26px 96px;
+    }
+    .vr-center-inner {
+      max-width: 790px;
+      margin: 0 auto;
+    }
+    .vr-center-inner.is-split {
+      max-width: 1060px;
+    }
+    .vr-doc-header {
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .vr-doc-title {
+      margin: 0 0 8px 0;
+      font-size: 16.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.4;
+    }
+    .vr-doc-meta {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
       gap: 10px;
-      padding: 10px 14px;
-      margin-bottom: 16px;
-      border-radius: 14px;
-      background: var(--bg-chrome);
-      border: 1px solid var(--border-subtle);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
     }
-    .reader-toolbar-group {
-      display: inline-flex;
+    .vr-doc-actions {
+      display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 7px;
+    }
+    .vr-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+      text-decoration: none;
+    }
+    .vr-pill-btn:hover { background: var(--bg-card-hover); color: var(--text-primary); text-decoration: none; }
+    .vr-pill-btn.is-emerald {
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.32);
+      color: var(--emerald);
+    }
+    .vr-pill-btn.is-accent {
+      background: var(--accent-soft);
+      border-color: var(--border-accent);
+      color: var(--accent);
+    }
+    .vr-pill-btn.is-disabled {
+      opacity: 0.68;
     }
     .reader-search-wrap {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       padding: 4px 10px;
-      border-radius: 9px;
+      border-radius: 999px;
       background: var(--bg-input);
       border: 1px solid var(--border-subtle);
-      min-width: 210px;
-      flex: 1 1 220px;
-      max-width: 340px;
+      min-width: 180px;
+      flex: 1 1 190px;
+      max-width: 280px;
     }
     .reader-search-wrap input {
       border: 0;
       outline: 0;
       background: transparent;
       color: var(--text-primary);
-      font-size: 12.5px;
+      font-size: 12px;
       width: 100%;
     }
-    .reader-shell {
-      display: grid;
-      grid-template-columns: 225px minmax(0, 1fr) 300px;
-      gap: 16px;
-      align-items: start;
-    }
-    .reader-shell.no-outline { grid-template-columns: minmax(0, 1fr) 300px; }
-    .reader-shell.no-notes { grid-template-columns: 225px minmax(0, 1fr); }
-    .reader-shell.no-outline.no-notes { grid-template-columns: minmax(0, 1fr); max-width: 900px; margin: 0 auto; }
-    .reader-side {
-      position: sticky;
-      top: 118px;
-      max-height: calc(100vh - 140px);
-      overflow-y: auto;
-      border-radius: 14px;
-      padding: 13px 13px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-    }
-    .reader-side-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding-bottom: 9px;
-      margin-bottom: 9px;
-      border-bottom: 1px solid var(--border-hairline);
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-    .reader-outline-btn {
-      display: block;
-      width: 100%;
-      text-align: left;
-      border: 0;
-      background: transparent;
-      color: var(--text-secondary);
-      font-size: 12px;
-      line-height: 1.45;
-      padding: 5px 8px;
-      border-radius: 7px;
-      cursor: pointer;
-      transition: background 120ms ease, color 120ms ease;
-      margin-bottom: 2px;
-    }
-    .reader-outline-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
-    .reader-outline-btn.lvl-1 { font-weight: 600; color: var(--accent); }
-    .reader-outline-btn.lvl-3 { padding-left: 18px; font-size: 11.5px; color: var(--text-muted); }
     .reader-card {
       border-radius: 14px;
-      padding: 16px 20px;
+      padding: 18px 22px;
       margin-bottom: 14px;
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       transition: border-color 140ms ease, background 140ms ease;
     }
     .reader-card:hover { border-color: var(--border-accent); }
-    .reader-card.is-heading {
-      background: linear-gradient(135deg, var(--accent-soft), var(--bg-card));
+    .reader-card.is-active {
       border-color: var(--border-accent);
-      padding: 14px 20px;
+      box-shadow: 0 0 0 1px var(--accent-soft);
     }
     .reader-meta-row {
       display: flex;
@@ -1751,7 +1893,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 9px;
+      margin-bottom: 10px;
       font-size: 11px;
       color: var(--text-muted);
     }
@@ -1770,7 +1912,7 @@
     .reader-src {
       font-family: "TangutN4694", "CharisSIL", "Cormorant Garamond", "Noto Serif Tibetan", "TiroDevanagari", Georgia, serif;
       font-size: 16.5px;
-      line-height: 1.82;
+      line-height: 1.84;
       color: var(--text-primary);
       letter-spacing: 0 !important;
       overflow-wrap: anywhere;
@@ -1784,7 +1926,7 @@
       overflow-wrap: anywhere;
     }
     .reader-tr-box {
-      margin-top: 11px;
+      margin-top: 12px;
       padding: 11px 15px;
       border-radius: 10px;
       border-left: 2.5px solid var(--accent);
@@ -1805,15 +1947,15 @@
       color: var(--text-primary);
       line-height: 1.38;
     }
-    .reader-heading-src.h1 { font-size: 23px; }
-    .reader-heading-src.h2 { font-size: 18.5px; }
-    .reader-heading-src.h3 { font-size: 16.5px; }
+    .reader-heading-src.h1 { font-size: 24px; }
+    .reader-heading-src.h2 { font-size: 19px; }
+    .reader-heading-src.h3 { font-size: 17px; }
     .reader-heading-zh {
-      margin-top: 4px;
-      font-size: 15.5px;
+      margin-top: 8px;
+      font-size: 16.5px;
       font-weight: 500;
       color: var(--accent);
-      line-height: 1.45;
+      line-height: 1.48;
     }
     .reader-fn-badge {
       display: inline-flex;
@@ -1836,12 +1978,33 @@
       transition: transform 110ms ease, background 120ms ease;
     }
     .reader-fn-badge:hover { transform: scale(1.1); background: var(--cta-bg-hover); }
+    .vr-fn-controls {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .vr-fn-filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11px;
+    }
+    .vr-fn-list {
+      padding: 10px 12px 28px;
+      flex: 1;
+      overflow-y: auto;
+    }
     .reader-fn-item {
-      padding: 10px 11px;
-      border-radius: 10px;
-      border: 1px solid var(--border-hairline);
-      background: var(--bg-subtle);
-      margin-bottom: 9px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      margin-bottom: 10px;
       font-size: 12.5px;
       line-height: 1.65;
       transition: border-color 140ms ease, box-shadow 140ms ease;
@@ -1850,6 +2013,17 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 2px var(--accent-soft);
     }
+    .reader-fn-tr {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-hairline);
+      border-left: 2px solid var(--accent);
+      background: var(--bg-subtle);
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--text-secondary);
+    }
     .reader-gloss-wrap {
       margin-top: 13px;
       padding: 12px 14px;
@@ -1857,10 +2031,45 @@
       background: var(--bg-code);
       border: 1px solid var(--border-accent);
     }
+    .vr-float-bar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--bg-chrome);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .vr-float-bar button {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 120ms ease, color 120ms ease;
+    }
+    .vr-float-bar button.is-active {
+      background: var(--seg-thumb);
+      color: var(--text-primary);
+      font-weight: 500;
+    }
     .reader-md p { margin: 0 0 0.6em 0; }
     .reader-md p:last-child { margin-bottom: 0; }
-    .reader-md ul { margin: 0.4em 0 0.6em 0; padding-left: 1.35em; }
-    .reader-md li { margin: 0.25em 0; }
+    .reader-md ul { margin: 0.35em 0 0.55em 0; padding-left: 1.35em; }
+    .reader-md li { margin: 0.32em 0; line-height: 1.75; }
     .reader-md blockquote {
       margin: 0.5em 0;
       padding: 6px 12px;
@@ -1895,26 +2104,11 @@
       color: var(--accent);
       font-weight: 600;
     }
-    .reader-desktop-banner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 11px 15px;
-      margin-bottom: 14px;
-      border-radius: 12px;
-      background: var(--accent-soft);
-      border: 1px solid var(--border-accent);
-      font-size: 12.5px;
-      color: var(--text-secondary);
-    }
 
     @media (max-width: 1120px) {
-      .reader-shell,
-      .reader-shell.no-outline,
-      .reader-shell.no-notes { grid-template-columns: 1fr; }
-      .reader-side { position: static; max-height: 360px; }
+      .vr-workspace { flex-direction: column; }
+      .vr-left-pane, .vr-right-pane { width: 100%; position: static; height: auto; max-height: 360px; border: 0; border-bottom: 1px solid var(--border-hairline); }
+      .vr-center-pane { padding: 18px 16px 88px; }
     }
     @media (max-width: 780px) {
       .reader-split { grid-template-columns: 1fr; gap: 12px; }
@@ -2050,20 +2244,20 @@
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                     </div>
                     <div class="card-titles">
-                      <h2><span class="zh-only">文本閱讀器測試用頁</span><span class="en-only">Bilingual Reader Test Page</span></h2>
-                      <div class="card-sub">Ma 2025 (JAOS OA) · 171 Paras · 94 Footnotes · 38 Gloss</div>
+                      <h2><span class="zh-only">文本閱讀器</span><span class="en-only">Bilingual Academic Reader</span></h2>
+                      <div class="card-sub"><span class="zh-only">多語文獻 · 筆記 · 知識庫 · 綜述</span><span class="en-only">Multilingual Papers · Notes · KB · Review</span></div>
                     </div>
                   </div>
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
                 <p class="card-desc">
-                  <span class="zh-only">直接試讀馬洲洋（Zhouyang Ma, 2025）開放取用論文《Two Early Biographical Accounts of Atiśa》雙語全文、同步腳註與 38 處萊比錫逐詞標注（含 CHIMERA 擬音朗讀）。</span>
-                  <span class="en-only">Try reading Zhouyang Ma’s open-access paper (JAOS 2025) with aligned bilingual text, 94 synced footnotes, 38 inline Leipzig glosses &amp; CHIMERA pronunciation.</span>
+                  <span class="zh-only">多語言論文、專著精讀（內建萊比錫標注法）；個人讀書筆記；知識庫；文獻綜述</span>
+                  <span class="en-only">Close reading of multilingual papers &amp; monographs (with built-in Leipzig glossing); personal study notes; cross-document Knowledge Base; Forschungsgeschichte reviews</span>
                 </p>
               </div>
               <div class="card-foot">
-                <span class="live-pill">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
-                <span class="micro-badge">Ma 2025 · HMST</span>
+                <span class="live-pill">● <span class="zh-only">點開即用 · Ma 2025 範例</span><span class="en-only">Live Demo · Ma 2025</span></span>
+                <span class="micro-badge">276 段 · 94 註 · 38 Gloss</span>
               </div>
             </button>
 
@@ -2760,81 +2954,111 @@ npm start
       </section>
 
       <!-- ===================================================================
-           VIEW 6: LIVE BILINGUAL READER TEST PAGE (Zhouyang Ma 2025 Open Access)
+           VIEW 6: LIVE BILINGUAL READER (1:1 Desktop Vyutpatti Interface · Ma 2025)
            =================================================================== -->
-      <section id="view-reader" style="display:none;" aria-label="Bilingual Academic Reader Test Page">
-        <div class="lex-header">
-          <div>
-            <div class="lex-title-row">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="color:var(--accent)"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-              <h2><span class="zh-only">文本閱讀器測試用頁</span><span class="en-only">Bilingual Reader Test Page</span></h2>
-              <span class="lex-fts-badge"><span class="zh-only">Open Access · 171 段 · 94 腳註 · 38 萊比錫標注</span><span class="en-only">Open Access · 171 Paras · 94 Footnotes · 38 Glosses</span></span>
+      <section id="view-reader" style="display:none;" aria-label="Vyutpatti Bilingual Academic Reader">
+        <div class="vr-workspace">
+          <!-- Left Pane: 本文導覽與書籤 -->
+          <aside id="reader-outline-pane" class="vr-left-pane" aria-label="Document Outline">
+            <div class="vr-pane-head">
+              <span style="display:inline-flex;align-items:center;gap:6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
+                <span class="zh-only">本文導覽與書籤</span><span class="en-only">Outline &amp; Bookmarks</span>
+              </span>
+              <button type="button" class="mini-act" style="padding:2px 6px;" title="收合大綱" onclick="window.VyutpattiWeb.toggleReaderPane('outline')">✕</button>
             </div>
-            <p class="ws-sub">
-              <strong>Zhouyang Ma（馬洲洋）</strong>, <em>“Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources”</em>, <em>Journal of the American Oriental Society</em> 145.1 (2025): 65–88 (ÖAW / ERC TibSchol Open Access).
-            </p>
-          </div>
-          <div style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;flex-shrink:0;">
-            <a class="mini-act" style="color:var(--accent);padding:5px 11px;font-size:12px;" href="https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf" target="_blank" rel="noopener noreferrer">
-              <span class="zh-only">原版 Open Access PDF ↗</span><span class="en-only">Original OA PDF ↗</span>
-            </a>
-            <button type="button" class="mini-act" style="padding:5px 10px;font-size:12px;" onclick="window.VyutpattiWeb.show('home')">← <span class="zh-only">回首頁</span><span class="en-only">Portal</span></button>
-          </div>
-        </div>
-
-        <div class="reader-desktop-banner">
-          <span>
-            <span class="zh-only"><strong>線上精讀體驗版：</strong>支援一段一譯／左右對照、章節大綱跳轉、同步腳註連動、段內西夏文萊比錫標注、CHIMERA 擬音朗讀與點字跳轉辭書。如需自行匯入 PDF／PPT／Word、一鍵整理表格與 PPT 排版、人工修訂回寫語料庫與 AI 知識庫，請下載本機完整版。</span>
-            <span class="en-only"><strong>Interactive Web Reader Demo:</strong> Explore stacked/split bilingual reading, synced footnotes, 38 inline Leipzig glosses, CHIMERA pronunciation &amp; click-to-lexicon lookup. Install the desktop app to import your own PDFs/PPTs/DOCX, auto-align tables, edit glosses live, and run NotebookLM Knowledge Base queries.</span>
-          </span>
-          <a class="cta-pill" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener"><span class="zh-only">安裝本機完整版 ↗</span><span class="en-only">Desktop Install ↗</span></a>
-        </div>
-
-        <!-- Sticky Reader Controls -->
-        <div class="reader-toolbar">
-          <div class="reader-toolbar-group">
-            <div class="lang-seg" role="group" aria-label="Reading Layout">
-              <button type="button" id="rmode-vertical" class="is-active" onclick="window.VyutpattiWeb.setReaderMode('vertical')"><span class="zh-only">一段一譯</span><span class="en-only">Stacked</span></button>
-              <button type="button" id="rmode-split" onclick="window.VyutpattiWeb.setReaderMode('split')"><span class="zh-only">左右對照</span><span class="en-only">Split</span></button>
-              <button type="button" id="rmode-source" onclick="window.VyutpattiWeb.setReaderMode('source')"><span class="zh-only">僅原文</span><span class="en-only">Source</span></button>
-              <button type="button" id="rmode-translation" onclick="window.VyutpattiWeb.setReaderMode('translation')"><span class="zh-only">僅譯文</span><span class="en-only">Chinese</span></button>
+            <div class="vr-pane-tabs">
+              <button type="button" class="vr-pane-tab is-active">
+                <span class="zh-only">目錄</span><span class="en-only">Outline</span>
+                <span id="reader-outline-count">25</span>
+              </button>
+              <button type="button" class="vr-pane-tab" title="本機完整版支援個人書籤與讀書筆記" onclick="window.open('https://github.com/LeonieGUO/vyutpatti#quick-start','_blank','noopener')">
+                <span class="zh-only">書籤 0</span><span class="en-only">Saved 0</span>
+              </button>
             </div>
-            <button type="button" id="rfilter-gloss" class="mini-act" style="padding:5px 10px;font-size:12px;" onclick="window.VyutpattiWeb.toggleReaderGlossOnly()">
-              <span class="zh-only">僅看含萊比錫標注 (38)</span><span class="en-only">With Gloss Only (38)</span>
-            </button>
-          </div>
-
-          <div class="reader-search-wrap">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="reader-search" class="txg" type="search" placeholder="檢索本文（如 Atisa、阿底峽、Inv. 871、𗥃、口訣）…" data-ph-zh="檢索本文（如 Atisa、阿底峽、Inv. 871、𗥃、口訣）…" data-ph-en="Search paper (e.g. Atisa, Inv. 871, Bio B, 𗥃, man ngag)…" oninput="window.VyutpattiWeb.renderReader()" />
-          </div>
-
-          <div class="reader-toolbar-group">
-            <button type="button" id="rtog-outline" class="mini-act is-active" style="padding:5px 10px;font-size:12px;" onclick="window.VyutpattiWeb.toggleReaderPane('outline')"><span class="zh-only">大綱</span><span class="en-only">Outline</span></button>
-            <button type="button" id="rtog-notes" class="mini-act is-active" style="padding:5px 10px;font-size:12px;" onclick="window.VyutpattiWeb.toggleReaderPane('notes')"><span class="zh-only">腳註 (94)</span><span class="en-only">Notes (94)</span></button>
-          </div>
-        </div>
-
-        <div id="reader-status" class="ws-status" style="margin-bottom:10px;"></div>
-
-        <div id="reader-shell" class="reader-shell">
-          <aside id="reader-outline-pane" class="reader-side" aria-label="Document Outline">
-            <div class="reader-side-head">
-              <span><span class="zh-only">文獻大綱</span><span class="en-only">Outline</span></span>
-              <span id="reader-outline-count" style="color:var(--text-muted);font-weight:400;"></span>
+            <div class="vr-progress-wrap">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span><span class="zh-only">閱讀進度</span><span class="en-only">Progress</span> <strong id="reader-prog-text" style="color:var(--text-primary);font-weight:500;">1 / 276</strong></span>
+                <span><span class="zh-only">Open Access 範例</span><span class="en-only">OA Sample</span></span>
+              </div>
+              <div class="vr-progress-bar"><div id="reader-prog-fill" class="vr-progress-fill" style="width:2%;"></div></div>
             </div>
-            <div id="reader-outline"></div>
+            <div id="reader-outline" class="vr-outline-list"></div>
           </aside>
 
-          <div id="reader-body"></div>
+          <!-- Center Reading Canvas -->
+          <div class="vr-center-pane">
+            <div id="reader-center-inner" class="vr-center-inner">
+              <div class="vr-doc-header">
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                  <h1 class="vr-doc-title">Ma_2025_Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources</h1>
+                  <div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">
+                    <button type="button" id="rtog-outline" class="mini-act is-active" onclick="window.VyutpattiWeb.toggleReaderPane('outline')"><span class="zh-only">導覽</span><span class="en-only">Outline</span></button>
+                    <button type="button" id="rtog-notes" class="mini-act is-active" onclick="window.VyutpattiWeb.toggleReaderPane('notes')"><span class="zh-only">腳註 94</span><span class="en-only">Notes 94</span></button>
+                  </div>
+                </div>
+                <div class="vr-doc-meta">
+                  <span class="reader-badge" style="color:var(--text-muted);">+ <span class="zh-only">標籤（本機版）</span><span class="en-only">Tags (Desktop)</span></span>
+                  <span><span class="zh-only">共 276 段 · PDF 28/28 頁</span><span class="en-only">276 paragraphs · PDF 28/28 pp.</span></span>
+                  <a class="reader-badge" style="color:var(--accent);border-color:var(--border-accent);" href="https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf" target="_blank" rel="noopener noreferrer">
+                    <span class="zh-only">閱讀原文 PDF 下載 ↗</span><span class="en-only">Original OA PDF ↗</span>
+                  </a>
+                </div>
+                <div class="vr-doc-actions">
+                  <a class="vr-pill-btn is-emerald" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener" title="下載本機完整版即可自行匯入 PDF/PPT/Word 進行零 Token 處理">
+                    <span class="zh-only">零 Token 處理（本機版）</span><span class="en-only">Zero-Token (Desktop)</span>
+                  </a>
+                  <button type="button" class="vr-pill-btn is-accent" onclick="window.VyutpattiWeb.copyReaderCitation(this)">
+                    <span class="zh-only">複製引著</span><span class="en-only">Copy Citation</span>
+                  </button>
+                  <button type="button" id="rfilter-gloss" class="vr-pill-btn" onclick="window.VyutpattiWeb.toggleReaderGlossOnly()">
+                    <span class="zh-only">僅含萊比錫標注 (38)</span><span class="en-only">Leipzig Gloss (38)</span>
+                  </button>
+                  <div class="reader-search-wrap">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input id="reader-search" class="txg" type="search" placeholder="檢索本文（Atisa、阿底峽、Inv. 871、𗥃）…" data-ph-zh="檢索本文（Atisa、阿底峽、Inv. 871、𗥃）…" data-ph-en="Search paper (Atisa, Inv. 871, Bio B, 𗥃)…" oninput="window.VyutpattiWeb.renderReader()" />
+                  </div>
+                </div>
+              </div>
 
-          <aside id="reader-notes-pane" class="reader-side" aria-label="Synced Footnotes">
-            <div class="reader-side-head">
-              <span><span class="zh-only">同步腳註與譯文</span><span class="en-only">Synced Footnotes</span></span>
-              <span id="reader-notes-count" style="color:var(--text-muted);font-weight:400;"></span>
+              <div id="reader-status" class="ws-status" style="margin-bottom:10px;"></div>
+              <div id="reader-body"></div>
             </div>
-            <div id="reader-footnotes"></div>
+          </div>
+
+          <!-- Right Pane: 頁下注與尾注同步欄 -->
+          <aside id="reader-notes-pane" class="vr-right-pane" aria-label="Synced Footnotes">
+            <div class="vr-pane-head">
+              <span style="display:inline-flex;align-items:center;gap:6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+                <span class="zh-only">頁下注與尾注同步欄</span><span class="en-only">Synced Footnotes</span>
+                <span id="reader-notes-count" class="reader-badge" style="color:var(--accent);">94</span>
+              </span>
+              <button type="button" class="mini-act" style="padding:2px 7px;" onclick="window.VyutpattiWeb.toggleReaderPane('notes')"><span class="zh-only">隱藏</span><span class="en-only">Hide</span></button>
+            </div>
+            <div class="vr-fn-controls">
+              <div class="vr-fn-filter-row">
+                <span style="display:inline-flex;gap:5px;align-items:center;">
+                  <span class="reader-badge" style="color:var(--accent);border-color:var(--border-accent);"><span class="zh-only">全部 (94)</span><span class="en-only">All (94)</span></span>
+                  <span class="reader-badge"><span class="zh-only">頁下注 (94)</span><span class="en-only">Footnotes (94)</span></span>
+                </span>
+                <span class="reader-badge" style="color:var(--emerald);border-color:rgba(52,211,153,0.3);"><span class="zh-only">雙向跳轉</span><span class="en-only">Synced</span></span>
+              </div>
+              <div class="reader-search-wrap" style="max-width:none;width:100%;border-radius:9px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="reader-fn-search" class="txg" type="search" placeholder="搜尋腳註編號、原文或譯文…" data-ph-zh="搜尋腳註編號、原文或譯文…" data-ph-en="Search footnote number, source, or translation…" oninput="window.VyutpattiWeb.renderReaderFootnotes()" />
+              </div>
+            </div>
+            <div id="reader-footnotes" class="vr-fn-list"></div>
           </aside>
+        </div>
+
+        <!-- Floating Bottom Reading-Mode Pill Bar (Exact Desktop Vyutpatti Style) -->
+        <div class="vr-float-bar" role="group" aria-label="Reading Mode">
+          <button type="button" id="rmode-vertical" class="is-active" onclick="window.VyutpattiWeb.setReaderMode('vertical')"><span class="zh-only">一段一譯</span><span class="en-only">Stacked</span></button>
+          <button type="button" id="rmode-split" onclick="window.VyutpattiWeb.setReaderMode('split')"><span class="zh-only">左右對照</span><span class="en-only">Split</span></button>
+          <button type="button" id="rmode-source" onclick="window.VyutpattiWeb.setReaderMode('source')"><span class="zh-only">僅原文</span><span class="en-only">Source</span></button>
+          <button type="button" id="rmode-translation" onclick="window.VyutpattiWeb.setReaderMode('translation')"><span class="zh-only">僅譯文</span><span class="en-only">Chinese</span></button>
         </div>
       </section>
     </main>
@@ -2883,8 +3107,8 @@ npm start
     <button type="button" class="mini-act" onclick="window.VyutpattiWeb.stopSpeak()"><span class="zh-only">停止</span><span class="en-only">Stop</span></button>
   </div>
 
-  <script src="./tangut-synth.js?v=20261218c"></script>
-  <script src="./app.js?v=20261218c"></script>
+  <script src="./tangut-synth.js?v=20261218d"></script>
+  <script src="./app.js?v=20261218d"></script>
   <script>
     function setLang(lang) {
       document.documentElement.setAttribute('data-lang', lang);
