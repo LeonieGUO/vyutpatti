@@ -229,6 +229,12 @@ From a technical standpoint, whereas Handwritten Text Recognition (HTR) for Tang
 
 ---
 
+## Contact
+
+For academic inquiries, philological feedback, bug reports, or collaboration, please feel free to reach out via email at [xiajie.guo@studium.uni-hamburg.de](mailto:xiajie.guo@studium.uni-hamburg.de) or open an issue on [GitHub Issues](https://github.com/LeonieGUO/vyutpatti/issues).
+
+---
+
 ## License
 
 MIT License. See [LICENSE](LICENSE).
@@ -439,6 +445,12 @@ Vyutpatti 的建置深深得益於學術界與開源社群所打造的開放語�
 在研究過程中，我時常感到有必要將散落於各類專著、期刊論文與腳註之中、關於個別西夏字詞義與句法功能的新見解系統性地蒐集起來。既有的學術文獻裡，即便整體水準平平的文章也可能在某條腳註藏有精闢洞見；反之某篇論著或許引用了極為珍貴的原典例句，卻給出了值得商榷的詮釋。若能效法內藤丘（Nathan Hill）編纂藏語動詞詞典的精神，將這些零散線索匯聚成可檢索的語文學參照庫，對學界必具有極大的參考價值。
 
 從技術層面來看，西夏寫本的手寫體辨識（HTR）確實依然艱鉅，但針對 **Tangut N4694** 等標準電腦西夏字體與常見數位印刷字體的光學字元辨識（OCR）已相當可行：透過全面辨識與條目擷取，便能迅速建構新的詞彙索引。當前仍待突破的主要技術瓶頸，在於西夏字與漢、德、法、英、日文及國際音標（IPA）混排時的多文字混合 OCR。然而隨著AI技術日趨成熟，語文學混排辨識的技術門檻不斷降低，穩健可靠的解決方案也將觸手可及。
+
+---
+
+## 聯絡方式
+
+如有學術交流、語文學標注回饋、問題回報或合作意向，歡迎寄信至 [xiajie.guo@studium.uni-hamburg.de](mailto:xiajie.guo@studium.uni-hamburg.de)，或於 [GitHub Issues](https://github.com/LeonieGUO/vyutpatti/issues) 提交討論。
 
 ---
 
