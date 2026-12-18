@@ -22,14 +22,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-SRC_DIR = Path("./local-sources/Tib-Tang-Chin 居庸關雲台")
+SRC_DIR = Path(os.environ.get("JUYONGGUAN_SRC_DIR", "./juyongguan_sources"))
 MAIN_MD = SRC_DIR / "《居庸關雲台東壁西夏文小字石刻〈造塔功德記〉》.md"
 TIB_MD = SRC_DIR / "《居庸關雲台東壁藏文石刻〈造塔功德記〉》.md"
 UIG_MD = SRC_DIR / "《居庸關雲台東壁回鶻語石刻〈造塔功德記〉》.md"
 
-LIB_DIR = Path(
-    "./Vyutpatti-Library"
-)
+LIB_DIR = Path(os.environ.get("VYUTPATTI_DATA_DIR", "./data"))
 CORPUS_PATH = LIB_DIR / "gloss_cache.json"
 PARALLEL_PATH = LIB_DIR / "parallel_editions.json"
 

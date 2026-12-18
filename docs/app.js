@@ -54,6 +54,28 @@
     return 'U+' + ch.codePointAt(0).toString(16).toUpperCase();
   }
 
+  // Traditional -> Simplified Chinese folding map so queries like 種/濾/勝幢/口訣 match Simplified entries seamlessly
+  const T2S_TRAD =
+    '種濾勝訣峽經論傳譯國語學漢廣書類義聖賢顯觀嚴護寶蓮華禪師門錄鈔韻雜說釋註記對勘標詞彙綴體實與為從來無雙萬龍馬鳥魚獸蟲樹葉穀麥麵飲飯餓飽養飾錢銀銅鐵錦織紅綠藍車輪軍戰劍牆橋樓廟壇燈燒熱溫濕乾陰陽雲霧電風飛頭臉鬚齒腦腸臟腳藥醫殺傷愛懼驚憂樂歡願聽見聞視覽問談講讀寫畫開閉關進還遠邊過運動變滅淨覺諦薩彌詰達賴瑪寧鈴儀軌場懺禮讚頌號稱親眾會團區處內裡後發髮復覆複數質氣聲響時歲載紀當長專單獨純細絲線網結斷絕續總統紀級階層點條節頁冊補歸獻賜賞贈貴賤貧貨買賣貿貸費財賦資敗責罰獄獲獵獅貓豬雞鴨鵝鷹鶴鳳龜齊齋齡黨項回鶻遼滿麗歐亞蘇盧鄭韓張孫陳劉趙楊謝許鄧葉馮蔣顧戴慶歷圖館題證據舉頓漸圓頂業緣識蘊殘誤偽聯係間';
+  const T2S_SIMP =
+    '种滤胜诀峡经论传译国语学汉广书类义圣贤显观严护宝莲华禅师门录钞韵杂说释注记对勘标词汇缀体实与为从来无双万龙马鸟鱼兽虫树叶谷麦面饮饭饿饱养饰钱银铜铁锦织红绿蓝车轮军战剑墙桥楼庙坛灯烧热温湿干阴阳云雾电风飞头脸须齿脑肠脏脚药医杀伤爱惧惊忧乐欢愿听见闻视览问谈讲读写画开闭关进还远边过运动变灭净觉谛萨弥诘达赖玛宁铃仪轨场忏礼赞颂号称亲众会团区处内里后发发复复复数质气声响时岁载纪当长专单独纯细丝线网结断绝续总统纪级阶层点条节页册补归献赐赏赠贵贱贫货买卖贸贷费财赋资败责罚狱获猎狮猫猪鸡鸭鹅鹰鹤凤龟齐斋龄党项回鹘辽满丽欧亚苏卢郑韩张孙陈刘赵杨谢许邓叶冯蒋顾戴庆历图馆题证据举顿渐圆顶业缘识蕴残误伪联系间';
+  const T2S_MAP = new Map();
+  {
+    const ta = Array.from(T2S_TRAD);
+    const sa = Array.from(T2S_SIMP);
+    for (let i = 0; i < Math.min(ta.length, sa.length); i++) {
+      if (ta[i] !== sa[i]) T2S_MAP.set(ta[i], sa[i]);
+    }
+  }
+
+  function foldZh(s) {
+    let out = '';
+    for (const ch of String(s || '').toLowerCase()) {
+      out += T2S_MAP.get(ch) || ch;
+    }
+    return out;
+  }
+
   // Strip diacritics, tone superscripts, and punctuation for fuzzy phonetic lookup
   function normPhon(s) {
     return String(s || '')
@@ -130,7 +152,7 @@
         gxNorm: normPhon(r[3] || ''),
         ghcNorm: normPhon(r[4] || ''),
         enLow: (r[7] || '').toLowerCase(),
-        cnLow: (r[8] || '').toLowerCase(),
+        cnLow: foldZh(r[8] || ''),
       };
       map.set(obj.ch, obj);
       return obj;
@@ -155,7 +177,7 @@
       gxNorm: normPhon(r[1] || ''),
       ghcNorm: normPhon(r[2] || ''),
       enLow: (r[3] || '').toLowerCase(),
-      cnLow: (r[4] || '').toLowerCase(),
+      cnLow: foldZh(r[4] || ''),
     }));
     return STATE.cache.words;
   }
@@ -261,7 +283,7 @@
     const corpus = STATE.cache.corpus;
 
     const tangutChars = extractTangutChars(rawQ);
-    const qLow = rawQ.toLowerCase();
+    const qLow = foldZh(rawQ);
     const qPhon = normPhon(rawQ);
     const digitsOnly = /^\d{1,6}$/.test(rawQ);
     const lfwMatch = rawQ.match(/^(?:l08[-:]?|lfw[-:]?)?(\d{4})$/i);
@@ -463,7 +485,7 @@
     const q = (qEl ? qEl.value : '').trim();
     const chars = STATE.cache.chars;
     const digitsOnly = /^\d{1,6}$/.test(q);
-    const qLow = q.toLowerCase();
+    const qLow = foldZh(q);
     const qPhon = normPhon(q);
 
     let res = [];
@@ -767,7 +789,7 @@
     const parControls = document.getElementById('parallel-controls');
     if (!outEl) return;
 
-    const q = (qEl ? qEl.value : '').trim().toLowerCase();
+    const q = foldZh((qEl ? qEl.value : '').trim());
     const data = STATE.cache.corpus;
 
     if (parControls) {
@@ -777,9 +799,9 @@
     if (STATE.corpusTab === 'gloss') {
       const items = data.gloss.filter((g) => {
         if (!q) return true;
-        if (g.ex.toLowerCase().includes(q) || g.ft.toLowerCase().includes(q)) return true;
-        if (g.t.some((tk) => tk[0].includes(q) || normPhon(tk[1]).includes(normPhon(q)) || tk[2].toLowerCase().includes(q))) return true;
-        return (g.p || []).some((p) => (p[2] || '').toLowerCase().includes(q));
+        if (foldZh(g.ex).includes(q) || foldZh(g.ft).includes(q)) return true;
+        if (g.t.some((tk) => tk[0].includes(q) || normPhon(tk[1]).includes(normPhon(q)) || foldZh(tk[2]).includes(q))) return true;
+        return (g.p || []).some((p) => foldZh(p[2] || '').includes(q));
       });
       if (!items.length) {
         outEl.innerHTML = `<div class="empty-state">${esc(t('無符合語料句', 'No matching clauses'))}</div>`;
@@ -794,7 +816,7 @@
     } else {
       const units = data.parallel.filter((u) => {
         if (!q) return true;
-        return u.sec.toLowerCase().includes(q) || u.w.some((w) => (w.tx || '').toLowerCase().includes(q) || (w.tr || '').toLowerCase().includes(q));
+        return foldZh(u.sec).includes(q) || u.w.some((w) => foldZh(w.tx || '').includes(q) || foldZh(w.tr || '').includes(q));
       });
       if (!units.length) {
         outEl.innerHTML = `<div class="empty-state">${esc(t('無符合平行勘同單元', 'No matching parallel units'))}</div>`;

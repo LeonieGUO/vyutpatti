@@ -237,7 +237,7 @@ For academic inquiries, philological feedback, bug reports, or collaboration, pl
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+MIT License. See [LICENSE](LICENSE) for Vyutpatti's source code, and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for bundled linguistic treebanks, fonts, and third-party data attributions.
 
 ---
 
@@ -456,4 +456,4 @@ Vyutpatti 的建置深深得益於學術界與開源社群所打造的開放語�
 
 ## 授權協議
 
-採用 MIT 授權條款，詳見 [LICENSE](LICENSE)。
+程式碼採用 MIT 授權條款，詳見 [LICENSE](LICENSE)；內附之第三方語料樹庫、字體與開放資料授權歸屬請見 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
