@@ -490,8 +490,35 @@
     const d = rec.d || {};
     const vbs = d.vb || [];
     const hanScan = (rec.hs && rec.hs[0]) ? rec.hs[0][0] : '';
+    const hanExtra = rec.hs && rec.hs.length > 1 ? ` +${rec.hs.length - 1}` : '';
     const liScan = rec.ls || '';
     const isHead = rec.t === 'head';
+
+    // Build ONLY non-empty metadata items (100% identical to native HanDictEntryCard)
+    const metaItems = [];
+    if (d.ic) metaItems.push({ k: '声类·序号', v: d.ic, mono: true });
+    if (rec.rh) metaItems.push({ k: '韵', v: rec.rh, mono: true });
+    if (rec.rd || rec.gx) {
+      const val =
+        rec.rd && rec.gx && rec.rd !== rec.gx
+          ? `${rec.rd}（拟音表 ${rec.gx}）`
+          : rec.gx || rec.rd;
+      metaItems.push({ k: '拟音', v: val, accent: true, ipa: true });
+    }
+    if (rec.ct) metaItems.push({ k: '汉字对音', v: rec.ct });
+    if (rec.st) metaItems.push({ k: '笔画', v: rec.st, mono: true });
+    if (rec.fc) metaItems.push({ k: '四角号码', v: rec.fc, mono: true });
+    if (rec.kls && rec.kls !== '— / — / —') metaItems.push({ k: 'K / L / S', v: rec.kls, mono: true });
+    if (d.rad) metaItems.push({ k: '偏旁', v: d.rad, txg: true });
+
+    const metaGridHtml = metaItems.length
+      ? `<div class="han-meta-grid">${metaItems
+          .map(
+            (m) =>
+              `<div class="han-meta-item"><span class="han-meta-k">${esc(m.k)}</span><span class="han-meta-v${m.ipa ? ' ipa' : ''}${m.txg ? ' txg' : ''}" style="${m.accent ? 'color:var(--accent);' : ''}${m.mono ? 'font-family:ui-monospace,SFMono-Regular,monospace;' : ''}">${esc(m.v)}</span></div>`
+          )
+          .join('')}</div>`
+      : '';
 
     const sensesHtml = (d.sn || [])
       .map((sn) => {
@@ -506,23 +533,38 @@
       })
       .join('');
 
-    const compsHtml = (d.cp || []).length
-      ? `<div style="display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--border-hairline);">
-          <div class="han-note-line"><span class="han-note-lab">〔词〕</span>${esc(t('收錄複音詞組（' + d.cp.length + ' 條）', 'Compounds (' + d.cp.length + ')'))}</div>
-          ${d.cp
+    const comps = d.cp || [];
+    const compsHtml = comps.length
+      ? `<div style="display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px solid var(--border-hairline);">
+          <div class="han-note-line"><span class="han-note-lab">词（收錄複詞 ${comps.length} 條）</span></div>
+          ${comps
             .map((cp) => {
-              const cexs = (cp.examples || [])
-                .slice(0, 4)
-                .map((ex) => renderDictExampleItem(ex, gmap, '韓氏釋文：'))
+              const cpHw = cp.headword || cp.word || '';
+              const cpSenses = (cp.senses || [])
+                .map((s) => {
+                  const cexs = (s.examples || [])
+                    .map((ex) => renderDictExampleItem(ex, gmap, '韓氏釋文：'))
+                    .join('');
+                  return `
+                    <div class="han-sense-blk">
+                      ${s.text ? `<div class="han-sense-head" style="font-size:12.5px;"><span style="color:var(--accent);margin-right:4px;">${esc(s.num || '')}</span>${esc(s.text)}</div>` : ''}
+                      ${cexs}
+                    </div>`;
+                })
                 .join('');
+              const flatExs =
+                !cpSenses && (cp.examples || []).length
+                  ? (cp.examples || []).map((ex) => renderDictExampleItem(ex, gmap, '韓氏釋文：')).join('')
+                  : '';
               return `
                 <div class="han-comp-card">
-                  <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;">
-                    <button type="button" class="tok-btn txg" style="font-size:19px;" onclick="window.VyutpattiWeb.lookup('${esc(cp.word || '')}')">${esc(cp.word || '')}</button>
-                    ${cp.reading ? `<span class="ipa" style="color:var(--accent);font-size:13px;">${esc(cp.reading)}</span>` : ''}
+                  <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-bottom:4px;">
+                    ${cpHw ? `<button type="button" class="tok-btn txg" style="font-size:18px;" onclick="window.VyutpattiWeb.lookup('${esc(cpHw)}')">【${esc(cpHw)}】</button>` : ''}
+                    ${cp.reading ? `<span class="ipa" style="color:var(--text-secondary);font-size:12.5px;">${esc(cp.reading)}</span>` : ''}
+                    ${cp.gongReading ? `<span class="ipa" style="color:var(--accent);font-size:12px;">拟音表 ${esc(cp.gongReading)}</span>` : ''}
                     ${cp.gloss ? `<span style="font-size:12.5px;color:var(--text-secondary);">${esc(cp.gloss)}</span>` : ''}
                   </div>
-                  ${cexs}
+                  ${cpSenses}${flatExs}
                 </div>`;
             })
             .join('')}
@@ -533,31 +575,26 @@
       ? d.en.map((n) => `<div class="han-note-line" style="color:var(--text-muted);font-size:12px;">${esc(n)}</div>`).join('')
       : '';
 
+    const typeStyle = isHead
+      ? 'background:rgba(231,201,138,0.14);color:var(--accent);'
+      : 'background:rgba(129,140,248,0.14);color:#a5b4fc;';
+
     return `
       <div class="han-card">
         <div class="han-card-head">
           <div class="han-head-left">
             <button type="button" class="han-glyph txg" title="${esc(t('點擊複製', 'Click to copy'))}" onclick="window.VyutpattiWeb.copy('${esc(hw)}', this)">${esc(hw)}</button>
-            <span class="han-type-badge">${isHead ? '單字' : '詞組'}</span>
+            <span class="han-type-badge" style="${typeStyle}">${isHead ? '單字' : '複詞'}</span>
             ${vbs.map((b) => `<span class="han-verify-badge">${esc(b)}</span>`).join('')}
           </div>
           <div class="han-head-btns">
             ${isHead ? `<button type="button" class="pill-sim" onclick="window.VyutpattiWeb.findSimilar('${esc(hw)}')">✦ ${esc(t('形近字', 'Similar'))}</button>` : ''}
-            ${hanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('韓小忙 ${esc(hanScan)}')">🖼 韓小忙 ${esc(hanScan)}</button>` : ''}
+            ${hanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('韓小忙 ${esc(hanScan)}')">🖼 韓小忙 ${esc(hanScan + hanExtra)}</button>` : ''}
             ${liScan ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('李範文 ${esc(liScan)}')">🖼 李範文 ${esc(liScan)}</button>` : ''}
           </div>
         </div>
 
-        <div class="han-meta-grid">
-          <div class="han-meta-item"><span class="han-meta-k">声类·序号</span><span class="han-meta-v">${esc(d.ic || '—')}</span></div>
-          <div class="han-meta-item"><span class="han-meta-k">韵</span><span class="han-meta-v">${esc(rec.rh || '—')}</span></div>
-          <div class="han-meta-item"><span class="han-meta-k">拟音</span><span class="han-meta-v ipa" style="color:var(--accent);">${esc(rec.rd || '—')}${rec.gx ? ` <span style="color:var(--text-muted);font-size:11.5px;">(拟音表 ${esc(rec.gx)})</span>` : ''}</span></div>
-          <div class="han-meta-item"><span class="han-meta-k">汉字对音</span><span class="han-meta-v">${esc(rec.ct || '—')}</span></div>
-          <div class="han-meta-item"><span class="han-meta-k">笔画</span><span class="han-meta-v">${esc(rec.st || '—')}</span></div>
-          <div class="han-meta-item"><span class="han-meta-k">四角号码</span><span class="han-meta-v" style="font-family:ui-monospace,monospace;">${esc(rec.fc || '—')}</span></div>
-          <div class="han-meta-item"><span class="han-meta-k">K / L / S</span><span class="han-meta-v" style="font-family:ui-monospace,monospace;">${esc(rec.kls || '—')}</span></div>
-          <div class="han-meta-item"><span class="han-meta-k">偏旁</span><span class="han-meta-v txg">${esc(d.rad || '—')}</span></div>
-        </div>
+        ${metaGridHtml}
 
         ${rec.sh ? `<div class="han-note-line"><span class="han-note-lab">〔形〕</span><span class="txg">${esc(rec.sh)}</span></div>` : ''}
         ${rec.ph ? `<div class="han-note-line"><span class="han-note-lab">〔音〕</span><span class="txg ipa">${esc(rec.ph)}</span></div>` : ''}
@@ -922,9 +959,26 @@
       }
     }
 
-    const primaryList = (exactHan.length ? exactHan : relatedHan).slice(0, 6);
-    const compChips = (exactHan.length ? relatedHan : relatedHan.slice(6)).slice(0, 36);
-    const totalDictHits = exactHan.length + relatedHan.length;
+    // Deduplicate by headword (preferring 'head' entries over redundant 1-char 'word' cross-ref stubs)
+    const seenPrimaryHw = new Set();
+    const dedupExact = [];
+    for (const h of exactHan) {
+      if (!seenPrimaryHw.has(h.hw)) {
+        seenPrimaryHw.add(h.hw);
+        dedupExact.push(h);
+      }
+    }
+    const dedupRelated = [];
+    for (const h of relatedHan) {
+      if (!seenPrimaryHw.has(h.hw)) {
+        seenPrimaryHw.add(h.hw);
+        dedupRelated.push(h);
+      }
+    }
+
+    const primaryList = (dedupExact.length ? dedupExact : dedupRelated).slice(0, 6);
+    const compChips = (dedupExact.length ? dedupRelated : dedupRelated.slice(6)).slice(0, 36);
+    const totalDictHits = dedupExact.length + dedupRelated.length;
 
     setLexBadge('lsec-dict-cnt', totalDictHits);
     setLexBadge('lsec-corpus-cnt', matchedKwic.length);
@@ -958,7 +1012,10 @@
         const shard = STATE.cache.shards.get(h.sid);
         if (!shard) continue;
         const gmap = shard.g || {};
-        const hRecs = shard.h[h.hw] || [];
+        const rawRecs = shard.h[h.hw] || [];
+        // If a real single-character 'head' entry exists, drop redundant 1-char 'word' cross-reference stubs (e.g. 见字头 ...)
+        const hasHeadRec = rawRecs.some((r) => r.t === 'head');
+        const hRecs = hasHeadRec ? rawRecs.filter((r) => r.t === 'head') : rawRecs;
         for (const rec of hRecs) {
           if (!topHanScan && rec.hs && rec.hs[0]) topHanScan = rec.hs[0][0];
           if (!topLiScan && rec.ls) topLiScan = rec.ls;
