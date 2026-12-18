@@ -47,6 +47,78 @@
       .replace(/"/g, '&quot;');
   }
 
+  /* -------------------- Tangut Speech Synthesizer (Chimera WASM) -------------------- */
+  function renderSpeakBtnHtml(text, reading, opts) {
+    const cleanText = String(text || '').trim();
+    if (!cleanText) return '';
+    const compact = opts && opts.compact;
+    const label = opts && opts.label != null ? opts.label : t('朗讀', 'Speak');
+    const title = t('西夏語擬音物理聲道朗讀（GX202411 / GHC · Chimera WASM）', 'Play reconstructed Tangut pronunciation (GX202411 / GHC · Chimera WASM)');
+    return `<button type="button" class="speak-btn${compact ? ' compact' : ''}" data-speak-text="${esc(cleanText)}" data-speak-reading="${esc(reading || '')}" title="${esc(title)}" onclick="window.VyutpattiWeb.speakBtn(this)">🔊${label ? ' ' + esc(label) : ''}</button>`;
+  }
+
+  function syncSynthBarUi() {
+    if (!window.VyutpattiSynth) return;
+    const p = window.VyutpattiSynth.getPrefs();
+    document.getElementById('syn-sys-gx')?.classList.toggle('is-active', p.system === 'gx202411');
+    document.getElementById('syn-sys-ghc')?.classList.toggle('is-active', p.system === 'ghc');
+    document.getElementById('syn-v-male')?.classList.toggle('is-active', p.voice === 'male');
+    document.getElementById('syn-v-female')?.classList.toggle('is-active', p.voice === 'female');
+    document.getElementById('syn-r-slow')?.classList.toggle('is-active', Math.abs(p.rate - 0.72) < 0.05);
+    document.getElementById('syn-r-norm')?.classList.toggle('is-active', Math.abs(p.rate - 0.92) < 0.05);
+    document.getElementById('syn-r-fast')?.classList.toggle('is-active', Math.abs(p.rate - 1.08) < 0.05);
+  }
+
+  function initSynthUi() {
+    if (!window.VyutpattiSynth) return;
+    window.VyutpattiSynth.setDefaultLookup(function (ch) {
+      const m = STATE.cache.charMap;
+      return m ? m.get(ch) || null : null;
+    });
+    syncSynthBarUi();
+    window.VyutpattiSynth.subscribe(function (st) {
+      const toast = document.getElementById('synth-live-toast');
+      const titleEl = document.getElementById('synth-live-title');
+      const ipaEl = document.getElementById('synth-live-ipa');
+      const dotEl = document.getElementById('synth-live-dot');
+      if (!toast || !titleEl || !ipaEl) return;
+      if (st.status === 'loading') {
+        toast.classList.add('is-open');
+        if (dotEl) dotEl.textContent = '⏳';
+        titleEl.textContent = (st.text || '').slice(0, 24);
+        ipaEl.textContent = t('正在物理聲道合成西夏語擬音…', 'Synthesizing Tangut vocal tract…');
+      } else if (st.status === 'playing') {
+        toast.classList.add('is-open');
+        if (dotEl) dotEl.textContent = '🔊';
+        titleEl.textContent = (st.text || '').slice(0, 24) + (st.text && st.text.length > 24 ? '…' : '');
+        const sysLbl = st.system === 'ghc' ? 'GHC' : 'GX202411';
+        ipaEl.textContent = `${st.ipa || ''} · ${sysLbl}`;
+      } else if (st.status === 'error') {
+        toast.classList.add('is-open');
+        if (dotEl) dotEl.textContent = '⚠️';
+        titleEl.textContent = t('無法朗讀此條目', 'Cannot synthesize entry');
+        ipaEl.textContent = st.error || '';
+        setTimeout(() => { toast.classList.remove('is-open'); }, 3200);
+      } else if (st.status === 'idle') {
+        toast.classList.remove('is-open');
+      }
+    });
+  }
+
+  async function speakFromButton(btn) {
+    if (!window.VyutpattiSynth || !btn) return;
+    const text = btn.getAttribute('data-speak-text') || '';
+    const reading = btn.getAttribute('data-speak-reading') || '';
+    if (!STATE.cache.charMap) {
+      await loadChars();
+    }
+    try {
+      await window.VyutpattiSynth.speak({ text, reading }, { button: btn });
+    } catch (err) {
+      console.warn('[VyutpattiSynth]', err);
+    }
+  }
+
   function isTangutChar(ch) {
     if (!ch) return false;
     const cp = ch.codePointAt(0);
@@ -533,6 +605,7 @@
               ${cit ? `<span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(cit)}</span>` : ''}
             </span>
             <span style="display:inline-flex;align-items:center;gap:4px;">
+              ${renderSpeakBtnHtml(et, '', { compact: true, label: t('朗讀', 'Speak') })}
               <button type="button" class="ex-act-verify" title="${esc(t('需本機安裝版審定入庫', 'Requires local app to verify'))}" onclick="window.VyutpattiWeb.promptLocalReview('${esc(t('審定並入庫', 'Verify to Corpus'))}')">✓ ${esc(t('審定', 'Verify'))}</button>
               <button type="button" class="ex-act-regloss" title="${esc(t('需本機安裝版重新標註', 'Requires local app to re-gloss'))}" onclick="window.VyutpattiWeb.promptLocalReview('${esc(t('重新標註', 'Re-gloss'))}')">✦ ${esc(t('重標', 'Re-gloss'))}</button>
             </span>
@@ -560,7 +633,10 @@
       <div class="han-ex-card">
         <div class="han-ex-top">
           <span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(cit)}</span>
-          <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(et)}', this)">${esc(t('複製原句', 'Copy'))}</button>
+          <span style="display:inline-flex;align-items:center;gap:5px;">
+            ${et ? renderSpeakBtnHtml(et, '', { compact: true, label: t('朗讀', 'Speak') }) : ''}
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(et)}', this)">${esc(t('複製原句', 'Copy'))}</button>
+          </span>
         </div>
         ${et ? `<div class="han-ex-et txg">${esc(et)}</div>` : ''}
         ${ez ? `<div class="han-ex-ez"><span style="color:var(--text-muted);margin-right:6px;">${esc(ezLabel)}</span>${esc(ez)}</div>` : ''}
@@ -640,8 +716,9 @@
                   : '';
               return `
                 <div class="han-comp-card">
-                  <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-bottom:4px;">
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:4px;">
                     ${cpHw ? `<button type="button" class="tok-btn txg" style="font-size:18px;" onclick="window.VyutpattiWeb.lookup('${esc(cpHw)}')">【${esc(cpHw)}】</button>` : ''}
+                    ${cpHw ? renderSpeakBtnHtml(cpHw, cp.gongReading || '', { compact: true, label: '' }) : ''}
                     ${cp.reading ? `<span class="ipa" style="color:var(--text-secondary);font-size:12.5px;">${esc(cp.reading)}</span>` : ''}
                     ${cp.gongReading ? `<span class="ipa" style="color:var(--accent);font-size:12px;">${esc(t('拟音表 ', 'GX '))}${esc(cp.gongReading)}</span>` : ''}
                     ${cp.gloss ? `<span style="font-size:12.5px;color:var(--text-secondary);">${esc(cp.gloss)}</span>` : ''}
@@ -666,6 +743,7 @@
         <div class="han-card-head">
           <div class="han-head-left">
             <button type="button" class="han-glyph txg" title="${esc(t('點擊複製', 'Click to copy'))}" onclick="window.VyutpattiWeb.copy('${esc(hw)}', this)">${esc(hw)}</button>
+            ${renderSpeakBtnHtml(hw, rec.gx || '', { label: t('朗讀', 'Speak') })}
             <span class="han-type-badge" style="${typeStyle}">${esc(isHead ? t('單字', 'Glyph') : t('複詞', 'Compound'))}</span>
             ${vbs.map((b) => `<span class="han-verify-badge">${esc(b)}</span>`).join('')}
           </div>
@@ -697,6 +775,7 @@
         <div class="han-card-head">
           <div class="han-head-left">
             <span class="han-glyph txg" style="font-size:28px;">${esc(hw)}</span>
+            ${renderSpeakBtnHtml(hw, '', { compact: true, label: t('朗讀', 'Speak') })}
             ${li.ln ? `<span class="micro-badge">LFW ${esc(li.ln)}</span>` : ''}
             ${li.fc ? `<span class="micro-badge">${esc(t('四角', '4C'))} ${esc(li.fc)}</span>` : ''}
           </div>
@@ -769,6 +848,7 @@
             ${c.en ? `<div class="gl-en">${esc(c.en)}</div>` : ''}
           </div>
           <div class="char-actions">
+            ${renderSpeakBtnHtml(c.ch, c.gx || '', { compact: true, label: t('朗讀', 'Speak') })}
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.lookup('${esc(c.ch)}')">${esc(t('綜合查詞', 'Lookup'))}</button>
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.findSimilar('${esc(c.ch)}')">${esc(t('找形近字', 'Similar'))}</button>
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(c.ch)}', this)">${esc(t('複製', 'Copy'))}</button>
@@ -965,7 +1045,7 @@
       if (hitWords.length) {
         html += `<div class="res-section-title" style="margin-top:22px;">${esc(t('對應西夏複音詞', 'Matching Tangut Compounds'))} <span class="count-pill">${hitWords.length}</span></div><div class="word-list">`;
         for (const w of hitWords.slice(0, 40)) {
-          html += `<div class="word-row"><button type="button" class="word-head txg" onclick="window.VyutpattiWeb.lookup('${esc(w.w)}')">${esc(w.w)}</button><div class="word-body"><div class="word-phon"><span class="ipa" style="color:var(--accent)">${esc(w.gx || '—')}</span>${w.ghc ? `<span class="ipa" style="color:var(--text-muted);font-size:12px;">GHC ${esc(w.ghc)}</span>` : ''}</div><div class="word-gloss"><span class="gl-cn">${esc(w.cn)}</span><span class="gl-en">${esc(w.en)}</span></div></div><button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(w.w)}', this)">${esc(t('複製', 'Copy'))}</button></div>`;
+          html += `<div class="word-row"><button type="button" class="word-head txg" onclick="window.VyutpattiWeb.lookup('${esc(w.w)}')">${esc(w.w)}</button><div class="word-body"><div class="word-phon"><span class="ipa" style="color:var(--accent)">${esc(w.gx || '—')}</span>${w.ghc ? `<span class="ipa" style="color:var(--text-muted);font-size:12px;">GHC ${esc(w.ghc)}</span>` : ''}</div><div class="word-gloss"><span class="gl-cn">${esc(w.cn)}</span><span class="gl-en">${esc(w.en)}</span></div></div><span style="display:inline-flex;align-items:center;gap:6px;">${renderSpeakBtnHtml(w.w, w.gx || '', { compact: true, label: t('朗讀', 'Speak') })}<button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(w.w)}', this)">${esc(t('複製', 'Copy'))}</button></span></div>`;
         }
         html += '</div>';
       }
@@ -1166,7 +1246,7 @@
           if (enWords.length) {
             html += `<div class="res-section-title" style="margin-top:18px;">${esc(t('英文釋義對應複詞', 'Compound Matches'))} <span class="count-pill">${enWords.length}</span></div><div class="word-list">`;
             for (const w of enWords) {
-              html += `<div class="word-row"><button type="button" class="word-head txg" onclick="window.VyutpattiWeb.lookup('${esc(w.w)}')">${esc(w.w)}</button><div class="word-body"><div class="word-phon"><span class="ipa" style="color:var(--accent)">${esc(w.gx || '—')}</span></div><div class="word-gloss"><span class="gl-cn">${esc(w.cn)}</span><span class="gl-en">${esc(w.en)}</span></div></div></div>`;
+              html += `<div class="word-row"><button type="button" class="word-head txg" onclick="window.VyutpattiWeb.lookup('${esc(w.w)}')">${esc(w.w)}</button><div class="word-body"><div class="word-phon"><span class="ipa" style="color:var(--accent)">${esc(w.gx || '—')}</span></div><div class="word-gloss"><span class="gl-cn">${esc(w.cn)}</span><span class="gl-en">${esc(w.en)}</span></div></div>${renderSpeakBtnHtml(w.w, w.gx || '', { compact: true, label: t('朗讀', 'Speak') })}</div>`;
             }
             html += '</div>';
           }
@@ -1972,6 +2052,15 @@
       runCatalogSearch(true);
     },
     copy: copyText,
+    speakBtn: speakFromButton,
+    stopSpeak: function () {
+      if (window.VyutpattiSynth) window.VyutpattiSynth.stop();
+    },
+    setSynthPref: function (patch) {
+      if (!window.VyutpattiSynth) return;
+      window.VyutpattiSynth.setPrefs(patch || {});
+      syncSynthBarUi();
+    },
     onLangChanged: function () {
       updateReadyStatusText();
       if (STATE.view === 'lexicon' && lexReady) runLexiconSearch();
@@ -2001,5 +2090,8 @@
   }
 
   window.addEventListener('hashchange', routeFromHash);
-  window.addEventListener('DOMContentLoaded', routeFromHash);
+  window.addEventListener('DOMContentLoaded', function () {
+    initSynthUi();
+    routeFromHash();
+  });
 })();

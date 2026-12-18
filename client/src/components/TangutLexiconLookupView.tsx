@@ -47,6 +47,7 @@ import type {
 } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { InlineTangutImeBar } from './TangutImeView';
+import { TangutSpeakButton, TangutVoiceControls } from './TangutSpeakButton';
 
 const GRAMMAR_CATEGORY_LABELS: Record<string, string> = {
   directional_prefix: '趨向前綴',
@@ -133,6 +134,7 @@ function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: DictExam
               )}
             </div>
             <div className="flex items-center gap-1">
+              <TangutSpeakButton text={ex.et} compact label="朗讀" />
               {ex.glossedKey && ex.glossedStatus === 'draft' && (
                 <button
                   type="button"
@@ -181,15 +183,18 @@ function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: DictExam
             >
               {ex.et}
             </div>
-            <button
-              type="button"
-              onClick={() => onSendToGloss(ex.et)}
-              className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] shrink-0 cursor-pointer"
-              style={{ color: 'var(--accent)' }}
-            >
-              <Sparkles className="w-3 h-3" />
-              <span>標註</span>
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              <TangutSpeakButton text={ex.et} compact label="朗讀" />
+              <button
+                type="button"
+                onClick={() => onSendToGloss(ex.et)}
+                className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] shrink-0 cursor-pointer"
+                style={{ color: 'var(--accent)' }}
+              >
+                <Sparkles className="w-3 h-3" />
+                <span>標註</span>
+              </button>
+            </div>
           </div>
           {ex.ez && (
             <div className="text-[12px] leading-relaxed script-safe" style={{ color: 'var(--text-secondary)' }}>
@@ -345,6 +350,7 @@ function HanDictEntryCard({
           >
             {e.headword}
           </span>
+          <TangutSpeakButton text={e.headword} reading={e.gongReading || e.reading || ''} label="朗讀" />
           <div className="flex flex-wrap items-center gap-1.5">
             <span
               className="px-1.5 py-0.5 rounded text-[10.5px] font-medium"
@@ -551,7 +557,7 @@ function HanDictEntryCard({
                       border: '1px solid rgba(255, 255, 255, 0.06)',
                     }}
                   >
-                    <div className="flex flex-wrap items-baseline gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {comp.headword && (
                         <button
                           type="button"
@@ -565,6 +571,14 @@ function HanDictEntryCard({
                         >
                           【{comp.headword}】
                         </button>
+                      )}
+                      {comp.headword && (
+                        <TangutSpeakButton
+                          text={comp.headword}
+                          reading={comp.gongReading || comp.reading || ''}
+                          compact
+                          label=""
+                        />
                       )}
                       {comp.reading && (
                         <span className="font-mono text-[12px]" style={{ color: 'var(--text-secondary)' }}>
@@ -730,6 +744,7 @@ function LiFanwenOcrCard({
           >
             {li.headword}
           </span>
+          <TangutSpeakButton text={li.headword} compact label="朗讀" />
           <span
             className="px-2 py-0.5 rounded text-[10.5px] font-medium"
             style={{ backgroundColor: 'rgba(56, 189, 248, 0.14)', color: '#7dd3fc' }}
@@ -1372,6 +1387,8 @@ export function TangutLexiconLookupView({
                 </button>
               ))}
             </div>
+
+            <TangutVoiceControls />
 
             {/* Instant Chinese -> Tangut Semantic Jump Strip when user types Chinese in General Search */}
             {quickChineseMatches.length > 0 && (

@@ -1298,6 +1298,99 @@
     .theme-pills button { border: 0; background: transparent; color: var(--text-muted); font-size: 11px; padding: 2px 7px; border-radius: 5px; cursor: pointer; }
     .theme-pills button.is-active { background: var(--seg-thumb); color: var(--text-primary); }
 
+    /* Tangut Articulatory Synthesizer (Chimera WASM) Controls & Speak Buttons */
+    .speak-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(231, 201, 138, 0.24);
+      background: rgba(231, 201, 138, 0.09);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, transform 120ms ease, color 140ms ease;
+      white-space: nowrap;
+      line-height: 1.3;
+    }
+    .speak-btn:hover { background: rgba(231, 201, 138, 0.18); border-color: rgba(231, 201, 138, 0.45); }
+    .speak-btn.compact { padding: 2px 7px; font-size: 11px; }
+    .speak-btn.is-loading { opacity: 0.78; cursor: progress; }
+    .speak-btn.is-speaking {
+      background: rgba(52, 211, 153, 0.18);
+      border-color: rgba(52, 211, 153, 0.48);
+      color: #6ee7b7;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.12);
+    }
+    .synth-voice-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 9px;
+      margin-top: 2px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .synth-voice-controls {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .synth-seg {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--seg-track);
+      border: 1px solid var(--border-hairline);
+    }
+    .synth-seg button {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease;
+    }
+    .synth-seg button.is-active {
+      background: rgba(231, 201, 138, 0.18);
+      color: var(--accent);
+      font-weight: 500;
+    }
+    .synth-live-toast {
+      position: fixed;
+      right: 18px;
+      bottom: 54px;
+      z-index: 95;
+      max-width: min(460px, calc(100vw - 28px));
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 13px;
+      border-radius: 12px;
+      background: rgba(15, 16, 20, 0.92);
+      border: 1px solid rgba(231, 201, 138, 0.34);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+    [data-theme="ivory"] .synth-live-toast,
+    [data-theme="sepia"] .synth-live-toast {
+      background: rgba(255, 252, 245, 0.95);
+    }
+    .synth-live-toast.is-open { display: flex; }
+
     @media (max-width: 960px) {
       .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .two-col { grid-template-columns: 1fr; }
@@ -1865,6 +1958,32 @@ npm start
             <button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.lookup('𘄴𗑾')">𘄴𗑾 (<span class="zh-only">口訣</span><span class="en-only">pith-instr.</span>)</button>
             <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.lookup('do')">do (<span class="zh-only">模糊擬音</span><span class="en-only">fuzzy phon.</span>)</button>
           </div>
+
+          <!-- Tangut Articulatory Speech Synth Controls (Chimera WASM · 0 Token) -->
+          <div id="lex-voice-bar" class="synth-voice-bar">
+            <span style="display:inline-flex;align-items:center;gap:6px;">
+              <span style="color:var(--accent);">🔊</span>
+              <span>
+                <span class="zh-only">西夏語擬音物理聲道朗讀（Chimera WASM · 龔勳 2025「首平最高」調型 · 0 Token）</span>
+                <span class="en-only">Tangut Physical Vocal-Tract Audio (Chimera WASM · Gong 2025 Prosody · 0 Token)</span>
+              </span>
+            </span>
+            <div class="synth-voice-controls">
+              <div class="synth-seg" role="group" aria-label="Phonology System">
+                <button type="button" id="syn-sys-gx" class="is-active" onclick="window.VyutpattiWeb.setSynthPref({system:'gx202411'})">GX202411</button>
+                <button type="button" id="syn-sys-ghc" onclick="window.VyutpattiWeb.setSynthPref({system:'ghc'})">GHC</button>
+              </div>
+              <div class="synth-seg" role="group" aria-label="Voice">
+                <button type="button" id="syn-v-male" class="is-active" onclick="window.VyutpattiWeb.setSynthPref({voice:'male'})"><span class="zh-only">男聲</span><span class="en-only">Male</span></button>
+                <button type="button" id="syn-v-female" onclick="window.VyutpattiWeb.setSynthPref({voice:'female'})"><span class="zh-only">女聲</span><span class="en-only">Female</span></button>
+              </div>
+              <div class="synth-seg" role="group" aria-label="Speaking Rate">
+                <button type="button" id="syn-r-slow" onclick="window.VyutpattiWeb.setSynthPref({rate:0.72})"><span class="zh-only">慢</span><span class="en-only">0.7×</span></button>
+                <button type="button" id="syn-r-norm" class="is-active" onclick="window.VyutpattiWeb.setSynthPref({rate:0.92})"><span class="zh-only">常</span><span class="en-only">1.0×</span></button>
+                <button type="button" id="syn-r-fast" onclick="window.VyutpattiWeb.setSynthPref({rate:1.08})"><span class="zh-only">快</span><span class="en-only">1.2×</span></button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Segmented Section Switcher Bar (Exact Vyutpatti 3-Section Layout) -->
@@ -2089,6 +2208,16 @@ npm start
     </footer>
   </div>
 
+  <div id="synth-live-toast" class="synth-live-toast" role="status" aria-live="polite">
+    <span id="synth-live-dot" style="color:var(--accent);font-size:14px;">🔊</span>
+    <div style="min-width:0;flex:1;">
+      <div id="synth-live-title" class="txg" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+      <div id="synth-live-ipa" class="ipa" style="font-size:11.5px;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+    </div>
+    <button type="button" class="mini-act" onclick="window.VyutpattiWeb.stopSpeak()"><span class="zh-only">停止</span><span class="en-only">Stop</span></button>
+  </div>
+
+  <script src="./tangut-synth.js"></script>
   <script src="./app.js"></script>
   <script>
     function setLang(lang) {

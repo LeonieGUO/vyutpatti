@@ -38,6 +38,7 @@ Vyutpatti's original source code (TypeScript, JavaScript, Python, CSS, and docum
 
 ## 3. External Optional Integrations & Tools
 
+- **CHIMERA Vocal Synth (`chimera.wasm`)** ([github.com/jamesondh/chimera-vocal-synth](https://github.com/jamesondh/chimera-vocal-synth), Copyright (c) 2026 Jameson Hodge): **MIT License** (see `docs/wasm/LICENSE-CHIMERA.txt` and `client/public/wasm/LICENSE-CHIMERA.txt`). Bundled as a self-contained WebAssembly physical vocal-tract synthesizer for Tangut reconstructed pronunciation (`GX2024.11` & `GHC`).
 - **FlagRain `tangut-mixocr`** (`mixocr-v4.9`, [github.com/FlagRain/tangut-mixocr](https://github.com/FlagRain/tangut-mixocr)): **MIT License** (downloaded on demand when local OCR is enabled).
 - **DharmaMitra** ([dharmamitra.org](https://dharmamitra.org)): External web OCR service for Sanskrit and Classical Tibetan.
 - **Hamburg Manual of Style for Tibetology (HMST)**: Editorial and transliteration standard by Prof. Dorji Wangchuk (Universität Hamburg).
