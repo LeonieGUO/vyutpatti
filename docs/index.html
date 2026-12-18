@@ -807,6 +807,184 @@
     .par-w-text { font-size: 16px; line-height: 1.65; color: var(--text-primary); }
     .par-w-tr { margin-top: 6px; font-size: 12px; color: var(--text-secondary); }
 
+    /* Lexicon Vyutpatti-Matched Chrome (Discovery Mode Tabs, Inline IME, Section Bar) */
+    .lex-header {
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .lex-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 4px; }
+    .lex-title-row h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--text-primary); }
+    .lex-fts-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(52, 211, 153, 0.12);
+      color: var(--emerald);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+    }
+    .lex-search-card {
+      border-radius: 16px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 15px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .lex-mode-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .apple-seg {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--seg-track);
+      border: 1px solid var(--border-hairline);
+    }
+    .apple-seg button {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .apple-seg button:hover { color: var(--text-primary); }
+    .apple-seg button.is-active {
+      background: var(--seg-thumb);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .lex-input-shell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 6px 8px 6px 13px;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .lex-input-shell:focus-within {
+      border-color: var(--border-accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .lex-input-shell input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 14.5px;
+      padding: 5px 4px;
+      outline: none;
+    }
+    .fuzzy-btn {
+      border: 1px solid var(--border-accent);
+      background: var(--cta-bg);
+      color: var(--cta-fg);
+      border-radius: 9px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .fuzzy-btn.is-off {
+      border-color: var(--border-subtle);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+    }
+    .quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .quick-chip {
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border-radius: 7px;
+      padding: 2px 9px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+    .quick-chip:hover { border-color: var(--border-accent); color: var(--accent); }
+    .inline-ime-drawer {
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid var(--border-accent);
+      padding: 12px 13px;
+    }
+    .lex-section-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 6px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(12px);
+      margin-bottom: 14px;
+    }
+    .lex-section-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .lex-sec-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .lex-sec-btn:hover { color: var(--text-primary); }
+    .lex-sec-btn.is-active {
+      background: var(--seg-thumb);
+      color: var(--text-primary);
+    }
+    .local-install-notice {
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border-accent);
+      padding: 22px 20px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.75;
+    }
+    .local-install-notice strong { color: var(--accent); }
+    .fc-keypad { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center; }
+
     /* Status Bar */
     .statusbar {
       border-top: 1px solid var(--border-hairline);
@@ -1319,26 +1497,111 @@ npm start
       </div>
 
       <!-- ===================================================================
-           VIEW 1: LIVE TANGUT LEXICON LOOKUP
+           VIEW 1: LIVE TANGUT LEXICON LOOKUP (Replicated Vyutpatti UI)
            =================================================================== -->
       <section id="view-lexicon" style="display:none;" aria-label="Online Tangut Lexicon Lookup">
-        <div class="ws-head">
-          <div class="ws-head-left">
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.show('home')">← <span class="zh-only">回首頁</span><span class="en-only">Portal</span></button>
-            <div>
-              <h2 class="ws-title"><span class="zh-only">西夏語辭書查詢</span><span class="en-only">Tangut Lexicon Lookup</span></h2>
-              <p class="ws-sub">6,175 Glyphs · 18,043 Compounds · GX2024.11 &amp; GHC · Juyongguan KWIC</p>
+        <!-- Header (Exact Vyutpatti TangutLexiconLookupView Layout) -->
+        <div class="lex-header">
+          <div>
+            <div class="lex-title-row">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="color:var(--accent)"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              <h2><span class="zh-only">西夏語辭書與語法功能綜合查詢</span><span class="en-only">Tangut Lexicon &amp; Grammatical Function Lookup</span></h2>
+              <span class="lex-fts-badge">Web Index · 0 Token</span>
             </div>
+            <p class="ws-sub">
+              <span class="zh-only">一站整合西夏單字與複音詞典釋義（6,175 單字 ＋ 18,043 詞條 · GX2024.11／GHC）、四角檢字與形近字比對、漢字查近義西夏字，以及語法功能與範例語料庫例句。</span>
+              <span class="en-only">Integrates 6,175 Tangut glyphs &amp; 18,043 compounds (GX2024.11 / GHC), Four-Corner &amp; visual similarity lookup, Chinese semantic jump, plus grammar &amp; corpus panels.</span>
+            </p>
           </div>
-          <button type="button" class="mini-act" onclick="window.VyutpattiWeb.show('ime')">⌨ <span class="zh-only">開啟輸入法打西夏字</span><span class="en-only">Open Tangut IME</span></button>
+          <button type="button" class="mini-act" onclick="window.VyutpattiWeb.show('home')">← <span class="zh-only">回首頁</span><span class="en-only">Portal</span></button>
         </div>
 
-        <div class="search-bar">
-          <input id="lex-input" class="glass-input txg" type="search" placeholder="輸入西夏字 / 四角號碼 / 李範文編號 (0001) / 模糊擬音 (nga, dzom) / 中英文義…" oninput="window.VyutpattiWeb.runLexicon()" />
-          <button type="button" class="btn-glass primary" onclick="window.VyutpattiWeb.runLexicon()"><span class="zh-only">查詢</span><span class="en-only">Search</span></button>
-          <button type="button" class="btn-glass" onclick="document.getElementById('lex-input').value='';window.VyutpattiWeb.runLexicon();"><span class="zh-only">清除</span><span class="en-only">Clear</span></button>
+        <!-- Unified Obsidian-Glass Search Card (4 Mode Tabs + Inline IME + Input + Quick Chips) -->
+        <div class="lex-search-card">
+          <div class="lex-mode-row">
+            <div class="apple-seg" role="tablist" aria-label="Discovery Modes">
+              <button type="button" id="lmode-general" class="is-active" onclick="window.VyutpattiWeb.setLexMode('general')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span class="zh-only">綜合查詢</span><span class="en-only">Lexicon Search</span>
+              </button>
+              <button type="button" id="lmode-radical" onclick="window.VyutpattiWeb.setLexMode('radical')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                <span class="zh-only">四角／部首查字</span><span class="en-only">Four-Corner Lookup</span>
+              </button>
+              <button type="button" id="lmode-similar" onclick="window.VyutpattiWeb.setLexMode('similar')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/></svg>
+                <span class="zh-only">形近字比對</span><span class="en-only">Similar Glyphs</span>
+              </button>
+              <button type="button" id="lmode-chinese" onclick="window.VyutpattiWeb.setLexMode('chinese')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+                <span class="zh-only">漢字查近義西夏字</span><span class="en-only">Chinese Semantic</span>
+              </button>
+            </div>
+
+            <button type="button" id="lex-inline-ime-btn" class="mini-act" style="padding:5px 11px;font-size:11.5px;display:inline-flex;align-items:center;gap:6px;" onclick="window.VyutpattiWeb.toggleInlineIme()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M7 16h10"/></svg>
+              <span class="zh-only">在線西夏文輸入法</span><span class="en-only">Tangut IME</span>
+            </button>
+          </div>
+
+          <!-- Optional Collapsible Inline Tangut IME Bar -->
+          <div id="lex-inline-ime" class="inline-ime-drawer" style="display:none;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:11.5px;color:var(--text-muted);">
+              <span><span class="zh-only">內嵌西夏輸入法：輸入四角號碼（按 a–e 上屏）、夏漢序號、擬音或漢字義，點擊候選字直接填入查詢框</span><span class="en-only">Inline Tangut IME: Type Four-Corner (a–e to commit), LFW ID, phonetic or meaning to insert into search box</span></span>
+              <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleInlineIme()">✕</button>
+            </div>
+            <input id="lex-mini-ime-q" class="glass-input" style="width:100%;padding:7px 11px;font-size:13px;margin-bottom:8px;" type="text" placeholder="四角號碼 (如 101000) / LFW (0001) / 擬音 (nga) / 釋義 (佛)…" oninput="window.VyutpattiWeb.runMiniIme()" onkeydown="window.VyutpattiWeb.miniImeKeydown(event)" />
+            <div id="lex-mini-ime-cands" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          </div>
+
+          <!-- Search Input Shell -->
+          <div class="lex-input-shell">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="lex-input" class="txg" type="search" placeholder="輸入西夏字／複詞（如 𗫂、𘄴𗑾）、模糊擬音（如 do、ngwu）、漢字釋義（如 佛、智慧）、四角號碼或 L 編號…" oninput="window.VyutpattiWeb.runLexicon()" />
+            <button type="button" id="lex-fuzzy-btn" class="fuzzy-btn" onclick="window.VyutpattiWeb.toggleFuzzy()">
+              <span>●</span>
+              <span id="lex-fuzzy-label"><span class="zh-only">模糊查詢：開</span><span class="en-only">Fuzzy: ON</span></span>
+            </button>
+          </div>
+
+          <!-- Quick Example Chips -->
+          <div class="quick-row">
+            <span><span class="zh-only">快速查詢範例：</span><span class="en-only">Quick examples:</span></span>
+            <button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.lookup('𗫂')">𗫂（TOP）</button>
+            <button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.lookup('𘂆')">𘂆（FOC/-2DU/-CONC）</button>
+            <button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.lookup('𗗙')">𗗙（AntiERG）</button>
+            <button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.lookup('𘄴𗑾')">𘄴𗑾（口訣）</button>
+            <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.lookup('do')">do（模糊擬音）</button>
+          </div>
         </div>
-        <div id="lex-status" class="ws-status"></div>
+
+        <!-- Segmented Section Switcher Bar (Exact Vyutpatti 3-Section Layout) -->
+        <div id="lex-section-bar" class="lex-section-bar">
+          <div class="lex-section-tabs">
+            <button type="button" id="lsec-dict" class="lex-sec-btn is-active" onclick="window.VyutpattiWeb.setLexSection('dict')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent)"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              <span class="zh-only">辭書讀音與釋義（GX2024.11 ＋ GHC ＋ 18,043 詞庫）</span>
+              <span class="en-only">Lexicon Readings &amp; Glosses (GX2024.11 + GHC)</span>
+              <span id="lsec-dict-cnt" class="micro-badge" style="display:none;"></span>
+            </button>
+            <button type="button" id="lsec-grammar" class="lex-sec-btn" onclick="window.VyutpattiWeb.setLexSection('grammar')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18"/><path d="m19 9-7 7-7-7"/></svg>
+              <span class="zh-only">語法功能與語言學現象（本機安裝自己加入）</span>
+              <span class="en-only">Grammatical Functions (Local Install Required)</span>
+            </button>
+            <button type="button" id="lsec-corpus" class="lex-sec-btn" onclick="window.VyutpattiWeb.setLexSection('corpus')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span class="zh-only">全語料庫對齊例句（本機安裝自己加入）</span>
+              <span class="en-only">Full Corpus Examples (Local Install Required)</span>
+              <span id="lsec-corpus-cnt" class="micro-badge" style="display:none;"></span>
+            </button>
+          </div>
+          <button type="button" id="lsec-all" class="lex-sec-btn" onclick="window.VyutpattiWeb.setLexSection('all')">
+            <span class="zh-only">全部展開</span><span class="en-only">Expand All</span>
+          </button>
+        </div>
+
+        <div id="lex-status" class="ws-status" style="margin-bottom:10px;"></div>
         <div id="lex-results"></div>
       </section>
 

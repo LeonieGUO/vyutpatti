@@ -10,6 +10,11 @@
 
   const STATE = {
     view: 'home', // 'home' | 'lexicon' | 'ime' | 'converter' | 'corpus' | 'catalog'
+    lexMode: 'general', // 'general' | 'radical' | 'similar' | 'chinese'
+    lexSection: 'dict', // 'dict' | 'grammar' | 'corpus' | 'all'
+    lexFuzzy: true,
+    inlineImeOpen: false,
+    miniImeCands: [],
     corpusTab: 'gloss', // 'gloss' | 'parallel'
     imePage: 0,
     imeCandidates: [],
@@ -327,22 +332,186 @@
     if (inputEl && !presetQuery) inputEl.focus();
   }
 
+  function setLexBadge(id, count) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (count > 0) {
+      el.style.display = '';
+      el.textContent = String(count);
+    } else {
+      el.style.display = 'none';
+    }
+  }
+
+  function renderLocalInstallCard(kind) {
+    if (kind === 'grammar') {
+      return `
+        <div class="local-install-notice">
+          <div style="font-size:14.5px;margin-bottom:6px;"><strong>${esc(t('語法功能與語言學現象（本機安裝自己加入）', 'Grammatical Functions & Linguistic Rules (Local Install Required)'))}</strong></div>
+          <div>${esc(t('本機完整版會自動比對您個人維護的 grammar_kb.json 語法規則（趨向前綴、動詞詞幹交替、人稱一致、格標記、連詞及閱讀器人工校定術語）。線上公開版不含個人語法知識庫，請下載本機版自行匯入專著與筆記。', 'The full local app cross-references your personal grammar_kb.json rules (directional prefixes, verb stem alternations, person agreement, case markers & reader-verified terms). Install locally to build your own grammar KB.'))}</div>
+          <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+            <a class="btn-glass primary" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener">${esc(t('查看本機安裝方式 →', 'Local Setup Guide →'))}</a>
+            <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.setLexSection('dict')">${esc(t('返回辭書讀音與釋義', 'Back to Lexicon'))}</button>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="local-install-notice" style="margin-bottom:14px;">
+        <div style="font-size:14px;margin-bottom:4px;"><strong>${esc(t('全語料庫對齊例句（本機安裝自己加入）', 'Full Corpus Aligned Examples (Local Install Required)'))}</strong></div>
+        <div>${esc(t('完整跨專著與論文全語料庫檢索需安裝本機版並匯入您個人合法持有的文獻與筆記；線上版下方僅提供公開內附之《居庸關雲台東壁〈造塔功德記〉》（177 條審定萊比錫語料）作為範例展示。', 'Full cross-monograph corpus search requires local installation with your own imported scholarship. Below are live matches from the bundled open starter corpus (Juyongguan Inscription, 177 verified Leipzig clauses).'))}</div>
+        <div style="margin-top:10px;">
+          <a class="mini-act" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener">${esc(t('本機安裝教學 →', 'Install Desktop App →'))}</a>
+        </div>
+      </div>`;
+  }
+
+  function renderCharCardsHtml(list, limit) {
+    let html = '<div class="char-grid">';
+    for (const c of list.slice(0, limit || 48)) {
+      const cp = codePointHex(c.ch);
+      html += `
+        <div class="char-card">
+          <div class="char-card-top">
+            <button type="button" class="char-glyph txg" title="${esc(t('點擊複製西夏字', 'Click to copy glyph'))}" onclick="window.VyutpattiWeb.copy('${esc(c.ch)}', this)">${esc(c.ch)}</button>
+            <div class="char-meta">
+              <div class="char-phon">
+                <span class="ipa" style="color:var(--accent)">${esc(c.gx || '—')}</span>
+                ${c.ghc ? `<span class="ipa" style="color:var(--text-muted);font-size:12px;">GHC ${esc(c.ghc)}</span>` : ''}
+                ${c._simScore ? `<span class="micro-badge" style="color:var(--emerald);">${esc(t('相似度', 'Sim'))} ${c._simScore}/6</span>` : ''}
+              </div>
+              <div class="char-ids">
+                ${c.lfw ? `<span class="micro-badge">LFW ${esc(c.lfw)}</span>` : ''}
+                ${c.four ? `<span class="micro-badge">${esc(t('四角', '4C'))} ${esc(c.four)}</span>` : ''}
+                ${c.sea ? `<span class="micro-badge">${esc(t('韻', 'Rhyme'))} ${esc(c.sea)}</span>` : ''}
+                <span class="micro-badge">${esc(cp)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="char-glosses">
+            ${c.cn ? `<div class="gl-cn">${esc(c.cn)}</div>` : ''}
+            ${c.en ? `<div class="gl-en">${esc(c.en)}</div>` : ''}
+          </div>
+          <div class="char-actions">
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.lookup('${esc(c.ch)}')">${esc(t('綜合查詞', 'Lookup'))}</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.findSimilar('${esc(c.ch)}')">${esc(t('找形近字', 'Similar'))}</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(c.ch)}', this)">${esc(t('複製', 'Copy'))}</button>
+          </div>
+        </div>`;
+    }
+    html += '</div>';
+    return html;
+  }
+
   function runLexiconSearch() {
     if (!lexReady) return;
     const inputEl = document.getElementById('lex-input');
     const outEl = document.getElementById('lex-results');
+    const secBar = document.getElementById('lex-section-bar');
     if (!inputEl || !outEl) return;
 
     const rawQ = inputEl.value.trim();
-    if (!rawQ) {
-      outEl.innerHTML = renderLexiconEmpty();
-      return;
-    }
-
     const chars = STATE.cache.chars;
     const charMap = STATE.cache.charMap;
     const words = STATE.cache.words;
     const corpus = STATE.cache.corpus;
+
+    if (secBar) secBar.style.display = STATE.lexMode === 'general' ? 'flex' : 'none';
+
+    /* --- Mode 2: Four-Corner / Radical Lookup --- */
+    if (STATE.lexMode === 'radical') {
+      const digits = rawQ.replace(/\D/g, '').slice(0, 6);
+      const labels = ['0 頭', '1 橫', '2 垂', '3 點', '4 叉', '5 插', '6 方', '7 角', '8 八', '9 小'];
+      const keypad =
+        `<div class="fc-keypad">` +
+        `<span style="font-size:11.5px;color:var(--text-muted);">${esc(t('點選四角筆形數字累加篩選：', 'Click Four-Corner digits:'))}</span>` +
+        labels.map((lb, d) => `<button type="button" class="quick-chip" onclick="window.VyutpattiWeb.appendLex('${d}')">${esc(lb)}</button>`).join('') +
+        (digits ? `<button type="button" class="mini-act" onclick="window.VyutpattiWeb.backspaceLex()">⌫</button><button type="button" class="mini-act" onclick="document.getElementById('lex-input').value='';window.VyutpattiWeb.runLexicon();">${esc(t('清空', 'Clear'))}</button>` : '') +
+        `</div>`;
+      const list = digits ? chars.filter((c) => c.four.startsWith(digits)) : chars.slice(0, 48);
+      outEl.innerHTML =
+        keypad +
+        `<div class="res-section-title">${esc(digits ? t('四角碼「' + digits + '」開頭西夏字', 'Glyphs starting with ' + digits) : t('全部西夏字（輸入四角數字即時篩選）', 'All Glyphs (type Four-Corner digits to filter)'))} <span class="count-pill">${digits ? list.length : chars.length}</span></div>` +
+        (list.length ? renderCharCardsHtml(list, 60) : `<div class="empty-state">${esc(t('無符合四角號碼之西夏字', 'No glyphs match this Four-Corner prefix'))}</div>`);
+      return;
+    }
+
+    /* --- Mode 3: Visual Similar Glyphs (Four-Corner Positional Overlap) --- */
+    if (STATE.lexMode === 'similar') {
+      const tChars = extractTangutChars(rawQ);
+      if (!tChars.length) {
+        outEl.innerHTML = `<div class="empty-state">${esc(t('請輸入或透過右上角「在線西夏文輸入法」輸入 1 個西夏字（如 𗫂、𘄴），系統將以四角結構位置即時比對形近易混西夏字。', 'Enter a Tangut glyph (e.g. 𗫂, 𘄴) to find visually similar/confusable glyphs by Four-Corner positional overlap.'))}</div>`;
+        return;
+      }
+      const target = charMap.get(tChars[0]);
+      if (!target || !target.four) {
+        outEl.innerHTML = `<div class="empty-state">${esc(t('找不到該字的四角結構資料。', 'No Four-Corner structural data for this glyph.'))}</div>`;
+        return;
+      }
+      const fc = target.four;
+      const scored = [];
+      for (const c of chars) {
+        if (c.ch === target.ch || !c.four) continue;
+        let score = 0;
+        const n = Math.min(fc.length, c.four.length, 6);
+        for (let i = 0; i < n; i++) {
+          if (fc[i] === c.four[i]) score++;
+        }
+        if (score >= 4) {
+          scored.push(Object.assign({}, c, { _simScore: score }));
+        }
+      }
+      scored.sort((a, b) => b._simScore - a._simScore || (a.lfw || '').localeCompare(b.lfw || ''));
+      outEl.innerHTML =
+        `<div class="res-section-title">${esc(t('目標字形', 'Target Glyph'))}</div>` +
+        renderCharCardsHtml([target], 1) +
+        `<div class="res-section-title" style="margin-top:20px;">${esc(t('形近／易混西夏字（四角結構高度重疊）', 'Visually Similar / Confusable Tangut Glyphs'))} <span class="count-pill">${scored.length}</span></div>` +
+        (scored.length ? renderCharCardsHtml(scored, 48) : `<div class="empty-state">${esc(t('未找到高度形近字。', 'No close structural matches found.'))}</div>`);
+      return;
+    }
+
+    /* --- Mode 4: Chinese Semantic Jump --- */
+    if (STATE.lexMode === 'chinese') {
+      if (!rawQ) {
+        outEl.innerHTML = `
+          <div class="empty-state">
+            <p style="margin:0 0 12px;color:var(--text-secondary);">${esc(t('輸入任意繁體或簡體漢字詞義（如：佛、智慧、勝幢、口訣、國、王），直接反查對應西夏單字與複音詞：', 'Enter any Traditional or Simplified Chinese meaning to jump directly to matching Tangut glyphs & compounds:'))}</p>
+            <div class="chip-row">
+              ${['佛', '智慧', '口訣', '勝幢', '法華', '天', '王', '善'].map((s) => `<button type="button" class="chip-btn" onclick="document.getElementById('lex-input').value='${s}';window.VyutpattiWeb.runLexicon();">${s}</button>`).join('')}
+            </div>
+          </div>`;
+        return;
+      }
+      const qZh = foldZh(rawQ);
+      const hitChars = chars.filter((c) => c.cnLow && c.cnLow.includes(qZh));
+      const hitWords = words.filter((w) => w.cnLow && w.cnLow.includes(qZh));
+      let html = '';
+      if (hitChars.length) {
+        html += `<div class="res-section-title">${esc(t('對應西夏單字', 'Matching Tangut Glyphs'))} <span class="count-pill">${hitChars.length}</span></div>` + renderCharCardsHtml(hitChars, 48);
+      }
+      if (hitWords.length) {
+        html += `<div class="res-section-title" style="margin-top:22px;">${esc(t('對應西夏複音詞', 'Matching Tangut Compounds'))} <span class="count-pill">${hitWords.length}</span></div><div class="word-list">`;
+        for (const w of hitWords.slice(0, 40)) {
+          html += `<div class="word-row"><button type="button" class="word-head txg" onclick="window.VyutpattiWeb.lookup('${esc(w.w)}')">${esc(w.w)}</button><div class="word-body"><div class="word-phon"><span class="ipa" style="color:var(--accent)">${esc(w.gx || '—')}</span>${w.ghc ? `<span class="ipa" style="color:var(--text-muted);font-size:12px;">GHC ${esc(w.ghc)}</span>` : ''}</div><div class="word-gloss"><span class="gl-cn">${esc(w.cn)}</span><span class="gl-en">${esc(w.en)}</span></div></div><button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(w.w)}', this)">${esc(t('複製', 'Copy'))}</button></div>`;
+        }
+        html += '</div>';
+      }
+      outEl.innerHTML = html || `<div class="empty-state">${esc(t('未找到包含「' + rawQ + '」的西夏語詞條。', 'No Tangut entries found for "' + rawQ + '".'))}</div>`;
+      return;
+    }
+
+    /* --- Mode 1: General Unified Lookup (with 3-Section Switcher!) --- */
+    if (!rawQ) {
+      setLexBadge('lsec-dict-cnt', 0);
+      setLexBadge('lsec-corpus-cnt', 0);
+      if (STATE.lexSection === 'grammar') {
+        outEl.innerHTML = renderLocalInstallCard('grammar');
+      } else if (STATE.lexSection === 'corpus') {
+        outEl.innerHTML = renderLocalInstallCard('corpus');
+      } else {
+        outEl.innerHTML = renderLexiconEmpty();
+      }
+      return;
+    }
 
     const tangutChars = extractTangutChars(rawQ);
     const qLow = foldZh(rawQ);
@@ -355,19 +524,16 @@
     const matchedKwic = [];
 
     if (tangutChars.length > 0) {
-      // Exact Tangut compound(s) first
       const qNoSpace = rawQ.replace(/\s+/g, '');
       for (const w of words) {
         if (w.w === qNoSpace) matchedWords.unshift(w);
-        else if (w.w.includes(qNoSpace)) matchedWords.push(w);
+        else if (STATE.lexFuzzy && w.w.includes(qNoSpace)) matchedWords.push(w);
       }
-      // Single character breakdown
       for (const ch of tangutChars) {
         const c = charMap.get(ch);
         if (c) matchedChars.push(c);
       }
-      // If single char and few compounds, also find compounds containing it
-      if (matchedWords.length < 30 && tangutChars.length === 1) {
+      if (STATE.lexFuzzy && matchedWords.length < 30 && tangutChars.length === 1) {
         const ch = tangutChars[0];
         const seenW = new Set(matchedWords.map((x) => x.w));
         for (const w of words) {
@@ -378,12 +544,11 @@
           }
         }
       }
-      // KWIC in Juyongguan corpus
       if (corpus && corpus.gloss) {
         for (const g of corpus.gloss) {
           if (g.ex.includes(qNoSpace) || tangutChars.some((ch) => g.ex.includes(ch))) {
             matchedKwic.push(g);
-            if (matchedKwic.length >= 12) break;
+            if (matchedKwic.length >= 16) break;
           }
         }
       }
@@ -391,11 +556,10 @@
       const code = lfwMatch ? lfwMatch[1] : rawQ;
       for (const c of chars) {
         if (c.lfw === code || c.four === rawQ) matchedChars.unshift(c);
-        else if (c.four.startsWith(rawQ) || c.lfw.startsWith(code)) matchedChars.push(c);
+        else if (STATE.lexFuzzy && (c.four.startsWith(rawQ) || c.lfw.startsWith(code))) matchedChars.push(c);
         if (matchedChars.length >= 60) break;
       }
     } else {
-      // Semantic (CN/EN) + Fuzzy Phonetic (GX2024.11 / GHC)
       const isAscii = /^[\x00-\x7F]+$/.test(rawQ);
       for (const c of chars) {
         const hitExact =
@@ -403,9 +567,10 @@
           (c.enLow && c.enLow === qLow) ||
           (qPhon && (c.gxNorm === qPhon || c.ghcNorm === qPhon));
         const hitSub =
-          (c.cnLow && c.cnLow.includes(qLow)) ||
-          (c.enLow && c.enLow.includes(qLow)) ||
-          (isAscii && qPhon.length >= 2 && (c.gxNorm.startsWith(qPhon) || c.ghcNorm.startsWith(qPhon)));
+          STATE.lexFuzzy &&
+          ((c.cnLow && c.cnLow.includes(qLow)) ||
+            (c.enLow && c.enLow.includes(qLow)) ||
+            (isAscii && qPhon.length >= 2 && (c.gxNorm.startsWith(qPhon) || c.ghcNorm.startsWith(qPhon))));
         if (hitExact) matchedChars.unshift(c);
         else if (hitSub) matchedChars.push(c);
         if (matchedChars.length >= 60) break;
@@ -416,109 +581,133 @@
           (w.enLow && w.enLow === qLow) ||
           (qPhon && (w.gxNorm === qPhon || w.ghcNorm === qPhon));
         const hitSub =
-          (w.cnLow && w.cnLow.includes(qLow)) ||
-          (w.enLow && w.enLow.includes(qLow)) ||
-          (isAscii && qPhon.length >= 3 && (w.gxNorm.includes(qPhon) || w.ghcNorm.includes(qPhon)));
+          STATE.lexFuzzy &&
+          ((w.cnLow && w.cnLow.includes(qLow)) ||
+            (w.enLow && w.enLow.includes(qLow)) ||
+            (isAscii && qPhon.length >= 3 && (w.gxNorm.includes(qPhon) || w.ghcNorm.includes(qPhon))));
         if (hitExact) matchedWords.unshift(w);
         else if (hitSub) matchedWords.push(w);
         if (matchedWords.length >= 45) break;
       }
+      if (corpus && corpus.gloss) {
+        for (const g of corpus.gloss) {
+          if (foldZh(g.ft).includes(qLow) || g.t.some((tk) => normPhon(tk[1]) === qPhon || foldZh(tk[2]).includes(qLow))) {
+            matchedKwic.push(g);
+            if (matchedKwic.length >= 12) break;
+          }
+        }
+      }
     }
 
-    if (!matchedChars.length && !matchedWords.length && !matchedKwic.length) {
-      outEl.innerHTML =
-        '<div class="empty-state">' +
-        esc(t('未找到符合「' + rawQ + '」的詞條，請嘗試切換西夏字、四角號碼、李範文編號或模糊擬音。', 'No matching entries for "' + rawQ + '". Try Tangut Unicode, Four-Corner code, LFW ID, phonetic reading, or English/Chinese gloss.')) +
-        '</div>';
-      return;
-    }
+    setLexBadge('lsec-dict-cnt', matchedChars.length + matchedWords.length);
+    setLexBadge('lsec-corpus-cnt', matchedKwic.length);
 
     let html = '';
+    const showDict = STATE.lexSection === 'dict' || STATE.lexSection === 'all';
+    const showGram = STATE.lexSection === 'grammar' || STATE.lexSection === 'all';
+    const showCorp = STATE.lexSection === 'corpus' || STATE.lexSection === 'all';
 
-    // 1. Single Character Cards
-    if (matchedChars.length) {
-      html += `<div class="res-section-title">${esc(t('單字條目', 'Characters'))} <span class="count-pill">${matchedChars.length}${matchedChars.length >= 60 ? '+' : ''}</span></div>`;
-      html += '<div class="char-grid">';
-      for (const c of matchedChars.slice(0, 48)) {
-        const cp = codePointHex(c.ch);
-        html += `
-          <div class="char-card">
-            <div class="char-card-top">
-              <button type="button" class="char-glyph txg" title="${esc(t('點擊複製西夏字', 'Click to copy glyph'))}" onclick="window.VyutpattiWeb.copy('${esc(c.ch)}', this)">${esc(c.ch)}</button>
-              <div class="char-meta">
-                <div class="char-phon">
-                  <span class="ipa" style="color:var(--accent)">${esc(c.gx || '—')}</span>
-                  ${c.ghc ? `<span class="ipa" style="color:var(--text-muted);font-size:12px;">GHC ${esc(c.ghc)}</span>` : ''}
+    if (showDict) {
+      if (matchedChars.length) {
+        html += `<div class="res-section-title">${esc(t('單字條目', 'Characters'))} <span class="count-pill">${matchedChars.length}${matchedChars.length >= 60 ? '+' : ''}</span></div>`;
+        html += renderCharCardsHtml(matchedChars, 48);
+      }
+      if (matchedWords.length) {
+        html += `<div class="res-section-title" style="margin-top:22px;">${esc(t('複音詞條（18,043 詞庫）', 'Tangut Compounds (18,043 Lexicon)'))} <span class="count-pill">${matchedWords.length}${matchedWords.length >= 45 ? '+' : ''}</span></div>`;
+        html += '<div class="word-list">';
+        for (const w of matchedWords.slice(0, 40)) {
+          html += `
+            <div class="word-row">
+              <button type="button" class="word-head txg" onclick="window.VyutpattiWeb.lookup('${esc(w.w)}')">${esc(w.w)}</button>
+              <div class="word-body">
+                <div class="word-phon">
+                  <span class="ipa" style="color:var(--accent)">${esc(w.gx || '—')}</span>
+                  ${w.ghc ? `<span class="ipa" style="color:var(--text-muted);font-size:12px;">GHC ${esc(w.ghc)}</span>` : ''}
                 </div>
-                <div class="char-ids">
-                  ${c.lfw ? `<span class="micro-badge">LFW ${esc(c.lfw)}</span>` : ''}
-                  ${c.four ? `<span class="micro-badge">${esc(t('四角', '4C'))} ${esc(c.four)}</span>` : ''}
-                  ${c.sea ? `<span class="micro-badge">${esc(t('韻', 'Rhyme'))} ${esc(c.sea)}</span>` : ''}
-                  <span class="micro-badge">${esc(cp)}</span>
+                <div class="word-gloss">
+                  ${w.cn ? `<span class="gl-cn">${esc(w.cn)}</span>` : ''}
+                  ${w.en ? `<span class="gl-en">${esc(w.en)}</span>` : ''}
                 </div>
               </div>
-            </div>
-            <div class="char-glosses">
-              ${c.cn ? `<div class="gl-cn">${esc(c.cn)}</div>` : ''}
-              ${c.en ? `<div class="gl-en">${esc(c.en)}</div>` : ''}
-            </div>
-            <div class="char-actions">
-              <button type="button" class="mini-act" onclick="window.VyutpattiWeb.lookup('${esc(c.ch)}')">${esc(t('查複音詞與例句', 'Compounds & KWIC'))}</button>
-              <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(c.ch)}', this)">${esc(t('複製字形', 'Copy'))}</button>
-            </div>
-          </div>`;
+              <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(w.w)}', this)">${esc(t('複製', 'Copy'))}</button>
+            </div>`;
+        }
+        html += '</div>';
       }
-      html += '</div>';
+      if (!matchedChars.length && !matchedWords.length) {
+        html +=
+          '<div class="empty-state">' +
+          esc(t('辭書中未找到符合「' + rawQ + '」的詞條，請嘗試開啟模糊查詢或切換西夏字／四角號碼／擬音。', 'No lexicon entries for "' + rawQ + '".')) +
+          '</div>';
+      }
     }
 
-    // 2. Multi-character Compounds
-    if (matchedWords.length) {
-      html += `<div class="res-section-title" style="margin-top:26px;">${esc(t('複音詞條（18,043 詞庫）', 'Tangut Compounds (18,043 Lexicon)'))} <span class="count-pill">${matchedWords.length}${matchedWords.length >= 45 ? '+' : ''}</span></div>`;
-      html += '<div class="word-list">';
-      for (const w of matchedWords.slice(0, 40)) {
-        html += `
-          <div class="word-row">
-            <button type="button" class="word-head txg" onclick="window.VyutpattiWeb.lookup('${esc(w.w)}')">${esc(w.w)}</button>
-            <div class="word-body">
-              <div class="word-phon">
-                <span class="ipa" style="color:var(--accent)">${esc(w.gx || '—')}</span>
-                ${w.ghc ? `<span class="ipa" style="color:var(--text-muted);font-size:12px;">GHC ${esc(w.ghc)}</span>` : ''}
-              </div>
-              <div class="word-gloss">
-                ${w.cn ? `<span class="gl-cn">${esc(w.cn)}</span>` : ''}
-                ${w.en ? `<span class="gl-en">${esc(w.en)}</span>` : ''}
-              </div>
-            </div>
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(w.w)}', this)">${esc(t('複製', 'Copy'))}</button>
-          </div>`;
-      }
-      html += '</div>';
+    if (showGram) {
+      html += `<div style="${html ? 'margin-top:24px;' : ''}">${renderLocalInstallCard('grammar')}</div>`;
     }
 
-    // 3. Juyongguan Corpus KWIC
-    if (matchedKwic.length) {
-      html += `<div class="res-section-title" style="margin-top:26px;">${esc(t('《居庸關》黃金萊比錫語料例句（KWIC）', 'Verified Juyongguan Leipzig Examples (KWIC)'))} <span class="count-pill">${matchedKwic.length}</span></div>`;
-      html += '<div class="corpus-list">';
-      for (const g of matchedKwic) {
-        html += renderGlossCard(g);
+    if (showCorp) {
+      html += `<div style="${html ? 'margin-top:24px;' : ''}">${renderLocalInstallCard('corpus')}</div>`;
+      if (matchedKwic.length) {
+        html += `<div class="res-section-title">${esc(t('《居庸關》公開範例語料命中（KWIC）', 'Starter Juyongguan Leipzig Matches (KWIC)'))} <span class="count-pill">${matchedKwic.length}</span></div>`;
+        html += '<div class="corpus-list">' + matchedKwic.map(renderGlossCard).join('') + '</div>';
       }
-      html += '</div>';
     }
 
     outEl.innerHTML = html;
   }
 
   function renderLexiconEmpty() {
-    const samples = ['𘄴𗑾', '𗰜𗷣', '𗹫𗣀', '口訣', 'Buddha', '101000', '0001', 'nga'];
     return `
-      <div class="empty-state">
-        <p style="margin:0 0 12px;color:var(--text-secondary);">
-          ${esc(t('支援直接輸入西夏字、四角號碼、李範文《夏漢字典》編號、龔勳 GX2024.11／龔煌城 GHC 模糊擬音或中英文釋義：', 'Search by Tangut Unicode, Four-Corner code, Li Fanwen ID, fuzzy GX2024.11/GHC phonetic reading, or Chinese/English meaning:'))}
-        </p>
-        <div class="chip-row">
-          ${samples.map((s) => `<button type="button" class="chip-btn ${extractTangutChars(s).length ? 'txg' : ''}" onclick="window.VyutpattiWeb.lookup('${esc(s)}')">${esc(s)}</button>`).join('')}
+      <div class="empty-state" style="padding:44px 22px;">
+        <div style="font-size:13.5px;color:var(--text-secondary);margin-bottom:8px;">
+          ${esc(t('輸入任意西夏字、詞組、模糊讀音或漢字釋義開始查詢', 'Enter any Tangut glyph, compound, fuzzy phonetic reading, or Chinese/English gloss to begin'))}
+        </div>
+        <div style="font-size:11.5px;color:var(--text-muted);">
+          ${esc(t('系統將同步檢索：① 西夏單字與 18,043 複音詞典釋義（GX2024.11／GHC） ② 語法功能規則（本機安裝自己加入） ③ 全語料庫對齊例句（本機安裝自己加入，線上附居庸關範例）。', 'Simultaneously indexes: (1) 6,175 glyphs & 18,043 compounds (GX2024.11 / GHC), (2) Grammatical rules (local install), (3) Full corpus examples (local install; Juyongguan starter included online).'))}
         </div>
       </div>`;
+  }
+
+  /* --- Inline Mini-IME inside Lexicon Search Card --- */
+  function runMiniIme() {
+    if (!lexReady) return;
+    const qEl = document.getElementById('lex-mini-ime-q');
+    const box = document.getElementById('lex-mini-ime-cands');
+    if (!qEl || !box) return;
+    const q = qEl.value.trim();
+    const chars = STATE.cache.chars;
+    const digitsOnly = /^\d{1,6}$/.test(q);
+    const qLow = foldZh(q);
+    const qPhon = normPhon(q);
+    let list = [];
+    if (!q) {
+      list = chars.slice(0, 12);
+    } else if (digitsOnly) {
+      list = chars.filter((c) => c.four === q || c.lfw === q).concat(chars.filter((c) => (c.four.startsWith(q) || c.lfw.startsWith(q)) && c.four !== q && c.lfw !== q));
+    } else {
+      list = chars.filter((c) => (c.cnLow && c.cnLow.includes(qLow)) || (c.enLow && c.enLow.includes(qLow)) || (qPhon.length >= 2 && (c.gxNorm.startsWith(qPhon) || c.ghcNorm.startsWith(qPhon))));
+    }
+    STATE.miniImeCands = list.slice(0, 12);
+    const keys = ['a', 'b', 'c', 'd', 'e'];
+    box.innerHTML = STATE.miniImeCands
+      .map((c, idx) => `<button type="button" class="quick-chip" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;" onclick="window.VyutpattiWeb.miniImePick(${idx})">${keys[idx] ? `<span style="color:var(--accent);font-weight:600;">${keys[idx]}</span>` : ''}<span class="txg" style="font-size:17px;color:var(--text-primary);">${esc(c.ch)}</span><span class="ipa" style="color:var(--text-muted);font-size:11px;">${esc(c.gx || '')}</span></button>`)
+      .join('');
+  }
+
+  function miniImePick(idx) {
+    const c = STATE.miniImeCands[idx];
+    if (!c) return;
+    const inputEl = document.getElementById('lex-input');
+    if (inputEl) {
+      inputEl.value = STATE.lexMode === 'similar' ? c.ch : inputEl.value + c.ch;
+      runLexiconSearch();
+    }
+    const qEl = document.getElementById('lex-mini-ime-q');
+    if (qEl && /^\d+$/.test(qEl.value.trim())) {
+      qEl.value = '';
+      runMiniIme();
+    }
   }
 
   /* -------------------- 2. Online Tangut IME -------------------- */
@@ -1044,7 +1233,83 @@
   window.VyutpattiWeb = {
     show: showView,
     lookup: function (q) {
+      STATE.lexMode = 'general';
+      ['general', 'radical', 'similar', 'chinese'].forEach((m) => {
+        document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === 'general');
+      });
       showView('lexicon', { q: q });
+    },
+    setLexMode: function (mode) {
+      STATE.lexMode = mode;
+      ['general', 'radical', 'similar', 'chinese'].forEach((m) => {
+        document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === mode);
+      });
+      runLexiconSearch();
+    },
+    setLexSection: function (sec) {
+      STATE.lexSection = sec;
+      ['dict', 'grammar', 'corpus', 'all'].forEach((s) => {
+        document.getElementById('lsec-' + s)?.classList.toggle('is-active', s === sec);
+      });
+      runLexiconSearch();
+    },
+    toggleFuzzy: function () {
+      STATE.lexFuzzy = !STATE.lexFuzzy;
+      const btn = document.getElementById('lex-fuzzy-btn');
+      const lbl = document.getElementById('lex-fuzzy-label');
+      if (btn) btn.classList.toggle('is-off', !STATE.lexFuzzy);
+      if (lbl) {
+        lbl.innerHTML = STATE.lexFuzzy
+          ? '<span class="zh-only">模糊查詢：開</span><span class="en-only">Fuzzy: ON</span>'
+          : '<span class="zh-only">精確查詢</span><span class="en-only">Exact</span>';
+      }
+      runLexiconSearch();
+    },
+    toggleInlineIme: function () {
+      STATE.inlineImeOpen = !STATE.inlineImeOpen;
+      const box = document.getElementById('lex-inline-ime');
+      const btn = document.getElementById('lex-inline-ime-btn');
+      if (box) box.style.display = STATE.inlineImeOpen ? 'block' : 'none';
+      if (btn) btn.classList.toggle('is-active', STATE.inlineImeOpen);
+      if (STATE.inlineImeOpen) {
+        runMiniIme();
+        document.getElementById('lex-mini-ime-q')?.focus();
+      }
+    },
+    runMiniIme: runMiniIme,
+    miniImePick: miniImePick,
+    miniImeKeydown: function (e) {
+      const q = (e.target.value || '').trim();
+      if (/^\d{1,6}$/.test(q)) {
+        const idx = ['a', 'b', 'c', 'd', 'e'].indexOf(e.key.toLowerCase());
+        if (idx >= 0) {
+          e.preventDefault();
+          miniImePick(idx);
+        }
+      }
+    },
+    appendLex: function (ch) {
+      const el = document.getElementById('lex-input');
+      if (el) {
+        el.value = (el.value || '') + ch;
+        runLexiconSearch();
+      }
+    },
+    backspaceLex: function () {
+      const el = document.getElementById('lex-input');
+      if (el) {
+        el.value = (el.value || '').slice(0, -1);
+        runLexiconSearch();
+      }
+    },
+    findSimilar: function (ch) {
+      STATE.lexMode = 'similar';
+      ['general', 'radical', 'similar', 'chinese'].forEach((m) => {
+        document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === 'similar');
+      });
+      const el = document.getElementById('lex-input');
+      if (el) el.value = ch;
+      runLexiconSearch();
     },
     runLexicon: runLexiconSearch,
     runIme: runImeSearch,
