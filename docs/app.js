@@ -529,6 +529,7 @@
           <div class="han-ex-top">
             <span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:7px;">
               <span class="draft-badge" title="${esc(t('自動規則／詞典對齊預標註初稿，尚未經人工語文學審定', 'Automated rule-based dictionary pre-gloss draft (not human-verified gold)'))}">${esc(t('詞典預標註 Draft', 'Auto-Pre-Gloss Draft'))}</span>
+              <span style="font-size:11px;color:var(--text-muted);">${esc(t('自動規則初稿，尚未經人工語文學審定；下載本機版可自行校訂入庫', 'Auto rule-based draft, not human-verified; install desktop app to proofread & commit'))}</span>
               ${cit ? `<span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(cit)}</span>` : ''}
             </span>
             <span style="display:inline-flex;align-items:center;gap:4px;">
