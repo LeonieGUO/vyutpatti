@@ -2061,6 +2061,58 @@
       window.VyutpattiSynth.setPrefs(patch || {});
       syncSynthBarUi();
     },
+    toggleRubbingViewer: function () {
+      const stage = document.getElementById('jyg-rubbing-stage');
+      const body = document.getElementById('jyg-rubbing-body');
+      const btn = document.getElementById('jyg-rubbing-toggle');
+      if (!stage || !body) return;
+      const open = stage.style.display === 'none';
+      stage.style.display = open ? 'block' : 'none';
+      if (btn) {
+        btn.innerHTML = open
+          ? `<span class="zh-only">收合拓片對讀面板</span><span class="en-only">Hide Collation Panel</span>`
+          : `<span class="zh-only">🔍 展開拓片對讀面板</span><span class="en-only">🔍 Inline Collation Panel</span>`;
+      }
+      if (open && !body.dataset.inited) {
+        body.dataset.inited = '1';
+        const cafaUrl = 'http://dlib.cafa.edu.cn/viewer/5216/#page=1&viewer=picture&o=&n=0&q=';
+        if (window.location.protocol === 'http:') {
+          body.innerHTML = `<iframe src="${cafaUrl}" title="CAFA Juyongguan East Wall Rubbing" style="width:100%;height:540px;border:0;background:#090a0d;"></iframe>`;
+        } else {
+          body.innerHTML = `
+            <div style="padding:26px 18px;text-align:center;color:var(--text-secondary);font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:10px;">
+              <div>${esc(t('中央美術學院圖書館自建數字資源：《居庸關雲台券洞六種文字石刻（東側石壁）》', 'CAFA Library Digital Collection: Hexaglot Inscriptions on the East Wall of Juyongguan Cloud Platform'))}</div>
+              <div style="font-family:ui-monospace,SFMono-Regular,monospace;font-size:11.5px;color:var(--text-muted);word-break:break-all;">${cafaUrl}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px;">
+                <a class="btn-glass primary" style="text-decoration:none;font-size:12px;" href="${cafaUrl}" target="_blank" rel="noopener noreferrer">${esc(t('於新分頁開啟中央美院高清拓片 ↗', 'Open CAFA High-Res Rubbing in New Tab ↗'))}</a>
+              </div>
+            </div>`;
+        }
+      }
+    },
+    loadLocalRubbing: function (inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      const body = document.getElementById('jyg-rubbing-body');
+      if (!file || !body) return;
+      const url = URL.createObjectURL(file);
+      STATE._rubbingZoom = 100;
+      body.dataset.inited = '1';
+      body.innerHTML = `<div class="rubbing-viewport"><img id="jyg-rubbing-img" src="${url}" alt="居庸關雲台券洞六種文字石刻（東側石壁）高清拓片" style="width:100%;" /></div>`;
+      ['jyg-zoom-out', 'jyg-zoom-reset', 'jyg-zoom-in'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = '';
+      });
+      const resetBtn = document.getElementById('jyg-zoom-reset');
+      if (resetBtn) resetBtn.textContent = '100%';
+    },
+    zoomRubbing: function (delta) {
+      const img = document.getElementById('jyg-rubbing-img');
+      const resetBtn = document.getElementById('jyg-zoom-reset');
+      if (!img) return;
+      STATE._rubbingZoom = delta === 0 ? 100 : Math.min(400, Math.max(50, (STATE._rubbingZoom || 100) + delta));
+      img.style.width = STATE._rubbingZoom + '%';
+      if (resetBtn) resetBtn.textContent = STATE._rubbingZoom + '%';
+    },
     onLangChanged: function () {
       updateReadyStatusText();
       if (STATE.view === 'lexicon' && lexReady) runLexiconSearch();

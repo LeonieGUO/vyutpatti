@@ -2,14 +2,19 @@ import { useEffect, useState } from 'react';
 import {
   BookOpen,
   Columns,
+  ExternalLink,
   FileText,
+  Image as ImageIcon,
   Languages,
   Layers,
   Loader2,
   MessageSquareText,
   Search,
   Sparkles,
+  Upload,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { fetchParallelEditionDetailApi, fetchParallelEditionsApi } from '../api';
 import type {
@@ -104,6 +109,15 @@ export function ParallelEditionPanel({ onSendToGloss }: ParallelEditionPanelProp
   });
   const [activeAppendixId, setActiveAppendixId] = useState<string | null>(null);
   const [limit, setLimit] = useState(60);
+  const [showRubbingPanel, setShowRubbingPanel] = useState(false);
+  const [localRubbingUrl, setLocalRubbingUrl] = useState<string | null>(null);
+  const [rubbingZoom, setRubbingZoom] = useState(100);
+
+  const CAFA_JUYONGGUAN_URL =
+    'http://dlib.cafa.edu.cn/viewer/5216/#page=1&viewer=picture&o=&n=0&q=';
+  const isJuyongguanEdition = Boolean(
+    detail && /居庸|juyongguan|造塔功德/i.test(`${detail.edition.id} ${detail.edition.title}`),
+  );
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedQuery(query.trim()), 220);
@@ -342,6 +356,162 @@ export function ParallelEditionPanel({ onSendToGloss }: ParallelEditionPanelProp
               </button>
             </div>
           </div>
+
+          {isJuyongguanEdition && (
+            <div
+              className="rounded-xl p-3 space-y-2.5"
+              style={{
+                background: 'linear-gradient(135deg, rgba(231, 201, 138, 0.08), rgba(255, 255, 255, 0.02))',
+                border: '1px solid rgba(231, 201, 138, 0.28)',
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="space-y-0.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 text-[12.5px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    <ImageIcon className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                    <span>居庸關雲台券洞六種文字石刻（東側石壁）高清拓片</span>
+                    <span
+                      className="px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                      style={{
+                        backgroundColor: 'rgba(52, 211, 153, 0.14)',
+                        color: '#6ee7b7',
+                        border: '1px solid rgba(52, 211, 153, 0.28)',
+                      }}
+                    >
+                      Open Access
+                    </span>
+                  </div>
+                  <div className="text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
+                    來源：中央美術學院圖書館自建數字資源（<span className="font-mono text-[11px]">dlib.cafa.edu.cn/viewer/5216</span>）
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <a
+                    href={CAFA_JUYONGGUAN_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-medium transition hover:opacity-90"
+                    style={{
+                      backgroundColor: 'rgba(231, 201, 138, 0.16)',
+                      border: '1px solid rgba(231, 201, 138, 0.34)',
+                      color: 'var(--accent)',
+                    }}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>開啟中央美院高清拓片檢視器</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setShowRubbingPanel((v) => !v)}
+                    className="ghost-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11.5px] cursor-pointer"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    <ImageIcon className="w-3.5 h-3.5" />
+                    <span>{showRubbingPanel ? '收合對讀檢視器' : '本頁展開對讀'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {showRubbingPanel && (
+                <div
+                  className="rounded-lg overflow-hidden"
+                  style={{ border: '1px solid var(--border-hairline)', backgroundColor: 'rgba(0, 0, 0, 0.35)' }}
+                >
+                  <div
+                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[11px] border-b"
+                    style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-muted)' }}
+                  >
+                    <span>
+                      {typeof window !== 'undefined' && window.location.protocol === 'https:' && !localRubbingUrl
+                        ? '因原館網址為 HTTP，HTTPS 瀏覽器會阻擋跨協定 iframe；請點擊上方連結於新分頁檢視，或載入已下載之拓片圖檔於本頁縮放對讀。'
+                        : '中央美術學院圖書館高清拓片對讀視窗（支援直接內嵌或載入本地高清圖檔無級縮放）'}
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <label
+                        className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 text-[11px] cursor-pointer"
+                        style={{ color: 'var(--accent)' }}
+                      >
+                        <Upload className="w-3 h-3" />
+                        <span>載入本地拓片圖檔</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(ev) => {
+                            const f = ev.target.files?.[0];
+                            if (!f) return;
+                            if (localRubbingUrl) URL.revokeObjectURL(localRubbingUrl);
+                            setLocalRubbingUrl(URL.createObjectURL(f));
+                            setRubbingZoom(100);
+                          }}
+                        />
+                      </label>
+                      {localRubbingUrl && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setRubbingZoom((z) => Math.max(50, z - 25))}
+                            className="ghost-btn p-1 cursor-pointer"
+                            title="縮小"
+                          >
+                            <ZoomOut className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRubbingZoom(100)}
+                            className="ghost-btn px-1.5 py-0.5 text-[10.5px] font-mono cursor-pointer"
+                          >
+                            {rubbingZoom}%
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRubbingZoom((z) => Math.min(400, z + 25))}
+                            className="ghost-btn p-1 cursor-pointer"
+                            title="放大"
+                          >
+                            <ZoomIn className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  {localRubbingUrl ? (
+                    <div className="h-[520px] overflow-auto flex justify-center items-start bg-[#090a0d]">
+                      <img
+                        src={localRubbingUrl}
+                        alt="居庸關雲台券洞六種文字石刻（東側石壁）高清拓片"
+                        style={{ width: `${rubbingZoom}%`, maxWidth: 'none' }}
+                      />
+                    </div>
+                  ) : typeof window !== 'undefined' && window.location.protocol === 'http:' ? (
+                    <iframe
+                      src={CAFA_JUYONGGUAN_URL}
+                      title="居庸關雲台券洞六種文字石刻（東側石壁）高清拓片"
+                      className="w-full h-[540px] border-0 bg-[#090a0d]"
+                    />
+                  ) : (
+                    <div className="p-6 text-center space-y-2 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+                      <div>中央美術學院圖書館自建數字資源：《居庸關雲台券洞六種文字石刻（東側石壁）》</div>
+                      <a
+                        href={CAFA_JUYONGGUAN_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium"
+                        style={{
+                          backgroundColor: 'rgba(231, 201, 138, 0.16)',
+                          border: '1px solid rgba(231, 201, 138, 0.34)',
+                          color: 'var(--accent)',
+                        }}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>於新分頁開啟中央美院高清拓片檢視器</span>
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Search + Filter Pills + Section Dropdown */}
           <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/[0.06]">
