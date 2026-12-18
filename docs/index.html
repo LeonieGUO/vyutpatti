@@ -1029,6 +1029,164 @@
     [data-theme="ivory"] .cat-pill, [data-theme="sepia"] .cat-pill { background: var(--bg-subtle); }
     [data-theme="ivory"] .cat-entry-card, [data-theme="sepia"] .cat-entry-card { background: var(--bg-card); }
 
+    /* Full-Width Vyutpatti Han Xiaomang & Li Fanwen Rich Dictionary Cards */
+    .han-card {
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.028);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .han-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .han-head-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .han-glyph {
+      font-size: 34px;
+      line-height: 1.15;
+      color: var(--text-primary);
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+    .han-glyph:hover { color: var(--accent); }
+    .han-type-badge {
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+    .han-verify-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(52, 211, 153, 0.12);
+      color: #6ee7b7;
+      font-size: 11px;
+    }
+    .han-head-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .pill-sim {
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      background: rgba(167, 139, 250, 0.14);
+      color: #c4b5fd;
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .pill-han {
+      border: 1px solid rgba(231, 201, 138, 0.28);
+      background: rgba(231, 201, 138, 0.14);
+      color: var(--accent);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      cursor: pointer;
+    }
+    .pill-li {
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      cursor: pointer;
+    }
+    .han-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px 14px;
+      padding: 11px 14px;
+      border-radius: 11px;
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 12px;
+    }
+    .han-meta-item { display: flex; flex-wrap: wrap; gap: 5px; align-items: baseline; }
+    .han-meta-k { color: var(--text-muted); font-size: 11.5px; }
+    .han-meta-v { color: var(--text-primary); }
+    .han-note-line {
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: var(--text-secondary);
+    }
+    .han-note-lab { color: var(--accent); font-weight: 600; margin-right: 6px; }
+    .han-sense-blk { display: flex; flex-direction: column; gap: 8px; }
+    .han-sense-head { font-size: 13px; color: var(--text-primary); font-weight: 500; line-height: 1.65; }
+    .han-ex-card {
+      border-radius: 10px;
+      padding: 11px 14px;
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.055);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .han-ex-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: var(--text-muted); }
+    .han-ex-et { font-size: 17px; line-height: 1.6; color: var(--text-primary); }
+    .han-ex-ez { font-size: 12px; color: var(--text-secondary); padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.05); line-height: 1.6; }
+    .han-comp-card {
+      border-radius: 10px;
+      padding: 11px 14px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .li-card {
+      border-radius: 14px;
+      background: rgba(56, 189, 248, 0.04);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .rad-grid { display: flex; flex-wrap: wrap; gap: 6px; max-height: 230px; overflow-y: auto; padding: 10px; border-radius: 12px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-hairline); margin-bottom: 14px; }
+    .rad-btn {
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .rad-btn span.rc { font-size: 10.5px; color: var(--text-muted); font-family: ui-monospace, monospace; }
+    .rad-btn.is-active { background: var(--cta-bg); border-color: var(--border-accent); color: var(--accent); }
+    .scan-toast {
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      background: rgba(231, 201, 138, 0.10);
+      border: 1px solid var(--border-accent);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    [data-theme="ivory"] .han-meta-grid, [data-theme="sepia"] .han-meta-grid,
+    [data-theme="ivory"] .han-ex-card, [data-theme="sepia"] .han-ex-card { background: var(--bg-subtle); border-color: var(--border-hairline); }
+    @media (max-width: 820px) { .han-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
     /* Status Bar */
     .statusbar {
       border-top: 1px solid var(--border-hairline);
@@ -1553,8 +1711,8 @@ npm start
               <span class="lex-fts-badge">Web Index · 0 Token</span>
             </div>
             <p class="ws-sub">
-              <span class="zh-only">一站整合西夏單字與複音詞典釋義（6,175 單字 ＋ 18,043 詞條 · GX2024.11／GHC）、四角檢字與形近字比對、漢字查近義西夏字，以及語法功能與範例語料庫例句。</span>
-              <span class="en-only">Integrates 6,175 Tangut glyphs &amp; 18,043 compounds (GX2024.11 / GHC), Four-Corner &amp; visual similarity lookup, Chinese semantic jump, plus grammar &amp; corpus panels.</span>
+              <span class="zh-only">一站整合韓小忙《西夏文詞典》（25,209 詞條 · 742 部件）、李範文《簡明夏漢字典》（4,505 詞條）、部首與形近字比對、漢字查近義西夏字，以及語法功能與語料庫例句。</span>
+              <span class="en-only">Integrates Han Xiaomang’s Xixiawen Cidian (25,209 entries · 742 radicals), Li Fanwen’s Concise Xia-Han Dictionary (4,505 entries), radical &amp; visual similarity lookup, Chinese semantic jump, plus grammar &amp; corpus panels.</span>
             </p>
           </div>
           <button type="button" class="mini-act" onclick="window.VyutpattiWeb.show('home')">← <span class="zh-only">回首頁</span><span class="en-only">Portal</span></button>
@@ -1570,7 +1728,7 @@ npm start
               </button>
               <button type="button" id="lmode-radical" onclick="window.VyutpattiWeb.setLexMode('radical')">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                <span class="zh-only">四角／部首查字</span><span class="en-only">Four-Corner Lookup</span>
+                <span class="zh-only">部首／部件查字</span><span class="en-only">Radical Lookup</span>
               </button>
               <button type="button" id="lmode-similar" onclick="window.VyutpattiWeb.setLexMode('similar')">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/></svg>
@@ -1624,8 +1782,8 @@ npm start
           <div class="lex-section-tabs">
             <button type="button" id="lsec-dict" class="lex-sec-btn is-active" onclick="window.VyutpattiWeb.setLexSection('dict')">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent)"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-              <span class="zh-only">辭書讀音與釋義（GX2024.11 ＋ GHC ＋ 18,043 詞庫）</span>
-              <span class="en-only">Lexicon Readings &amp; Glosses (GX2024.11 + GHC)</span>
+              <span class="zh-only">辭書讀音與釋義（韓小忙《西夏文詞典》＋ 李範文《簡明夏漢字典》）</span>
+              <span class="en-only">Lexicon (Han Xiaomang + Li Fanwen)</span>
               <span id="lsec-dict-cnt" class="micro-badge" style="display:none;"></span>
             </button>
             <button type="button" id="lsec-grammar" class="lex-sec-btn" onclick="window.VyutpattiWeb.setLexSection('grammar')">
@@ -1645,6 +1803,7 @@ npm start
           </button>
         </div>
 
+        <div id="lex-scan-toast" style="display:none;"></div>
         <div id="lex-status" class="ws-status" style="margin-bottom:10px;"></div>
         <div id="lex-results"></div>
       </section>
