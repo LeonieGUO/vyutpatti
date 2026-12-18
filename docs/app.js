@@ -2071,6 +2071,10 @@
     return esc(glc || '').replace(/\b([A-Z]{2,}[0-9]*)\b/g, '<span class="glc-tag">$1</span>');
   }
 
+  function hasTangutChar(s) {
+    return /[\u{17000}-\u{187FF}\u{18800}-\u{18AFF}\u{18D00}-\u{18D7F}]/u.test(String(s || ''));
+  }
+
   function renderReaderGlossHtml(glossMd, keyPrefix) {
     const blocks = parseGlossMarkdownBlocks(glossMd);
     if (!blocks.length) return '';
@@ -2080,16 +2084,19 @@
         READER_GLOSS_STORE.set(gid, g);
         const exText = g.ex || g.t.map((x) => x[0]).join('');
         const readingText = g.t.map((x) => x[1]).filter(Boolean).join(' ');
-        const speakHtml = renderSpeakBtnHtml(exText, readingText, { compact: true });
+        const speakHtml = hasTangutChar(exText) ? renderSpeakBtnHtml(exText, readingText, { compact: true }) : '';
         const toks = g.t
-          .map(
-            (tk) => `
+          .map((tk) => {
+            const headHtml = hasTangutChar(tk[0])
+              ? `<button type="button" class="tok-btn phil-script" title="${esc(t('點擊於西夏辭書查詞', 'Look up in Tangut Lexicon'))}" onclick="event.stopPropagation();window.VyutpattiWeb.lookup('${esc(tk[0])}')">${esc(tk[0])}</button>`
+              : `<span class="t-orig phil-script">${esc(tk[0])}</span>`;
+            return `
             <div class="gloss-tok">
-              <button type="button" class="tok-btn txg" title="${esc(t('點擊於西夏辭書查詞', 'Look up in Tangut Lexicon'))}" onclick="event.stopPropagation();window.VyutpattiWeb.lookup('${esc(tk[0])}')">${esc(tk[0])}</button>
+              ${headHtml}
               <span class="t-phon ipa">${esc(tk[1])}</span>
               <span class="t-gl">${formatGlcTagsHtml(tk[2])}</span>
-            </div>`
-          )
+            </div>`;
+          })
           .join('');
         return `
           <div class="reader-gloss-wrap">
@@ -2103,7 +2110,7 @@
                 <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','typst',this)">Typst</button>
               </span>
             </div>
-            <div class="reader-gloss-ex txg">${esc(exText)}</div>
+            <div class="reader-gloss-ex phil-script">${esc(exText)}</div>
             <div class="gloss-row">${toks}</div>
             ${g.ft ? `<div class="gloss-ft" style="font-style:italic;"><span>${esc(g.ft)}</span></div>` : ''}
             <pre id="rgl-raw-${esc(gid)}" class="reader-gloss-raw" style="display:none;">${esc(g.raw || '')}</pre>
