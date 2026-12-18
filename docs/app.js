@@ -1876,7 +1876,9 @@
 
   async function loadReaderDoc() {
     if (STATE.cache.readerDoc) return STATE.cache.readerDoc;
-    const raw = await fetchJson('./webdata/reader_ma_2025.json?v=20261218d');
+    const res = await fetch('./webdata/reader_ma_2025.json?v=20261218e');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const raw = await res.json();
     STATE.cache.readerDoc = raw;
     return raw;
   }
@@ -1885,10 +1887,10 @@
     const s = String(raw || '').trim();
     if (!s) return '';
     const m = s.match(/^(?:pp?\.?\s*)?(\d+)\s*[-–—]\s*(\d+)$/i);
-    if (m) return currentLang() === 'en' ? `pp. ${m[1]}–${m[2]}` : `原文 第 ${m[1]}–${m[2]} 頁`;
+    if (m) return getLang() === 'en' ? `pp. ${m[1]}–${m[2]}` : `原文 第 ${m[1]}–${m[2]} 頁`;
     const m1 = s.match(/^(?:pp?\.?\s*)?(\d+)$/i);
-    if (m1) return currentLang() === 'en' ? `p. ${m1[1]}` : `原文 第 ${m1[1]} 頁`;
-    return currentLang() === 'en' ? s : (s.startsWith('原文') ? s : `原文 ${s}`);
+    if (m1) return getLang() === 'en' ? `p. ${m1[1]}` : `原文 第 ${m1[1]} 頁`;
+    return getLang() === 'en' ? s : (s.startsWith('原文') ? s : `原文 ${s}`);
   }
 
   function normReaderSearch(str) {
@@ -2054,7 +2056,7 @@
     const cnt = document.getElementById('reader-outline-count');
     if (!el) return;
     if (cnt) cnt.textContent = String((doc.outline || []).length);
-    const isEn = currentLang() === 'en';
+    const isEn = getLang() === 'en';
     el.innerHTML = (doc.outline || [])
       .map((item, idx) => {
         const primary = isEn ? item.title : (item.titleZh || item.title);
@@ -2091,7 +2093,7 @@
     el.innerHTML = list
       .map((fn) => {
         const isActive = STATE.readerActiveNote === fn.id;
-        const badgeLabel = currentLang() === 'en' ? (fn.id === '*' ? 'Note *' : `Fn ${fn.id}`) : `註 ${fn.id}`;
+        const badgeLabel = getLang() === 'en' ? (fn.id === '*' ? 'Note *' : `Fn ${fn.id}`) : `註 ${fn.id}`;
         const showSrc = mode !== 'translation';
         const showTr = mode !== 'source' && fn.translation;
         const backBtn = fn.citedParaId && fn.citedSecNum
