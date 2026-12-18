@@ -8,6 +8,7 @@
 </p>
 
 <p>
+  <a href="https://leonieguo.github.io/vyutpatti/"><img src="https://img.shields.io/badge/Website-leonieguo.github.io%2Fvyutpatti-d4a853" alt="Project Website" /></a>
   <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-22.13%2B-339933?logo=node.js&logoColor=white" alt="Node.js 22.13+" /></a>
   <a href="https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1"><img src="https://img.shields.io/badge/Data%20Pack-dict--data--v1-2563eb" alt="Data Pack dict-data-v1" /></a>
   <img src="https://img.shields.io/badge/Scripts-Tangut%20%C2%B7%20Tibetan%20%C2%B7%20Sanskrit-8b5cf6" alt="Scripts: Tangut, Tibetan, Sanskrit" />
