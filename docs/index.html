@@ -1,17 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant" data-theme="obsidian" data-lang="zh">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vyutpatti — Tangut, Tibetan &amp; Sanskrit Philological Workbench &amp; Knowledge Base｜西夏佛教與歷史比較語言學語文學工作台</title>
+  <title>Vyutpatti · ཚིག་དོན་རིག་པ། — Multilingual Philological Reading &amp; Knowledge Base for Tangut Buddhist Studies and Linguistics</title>
   <meta name="description" content="Vyutpatti is an open-source multilingual philological reading workbench, automated Leipzig interlinear glossing suite (tangut-glosser V3), Tangut font converter &amp; IME, Universal Dependencies syntax workbench, and NotebookLM-style knowledge base for Tangut, Classical Tibetan, and Sanskrit Buddhist Studies and Historical-Comparative Linguistics (HMST 2026). 面向西夏佛教研究與歷史比較語言學的多語語文學閱讀、西夏文自動萊比錫標注與 NotebookLM 式知識庫工作台。" />
   <meta name="keywords" content="Vyutpatti, Tangut, Xixia, 西夏文, 西夏語, Tangut linguistics, Classical Tibetan, Tibetology, Sanskrit, Buddhist Studies, Leipzig Glossing Rules, 萊比錫標注, Universal Dependencies, UD_Tangut-MiCA, Grew-match, HMST, Hamburg Manual of Style for Tibetology, philology, digital humanities, FlagRain OCR, tangut-glosser, LeonieGUO" />
   <meta name="author" content="Xiajie Guo (LeonieGUO)" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://leonieguo.github.io/vyutpatti/" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Charis+SIL:ital,wght@0,400;0,700;1,400&family=Noto+Serif+Tangut&family=Noto+Serif+Tibetan:wght@400;600&display=swap" rel="stylesheet" />
 
   <meta name="google-site-verification" content="DoaGmncNaXG_J9JcwxRgKqJfmLbnwcCW-ya8QPOvVEE" />
 
@@ -30,6 +27,11 @@
   <meta name="twitter:title" content="Vyutpatti — Tangut, Tibetan &amp; Sanskrit Philological Workbench" />
   <meta name="twitter:description" content="Multilingual philological reading, automated Leipzig interlinear glossing, Tangut IME &amp; font converter, UD syntax search, and NotebookLM-style knowledge base." />
   <meta name="twitter:image" content="https://leonieguo.github.io/vyutpatti/og-cover.jpg" />
+
+  <!-- Google Fonts: Cormorant Garamond, Inter, Noto Serif Tibetan & Tangut -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&family=Noto+Serif+Tangut&family=Noto+Serif+Tibetan:wght@400;600&display=swap" rel="stylesheet" />
 
   <!-- Structured Data (JSON-LD) -->
   <script type="application/ld+json">
@@ -73,6 +75,7 @@
           "@type": "Person",
           "name": "Xiajie Guo",
           "alternateName": "LeonieGUO",
+          "email": "mailto:xiajie.guo@studium.uni-hamburg.de",
           "url": "https://github.com/LeonieGUO"
         },
         "offers": {
@@ -86,589 +89,1261 @@
   </script>
 
   <style>
-    :root {
-      --bg: #0f0e0c;
-      --bg-elevated: #171512;
-      --bg-card: rgba(26, 23, 19, 0.86);
-      --border: rgba(212, 168, 83, 0.22);
-      --border-strong: rgba(212, 168, 83, 0.45);
-      --text: #eee7da;
-      --text-muted: #b6ab98;
-      --accent: #d9ae5f;
-      --accent-soft: rgba(217, 174, 95, 0.14);
-      --sage: #8bb89a;
-      --blue: #7aa7d9;
-      --radius: 14px;
-      --max-w: 1080px;
+    /* =========================================================================
+       Bundled Vyutpatti Philological Script Fonts
+       ========================================================================= */
+    @font-face {
+      font-family: "QomolangmaUme";
+      src: url("./fonts/Qomolangma-Betsu.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "TiroDevanagari";
+      src: url("./fonts/TiroDevanagariSanskrit-Regular.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "CharisSIL";
+      src: url("./fonts/CharisSIL-Regular.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "CharisSIL";
+      src: url("./fonts/CharisSIL-Italic.woff2") format("woff2");
+      font-weight: 400;
+      font-style: italic;
+      font-display: swap;
+    }
+
+    /* =========================================================================
+       Vyutpatti Obsidian-Glass Default Theme + Ivory / Sepia Paper Themes
+       ========================================================================= */
+    :root,
+    [data-theme="obsidian"] {
+      --bg-app: #09090b;
+      --bg-chrome: rgba(18, 18, 20, 0.84);
+      --bg-surface: rgba(18, 18, 20, 0.78);
+      --bg-card: rgba(255, 255, 255, 0.028);
+      --bg-card-hover: rgba(255, 255, 255, 0.056);
+      --bg-subtle: rgba(255, 255, 255, 0.04);
+      --bg-code: rgba(12, 12, 15, 0.82);
+      --border-hairline: rgba(255, 255, 255, 0.065);
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-accent: rgba(231, 201, 138, 0.26);
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #e7c98a;
+      --accent-soft: rgba(231, 201, 138, 0.12);
+      --cta-bg: rgba(231, 201, 138, 0.14);
+      --cta-bg-hover: rgba(231, 201, 138, 0.22);
+      --cta-fg: #f3dfb3;
+      --seg-track: rgba(255, 255, 255, 0.045);
+      --seg-thumb: rgba(255, 255, 255, 0.11);
+      --emerald: #34d399;
+      --shadow-card: 0 20px 52px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --show-atmosphere: 1;
+      --headline-1-from: #ffffff;
+      --headline-1-to: #b8bcc6;
+      --headline-2-from: #fffdf7;
+      --headline-2-to: #e7c98a;
+      --subtitle-fg: #cbd5e1;
+      --subtitle-shadow: 0 1px 14px rgba(9, 9, 11, 0.95);
+    }
+
+    [data-theme="ivory"] {
+      --bg-app: #f7f4ee;
+      --bg-chrome: rgba(250, 248, 243, 0.88);
+      --bg-surface: rgba(250, 248, 243, 0.92);
+      --bg-card: rgba(33, 29, 24, 0.028);
+      --bg-card-hover: rgba(33, 29, 24, 0.055);
+      --bg-subtle: rgba(33, 29, 24, 0.048);
+      --bg-code: #efeae0;
+      --border-hairline: rgba(33, 29, 24, 0.09);
+      --border-subtle: rgba(33, 29, 24, 0.13);
+      --border-accent: rgba(139, 58, 43, 0.28);
+      --text-primary: #1c1917;
+      --text-secondary: #57534e;
+      --text-muted: #78716c;
+      --accent: #8b3a2b;
+      --accent-soft: rgba(139, 58, 43, 0.10);
+      --cta-bg: rgba(139, 58, 43, 0.12);
+      --cta-bg-hover: rgba(139, 58, 43, 0.19);
+      --cta-fg: #702d20;
+      --seg-track: rgba(33, 29, 24, 0.06);
+      --seg-thumb: #ffffff;
+      --emerald: #059669;
+      --shadow-card: 0 2px 10px rgba(33, 29, 24, 0.06);
+      --show-atmosphere: 0;
+      --headline-1-from: #1c1917;
+      --headline-1-to: #57534e;
+      --headline-2-from: #8a6420;
+      --headline-2-to: #5c4010;
+      --subtitle-fg: #44403c;
+      --subtitle-shadow: none;
+    }
+
+    [data-theme="sepia"] {
+      --bg-app: #efe6d5;
+      --bg-chrome: rgba(244, 236, 222, 0.88);
+      --bg-surface: rgba(244, 236, 222, 0.92);
+      --bg-card: rgba(44, 35, 25, 0.032);
+      --bg-card-hover: rgba(44, 35, 25, 0.065);
+      --bg-subtle: rgba(44, 35, 25, 0.055);
+      --bg-code: #e7dcc6;
+      --border-hairline: rgba(44, 35, 25, 0.10);
+      --border-subtle: rgba(44, 35, 25, 0.14);
+      --border-accent: rgba(127, 47, 33, 0.28);
+      --text-primary: #292017;
+      --text-secondary: #5c4b39;
+      --text-muted: #826f59;
+      --accent: #7f2f21;
+      --accent-soft: rgba(127, 47, 33, 0.11);
+      --cta-bg: rgba(127, 47, 33, 0.13);
+      --cta-bg-hover: rgba(127, 47, 33, 0.20);
+      --cta-fg: #652418;
+      --seg-track: rgba(44, 35, 25, 0.065);
+      --seg-thumb: #faf4e8;
+      --emerald: #059669;
+      --shadow-card: 0 2px 10px rgba(44, 35, 25, 0.08);
+      --show-atmosphere: 0;
+      --headline-1-from: #292017;
+      --headline-1-to: #5c4b39;
+      --headline-2-from: #7f2f21;
+      --headline-2-to: #5a2116;
+      --subtitle-fg: #5c4b39;
+      --subtitle-shadow: none;
     }
 
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      line-height: 1.7;
+      min-height: 100vh;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.65;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
 
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
 
-    /* Top Nav */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      background: rgba(15, 14, 12, 0.84);
-      border-bottom: 1px solid var(--border);
+    /* Bilingual toggle (keeps both languages in DOM for search crawlers) */
+    html[data-lang="zh"] .en-only { display: none; }
+    html[data-lang="en"] .zh-only { display: none; }
+
+    /* =========================================================================
+       Layered Atmospheric Stage (Identical to Vyutpatti Obsidian Stage)
+       ========================================================================= */
+    .bg-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: var(--bg-app);
+      opacity: var(--show-atmosphere);
+      transition: opacity 0.35s ease;
     }
-    .topbar-inner {
-      max-width: var(--max-w);
-      margin: 0 auto;
-      padding: 12px 22px;
+    .bg-manuscript {
+      position: absolute;
+      inset: 0;
+      background-image: url("./manuscript-bg.jpg");
+      background-size: cover;
+      background-position: center 56%;
+      opacity: 0.26;
+      mix-blend-mode: lighten;
+      filter: saturate(0.55) contrast(1.22) brightness(0.8);
+      -webkit-mask-image: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.78) 0%,
+        rgba(0, 0, 0, 0.9) 34%,
+        rgba(0, 0, 0, 0.5) 64%,
+        rgba(0, 0, 0, 0.1) 84%,
+        transparent 96%
+      );
+      mask-image: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.78) 0%,
+        rgba(0, 0, 0, 0.9) 34%,
+        rgba(0, 0, 0, 0.5) 64%,
+        rgba(0, 0, 0, 0.1) 84%,
+        transparent 96%
+      );
+      transform: scale(1.05);
+    }
+    .bg-aurora {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 84% 78% at 52% 58%, transparent 36%, rgba(9, 9, 11, 0.88) 100%),
+        radial-gradient(ellipse 68% 48% at 18% 105%, rgba(30, 27, 75, 0.46), transparent 68%),
+        radial-gradient(ellipse 62% 46% at 82% 106%, rgba(30, 58, 138, 0.32), transparent 66%),
+        radial-gradient(ellipse 52% 38% at 50% 102%, rgba(120, 53, 15, 0.26), transparent 64%),
+        linear-gradient(
+          to bottom,
+          #09090b 0%,
+          rgba(9, 9, 11, 0.76) 22%,
+          rgba(9, 9, 11, 0.28) 56%,
+          rgba(9, 9, 11, 0.55) 100%
+        );
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
+      flex-direction: column;
     }
-    .brand {
-      font-family: Georgia, "Times New Roman", "Noto Serif TC", serif;
-      font-size: 1.08rem;
-      font-weight: 700;
-      letter-spacing: 0;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .brand span { color: var(--accent); font-weight: 500; }
-    .bo {
-      font-family: "Noto Serif Tibetan", "Kailasa", "Microsoft Himalaya", "Jomolhari", serif;
+
+    /* Script helpers (zero letter-spacing prevents Tibetan/Devanagari dotted circles) */
+    .ume {
+      font-family: "QomolangmaUme", "Kailasa", "Noto Serif Tibetan", serif !important;
       font-weight: 400;
       letter-spacing: 0 !important;
-      word-spacing: 0;
       font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "abvm" 1, "blwm" 1;
+    }
+    .bo {
+      font-family: "Noto Serif Tibetan", "Kailasa", "Microsoft Himalaya", serif;
+      font-weight: 400;
+      letter-spacing: 0 !important;
+      font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "abvm" 1, "blwm" 1;
+    }
+    .sa {
+      font-family: "TiroDevanagari", serif;
+      font-weight: 400;
+      letter-spacing: 0 !important;
     }
     .txg {
       font-family: "Noto Serif Tangut", "Tangut N4694", "BabelStone Tangut", serif;
       font-weight: 400;
       letter-spacing: 0 !important;
     }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      font-size: 0.92rem;
-      flex-wrap: wrap;
-    }
-    .nav-links a { color: var(--text-muted); transition: color 0.15s; }
-    .nav-links a:hover { color: var(--accent); text-decoration: none; }
-    .nav-pill {
-      padding: 5px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border-strong);
-      color: var(--accent) !important;
-      background: var(--accent-soft);
-      font-weight: 600;
+    .ipa {
+      font-family: "CharisSIL", Georgia, serif;
+      letter-spacing: 0;
     }
 
-    /* Hero */
-    .hero {
-      position: relative;
-      overflow: hidden;
-      border-bottom: 1px solid var(--border);
-      background:
-        linear-gradient(180deg, rgba(15, 14, 12, 0.72) 0%, rgba(15, 14, 12, 0.94) 85%, var(--bg) 100%),
-        url("./manuscript-bg.jpg") center / cover no-repeat;
+    /* =========================================================================
+       Apple macOS HIG × Linear Chrome Top Bar
+       ========================================================================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: 46px;
+      background-color: var(--bg-chrome);
+      backdrop-filter: blur(16px) saturate(140%);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      border-bottom: 1px solid var(--border-hairline);
     }
-    .hero-inner {
-      max-width: var(--max-w);
+    .topbar-inner {
+      max-width: 1220px;
+      height: 100%;
       margin: 0 auto;
-      padding: 72px 22px 60px;
-      text-align: center;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
-    .eyebrow {
-      display: inline-block;
-      padding: 4px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border-strong);
-      background: rgba(217, 174, 95, 0.1);
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand .ume {
       color: var(--accent);
-      font-size: 0.82rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      margin-bottom: 18px;
-    }
-    h1 {
-      margin: 0 0 14px;
-      font-family: Georgia, "Times New Roman", "Noto Serif TC", serif;
-      font-size: clamp(2.1rem, 4.8vw, 3.35rem);
-      font-weight: 700;
-      letter-spacing: 0;
-      line-height: 1.28;
-      color: #faf5eb;
-    }
-    .subtitle-en {
-      max-width: 820px;
-      margin: 0 auto 10px;
-      font-size: 1.12rem;
-      color: #e4dac7;
-      font-weight: 500;
-    }
-    .subtitle-zh {
-      max-width: 780px;
-      margin: 0 auto 24px;
-      font-size: 1.02rem;
-      color: var(--text-muted);
-    }
-    .epigraph {
-      font-family: Georgia, "Times New Roman", serif;
-      font-style: italic;
-      color: var(--accent);
-      font-size: 0.96rem;
-      margin: 0 auto 28px;
+      font-size: 16px;
+      line-height: 1;
       opacity: 0.92;
     }
-    .cta-row {
-      display: flex;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 28px;
+
+    .nav-seg {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--seg-track);
+      border: 1px solid var(--border-hairline);
     }
-    .btn {
+    .nav-seg a {
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      transition: background 140ms ease, color 140ms ease;
+      white-space: nowrap;
+    }
+    .nav-seg a:hover,
+    .nav-seg a.active {
+      background: var(--seg-thumb);
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .top-actions {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 11px 20px;
-      border-radius: 10px;
-      font-weight: 600;
-      font-size: 0.95rem;
-      transition: transform 0.15s, border-color 0.15s, background 0.15s;
     }
-    .btn:hover { transform: translateY(-1px); text-decoration: none; }
-    .btn-primary {
-      background: var(--accent);
-      color: #16130e;
-      border: 1px solid var(--accent);
+    .lang-seg {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--seg-track);
+      border: 1px solid var(--border-hairline);
     }
-    .btn-primary:hover { background: #e6be72; }
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--text);
-      border: 1px solid var(--border-strong);
+    .lang-seg button {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease;
     }
-    .btn-secondary:hover { background: rgba(217, 174, 95, 0.12); }
+    .lang-seg button.is-active {
+      background: var(--seg-thumb);
+      color: var(--text-primary);
+    }
 
-    .badges {
+    .cta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--cta-bg);
+      color: var(--cta-fg);
+      border: 1px solid var(--border-accent);
+      transition: background 140ms ease, transform 140ms ease;
+      white-space: nowrap;
+    }
+    .cta-pill:hover {
+      background: var(--cta-bg-hover);
+      text-decoration: none;
+    }
+
+    /* =========================================================================
+       Main Portal Container & Exact Vyutpatti Hero
+       ========================================================================= */
+    .container {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 44px 20px 52px;
+      flex: 1;
+    }
+
+    .hero {
+      text-align: center;
+      max-width: 860px;
+      margin: 0 auto 42px;
+    }
+    .hero-script-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-muted);
+      font-size: 12px;
+      margin-bottom: 18px;
+    }
+    .hero-script-pill .scripts {
+      color: var(--accent);
+      font-size: 14px;
+      letter-spacing: 0;
+    }
+    .hero-script-pill .sep { opacity: 0.3; }
+
+    .vakbod-hero-eyebrow {
+      font-family: "QomolangmaUme", "Kailasa", "Noto Serif Tibetan", serif !important;
+      font-style: normal;
+      font-weight: 400;
+      font-size: clamp(32px, 4vw, 46px);
+      letter-spacing: 0 !important;
+      line-height: 1.5;
+      color: var(--accent);
+      margin: 0 0 10px;
+      text-align: center;
+      opacity: 0.96;
+      text-shadow: 0 0 28px rgba(231, 201, 138, 0.24);
+    }
+    [data-theme="ivory"] .vakbod-hero-eyebrow,
+    [data-theme="sepia"] .vakbod-hero-eyebrow {
+      text-shadow: none;
+    }
+
+    .vakbod-hero-headline {
+      margin: 0 auto 16px;
+      text-align: center;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: clamp(28px, 4.1vw, 48px);
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      line-height: 1.24;
+      background: linear-gradient(180deg, var(--headline-1-from) 30%, var(--headline-1-to) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 4px 20px rgba(9, 9, 11, 0.85));
+      max-width: 860px;
+    }
+    [data-theme="ivory"] .vakbod-hero-headline,
+    [data-theme="sepia"] .vakbod-hero-headline {
+      filter: none;
+    }
+    .vakbod-hero-headline .line-philology {
+      display: block;
+      font-style: italic;
+      font-weight: 500;
+      background: linear-gradient(180deg, var(--headline-2-from) 25%, var(--headline-2-to) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .vakbod-hero-subtitle {
+      margin: 0 auto 24px;
+      text-align: center;
+      font-size: clamp(12.5px, 1.25vw, 14px);
+      color: var(--subtitle-fg);
+      line-height: 1.75;
+      max-width: 720px;
+      text-shadow: var(--subtitle-shadow);
+    }
+    .vakbod-hero-subtitle em {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-size: 1.12em;
+    }
+
+    .hero-actions {
       display: flex;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 8px;
-      font-size: 0.8rem;
+      gap: 10px;
     }
-    .badge {
-      padding: 4px 10px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+    .btn-glass {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+    }
+    .btn-glass:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-accent);
+      transform: translateY(-1px);
+      text-decoration: none;
+    }
+    .btn-glass.primary {
+      background: var(--cta-bg);
+      border-color: var(--border-accent);
+      color: var(--cta-fg);
+    }
+    .btn-glass.primary:hover { background: var(--cta-bg-hover); }
+
+    /* =========================================================================
+       3×3 Frosted Obsidian-Glass Portal Module Grid (Exact HomePortalView Feel)
+       ========================================================================= */
+    .portal-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 52px;
+    }
+    .portal-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 20px 20px 18px;
+      border-radius: 16px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: inherit;
+      transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+    }
+    .portal-card:hover {
+      background-color: var(--bg-card-hover);
+      border-color: var(--border-accent);
+      transform: translateY(-1px);
+      text-decoration: none;
+    }
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .card-icon svg { width: 18px; height: 18px; stroke-width: 1.85; }
+    .card-titles { min-width: 0; }
+    .card-titles h2 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--text-primary);
+    }
+    .card-titles .card-sub {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-arrow {
+      width: 15px;
+      height: 15px;
+      color: var(--accent);
+      opacity: 0.36;
+      flex-shrink: 0;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+    .portal-card:hover .card-arrow {
+      opacity: 0.92;
+      transform: translate(2px, -2px);
+    }
+    .card-desc {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+    .card-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 11px;
+    }
+    .card-metric {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       color: var(--text-muted);
     }
-
-    /* Main Sections */
-    main {
-      max-width: var(--max-w);
-      margin: 0 auto;
-      padding: 46px 22px 80px;
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
     }
-    section { margin-bottom: 58px; }
-    h2 {
-      font-family: Georgia, "Times New Roman", "Noto Serif TC", serif;
-      font-size: 1.65rem;
-      margin: 0 0 8px;
-      color: #faf5eb;
+    .micro-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
+    }
+
+    /* =========================================================================
+       Glass Showcase Sections (Gloss · Benchmarks · Quick Start · Citation)
+       ========================================================================= */
+    .section-block { margin-bottom: 36px; }
+    .section-label {
       display: flex;
       align-items: baseline;
+      justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-    }
-    h2 small {
-      font-size: 0.96rem;
-      color: var(--accent);
-      font-weight: 500;
-    }
-    .section-lead {
-      margin: 0 0 24px;
-      color: var(--text-muted);
-      max-width: 820px;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 18px;
-    }
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px 22px 20px;
-    }
-    .card h3 {
-      margin: 0 0 8px;
-      font-size: 1.06rem;
-      color: var(--accent);
-      line-height: 1.4;
-    }
-    .card p {
-      margin: 0;
-      font-size: 0.94rem;
-      color: #dcd3c4;
-    }
-    .card ul {
-      margin: 10px 0 0;
-      padding-left: 18px;
-      color: var(--text-muted);
-      font-size: 0.9rem;
-    }
-    .card li { margin-bottom: 5px; }
-
-    /* Gloss Showcase */
-    .gloss-box {
-      background: linear-gradient(145deg, rgba(28, 24, 18, 0.95), rgba(18, 16, 13, 0.95));
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius);
-      padding: 24px;
-      overflow-x: auto;
-    }
-    .gloss-caption {
-      font-size: 0.85rem;
-      color: var(--accent);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
       margin-bottom: 14px;
+    }
+    .section-label h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-label h3 span.accent { color: var(--accent); font-weight: 500; font-size: 13px; }
+    .section-label a { font-size: 12px; color: var(--accent); }
+
+    .glass-box {
+      border-radius: 16px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Leipzig Gloss Card */
+    .gloss-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .gloss-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.12);
+      color: var(--emerald);
+      font-size: 11px;
+      font-weight: 500;
     }
     .gloss-row {
       display: flex;
-      gap: 22px;
       flex-wrap: wrap;
-      margin-bottom: 14px;
+      gap: 24px;
+      padding: 6px 0 16px;
     }
-    .gloss-tok {
-      display: flex;
-      flex-direction: column;
-      min-width: 72px;
-    }
-    .gloss-tok .t-orig {
-      font-family: "Noto Serif Tangut", "Tangut N4694", "BabelStone Tangut", serif;
-      font-size: 1.3rem;
-      letter-spacing: 0;
-      color: #fff8eb;
-    }
-    .gloss-tok .t-phon { font-family: "Charis SIL", Georgia, serif; font-size: 0.92rem; color: var(--accent); }
-    .gloss-tok .t-gl   { font-size: 0.86rem; color: var(--text-muted); }
+    .gloss-tok { display: flex; flex-direction: column; gap: 2px; }
+    .gloss-tok .t-orig { font-size: 22px; line-height: 1.35; color: var(--text-primary); }
+    .gloss-tok .t-phon { font-size: 14px; color: var(--accent); }
+    .gloss-tok .t-gl   { font-size: 12.5px; color: var(--text-secondary); }
     .gloss-ft {
-      border-top: 1px solid var(--border);
-      padding-top: 12px;
-      font-size: 0.95rem;
-      color: #e9dfd0;
+      padding-top: 13px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
     }
+    .gloss-ft strong { color: var(--text-primary); font-weight: 500; }
 
-    /* Code & Quick Start */
-    pre {
-      background: #14120f;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 20px;
-      overflow-x: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.88rem;
-      line-height: 1.65;
-      color: #e8decb;
-      margin: 14px 0 0;
+    /* Two-column Benchmarks & Quick Start */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
     }
-    code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      background: rgba(217, 174, 95, 0.12);
-      color: #f2cf88;
-      padding: 1px 6px;
-      border-radius: 5px;
-      font-size: 0.88em;
-    }
-    pre code { background: none; color: inherit; padding: 0; }
-
-    /* Benchmark Table */
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 14px;
-      font-size: 0.92rem;
+      font-size: 12.5px;
     }
     th, td {
       text-align: left;
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border);
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-hairline);
     }
     th {
       color: var(--accent);
-      font-weight: 600;
-      background: rgba(217, 174, 95, 0.06);
+      font-weight: 500;
+      font-size: 11.5px;
     }
-    td { color: #e2d9c9; }
-
-    /* Traditional Chinese Section */
-    .zh-panel {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 28px 26px;
-    }
-    .zh-panel h3 {
-      color: var(--accent);
-      margin: 22px 0 8px;
-      font-size: 1.08rem;
-    }
-    .zh-panel p { margin: 0 0 12px; color: #ddd3c2; font-size: 0.96rem; }
-
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 32px 22px 46px;
-      text-align: center;
+    td { color: var(--text-secondary); }
+    tr:last-child td { border-bottom: 0; }
+    .table-note {
+      margin: 12px 0 0;
+      font-size: 12px;
       color: var(--text-muted);
-      font-size: 0.88rem;
+      line-height: 1.6;
     }
-    footer p { margin: 6px 0; }
+
+    .code-wrap { position: relative; }
+    pre {
+      margin: 0;
+      padding: 15px 16px;
+      border-radius: 12px;
+      background: var(--bg-code);
+      border: 1px solid var(--border-hairline);
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.2px;
+      line-height: 1.65;
+      color: var(--text-primary);
+    }
+    .copy-btn {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border-radius: 7px;
+      padding: 3px 9px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: color 140ms ease, border-color 140ms ease;
+    }
+    .copy-btn:hover { color: var(--accent); border-color: var(--border-accent); }
+
+    /* =========================================================================
+       Quiet macOS Bottom Status Bar (Identical to Vyutpatti Footer Strip)
+       ========================================================================= */
+    .statusbar {
+      border-top: 1px solid var(--border-hairline);
+      background: var(--bg-chrome);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .statusbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .status-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    .status-group a { color: var(--text-secondary); }
+    .status-group a:hover { color: var(--accent); }
+    .theme-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px;
+      border-radius: 7px;
+      background: var(--seg-track);
+      border: 1px solid var(--border-hairline);
+    }
+    .theme-pills button {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .theme-pills button.is-active {
+      background: var(--seg-thumb);
+      color: var(--text-primary);
+    }
+
+    @media (max-width: 960px) {
+      .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-col { grid-template-columns: 1fr; }
+      .nav-seg { display: none; }
+    }
+    @media (max-width: 620px) {
+      .portal-grid { grid-template-columns: 1fr; }
+      .container { padding: 28px 14px 40px; }
+    }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="#top">Vyutpatti <span>· <span class="bo" lang="bo">ཚིག་དོན་རིག་པ།</span></span></a>
-      <nav class="nav-links" aria-label="Primary Navigation">
-        <a href="#features">Features</a>
-        <a href="#glosser">tangut-glosser V3</a>
-        <a href="#quickstart">Quick Start</a>
-        <a href="#zh-hant">繁體中文介紹</a>
-        <a href="#citation">Cite</a>
-        <a class="nav-pill" href="https://github.com/LeonieGUO/vyutpatti" target="_blank" rel="noopener">GitHub Repo →</a>
-      </nav>
-    </div>
-  </header>
+  <!-- Layered Obsidian + Antique Tibetan Manuscript Atmospheric Backdrop -->
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-manuscript"></div>
+    <div class="bg-aurora"></div>
+  </div>
 
-  <section class="hero" id="top">
-    <div class="hero-inner">
-      <div class="eyebrow">Open-Source Digital Humanities &amp; Computational Philology</div>
-      <h1>Vyutpatti · <span class="bo" lang="bo">ཚིག་དོན་རིག་པ།</span></h1>
-      <p class="subtitle-en">
-        Multilingual Philological Reading &amp; NotebookLM-Style Knowledge Base for Tangut Buddhist Studies and Historical-Comparative Linguistics
-      </p>
-      <p class="subtitle-zh">
-        面向西夏佛教研究與歷史比較語言學的多語語文學閱讀、自動化萊比錫標注與 NotebookLM 式知識庫工作台
-      </p>
-      <p class="epigraph">
-        “Man treibt Philosophie, weil man es will. Man treibt Philologie, weil man es muss.”
-      </p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/LeonieGUO/vyutpatti" target="_blank" rel="noopener">View on GitHub</a>
-        <a class="btn btn-secondary" href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">Model Card (V3 Benchmarks)</a>
-        <a class="btn btn-secondary" href="https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1" target="_blank" rel="noopener">Tangut Dictionary Pack</a>
-        <a class="btn btn-secondary" href="#zh-hant">閱讀繁體中文版</a>
-      </div>
-      <div class="badges">
-        <a class="badge" href="https://doi.org/10.5281/zenodo.25386035" target="_blank" rel="noopener">DOI: 10.5281/zenodo.25386035</a>
-        <span class="badge">Node.js 22.13+ (Zero C++ Build)</span>
-        <span class="badge">Tangut · Classical Tibetan · Sanskrit</span>
-        <span class="badge">HMST 2026 &amp; Leipzig Glossing Rules</span>
-        <span class="badge">Universal Dependencies · Grew-match</span>
-        <span class="badge">MIT License</span>
-      </div>
-    </div>
-  </section>
+  <div class="app-shell" id="top">
+    <!-- Apple macOS HIG × Linear Translucent Top Bar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#top">
+          <span>Vyutpatti</span>
+          <span class="ume" lang="bo">ཚིག་དོན་རིག་པ།</span>
+        </a>
 
-  <main>
-    <section id="features">
-      <h2>Core Architecture &amp; Modules <small>六大核心語文學模組</small></h2>
-      <p class="section-lead">
-        Built for philologists working across <strong>Tangut (Xixia / 西夏文)</strong>, <strong>Classical Tibetan</strong>, and <strong>Sanskrit</strong> primary sources alongside modern English, Chinese, French, German, Russian, and Japanese scholarship. Strictly adheres to Dorji Wangchuk’s <em>Hamburg Manual of Style for Tibetology (HMST, 2026)</em>.
-      </p>
+        <nav class="nav-seg" aria-label="Primary Navigation">
+          <a href="#top" class="active"><span class="zh-only">首頁</span><span class="en-only">Portal</span></a>
+          <a href="#modules"><span class="zh-only">核心模組</span><span class="en-only">Modules</span></a>
+          <a href="#glosser"><span class="zh-only">萊比錫與模型</span><span class="en-only">Glosser V3</span></a>
+          <a href="#quickstart"><span class="zh-only">快速開始</span><span class="en-only">Quick Start</span></a>
+          <a href="#citation"><span class="zh-only">引用與聯絡</span><span class="en-only">Cite</span></a>
+        </nav>
 
-      <div class="grid">
-        <article class="card">
-          <h3>1. Bilingual Reader, ⌘K Global Search &amp; HMST Enforcement</h3>
-          <p>Paragraph-aligned PDF/DOCX/blog reading with inline OCR, live Leipzig gloss editing, and zero-token appendix Phonetic ↔ HMST Wylie restoration.</p>
-          <ul>
-            <li>Unified <code>⌘K</code> full-text search across papers, glosses, and notes with IAST/Wylie diacritic folding (<code>Atisa</code> ↔ <code>Atiśa</code>) &amp; Traditional/Simplified CJK folding.</li>
-            <li>One-click <code>中文 / EN</code> UI and target translation language switching.</li>
-          </ul>
-        </article>
-
-        <article class="card">
-          <h3>2. Automated Leipzig Glossing &amp; Local Tangut NLP</h3>
-          <p>Strict 1-to-1 aligned interlinear blocks (<code>\ex</code>, <code>\gla</code>, <code>\glb</code>, <code>\glc</code>, <code>\ft</code>) powered by FlagRain <code>mixocr-v4.9</code>, DharmaMitra OCR, and local <code>tangut-glosser</code> V3.</p>
-          <ul>
-            <li>One-click export to <strong>LaTeX (ExPex)</strong>, <strong>Obsidian</strong>, and <strong>Typst</strong>.</li>
-            <li>Bundled Charis SIL IPA, Tiro Devanagari Sanskrit, Qomolangma Ume &amp; Tangut N4694 typography.</li>
-          </ul>
-        </article>
-
-        <article class="card">
-          <h3>3. Tangut Font Converter (V1.5) &amp; Online Unicode IME</h3>
-          <p>Zero-token browser input method (6,090-glyph Four-Corner, <em>Xia-Han Zidian</em> serial numbers, Gong Hwang-cherng / <code>GX2024.11</code> fuzzy readings) and lossless encoding conversion.</p>
-          <ul>
-            <li>Supports JYS (<code>XXZT</code>), Taiwan <code>tangut</code>, Taiwan XMXH PUA, <code>L08</code> indices, and Unicode <code>U+17000–U+18D7F</code>.</li>
-            <li>Layout-preserving <code>.docx</code> run-level conversion keeps non-Tangut prose intact.</li>
-          </ul>
-        </article>
-
-        <article class="card">
-          <h3>4. Three-State Corpus, Concordance &amp; Dictionary Suite</h3>
-          <p>Strictly isolates <code>Verified</code> gold data, scholarly <code>Imported</code> records, and quarantined <code>Draft</code> outputs on zero-dependency <code>node:sqlite</code> + FTS5.</p>
-          <ul>
-            <li>Ships with 177 verified entries &amp; the 264-unit <em>Juyongguan Cloud Platform</em> multilingual parallel corpus.</li>
-            <li>Auto-downloads Han Xiaomang &amp; Li Fanwen dictionary SQLite + FTS5 packs (with clickable scanned pages) and 22,714 pre-glossed examples.</li>
-          </ul>
-        </article>
-
-        <article class="card">
-          <h3>5. Universal Dependencies &amp; Grew-match Workbench</h3>
-          <p>Zero-dependency CoNLL-U syntactic query engine supporting <code>pattern { ... }</code> and <code>without { ... }</code> matching over <code>UD_Tangut-MiCA</code> and cross-linguistic Buddhist treebanks.</p>
-          <ul>
-            <li>Interactive vector SVG / 2× PNG / LaTeX <code>tikz-dependency</code> tree visualizer.</li>
-            <li>8-parameter typological comparison across Tangut, Classical/Modern Chinese, Sanskrit, and Pāli.</li>
-          </ul>
-        </article>
-
-        <article class="card">
-          <h3>6. Cross-Platform, Local-First &amp; Multi-Provider AI</h3>
-          <p>Runs natively on macOS, Windows 10/11, and Linux with inspectable local JSON/Markdown storage, WebDAV sync, and Cloud Run deployment support.</p>
-          <ul>
-            <li>Works with Google Gemini, local <code>tangut-glosser</code>, DeepSeek, Qwen, GLM, Kimi, Doubao, or local Ollama.</li>
-            <li>Human inline gloss edits automatically sync across corpus, concordance, and <code>grammar_kb.json</code>.</li>
-          </ul>
-        </article>
-      </div>
-    </section>
-
-    <section aria-label="Leipzig Gloss Example">
-      <div class="gloss-box">
-        <div class="gloss-caption">Example · Live Reader Inline Tangut Leipzig Gloss (Unified Leipzig Standard · GX2024.11)</div>
-        <div class="gloss-row">
-          <div class="gloss-tok">
-            <span class="t-orig">𘂤𗢳</span>
-            <span class="t-phon">rllər¹-ǵhạh²</span>
-            <span class="t-gl">forty</span>
+        <div class="top-actions">
+          <div class="lang-seg" role="group" aria-label="Language Switcher">
+            <button type="button" id="btn-zh" class="is-active" onclick="setLang('zh')">中文</button>
+            <button type="button" id="btn-en" onclick="setLang('en')">EN</button>
           </div>
-          <div class="gloss-tok">
-            <span class="t-orig">𗤀</span>
-            <span class="t-phon">mə²</span>
-            <span class="t-gl">kind (CLF)</span>
-          </div>
-          <div class="gloss-tok">
-            <span class="t-orig">𗰜</span>
-            <span class="t-phon">ŋa¹</span>
-            <span class="t-gl">sky / emptiness</span>
-          </div>
-          <div class="gloss-tok">
-            <span class="t-orig">𗷣</span>
-            <span class="t-phon">dźọm¹</span>
-            <span class="t-gl">victory.banner</span>
-          </div>
-          <div class="gloss-tok">
-            <span class="t-orig">𘄴𗑾</span>
-            <span class="t-phon">tshị¹-ŋŋwụ¹</span>
-            <span class="t-gl">pith.instruction (Tib. <em>man ngag</em>)</span>
-          </div>
-        </div>
-        <div class="gloss-ft">
-          <em>“Forty Pith-Instructions of Nam mkha’ rgyal mtshan (《「空勝幢」四十口訣》).”</em> — Human edits inside the Reader immediately promote the clause to <strong>Verified</strong> and write back terminology rules to <code>grammar_kb.json</code>.
+          <a class="cta-pill" href="https://github.com/LeonieGUO/vyutpatti" target="_blank" rel="noopener">GitHub ↗</a>
         </div>
       </div>
-    </section>
+    </header>
 
-    <section id="glosser">
-      <h2>Local Tangut Auto-Glosser <small>tangut-glosser V3 · Apple Silicon MLX</small></h2>
-      <p class="section-lead">
-        Trained locally on a <strong>16 GB Apple M4</strong> (~20 min, <code>Qwen2.5-3B-Instruct-4bit</code> QLoRA, <code>rank=24</code>, <code>500</code> steps) with offline <code>GX2024.11</code> + Han Xiaomang &amp; Li Fanwen lexicon augmentation and strict quarantine of unverified AI drafts. Full evaluation tables, data governance, and non-distribution terms are documented in <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>.
-      </p>
-      <div class="card">
-        <table>
-          <thead>
-            <tr>
-              <th>Evaluation Split</th>
-              <th>Format Valid</th>
-              <th>Exact Token Alignment</th>
-              <th>Gloss Token F1</th>
-              <th>Closed-Class Functional Acc.</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>In-Domain Test</td>
-              <td>100.0%</td>
-              <td>100.0%</td>
-              <td>78.67%</td>
-              <td>77.67%</td>
-            </tr>
-            <tr>
-              <td>Out-of-Domain Cross-Genre Benchmark</td>
-              <td>100.0%</td>
-              <td>97.5%</td>
-              <td>47.00%</td>
-              <td>51.23%</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <main class="container">
+      <!-- Authentic Vyutpatti Hero: Script Pill + Qomolangma Ume + Cormorant Garamond Epigraph -->
+      <section class="hero">
+        <div class="hero-script-pill">
+          <span class="scripts">
+            <span class="sa" lang="sa">व्युत्पत्ति</span> · <span class="bo" lang="bo">བོད་ཡིག</span> · <span class="txg" lang="txg">𗼇𗟲</span>
+          </span>
+          <span class="sep">|</span>
+          <span>Vyutpatti · Philological Suite (HMST)</span>
+        </div>
 
-    <section id="quickstart">
-      <h2>Quick Start <small>macOS · Windows 10/11 · Linux</small></h2>
-      <p class="section-lead">
-        Requires <strong>Node.js &gt;= 22.13</strong> (built-in <code>node:sqlite</code> + FTS5; no C++ compiler required). On first launch, Vyutpatti seeds the open-access Atiśa sample paper (Zhouyang Ma, <em>JAOS</em> 145.1, 2025), the <em>Juyongguan</em> multilingual corpus, and downloads the Tangut dictionary data pack automatically.
-      </p>
-      <pre><code>git clone https://github.com/LeonieGUO/vyutpatti.git
+        <p lang="bo" title="tshig don rig pa" class="vakbod-hero-eyebrow">ཚིག་དོན་རིག་པ།</p>
+
+        <h1 class="vakbod-hero-headline">
+          Man treibt Philosophie, weil man es will.
+          <span class="line-philology">Man treibt Philologie, weil man es muss.</span>
+        </h1>
+
+        <p class="vakbod-hero-subtitle">
+          <span class="zh-only">語文學標準依據</span><span class="en-only">Philological standard following</span>
+          Dorji Wangchuk, <em>Hamburg Manual of Style for Tibetology (HMST)</em>, version of November 3, 2026 (Hamburg: Universität Hamburg, 2026).<br />
+          <span class="zh-only">面向西夏佛教研究與歷史比較語言學的多語語文學閱讀、自動化萊比錫標注與 NotebookLM 式知識庫工作台。</span>
+          <span class="en-only">Multilingual Philological Reading, Automated Leipzig Glossing &amp; NotebookLM-Style Knowledge Base for Tangut Buddhist Studies and Linguistics.</span>
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn-glass primary" href="https://github.com/LeonieGUO/vyutpatti" target="_blank" rel="noopener">
+            <span class="zh-only">前往 GitHub 倉庫 ↗</span><span class="en-only">View on GitHub ↗</span>
+          </a>
+          <a class="btn-glass" href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>
+          <a class="btn-glass" href="https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1" target="_blank" rel="noopener">
+            <span class="zh-only">西夏辭書資料包</span><span class="en-only">Dictionary Pack</span>
+          </a>
+          <a class="btn-glass" href="https://doi.org/10.5281/zenodo.25386035" target="_blank" rel="noopener">DOI · 10.5281/zenodo.25386035</a>
+        </div>
+      </section>
+
+      <!-- 3×3 Frosted Obsidian-Glass Portal Grid (Matches Vyutpatti HomePortalView) -->
+      <section id="modules" aria-label="Core Philological Modules">
+        <div class="portal-grid">
+          <!-- 1. Reader -->
+          <a class="portal-card" href="https://github.com/LeonieGUO/vyutpatti#1-multilingual-philological-reading-workbench-with-automated-ocr-inline-glossing--live-corpus-sync" target="_blank" rel="noopener">
+            <div>
+              <div class="card-top">
+                <div class="card-head">
+                  <div class="card-icon" style="color:#e7c98a">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                  </div>
+                  <div class="card-titles">
+                    <h2><span class="zh-only">文本閱讀器</span><span class="en-only">Bilingual Academic Reader</span></h2>
+                    <div class="card-sub">Multilingual Papers · ⌘K Search · HMST · KB</div>
+                  </div>
+                </div>
+                <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </div>
+              <p class="card-desc">
+                <span class="zh-only">多語言論文、專著精讀與 ⌘K 全站關鍵詞檢索（自動折疊 IAST／威利變音符號與繁簡）；支援段內萊比錫人工校定自動回寫知識庫與文獻綜述。</span>
+                <span class="en-only">Paragraph-aligned PDF/DOCX/blog reading, ⌘K global search (diacritic &amp; CJK folding), inline Leipzig gloss sync, appendix Phonetic↔Wylie restoration &amp; literature reviews.</span>
+              </p>
+            </div>
+            <div class="card-foot">
+              <span class="card-metric"><span class="dot" style="background:#e7c98a"></span><span><span class="zh-only">PDF / DOCX / 部落格</span><span class="en-only">PDF / DOCX / Blogs</span></span></span>
+              <span class="micro-badge">HMST 2026</span>
+            </div>
+          </a>
+
+          <!-- 2. Tangut Corpus -->
+          <a class="portal-card" href="https://github.com/LeonieGUO/vyutpatti#4-tangut-corpus-philological-apparatus-morpheme-concordance--private-dictionary-suite" target="_blank" rel="noopener">
+            <div>
+              <div class="card-top">
+                <div class="card-head">
+                  <div class="card-icon" style="color:#34d399">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>
+                  </div>
+                  <div class="card-titles">
+                    <h2><span class="zh-only">西夏語語料庫</span><span class="en-only">Tangut Corpus &amp; Grammar KB</span></h2>
+                    <div class="card-sub">Three-State Corpus · Concordance · Parallel Texts</div>
+                  </div>
+                </div>
+                <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </div>
+              <p class="card-desc">
+                <span class="zh-only">嚴格三態隔離（Verified／Imported／Draft），內附《居庸關雲台東壁〈造塔功德記〉》四語對照語料、主動學習審校佇列與詞素檢索（Concordance）。</span>
+                <span class="en-only">Three-state corpus isolation (Verified / Imported / Draft) with bundled Juyongguan multilingual parallel corpus, Active Review queue &amp; morpheme concordance.</span>
+              </p>
+            </div>
+            <div class="card-foot">
+              <span class="card-metric"><span class="dot" style="background:#34d399"></span><span><span class="zh-only">開箱即附 177 條黃金語料</span><span class="en-only">177 starter gold entries</span></span></span>
+              <span class="micro-badge">SQLite FTS5 · GX2024.11</span>
+            </div>
+          </a>
+
+          <!-- 3. Tangut Lexicon -->
+          <a class="portal-card" href="https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1" target="_blank" rel="noopener">
+            <div>
+              <div class="card-top">
+                <div class="card-head">
+                  <div class="card-icon" style="color:#60a5fa">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                  </div>
+                  <div class="card-titles">
+                    <h2><span class="zh-only">西夏語辭書查詢</span><span class="en-only">Tangut Lexicon &amp; Dictionary</span></h2>
+                    <div class="card-sub">Tangut Lexicon, Radicals &amp; Similar Glyphs</div>
+                  </div>
+                </div>
+                <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </div>
+              <p class="card-desc">
+                <span class="zh-only">整合韓小忙《西夏文詞典》與李範文《簡明夏漢字典》釋義及可點擊原書掃描頁，支援模糊擬音、742 部件部首、形近字比對與漢字反查。</span>
+                <span class="en-only">Integrated Han Xiaomang &amp; Li Fanwen dictionaries with clickable original scan pages, fuzzy phonetic lookup, 742 positional radicals &amp; visual similarity.</span>
+              </p>
+            </div>
+            <div class="card-foot">
+              <span class="card-metric"><span class="dot" style="background:#60a5fa"></span><span>25,209 <span class="zh-only">詞條 · 5,602 掃描頁</span><span class="en-only">entries · 5,602 scans</span></span></span>
+              <span class="micro-badge">dict-data-v1</span>
+            </div>
+          </a>
+
+          <!-- 4. Automated Tangut Glosser -->
+          <a class="portal-card" href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">
+            <div>
+              <div class="card-top">
+                <div class="card-head">
+                  <div class="card-icon" style="color:#f59e0b">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/></svg>
+                  </div>
+                  <div class="card-titles">
+                    <h2><span class="zh-only">西夏語自動萊比錫標注法</span><span class="en-only">Automated Tangut Glosser</span></h2>
+                    <div class="card-sub">tangut-glosser V3 · Unified Leipzig Standard</div>
+                  </div>
+                </div>
+                <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </div>
+              <p class="card-desc">
+                <span class="zh-only">支援本機 Apple Silicon MLX 微調模型（零 API 費用）與 FlagRain mixocr-v4.9 離線 OCR，一鍵匯出 LaTeX (ExPex)、Obsidian 與 Typst。</span>
+                <span class="en-only">Local Apple Silicon MLX QLoRA auto-glosser (zero API cost) + FlagRain mixocr-v4.9 CPU OCR with 1-click export to LaTeX (ExPex), Obsidian &amp; Typst.</span>
+              </p>
+            </div>
+            <div class="card-foot">
+              <span class="card-metric"><span class="dot" style="background:#f59e0b"></span><span><span class="zh-only">本機 MLX 引擎 · 100% 格式合規</span><span class="en-only">Local MLX · 100% valid format</span></span></span>
+              <span class="micro-badge">LaTeX / Obsidian / Typst</span>
+            </div>
+          </a>
+
+          <!-- 5. UD Syntax Workbench -->
+          <a class="portal-card" href="https://github.com/LeonieGUO/vyutpatti#5-universal-dependencies-syntax-search-statistics-tree-visualization--cross-linguistic-typology" target="_blank" rel="noopener">
+            <div>
+              <div class="card-top">
+                <div class="card-head">
+                  <div class="card-icon" style="color:#a78bfa">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+                  </div>
+                  <div class="card-titles">
+                    <h2><span class="zh-only">句法檢索、統計與依存樹視覺化</span><span class="en-only">UD Syntax &amp; Dependency Trees</span></h2>
+                    <div class="card-sub">UD Syntax · Grew-match · Cross-Linguistic Typology</div>
+                  </div>
+                </div>
+                <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </div>
+              <p class="card-desc">
+                <span class="zh-only">內建 Grew-match 句法模式檢索、兩部佛經統計對比、出版級 SVG／LaTeX 依存樹繪製，以及西夏、古漢、現漢、梵語與巴利語 8 維類型學比對。</span>
+                <span class="en-only">Zero-dependency Grew-match structural queries, dual-sūtra statistics, publication SVG/LaTeX trees, and 5-treebank Sino-Tibetan &amp; Indic typology.</span>
+              </p>
+            </div>
+            <div class="card-foot">
+              <span class="card-metric"><span class="dot" style="background:#a78bfa"></span><span>UD_Tangut-MiCA (503) · 5 UD</span></span>
+              <span class="micro-badge">Grew-match · SVG</span>
+            </div>
+          </a>
+
+          <!-- 6. Khara-Khoto Catalog 2024 -->
+          <a class="portal-card" href="https://github.com/LeonieGUO/vyutpatti#4-tangut-corpus-philological-apparatus-morpheme-concordance--private-dictionary-suite" target="_blank" rel="noopener">
+            <div>
+              <div class="card-top">
+                <div class="card-head">
+                  <div class="card-icon" style="color:#f472b6">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="4" width="20" height="5" rx="2"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
+                  </div>
+                  <div class="card-titles">
+                    <h2><span class="zh-only">存世西夏及黑水城文獻總目錄 2024</span><span class="en-only">Khara-Khoto Catalog 2024</span></h2>
+                    <div class="card-sub">Extant Tangut &amp; Khara-Khoto Holdings (Zhang Enfu)</div>
+                  </div>
+                </div>
+                <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </div>
+              <p class="card-desc">
+                <span class="zh-only">檢索俄藏、中藏、英藏、法藏、日藏等全球 21 大館藏編號、經名與原冊頁碼，自動相容西里爾↔拉丁同形字（如 TK106 ↔ ТК106）。</span>
+                <span class="en-only">Local SQLite + FTS5 shelfmark pipeline covering 21 global collections (815 pages) with transparent Cyrillic↔Latin homoglyph normalization.</span>
+              </p>
+            </div>
+            <div class="card-foot">
+              <span class="card-metric"><span class="dot" style="background:#f472b6"></span><span>~20,000 <span class="zh-only">條館藏 · 815 頁</span><span class="en-only">shelfmarks · 815 pp.</span></span></span>
+              <span class="micro-badge">2024 Edition</span>
+            </div>
+          </a>
+
+          <!-- 7. Tangut Font Converter -->
+          <a class="portal-card" href="https://github.com/LeonieGUO/vyutpatti#3-built-in-tangut-font-converter-v15-engine--online-unicode-tangut-input-method" target="_blank" rel="noopener">
+            <div>
+              <div class="card-top">
+                <div class="card-head">
+                  <div class="card-icon" style="color:#38bdf8">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+                  </div>
+                  <div class="card-titles">
+                    <h2><span class="zh-only">西夏語字體轉換器</span><span class="en-only">Tangut Font Converter</span></h2>
+                    <div class="card-sub">Tangut Font Converter (V1.5 Engine)</div>
+                  </div>
+                </div>
+                <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </div>
+              <p class="card-desc">
+                <span class="zh-only">貼上文字或拖拽 Word (.docx)／PDF，無損互轉景永時（XXZT）、台灣 tangut、新明細黑 PUA、李範文 L08 與標準 Unicode，完整保留表格與腳註。</span>
+                <span class="en-only">Lossless conversion across JYS (XXZT), TW tangut, XMXH PUA, Li Fanwen L08 &amp; Unicode U+17000–U+18D7F with layout-preserving .docx processing.</span>
+              </p>
+            </div>
+            <div class="card-foot">
+              <span class="card-metric"><span class="dot" style="background:#38bdf8"></span><span><span class="zh-only">保留 Word 排版 · 0 Token</span><span class="en-only">Preserves .docx · 0-token</span></span></span>
+              <span class="micro-badge">JYS · XMXH · L08 ↔ U+</span>
+            </div>
+          </a>
+
+          <!-- 8. Online Tangut IME -->
+          <a class="portal-card" href="https://github.com/LeonieGUO/vyutpatti#3-built-in-tangut-font-converter-v15-engine--online-unicode-tangut-input-method" target="_blank" rel="noopener">
+            <div>
+              <div class="card-top">
+                <div class="card-head">
+                  <div class="card-icon" style="color:#2dd4bf">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
+                  </div>
+                  <div class="card-titles">
+                    <h2><span class="zh-only">西夏文在線輸入法</span><span class="en-only">Online Tangut Input Method</span></h2>
+                    <div class="card-sub">Online Unicode Tangut IME (tangut_xhzd)</div>
+                  </div>
+                </div>
+                <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </div>
+              <p class="card-desc">
+                <span class="zh-only">免安裝 Rime，瀏覽器直接以四角號碼、李範文《夏漢字典》序號（0001–6090）、龔煌城／GX2024.11 擬音或漢字義輸入標準 Unicode 西夏文。</span>
+                <span class="en-only">Browser-native Unicode Tangut IME supporting Four-Corner codes, Xia-Han Zidian IDs (0001–6090), fuzzy GHC/GX2024.11 readings &amp; Chinese meanings.</span>
+              </p>
+            </div>
+            <div class="card-foot">
+              <span class="card-metric"><span class="dot" style="background:#2dd4bf"></span><span>6,090 <span class="zh-only">字全碼表 · 離線可用</span><span class="en-only">glyphs · offline</span></span></span>
+              <span class="micro-badge">Four-Corner · XHZD</span>
+            </div>
+          </a>
+
+          <!-- 9. Sanskrit & Classical Tibetan -->
+          <a class="portal-card" href="https://github.com/LeonieGUO/vyutpatti#2-automated-leipzig-interlinear-glossing--local-fine-tuned-tangut-nlp-model" target="_blank" rel="noopener">
+            <div>
+              <div class="card-top">
+                <div class="card-head">
+                  <div class="card-icon" style="color:#818cf8">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+                  </div>
+                  <div class="card-titles">
+                    <h2><span class="zh-only">梵語與古典藏語自動標注</span><span class="en-only">Sanskrit &amp; Classical Tibetan</span></h2>
+                    <div class="card-sub">Sanskrit · Classical Tibetan · Buddhist Philology</div>
+                  </div>
+                </div>
+                <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </div>
+              <p class="card-desc">
+                <span class="zh-only">內建古典藏文無空格 Unicode ↔ EWTS 威利轉寫、天城體 ↔ IAST 轉寫、DharmaMitra 純 OCR 橋接，以及 Tiro Devanagari Sanskrit 與 Charis SIL 字體。</span>
+                <span class="en-only">Built-in Classical Tibetan Unicode↔EWTS Wylie, Devanagari↔IAST transliteration, DharmaMitra OCR bridge &amp; bundled Tiro Devanagari / Charis SIL fonts.</span>
+              </p>
+            </div>
+            <div class="card-foot">
+              <span class="card-metric"><span class="dot" style="background:#818cf8"></span><span><span class="zh-only">梵文 · 古典藏文 · 跨平台</span><span class="en-only">Sanskrit · Tibetan · Cross-OS</span></span></span>
+              <span class="micro-badge">DharmaMitra · IAST</span>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- Live Leipzig Gloss Example Card -->
+      <section class="section-block" id="glosser">
+        <div class="section-label">
+          <h3>
+            <span class="zh-only">閱讀器段內萊比錫標注預覽</span>
+            <span class="en-only">Live Reader Inline Leipzig Gloss Preview</span>
+            <span class="accent">Unified Leipzig Standard · GX2024.11</span>
+          </h3>
+          <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md →</a>
+        </div>
+        <div class="glass-box">
+          <div class="gloss-header">
+            <span><span class="zh-only">人工校定後自動升格為黃金語料並同步寫回 <code>grammar_kb.json</code></span><span class="en-only">Human edits automatically promote clauses to Verified gold &amp; sync terminology to <code>grammar_kb.json</code></span></span>
+            <span class="gloss-pill">● Verified Gold</span>
+          </div>
+          <div class="gloss-row">
+            <div class="gloss-tok">
+              <span class="t-orig txg" lang="txg">𘂤𗢳</span>
+              <span class="t-phon ipa">rllər¹-ǵhạh²</span>
+              <span class="t-gl"><span class="zh-only">四十</span><span class="en-only">forty</span></span>
+            </div>
+            <div class="gloss-tok">
+              <span class="t-orig txg" lang="txg">𗤀</span>
+              <span class="t-phon ipa">mə²</span>
+              <span class="t-gl"><span class="zh-only">種 (CLF)</span><span class="en-only">kind (CLF)</span></span>
+            </div>
+            <div class="gloss-tok">
+              <span class="t-orig txg" lang="txg">𗰜</span>
+              <span class="t-phon ipa">ŋa¹</span>
+              <span class="t-gl"><span class="zh-only">空／天</span><span class="en-only">sky / emptiness</span></span>
+            </div>
+            <div class="gloss-tok">
+              <span class="t-orig txg" lang="txg">𗷣</span>
+              <span class="t-phon ipa">dźọm¹</span>
+              <span class="t-gl"><span class="zh-only">勝幢</span><span class="en-only">victory.banner</span></span>
+            </div>
+            <div class="gloss-tok">
+              <span class="t-orig txg" lang="txg">𘄴𗑾</span>
+              <span class="t-phon ipa">tshị¹-ŋŋwụ¹</span>
+              <span class="t-gl"><span class="zh-only">要門、口訣（藏：<span class="bo" lang="bo">མན་ངག་</span>）</span><span class="en-only">pith.instruction (Tib. <em>man ngag</em>)</span></span>
+            </div>
+          </div>
+          <div class="gloss-ft">
+            <span>
+              <span class="zh-only"><strong>《「空勝幢」四十口訣》</strong>（即《南喀堅贊四十口訣》，黑水城寫本 Inv. 871）</span>
+              <span class="en-only"><strong>“Forty Pith-Instructions of Nam mkha’ rgyal mtshan”</strong> (Khara-Khoto Inv. 871)</span>
+            </span>
+            <span class="micro-badge">ExPex · Obsidian · Typst</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Two-Column: tangut-glosser V3 Benchmarks + Quick Start -->
+      <section class="section-block" id="quickstart">
+        <div class="two-col">
+          <div class="glass-box">
+            <div class="section-label">
+              <h3>
+                <code>tangut-glosser</code> V3
+                <span class="accent">Apple M4 16 GB · MLX</span>
+              </h3>
+              <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">
+                <span class="zh-only">完整評測 →</span><span class="en-only">Benchmarks →</span>
+              </a>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th><span class="zh-only">評測集</span><span class="en-only">Split</span></th>
+                  <th><span class="zh-only">格式有效</span><span class="en-only">Valid</span></th>
+                  <th><span class="zh-only">詞元對齊</span><span class="en-only">Align</span></th>
+                  <th>Gloss F1</th>
+                  <th><span class="zh-only">虛詞準確率</span><span class="en-only">Func. Acc</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>In-Domain Test</td>
+                  <td>100.0%</td>
+                  <td>100.0%</td>
+                  <td>78.67%</td>
+                  <td>77.67%</td>
+                </tr>
+                <tr>
+                  <td>Out-of-Domain Cross-Genre</td>
+                  <td>100.0%</td>
+                  <td>97.5%</td>
+                  <td>47.00%</td>
+                  <td>51.23%</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="table-note">
+              <span class="zh-only">基於 <code>Qwen2.5-3B-Instruct-4bit</code> QLoRA（rank 24，500 步約 20 分鐘），嚴格隔離未校對 AI 初稿。完整資料治理與版權聲明見 <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>。</span>
+              <span class="en-only">Fine-tuned on <code>Qwen2.5-3B-Instruct-4bit</code> QLoRA (rank 24, 500 steps, ~20 min) with strict draft quarantine. See <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a> for full evaluation &amp; governance.</span>
+            </p>
+          </div>
+
+          <div class="glass-box">
+            <div class="section-label">
+              <h3>
+                <span class="zh-only">快速開始</span><span class="en-only">Quick Start</span>
+                <span class="accent">Node.js 22.13+ · macOS / Windows / Linux</span>
+              </h3>
+            </div>
+            <div class="code-wrap">
+              <button type="button" class="copy-btn" onclick="copyCode('qs-code', this)">Copy</button>
+              <pre id="qs-code">git clone https://github.com/LeonieGUO/vyutpatti.git
 cd vyutpatti
 npm --prefix client install
 npm --prefix server install
 npm run build
 npm start
-# Open http://127.0.0.1:3188</code></pre>
-    </section>
+# Open http://127.0.0.1:3188</pre>
+            </div>
+            <p class="table-note">
+              <span class="zh-only">免 C++ 編譯（原生 <code>node:sqlite</code> + FTS5）。首次啟動自動載入馬洲洋開放取用論文範例（<em>JAOS</em> 145.1, 2025）、居庸關範例語料與 <code>dict-data-v1</code> 西夏辭書套件。</span>
+              <span class="en-only">Zero C++ build (built-in <code>node:sqlite</code> + FTS5). First launch automatically seeds Zhouyang Ma’s open-access Atiśa paper (<em>JAOS</em> 145.1, 2025), Juyongguan corpus &amp; <code>dict-data-v1</code> dictionaries.</span>
+            </p>
+          </div>
+        </div>
+      </section>
 
-    <section id="zh-hant">
-      <h2>繁體中文專案概覽 <small>西夏佛教研究與歷史比較語言學工作台</small></h2>
-      <div class="zh-panel">
-        <p>
-          <strong>Vyutpatti（<span class="bo" lang="bo">ཚིག་དོན་རིག་པ།</span>）</strong> 是一套開源的多語語文學閱讀、自動化萊比錫（Leipzig）逐詞標注、西夏字體跨編碼轉換與線上輸入法，以及 NotebookLM 式結構化知識庫工作台，專為<strong>西夏語（西夏文）</strong>、<strong>古典藏語</strong>與<strong>梵語</strong>佛教研究及歷史比較語言學設計。全站轉寫、標點與書目引著嚴格遵循漢堡大學多傑旺秋教授（Prof. Dorji Wangchuk）編纂之《漢堡藏學體例手冊》（<em>HMST</em>, 2026）。
-        </p>
-
-        <h3>核心特色</h3>
-        <p>
-          • <strong>閱讀器段內自動 OCR、萊比錫標注與全站即時同步</strong>：支援 PDF／Word（<code>.docx</code>）／學術部落格雙語對照閱讀與 <code>⌘K</code> 全站關鍵詞檢索（自動相容 <code>Atisa</code> ↔ <code>Atiśa</code> 變音符號與繁簡轉換）。於閱讀器中人工修正西夏字釋義或語法標注後，系統自動升格為 <code>Verified</code> 黃金語料，並即時寫回語料庫、詞素檢索（Concordance）與 <code>grammar_kb.json</code> 術語知識庫。
-        </p>
-        <p>
-          • <strong>西夏字體轉碼器 V1.5 與零 Token 線上西夏文輸入法</strong>：內建 6,090 字四角號碼、《夏漢字典》序號與龔煌城／<code>GX2024.11</code> 擬音輸入法，並支援景永時（<code>XXZT</code>）、台灣 <code>tangut</code>、新明細黑 PUA、<code>L08</code> 與 Unicode 西夏文無損互轉，保留 Word 排版與腳註。
-        </p>
-        <p>
-          • <strong>三態語料隔離、居庸關多語範例語料與完整西夏辭書套件</strong>：嚴格區分 <code>Verified</code>／<code>Imported</code>／<code>Draft</code>，開箱即附《居庸關雲台東壁〈造塔功德記〉》四語對照語料及 177 條人工審定萊比錫語料，並自動下載韓小忙《西夏文詞典》與李範文《簡明夏漢字典》全文檢索資料庫與可點擊原書掃描頁。
-        </p>
-        <p>
-          • <strong>Universal Dependencies 依存句法工作台與本機微調模型</strong>：內建 Grew-match 句法模式檢索、<code>UD_Tangut-MiCA</code> 與漢／藏／梵／巴利語類型學對比、SVG 出版級依存樹匯出，並支援本機 Apple Silicon MLX 微調之 <code>tangut-glosser</code> V3 西夏語自動標注模型（詳見 <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>）。
-        </p>
-      </div>
-    </section>
-
-    <section id="citation">
-      <h2>Citation <small>學術引用</small></h2>
-      <p class="section-lead">
-        If you use Vyutpatti in your philological research, corpus annotation, or digital humanities workflow, please cite the archived Zenodo DOI (<a href="https://doi.org/10.5281/zenodo.25386035" target="_blank" rel="noopener"><code>10.5281/zenodo.25386035</code></a> for all versions; <a href="https://doi.org/10.5281/zenodo.25386036" target="_blank" rel="noopener"><code>10.5281/zenodo.25386036</code></a> for <code>v1.54.0</code>) or use GitHub’s <strong>Cite this repository</strong> (<a href="https://github.com/LeonieGUO/vyutpatti/blob/main/CITATION.cff" target="_blank" rel="noopener"><code>CITATION.cff</code></a>):
-      </p>
-      <pre><code>@software{guo_2026_vyutpatti,
+      <!-- Academic Citation & Contact -->
+      <section class="section-block" id="citation">
+        <div class="section-label">
+          <h3>
+            <span class="zh-only">學術引用與聯絡方式</span>
+            <span class="en-only">Academic Citation &amp; Contact</span>
+            <span class="accent">Zenodo Permanent DOI · CITATION.cff</span>
+          </h3>
+          <a href="https://doi.org/10.5281/zenodo.25386035" target="_blank" rel="noopener">Zenodo Record →</a>
+        </div>
+        <div class="glass-box">
+          <div class="code-wrap">
+            <button type="button" class="copy-btn" onclick="copyCode('bib-code', this)">Copy BibTeX</button>
+            <pre id="bib-code">@software{guo_2026_vyutpatti,
   author       = {Guo, Xiajie},
   title        = {{Vyutpatti: Multilingual Philological Reading \&amp; NotebookLM-Style Knowledge Base for Tangut Buddhist Studies and Linguistics}},
   year         = {2026},
@@ -676,21 +1351,65 @@ npm start
   version      = {v1.54.0},
   doi          = {10.5281/zenodo.25386036},
   url          = {https://doi.org/10.5281/zenodo.25386036}
-}</code></pre>
-    </section>
-  </main>
+}</pre>
+          </div>
+          <p class="table-note">
+            <span class="zh-only">所有版本通用 DOI：<a href="https://doi.org/10.5281/zenodo.25386035" target="_blank" rel="noopener">10.5281/zenodo.25386035</a> · 學術交流與回饋請寄信至 <a href="mailto:xiajie.guo@studium.uni-hamburg.de">xiajie.guo@studium.uni-hamburg.de</a> 或前往 <a href="https://github.com/LeonieGUO/vyutpatti/issues" target="_blank" rel="noopener">GitHub Issues</a>。</span>
+            <span class="en-only">Concept DOI (all versions): <a href="https://doi.org/10.5281/zenodo.25386035" target="_blank" rel="noopener">10.5281/zenodo.25386035</a> · For academic inquiries or collaboration: <a href="mailto:xiajie.guo@studium.uni-hamburg.de">xiajie.guo@studium.uni-hamburg.de</a> or <a href="https://github.com/LeonieGUO/vyutpatti/issues" target="_blank" rel="noopener">GitHub Issues</a>.</span>
+          </p>
+        </div>
+      </section>
+    </main>
 
-  <footer>
-    <p>
-      <strong>Vyutpatti</strong> · Maintained by <a href="https://github.com/LeonieGUO" target="_blank" rel="noopener">Xiajie Guo (LeonieGUO)</a> · Released under the <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
-    </p>
-    <p>
-      <a href="https://github.com/LeonieGUO/vyutpatti" target="_blank" rel="noopener">GitHub Repository</a> ·
-      <a href="https://doi.org/10.5281/zenodo.25386035" target="_blank" rel="noopener">Zenodo DOI</a> ·
-      <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/README.md" target="_blank" rel="noopener">Full Documentation (EN / 繁體中文)</a> ·
-      <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">Model Card</a> ·
-      <a href="https://github.com/LeonieGUO/vyutpatti/releases" target="_blank" rel="noopener">Releases</a>
-    </p>
-  </footer>
+    <!-- Quiet macOS-Style Bottom Status Bar -->
+    <footer class="statusbar">
+      <div class="statusbar-inner">
+        <div class="status-group">
+          <span><strong style="color:var(--text-primary);font-weight:500;">Vyutpatti</strong> v1.54.0</span>
+          <span>·</span>
+          <a href="https://github.com/LeonieGUO" target="_blank" rel="noopener">Xiajie Guo (Universität Hamburg)</a>
+          <span>·</span>
+          <a href="mailto:xiajie.guo@studium.uni-hamburg.de">xiajie.guo@studium.uni-hamburg.de</a>
+          <span>·</span>
+          <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+        </div>
+
+        <div class="status-group">
+          <div class="theme-pills" role="group" aria-label="Theme Switcher">
+            <button type="button" id="th-obsidian" class="is-active" onclick="setTheme('obsidian')">Obsidian</button>
+            <button type="button" id="th-ivory" onclick="setTheme('ivory')">Ivory</button>
+            <button type="button" id="th-sepia" onclick="setTheme('sepia')">Sepia</button>
+          </div>
+          <a href="https://github.com/LeonieGUO/vyutpatti" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://doi.org/10.5281/zenodo.25386035" target="_blank" rel="noopener">Zenodo DOI</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    function setLang(lang) {
+      document.documentElement.setAttribute('data-lang', lang);
+      document.documentElement.setAttribute('lang', lang === 'en' ? 'en' : 'zh-Hant');
+      document.getElementById('btn-zh').classList.toggle('is-active', lang === 'zh');
+      document.getElementById('btn-en').classList.toggle('is-active', lang === 'en');
+    }
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      ['obsidian', 'ivory', 'sepia'].forEach(function (t) {
+        document.getElementById('th-' + t).classList.toggle('is-active', t === theme);
+      });
+    }
+    function copyCode(id, btn) {
+      var text = document.getElementById(id).innerText;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          var prev = btn.textContent;
+          btn.textContent = 'Copied ✓';
+          setTimeout(function () { btn.textContent = prev; }, 1600);
+        });
+      }
+    }
+  </script>
 </body>
 </html>
