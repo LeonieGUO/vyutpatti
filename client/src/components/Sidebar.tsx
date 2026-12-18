@@ -125,9 +125,7 @@ export function Sidebar({
   const [tab, setTab] = useState<'library' | 'outline'>('library');
   const [selectedFolderFilter, setSelectedFolderFilter] = useState<string>('all'); // 'all' | 'uncategorized' | folderId
   const [selectedTagFilter, setSelectedTagFilter] = useState<string | null>(null);
-  const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({
-    'folder-advisor-blogs': true,
-  });
+  const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
 
   // Inline create folder
   const [creatingFolder, setCreatingFolder] = useState(false);

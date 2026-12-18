@@ -117,7 +117,7 @@ export function BottomUtilityBar({
           </>
         ) : (
           <span className="text-[11px] opacity-55 px-1" style={{ color: 'var(--text-muted)' }}>
-            {t('Vyutpatti · 語文學雙語研讀空間', 'Vyutpatti · Bilingual Philology Workspace')}
+            {t('Vyutpatti · ཚིག་དོན་རིག་པ།', 'Vyutpatti · Philological Suite')}
           </span>
         )}
       </div>

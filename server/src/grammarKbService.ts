@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import {
   deleteCorpusEntryByKey,
   extractTrustedGlossHintsFromStore,
+  extractVerifiedTermOverridesFromStore,
   getCorpusEntryByKey,
   getCorpusStorageStats,
   queryActiveReviewQueueFromStore,
@@ -13,6 +14,7 @@ import {
   upsertCorpusEntries,
   type ActiveReviewQueueResult,
   type MorphemeConcordanceItem,
+  type VerifiedTermOverride,
 } from './corpusStore.js';
 import { getDataDir } from './storage.js';
 
@@ -252,8 +254,230 @@ export function saveGrammarKb(kb: GrammarKbRecord): GrammarKbRecord {
     updatedAt: new Date().toISOString(),
   };
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, JSON.stringify(next, null, 2), 'utf-8');
+  const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}`;
+  fs.writeFileSync(tmpPath, JSON.stringify(next, null, 2), 'utf-8');
+  fs.renameSync(tmpPath, filePath);
   return next;
+}
+
+const USER_VERIFIED_TERM_SOURCE_PREFIX = 'user-verified-terminology';
+const USER_VERIFIED_TERM_SOURCE_TITLE = '個人審定詞彙與術語規則（人工校定自動同步）';
+const USER_TERM_RULE_ID_PREFIX = 'user-term-';
+
+function cleanGlossFormForRule(raw: string): string {
+  return String(raw || '')
+    .replace(/^[「『《〈"“‘(\[\s]+/, '')
+    .replace(/[」』》〉"”’)\],.;:，。；：、།༎।॥\s]+$/, '')
+    .trim();
+}
+
+function isMeaningfulTermForm(form: string, lang: GrammarLanguage): boolean {
+  if (!form) return false;
+  if (/^[\[\]?？\-—_.\d\s]+$/.test(form)) return false;
+  if (lang === 'tangut') {
+    return /[\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}]/u.test(form);
+  }
+  if (lang === 'tibetan') {
+    return /[\u0F00-\u0FFF]/.test(form) || form.length >= 2;
+  }
+  return form.length >= 2;
+}
+
+function isMeaningfulGlossValue(glc: string): boolean {
+  const v = String(glc || '').trim();
+  if (!v) return false;
+  if (/^[-—?？\[\]…\s]+$/.test(v)) return false;
+  return true;
+}
+
+function makeUserTermRuleId(lang: GrammarLanguage, form: string): string {
+  const hash = createHash('md5').update(`${lang}:${form}`).digest('hex').slice(0, 10);
+  return `${USER_TERM_RULE_ID_PREFIX}${lang}-${hash}`;
+}
+
+/**
+ * Automatically syncs user-corrected or verified lexical/terminology glosses into
+ * `grammar_kb.json` under a dedicated source (`user-verified-terminology-<lang>`),
+ * using deterministic IDs so re-edits update existing term rules in place with zero duplicates.
+ */
+export function syncVerifiedTermsToGrammarKb(params: {
+  oldSentences?: Array<{ ex?: string; tokens?: Array<{ gla: string; glb: string; glc: string }> }>;
+  newSentences: Array<{ ex?: string; tokens?: Array<{ gla: string; glb: string; glc: string }> }>;
+  sourceDoc?: string;
+  langOverride?: GrammarLanguage;
+  includeUnchangedCompounds?: boolean;
+}): { syncedTermsCount: number; syncedTerms: string[] } {
+  const sourceDoc = (params.sourceDoc || '個人閱讀器校定').trim();
+  const oldSentences = Array.isArray(params.oldSentences) ? params.oldSentences : [];
+  const hasBaseline = oldSentences.some((s) => Array.isArray(s.tokens) && s.tokens.length > 0);
+
+  // Build old token lookup to isolate explicitly corrected / newly grouped terms
+  const oldByForm = new Map<string, Set<string>>();
+  for (const s of oldSentences) {
+    for (const tok of s.tokens || []) {
+      const f = cleanGlossFormForRule(tok.gla);
+      const g = String(tok.glc || '').trim();
+      if (!f || !g) continue;
+      const set = oldByForm.get(f) || new Set<string>();
+      set.add(g);
+      oldByForm.set(f, set);
+    }
+  }
+
+  const candidates = new Map<
+    string,
+    { lang: GrammarLanguage; form: string; glb: string; glc: string; ex: string }
+  >();
+
+  for (const s of params.newSentences || []) {
+    const ex = String(s.ex || '').trim();
+    const tokens = Array.isArray(s.tokens) ? s.tokens : [];
+    const blockLang =
+      params.langOverride ||
+      detectGlossBlockLang(ex + tokens.map((t) => t.gla).join(''));
+
+    for (const tok of tokens) {
+      const form = cleanGlossFormForRule(tok.gla);
+      const glc = String(tok.glc || '').trim();
+      const glb = String(tok.glb || '').trim();
+      if (!isMeaningfulTermForm(form, blockLang) || !isMeaningfulGlossValue(glc)) continue;
+
+      const oldGlcs = oldByForm.get(form);
+      const isEditedOrRegrouped = hasBaseline && (!oldGlcs || !oldGlcs.has(glc));
+      const charCount = Array.from(form).length;
+      const hasRichNote = /[（(]|[\u0F00-\u0FFF]|對應|藏語|梵語/.test(glc);
+      const isNotableCompound =
+        (blockLang === 'tangut' && charCount >= 2) ||
+        (blockLang !== 'tangut' && form.length >= 3) ||
+        hasRichNote;
+
+      if (
+        isEditedOrRegrouped ||
+        (!hasBaseline && isNotableCompound) ||
+        (params.includeUnchangedCompounds && isNotableCompound)
+      ) {
+        candidates.set(`${blockLang}::${form}`, {
+          lang: blockLang,
+          form,
+          glb,
+          glc,
+          ex,
+        });
+      }
+    }
+  }
+
+  if (candidates.size === 0) {
+    return { syncedTermsCount: 0, syncedTerms: [] };
+  }
+
+  const kb = getGrammarKb();
+  const byId = new Map<string, GrammarRuleEntry>(kb.rules.map((r) => [r.id, r]));
+  const touchedLangs = new Set<GrammarLanguage>();
+  const syncedTerms: string[] = [];
+
+  for (const item of candidates.values()) {
+    const id = makeUserTermRuleId(item.lang, item.form);
+    const glbNote = item.glb ? `（擬音／轉寫：${item.glb}）` : '';
+    const exNote = item.ex ? `；例句：${item.ex.slice(0, 48)}` : '';
+    const entry: GrammarRuleEntry = {
+      id,
+      language: item.lang,
+      category: 'lexicon',
+      title: `審定詞彙：${item.form}${item.glb ? ` (${item.glb})` : ''}`,
+      patterns: [item.form],
+      core: false,
+      rule: `人工審定固定標註：遇到「${item.form}」${glbNote}時，優先標註為「${item.glc}」。（來源：${sourceDoc}${exNote}）`,
+      glossTag: item.glc,
+      source: USER_VERIFIED_TERM_SOURCE_TITLE,
+    };
+    byId.set(id, entry);
+    touchedLangs.add(item.lang);
+    syncedTerms.push(item.form);
+  }
+
+  const nextRules = Array.from(byId.values());
+  const now = new Date().toISOString();
+  const nextSources = [...kb.sources];
+
+  for (const lang of touchedLangs) {
+    const sourceId = `${USER_VERIFIED_TERM_SOURCE_PREFIX}-${lang}`;
+    const langRuleCount = nextRules.filter(
+      (r) => r.language === lang && r.id.startsWith(USER_TERM_RULE_ID_PREFIX),
+    ).length;
+    const existingIdx = nextSources.findIndex(
+      (s) => s.id === sourceId || (s.language === lang && s.title === USER_VERIFIED_TERM_SOURCE_TITLE),
+    );
+    const meta: GrammarSourceMeta = {
+      id: sourceId,
+      language: lang,
+      title: USER_VERIFIED_TERM_SOURCE_TITLE,
+      author: 'User Verified (Vyutpatti)',
+      importedAt: now,
+      ruleCount: langRuleCount,
+    };
+    if (existingIdx >= 0) {
+      nextSources[existingIdx] = meta;
+    } else {
+      nextSources.unshift(meta);
+    }
+  }
+
+  saveGrammarKb({
+    version: kb.version,
+    updatedAt: now,
+    sources: nextSources,
+    rules: nextRules,
+  });
+
+  return { syncedTermsCount: syncedTerms.length, syncedTerms };
+}
+
+/**
+ * Returns user-verified term overrides matching `text`, combining:
+ * 1. `grammar_kb.json` user-verified terminology rules (`user-term-*`, highest priority)
+ * 2. `gloss_cache.json` / SQLite `corpus_tokens` with `status === 'verified'` ONLY
+ * Ordered longest-form first so multi-character compounds take precedence over single chars.
+ */
+export function getVerifiedTermOverridesForText(
+  lang: GrammarLanguage,
+  text: string,
+  maxItems = 24,
+): VerifiedTermOverride[] {
+  const byForm = new Map<string, VerifiedTermOverride>();
+
+  // 1. User-verified terminology rules in grammar_kb.json (highest priority)
+  const kb = getGrammarKb();
+  for (const r of kb.rules) {
+    if (r.language !== lang || !r.id.startsWith(USER_TERM_RULE_ID_PREFIX)) continue;
+    const glc = String(r.glossTag || '').trim();
+    if (!glc) continue;
+    const glbMatch = r.title.match(/\(([^)]+)\)\s*$/);
+    const glb = glbMatch?.[1]?.trim() || undefined;
+    for (const pat of r.patterns || []) {
+      const form = String(pat || '').trim();
+      if (form && text.includes(form) && !byForm.has(form)) {
+        byForm.set(form, { form, glb, glc, source: 'kb' });
+      }
+    }
+  }
+
+  // 2. Verified corpus tokens (status === 'verified' ONLY)
+  const corpusOverrides = extractVerifiedTermOverridesFromStore(
+    getGlossCorpusPath(),
+    lang,
+    text,
+    maxItems,
+  );
+  for (const item of corpusOverrides) {
+    if (!byForm.has(item.form)) {
+      byForm.set(item.form, item);
+    }
+  }
+
+  return Array.from(byForm.values())
+    .sort((a, b) => Array.from(b.form).length - Array.from(a.form).length)
+    .slice(0, maxItems);
 }
 
 export function mergeGrammarRules(params: {
@@ -331,10 +555,23 @@ export function getRelevantGrammarPromptBlock(
   const selected: GrammarRuleEntry[] = [];
   const seen = new Set<string>();
 
-  // 1. Pattern-matched rules first (highest relevance to this exact passage)
+  // 0. User-verified terminology rules matching this exact passage ALWAYS go first
   for (const r of candidates) {
     if (selected.length >= maxRules) break;
-    if (r.patterns && r.patterns.some((p) => p && text.includes(p))) {
+    if (
+      r.id.startsWith(USER_TERM_RULE_ID_PREFIX) &&
+      r.patterns &&
+      r.patterns.some((p) => p && text.includes(p))
+    ) {
+      selected.push(r);
+      seen.add(r.id);
+    }
+  }
+
+  // 1. Pattern-matched rules next (highest relevance to this exact passage)
+  for (const r of candidates) {
+    if (selected.length >= maxRules) break;
+    if (!seen.has(r.id) && r.patterns && r.patterns.some((p) => p && text.includes(p))) {
       selected.push(r);
       seen.add(r.id);
     }
@@ -798,6 +1035,26 @@ export function updateGlossCorpusEntry(
   }
 
   upsertCorpusEntries(corpusPath, [next]);
+
+  // Automatically sync corrected/verified terminology rules into grammar_kb.json
+  if (next.status === 'verified' && (patch.markdown !== undefined || patch.status === 'verified')) {
+    try {
+      const lang =
+        next.lang === 'tibetan' || next.lang === 'sanskrit' || next.lang === 'tangut'
+          ? (next.lang as GrammarLanguage)
+          : undefined;
+      syncVerifiedTermsToGrammarKb({
+        oldSentences: patch.markdown !== undefined ? existing.sentences : undefined,
+        newSentences: next.sentences || [],
+        sourceDoc: next.sourceDoc,
+        langOverride: lang,
+        includeUnchangedCompounds: patch.status === 'verified' && patch.markdown === undefined,
+      });
+    } catch (err) {
+      console.warn('[Corpus->KB Term Sync] non-fatal warning:', err);
+    }
+  }
+
   return next;
 }
 
@@ -840,11 +1097,14 @@ export function syncParagraphGlossToCorpus(params: {
   sourceDoc: string;
   status?: CorpusVerificationStatus;
   engine?: string;
+  includeUnchangedCompounds?: boolean;
 }): {
   syncedCount: number;
   updatedKeys: string[];
   removedStaleKeys: string[];
   totalEntries: number;
+  syncedTermsCount: number;
+  syncedTerms: string[];
 } {
   const corpusPath = getGlossCorpusPath();
   const now = new Date().toISOString();
@@ -970,14 +1230,41 @@ export function syncParagraphGlossToCorpus(params: {
 
   if (toUpsert.length === 0) {
     const stats = getCorpusStorageStats(corpusPath);
-    return { syncedCount: 0, updatedKeys: [], removedStaleKeys, totalEntries: stats.totalEntries };
+    return {
+      syncedCount: 0,
+      updatedKeys: [],
+      removedStaleKeys,
+      totalEntries: stats.totalEntries,
+      syncedTermsCount: 0,
+      syncedTerms: [],
+    };
   }
 
   const { totalEntries } = upsertCorpusEntries(corpusPath, toUpsert);
+
+  let syncedTermsCount = 0;
+  let syncedTerms: string[] = [];
+  if (status === 'verified' && newBlocks.length > 0) {
+    try {
+      const kbSync = syncVerifiedTermsToGrammarKb({
+        oldSentences: oldBlocks.map((b) => ({ ex: b.ex, tokens: b.tokens })),
+        newSentences: newBlocks.map((b) => ({ ex: b.ex, tokens: b.tokens })),
+        sourceDoc,
+        includeUnchangedCompounds: Boolean(params.includeUnchangedCompounds) || oldBlocks.length === 0,
+      });
+      syncedTermsCount = kbSync.syncedTermsCount;
+      syncedTerms = kbSync.syncedTerms;
+    } catch (err) {
+      console.warn('[Reader->KB Term Sync] non-fatal warning:', err);
+    }
+  }
+
   return {
     syncedCount: toUpsert.length,
     updatedKeys,
     removedStaleKeys,
     totalEntries,
+    syncedTermsCount,
+    syncedTerms,
   };
 }

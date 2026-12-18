@@ -62,6 +62,7 @@ export function TangutConverterView({ onSendToGloss }: TangutConverterViewProps)
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileResult, setFileResult] = useState<TangutFileConvertResult | null>(null);
+  const [renderJysGlyphs, setRenderJysGlyphs] = useState(true);
   const [fileLoading, setFileLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -402,6 +403,22 @@ export function TangutConverterView({ onSendToGloss }: TangutConverterViewProps)
                 原始西夏文字（貼上或拖入檔案）
               </span>
               <div className="flex items-center gap-2">
+                {(sourceFont === 'jys' ||
+                  (sourceFont === 'auto' && textResult?.detectedSource === 'jys') ||
+                  targetFont === 'jys') && (
+                  <button
+                    type="button"
+                    onClick={() => setRenderJysGlyphs((v) => !v)}
+                    title="切換以景永時 XXZT 字體渲染西夏字形，或顯示底層原始漢字編碼"
+                    className="ghost-btn px-2 py-1 text-[11.5px] inline-flex items-center gap-1 cursor-pointer"
+                    style={{
+                      color: renderJysGlyphs ? 'var(--accent)' : 'var(--text-muted)',
+                      backgroundColor: renderJysGlyphs ? 'rgba(231, 201, 138, 0.14)' : 'transparent',
+                    }}
+                  >
+                    <span>{renderJysGlyphs ? 'XXZT 字形預覽：開' : 'XXZT 字形預覽：關'}</span>
+                  </button>
+                )}
                 {inputText && (
                   <button
                     type="button"
@@ -422,7 +439,13 @@ export function TangutConverterView({ onSendToGloss }: TangutConverterViewProps)
               onChange={(e) => setInputText(e.target.value)}
               placeholder="貼上景永時（如 癅癆癇）、台灣 tangut（如 黟齕觟）、新明細黑、L08-1 編號，或 Unicode 西夏文（如 𘞗𘟇𘞼）…&#10;&#10;也可直接將 .docx / .pdf / .txt 檔案拖曳到此視窗進行整份文檔轉換。"
               rows={13}
-              className="w-full rounded-xl p-3.5 text-[16px] leading-relaxed outline-none resize-y script-safe"
+              className={`w-full rounded-xl p-3.5 text-[16px] leading-relaxed outline-none resize-y script-safe ${
+                renderJysGlyphs &&
+                inputText.trim() &&
+                (sourceFont === 'jys' || (sourceFont === 'auto' && textResult?.detectedSource === 'jys'))
+                  ? 'font-tangut-jys text-[20px]'
+                  : ''
+              }`}
               style={{
                 backgroundColor: 'rgba(0,0,0,0.22)',
                 color: 'var(--text-primary)',
@@ -471,7 +494,9 @@ export function TangutConverterView({ onSendToGloss }: TangutConverterViewProps)
             </div>
 
             <div
-              className="w-full rounded-xl p-3.5 min-h-[290px] max-h-[420px] overflow-y-auto whitespace-pre-wrap break-words text-[18px] leading-relaxed script-safe"
+              className={`w-full rounded-xl p-3.5 min-h-[290px] max-h-[420px] overflow-y-auto whitespace-pre-wrap break-words text-[18px] leading-relaxed script-safe ${
+                renderJysGlyphs && activeOutput && targetFont === 'jys' ? 'font-tangut-jys text-[22px]' : ''
+              }`}
               style={{
                 backgroundColor: 'rgba(0,0,0,0.22)',
                 color: activeOutput ? 'var(--text-primary)' : 'var(--text-muted)',

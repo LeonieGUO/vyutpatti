@@ -52,10 +52,7 @@ export function I18nProvider({
 
   useEffect(() => {
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
-    document.title =
-      lang === 'en'
-        ? 'Vyutpatti · Philological Reader & Tangut Workbench'
-        : 'Vyutpatti · 語文學雙語閱讀器與西夏語工作台';
+    document.title = 'Vyutpatti · ཚིག་དོན་རིག་པ།';
   }, [lang]);
 
   const setLang = useCallback(
