@@ -97,9 +97,39 @@
       font-display: swap;
     }
     @font-face {
+      font-family: "VyutpattiTibetan";
+      src:
+        local("Kailasa"),
+        local("Kailasa Regular"),
+        local("Tibetan Machine Uni");
+      unicode-range: U+0F00-0FFF;
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "VyutpattiTibetan";
+      src:
+        local("Kailasa Bold"),
+        local("Kailasa"),
+        local("Tibetan Machine Uni");
+      unicode-range: U+0F00-0FFF;
+      font-weight: 600 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
       font-family: "TiroDevanagari";
       src: url("./fonts/TiroDevanagariSanskrit-Regular.woff2") format("woff2");
       font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "VyutpattiDevanagari";
+      src: url("./fonts/TiroDevanagariSanskrit-Regular.woff2") format("woff2");
+      unicode-range: U+0900-097F, U+A8E0-A8FF, U+1CD0-1CFF;
+      font-weight: 400 700;
       font-style: normal;
       font-display: swap;
     }
@@ -120,9 +150,16 @@
     @font-face {
       font-family: "TangutN4694";
       src: url("./fonts/Tangut_N4694_V17.woff2") format("woff2");
+      unicode-range: U+17000-187FF, U+18800-18AFF, U+18D00-18D7F;
       font-weight: 400;
       font-style: normal;
       font-display: swap;
+    }
+
+    :root {
+      --font-source-stack: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", "Cormorant Garamond", "TiroDevanagari", "Kailasa", "Microsoft Himalaya", "QomolangmaUme", "Noto Serif TC", Georgia, serif;
+      --font-zh-stack: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "Noto Serif TC", "Songti TC", "CharisSIL", "TiroDevanagari", "Kailasa", "QomolangmaUme", serif;
+      --font-mono-philology: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
     :root,
@@ -232,7 +269,7 @@
       min-height: 100vh;
       background-color: var(--bg-app);
       color: var(--text-primary);
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+      font-family: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Noto Serif Tibetan", sans-serif;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
       line-height: 1.65;
@@ -410,16 +447,41 @@
       font-family: "QomolangmaUme", "Kailasa", "Noto Serif Tibetan", serif !important;
       font-weight: 400;
       letter-spacing: 0 !important;
+      font-variant-ligatures: normal;
+      text-rendering: optimizeLegibility;
       font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "abvm" 1, "blwm" 1;
     }
     .bo {
-      font-family: "Noto Serif Tibetan", "Kailasa", "Microsoft Himalaya", serif;
+      font-family: "VyutpattiTibetan", "Noto Serif Tibetan", "Kailasa", "Microsoft Himalaya", "QomolangmaUme", serif;
       font-weight: 400;
       letter-spacing: 0 !important;
+      font-variant-ligatures: normal;
+      text-rendering: optimizeLegibility;
       font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "abvm" 1, "blwm" 1;
     }
-    .sa { font-family: "TiroDevanagari", serif; font-weight: 400; letter-spacing: 0 !important; }
-    .txg { font-family: "TangutN4694", "Noto Serif Tangut", "Tangut N4694", "BabelStone Tangut", serif; font-weight: 400; letter-spacing: 0 !important; }
+    .sa {
+      font-family: "VyutpattiDevanagari", "TiroDevanagari", serif;
+      font-weight: 400;
+      letter-spacing: 0 !important;
+      font-variant-ligatures: normal;
+      text-rendering: optimizeLegibility;
+    }
+    .txg {
+      font-family: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "Noto Serif Tangut", "Tangut N4694", "BabelStone Tangut", "CharisSIL", "QomolangmaUme", serif;
+      font-weight: 400;
+      letter-spacing: 0 !important;
+      font-variant-ligatures: normal;
+      text-rendering: optimizeLegibility;
+      font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "abvm" 1, "blwm" 1;
+    }
+    .phil-script {
+      font-family: var(--font-source-stack);
+      font-weight: 400;
+      letter-spacing: 0 !important;
+      font-variant-ligatures: normal;
+      text-rendering: optimizeLegibility;
+      font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "abvm" 1, "blwm" 1;
+    }
     .ipa { font-family: "CharisSIL", Georgia, serif; letter-spacing: 0; }
 
     /* Top Bar */
@@ -687,7 +749,21 @@
     .gloss-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(52, 211, 153, 0.12); color: var(--emerald); font-size: 11px; font-weight: 500; }
     .gloss-row { display: flex; flex-wrap: wrap; gap: 20px; padding: 4px 0 14px; }
     .gloss-tok { display: flex; flex-direction: column; gap: 2px; }
-    .gloss-tok .t-orig, .tok-btn { font-size: 21px; line-height: 1.35; color: var(--text-primary); background: transparent; border: 0; padding: 0; text-align: left; cursor: pointer; }
+    .gloss-tok .t-orig, .tok-btn {
+      font-family: var(--font-source-stack);
+      font-size: 20px;
+      line-height: 1.55;
+      color: var(--text-primary);
+      background: transparent;
+      border: 0;
+      padding: 0;
+      text-align: left;
+      letter-spacing: 0 !important;
+      font-variant-ligatures: normal;
+      text-rendering: optimizeLegibility;
+      font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "abvm" 1, "blwm" 1;
+    }
+    .tok-btn { cursor: pointer; }
     .tok-btn:hover { color: var(--accent); }
     .gloss-tok .t-phon { font-size: 13.5px; color: var(--accent); }
     .gloss-tok .t-gl   { font-size: 12px; color: var(--text-secondary); }
@@ -1910,19 +1986,25 @@
       color: var(--text-secondary);
     }
     .reader-src {
-      font-family: "TangutN4694", "CharisSIL", "Cormorant Garamond", "Noto Serif Tibetan", "TiroDevanagari", Georgia, serif;
+      font-family: var(--font-source-stack);
       font-size: 16.5px;
       line-height: 1.84;
       color: var(--text-primary);
       letter-spacing: 0 !important;
+      font-variant-ligatures: normal;
+      text-rendering: optimizeLegibility;
+      font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "abvm" 1, "blwm" 1;
       overflow-wrap: anywhere;
     }
     .reader-zh {
-      font-family: "TangutN4694", "Noto Serif TC", "Songti TC", "CharisSIL", "Noto Serif Tibetan", "TiroDevanagari", serif;
+      font-family: var(--font-zh-stack);
       font-size: 15.5px;
       line-height: 1.88;
       color: var(--text-secondary);
       letter-spacing: 0 !important;
+      font-variant-ligatures: normal;
+      text-rendering: optimizeLegibility;
+      font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "abvm" 1, "blwm" 1;
       overflow-wrap: anywhere;
     }
     .reader-tr-box {
@@ -2029,11 +2111,15 @@
     }
     .reader-gloss-wrap:last-child { margin-bottom: 0; }
     .reader-gloss-ex {
+      font-family: var(--font-source-stack);
       font-size: 19px;
-      line-height: 1.75;
+      line-height: 1.85;
       color: var(--text-primary);
       margin: 8px 0 12px;
       letter-spacing: 0 !important;
+      font-variant-ligatures: normal;
+      text-rendering: optimizeLegibility;
+      font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "abvm" 1, "blwm" 1;
     }
     .reader-gloss-raw {
       margin: 10px 0 0;
@@ -2041,9 +2127,10 @@
       border-radius: 8px;
       background: var(--bg-subtle);
       border: 1px solid var(--border-hairline);
-      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-family: var(--font-mono-philology);
       font-size: 12px;
-      line-height: 1.6;
+      line-height: 1.65;
+      letter-spacing: 0 !important;
       color: var(--text-secondary);
       white-space: pre-wrap;
       overflow-x: auto;
@@ -2080,8 +2167,12 @@
       border: 1px solid var(--border-subtle);
       background: var(--bg-card);
       margin-bottom: 10px;
+      font-family: var(--font-source-stack);
       font-size: 12.5px;
-      line-height: 1.65;
+      line-height: 1.68;
+      letter-spacing: 0 !important;
+      font-variant-ligatures: normal;
+      text-rendering: optimizeLegibility;
       transition: border-color 140ms ease, box-shadow 140ms ease;
     }
     .reader-fn-item.is-active {
@@ -2095,16 +2186,11 @@
       border: 1px solid var(--border-hairline);
       border-left: 2px solid var(--accent);
       background: var(--bg-subtle);
+      font-family: var(--font-zh-stack);
       font-size: 12px;
-      line-height: 1.7;
+      line-height: 1.72;
+      letter-spacing: 0 !important;
       color: var(--text-secondary);
-    }
-    .reader-gloss-wrap {
-      margin-top: 13px;
-      padding: 12px 14px;
-      border-radius: 11px;
-      background: var(--bg-code);
-      border: 1px solid var(--border-accent);
     }
     .vr-float-bar {
       position: fixed;
@@ -3192,7 +3278,7 @@ npm start
   </div>
 
   <script src="./tangut-synth.js?v=20261218f"></script>
-  <script src="./app.js?v=20261218f"></script>
+  <script src="./app.js?v=20261218g"></script>
   <script>
     function setLang(lang) {
       document.documentElement.setAttribute('data-lang', lang);
