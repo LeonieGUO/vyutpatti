@@ -207,9 +207,9 @@ Full V3 training splits and fine-tuned adapter weights depend on local personal 
 
 ## Acknowledgments
 
-Vyutpatti builds upon and gratefully acknowledges the open scholarly resources, digital philology platforms, linguistic datasets, and font infrastructures created by the academic and open-source communities:
+The continuous refinement of Vyutpatti owes a deep debt of gratitude to the open philological resources, digital humanities platforms, linguistic corpora, and font infrastructures created by the academic and open-source communities:
 
-- **Prof. Dorji Wangchuk (Universität Hamburg)**: For the *Hamburg Manual of Style for Tibetology (HMST)*, which serves as Vyutpatti's living reference for transliteration, citations, and academic formatting.
+- **My Teacher, Prof. Dorji Wangchuk (Universität Hamburg)**: For the *Hamburg Manual of Style for Tibetology (HMST)*, which serves as Vyutpatti's living reference for transliteration, citations, and academic formatting.
 - **Gu-Jin Wenzi Jicheng (古今文字集成, [ccamc.org](http://ccamc.org)) & Jerry You (`tangut_xhzd`)**: For foundational digital lexical indexing, Tangut glyph-to-reconstruction references, and the 6,090-entry Four-Corner and *Xia-Han Zidian* serial input tables (`tangutUnicode2023` / `tangut_xhzd`).
 - **Tangut Script Annotation Tool ([tinbreaker.github.io/Tangut-Script-Annotation-Tool](https://tinbreaker.github.io/Tangut-Script-Annotation-Tool/))**: For open Tangut textual annotation workflows and lexicographical reference resources.
 - **Universal Dependencies — `UD_Tangut-MiCA` ([github.com/UniversalDependencies/UD_Tangut-MiCA](https://github.com/UniversalDependencies/UD_Tangut-MiCA)) & Comparative UD Treebanks (`UD_Classical_Chinese-Kyoto`, `UD_Chinese-GSD`, `UD_Sanskrit-UFAL`, `UD_Pali-PaliCanon`)**: For the annotated Tangut CoNLL-U dependency treebank and official Sino-Tibetan and Indic reference treebanks.
@@ -223,22 +223,22 @@ Vyutpatti builds upon and gratefully acknowledges the open scholarly resources, 
 - **Central Academy of Fine Arts (CAFA) Library Self-Built Digital Resources ([`dlib.cafa.edu.cn/viewer/5216`](http://dlib.cafa.edu.cn/viewer/5216/#page=1&viewer=picture&o=&n=0&q=))**: For open-access preservation and online display of the high-resolution rubbing of the *Hexaglot Inscriptions on the East Wall of the Cloud Platform at Juyongguan*.
 - **Zhang Enfu (張恩輔) — *General Catalog of Extant Tangut and Khara-Khoto Manuscripts* (2024 Edition, [Academia.edu](https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_))**: For compiling the comprehensive 815-page international shelfmark catalog of extant Tangut and Khara-Khoto collections.
 - **SIL International & Tiro Typeworks**: For the open-licensed **Charis SIL**, **Gentium Plus**, and **Tiro Devanagari Sanskrit** typefaces.
-- **Zhouyang Ma (馬洲洋) & Classmates in the Tangut Language Course**: Warmest gratitude to my Tangut teacher, Zhouyang Ma—whose open-access study *“Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources”* (*JAOS* 145.1, 2025) also serves as Vyutpatti's bundled sample reading paper—and to my classmates in the Tangut course for giving me the inspiration and motivation to build this web application.
+- **My Teacher, Zhouyang Ma (馬洲洋), & Colleagues in the Tangut Language Course**: Warmest gratitude to my Tangut teacher, Zhouyang Ma—who has taught me Tangut since 2023, and whose open-access study *“Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources”* (*JAOS* 145.1, 2025) also serves as Vyutpatti's bundled sample reading paper—as well as to the teachers and classmates with whom I have studied Tangut over the past three years, who gave me the inspiration and motivation to build this application.
 - **Google AI Ultra**: Grateful thanks to Google AI Ultra for coding assistance throughout the development of Vyutpatti.
 
 ---
 
 ## Postscript
 
-The core function of this reader is to perform automated interlinear annotation on primary textual materials cited within academic literature. Functionally, it embeds dedicated processing modules for Sanskrit, Classical Tibetan, and Tangut directly into the reading environment, paired with interactive philological consultation.
+The purpose of building this small web application is to connect a single end-to-end philological workflow: reading journal articles and monographs → automatically collecting the textual data one needs while reading (including, but not limited to, cited primary passages and footnotes) → consulting dictionaries → and comparing them against related Sanskrit, Tibetan, Tangut, and Chinese textual witnesses.
 
-The initial impetus for developing this tool arose from my desire to engage deeply with the French-language linguistic descriptions of Tangut produced by Guillaume Jacques and his research group, early Russian-language monographs on Tangut philology, and Alexander Zorin's recent Russian monographs. Because this coincided with a period of intensive preparation for German examinations, I had no time to undertake systematic French study, and had previously relied on friends fluent in French and Russian to help read this scholarship. Vyutpatti grew directly out of that practical necessity.
+Within the broader academic community, Tangut Buddhist studies—both Tibetan and Chinese Buddhist traditions preserved in Tangut—often feels like a massive black box. On the one hand, Tangut graphs are visually intricate, legacy font encodings remain mutually incompatible, and existing scholarship is scattered across journals and monographs in English, Russian, Japanese, German, and Chinese. On the other hand, many scholars working on Indian Buddhism, Tibetan Buddhism, Chinese Buddhist history, or Central Asian history—even while recognizing that the Khara-Khoto and Tangut corpora preserve crucial early parallel texts, biographies of Buddhist masters, and ritual literature—still find it difficult to engage directly with this material because of the steep entry barrier of the Tangut script. Yet scholarship has much to fear from insularity: if researchers outside Tangut studies cannot read or engage with these publications, Tangut studies loses valuable opportunities for substantive interdisciplinary dialogue and constructive criticism.
 
-At its current stage, the system automatically generates preliminary grammatical glosses and ingests them into a personal corpus. It has not yet been corrected or fine-tuned against my own meticulously annotated gold-standard database; the output still relies entirely on the underlying model's linguistic competence together with embedded reference rules. *(Update: Since writing this postscript, Vyutpatti has added the Active-Learning Gold Review Queue, automatic terminology synchronization to the Knowledge Base upon manual correction, and iterative local QLoRA fine-tuning via `tangut-glosser` V3.)*
+The initial impetus for developing this tool arose from my desire to read the French-language linguistic descriptions of Tangut produced by Prof. Guillaume Jacques and his research group, as well as earlier Russian-language monographs on Tangut philology. While writing my undergraduate thesis in 2026, reading Alexander Zorin's Russian monographs also became an immediate practical necessity. Because this coincided with a period of intensive preparation for German examinations, I had no time to undertake systematic study of French or other modern research languages, and had previously relied on teachers and friends fluent in French and Russian to help read this scholarship. Today, however, with the assistance of advanced artificial intelligence, Vyutpatti grew directly out of that practical research need.
 
-In the course of research, I have repeatedly felt the need to systematically collect new insights into the semantics and syntactic functions of Tangut graphs scattered across monographs, journal articles, and footnotes. Within existing scholarship, even an article of modest overall quality may contain an incisive footnote; conversely, a study may cite an invaluable primary example while offering a flawed interpretation of it. Aggregating these dispersed clues into a searchable philological reference—modeled in spirit on Nathan Hill's Tibetan verb lexicon—would be of immense scholarly value.
+In the course of research, I have repeatedly felt the need to systematically collect new insights into the semantics and syntactic functions of individual Tangut graphs scattered across monographs, journal articles, and footnotes. Within existing scholarship, even an article of modest overall quality may conceal an incisive footnote; conversely, a study may cite an invaluable primary example while offering a questionable interpretation of it. Following the spirit of Prof. Nathan Hill's Tibetan verb lexicon, aggregating these dispersed clues into a searchable philological reference would be of immense scholarly value.
 
-From a technical standpoint, whereas Handwritten Text Recognition (HTR) for Tangut manuscripts remains genuinely difficult, Optical Character Recognition (OCR) for standardized computer Tangut fonts such as **Tangut N4694** and other common digital typefaces is comparatively tractable: comprehensive recognition and entry extraction can readily yield new lexical inventories. The primary technical bottleneck still to be overcome lies in mixed-script OCR where Tangut graphs are typeset alongside Chinese, German, French, English, Japanese, and the International Phonetic Alphabet (IPA). Yet as artificial intelligence continues to mature, the technical threshold for mixed-script philological recognition is steadily falling, and robust solutions are becoming increasingly feasible.
+Accordingly, my original design was for the system, in its initial stage, to automatically generate preliminary grammatical glosses and ingest them into a personal corpus—prior to refinement and fine-tuning against my own rigorous philological collations—relying primarily on the underlying model's linguistic competence together with embedded reference rules. *(Update: Since writing this postscript, Vyutpatti has progressively begun learning from human-verified texts, knowledge-base terminology rules, and iterative local QLoRA fine-tuning via `tangut-glosser` V3.)* From a technical standpoint, whereas Handwritten Text Recognition (HTR) for Tangut manuscripts remains genuinely difficult, Optical Character Recognition (OCR) for standardized computer Tangut fonts such as **Tangut N4694** and common digital typefaces is comparatively tractable: comprehensive recognition and entry extraction can readily yield new lexical inventories. The primary technical bottleneck still to be overcome lies in mixed-script OCR where Tangut graphs are typeset alongside Chinese, German, French, English, Japanese, and the International Phonetic Alphabet (IPA). Yet as artificial intelligence continues to mature, the technical threshold for mixed-script philological recognition is steadily falling, and robust, reliable solutions are becoming increasingly feasible.
 
 ---
 
@@ -439,9 +439,9 @@ V3 完整訓練語料切分與微調後權重仰賴本機個人書庫、受版�
 
 ## 致謝
 
-Vyutpatti 的建置深深得益於學術界與開源社群所打造的開放語文學資源、數位人文平台、語言學語料集與字體基礎設施，謹此致以誠摯謝意：
+Vyutpatti 程序得以不斷完善，需感謝學術界與開源社群所打造的開放語文學資源、數字人文平台、語言學語料集與字體基礎設施，謹此致以誠摯謝意：
 
-- **多傑旺秋教授（Prof. Dorji Wangchuk，漢堡大學）**：感謝其編纂的《漢堡藏學體例手冊》（*HMST*），作為 Vyutpatti 轉寫、引著與學術排版體例的核心準繩。
+- **我的老師多傑旺秋教授（Prof. Dorji Wangchuk，漢堡大學）**：感謝其編纂的《漢堡藏學體例手冊》（*HMST*），作為 Vyutpatti 轉寫、引著與學術排版體例的核心準繩。
 - **古今文字集成（[ccamc.org](http://ccamc.org)）與 Jerry You（`tangut_xhzd`）**：提供西夏文字數位索引、字形與擬音對照資料，以及驅動本系統線上西夏輸入法與離線查字的 6,090 字四角號碼及《夏漢字典》序號碼表。
 - **Tangut Script Annotation Tool（[tinbreaker.github.io/Tangut-Script-Annotation-Tool](https://tinbreaker.github.io/Tangut-Script-Annotation-Tool/)）**：提供開放的西夏文獻標註流程與辭書參考資源。
 - **Universal Dependencies — `UD_Tangut-MiCA`（[github.com/UniversalDependencies/UD_Tangut-MiCA](https://github.com/UniversalDependencies/UD_Tangut-MiCA)）及對照語種樹庫（`UD_Classical_Chinese-Kyoto`、`UD_Chinese-GSD`、`UD_Sanskrit-UFAL`、`UD_Pali-PaliCanon`）**：提供西夏文 CoNLL-U 依存樹庫與漢藏／印度官方參考樹庫。
@@ -455,22 +455,22 @@ Vyutpatti 的建置深深得益於學術界與開源社群所打造的開放語�
 - **中央美術學院圖書館自建數字資源（[`dlib.cafa.edu.cn/viewer/5216`](http://dlib.cafa.edu.cn/viewer/5216/#page=1&viewer=picture&o=&n=0&q=)）**：提供開放取用（Open Access）之《居庸關雲台券洞六種文字石刻（東側石壁）》高清拓片影像資源。
 - **張恩輔《存世西夏及黑水城文獻總目錄（2024）》（[Academia.edu](https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_)）**：編纂涵蓋全球 21 大館藏的 815 頁國際黑水城文獻總目與館藏編號索引。
 - **SIL International 與 Tiro Typeworks**：提供開源授權的 **Charis SIL**、**Gentium Plus** 與 **Tiro Devanagari Sanskrit** 字體。
-- **馬洲洋老師（Zhouyang Ma）與西夏語課堂同學**：由衷感謝我的西夏語老師馬洲洋——其開放取用論文《*Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources*》（*JAOS* 145.1, 2025）亦作為 Vyutpatti 內附的範例閱讀文獻——以及一同修習西夏語的同學們，給予我開發這套應用程式的靈感與動力。
+- **我的老師馬洲洋，與西夏語課堂同學**：由衷感謝我的西夏語老師馬洲洋——自 2023 年起教授我西夏語，在本程序中，其開放取用論文《*Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources*》（*JAOS* 145.1, 2025）亦作為 Vyutpatti 內附的範例閱讀文獻；以及這三年一同修習西夏語的師友們亦給予我開發這套應用程式的靈感與動力。
 - **Google AI Ultra**：感謝 Google AI Ultra 提供的代碼幫助。
 
 ---
 
 ## 後記
 
-這套系統最核心的功能在於：對古典語言與現代語言混排的學術文獻中，引用的原典語料進行自動化逐詞標註、並自動全庫（語料庫、詞典庫、知識庫等）連動錄入。在架構設計上，它將梵語、古典藏語與西夏語的專屬處理模組直接嵌入閱讀介面，並結合互動式的語文學檢索。
+做這個小網站的目的在於打通一個工作流：讀論文／專著 → 隨著閱讀自動收集自己需要的語料（包括但不限於作者的引文、腳註等）→ 查辭書 → 與相關梵、藏、夏、漢的文本群進行比較。
 
-最初動念開發這套工具，是出於研讀向柏霖（Guillaume Jacques）及其研究團隊以法文撰寫的西夏語語言學描寫、早期俄語西夏語文學專著，以及亞歷山大·佐林（Alexander Zorin）近年俄文專著的切身需求。當時正值密集備考德語階段，無暇系統學習法語，以往只能仰賴精通法、俄語的友人協助閱讀這些研究。Vyutpatti 正是從這份實際的研究需求中生長出來的。
+筆者感覺西夏學中的藏傳佛教、漢傳佛教研究在整個學界多少像一個大黑箱：一方面西夏字形繁複、舊字體編碼不統一，相關研究又散見於英、俄、日、德、漢多種語言的期刊與專著之中；另一方面許多從事印度佛教、藏傳佛教、漢傳佛教史或中亞史的學者，即使知道黑水城與西夏文獻裡藏著極為關鍵的早期平行文本、論師傳記、儀軌等等材料，也因為西夏文字的門檻太高而難以真正走進去。但學術研究是非常懼怕封閉的——如果非西夏學背景的學者讀不到、讀不進這些文章，西夏學研究能獲得跨學科有效批評與實質對話的機會也就少了。
 
-在最初階段，系統會自動生成初步的語法標註並匯入個人語料庫，當時尚未以個人精校的黃金資料庫進行修正與微調，輸出仍主要依賴底層模型的語言能力與內建參考規則。*（更新：自撰寫此段後記以來，Vyutpatti 已陸續實作主動學習黃金審校佇列、人工校定自動回寫知識庫術語規則，以及透過 `tangut-glosser` V3 展開的本機 QLoRA 迭代微調。）*
+最初動念開發這套工具，是出於閱讀向柏霖（Guillaume Jacques）老師及其研究團隊以法語撰寫的西夏語語言學描寫，以及更早之前俄語西夏語文學專著。在 2026 年做本科畢業論文時，閱讀亞歷山大·佐林（Alexander Zorin）的俄文專著也成了我的切身需求。當時正值密集備考德語階段，無暇系統學習法語等其它現代語言，以往只能仰賴精通法、俄語的師友協助閱讀這些研究，然而現在有了發達的人工智能的幫助——Vyutpatti 正是從這份實際的研究需求中生長出來的。
 
-在研究過程中，我時常感到有必要將散落於各類專著、期刊論文與腳註之中、關於個別西夏字詞義與句法功能的新見解系統性地蒐集起來。既有的學術文獻裡，即便整體水準平平的文章也可能在某條腳註藏有精闢洞見；反之某篇論著或許引用了極為珍貴的原典例句，卻給出了值得商榷的詮釋。若能效法內藤丘（Nathan Hill）編纂藏語動詞詞典的精神，將這些零散線索匯聚成可檢索的語文學參照庫，對學界必具有極大的參考價值。
+在研究過程中，筆者時常感到有必要將散落於各類專著、期刊論文與腳註之中、關於個別西夏字詞義與句法功能的新見解系統性地蒐集起來。在既有的學術文獻裡，即便整體水準平平的文章也可能在某條腳註藏有精闢洞見；反之某篇論著或許引用了極為珍貴的原典例句，卻給出了值得商榷的詮釋。如果能效法內藤丘（Nathan Hill）老師編纂藏語動詞詞典的精神，將這些零散線索匯聚成可檢索的語文學參照庫，對學界必具有極大的參考價值。
 
-從技術層面來看，西夏寫本的手寫體辨識（HTR）確實依然艱鉅，但針對 **Tangut N4694** 等標準電腦西夏字體與常見數位印刷字體的光學字元辨識（OCR）已相當可行：透過全面辨識與條目擷取，便能迅速建構新的詞彙索引。當前仍待突破的主要技術瓶頸，在於西夏字與漢、德、法、英、日文及國際音標（IPA）混排時的多文字混合 OCR。然而隨著AI技術日趨成熟，語文學混排辨識的技術門檻不斷降低，穩健可靠的解決方案也將觸手可及。
+因此我的設想是：在最初階段系統會自動生成初步的語法標註並匯入個人語料庫，當時尚未以個人的精確校勘進行修正微調，輸出仍主要依賴底層模型的語言能力與內建參考規則。*（更新：自撰寫此段後記以來，Vyutpatti 已陸續學習人工校定後的文本、知識庫術語規則，以及透過 `tangut-glosser` V3 展開的本機 QLoRA 迭代微調。）*從技術層面來看，西夏寫本的手寫體辨識（HTR）確實依然艱鉅，但針對 **Tangut N4694** 等標準電腦西夏字體與常見數位印刷字體的光學字元辨識（OCR）已相當可行：透過全面辨識與條目擷取，便能迅速建構新的詞彙索引。當前仍待突破的主要技術瓶頸，在於西夏字與漢、德、法、英、日文及國際音標（IPA）混排時的多文字混合 OCR。然而隨著 AI 技術日趨成熟，語文學混排辨識的技術門檻不斷降低，穩健可靠的解決方案也將觸手可及。
 
 ---
 
