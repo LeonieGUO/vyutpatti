@@ -17,9 +17,13 @@ export function isChineseText(text: string): boolean {
   const cjkMatches = clean.match(/[\u4E00-\u9FFF\u3400-\u4DBF]/g) || [];
   const cjkRatio = cjkMatches.length / clean.length;
 
-  // Also check if it's predominantly Japanese (Hiragana / Katakana present)
+  // Check if text contains Japanese Hiragana / Katakana (Chinese never uses Kana).
+  // Even short headings with 1–2 kana (e.g. "資料の整理", "はじめに") must be treated as Japanese, not Chinese.
   const kanaMatches = clean.match(/[\u3040-\u309F\u30A0-\u30FF]/g) || [];
-  if (kanaMatches.length > 3 && kanaMatches.length / clean.length > 0.08) {
+  if (
+    kanaMatches.length >= 2 ||
+    (kanaMatches.length >= 1 && (clean.length <= 24 || kanaMatches.length / clean.length >= 0.03))
+  ) {
     return false;
   }
 
