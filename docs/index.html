@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vyutpatti · ཚིག་དོན་རིག་པ། — Online Tangut Dictionary, IME, Font Converter &amp; Philological Workbench</title>
-  <meta name="description" content="Vyutpatti is an open-source online Tangut (Xixia) dictionary lookup (6,175 glyphs + 18,043 compounds), Khara-Khoto &amp; Tangut Manuscript Catalog 2024 (19,974 shelfmarks, ed. Zhang Enfu), browser Unicode Tangut IME, V1.5 font converter, verified Leipzig gloss corpus, and multilingual philological reading &amp; NotebookLM-style knowledge base (HMST 2026). 線上即用西夏語辭書查詢、存世西夏及黑水城文獻總目錄 2024、西夏文輸入法、字體轉碼器與萊比錫語料庫。" />
+  <meta name="description" content="Vyutpatti is an open-source online Tangut (Xixia) dictionary lookup (Han Xiaomang 25,209 + Li Fanwen 4,505 entries, 742 radicals &amp; 18,043 compounds), Khara-Khoto &amp; Tangut Manuscript Catalog 2024 (19,974 shelfmarks, ed. Zhang Enfu), browser Unicode Tangut IME, V1.5 font converter, verified Leipzig gloss corpus, and multilingual philological reading &amp; NotebookLM-style knowledge base (HMST 2026). 線上即用西夏語辭書查詢、存世西夏及黑水城文獻總目錄 2024、西夏文輸入法、字體轉碼器與萊比錫語料庫。" />
   <meta name="keywords" content="Vyutpatti, Tangut dictionary, 西夏文詞典, 西夏語辭書查詢, Tangut IME, 西夏文輸入法, Tangut font converter, 西夏字體轉換, Tangut, Xixia, 西夏文, 西夏語, Classical Tibetan, Sanskrit, Buddhist Studies, Leipzig Glossing Rules, 萊比錫標注, Universal Dependencies, HMST, LeonieGUO" />
   <meta name="author" content="Xiajie Guo (LeonieGUO)" />
   <meta name="robots" content="index, follow" />
@@ -16,7 +16,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Vyutpatti" />
   <meta property="og:title" content="Vyutpatti — Online Tangut Dictionary, IME, Font Converter &amp; Philological Workbench" />
-  <meta property="og:description" content="Instant browser Tangut dictionary (24,218 entries), Four-Corner &amp; phonetic IME, V1.5 font converter, verified Leipzig gloss corpus, and open-source desktop philological reader." />
+  <meta property="og:description" content="Instant browser Tangut dictionary (29,714 Han &amp; Li entries + 742 radicals), Khara-Khoto Catalog 2024 (19,974 shelfmarks), Four-Corner &amp; phonetic IME, V1.5 font converter, and verified Leipzig gloss corpus." />
   <meta property="og:url" content="https://leonieguo.github.io/vyutpatti/" />
   <meta property="og:image" content="https://leonieguo.github.io/vyutpatti/og-cover.jpg" />
   <meta property="og:locale" content="en_US" />
@@ -25,7 +25,7 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Vyutpatti — Online Tangut Dictionary, IME &amp; Philological Workbench" />
-  <meta name="twitter:description" content="Instant Tangut lexicon lookup (6,175 glyphs + 18,043 compounds), online Unicode IME, V1.5 font converter, and verified Leipzig gloss corpus." />
+  <meta name="twitter:description" content="Instant Tangut lexicon lookup (29,714 Han &amp; Li entries + 742 radicals), Khara-Khoto Catalog 2024, online Unicode IME, V1.5 font converter, and verified Leipzig gloss corpus." />
   <meta name="twitter:image" content="https://leonieguo.github.io/vyutpatti/og-cover.jpg" />
 
   <!-- Google Fonts: Cormorant Garamond, Inter, Noto Serif Tibetan & Tangut -->
@@ -115,6 +115,13 @@
       src: url("./fonts/CharisSIL-Italic.woff2") format("woff2");
       font-weight: 400;
       font-style: italic;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "TangutN4694";
+      src: url("./fonts/Tangut_N4694_V17.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
       font-display: swap;
     }
 
@@ -290,7 +297,7 @@
       font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "abvm" 1, "blwm" 1;
     }
     .sa { font-family: "TiroDevanagari", serif; font-weight: 400; letter-spacing: 0 !important; }
-    .txg { font-family: "Noto Serif Tangut", "Tangut N4694", "BabelStone Tangut", serif; font-weight: 400; letter-spacing: 0 !important; }
+    .txg { font-family: "TangutN4694", "Noto Serif Tangut", "Tangut N4694", "BabelStone Tangut", serif; font-weight: 400; letter-spacing: 0 !important; }
     .ipa { font-family: "CharisSIL", Georgia, serif; letter-spacing: 0; }
 
     /* Top Bar */
@@ -1383,7 +1390,7 @@
           <div class="hero-actions">
             <button type="button" class="btn-glass primary" onclick="window.VyutpattiWeb.show('lexicon')">
               <span class="nav-dot"></span>
-              <span class="zh-only">立即線上查詞（24,218 條）</span><span class="en-only">Open Live Lexicon (24,218)</span>
+              <span class="zh-only">立即線上查詞（29,714 條）</span><span class="en-only">Open Live Lexicon (29,714)</span>
             </button>
             <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.show('catalog')">
               <span class="nav-dot"></span>
@@ -1465,19 +1472,19 @@
                     </div>
                     <div class="card-titles">
                       <h2><span class="zh-only">西夏語辭書查詢</span><span class="en-only">Tangut Lexicon Lookup</span></h2>
-                      <div class="card-sub">6,175 Glyphs · 18,043 Compounds · GX2024.11</div>
+                      <div class="card-sub">Han 25,209 · Li 4,505 · 742 Radicals · GX2024.11</div>
                     </div>
                   </div>
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
                 <p class="card-desc">
-                  <span class="zh-only">線上即時查字查詞：支援西夏字、四角號碼、李範文編號、GX2024.11／GHC 模糊擬音、中英文釋義，並自動連結西夏語語料庫已有例句。</span>
-                  <span class="en-only">Instant Tangut lookup by glyph, Four-Corner code, Li Fanwen ID, fuzzy GX2024.11/GHC reading, or CN/EN gloss — linked with existing Tangut corpus examples.</span>
+                  <span class="zh-only">整合韓小忙《西夏文詞典》（25,209 條）＋李範文《簡明夏漢字典》（4,505 條）、742 部件與形近字比對、GX2024.11 模糊擬音，並自動連結西夏語語料庫已有例句。</span>
+                  <span class="en-only">Integrates Han Xiaomang (25,209) + Li Fanwen (4,505), 742-radical &amp; visual similarity search, fuzzy GX2024.11/GHC readings, and linked Tangut corpus examples.</span>
                 </p>
               </div>
               <div class="card-foot">
                 <span class="live-pill">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
-                <span class="micro-badge">24,218 entries</span>
+                <span class="micro-badge">29,714 entries</span>
               </div>
             </button>
 
@@ -1822,14 +1829,14 @@ npm start
               <span><span class="zh-only">內嵌西夏輸入法：輸入四角號碼（按 a–e 上屏）、夏漢序號、擬音或漢字義，點擊候選字直接填入查詢框</span><span class="en-only">Inline Tangut IME: Type Four-Corner (a–e to commit), LFW ID, phonetic or meaning to insert into search box</span></span>
               <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleInlineIme()">✕</button>
             </div>
-            <input id="lex-mini-ime-q" class="glass-input" style="width:100%;padding:7px 11px;font-size:13px;margin-bottom:8px;" type="text" placeholder="四角號碼 (如 101000) / LFW (0001) / 擬音 (nga) / 釋義 (佛)…" oninput="window.VyutpattiWeb.runMiniIme()" onkeydown="window.VyutpattiWeb.miniImeKeydown(event)" />
+            <input id="lex-mini-ime-q" class="glass-input" style="width:100%;padding:7px 11px;font-size:13px;margin-bottom:8px;" type="text" placeholder="四角號碼 (如 101000) / LFW (0001) / 擬音 (nga) / 釋義 (佛)…" data-ph-zh="四角號碼 (如 101000) / LFW (0001) / 擬音 (nga) / 釋義 (佛)…" data-ph-en="Four-Corner (e.g. 101000) / LFW (0001) / Reading (nga) / Gloss (Buddha)…" oninput="window.VyutpattiWeb.runMiniIme()" onkeydown="window.VyutpattiWeb.miniImeKeydown(event)" />
             <div id="lex-mini-ime-cands" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
           </div>
 
           <!-- Search Input Shell -->
           <div class="lex-input-shell">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="lex-input" class="txg" type="search" placeholder="輸入西夏字／複詞（如 𗫂、𘄴𗑾）、模糊擬音（如 do、ngwu）、漢字釋義（如 佛、智慧）、四角號碼或 L 編號…" oninput="window.VyutpattiWeb.runLexicon()" />
+            <input id="lex-input" class="txg" type="search" placeholder="輸入西夏字／複詞（如 𗫂、𘄴𗑾）、模糊擬音（如 do、ngwu）、漢字釋義（如 佛、智慧）、四角號碼或 L 編號…" data-ph-zh="輸入西夏字／複詞（如 𗫂、𘄴𗑾）、模糊擬音（如 do、ngwu）、漢字釋義（如 佛、智慧）、四角號碼或 L 編號…" data-ph-en="Enter Tangut glyph/compound (e.g. 𗫂, 𘄴𗑾), fuzzy reading (do, ngwu), CN/EN gloss, Four-Corner, or LFW ID…" oninput="window.VyutpattiWeb.runLexicon()" />
             <button type="button" id="lex-fuzzy-btn" class="fuzzy-btn" onclick="window.VyutpattiWeb.toggleFuzzy()">
               <span>●</span>
               <span id="lex-fuzzy-label"><span class="zh-only">模糊查詢：開</span><span class="en-only">Fuzzy: ON</span></span>
@@ -1839,11 +1846,11 @@ npm start
           <!-- Quick Example Chips -->
           <div class="quick-row">
             <span><span class="zh-only">快速查詢範例：</span><span class="en-only">Quick examples:</span></span>
-            <button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.lookup('𗫂')">𗫂（TOP）</button>
-            <button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.lookup('𘂆')">𘂆（FOC/-2DU/-CONC）</button>
-            <button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.lookup('𗗙')">𗗙（AntiERG）</button>
-            <button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.lookup('𘄴𗑾')">𘄴𗑾（口訣）</button>
-            <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.lookup('do')">do（模糊擬音）</button>
+            <button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.lookup('𗫂')">𗫂 (TOP)</button>
+            <button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.lookup('𘂆')">𘂆 (FOC/-2DU/-CONC)</button>
+            <button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.lookup('𗗙')">𗗙 (AntiERG)</button>
+            <button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.lookup('𘄴𗑾')">𘄴𗑾 (<span class="zh-only">口訣</span><span class="en-only">pith-instr.</span>)</button>
+            <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.lookup('do')">do (<span class="zh-only">模糊擬音</span><span class="en-only">fuzzy phon.</span>)</button>
           </div>
         </div>
 
@@ -1903,7 +1910,7 @@ npm start
         </div>
 
         <div class="search-bar">
-          <input id="ime-query" class="glass-input" type="text" placeholder="輸入四角號碼（如 101000，按 a–e 選字）、李範文序號、擬音或中英文義…" oninput="window.VyutpattiWeb.runIme()" onkeydown="window.VyutpattiWeb.imeKeydown(event)" />
+          <input id="ime-query" class="glass-input" type="text" placeholder="輸入四角號碼（如 101000，按 a–e 選字）、李範文序號、擬音或中英文義…" data-ph-zh="輸入四角號碼（如 101000，按 a–e 選字）、李範文序號、擬音或中英文義…" data-ph-en="Type Four-Corner (e.g. 101000, press a–e to commit), LFW ID, phonetic reading, or CN/EN gloss…" oninput="window.VyutpattiWeb.runIme()" onkeydown="window.VyutpattiWeb.imeKeydown(event)" />
         </div>
         <div id="ime-status" class="ws-status"></div>
         <div id="ime-candidates" class="ime-grid"></div>
@@ -1927,19 +1934,19 @@ npm start
 
         <div class="conv-bar">
           <select id="conv-src" class="glass-select" onchange="window.VyutpattiWeb.runConvert()">
-            <option value="jys">景永時 JYS (XXZT)</option>
-            <option value="tw">台灣 tangut</option>
-            <option value="xmxh">台灣新明細黑 XMXH (PUA)</option>
-            <option value="l08">李範文夏漢編號 L08-xxxx</option>
-            <option value="unicode">標準 Unicode (U+17000–U+18D7F)</option>
+            <option value="jys" data-opt-zh="景永時 JYS (XXZT)" data-opt-en="Jing Yongshi JYS (XXZT)">景永時 JYS (XXZT)</option>
+            <option value="tw" data-opt-zh="台灣 tangut" data-opt-en="Taiwan tangut">台灣 tangut</option>
+            <option value="xmxh" data-opt-zh="台灣新明細黑 XMXH (PUA)" data-opt-en="Taiwan XMXH (PUA)">台灣新明細黑 XMXH (PUA)</option>
+            <option value="l08" data-opt-zh="李範文夏漢編號 L08-xxxx" data-opt-en="Li Fanwen ID L08-xxxx">李範文夏漢編號 L08-xxxx</option>
+            <option value="unicode" data-opt-zh="標準 Unicode (U+17000–U+18D7F)" data-opt-en="Standard Unicode (U+17000–U+18D7F)">標準 Unicode (U+17000–U+18D7F)</option>
           </select>
           <button type="button" class="mini-act" onclick="window.VyutpattiWeb.swapConvert()">⇄ <span class="zh-only">對調</span><span class="en-only">Swap</span></button>
           <select id="conv-dst" class="glass-select" onchange="window.VyutpattiWeb.runConvert()">
-            <option value="unicode" selected>標準 Unicode (U+17000–U+18D7F)</option>
-            <option value="jys">景永時 JYS (XXZT)</option>
-            <option value="tw">台灣 tangut</option>
-            <option value="xmxh">台灣新明細黑 XMXH (PUA)</option>
-            <option value="l08">李範文夏漢編號 L08-xxxx</option>
+            <option value="unicode" selected data-opt-zh="標準 Unicode (U+17000–U+18D7F)" data-opt-en="Standard Unicode (U+17000–U+18D7F)">標準 Unicode (U+17000–U+18D7F)</option>
+            <option value="jys" data-opt-zh="景永時 JYS (XXZT)" data-opt-en="Jing Yongshi JYS (XXZT)">景永時 JYS (XXZT)</option>
+            <option value="tw" data-opt-zh="台灣 tangut" data-opt-en="Taiwan tangut">台灣 tangut</option>
+            <option value="xmxh" data-opt-zh="台灣新明細黑 XMXH (PUA)" data-opt-en="Taiwan XMXH (PUA)">台灣新明細黑 XMXH (PUA)</option>
+            <option value="l08" data-opt-zh="李範文夏漢編號 L08-xxxx" data-opt-en="Li Fanwen ID L08-xxxx">李範文夏漢編號 L08-xxxx</option>
           </select>
           <span id="conv-count" class="micro-badge"></span>
         </div>
@@ -1949,7 +1956,7 @@ npm start
         <div class="two-col">
           <div class="glass-box">
             <div class="section-label"><h3><span class="zh-only">來源文字</span><span class="en-only">Source Text</span></h3></div>
-            <textarea id="conv-input" class="glass-textarea txg" placeholder="在此貼上欲轉換的西夏文編碼文字或 L08-0001 編號…" oninput="window.VyutpattiWeb.runConvert()"></textarea>
+            <textarea id="conv-input" class="glass-textarea txg" placeholder="在此貼上欲轉換的西夏文編碼文字或 L08-0001 編號…" data-ph-zh="在此貼上欲轉換的西夏文編碼文字或 L08-0001 編號…" data-ph-en="Paste legacy-encoded Tangut text or L08-0001 IDs here…" oninput="window.VyutpattiWeb.runConvert()"></textarea>
           </div>
           <div class="glass-box">
             <div class="section-label">
@@ -1959,7 +1966,7 @@ npm start
                 <button type="button" class="mini-act" onclick="window.VyutpattiWeb.convToLexicon()"><span class="zh-only">送至查詞 →</span><span class="en-only">Lexicon →</span></button>
               </span>
             </div>
-            <textarea id="conv-output" class="glass-textarea txg" readonly placeholder="轉換結果將即時顯示於此…"></textarea>
+            <textarea id="conv-output" class="glass-textarea txg" readonly placeholder="轉換結果將即時顯示於此…" data-ph-zh="轉換結果將即時顯示於此…" data-ph-en="Converted output appears here immediately…"></textarea>
           </div>
         </div>
       </section>
@@ -1983,7 +1990,7 @@ npm start
         </div>
 
         <div class="search-bar">
-          <input id="corpus-input" class="glass-input txg" type="search" placeholder="檢索西夏原文、GX2024.11 擬音、語法釋義、漢文或藏文對應句…" oninput="window.VyutpattiWeb.runCorpus()" />
+          <input id="corpus-input" class="glass-input txg" type="search" placeholder="檢索西夏原文、GX2024.11 擬音、語法釋義、漢文或藏文對應句…" data-ph-zh="檢索西夏原文、GX2024.11 擬音、語法釋義、漢文或藏文對應句…" data-ph-en="Search Tangut text, GX2024.11 reading, Leipzig gloss, Chinese, or Tibetan parallel…" oninput="window.VyutpattiWeb.runCorpus()" />
         </div>
 
         <div id="parallel-controls" style="display:none;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
@@ -2024,7 +2031,7 @@ npm start
         <!-- Search Bar (Exact TangutCatalogView.tsx style) -->
         <div class="lex-input-shell" style="margin-bottom:14px;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="cat-input" type="search" placeholder="檢索藏品編號（如 TK106、Inv.No.5522、Or.12380、Dx11504、M1·1995）、經名（如 妙法蓮華經、華嚴經、陀羅尼）或典藏機構…" oninput="window.VyutpattiWeb.runCatalog()" />
+          <input id="cat-input" type="search" placeholder="檢索藏品編號（如 TK106、Inv.No.5522、Or.12380、Dx11504、M1·1995）、經名（如 妙法蓮華經、華嚴經、陀羅尼）或典藏機構…" data-ph-zh="檢索藏品編號（如 TK106、Inv.No.5522、Or.12380、Dx11504、M1·1995）、經名（如 妙法蓮華經、華嚴經、陀羅尼）或典藏機構…" data-ph-en="Search shelfmark (TK106, Inv.No.5522, Or.12380, Dx11504), text title, or collection…" oninput="window.VyutpattiWeb.runCatalog()" />
           <button type="button" id="cat-clear-btn" class="mini-act" style="display:none;" onclick="document.getElementById('cat-input').value='';window.VyutpattiWeb.runCatalog();">✕</button>
         </div>
 
@@ -2046,7 +2053,9 @@ npm start
           <span>·</span>
           <a href="mailto:xiajie.guo@studium.uni-hamburg.de">xiajie.guo@studium.uni-hamburg.de</a>
           <span>·</span>
-          <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+          <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/LICENSE" target="_blank" rel="noopener"><span class="zh-only">程式碼 MIT</span><span class="en-only">Code: MIT</span></a>
+          <span>·</span>
+          <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/THIRD_PARTY_LICENSES.md" target="_blank" rel="noopener"><span class="zh-only">第三方辭書／目錄授權與版權聲明</span><span class="en-only">Data Copyright &amp; Third-Party Notices</span></a>
         </div>
 
         <div class="status-group">
@@ -2059,6 +2068,10 @@ npm start
           <a href="https://doi.org/10.5281/zenodo.25386035" target="_blank" rel="noopener">Zenodo DOI</a>
         </div>
       </div>
+      <div class="statusbar-inner" style="padding-top:2px;font-size:11px;color:var(--text-muted);">
+        <span class="zh-only">聲明：MIT 授權僅涵蓋 Vyutpatti 原始程式碼；線上辭書檢索索引與文獻總目原著作權歸各原作者與出版社所有，僅供非營利學術語文學研究使用（版權聯絡／下架請求：xiajie.guo@studium.uni-hamburg.de）。</span>
+        <span class="en-only">Notice: The MIT License applies to Vyutpatti’s source code only. Dictionary lookup indexes and catalog metadata remain under their respective authors’ and publishers’ copyrights for non-commercial scholarly use only (rights/takedown contact: xiajie.guo@studium.uni-hamburg.de).</span>
+      </div>
     </footer>
   </div>
 
@@ -2069,6 +2082,12 @@ npm start
       document.documentElement.setAttribute('lang', lang === 'en' ? 'en' : 'zh-Hant');
       document.getElementById('btn-zh').classList.toggle('is-active', lang === 'zh');
       document.getElementById('btn-en').classList.toggle('is-active', lang === 'en');
+      document.querySelectorAll('[data-ph-zh]').forEach(function (el) {
+        el.placeholder = lang === 'en' ? el.getAttribute('data-ph-en') : el.getAttribute('data-ph-zh');
+      });
+      document.querySelectorAll('option[data-opt-zh]').forEach(function (el) {
+        el.textContent = lang === 'en' ? el.getAttribute('data-opt-en') : el.getAttribute('data-opt-zh');
+      });
       if (window.VyutpattiWeb && window.VyutpattiWeb.onLangChanged) {
         window.VyutpattiWeb.onLangChanged();
       }

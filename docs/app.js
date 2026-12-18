@@ -31,6 +31,7 @@
       hanByHw: null,
       radicals: null,
       shards: new Map(),
+      preglossShards: new Map(),
       fontMaps: null,
       corpus: null,
       catalog: null,
@@ -255,6 +256,59 @@
     return data;
   }
 
+  function preglossSid(s) {
+    let h = 2166136261;
+    for (const ch of String(s || '')) {
+      h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0;
+    }
+    return (h % 256).toString(16).padStart(2, '0');
+  }
+
+  async function loadPreglossShard(sid) {
+    if (STATE.cache.preglossShards.has(sid)) return STATE.cache.preglossShards.get(sid);
+    const res = await fetch('./webdata/pregloss_shards/' + sid + '.json');
+    if (!res.ok) return {};
+    const data = await res.json();
+    STATE.cache.preglossShards.set(sid, data);
+    return data;
+  }
+
+  function lookupPregloss(et, fallbackGmap) {
+    if (!et) return null;
+    const sid = preglossSid(et);
+    const ps = STATE.cache.preglossShards.get(sid);
+    if (ps && ps[et]) return ps[et];
+    return fallbackGmap ? fallbackGmap[et] || null : null;
+  }
+
+  function collectPrimaryExampleSids(primaryList) {
+    const sids = new Set();
+    const addEt = (ex) => {
+      const et = (ex && (ex.et || ex.tangut) || '').trim();
+      if (et) sids.add(preglossSid(et));
+    };
+    for (const h of primaryList) {
+      const shard = STATE.cache.shards.get(h.sid);
+      if (!shard) continue;
+      for (const rec of shard.h[h.hw] || []) {
+        const d = rec.d || {};
+        for (const sn of d.sn || []) {
+          for (const ex of sn.examples || []) addEt(ex);
+        }
+        for (const cp of d.cp || []) {
+          for (const s of cp.senses || []) {
+            for (const ex of s.examples || []) addEt(ex);
+          }
+          for (const ex of cp.examples || []) addEt(ex);
+        }
+      }
+      for (const li of shard.l[h.hw] || []) {
+        for (const ex of li.ex || []) addEt(ex);
+      }
+    }
+    return Array.from(sids);
+  }
+
   async function loadCorpus() {
     if (STATE.cache.corpus) return STATE.cache.corpus;
     const res = await fetch('./webdata/juyongguan_corpus.json');
@@ -362,6 +416,37 @@
   let lexReady = false;
   let lexSearchSeq = 0;
 
+  function updateReadyStatusText() {
+    const lexStatus = document.getElementById('lex-status');
+    if (lexStatus && lexReady) {
+      lexStatus.textContent = t(
+        '已就緒：韓小忙 25,209 詞條 · 李範文 4,505 詞條 · 742 部件 · 18,043 輔助複音詞（純前端按需載入）',
+        'Ready: Han Xiaomang 25,209 entries · Li Fanwen 4,505 entries · 742 radicals · 18,043 compounds (instant sharded lookup)'
+      );
+    }
+    const imeStatus = document.getElementById('ime-status');
+    if (imeStatus && imeReady) {
+      imeStatus.textContent = t(
+        '就緒：輸入四角號碼（1–6 位數，按 a–e 快捷上屏）、夏漢序號、擬音或中英文義；按 [ / ] 翻頁',
+        'Ready: Type Four-Corner digits (press a–e to commit), LFW ID, phonetic reading, or meaning; [ / ] to page'
+      );
+    }
+    const convStatus = document.getElementById('conv-status');
+    if (convStatus && convReady) {
+      convStatus.textContent = t(
+        '就緒：支援景永時 (JYS/XXZT)、台灣 tangut、台灣新明細黑 (XMXH)、李範文 L08 與 Unicode 無損互轉',
+        'Ready: Lossless conversion across JYS (XXZT), TW tangut, XMXH PUA, Li Fanwen L08 & Unicode Tangut'
+      );
+    }
+    const corpusStatus = document.getElementById('corpus-status');
+    if (corpusStatus && corpusReady) {
+      corpusStatus.textContent = t(
+        '已載入：《居庸關雲台東壁〈造塔功德記〉》177 條人工審定萊比錫語料 · 264 條夏藏漢回鶻四語勘同',
+        'Loaded: Juyongguan Cloud Platform East-Wall Inscription · 177 verified Leipzig clauses · 264 4-language parallel units'
+      );
+    }
+  }
+
   async function initLexicon(presetQuery) {
     const statusEl = document.getElementById('lex-status');
     const inputEl = document.getElementById('lex-input');
@@ -376,12 +461,7 @@
       try {
         await Promise.all([loadHanIndex(), loadRadicals(), loadChars(), loadWords(), loadCorpus()]);
         lexReady = true;
-        if (statusEl) {
-          statusEl.textContent = t(
-            '已就緒：韓小忙 25,209 詞條 · 李範文 4,505 詞條 · 742 部件 · 18,043 輔助複音詞（純前端按需載入）',
-            'Ready: Han Xiaomang 25,209 entries · Li Fanwen 4,505 entries · 742 radicals (instant sharded lookup)'
-          );
-        }
+        updateReadyStatusText();
       } catch (err) {
         if (statusEl) statusEl.textContent = 'Error: ' + err.message;
         return;
@@ -428,7 +508,7 @@
     const et = (ex.et || ex.tangut || '').trim();
     const ez = (ex.ez || ex.chinese || '').trim();
     const cit = (ex.citation || ex.book || '').trim();
-    const pre = et && gmap ? gmap[et] : null; // [tokens, ft]
+    const pre = lookupPregloss(et, gmap); // [tokens, ft]
 
     if (pre && Array.isArray(pre[0]) && pre[0].length) {
       const gid = 'dg_' + (++DICT_GLOSS_SEQ);
@@ -448,7 +528,7 @@
         <div class="han-ex-card">
           <div class="han-ex-top">
             <span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:7px;">
-              <span class="draft-badge">詞典預標註 Draft</span>
+              <span class="draft-badge" title="${esc(t('自動規則／詞典對齊預標註初稿，尚未經人工語文學審定', 'Automated rule-based dictionary pre-gloss draft (not human-verified gold)'))}">${esc(t('詞典預標註 Draft', 'Auto-Pre-Gloss Draft'))}</span>
               ${cit ? `<span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(cit)}</span>` : ''}
             </span>
             <span style="display:inline-flex;align-items:center;gap:4px;">
@@ -458,7 +538,7 @@
           </div>
           <div class="dict-gloss-box">
             <div class="dict-gloss-bar">
-              <span>文A Leipzig Gloss</span>
+              <span>${esc(t('文A Leipzig Gloss（自動初稿）', 'Leipzig Gloss (Unverified Draft)'))}</span>
               <span style="display:inline-flex;flex-wrap:wrap;gap:5px;">
                 <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleDictRaw('${gid}')">&lt;/&gt; ${esc(t('原始碼', 'Raw'))}</button>
                 <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportDictGloss('${gid}','obsidian',this)">Obsidian</button>
@@ -496,20 +576,20 @@
 
     // Build ONLY non-empty metadata items (100% identical to native HanDictEntryCard)
     const metaItems = [];
-    if (d.ic) metaItems.push({ k: '声类·序号', v: d.ic, mono: true });
-    if (rec.rh) metaItems.push({ k: '韵', v: rec.rh, mono: true });
+    if (d.ic) metaItems.push({ k: t('声类·序号', 'Initial / No.'), v: d.ic, mono: true });
+    if (rec.rh) metaItems.push({ k: t('韵', 'Rhyme'), v: rec.rh, mono: true });
     if (rec.rd || rec.gx) {
       const val =
         rec.rd && rec.gx && rec.rd !== rec.gx
-          ? `${rec.rd}（拟音表 ${rec.gx}）`
+          ? `${rec.rd}${t('（拟音表 ' + rec.gx + '）', ' (GX ' + rec.gx + ')')}`
           : rec.gx || rec.rd;
-      metaItems.push({ k: '拟音', v: val, accent: true, ipa: true });
+      metaItems.push({ k: t('拟音', 'Reading'), v: val, accent: true, ipa: true });
     }
-    if (rec.ct) metaItems.push({ k: '汉字对音', v: rec.ct });
-    if (rec.st) metaItems.push({ k: '笔画', v: rec.st, mono: true });
-    if (rec.fc) metaItems.push({ k: '四角号码', v: rec.fc, mono: true });
+    if (rec.ct) metaItems.push({ k: t('汉字对音', 'Chin. Transcr.'), v: rec.ct });
+    if (rec.st) metaItems.push({ k: t('笔画', 'Strokes'), v: rec.st, mono: true });
+    if (rec.fc) metaItems.push({ k: t('四角号码', 'Four-Corner'), v: rec.fc, mono: true });
     if (rec.kls && rec.kls !== '— / — / —') metaItems.push({ k: 'K / L / S', v: rec.kls, mono: true });
-    if (d.rad) metaItems.push({ k: '偏旁', v: d.rad, txg: true });
+    if (d.rad) metaItems.push({ k: t('偏旁', 'Radicals'), v: d.rad, txg: true });
 
     const metaGridHtml = metaItems.length
       ? `<div class="han-meta-grid">${metaItems
@@ -520,10 +600,11 @@
           .join('')}</div>`
       : '';
 
+    const hanEzLbl = t('韓氏釋文：', 'Han gloss: ');
     const sensesHtml = (d.sn || [])
       .map((sn) => {
         const exs = (sn.examples || [])
-          .map((ex) => renderDictExampleItem(ex, gmap, '韓氏釋文：'))
+          .map((ex) => renderDictExampleItem(ex, gmap, hanEzLbl))
           .join('');
         return `
           <div class="han-sense-blk">
@@ -536,14 +617,14 @@
     const comps = d.cp || [];
     const compsHtml = comps.length
       ? `<div style="display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px solid var(--border-hairline);">
-          <div class="han-note-line"><span class="han-note-lab">词（收錄複詞 ${comps.length} 條）</span></div>
+          <div class="han-note-line"><span class="han-note-lab">${esc(t('词（收錄複詞 ' + comps.length + ' 條）', 'Compounds (' + comps.length + ')'))}</span></div>
           ${comps
             .map((cp) => {
               const cpHw = cp.headword || cp.word || '';
               const cpSenses = (cp.senses || [])
                 .map((s) => {
                   const cexs = (s.examples || [])
-                    .map((ex) => renderDictExampleItem(ex, gmap, '韓氏釋文：'))
+                    .map((ex) => renderDictExampleItem(ex, gmap, hanEzLbl))
                     .join('');
                   return `
                     <div class="han-sense-blk">
@@ -554,14 +635,14 @@
                 .join('');
               const flatExs =
                 !cpSenses && (cp.examples || []).length
-                  ? (cp.examples || []).map((ex) => renderDictExampleItem(ex, gmap, '韓氏釋文：')).join('')
+                  ? (cp.examples || []).map((ex) => renderDictExampleItem(ex, gmap, hanEzLbl)).join('')
                   : '';
               return `
                 <div class="han-comp-card">
                   <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-bottom:4px;">
                     ${cpHw ? `<button type="button" class="tok-btn txg" style="font-size:18px;" onclick="window.VyutpattiWeb.lookup('${esc(cpHw)}')">【${esc(cpHw)}】</button>` : ''}
                     ${cp.reading ? `<span class="ipa" style="color:var(--text-secondary);font-size:12.5px;">${esc(cp.reading)}</span>` : ''}
-                    ${cp.gongReading ? `<span class="ipa" style="color:var(--accent);font-size:12px;">拟音表 ${esc(cp.gongReading)}</span>` : ''}
+                    ${cp.gongReading ? `<span class="ipa" style="color:var(--accent);font-size:12px;">${esc(t('拟音表 ', 'GX '))}${esc(cp.gongReading)}</span>` : ''}
                     ${cp.gloss ? `<span style="font-size:12.5px;color:var(--text-secondary);">${esc(cp.gloss)}</span>` : ''}
                   </div>
                   ${cpSenses}${flatExs}
@@ -584,21 +665,21 @@
         <div class="han-card-head">
           <div class="han-head-left">
             <button type="button" class="han-glyph txg" title="${esc(t('點擊複製', 'Click to copy'))}" onclick="window.VyutpattiWeb.copy('${esc(hw)}', this)">${esc(hw)}</button>
-            <span class="han-type-badge" style="${typeStyle}">${isHead ? '單字' : '複詞'}</span>
+            <span class="han-type-badge" style="${typeStyle}">${esc(isHead ? t('單字', 'Glyph') : t('複詞', 'Compound'))}</span>
             ${vbs.map((b) => `<span class="han-verify-badge">${esc(b)}</span>`).join('')}
           </div>
           <div class="han-head-btns">
             ${isHead ? `<button type="button" class="pill-sim" onclick="window.VyutpattiWeb.findSimilar('${esc(hw)}')">✦ ${esc(t('形近字', 'Similar'))}</button>` : ''}
-            ${hanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('韓小忙 ${esc(hanScan)}')">🖼 韓小忙 ${esc(hanScan + hanExtra)}</button>` : ''}
-            ${liScan ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('李範文 ${esc(liScan)}')">🖼 李範文 ${esc(liScan)}</button>` : ''}
+            ${hanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('${esc(t('韓小忙 ', 'Han '))}${esc(hanScan)}')">🖼 ${esc(t('韓小忙 ', 'Han '))}${esc(hanScan + hanExtra)}</button>` : ''}
+            ${liScan ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${esc(t('李範文 ', 'Li '))}${esc(liScan)}')">🖼 ${esc(t('李範文 ', 'Li '))}${esc(liScan)}</button>` : ''}
           </div>
         </div>
 
         ${metaGridHtml}
 
-        ${rec.sh ? `<div class="han-note-line"><span class="han-note-lab">〔形〕</span><span class="txg">${esc(rec.sh)}</span></div>` : ''}
-        ${rec.ph ? `<div class="han-note-line"><span class="han-note-lab">〔音〕</span><span class="txg ipa">${esc(rec.ph)}</span></div>` : ''}
-        ${sensesHtml ? `<div style="display:flex;flex-direction:column;gap:10px;"><div class="han-note-line"><span class="han-note-lab">〔义〕</span></div>${sensesHtml}</div>` : rec.gs ? `<div class="han-note-line"><span class="han-note-lab">〔义〕</span>${esc(rec.gs)}</div>` : ''}
+        ${rec.sh ? `<div class="han-note-line"><span class="han-note-lab">${esc(t('〔形〕', '[Form]'))}</span><span class="txg">${esc(rec.sh)}</span></div>` : ''}
+        ${rec.ph ? `<div class="han-note-line"><span class="han-note-lab">${esc(t('〔音〕', '[Phon.]'))}</span><span class="txg ipa">${esc(rec.ph)}</span></div>` : ''}
+        ${sensesHtml ? `<div style="display:flex;flex-direction:column;gap:10px;"><div class="han-note-line"><span class="han-note-lab">${esc(t('〔义〕', '[Gloss]'))}</span></div>${sensesHtml}</div>` : rec.gs ? `<div class="han-note-line"><span class="han-note-lab">${esc(t('〔义〕', '[Gloss]'))}</span>${esc(rec.gs)}</div>` : ''}
         ${compsHtml}
         ${edNotesHtml}
         ${rec.sp ? `<div style="font-size:11px;color:var(--text-muted);text-align:right;font-family:ui-monospace,monospace;">${esc(rec.sp)}</div>` : ''}
@@ -606,8 +687,9 @@
   }
 
   function renderLiEntryCard(hw, li, gmap) {
+    const liEzLbl = t('李氏釋文：', 'Li gloss: ');
     const exs = (li.ex || [])
-      .map((ex) => renderDictExampleItem(ex, gmap, '李氏釋文：'))
+      .map((ex) => renderDictExampleItem(ex, gmap, liEzLbl))
       .join('');
     return `
       <div class="li-card">
@@ -615,9 +697,9 @@
           <div class="han-head-left">
             <span class="han-glyph txg" style="font-size:28px;">${esc(hw)}</span>
             ${li.ln ? `<span class="micro-badge">LFW ${esc(li.ln)}</span>` : ''}
-            ${li.fc ? `<span class="micro-badge">四角 ${esc(li.fc)}</span>` : ''}
+            ${li.fc ? `<span class="micro-badge">${esc(t('四角', '4C'))} ${esc(li.fc)}</span>` : ''}
           </div>
-          ${li.pg ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('李範文 ${esc(li.pg)}')">🖼 李範文 ${esc(li.pg)}</button>` : ''}
+          ${li.pg ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${esc(t('李範文 ', 'Li '))}${esc(li.pg)}')">🖼 ${esc(t('李範文 ', 'Li '))}${esc(li.pg)}</button>` : ''}
         </div>
         ${li.ph ? `<div class="han-note-line ipa" style="color:#7dd3fc;">${esc(li.ph)}</div>` : ''}
         ${li.cn ? `<div class="han-note-line" style="color:var(--text-primary);">${esc(li.cn)}</div>` : ''}
@@ -983,12 +1065,17 @@
     setLexBadge('lsec-dict-cnt', totalDictHits);
     setLexBadge('lsec-corpus-cnt', matchedKwic.length);
 
-    // Fetch required shards on demand for primary full-width Han + Li cards
+    // Fetch required dict shards + deduplicated pregloss shards on demand
     const neededSids = Array.from(new Set(primaryList.map((h) => h.sid)));
     if (neededSids.length) {
       outEl.innerHTML = `<div class="empty-state">${esc(t('正在載入韓小忙《西夏文詞典》與李範文《簡明夏漢字典》完整詞條…', 'Loading full Han Xiaomang & Li Fanwen dictionary entries…'))}</div>`;
       try {
         await Promise.all(neededSids.map(loadDictShard));
+        if (mySeq !== lexSearchSeq) return;
+        const neededPreSids = collectPrimaryExampleSids(primaryList);
+        if (neededPreSids.length) {
+          await Promise.all(neededPreSids.map(loadPreglossShard));
+        }
       } catch (err) {
         outEl.innerHTML = `<div class="empty-state">Error: ${esc(err.message)}</div>`;
         return;
@@ -1031,7 +1118,7 @@
       if (hanCards.length || liCards.length) {
         html += `
           <div class="draft-tip-bar">
-            <span><span class="draft-badge" style="margin-right:6px;">詞典預標註 Draft</span>${esc(t('線上版支援瀏覽與一鍵複製 Obsidian / LaTeX / Typst 萊比錫標註；如需自行「審定」「重標」並寫入個人西夏語語料庫與知識庫，請下載本機完整版 Vyutpatti。', 'Browse & export Draft Leipzig glosses (Obsidian / LaTeX / Typst) online. Download the local Vyutpatti desktop app to verify, re-gloss & save into your own Tangut corpus and grammar KB.'))}</span>
+            <span><span class="draft-badge" style="margin-right:6px;">${esc(t('詞典預標註 Draft', 'Auto-Pre-Gloss Draft'))}</span>${esc(t('下方例句萊比錫標註為自動規則／詞典對齊初稿（Draft），尚未經人工語文學審定（有別於「語料庫測試用頁」的人工審定 Verified 黃金語料）。線上支援一鍵複製 Obsidian / LaTeX / Typst；如需自行審校修訂並寫入個人語料庫，請下載本機版 Vyutpatti。', 'Dictionary example glosses below are automated rule-based Drafts (not human-verified gold; compare Verified clauses in the Corpus Test Page). Copy Obsidian / LaTeX / Typst online, or install the local desktop app to proofread and save Verified entries into your own corpus.'))}</span>
             <a class="mini-act" style="color:var(--accent);" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener">${esc(t('下載本機版 →', 'Desktop App →'))}</a>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
@@ -1040,8 +1127,8 @@
               <span>${esc(t('辭書讀音與釋義（韓小忙《西夏文詞典》＋ 李範文《簡明夏漢字典》）', 'Lexicon Readings & Definitions (Han Xiaomang + Li Fanwen)'))}</span>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              ${topHanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('韓小忙 ${esc(topHanScan)}')">🖼 韓小忙原書頁 ${esc(topHanScan)}</button>` : ''}
-              ${topLiScan ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('李範文 ${esc(topLiScan)}')">🖼 李範文原書頁 ${esc(topLiScan)}</button>` : ''}
+              ${topHanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('${esc(t('韓小忙 ', 'Han '))}${esc(topHanScan)}')">🖼 ${esc(t('韓小忙原書頁 ', 'Han Scan '))}${esc(topHanScan)}</button>` : ''}
+              ${topLiScan ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${esc(t('李範文 ', 'Li '))}${esc(topLiScan)}')">🖼 ${esc(t('李範文原書頁 ', 'Li Scan '))}${esc(topLiScan)}</button>` : ''}
             </div>
           </div>`;
 
@@ -1885,6 +1972,7 @@
     },
     copy: copyText,
     onLangChanged: function () {
+      updateReadyStatusText();
       if (STATE.view === 'lexicon' && lexReady) runLexiconSearch();
       if (STATE.view === 'ime' && imeReady) renderImeCandidates();
       if (STATE.view === 'converter' && convReady) runConvert();
