@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+title: "Vyutpatti: Multilingual Philological Reading & NotebookLM-Style Knowledge Base for Tangut Buddhist Studies and Linguistics"
+message: "If you use Vyutpatti in your research, corpus annotation, or digital humanities workflow, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Guo
+    given-names: Xiajie
+    alias: LeonieGUO
+repository-code: "https://github.com/LeonieGUO/vyutpatti"
+url: "https://leonieguo.github.io/vyutpatti/"
+license: MIT
+version: "1.54.0"
+date-released: "2026-12-18"
+abstract: >-
+  Vyutpatti is an open-source philological reading workbench, automated Leipzig
+  interlinear glossing suite (tangut-glosser V3), multi-encoding Tangut font
+  converter and online Unicode input method, three-state Tangut corpus and
+  lexicon suite, Universal Dependencies (Grew-match) syntax workbench, and
+  NotebookLM-style structured knowledge base designed for Tangut (Xixia),
+  Classical Tibetan, and Sanskrit Buddhist Studies and Historical-Comparative
+  Linguistics, adhering to the Hamburg Manual of Style for Tibetology (HMST).
+keywords:
+  - Tangut
+  - Xixia
+  - Classical Tibetan
+  - Sanskrit
+  - Buddhist Studies
+  - Philology
+  - Historical-Comparative Linguistics
+  - Leipzig Glossing Rules
+  - Universal Dependencies
+  - Digital Humanities
+  - Corpus Linguistics
+  - HMST
