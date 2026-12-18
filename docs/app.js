@@ -9,7 +9,7 @@
   'use strict';
 
   const STATE = {
-    view: 'home', // 'home' | 'lexicon' | 'ime' | 'converter' | 'corpus' | 'catalog'
+    view: 'home', // 'home' | 'reader' | 'lexicon' | 'ime' | 'converter' | 'corpus' | 'catalog'
     lexMode: 'general', // 'general' | 'radical' | 'similar' | 'chinese'
     lexSection: 'dict', // 'dict' | 'grammar' | 'corpus' | 'all'
     lexFuzzy: true,
@@ -22,6 +22,11 @@
     imeCandidates: [],
     catalogCol: -1,
     catalogLimit: 50,
+    readerMode: 'vertical', // 'vertical' | 'split' | 'source' | 'translation'
+    readerOnlyGloss: false,
+    readerOutlineOpen: true,
+    readerNotesOpen: true,
+    readerActiveNote: null,
     parallelLangs: { tangut: true, tibetan: true, chinese: true, uyghur: true },
     cache: {
       chars: null,
@@ -35,6 +40,7 @@
       fontMaps: null,
       corpus: null,
       catalog: null,
+      readerDoc: null,
     },
   };
 
@@ -465,7 +471,7 @@
 
   /* -------------------- View Router -------------------- */
   function showView(view, opts) {
-    const valid = ['home', 'lexicon', 'ime', 'converter', 'corpus', 'catalog'];
+    const valid = ['home', 'reader', 'lexicon', 'ime', 'converter', 'corpus', 'catalog'];
     if (!valid.includes(view)) view = 'home';
     STATE.view = view;
 
@@ -487,7 +493,9 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
-    if (view === 'lexicon') {
+    if (view === 'reader') {
+      initReader(opts && opts.q);
+    } else if (view === 'lexicon') {
       initLexicon(opts && opts.q);
     } else if (view === 'ime') {
       initIme();
@@ -1861,6 +1869,306 @@
     outEl.innerHTML = `<div class="word-list">${rows}</div>${moreBtn}`;
   }
 
+  /* -------------------- 6. Online Bilingual Reader Test Page (Ma 2025 Open Access) -------------------- */
+  let readerReady = false;
+  const READER_GLOSS_STORE = new Map();
+
+  async function loadReaderDoc() {
+    if (STATE.cache.readerDoc) return STATE.cache.readerDoc;
+    const raw = await fetchJson('./webdata/reader_ma_2025.json?v=20261218c');
+    STATE.cache.readerDoc = raw;
+    return raw;
+  }
+
+  function normReaderSearch(str) {
+    return foldZh(String(str || ''))
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  }
+
+  function renderReaderInlineMd(raw, knownFnSet) {
+    let s = esc(raw || '');
+    s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+    s = s.replace(/\[\^(\d{1,3})\](?!:)|(?<!\[)\^(\d{1,3})\b/g, function (m, g1, g2) {
+      const id = g1 || g2;
+      if (!knownFnSet || knownFnSet.has(id)) {
+        return `<button type="button" class="reader-fn-badge" title="${esc(t('點擊檢視腳註 ' + id, 'Jump to footnote ' + id))}" onclick="window.VyutpattiWeb.focusReaderNote('${esc(id)}')">${esc(id)}</button>`;
+      }
+      return `<sup>${esc(id)}</sup>`;
+    });
+    return s;
+  }
+
+  function renderReaderMd(raw, knownFnSet) {
+    if (!raw) return '';
+    const blocks = String(raw).replace(/\r\n/g, '\n').trim().split(/\n\s*\n/);
+    const out = [];
+    for (const blk of blocks) {
+      const lines = blk.split('\n');
+      const trimmed0 = (lines[0] || '').trim();
+      if (lines.length >= 2 && trimmed0.includes('|') && /^\|?[\s:-]+(?:\|[\s:-]+)+\|?$/.test((lines[1] || '').trim())) {
+        const splitRow = (ln) => ln.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+        const headers = splitRow(lines[0]);
+        const bodyRows = lines.slice(2).filter((l) => l.includes('|')).map(splitRow);
+        const ths = headers.map((h) => `<th>${renderReaderInlineMd(h, knownFnSet)}</th>`).join('');
+        const trs = bodyRows
+          .map((r) => `<tr>${r.map((c) => `<td>${renderReaderInlineMd(c, knownFnSet)}</td>`).join('')}</tr>`)
+          .join('');
+        out.push(`<div class="scholar-table-wrap"><table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`);
+        continue;
+      }
+      if (lines.every((l) => /^\s*[-*•]\s+/.test(l))) {
+        const lis = lines
+          .map((l) => `<li>${renderReaderInlineMd(l.replace(/^\s*[-*•]\s+/, ''), knownFnSet)}</li>`)
+          .join('');
+        out.push(`<ul>${lis}</ul>`);
+        continue;
+      }
+      if (lines.every((l) => /^\s*>/.test(l))) {
+        const body = lines.map((l) => renderReaderInlineMd(l.replace(/^\s*>\s?/, ''), knownFnSet)).join('<br/>');
+        out.push(`<blockquote>${body}</blockquote>`);
+        continue;
+      }
+      const htmlLines = lines.map((l) => renderReaderInlineMd(l, knownFnSet)).join('<br/>');
+      out.push(`<p>${htmlLines}</p>`);
+    }
+    return `<div class="reader-md">${out.join('')}</div>`;
+  }
+
+  function parseGlossMarkdownBlocks(md) {
+    if (!md) return [];
+    const blocks = [];
+    const re = /```gloss\s*([\s\S]*?)```/gi;
+    let m;
+    while ((m = re.exec(md)) !== null) {
+      const body = m[1].trim();
+      const lines = body.split('\n');
+      let num = '', ex = '', gla = '', glb = '', glc = '', ft = '';
+      for (const ln of lines) {
+        const tln = ln.trim();
+        if (tln.startsWith('\\num ')) num = tln.slice(5).trim();
+        else if (tln.startsWith('\\ex ')) ex = tln.slice(4).trim();
+        else if (tln.startsWith('\\gla ')) gla = tln.slice(5).trim();
+        else if (tln.startsWith('\\glb ')) glb = tln.slice(5).trim();
+        else if (tln.startsWith('\\glc ')) glc = tln.slice(5).trim();
+        else if (tln.startsWith('\\ft ')) ft = tln.slice(4).trim();
+      }
+      const aToks = gla ? gla.split(/\s+/) : [];
+      const bToks = glb ? glb.split(/\s+/) : [];
+      const cToks = glc ? glc.split(/\s+/) : [];
+      const len = Math.max(aToks.length, bToks.length, cToks.length);
+      const tokens = [];
+      for (let i = 0; i < len; i++) {
+        tokens.push([aToks[i] || '', bToks[i] || '', cToks[i] || '']);
+      }
+      if (ex || tokens.length > 0) {
+        blocks.push({ n: num || String(blocks.length + 1), ex: ex || gla.replace(/\s+/g, ''), t: tokens, ft, raw: '```gloss\n' + body + '\n```' });
+      }
+    }
+    return blocks;
+  }
+
+  function renderReaderGlossHtml(glossMd, keyPrefix) {
+    const blocks = parseGlossMarkdownBlocks(glossMd);
+    if (!blocks.length) return '';
+    return blocks
+      .map((g, bi) => {
+        const gid = `${keyPrefix}-g${bi}`;
+        READER_GLOSS_STORE.set(gid, g);
+        const exText = g.ex || g.t.map((x) => x[0]).join('');
+        const readingText = g.t.map((x) => x[1]).filter(Boolean).join(' ');
+        const speakHtml = renderSpeakBtnHtml(exText, readingText, { compact: true });
+        const toks = g.t
+          .map(
+            (tk) => `
+            <div class="gloss-tok">
+              <button type="button" class="tok-btn txg" title="${esc(t('點擊於西夏辭書查詞', 'Look up in Tangut Lexicon'))}" onclick="window.VyutpattiWeb.lookup('${esc(tk[0])}')">${esc(tk[0])}</button>
+              <span class="t-phon ipa">${esc(tk[1])}</span>
+              <span class="t-gl">${esc(tk[2])}</span>
+            </div>`
+          )
+          .join('');
+        return `
+          <div class="reader-gloss-wrap">
+            <div class="gloss-header" style="margin-bottom:8px;">
+              <span style="display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                <span class="reader-badge" style="color:var(--accent);border-color:var(--border-accent);">Leipzig Gloss · ${esc(g.n)}</span>
+                <span class="txg" style="color:var(--text-primary);font-size:15px;">${esc(exText)}</span>
+              </span>
+              <span class="export-btns">
+                ${speakHtml}
+                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','obsidian',this)">Obsidian</button>
+                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','latex',this)">LaTeX</button>
+                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','typst',this)">Typst</button>
+              </span>
+            </div>
+            <div class="gloss-row">${toks}</div>
+            ${g.ft ? `<div class="gloss-ft"><span>${esc(g.ft)}</span></div>` : ''}
+          </div>`;
+      })
+      .join('');
+  }
+
+  function syncReaderPaneClasses() {
+    const shell = document.getElementById('reader-shell');
+    const oPane = document.getElementById('reader-outline-pane');
+    const nPane = document.getElementById('reader-notes-pane');
+    if (shell) {
+      shell.classList.toggle('no-outline', !STATE.readerOutlineOpen);
+      shell.classList.toggle('no-notes', !STATE.readerNotesOpen);
+    }
+    if (oPane) oPane.style.display = STATE.readerOutlineOpen ? '' : 'none';
+    if (nPane) nPane.style.display = STATE.readerNotesOpen ? '' : 'none';
+    document.getElementById('rtog-outline')?.classList.toggle('is-active', STATE.readerOutlineOpen);
+    document.getElementById('rtog-notes')?.classList.toggle('is-active', STATE.readerNotesOpen);
+    ['vertical', 'split', 'source', 'translation'].forEach((m) => {
+      document.getElementById('rmode-' + m)?.classList.toggle('is-active', STATE.readerMode === m);
+    });
+    document.getElementById('rfilter-gloss')?.classList.toggle('is-active', STATE.readerOnlyGloss);
+  }
+
+  function renderReaderOutline(doc) {
+    const el = document.getElementById('reader-outline');
+    const cnt = document.getElementById('reader-outline-count');
+    if (!el) return;
+    if (cnt) cnt.textContent = String((doc.outline || []).length);
+    const isEn = currentLang() === 'en';
+    el.innerHTML = (doc.outline || [])
+      .map((item) => {
+        const label = isEn ? item.title : (item.titleZh || item.title);
+        const lvl = item.level <= 1 ? 'lvl-1' : item.level >= 3 ? 'lvl-3' : 'lvl-2';
+        return `<button type="button" class="reader-outline-btn ${lvl}" title="${esc(item.title)}" onclick="window.VyutpattiWeb.jumpReaderPara('${esc(item.id)}')">${esc(label)}</button>`;
+      })
+      .join('');
+  }
+
+  function renderReaderFootnotes(doc) {
+    const el = document.getElementById('reader-footnotes');
+    const cnt = document.getElementById('reader-notes-count');
+    if (!el) return;
+    const list = doc.footnoteList || [];
+    if (cnt) cnt.textContent = String(list.length);
+    const mode = STATE.readerMode;
+    el.innerHTML = list
+      .map((fn) => {
+        const isActive = STATE.readerActiveNote === fn.id;
+        const badgeLabel = fn.id === 'author' ? t('作者按', 'Note') : `[${fn.id}]`;
+        const showSrc = mode !== 'translation';
+        const showTr = mode !== 'source' && fn.translation;
+        return `
+          <div id="rfn-${esc(fn.id)}" class="reader-fn-item${isActive ? ' is-active' : ''}">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
+              <span class="reader-badge" style="color:var(--accent);border-color:var(--border-accent);">${esc(badgeLabel)}</span>
+              ${fn.pageRange ? `<span style="font-size:10.5px;color:var(--text-muted);">${esc(fn.pageRange)}</span>` : ''}
+            </div>
+            ${showSrc ? `<div class="reader-src" style="font-size:12.5px;line-height:1.62;">${renderReaderMd(fn.source)}</div>` : ''}
+            ${showTr ? `<div class="reader-zh" style="font-size:12.5px;line-height:1.68;margin-top:6px;padding-top:6px;border-top:1px dashed var(--border-hairline);">${renderReaderMd(fn.translation)}</div>` : ''}
+            ${fn.glossMarkdown ? renderReaderGlossHtml(fn.glossMarkdown, 'fn-' + fn.id) : ''}
+          </div>`;
+      })
+      .join('');
+  }
+
+  function renderReader() {
+    if (!readerReady || !STATE.cache.readerDoc) return;
+    const doc = STATE.cache.readerDoc;
+    syncReaderPaneClasses();
+    const bodyEl = document.getElementById('reader-body');
+    const statusEl = document.getElementById('reader-status');
+    const qEl = document.getElementById('reader-search');
+    if (!bodyEl) return;
+
+    const rawQ = (qEl ? qEl.value : '').trim();
+    const normQ = normReaderSearch(rawQ);
+    const knownFnSet = new Set(Object.keys(doc.footnotes || {}));
+    const mode = STATE.readerMode;
+
+    const filtered = (doc.body || []).filter((p) => {
+      if (STATE.readerOnlyGloss && !p.glossMarkdown) return false;
+      if (!normQ) return true;
+      const hay = normReaderSearch((p.source || '') + '\n' + (p.translation || '') + '\n' + (p.glossMarkdown || ''));
+      return hay.includes(normQ);
+    });
+
+    if (statusEl) {
+      statusEl.textContent = rawQ || STATE.readerOnlyGloss
+        ? t(
+            `顯示 ${filtered.length} / ${doc.body.length} 段${rawQ ? `（檢索：「${rawQ}」）` : ''}${STATE.readerOnlyGloss ? ' · 僅顯示含萊比錫標注段落' : ''}`,
+            `Showing ${filtered.length} of ${doc.body.length} paragraphs${rawQ ? ` matching "${rawQ}"` : ''}${STATE.readerOnlyGloss ? ' · With Leipzig gloss only' : ''}`
+          )
+        : t(
+            `已就緒：全篇 ${doc.body.length} 段雙語正文 · ${doc.footnoteList.length} 條同步腳註 · ${doc.stats.glossCount} 處段內萊比錫標注（點擊西夏字可查詞，點擊朗讀可試聽擬音）`,
+            `Ready: ${doc.body.length} aligned bilingual paragraphs · ${doc.footnoteList.length} synced footnotes · ${doc.stats.glossCount} inline Leipzig glosses (click any Tangut token to look up, or play CHIMERA audio)`
+          );
+    }
+
+    if (!filtered.length) {
+      bodyEl.innerHTML = `<div class="reader-card" style="text-align:center;color:var(--text-muted);padding:32px 18px;">${esc(t('未找到符合條件的段落，請嘗試更換關鍵詞或取消篩選。', 'No matching paragraphs found. Try clearing the search or filter.'))}</div>`;
+      return;
+    }
+
+    bodyEl.innerHTML = filtered
+      .map((p) => {
+        const isHeading = p.kind === 'heading';
+        const hCls = p.headingLevel === 1 ? 'h1' : p.headingLevel === 3 ? 'h3' : 'h2';
+        const metaRow = `
+          <div class="reader-meta-row">
+            <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="reader-badge">§${p.idx + 1}</span>
+              ${p.pageRange ? `<span class="reader-badge">${esc(p.pageRange)}</span>` : ''}
+              ${p.glossMarkdown ? `<span class="reader-badge" style="color:var(--emerald);border-color:rgba(52,211,153,0.32);">Leipzig Gloss</span>` : ''}
+            </span>
+          </div>`;
+
+        let innerHtml = '';
+        if (isHeading) {
+          innerHtml = `
+            ${mode !== 'translation' ? `<div class="reader-heading-src ${hCls}">${renderReaderInlineMd(p.source, knownFnSet)}</div>` : ''}
+            ${mode !== 'source' && p.translation ? `<div class="reader-heading-zh">${renderReaderInlineMd(p.translation, knownFnSet)}</div>` : ''}`;
+        } else if (mode === 'split') {
+          innerHtml = `
+            <div class="reader-split">
+              <div class="reader-src">${renderReaderMd(p.source, knownFnSet)}</div>
+              <div class="reader-split-right reader-zh">${renderReaderMd(p.translation, knownFnSet)}</div>
+            </div>`;
+        } else if (mode === 'source') {
+          innerHtml = `<div class="reader-src">${renderReaderMd(p.source, knownFnSet)}</div>`;
+        } else if (mode === 'translation') {
+          innerHtml = `<div class="reader-zh">${renderReaderMd(p.translation || p.source, knownFnSet)}</div>`;
+        } else {
+          innerHtml = `
+            <div class="reader-src">${renderReaderMd(p.source, knownFnSet)}</div>
+            ${p.translation ? `<div class="reader-tr-box reader-zh">${renderReaderMd(p.translation, knownFnSet)}</div>` : ''}`;
+        }
+
+        const glossHtml = p.glossMarkdown ? renderReaderGlossHtml(p.glossMarkdown, 'p-' + p.id) : '';
+        return `<article id="rpara-${esc(p.id)}" class="reader-card${isHeading ? ' is-heading' : ''}">${metaRow}${innerHtml}${glossHtml}</article>`;
+      })
+      .join('');
+  }
+
+  async function initReader(initialQuery) {
+    const statusEl = document.getElementById('reader-status');
+    const qEl = document.getElementById('reader-search');
+    if (initialQuery && qEl) qEl.value = initialQuery;
+    if (!readerReady) {
+      if (statusEl) statusEl.textContent = t('正在載入馬洲洋（2025）《阿底峽西夏文傳記》雙語測試文獻…', 'Loading Zhouyang Ma (2025) open-access bilingual sample paper…');
+      try {
+        const doc = await loadReaderDoc();
+        readerReady = true;
+        renderReaderOutline(doc);
+        renderReaderFootnotes(doc);
+      } catch (err) {
+        if (statusEl) statusEl.textContent = t('文獻載入失敗：', 'Failed to load paper: ') + err.message;
+        return;
+      }
+    }
+    renderReader();
+  }
+
   /* -------------------- Public API & Hash Boot -------------------- */
   window.VyutpattiWeb = {
     show: showView,
@@ -2068,6 +2376,47 @@
       runCatalogSearch(true);
     },
     copy: copyText,
+    setReaderMode: function (mode) {
+      STATE.readerMode = mode;
+      renderReader();
+      if (STATE.cache.readerDoc) renderReaderFootnotes(STATE.cache.readerDoc);
+    },
+    toggleReaderGlossOnly: function () {
+      STATE.readerOnlyGloss = !STATE.readerOnlyGloss;
+      renderReader();
+    },
+    toggleReaderPane: function (which) {
+      if (which === 'outline') STATE.readerOutlineOpen = !STATE.readerOutlineOpen;
+      if (which === 'notes') STATE.readerNotesOpen = !STATE.readerNotesOpen;
+      syncReaderPaneClasses();
+    },
+    renderReader: renderReader,
+    jumpReaderPara: function (paraId) {
+      const qEl = document.getElementById('reader-search');
+      if (qEl && qEl.value) {
+        qEl.value = '';
+        STATE.readerOnlyGloss = false;
+        renderReader();
+      }
+      const el = document.getElementById('rpara-' + paraId);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+    focusReaderNote: function (noteId) {
+      STATE.readerActiveNote = String(noteId);
+      if (!STATE.readerNotesOpen) {
+        STATE.readerNotesOpen = true;
+        syncReaderPaneClasses();
+      }
+      if (STATE.cache.readerDoc) renderReaderFootnotes(STATE.cache.readerDoc);
+      const el = document.getElementById('rfn-' + noteId);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    },
+    exportReaderGloss: function (gid, fmt, btn) {
+      const g = READER_GLOSS_STORE.get(gid);
+      if (!g) return;
+      const out = fmt === 'latex' ? formatLatex(g) : fmt === 'typst' ? formatTypst(g) : g.raw || formatObsidian(g);
+      copyText(out, btn);
+    },
     speakBtn: speakFromButton,
     stopSpeak: function () {
       if (window.VyutpattiSynth) window.VyutpattiSynth.stop();
@@ -2131,6 +2480,11 @@
     },
     onLangChanged: function () {
       updateReadyStatusText();
+      if (STATE.view === 'reader' && readerReady && STATE.cache.readerDoc) {
+        renderReaderOutline(STATE.cache.readerDoc);
+        renderReaderFootnotes(STATE.cache.readerDoc);
+        renderReader();
+      }
       if (STATE.view === 'lexicon' && lexReady) runLexiconSearch();
       if (STATE.view === 'ime' && imeReady) renderImeCandidates();
       if (STATE.view === 'converter' && convReady) runConvert();
@@ -2152,7 +2506,7 @@
     const view = parts[0];
     const params = new URLSearchParams(parts[1] || '');
     const q = params.get('q') || undefined;
-    if (['lexicon', 'ime', 'converter', 'corpus', 'catalog'].includes(view)) {
+    if (['reader', 'lexicon', 'ime', 'converter', 'corpus', 'catalog'].includes(view)) {
       showView(view, { q: q, skipHash: true });
     }
   }

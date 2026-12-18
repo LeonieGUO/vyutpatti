@@ -34,7 +34,7 @@
 
 Its editorial, transliteration, and bibliographical conventions strictly follow Dorji Wangchuk, *Hamburg Manual of Style for Tibetology (HMST)*, version of November 3, 2026 (Hamburg: Universität Hamburg, 2026).
 
-> **Zero-Install Online Web App ([leonieguo.github.io/vyutpatti](https://leonieguo.github.io/vyutpatti/))**: Try five browser-native, zero-token tools immediately with no installation—**Tangut Lexicon Lookup with CHIMERA Physical Vocal-Tract Pronunciation** (`#lexicon`), **Online Unicode Tangut IME** (`#ime`), **Multi-Encoding Font Converter V1.5.1** (`#converter`), **Juyongguan East-Wall Corpus Test Page & 4-Language Parallels with CAFA High-Res Rubbing Reference** (`#corpus`), and the **2024 Extant Tangut & Khara-Khoto Manuscript Catalog (19,974 entries)** (`#catalog`). Install the local desktop app below for PDF/DOCX reading, inline corpus editing, personal Knowledge Base & *Forschungsgeschichte*, UD syntax workbench, and local `tangut-glosser` NLP fine-tuning.
+> **Zero-Install Online Web App ([leonieguo.github.io/vyutpatti](https://leonieguo.github.io/vyutpatti/))**: Try six browser-native, zero-token tools immediately with no installation—**Bilingual Reader Test Page (`#reader`, Zhouyang Ma 2025 Open Access with 171 aligned bilingual paragraphs, 94 synced footnotes, 38 inline Leipzig glosses & CHIMERA audio)**, **Tangut Lexicon Lookup with CHIMERA Physical Vocal-Tract Pronunciation** (`#lexicon`), **Online Unicode Tangut IME** (`#ime`), **Multi-Encoding Font Converter V1.5.1** (`#converter`), **Juyongguan East-Wall Corpus Test Page & 4-Language Parallels with CAFA High-Res Rubbing Reference** (`#corpus`), and the **2024 Extant Tangut & Khara-Khoto Manuscript Catalog (19,974 entries)** (`#catalog`). Install the local desktop app below to import your own PDF/DOCX/PPT files, auto-align tables & slide layouts, edit corpus entries inline, run personal Knowledge Base & *Forschungsgeschichte* queries, use the UD syntax workbench, and fine-tune `tangut-glosser` locally.
 
 ---
 
@@ -270,7 +270,7 @@ MIT License. See [LICENSE](LICENSE) for Vyutpatti's source code, and [THIRD_PART
 
 本專案的編輯體例、轉寫規範與書目引著嚴格遵循多傑旺秋（Dorji Wangchuk）教授所編《漢堡藏學體例手冊》（*Hamburg Manual of Style for Tibetology, HMST*，2026 年 11 月 3 日版，漢堡大學）。
 
-> **免安裝線上版（[leonieguo.github.io/vyutpatti](https://leonieguo.github.io/vyutpatti/)）**：無需下載與配置環境，打開瀏覽器即可零 Token 即時使用五大模組——**西夏語辭書查詢＋CHIMERA 物理聲道擬音朗讀**（`#lexicon`）、**西夏文在線輸入法**（`#ime`）、**多編碼西夏字體轉碼器 V1.5.1**（`#converter`）、**語料庫測試用頁——《居庸關雲台東壁〈造塔功德記〉》四語平行對勘＋中央美院高清拓片對讀**（`#corpus`），以及**《存世西夏及黑水城文獻總目錄（2024）》19,974 條館藏檢索**（`#catalog`）。如需 PDF／Word 多語精讀、詞典例句原地修訂入庫、個人知識庫與研究史綜述、UD 依存句法工作台及本機 `tangut-glosser` 模型訓練，請依下方指引安裝本機完整版。
+> **免安裝線上版（[leonieguo.github.io/vyutpatti](https://leonieguo.github.io/vyutpatti/)）**：無需下載與配置環境，打開瀏覽器即可零 Token 即時體驗六大模組——**文本閱讀器測試用頁（`#reader`，收錄馬洲洋 2025 開放取用論文全文 171 段雙語、94 條同步腳註與 38 處段內萊比錫標注＋CHIMERA 擬音朗讀）**、**西夏語辭書查詢＋CHIMERA 物理聲道擬音朗讀**（`#lexicon`）、**西夏文在線輸入法**（`#ime`）、**多編碼西夏字體轉碼器 V1.5.1**（`#converter`）、**語料庫測試用頁——《居庸關雲台東壁〈造塔功德記〉》四語平行對勘＋中央美院高清拓片對讀**（`#corpus`），以及**《存世西夏及黑水城文獻總目錄（2024）》19,974 條館藏檢索**（`#catalog`）。如需自行匯入 PDF／PPT／Word、一鍵整理表格與簡報排版、詞典例句原地修訂入庫、個人知識庫與研究史綜述、UD 依存句法工作台及本機 `tangut-glosser` 模型訓練，請依下方指引安裝本機完整版。
 
 ---
 
