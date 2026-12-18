@@ -1,0 +1,44 @@
+name: Philological / Lexicon / Gloss Correction（語文學／辭書／標註勘誤）
+description: Report a Tangut glyph, reading (GX2024.11/GHC), dictionary definition, Khara-Khoto catalog shelfmark, or Leipzig gloss erratum.
+title: "[Erratum] "
+labels: ["philology", "erratum"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Module / 涉及板塊
+      options:
+        - Tangut Lexicon (Han Xiaomang / Li Fanwen / GX2024.11)
+        - Auto-Pre-Gloss Draft / Leipzig Glossing
+        - Khara-Khoto & Tangut Catalog 2024 (Ed. Zhang Enfu)
+        - Juyongguan Corpus / 4-Language Parallels
+        - Tangut Font Converter / Unicode IME
+        - Classical Tibetan / Sanskrit / HMST Rules
+    validations:
+      required: true
+
+  - type: input
+    id: target
+    attributes:
+      label: Headword, Shelfmark, or Sentence / 條目、文獻編號或原句
+      placeholder: "e.g., 𘄴𗑾 (tshị¹-ŋŋwụ¹), Inv.No.5522, or Juyongguan #42"
+    validations:
+      required: true
+
+  - type: textarea
+    id: current_vs_proposed
+    attributes:
+      label: Current Display & Proposed Correction / 目前顯示與建議修訂
+      description: Please quote the current reading/gloss and provide the corrected form.
+      placeholder: |
+        Current: ...
+        Proposed: ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: references
+    attributes:
+      label: Scholarly Reference / 學術出處與依據（選填）
+      description: Cite relevant editions, dictionaries, or papers (e.g., Gong 2024, Solonin, Nishida, Li Fanwen, Han Xiaomang).
+      placeholder: "e.g., Han Xiaomang (2021), Vol. 4, p. 534; or Tibetan parallel ..."

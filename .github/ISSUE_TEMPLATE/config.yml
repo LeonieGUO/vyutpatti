@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Online Tangut Workbench (Web App)
+    url: https://leonieguo.github.io/vyutpatti/
+    about: Instant browser Tangut dictionary, Khara-Khoto Catalog 2024, Unicode IME, Font Converter & Corpus Test Page.
+  - name: Model Card & Evaluation Benchmarks
+    url: https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md
+    about: Full in-domain & out-of-domain benchmarks for tangut-glosser V3.
+  - name: Direct Rights / Academic Inquiry (Email)
+    url: mailto:xiajie.guo@studium.uni-hamburg.de
+    about: For copyright notices, scholarly collaborations, or private manuscript questions.

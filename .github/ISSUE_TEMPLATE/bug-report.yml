@@ -1,0 +1,31 @@
+name: Bug Report / Setup Issue（錯誤回報／安裝問題）
+description: Report a bug in the Vyutpatti desktop app or the online web workbench.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Environment / 運行環境
+      options:
+        - Online Web App (leonieguo.github.io/vyutpatti)
+        - Desktop App — macOS (Apple Silicon)
+        - Desktop App — macOS (Intel)
+        - Desktop App — Windows 10/11
+        - Desktop App — Linux
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened? / 問題描述與復現步驟
+      placeholder: Describe the steps to reproduce and the expected vs. actual behavior.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console / Terminal Output (Optional) / 終端或瀏覽器報錯（選填）
+      render: shell
