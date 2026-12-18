@@ -1391,6 +1391,98 @@
     }
     .synth-live-toast.is-open { display: flex; }
 
+    /* Juyongguan Open Access Rubbing Viewer Card */
+    .rubbing-card {
+      border-radius: 14px;
+      padding: 13px 16px;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, rgba(231, 201, 138, 0.08), rgba(255, 255, 255, 0.025));
+      border: 1px solid rgba(231, 201, 138, 0.28);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .rubbing-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .rubbing-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .rubbing-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .rubbing-badge {
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: rgba(52, 211, 153, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.28);
+    }
+    .rubbing-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    .rubbing-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .rubbing-stage {
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(0, 0, 0, 0.36);
+      overflow: hidden;
+    }
+    .rubbing-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .rubbing-viewport {
+      position: relative;
+      height: 520px;
+      overflow: auto;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      background: #090a0d;
+      cursor: grab;
+    }
+    .rubbing-viewport:active { cursor: grabbing; }
+    .rubbing-viewport img {
+      display: block;
+      transform-origin: top center;
+      transition: width 120ms ease;
+      max-width: none;
+      user-select: none;
+    }
+
     @media (max-width: 960px) {
       .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .two-col { grid-template-columns: 1fr; }
@@ -2118,6 +2210,50 @@ npm start
           <div class="lang-seg">
             <button type="button" id="ctab-gloss" class="is-active" onclick="window.VyutpattiWeb.setCorpusTab('gloss')"><span class="zh-only">萊比錫標注 (177)</span><span class="en-only">Leipzig (177)</span></button>
             <button type="button" id="ctab-parallel" onclick="window.VyutpattiWeb.setCorpusTab('parallel')"><span class="zh-only">四語平行勘同 (264)</span><span class="en-only">Parallels (264)</span></button>
+          </div>
+        </div>
+
+        <!-- Open Access High-Res Rubbing Reference (CAFA Digital Library) -->
+        <div id="jyg-rubbing-card" class="rubbing-card">
+          <div class="rubbing-head">
+            <div class="rubbing-meta">
+              <div class="rubbing-title">
+                <span style="color:var(--accent);">🪨</span>
+                <span><span class="zh-only">居庸關雲台券洞六種文字石刻（東側石壁）高清拓片</span><span class="en-only">High-Resolution Rubbing: Hexaglot Inscriptions on the East Wall of Juyongguan Cloud Platform</span></span>
+                <span class="rubbing-badge">Open Access</span>
+              </div>
+              <div class="rubbing-sub">
+                <span class="zh-only">來源：<strong>中央美術學院圖書館自建數字資源</strong>（收錄居庸關雲台券洞六種文字石刻東側石壁高清拓片影像，可對照下方 177 條西夏文萊比錫標注與 264 條四語平行勘同）。</span>
+                <span class="en-only">Source: <strong>Central Academy of Fine Arts (CAFA) Library Digital Collection</strong> (Open Access high-resolution rubbing of the east-wall hexaglot inscription, for direct epigraphic collation with the 177 Leipzig clauses and 264 4-language parallels below).</span>
+              </div>
+            </div>
+            <div class="rubbing-actions">
+              <a class="btn-glass primary" style="padding:6px 12px;font-size:12px;text-decoration:none;" href="http://dlib.cafa.edu.cn/viewer/5216/#page=1&viewer=picture&o=&n=0&q=" target="_blank" rel="noopener noreferrer">
+                <span class="zh-only">🖼 開啟中央美院高清拓片檢視器 ↗</span><span class="en-only">🖼 Open CAFA High-Res Viewer ↗</span>
+              </a>
+              <button type="button" id="jyg-rubbing-toggle" class="mini-act" style="padding:6px 11px;font-size:12px;" onclick="window.VyutpattiWeb.toggleRubbingViewer()">
+                <span class="zh-only">🔍 展開拓片對讀面板</span><span class="en-only">🔍 Inline Collation Panel</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="jyg-rubbing-stage" class="rubbing-stage" style="display:none;">
+            <div class="rubbing-toolbar">
+              <span id="jyg-rubbing-hint">
+                <span class="zh-only">因中央美院圖書館原館網址為 HTTP（非 HTTPS），在 HTTPS 網頁中瀏覽器會阻擋跨協定內嵌；請點擊上方「開啟中央美院高清拓片檢視器 ↗」於新分頁瀏覽，或點右側載入您自該館下載之高清拓片圖檔直接於本頁縮放對讀。</span>
+                <span class="en-only">Because CAFA’s viewer URL uses plain HTTP, HTTPS browsers block inline iframe embedding. Use “Open CAFA High-Res Viewer ↗” above, or load a local copy of the rubbing image on the right for zoomable side-by-side collation.</span>
+              </span>
+              <span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">
+                <label class="mini-act" style="cursor:pointer;">
+                  <span class="zh-only">📂 載入本地拓片圖檔</span><span class="en-only">📂 Load Local Image</span>
+                  <input type="file" accept="image/*" style="display:none;" onchange="window.VyutpattiWeb.loadLocalRubbing(this)" />
+                </label>
+                <button type="button" id="jyg-zoom-out" class="mini-act" style="display:none;" onclick="window.VyutpattiWeb.zoomRubbing(-25)">－</button>
+                <button type="button" id="jyg-zoom-reset" class="mini-act" style="display:none;" onclick="window.VyutpattiWeb.zoomRubbing(0)">100%</button>
+                <button type="button" id="jyg-zoom-in" class="mini-act" style="display:none;" onclick="window.VyutpattiWeb.zoomRubbing(25)">＋</button>
+              </span>
+            </div>
+            <div id="jyg-rubbing-body"></div>
           </div>
         </div>
 
