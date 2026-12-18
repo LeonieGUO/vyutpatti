@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import {
   ArrowLeft,
   ArrowRight,
+  AlignLeft,
   BookCheck,
   BookOpenText,
   Check,
@@ -51,6 +52,7 @@ import {
   generateParagraphLeipzigGlossApi,
   getExportUrl,
   moveDocumentToFolder,
+  optimizeDocumentLayoutApi,
   renameDocument,
   renameFolder,
   reorderDocumentsApi,
@@ -286,6 +288,8 @@ function AppWorkspace({
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const userClosedFootnotesRef = useRef(false);
   const [formattingHmst, setFormattingHmst] = useState(false);
+  const [optimizingLayout, setOptimizingLayout] = useState(false);
+  const [layoutOptimizeToast, setLayoutOptimizeToast] = useState('');
   const [copiedCitation, setCopiedCitation] = useState(false);
   const [phoneticModalOpen, setPhoneticModalOpen] = useState(false);
   const [showPhoneticOverlay, setShowPhoneticOverlay] = useState(true);
@@ -1712,6 +1716,28 @@ function AppWorkspace({
     }
   };
 
+  const handleOptimizeActiveDocLayout = async () => {
+    if (!activeDoc || optimizingLayout) return;
+    setOptimizingLayout(true);
+    try {
+      const res = await optimizeDocumentLayoutApi(activeDoc.id);
+      setActiveDoc(res.document);
+      const msg =
+        res.changedCount > 0
+          ? t(
+              `已優化 ${res.changedCount} 段排版${res.tablesAligned > 0 ? `（含 ${res.tablesAligned} 處表格對齊）` : ''}`,
+              `Optimized ${res.changedCount} paragraphs${res.tablesAligned > 0 ? ` (${res.tablesAligned} tables aligned)` : ''}`,
+            )
+          : t('排版與表格已相當整齊', 'Layout & tables are already clean');
+      setLayoutOptimizeToast(msg);
+      setTimeout(() => setLayoutOptimizeToast(''), 3500);
+    } catch (err) {
+      setTranslateError(err instanceof Error ? err.message : '排版自動整理失敗。');
+    } finally {
+      setOptimizingLayout(false);
+    }
+  };
+
   const handleCopyCitation = async () => {
     if (!activeDoc) return;
     await navigator.clipboard.writeText(activeDoc.citation || activeDoc.title);
@@ -2826,6 +2852,34 @@ function AppWorkspace({
                         {formattingHmst
                           ? t('HMST 整理中…', 'Formatting HMST...')
                           : t('AI 按 HMST 整理標題', 'Format Title (HMST)')}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={optimizingLayout}
+                      onClick={() => void handleOptimizeActiveDocLayout()}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border cursor-pointer hover:opacity-85 disabled:opacity-50"
+                      style={{
+                        backgroundColor: layoutOptimizeToast ? 'rgba(52, 211, 153, 0.14)' : 'var(--bg-subtle)',
+                        borderColor: layoutOptimizeToast ? 'rgba(52, 211, 153, 0.35)' : 'var(--border-subtle)',
+                        color: layoutOptimizeToast ? 'var(--emerald)' : 'var(--text-secondary)',
+                      }}
+                      title={t(
+                        '零 Token 一鍵自動對齊表格、修復 PPT 投影片與 PDF 斷行雜亂排版',
+                        'Zero-token one-click table auto-alignment & PPT/PDF messy layout optimization',
+                      )}
+                    >
+                      {optimizingLayout ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : layoutOptimizeToast ? (
+                        <Check className="w-3 h-3" />
+                      ) : (
+                        <AlignLeft className="w-3 h-3" style={{ color: 'var(--accent)' }} />
+                      )}
+                      <span>
+                        {optimizingLayout
+                          ? t('排版整理中…', 'Optimizing...')
+                          : layoutOptimizeToast || t('整理排版／表格對齊', 'Optimize Layout & Tables')}
                       </span>
                     </button>
                     <button

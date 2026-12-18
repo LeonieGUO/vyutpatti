@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
+import { optimizeAcademicLayout } from './layoutOptimizer.js';
 import type { DocumentRecord, NotesMap, ParagraphItem, ParagraphKind } from './types.js';
 
 /**
@@ -365,13 +366,20 @@ export function parseBilingualMarkdown(rawMarkdown: string): {
             : { isToc: false, formatted: next.text };
         const effectiveKind: ParagraphKind =
           srcToc.isToc || trToc.isToc ? 'list' : curr.kind;
+        const isSlide = /\bSlide\s*\d+/i.test(currEntry.pageRange || nextEntry?.pageRange || '');
+        const cleanSource = srcToc.isToc
+          ? srcToc.formatted
+          : optimizeAcademicLayout(srcToc.formatted, { isSlide, kind: effectiveKind });
+        const cleanTranslation = trToc.isToc
+          ? trToc.formatted
+          : optimizeAcademicLayout(trToc.formatted, { isSlide, kind: effectiveKind });
         paragraphs.push({
           id: uuidv4(),
           index: paragraphs.length,
           kind: effectiveKind,
           headingLevel: curr.headingLevel,
-          source: srcToc.formatted,
-          translation: trToc.formatted,
+          source: cleanSource,
+          translation: cleanTranslation,
           pageRange: currEntry.pageRange || nextEntry?.pageRange,
           noteId: currNoteMeta.noteId,
           noteType: currNoteMeta.noteType,
@@ -411,13 +419,18 @@ export function parseBilingualMarkdown(rawMarkdown: string): {
       curr.kind === 'paragraph' || curr.kind === 'list'
         ? detectAndFormatJournalToc(curr.text)
         : { isToc: false, formatted: curr.text };
+    const finalKindUnpaired: ParagraphKind = tocCheck.isToc ? 'list' : curr.kind;
+    const isSlideUnpaired = /\bSlide\s*\d+/i.test(currEntry.pageRange || '');
+    const cleanUnpaired = tocCheck.isToc
+      ? tocCheck.formatted
+      : optimizeAcademicLayout(tocCheck.formatted, { isSlide: isSlideUnpaired, kind: finalKindUnpaired });
     paragraphs.push({
       id: uuidv4(),
       index: paragraphs.length,
-      kind: tocCheck.isToc ? 'list' : curr.kind,
+      kind: finalKindUnpaired,
       headingLevel: curr.headingLevel,
-      source: currIsZh ? '' : tocCheck.formatted,
-      translation: currIsZh ? tocCheck.formatted : '',
+      source: currIsZh ? '' : cleanUnpaired,
+      translation: currIsZh ? cleanUnpaired : '',
       pageRange: currEntry.pageRange,
       noteId: noteMeta.noteId,
       noteType: noteMeta.noteType,
@@ -482,10 +495,15 @@ export function parseGeminiPairOutput(
         ? detectAndFormatJournalToc(rawTranslation)
         : { isToc: false, formatted: rawTranslation };
     const finalKind: ParagraphKind = srcToc.isToc || trToc.isToc ? 'list' : kind;
-    const source = srcToc.formatted;
-    const translation = trToc.formatted;
-
     const resolvedPage = normalizePageLabel(pageM?.[1]) || fallbackPage;
+    const isSlide = /\bSlide\s*\d+/i.test(resolvedPage || '');
+    const source = srcToc.isToc
+      ? srcToc.formatted
+      : optimizeAcademicLayout(srcToc.formatted, { isSlide, kind: finalKind });
+    const translation = trToc.isToc
+      ? trToc.formatted
+      : optimizeAcademicLayout(trToc.formatted, { isSlide, kind: finalKind });
+
     const noteMeta =
       finalKind === 'footnote'
         ? extractNoteMetaFromText(source || translation, noteIdM?.[1], noteTypeM?.[1])
@@ -563,10 +581,15 @@ export function splitTextIntoSections(rawText: string, maxCharsPerSection = 4500
  * Generates a clean alternating bilingual Markdown file.
  */
 export function exportBilingualMarkdown(doc: DocumentRecord): string {
+  const authorsStr = Array.isArray(doc.authors)
+    ? doc.authors.join(', ')
+    : typeof doc.authors === 'string'
+      ? doc.authors
+      : '';
   const lines: string[] = [
     '---',
-    `title: "${doc.title.replace(/"/g, '\\"')}"`,
-    ...(doc.authors ? [`authors: "${doc.authors.replace(/"/g, '\\"')}"`] : []),
+    `title: "${String(doc.title || '').replace(/"/g, '\\"')}"`,
+    ...(authorsStr ? [`authors: "${authorsStr.replace(/"/g, '\\"')}"`] : []),
     `source_lang: ${doc.sourceLang}`,
     `domain: ${doc.domain}`,
     `created: ${doc.createdAt}`,
@@ -604,10 +627,15 @@ const MODE_LABELS: Record<string, string> = {
  * Generates an Obsidian-compatible study Markdown export with bilingual text + interleaved Q&A callouts.
  */
 export function exportObsidianNotesMarkdown(doc: DocumentRecord, notesMap: NotesMap): string {
+  const authorsStr = Array.isArray(doc.authors)
+    ? doc.authors.join(', ')
+    : typeof doc.authors === 'string'
+      ? doc.authors
+      : '';
   const lines: string[] = [
     '---',
-    `title: "${doc.title.replace(/"/g, '\\"')}"`,
-    ...(doc.authors ? [`authors: "${doc.authors.replace(/"/g, '\\"')}"`] : []),
+    `title: "${String(doc.title || '').replace(/"/g, '\\"')}"`,
+    ...(authorsStr ? [`authors: "${authorsStr.replace(/"/g, '\\"')}"`] : []),
     `tags: [bilingual-reading, philology, ${doc.domain}]`,
     `source_lang: ${doc.sourceLang}`,
     `exported_at: ${new Date().toISOString()}`,

@@ -43,7 +43,10 @@ Your task is to structure and translate academic PDF pages or texts into aligned
 
 ## Strict Rules
 1. **Zero Omissions**: Preserve every heading, paragraph, quotation, example, footnote, endnote, and list item. Never summarize, skip, or abridge.
-2. **Layout & OCR Repair**: Automatically repair unnatural PDF line breaks, hyphenated line wraps (\`philolo-\\ngy\` → \`philology\`), spurious spacing, and obvious OCR typos; omit running headers/page-number noise while keeping all body text and footnotes. **Whenever encountering a journal or monograph Table of Contents (with dot leaders and page numbers) or editorial board roster, format each entry as a separate Markdown list line under \`kind="list"\` (e.g., \`- Author, *Title* · **p. N**\`), never collapsing multiple entries onto one line or preserving long dot leaders (\`. . . . .\`).**
+2. **Layout, Table & Slide Repair**: Automatically repair unnatural PDF/PPT line breaks, hyphenated line wraps (\`philolo-\\ngy\` → \`philology\`), spurious spacing, and obvious OCR typos; omit running headers/page-number noise while keeping all body text and footnotes.
+   - **Auto-Aligned Tables**: Whenever encountering a table, morphological paradigm, slot template, or multi-column comparison, format it as a clean, column-aligned GFM Markdown table (\`| Col 1 | Col 2 |\` with a \`| :--- | :---: |\` header separator and a bold caption above), never as ragged space-separated text.
+   - **PPT / Slide PDFs**: Reflow mid-sentence line wraps cleanly, convert bullet points to Markdown lists (\`- ...\`), separate numbered linguistic examples (\`(1)\`, \`(2)\`) and bottom-of-slide bibliographic citations with blank lines, and never classify a numbered example as a heading.
+   - **Table of Contents**: Whenever encountering a journal or monograph Table of Contents (with dot leaders and page numbers) or editorial board roster, format each entry as a separate Markdown list line under \`kind="list"\` (e.g., \`- Author, *Title* · **p. N**\`), never collapsing multiple entries onto one line or preserving long dot leaders (\`. . . . .\`).
 3. **Preserve Special Scripts & HMST Tibetan/Sanskrit Orthography**:
    - Faithfully preserve Devanagari, Sanskrit IAST (\`ā ī ū ṛ ṝ ṃ ḥ ś ṣ ṇ ṭ ḍ ñ ṅ\`), space-free Tibetan Unicode, Wylie transliteration, Tangut Unicode, historical reconstructions, and IPA.
    - **Strictly enforce HMST Tibetan/Sanskrit formatting (using Markdown \`*...*\` to distinguish italics from roman)**:
@@ -100,7 +103,10 @@ ${domainNote}
 
 ## 嚴格規則
 1. **完整無遺漏**：保留原文中的每一個標題、段落、引文、例句、腳註與列表，絕不刪減、不跳過、不摘要。
-2. **排版與 OCR 修復**：自動修復 PDF 轉檔或掃描造成的不合理斷行、單詞連字號斷開（如 philolo-\\ngy → philology）、多餘空格與明顯的 OCR 錯字；忽略頁眉頁碼噪音，但保留所有正文與腳註。**凡遇到期刊／專著的總目錄頁（Table of Contents，含點線導引符與頁碼）或編委會名單，務必以 \`kind="list"\` 逐條獨立分行輸出（如 \`- 作者，篇名 · **p. 頁碼**\`），絕不可將多條目錄擠成一整行，也不要保留大量重複點線（\`. . . . .\`）；若為外語學者或華裔學者，譯文請標註通行中文名並括號附原名。**
+2. **排版、表格與簡報（PPT）自動優化**：自動修復 PDF／PPT 轉檔或掃描造成的不合理斷行、單詞連字號斷開（如 philolo-\\ngy → philology）、多餘空格與明顯的 OCR 錯字；忽略頁眉頁碼噪音，但保留所有正文與腳註。
+   - **表格自動對齊**：凡遇到資料表、語法範式表、動詞槽位模板（slot template）或多欄對照表，務必整理為標準且欄位對齊的 GFM Markdown 表格（\`| 欄一 | 欄二 |\` 搭配 \`| :--- | :---: |\` 對齊分隔列，表題置於上方加粗），絕不保留參差不齊的空格排版。
+   - **PPT／投影片 PDF 結構整理**：重排句中不自然斷行，將項目符號統一轉為 Markdown 列表（\`- ...\`），以空行清楚區隔編號例句（\`(1)\`、\`(2)\`）、引文與投影片底部的參考文獻出處，且切勿將編號例句誤標為標題（\`heading\`）。
+   - **期刊／專著總目錄**：凡遇到總目錄頁（Table of Contents，含點線導引符與頁碼）或編委會名單，務必以 \`kind="list"\` 逐條獨立分行輸出（如 \`- 作者，篇名 · **p. 頁碼**\`），絕不可將多條目錄擠成一整行，也不要保留大量重複點線（\`. . . . .\`）；若為外語學者或華裔學者，譯文請標註通行中文名並括號附原名。
 3. **保留特殊文字與 HMST 藏梵正字法鐵律**：
    - 精準保留梵文天城體（Devanagari）、IAST 轉寫（如 ā ī ū ṛ ṝ ṃ ḥ ś ṣ ṇ ṭ ḍ ñ ṅ）、藏文 Unicode（藏文字母之間不加多餘 ASCII 空格）、威利轉寫（Wylie）、西夏文 Unicode、古漢語擬音與 IPA 音標。
    - **嚴格執行 HMST 藏文轉寫格式（務必用 Markdown \`*...*\` 明確區分斜體與正體）**：

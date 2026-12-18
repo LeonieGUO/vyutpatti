@@ -60,6 +60,10 @@ function formatOriginalPageBadge(raw?: string, isEn = false): string | null {
   if (!raw) return null;
   const t = raw.trim();
   if (!t) return null;
+  const slideM = t.match(/^Slide\s*(\d+(?:\s*[-–—]\s*\d+)?)$/i);
+  if (slideM) {
+    return isEn ? `Slide ${slideM[1]}` : `投影片 ${slideM[1]}`;
+  }
   const zhNumM = t.match(/^(?:原文\s*)?(約)?第\s*(\d+)(?:\s*[-–—]\s*(\d+))?\s*頁?$/);
   if (zhNumM) {
     if (isEn) {
