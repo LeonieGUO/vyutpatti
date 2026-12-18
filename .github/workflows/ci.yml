@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    name: Build, Server Tests & Web Integrity
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install & build client
+        run: |
+          npm --prefix client ci
+          npm --prefix client run build
+
+      - name: Install, build & test server
+        run: |
+          npm --prefix server ci
+          npm --prefix server test
+
+      - name: Validate online web workbench (docs/)
+        run: |
+          node --check docs/app.js
+          node -e '
+            const fs = require("fs");
+            const required = [
+              "docs/index.html",
+              "docs/app.js",
+              "docs/fonts/Tangut_N4694_V17.woff2",
+              "docs/fonts/Qomolangma-Betsu.woff2",
+              "docs/webdata/han_index.json",
+              "docs/webdata/tangut_radicals.json",
+              "docs/webdata/tangut_catalog_2024.json",
+              "docs/webdata/juyongguan_corpus.json",
+            ];
+            for (const f of required) {
+              if (!fs.existsSync(f)) {
+                console.error("Missing required web asset:", f);
+                process.exit(1);
+              }
+            }
+            function preglossSid(s) {
+              let h = 2166136261;
+              for (const ch of String(s || "")) {
+                h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0;
+              }
+              return (h % 256).toString(16).padStart(2, "0");
+            }
+            const hanIdx = JSON.parse(fs.readFileSync("docs/webdata/han_index.json", "utf8"));
+            const byHw = new Map(hanIdx.map((r) => [r[0], r[10]]));
+            for (const hw of ["𗫂", "𗃣", "𘄴𗑾"]) {
+              const sid = byHw.get(hw);
+              const shard = JSON.parse(fs.readFileSync(`docs/webdata/dict_shards/${sid}.json`, "utf8"));
+              if ("g" in shard) {
+                console.error("dict_shard should not embed duplicated g:", sid);
+                process.exit(1);
+              }
+              let total = 0, hits = 0;
+              const check = (ex) => {
+                const et = (ex.et || ex.tangut || "").trim();
+                if (!et) return;
+                total++;
+                const p = JSON.parse(fs.readFileSync(`docs/webdata/pregloss_shards/${preglossSid(et)}.json`, "utf8"));
+                if (p[et] && Array.isArray(p[et][0]) && p[et][0].length) hits++;
+              };
+              for (const rec of shard.h[hw] || []) {
+                if (rec.t !== "head" && (shard.h[hw] || []).some((r) => r.t === "head")) continue;
+                for (const sn of (rec.d && rec.d.sn) || []) for (const ex of sn.examples || []) check(ex);
+                for (const cp of (rec.d && rec.d.cp) || []) {
+                  for (const s of cp.senses || []) for (const ex of s.examples || []) check(ex);
+                  for (const ex of cp.examples || []) check(ex);
+                }
+              }
+              for (const li of shard.l[hw] || []) for (const ex of li.ex || []) check(ex);
+              console.log(`Canary ${hw}: ${hits}/${total} pre-glossed`);
+              if (total === 0 || hits !== total) process.exit(1);
+            }
+            console.log("Web workbench checks passed!");
+          '
+
+      - name: Syntax-check Python utility scripts & guard against hardcoded local paths
+        run: |
+          python3 -m py_compile scripts/*.py
+          python3 - <<'PY'
+          import pathlib, re, sys
+          bad = []
+          for p in sorted(pathlib.Path("scripts").glob("*")):
+              if p.is_file():
+                  txt = p.read_text("utf-8", errors="ignore")
+                  if re.search(r"/Users/[A-Za-z0-9_.-]+", txt):
+                      bad.append(str(p))
+          if bad:
+              print("ERROR: Hardcoded /Users/ path found in:", bad)
+              sys.exit(1)
+          print("All scripts syntax-valid and free of hardcoded user paths.")
+          PY
