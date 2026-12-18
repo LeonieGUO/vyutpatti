@@ -406,7 +406,87 @@
       </div>`;
   }
 
-  function renderHanEntryCard(hw, rec) {
+  function showLocalReviewToast(actionLabel) {
+    const el = document.getElementById('lex-scan-toast');
+    if (!el) return;
+    el.style.display = 'block';
+    el.innerHTML = `
+      <div class="scan-toast">
+        <span>${esc(t('「' + actionLabel + '」為本機完整版專屬功能：下載並安裝本機版 Vyutpatti，即可自行審校修訂「詞典預標註 Draft」、重新標註並一鍵寫入您的個人西夏語語料庫與 grammar_kb.json 知識庫。', '"' + actionLabel + '" requires the local Vyutpatti desktop app: install locally to proofread Draft glosses, re-gloss, and save Verified gold entries into your own corpus & grammar KB.'))}</span>
+        <span style="display:inline-flex;gap:8px;align-items:center;">
+          <a class="mini-act" style="color:var(--accent);" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener">${esc(t('下載本機版 →', 'Install Local App →'))}</a>
+          <button type="button" class="mini-act" onclick="document.getElementById('lex-scan-toast').style.display='none'">✕</button>
+        </span>
+      </div>`;
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  let DICT_GLOSS_SEQ = 0;
+  const DICT_GLOSS_STORE = new Map();
+
+  function renderDictExampleItem(ex, gmap, ezLabel) {
+    const et = (ex.et || ex.tangut || '').trim();
+    const ez = (ex.ez || ex.chinese || '').trim();
+    const cit = (ex.citation || ex.book || '').trim();
+    const pre = et && gmap ? gmap[et] : null; // [tokens, ft]
+
+    if (pre && Array.isArray(pre[0]) && pre[0].length) {
+      const gid = 'dg_' + (++DICT_GLOSS_SEQ);
+      const gObj = { n: '', ex: et, t: pre[0], ft: pre[1] || ez };
+      DICT_GLOSS_STORE.set(gid, gObj);
+      const toks = gObj.t
+        .map(
+          (tk) => `
+          <div class="gloss-tok">
+            <button type="button" class="tok-btn txg" style="font-size:18px;" title="${esc(t('點擊查詞', 'Look up'))}" onclick="window.VyutpattiWeb.lookup('${esc(tk[0])}')">${esc(tk[0])}</button>
+            <span class="t-phon ipa" style="font-size:12.5px;">${esc(tk[1])}</span>
+            <span class="t-gl" style="font-size:11.5px;">${esc(tk[2])}</span>
+          </div>`
+        )
+        .join('');
+      return `
+        <div class="han-ex-card">
+          <div class="han-ex-top">
+            <span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:7px;">
+              <span class="draft-badge">詞典預標註 Draft</span>
+              ${cit ? `<span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(cit)}</span>` : ''}
+            </span>
+            <span style="display:inline-flex;align-items:center;gap:4px;">
+              <button type="button" class="ex-act-verify" title="${esc(t('需本機安裝版審定入庫', 'Requires local app to verify'))}" onclick="window.VyutpattiWeb.promptLocalReview('${esc(t('審定並入庫', 'Verify to Corpus'))}')">✓ ${esc(t('審定', 'Verify'))}</button>
+              <button type="button" class="ex-act-regloss" title="${esc(t('需本機安裝版重新標註', 'Requires local app to re-gloss'))}" onclick="window.VyutpattiWeb.promptLocalReview('${esc(t('重新標註', 'Re-gloss'))}')">✦ ${esc(t('重標', 'Re-gloss'))}</button>
+            </span>
+          </div>
+          <div class="dict-gloss-box">
+            <div class="dict-gloss-bar">
+              <span>文A Leipzig Gloss</span>
+              <span style="display:inline-flex;flex-wrap:wrap;gap:5px;">
+                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleDictRaw('${gid}')">&lt;/&gt; ${esc(t('原始碼', 'Raw'))}</button>
+                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportDictGloss('${gid}','obsidian',this)">Obsidian</button>
+                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportDictGloss('${gid}','latex',this)">LaTeX</button>
+                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportDictGloss('${gid}','typst',this)">Typst</button>
+              </span>
+            </div>
+            <div class="han-ex-et txg" style="font-size:16.5px;">${esc(et)}</div>
+            <div class="gloss-row" style="padding:2px 0 6px;gap:16px;">${toks}</div>
+            ${gObj.ft ? `<div style="font-size:12.5px;font-style:italic;color:var(--text-secondary);">“${esc(gObj.ft)}”</div>` : ''}
+            <pre id="raw-${gid}" class="dict-gloss-raw" style="display:none;"></pre>
+          </div>
+          ${ez ? `<div class="han-ex-ez"><span style="color:var(--text-muted);margin-right:6px;">${esc(ezLabel)}</span>${esc(ez)}</div>` : ''}
+        </div>`;
+    }
+
+    return `
+      <div class="han-ex-card">
+        <div class="han-ex-top">
+          <span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(cit)}</span>
+          <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(et)}', this)">${esc(t('複製原句', 'Copy'))}</button>
+        </div>
+        ${et ? `<div class="han-ex-et txg">${esc(et)}</div>` : ''}
+        ${ez ? `<div class="han-ex-ez"><span style="color:var(--text-muted);margin-right:6px;">${esc(ezLabel)}</span>${esc(ez)}</div>` : ''}
+      </div>`;
+  }
+
+  function renderHanEntryCard(hw, rec, gmap) {
     const d = rec.d || {};
     const vbs = d.vb || [];
     const hanScan = (rec.hs && rec.hs[0]) ? rec.hs[0][0] : '';
@@ -416,17 +496,7 @@
     const sensesHtml = (d.sn || [])
       .map((sn) => {
         const exs = (sn.examples || [])
-          .map(
-            (ex) => `
-            <div class="han-ex-card">
-              <div class="han-ex-top">
-                <span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(ex.citation || ex.book || '')}</span>
-                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(ex.et || '')}', this)">${esc(t('複製原句', 'Copy'))}</button>
-              </div>
-              ${ex.et ? `<div class="han-ex-et txg">${esc(ex.et)}</div>` : ''}
-              ${ex.ez ? `<div class="han-ex-ez"><span style="color:var(--text-muted);margin-right:6px;">韓氏釋文：</span>${esc(ex.ez)}</div>` : ''}
-            </div>`
-          )
+          .map((ex) => renderDictExampleItem(ex, gmap, '韓氏釋文：'))
           .join('');
         return `
           <div class="han-sense-blk">
@@ -443,14 +513,7 @@
             .map((cp) => {
               const cexs = (cp.examples || [])
                 .slice(0, 4)
-                .map(
-                  (ex) => `
-                  <div class="han-ex-card" style="padding:8px 11px;">
-                    ${ex.citation ? `<div class="han-ex-top"><span>${esc(ex.citation)}</span></div>` : ''}
-                    ${ex.et ? `<div class="han-ex-et txg" style="font-size:15.5px;">${esc(ex.et)}</div>` : ''}
-                    ${ex.ez ? `<div class="han-ex-ez">${esc(ex.ez)}</div>` : ''}
-                  </div>`
-                )
+                .map((ex) => renderDictExampleItem(ex, gmap, '韓氏釋文：'))
                 .join('');
               return `
                 <div class="han-comp-card">
@@ -505,16 +568,9 @@
       </div>`;
   }
 
-  function renderLiEntryCard(hw, li) {
+  function renderLiEntryCard(hw, li, gmap) {
     const exs = (li.ex || [])
-      .map(
-        (ex) => `
-        <div class="han-ex-card">
-          ${ex.citation ? `<div class="han-ex-top"><span>${esc(ex.citation)}</span></div>` : ''}
-          ${ex.et || ex.tangut ? `<div class="han-ex-et txg">${esc(ex.et || ex.tangut)}</div>` : ''}
-          ${ex.ez || ex.chinese ? `<div class="han-ex-ez">${esc(ex.ez || ex.chinese)}</div>` : ''}
-        </div>`
-      )
+      .map((ex) => renderDictExampleItem(ex, gmap, '李氏釋文：'))
       .join('');
     return `
       <div class="li-card">
@@ -897,24 +953,30 @@
       let topHanScan = '';
       let topLiScan = '';
 
+      DICT_GLOSS_STORE.clear();
       for (const h of primaryList) {
         const shard = STATE.cache.shards.get(h.sid);
         if (!shard) continue;
+        const gmap = shard.g || {};
         const hRecs = shard.h[h.hw] || [];
         for (const rec of hRecs) {
           if (!topHanScan && rec.hs && rec.hs[0]) topHanScan = rec.hs[0][0];
           if (!topLiScan && rec.ls) topLiScan = rec.ls;
-          hanCards.push(renderHanEntryCard(h.hw, rec));
+          hanCards.push(renderHanEntryCard(h.hw, rec, gmap));
         }
         const lRecs = shard.l[h.hw] || [];
         for (const li of lRecs) {
           if (!topLiScan && li.pg) topLiScan = li.pg;
-          liCards.push(renderLiEntryCard(h.hw, li));
+          liCards.push(renderLiEntryCard(h.hw, li, gmap));
         }
       }
 
       if (hanCards.length || liCards.length) {
         html += `
+          <div class="draft-tip-bar">
+            <span><span class="draft-badge" style="margin-right:6px;">詞典預標註 Draft</span>${esc(t('線上版支援瀏覽與一鍵複製 Obsidian / LaTeX / Typst 萊比錫標註；如需自行「審定」「重標」並寫入個人西夏語語料庫與知識庫，請下載本機完整版 Vyutpatti。', 'Browse & export Draft Leipzig glosses (Obsidian / LaTeX / Typst) online. Download the local Vyutpatti desktop app to verify, re-gloss & save into your own Tangut corpus and grammar KB.'))}</span>
+            <a class="mini-act" style="color:var(--accent);" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener">${esc(t('下載本機版 →', 'Desktop App →'))}</a>
+          </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
             <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text-primary);">
               <span style="color:var(--accent);">📖</span>
@@ -1636,6 +1698,24 @@
       runLexiconSearch();
     },
     showScan: showScanToast,
+    promptLocalReview: showLocalReviewToast,
+    toggleDictRaw: function (gid) {
+      const pre = document.getElementById('raw-' + gid);
+      const g = DICT_GLOSS_STORE.get(gid);
+      if (!pre || !g) return;
+      if (pre.style.display === 'none') {
+        pre.textContent = formatObsidian(g);
+        pre.style.display = 'block';
+      } else {
+        pre.style.display = 'none';
+      }
+    },
+    exportDictGloss: function (gid, fmt, btn) {
+      const g = DICT_GLOSS_STORE.get(gid);
+      if (!g) return;
+      const out = fmt === 'latex' ? formatLatex(g) : fmt === 'typst' ? formatTypst(g) : formatObsidian(g);
+      copyText(out, btn);
+    },
     setRadPos: function (pos) {
       STATE.radPosFilter = pos;
       runLexiconSearch();
