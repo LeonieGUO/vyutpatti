@@ -1926,9 +1926,10 @@
       overflow-wrap: anywhere;
     }
     .reader-tr-box {
-      margin-top: 12px;
-      padding: 11px 15px;
-      border-radius: 10px;
+      margin-top: 13px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
       border-left: 2.5px solid var(--accent);
       background: var(--bg-subtle);
     }
@@ -1961,12 +1962,12 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 17px;
-      height: 17px;
-      padding: 0 4px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4.5px;
       margin: 0 2px;
       border-radius: 999px;
-      border: 1px solid var(--border-accent);
+      border: 1px solid rgba(231, 201, 138, 0.48);
       background: var(--accent-soft);
       color: var(--accent);
       font-family: ui-monospace, SFMono-Regular, monospace;
@@ -1975,9 +1976,83 @@
       line-height: 1;
       vertical-align: super;
       cursor: pointer;
-      transition: transform 110ms ease, background 120ms ease;
+      transition: transform 110ms ease, background 120ms ease, box-shadow 120ms ease;
     }
     .reader-fn-badge:hover { transform: scale(1.1); background: var(--cta-bg-hover); }
+    .reader-fn-badge.is-selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #09090b;
+      box-shadow: 0 0 10px rgba(231, 201, 138, 0.55);
+    }
+    .reader-meta-fn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(231, 201, 138, 0.42);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 120ms ease;
+    }
+    .reader-meta-fn-pill:hover { background: var(--cta-bg-hover); }
+    .reader-meta-fn-pill.is-selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #09090b;
+    }
+    .reader-gloss-section {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+    }
+    .reader-gloss-sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .reader-gloss-wrap {
+      margin-bottom: 10px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--bg-code);
+      border: 1px solid var(--border-subtle);
+    }
+    .reader-gloss-wrap:last-child { margin-bottom: 0; }
+    .reader-gloss-ex {
+      font-size: 19px;
+      line-height: 1.75;
+      color: var(--text-primary);
+      margin: 8px 0 12px;
+      letter-spacing: 0 !important;
+    }
+    .reader-gloss-raw {
+      margin: 10px 0 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+    .glc-tag {
+      color: var(--accent);
+      font-variant-caps: all-small-caps;
+      font-weight: 600;
+    }
     .vr-fn-controls {
       padding: 8px 12px;
       border-bottom: 1px solid var(--border-hairline);
@@ -3110,8 +3185,8 @@ npm start
     <button type="button" class="mini-act" onclick="window.VyutpattiWeb.stopSpeak()"><span class="zh-only">停止</span><span class="en-only">Stop</span></button>
   </div>
 
-  <script src="./tangut-synth.js?v=20261218e"></script>
-  <script src="./app.js?v=20261218e"></script>
+  <script src="./tangut-synth.js?v=20261218f"></script>
+  <script src="./app.js?v=20261218f"></script>
   <script>
     function setLang(lang) {
       document.documentElement.setAttribute('data-lang', lang);
