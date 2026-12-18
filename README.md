@@ -93,9 +93,8 @@ Accessible directly from both the Home Portal and the Tangut Corpus workspace, V
 
 ### 6. Cross-Platform Runtime, Multi-Channel Execution, Sync & Quota Governance
 - **Native Cross-Platform Desktop Support (macOS · Windows 10/11 · Linux)**: Zero C++ compilation (`node:sqlite` built into Node.js 22.13+), automatic pure-JS `unpdf` zero-token local PDF page extraction on Windows/Linux (paired with macOS PDFKit + `unpdf` fallback on macOS), cross-platform Python venv/CLI resolution, Windows-safe SQLite mirroring, and automatic detection of macOS and Windows cloud-drive mounts.
-- **Multi-Channel Execution & Mainland China-Direct AI Providers**: Supports **Google Gemini** (`Gemini 4 Neon` primary with adaptive thinking depth), zero-API-billing execution via the locally fine-tuned `tangut-glosser` NLP engine and local Antigravity CLI (`agy`), AND native OpenAI-compatible streaming adapters for **Mainland China-direct APIs**—**DeepSeek**, **Alibaba Cloud DashScope Qwen**, **Zhipu GLM BigModel**, **Moonshot Kimi**, **Volcengine Ark Doubao**, and **Custom OpenAI-Compatible / Local Ollama** endpoints.
-- **Unified Multi-Provider Subscription & Dual-Currency (`CNY ¥` / `USD $`) Usage Monitor**: Tracks active Google AI subscription tier alongside per-provider token consumption and dual-currency cost estimates across Gemini and Chinese OpenAI-compatible providers.
-- **Cloud-Backed Library & China-Direct WebDAV Sync**: Persists all data as inspectable JSON and Markdown in a user-selected directory (auto-detecting **Nutstore / 堅果雲**, **OneDrive**, **Baidu Netdisk**, **Aliyun Drive**, **Google Drive**, and **iCloud Drive**), with native zero-dependency **WebDAV Push/Pull Sync**, optional GitHub Release mirror (`VYUTPATTI_GITHUB_MIRROR`), and bidirectional Google Cloud Storage / Cloud Run deployment.
+- **Multi-Channel AI Execution**: Supports **Google Gemini** (`Gemini 4 Neon` primary with adaptive thinking depth), zero-API-billing execution via the locally fine-tuned `tangut-glosser` NLP engine and local Antigravity CLI (`agy`), and native OpenAI-compatible streaming adapters for **DeepSeek**, **Alibaba Cloud DashScope Qwen**, **Zhipu GLM BigModel**, **Moonshot Kimi**, **Volcengine Ark Doubao**, and **Custom OpenAI-Compatible / Local Ollama** endpoints.
+- **Cloud-Backed Library & Direct WebDAV Sync**: Persists all data as inspectable JSON and Markdown in a user-selected directory (auto-detecting **Nutstore / 堅果雲**, **OneDrive**, **Baidu Netdisk**, **Aliyun Drive**, **Google Drive**, and **iCloud Drive**), with native zero-dependency **WebDAV Push/Pull Sync**, optional GitHub Release mirror (`VYUTPATTI_GITHUB_MIRROR`), and bidirectional Google Cloud Storage / Cloud Run deployment.
 
 ---
 
@@ -312,8 +311,7 @@ MIT License. See [LICENSE](LICENSE) for Vyutpatti's source code, and [THIRD_PART
 
 ### 6. 跨平台運行環境、多通道模型執行、雲端同步與額度治理
 - **原生跨平台桌面支援（macOS · Windows 10/11 · Linux）**：全程免 C++ 編譯（Node.js 22.13+ 內建 `node:sqlite`），Windows／Linux 自動以純 JS `unpdf` 零 Token 擷取 PDF 頁面（macOS 併用 PDFKit 與 `unpdf` 備援），跨平台解析 Python 虛擬環境與 CLI 路徑，具備 Windows 安全 SQLite 鏡像與雙平台雲端硬碟掛載自動偵測。
-- **多通道 AI 執行與中國大陸直連模型介面**：支援 **Google Gemini**（`Gemini 4 Neon` 搭配自適應思考深度）、零 API 費用的本機微調 `tangut-glosser` 模型與本機 Antigravity CLI（`agy`），並原生內建 OpenAI 相容串流轉接器，直連 **DeepSeek**、**阿里雲百煉 Qwen**、**智譜 GLM**、**月之暗面 Kimi**、**火山引擎豆包**以及**自訂 OpenAI 相容／本機 Ollama** 端點。
-- **多供應商訂閱狀態與人民幣／美元雙幣（`CNY ¥` / `USD $`）用量監控**：統一監控 Google AI 訂閱額度與各模型供應商的 Token 消耗及雙幣費用估算。
+- **支援多通道 AI 執行**，支援 **Google Gemini**（`Gemini 4 Neon` 搭配自適應思考深度）、零 API 費用的本機微調 `tangut-glosser` 模型與本機 Antigravity CLI（`agy`），並原生內建 OpenAI 相容串流轉接器，直連 **DeepSeek**、**阿里雲百煉 Qwen**、**智譜 GLM**、**月之暗面 Kimi**、**火山引擎豆包**以及**自訂 OpenAI 相容／本機 Ollama** 端點。
 - **可讀純文字書庫與直連 WebDAV 同步**：所有文獻、註腳、專名表、筆記、HMST 體例、語法規則與語料庫皆以可檢視的 JSON 與 Markdown 儲存於自選資料夾（自動偵測**堅果雲**、**OneDrive**、**百度網盤**、**阿里雲盤**、**Google Drive** 與 **iCloud Drive**），內建零依賴 **WebDAV 推拉同步**（堅果雲／Alist／Nextcloud／群暉 NAS）、GitHub Release 鏡像變數（`VYUTPATTI_GITHUB_MIRROR`）與 Google Cloud Storage / Cloud Run 雲端雙向部署。
 
 ---
