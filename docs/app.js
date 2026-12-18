@@ -111,7 +111,7 @@
   /* -------------------- Lazy Data Loaders -------------------- */
   async function loadChars() {
     if (STATE.cache.chars) return STATE.cache.chars;
-    const res = await fetch('./data/tangut_chars.json');
+    const res = await fetch('./webdata/tangut_chars.json');
     if (!res.ok) throw new Error('Failed to load tangut_chars.json');
     const raw = await res.json();
     // [ch, lfw, four, gx, ghc, sea, hom, en, cn]
@@ -142,7 +142,7 @@
 
   async function loadWords() {
     if (STATE.cache.words) return STATE.cache.words;
-    const res = await fetch('./data/tangut_words.json');
+    const res = await fetch('./webdata/tangut_words.json');
     if (!res.ok) throw new Error('Failed to load tangut_words.json');
     const raw = await res.json();
     // [word, gx, ghc, en, cn]
@@ -162,7 +162,7 @@
 
   async function loadFontMaps() {
     if (STATE.cache.fontMaps) return STATE.cache.fontMaps;
-    const res = await fetch('./data/font_maps.json');
+    const res = await fetch('./webdata/font_maps.json');
     if (!res.ok) throw new Error('Failed to load font_maps.json');
     STATE.cache.fontMaps = await res.json();
     return STATE.cache.fontMaps;
@@ -170,7 +170,7 @@
 
   async function loadCorpus() {
     if (STATE.cache.corpus) return STATE.cache.corpus;
-    const res = await fetch('./data/juyongguan_corpus.json');
+    const res = await fetch('./webdata/juyongguan_corpus.json');
     if (!res.ok) throw new Error('Failed to load juyongguan_corpus.json');
     STATE.cache.corpus = await res.json();
     return STATE.cache.corpus;
