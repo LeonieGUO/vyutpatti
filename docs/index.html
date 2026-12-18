@@ -9,6 +9,9 @@
   <meta name="author" content="Xiajie Guo (LeonieGUO)" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://leonieguo.github.io/vyutpatti/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Charis+SIL:ital,wght@0,400;0,700;1,400&family=Noto+Serif+Tangut&family=Noto+Serif+Tibetan:wght@400;600&display=swap" rel="stylesheet" />
 
   <meta name="google-site-verification" content="DoaGmncNaXG_J9JcwxRgKqJfmLbnwcCW-ya8QPOvVEE" />
 
@@ -137,13 +140,25 @@
       font-family: Georgia, "Times New Roman", "Noto Serif TC", serif;
       font-size: 1.08rem;
       font-weight: 700;
-      letter-spacing: 0.02em;
+      letter-spacing: 0;
       color: var(--text);
       display: flex;
       align-items: center;
       gap: 8px;
     }
     .brand span { color: var(--accent); font-weight: 500; }
+    .bo {
+      font-family: "Noto Serif Tibetan", "Kailasa", "Microsoft Himalaya", "Jomolhari", serif;
+      font-weight: 400;
+      letter-spacing: 0 !important;
+      word-spacing: 0;
+      font-feature-settings: "kern" 1, "liga" 1, "ccmp" 1, "abvm" 1, "blwm" 1;
+    }
+    .txg {
+      font-family: "Noto Serif Tangut", "Tangut N4694", "BabelStone Tangut", serif;
+      font-weight: 400;
+      letter-spacing: 0 !important;
+    }
     .nav-links {
       display: flex;
       align-items: center;
@@ -194,8 +209,8 @@
       font-family: Georgia, "Times New Roman", "Noto Serif TC", serif;
       font-size: clamp(2.1rem, 4.8vw, 3.35rem);
       font-weight: 700;
-      letter-spacing: 0.01em;
-      line-height: 1.18;
+      letter-spacing: 0;
+      line-height: 1.28;
       color: #faf5eb;
     }
     .subtitle-en {
@@ -349,7 +364,12 @@
       flex-direction: column;
       min-width: 72px;
     }
-    .gloss-tok .t-orig { font-size: 1.25rem; color: #fff8eb; }
+    .gloss-tok .t-orig {
+      font-family: "Noto Serif Tangut", "Tangut N4694", "BabelStone Tangut", serif;
+      font-size: 1.3rem;
+      letter-spacing: 0;
+      color: #fff8eb;
+    }
     .gloss-tok .t-phon { font-family: "Charis SIL", Georgia, serif; font-size: 0.92rem; color: var(--accent); }
     .gloss-tok .t-gl   { font-size: 0.86rem; color: var(--text-muted); }
     .gloss-ft {
@@ -428,7 +448,7 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#top">Vyutpatti <span>· ཚིག་དོན་རིག་པ།</span></a>
+      <a class="brand" href="#top">Vyutpatti <span>· <span class="bo" lang="bo">ཚིག་དོན་རིག་པ།</span></span></a>
       <nav class="nav-links" aria-label="Primary Navigation">
         <a href="#features">Features</a>
         <a href="#glosser">tangut-glosser V3</a>
@@ -443,7 +463,7 @@
   <section class="hero" id="top">
     <div class="hero-inner">
       <div class="eyebrow">Open-Source Digital Humanities &amp; Computational Philology</div>
-      <h1>Vyutpatti · ཚིག་དོན་རིག་པ།</h1>
+      <h1>Vyutpatti · <span class="bo" lang="bo">ཚིག་དོན་རིག་པ།</span></h1>
       <p class="subtitle-en">
         Multilingual Philological Reading &amp; NotebookLM-Style Knowledge Base for Tangut Buddhist Studies and Historical-Comparative Linguistics
       </p>
@@ -624,7 +644,7 @@ npm start
       <h2>繁體中文專案概覽 <small>西夏佛教研究與歷史比較語言學工作台</small></h2>
       <div class="zh-panel">
         <p>
-          <strong>Vyutpatti（ཚིག་དོན་རིག་པ།）</strong> 是一套開源的多語語文學閱讀、自動化萊比錫（Leipzig）逐詞標注、西夏字體跨編碼轉換與線上輸入法，以及 NotebookLM 式結構化知識庫工作台，專為<strong>西夏語（西夏文）</strong>、<strong>古典藏語</strong>與<strong>梵語</strong>佛教研究及歷史比較語言學設計。全站轉寫、標點與書目引著嚴格遵循漢堡大學多傑旺秋教授（Prof. Dorji Wangchuk）編纂之《漢堡藏學體例手冊》（<em>HMST</em>, 2026）。
+          <strong>Vyutpatti（<span class="bo" lang="bo">ཚིག་དོན་རིག་པ།</span>）</strong> 是一套開源的多語語文學閱讀、自動化萊比錫（Leipzig）逐詞標注、西夏字體跨編碼轉換與線上輸入法，以及 NotebookLM 式結構化知識庫工作台，專為<strong>西夏語（西夏文）</strong>、<strong>古典藏語</strong>與<strong>梵語</strong>佛教研究及歷史比較語言學設計。全站轉寫、標點與書目引著嚴格遵循漢堡大學多傑旺秋教授（Prof. Dorji Wangchuk）編纂之《漢堡藏學體例手冊》（<em>HMST</em>, 2026）。
         </p>
 
         <h3>核心特色</h3>
