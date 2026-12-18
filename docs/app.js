@@ -1052,6 +1052,11 @@
           html += `<div class="res-section-title" style="margin-top:20px;color:#7dd3fc;">${esc(t('李範文《簡明夏漢字典》詞條與例句', 'Li Fanwen Concise Xia-Han Dictionary'))} <span class="count-pill">${liCards.length}</span></div>`;
           html += `<div style="display:flex;flex-direction:column;gap:12px;">${liCards.join('')}</div>`;
         }
+        html += `
+          <div style="margin-top:16px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px dashed var(--border-subtle);font-size:12px;color:var(--text-muted);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+            <span>${esc(t('其他字頭〔形〕／〔音〕／釋義提及「' + rawQ + '」的相關詞條（反切系聯、構字互證等全詞典 FTS5 反向檢索）：線上靜態版未開放，請安裝本機完整版 Vyutpatti 使用。', 'Reverse full-text mentions of "' + rawQ + '" in other headwords’ 〔形〕/〔音〕/glosses (fanqie & structural cross-references) require local SQLite FTS5 — available in the desktop Vyutpatti app.'))}</span>
+            <a class="mini-act" style="color:var(--accent);" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener">${esc(t('下載本機版 →', 'Desktop App →'))}</a>
+          </div>`;
         if (compChips.length) {
           html += `<div style="margin-top:18px;">
             <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${esc(t('關聯構詞與複詞詞條（點擊可切換查詢）：', 'Related compounds & entries (click to inspect):'))}</div>
