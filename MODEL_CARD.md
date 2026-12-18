@@ -1,0 +1,143 @@
+<div align="center">
+
+# Model Card — `tangut-glosser` (V3 · Yue Ji Standard)
+
+<p>
+  <strong>Lexicon-Augmented Local QLoRA Model for Automated Tangut Leipzig Interlinear Glossing</strong><br />
+  <strong>面向西夏語自動化萊比錫逐詞標註之詞典增強本機 QLoRA 模型說明書</strong>
+</p>
+
+<p>
+  <a href="#english"><strong>English</strong></a> | <a href="#繁體中文"><strong>繁體中文</strong></a> | <a href="README.md"><strong>← Back to README</strong></a>
+</p>
+
+</div>
+
+---
+
+## English
+
+### 1. Model Overview
+
+`tangut-glosser` V3 is an optional, locally fine-tuned companion NLP adapter designed for zero-API-token Tangut interlinear Leipzig glossing inside **Vyutpatti** (served locally at `http://127.0.0.1:8765/gloss`, with seamless fallback to Gemini when offline).
+
+| Item | Specification |
+|---|---|
+| **Base Model** | `mlx-community/Qwen2.5-3B-Instruct-4bit` (default, swap-free on 16 GB Apple Silicon) · optional `Qwen2.5-7B-Instruct-4bit` (24 GB+ RAM) |
+| **Fine-Tuning Method** | 4-bit QLoRA via Apple `mlx-lm` (`num_layers=14`, `rank=24`, `scale=24.0`, `dropout=0.05`, `lr=7e-5`, `max_seq_length=896`, `500` iterations, `mask_prompt=true`) |
+| **Glossing Standard** | **Yue Ji (*A Tangut Primer*)** canonical morphological segmentation & Leipzig tagset (`GX2024.11` phonological transcription) |
+| **Inference Augmentation** | Offline **Han Xiaomang** & **Li Fanwen** lexical candidates + `GX2024.11` readings + closed-class functional candidates + live user-verified overrides from `grammar_kb.json` and `Verified` corpus entries |
+| **Target Task** | Contextual word segmentation, functional morpheme disambiguation, 1-to-1 aligned `\gla`/`\glb`/`\glc` Leipzig gloss generation, and scholarly translation (`\ft`) |
+
+---
+
+### 2. Canonical Segmentation & Leipzig Standard (Yue Ji Standard)
+
+To prevent multi-monograph tag fragmentation, all training and evaluation splits are normalized to a single canonical standard anchored to **Yue Ji's *A Tangut Primer***:
+
+- **Lexical compounds**: Kept grouped as a single token with `.` joining `GX2024.11` syllables (e.g., `𗰗𗍫` → `ġha̱h².nnə¹`).
+- **Prefixes**: Split as independent tokens with a trailing hyphen `-` (`DIR1-`, `DIR2-`, `NEG-`, `PROH-`, `POT-`, `PL-`).
+- **Suffixes & enclitics**: Split as independent tokens with a leading hyphen `-` (`-OBJ`, `-GEN`, `-ERG`, `-LOC`, `-INE`, `-SUPE`, `-SUBE`, `-INS`, `-COM`, `-NMLZ`, `-PL`, `-INDF`, `-CAUS`, `-APPL`, `-PRF`, `-FUT`, `-PROG`, `-1SG`, `-2SG`, `-1PL`).
+- **Free discourse & clause particles**: Unmarked without hyphens (`TOP`, `FOC`, `QUOT`, `SFP`, `COP`, `COND`, `CONC`, `1SG`, `2SG`).
+- **Deterministic Post-Processing**: Strict 1-to-1 token alignment validation between `\gla`, `\glb`, and `\glc`, plus deterministic greedy (1–4 token) enforcement of user-verified terminology rules stored in `grammar_kb.json`.
+
+---
+
+### 3. Benchmark Evaluation (In-Domain & Out-of-Domain Cross-Genre)
+
+Evaluated on an **Apple M4 (16 GB Unified Memory)** using dual splits:
+- **In-Domain Test (`test.jsonl`)**: Stratified held-out split across reference grammars, Buddhist sūtras, and historical/secular translations.
+- **Cross-Genre Out-of-Domain Test (`test_ood.jsonl`)**: Contiguous held-out unseen monograph split to measure true generalization beyond memorized sentence patterns.
+
+| Metric | V2 (Pre-Unification) | V3 Dictionary Baseline (In-Domain / OOD) | **V3 MLX QLoRA (In-Domain / OOD)** |
+|---|---:|---:|---:|
+| **Strict 1-to-1 Token Alignment** | 100.0% | 100.0% / 100.0% | **100.0% / 100.0%** |
+| **Word Segmentation F1** | 0.7637 | 0.7504 / 0.7411 | **0.7901 / 0.7968** |
+| **Unseen Grammar Seg F1 (Beaudoin 2024)** | 0.3656 | 0.7206 / — | **0.6537** (+28.8 pts vs. V2) |
+| **Canonical Grammatical Tag F1** | 0.4732 | 0.7311 / 0.6348 | **0.6924 / 0.6386** (+21.9 pts vs. V2) |
+| **Lexical Gloss Recall** | 0.4883 *(CJK-only)* | 0.3958 / 0.2612 | **0.4521 / 0.3112** *(exceeds baseline on both)* |
+| **Validation Loss** | — | — | **1.502 → 0.692** *(no overfitting observed)* |
+
+> **Interpretation**: Because the offline lexicon prompt already supplies strong dictionary candidates for single-sense characters, the QLoRA adapter delivers its largest gains on **contextual word segmentation (+4.0 to +5.6 F1 over dictionary baseline, especially OOD 0.7968)** and **contextual lexical gloss recall (+5.0 to +5.6 pts on both In-Domain and OOD)**, while maintaining **100.0%** strict alignment.
+
+---
+
+### 4. Data Governance, Copyright Scope & Non-Distribution Notice
+
+- **Strict Draft Quarantine**: All unverified AI-generated `draft` records (including bulk dictionary-glossed or lacuna-containing texts) are strictly quarantined and **excluded** from supervised fine-tuning. Only human-verified (`Verified`) entries and verified scholarly interlinear sources (`Imported`) are eligible for training, with human-verified gold anchors upsampled 2×.
+- **No Copyrighted Corpora or Private Weights Distributed**: The full V3 training splits and fine-tuned adapter checkpoints depend on local personal research libraries (`Vyutpatti-Library`), copyrighted scholarly monographs/dissertations, and intermediate artifacts. Accordingly, **private training datasets and fine-tuned weights are NOT distributed in this public repository**.
+- **Open & Reproducible Path**: Any researcher can build and train a personal adapter locally using their own authorized `Vyutpatti-Library` combined with openly licensed datasets:
+  - [`UniversalDependencies/UD_Tangut-MiCA`](https://github.com/UniversalDependencies/UD_Tangut-MiCA)
+  - [`semakosa/tangut-tools`](https://github.com/semakosa/tangut-tools) (`GX2024.11`)
+  - The bundled *Juyongguan Cloud Platform* starter corpus included with Vyutpatti.
+
+---
+
+### 5. Limitations & Recommended Philological Workflow
+
+- **Not a Substitute for Philological Verification**: Automated Leipzig glosses—even when lexicon-augmented—remain preliminary analytical drafts. Rare Buddhist technical terms, idiomatic compounds, damaged manuscripts with lacunae (`□`), and disputed grammatical particles require human verification.
+- **Human-in-the-Loop Active Learning**: Use Vyutpatti's **Active Review** queue and inline Reader gloss editor to proofread high-ambiguity morphemes (`𗗙`, `𘂆`, `𗫂`, directional prefixes) and promote verified sentences to `Verified` gold status. Verified terminology automatically syncs to `grammar_kb.json` and takes deterministic precedence over model predictions on subsequent runs.
+- **Intended Use**: Non-commercial academic philology, historical-comparative linguistics, and personal research workflows.
+
+---
+
+## 繁體中文
+
+### 1. 模型概覽
+
+`tangut-glosser` V3 是搭配 **Vyutpatti** 使用的可選本機微調西夏語 NLP 適配器，專為零 API Token 的西夏語自動化萊比錫逐詞標註而設計（於本機 `http://127.0.0.1:8765/gloss` 提供推論服務，離線時自動回退至 Gemini）。
+
+| 項目 | 規格說明 |
+|---|---|
+| **基礎模型** | `mlx-community/Qwen2.5-3B-Instruct-4bit`（預設，可於 16 GB Apple Silicon 無置換流暢訓練）· 可選 `Qwen2.5-7B-Instruct-4bit`（24 GB+ 記憶體） |
+| **微調方法** | 透過 Apple `mlx-lm` 進行 4-bit QLoRA 微調（`num_layers=14`、`rank=24`、`scale=24.0`、`dropout=0.05`、`lr=7e-5`、`max_seq_length=896`、`500` 步、`mask_prompt=true`） |
+| **標註體系** | **姬越（Yue Ji）《*A Tangut Primer*》**統一詞法切分與萊比錫標籤體系（搭配 `GX2024.11` 擬音） |
+| **推論增強機制** | 離線注入**韓小忙**與**李範文**詞典候選義項、`GX2024.11` 擬音、閉合類虛詞候選，以及使用者於 `grammar_kb.json` 與 `Verified` 語料庫中審定的個人術語覆寫規則 |
+| **核心任務** | 語境分詞、功能虛詞消歧、嚴格 1 對 1 對齊之 `\gla`/`\glb`/`\glc` 萊比錫標註與學術語譯（`\ft`） |
+
+---
+
+### 2. 姬越標準統一體系（V3）
+
+為避免不同專著標籤體系混雜導致模型分歧，所有訓練與評測集均統一正規化至**姬越《*A Tangut Primer*》**體系：
+
+- **實詞複合詞**：保留為單一詞項，多音節 `GX2024.11` 擬音以 `.` 連接（如 `𗰗𗍫` → `ġha̱h².nnə¹`）。
+- **前綴**：獨立成詞並附尾連字號 `-`（`DIR1-`、`DIR2-`、`NEG-`、`PROH-`、`POT-`、`PL-`）。
+- **後綴與附著成分**：獨立成詞並附首連字號 `-`（`-OBJ`、`-GEN`、`-ERG`、`-LOC`、`-INE`、`-SUPE`、`-SUBE`、`-INS`、`-COM`、`-NMLZ`、`-PL`、`-INDF`、`-CAUS`、`-APPL`、`-PRF`、`-FUT`、`-PROG`、`-1SG`、`-2SG`、`-1PL`）。
+- **獨立話語／從句助詞**：不加連字號（`TOP`、`FOC`、`QUOT`、`SFP`、`COP`、`COND`、`CONC`、`1SG`、`2SG`）。
+- **確定性後處理**：強制校驗 `\gla`/`\glb`/`\glc` 逐詞 1 對 1 對齊，並以 1–4 詞貪婪比對即時強制套用使用者於 `grammar_kb.json` 中審定的專屬術語規則。
+
+---
+
+### 3. 評測基準（同域 In-Domain 與跨域專著 Out-of-Domain）
+
+於 **Apple M4（16 GB 統一記憶體）** 進行雙軌評測：
+- **同域測試集（`test.jsonl`）**：涵蓋語法書、佛經與世俗史書譯本之分層保留測試集。
+- **跨域專著測試集（`test_ood.jsonl`）**：獨立保留未見過之連續專著章節，檢驗模型跨體裁泛化能力。
+
+| 評測指標 | V2（統一標籤前） | V3 詞典基準（同域 / 跨域 OOD） | **V3 MLX QLoRA（同域 / 跨域 OOD）** |
+|---|---:|---:|---:|
+| **嚴格 1 對 1 詞項對齊率** | 100.0% | 100.0% / 100.0% | **100.0% / 100.0%** |
+| **分詞 F1（Word Segmentation）** | 0.7637 | 0.7504 / 0.7411 | **0.7901 / 0.7968** |
+| **專著語法分詞 F1（Beaudoin 2024）** | 0.3656 | 0.7206 / — | **0.6537**（較 V2 +28.8%） |
+| **統一語法標籤 F1（Canonical Tag）** | 0.4732 | 0.7311 / 0.6348 | **0.6924 / 0.6386**（較 V2 +21.9%） |
+| **實詞釋義召回率（Lexical Recall）** | 0.4883 *（僅漢字）* | 0.3958 / 0.2612 | **0.4521 / 0.3112** *（同域與跨域雙雙超越基準）* |
+| **驗證集損失（Validation Loss）** | — | — | **1.502 → 0.692** *（無過擬合）* |
+
+> **結果判讀**：在詞典增強提示已為單義字提供高準確候選的前提下，QLoRA 微調模型的最大增益體現在**語境分詞（跨域 OOD 達 0.7968，超越基準 +5.6 個百分點）**與**語境實詞消歧召回率（同域與跨域均提升 5 個百分點以上）**，同時維持 **100.0%** 嚴格對齊率。
+
+---
+
+### 4. 資料治理、版權範圍與免責／不分發聲明
+
+- **嚴格隔離未校對初稿（Draft Quarantine）**：所有未經人工審定之 AI 初稿、純逐字詞典初標及含殘缺方框（`□`）條目均強制標記為 `draft`，嚴格排除於監督式微調訓練之外；僅人工審定（`Verified`）與經嚴格 1 對 1 驗證之學界標註語料（`Imported`）可進入訓練集，且黃金審定語料享有 2× 過採樣權重。
+- **版權資料與個人權重不分發聲明**：V3 完整訓練切分檔與微調後之 LoRA 適配器權重仰賴本機個人書庫（`Vyutpatti-Library`）、受版權保護之學術專著／學位論文及中間建置產物，**均不隨本公開倉庫分發**。
+- **合法且可復現之本機訓練途徑**：任何研究者均可結合自身合法持有之 `Vyutpatti-Library` 審定語料與開源學術語料（[`UD_Tangut-MiCA`](https://github.com/UniversalDependencies/UD_Tangut-MiCA)、[`semakosa/tangut-tools`](https://github.com/semakosa/tangut-tools) 及本倉庫內附之〈居庸關雲台東壁造塔功德記〉範例語料）於本機自行訓練個人化適配器。
+
+---
+
+### 5. 已知限制與建議研究工作流
+
+- **輔助工具定位**：即便結合離線辭書增強，自動生成的萊比錫標註仍屬輔助初稿；罕見佛學專名、特指複合詞、殘卷缺文及學界存疑虛詞仍須經研究者人工審校。
+- **人機協作主動學習飛輪**：建議透過 Vyutpatti 的**「主動審校」佇列**與閱讀器段內標註編輯器，優先審校高歧義虛詞並升級為 `Verified` 黃金語料；每次人工校定皆會自動同步至 `grammar_kb.json`，於後續標註中確定性生效。
+- **使用範圍**：本模型與評測架構僅供非商業性語文學、歷史比較語言學及個人學術研究使用。
