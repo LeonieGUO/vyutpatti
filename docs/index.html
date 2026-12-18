@@ -985,6 +985,50 @@
     .local-install-notice strong { color: var(--accent); }
     .fc-keypad { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center; }
 
+    /* Catalog 2024 Vyutpatti-Matched Filter Pills & Entry Cards */
+    .cat-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 16px; }
+    .cat-pill {
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.032);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .cat-pill:hover { background: rgba(255, 255, 255, 0.07); color: var(--text-primary); }
+    .cat-pill.is-active {
+      background: var(--seg-thumb);
+      color: var(--text-primary);
+      border-color: var(--border-hairline);
+    }
+    .cat-entry-card {
+      border-radius: 12px;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.024);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .cat-entry-card:hover { background: var(--bg-card-hover); border-color: var(--border-accent); }
+    .cat-call-pill {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(231, 201, 138, 0.14);
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    [data-theme="ivory"] .cat-pill, [data-theme="sepia"] .cat-pill { background: var(--bg-subtle); }
+    [data-theme="ivory"] .cat-entry-card, [data-theme="sepia"] .cat-entry-card { background: var(--bg-card); }
+
     /* Status Bar */
     .statusbar {
       border-top: 1px solid var(--border-hairline);
@@ -1121,7 +1165,7 @@
               <span class="zh-only">線上西夏輸入法</span><span class="en-only">Online Tangut IME</span>
             </button>
             <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.show('corpus')">
-              <span class="zh-only">居庸關萊比錫語料</span><span class="en-only">Leipzig Corpus</span>
+              <span class="zh-only">西夏語語料庫測試用例——居庸關雲台東壁《造塔功德記》</span><span class="en-only">Tangut Corpus Demo — Juyongguan Inscription</span>
             </button>
             <a class="btn-glass" href="https://github.com/LeonieGUO/vyutpatti" target="_blank" rel="noopener">GitHub ↗</a>
             <a class="btn-glass" href="https://doi.org/10.5281/zenodo.25386035" target="_blank" rel="noopener">DOI · 25386035</a>
@@ -1348,7 +1392,7 @@
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
                     </div>
                     <div class="card-titles">
-                      <h2><span class="zh-only">梵語與古典藏語自動標注</span><span class="en-only">Sanskrit &amp; Classical Tibetan</span></h2>
+                      <h2><span class="zh-only">佛教語文學常用語言文字自動萊比錫標注法</span><span class="en-only">Sanskrit &amp; Classical Tibetan Glosser</span></h2>
                       <div class="card-sub">Sanskrit · Classical Tibetan · Buddhist Philology</div>
                     </div>
                   </div>
@@ -1725,32 +1769,40 @@ npm start
       </section>
 
       <!-- ===================================================================
-           VIEW 5: LIVE EXTANT TANGUT & KHARA-KHOTO CATALOG 2024
+           VIEW 5: LIVE EXTANT TANGUT & KHARA-KHOTO CATALOG 2024 (Vyutpatti UI)
            =================================================================== -->
       <section id="view-catalog" style="display:none;" aria-label="Extant Tangut and Khara-Khoto Catalog 2024">
-        <div class="ws-head">
-          <div class="ws-head-left">
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.show('home')">← <span class="zh-only">回首頁</span><span class="en-only">Portal</span></button>
-            <div>
-              <h2 class="ws-title"><span class="zh-only">存世西夏及黑水城文獻總目錄（2024 年版）</span><span class="en-only">Extant Tangut &amp; Khara-Khoto Catalog (2024)</span></h2>
-              <p class="ws-sub">
-                <span class="zh-only">編者：張恩輔 · 19,974 條 · 全球 21 大館藏 · 815 頁</span>
-                <span class="en-only">Ed. Zhang Enfu · 19,974 entries · 21 global collections · 815 pp.</span>
-              </p>
+        <div class="lex-header">
+          <div>
+            <div class="lex-title-row">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="color:var(--accent)"><rect x="2" y="4" width="20" height="5" rx="2"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
+              <h2><span class="zh-only">存世西夏及黑水城文獻總目録（2024 年版）</span><span class="en-only">General Catalog of Extant Tangut &amp; Khara-Khoto Manuscripts (2024)</span></h2>
+              <span class="lex-fts-badge"><span class="zh-only">19,974 條目 · 815 頁</span><span class="en-only">19,974 entries · 815 pp.</span></span>
             </div>
+            <p class="ws-sub">
+              <span class="zh-only">編者：張恩輔 (Zhang Enfu) · 國際黑水城項目（International Khara-Khoto Project）。支援西里爾／拉丁字母自動互換檢索（如 TK106、Inv.5522、Dx11504、Or.12380 或經名）。</span>
+              <span class="en-only">Editor: Zhang Enfu (張恩輔) · International Khara-Khoto Project. Supports automatic Cyrillic↔Latin shelfmark normalization (e.g., TK106, Inv.5522, Dx11504, Or.12380, or text titles).</span>
+            </p>
           </div>
-          <a class="mini-act" href="https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_" target="_blank" rel="noopener">Academia.edu ↗</a>
+          <div style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;">
+            <a class="mini-act" style="color:var(--accent);padding:5px 11px;font-size:12px;" href="https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_" target="_blank" rel="noopener">
+              <span class="zh-only">Academia.edu 原書頁面 ↗</span><span class="en-only">Academia.edu Edition ↗</span>
+            </a>
+            <button type="button" class="mini-act" style="padding:5px 10px;font-size:12px;" onclick="window.VyutpattiWeb.show('home')">← <span class="zh-only">回首頁</span><span class="en-only">Portal</span></button>
+          </div>
         </div>
 
-        <div class="search-bar">
-          <input id="cat-input" class="glass-input" type="search" placeholder="輸入館藏編號（TK106 / Inv.5522 / Inv.871 / Дх）、經名或關鍵詞…" oninput="window.VyutpattiWeb.runCatalog()" />
-          <select id="cat-collection" class="glass-select" style="max-width:300px;" onchange="window.VyutpattiWeb.runCatalog()">
-            <option value="">全部 21 種館藏 / All 21 Collections</option>
-          </select>
-          <button type="button" class="btn-glass" onclick="document.getElementById('cat-input').value='';document.getElementById('cat-collection').value='';window.VyutpattiWeb.runCatalog();"><span class="zh-only">重置</span><span class="en-only">Reset</span></button>
+        <!-- Search Bar (Exact TangutCatalogView.tsx style) -->
+        <div class="lex-input-shell" style="margin-bottom:14px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="cat-input" type="search" placeholder="檢索藏品編號（如 TK106、Inv.No.5522、Or.12380、Dx11504、M1·1995）、經名（如 妙法蓮華經、華嚴經、陀羅尼）或典藏機構…" oninput="window.VyutpattiWeb.runCatalog()" />
+          <button type="button" id="cat-clear-btn" class="mini-act" style="display:none;" onclick="document.getElementById('cat-input').value='';window.VyutpattiWeb.runCatalog();">✕</button>
         </div>
 
-        <div id="cat-status" class="ws-status"></div>
+        <!-- 21 Major Collection Filter Pills -->
+        <div id="cat-pills" class="cat-pills"></div>
+
+        <div id="cat-status" class="ws-status" style="margin-bottom:10px;"></div>
         <div id="cat-results"></div>
       </section>
     </main>
