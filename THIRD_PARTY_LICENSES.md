@@ -2,7 +2,7 @@
 
 Vyutpatti's original source code (TypeScript, JavaScript, Python, CSS, and documentation) is licensed under the **MIT License** (see [LICENSE](LICENSE)).
 
-Bundled third-party linguistic treebanks, philological reference tables, fonts, and open-access sample materials remain governed by their respective upstream licenses and attributions below:
+> **Important Scope Notice**: The **MIT License applies solely to Vyutpatti's original source code and software documentation**. Third-party datasets, lexical reference indexes, bundled fonts, and optional dictionary data packs listed below are **not** covered by the MIT License and remain governed strictly by their respective authors', publishers', and upstream licenses.
 
 ---
 
@@ -19,6 +19,7 @@ Bundled third-party linguistic treebanks, philological reference tables, fonts, 
 | `server/philology/tangut_ime_table.json` | **`tangut_xhzd` / Gu-Jin Wenzi Jicheng** — Jerry You & [ccamc.org](http://ccamc.org) | Open scholarly IME data |
 | `server/philology/data/tangut/tgt_data.db` & `docs/webdata/tangut_*.json` | Derived from open Tangut lexical/phonological tables ([tinbreaker/Tangut-Script-Annotation-Tool](https://tinbreaker.github.io/Tangut-Script-Annotation-Tool/), `GX2024.11`, GHC, and `ccamc.org`) | Non-commercial scholarly attribution |
 | `server/philology/data/tangut/font_maps.json` & `docs/webdata/font_maps.json` | **Tangut Font Converter V1.5** cross-encoding tables (JYS, TW `tangut`, XMXH, `L08`, Unicode) | Community open mapping tables |
+| `docs/webdata/han_index.json`, `docs/webdata/dict_shards/*.json`, `docs/webdata/pregloss_shards/*.json` | Structured online lookup index & automated rule-based Draft pre-glosses referencing Han Xiaomang (韓小忙), *Xixiawen Cidian* (《西夏文詞典》, 2021) and Li Fanwen (李範文), *Jianming Xia-Han Zidian* (《簡明夏漢字典》, 2012) | **Excluded from MIT License.** Provided strictly for non-commercial academic philological reference & lookup; underlying dictionary copyrights belong exclusively to their respective authors and publishers. Automated `Draft` glosses are unverified machine-generated aids. Rights holders with any concern may contact [xiajie.guo@studium.uni-hamburg.de](mailto:xiajie.guo@studium.uni-hamburg.de) for immediate review or removal |
 | `docs/webdata/tangut_catalog_2024.json` | Zhang Enfu (張恩輔), *General Catalog of Extant Tangut and Khara-Khoto Manuscripts (2024 Edition)* ([Academia.edu](https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_)) | Online searchable index included with direct authorization from the author; original catalog copyright belongs to Zhang Enfu |
 | `server/philology/starter-data/ma_2025_atisa_sample.json` | Zhouyang Ma, *"Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources"*, *JAOS* 145.1 (2025), [OEAW Open Access](https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf) | Open-access scholarly sample; original copyright belongs to the author / publisher |
 
@@ -31,7 +32,7 @@ Bundled third-party linguistic treebanks, philological reference tables, fonts, 
 | `CharisSIL-Regular.woff2`, `CharisSIL-Italic.woff2` | **SIL International** — Charis SIL | **SIL Open Font License 1.1 (OFL-1.1)** |
 | `TiroDevanagariSanskrit-Regular.woff2`, `TiroDevanagariSanskrit-Italic.woff2` | **Tiro Typeworks** — Tiro Devanagari Sanskrit | **SIL Open Font License 1.1 (OFL-1.1)** |
 | `Qomolangma-Betsu.woff2` | **China Tibetology Research Center (Qomolangma Tibetan Fonts)** | Open academic/free redistribution |
-| `Tangut_N4694_V17.woff2` | **Tangut Unicode / N4694 & BabelStone community** (Andrew West et al.) | Open Unicode Tangut reference font |
+| `client/public/fonts/Tangut_N4694_V17.woff2`, `docs/fonts/Tangut_N4694_V17.woff2` | **Tangut Unicode / N4694 & BabelStone community** (Andrew West et al.) | Open Unicode Tangut reference font |
 
 ---
 
