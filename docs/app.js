@@ -18,7 +18,8 @@
     corpusTab: 'gloss', // 'gloss' | 'parallel'
     imePage: 0,
     imeCandidates: [],
-    catalogLimit: 60,
+    catalogCol: -1,
+    catalogLimit: 50,
     parallelLangs: { tangut: true, tibetan: true, chinese: true, uyghur: true },
     cache: {
       chars: null,
@@ -1103,69 +1104,62 @@
     }
   }
 
-  /* -------------------- 5. Extant Tangut & Khara-Khoto Catalog 2024 -------------------- */
+  /* -------------------- 5. Extant Tangut & Khara-Khoto Catalog 2024 (Exact TangutCatalogView UI) -------------------- */
   let catalogReady = false;
+
+  function renderCatalogPills() {
+    const box = document.getElementById('cat-pills');
+    if (!box || !catalogReady) return;
+    const cat = STATE.cache.catalog;
+    const counts = cat.colCounts;
+    let html = `<button type="button" class="cat-pill ${STATE.catalogCol === -1 ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setCatalogCol(-1)">${esc(t('全部 ' + cat.collections.length + ' 種書目', 'All ' + cat.collections.length + ' Collections'))} (${cat.items.length.toLocaleString()})</button>`;
+    cat.collections.forEach((col, idx) => {
+      const shortName = col
+        .replace(/總目録$/, '')
+        .replace(/^Tibetan Texts from Khara-khoto in The Stein Collection of the British Library\s*/, '');
+      html += `<button type="button" class="cat-pill ${STATE.catalogCol === idx ? 'is-active' : ''}" title="${esc(col)}" onclick="window.VyutpattiWeb.setCatalogCol(${idx})">${esc(shortName)} (${(counts[idx] || 0).toLocaleString()})</button>`;
+    });
+    box.innerHTML = html;
+  }
+
   async function initCatalog(presetQuery) {
     const statusEl = document.getElementById('cat-status');
     const qEl = document.getElementById('cat-input');
-    const colSel = document.getElementById('cat-collection');
     if (presetQuery !== undefined && qEl) qEl.value = presetQuery;
 
     if (!catalogReady) {
-      if (statusEl) statusEl.textContent = t('正在載入 19,974 條存世西夏及黑水城文獻總目錄…', 'Loading 19,974 Khara-Khoto & Tangut catalog shelfmarks…');
+      if (statusEl) statusEl.textContent = t('檢索《存世西夏及黑水城文獻總目録》…', 'Loading General Catalog of Extant Tangut & Khara-Khoto Manuscripts…');
       try {
         const cat = await loadCatalog();
+        const colCounts = new Array(cat.collections.length).fill(0);
+        for (const it of cat.items) colCounts[it.ci] = (colCounts[it.ci] || 0) + 1;
+        cat.colCounts = colCounts;
         catalogReady = true;
-        if (colSel && colSel.options.length <= 1) {
-          cat.collections.forEach((col, idx) => {
-            const opt = document.createElement('option');
-            opt.value = String(idx);
-            opt.textContent = col;
-            colSel.appendChild(opt);
-          });
-        }
-        if (statusEl) {
-          statusEl.textContent = t(
-            `已就緒：${cat.items.length.toLocaleString()} 條目錄 · ${cat.collections.length} 大全球館藏（支援西里爾↔拉丁同形字與繁簡檢索，如 TK106 / Inv.5522 / 妙法蓮華經）`,
-            `Ready: ${cat.items.length.toLocaleString()} entries across ${cat.collections.length} global collections (Cyrillic↔Latin & Traditional/Simplified normalized, e.g. TK106, Inv.5522)`
-          );
-        }
       } catch (err) {
         if (statusEl) statusEl.textContent = 'Error: ' + err.message;
         return;
       }
     }
-    STATE.catalogLimit = 60;
+    renderCatalogPills();
+    STATE.catalogLimit = 50;
     runCatalogSearch();
     if (qEl && !presetQuery) qEl.focus();
   }
 
   function runCatalogSearch(keepLimit) {
     if (!catalogReady) return;
-    if (!keepLimit) STATE.catalogLimit = 60;
+    if (!keepLimit) STATE.catalogLimit = 50;
     const qEl = document.getElementById('cat-input');
-    const colSel = document.getElementById('cat-collection');
+    const clearBtn = document.getElementById('cat-clear-btn');
+    const statusEl = document.getElementById('cat-status');
     const outEl = document.getElementById('cat-results');
     if (!outEl) return;
 
     const cat = STATE.cache.catalog;
     const rawQ = (qEl ? qEl.value : '').trim();
-    const colFilter = colSel && colSel.value !== '' ? Number(colSel.value) : -1;
+    if (clearBtn) clearBtn.style.display = rawQ ? '' : 'none';
 
-    if (!rawQ && colFilter === -1) {
-      const samples = ['TK106', 'Inv.871', 'Inv.5522', 'Dx', '妙法蓮華經', '阿底峽', '文海', '勝幢', '金剛經'];
-      outEl.innerHTML = `
-        <div class="empty-state">
-          <p style="margin:0 0 12px;color:var(--text-secondary);">
-            ${esc(t('輸入館藏編號（如 TK106、Inv.5522、Inv.871、Дх）、經名或關鍵詞，或從上方下拉選單篩選全球 21 種館藏：', 'Search by shelfmark (e.g. TK106, Inv.5522, Inv.871, Dx), manuscript title, or pick any of the 21 international collections above:'))}
-          </p>
-          <div class="chip-row">
-            ${samples.map((s) => `<button type="button" class="chip-btn" onclick="window.VyutpattiWeb.searchCatalog('${esc(s)}')">${esc(s)}</button>`).join('')}
-          </div>
-        </div>`;
-      return;
-    }
-
+    const colFilter = STATE.catalogCol;
     const qNorm = normCatalog(rawQ);
     const qTight = normCallTight(rawQ);
     const terms = qNorm ? qNorm.split(/\s+/).filter(Boolean) : [];
@@ -1191,42 +1185,51 @@
 
     const all = exact.concat(prefix, rest);
     if (!all.length) {
-      outEl.innerHTML = `<div class="empty-state">${esc(t('未找到符合「' + rawQ + '」的文獻目錄條目。', 'No matching catalog entries for "' + rawQ + '".'))}</div>`;
+      if (statusEl) statusEl.textContent = '';
+      outEl.innerHTML = `<div class="empty-state">${esc(t('找不到符合「' + rawQ + '」的文獻目錄條目。', 'No matching catalog entries for "' + rawQ + '".'))}</div>`;
       return;
     }
 
     const shown = all.slice(0, STATE.catalogLimit);
+    if (statusEl) {
+      statusEl.textContent = t(
+        `顯示 ${shown.length} / ${all.length.toLocaleString()} 條文獻目錄紀錄（點擊右側按鈕可一鍵複製帶出處頁碼的引文）`,
+        `Showing ${shown.length} / ${all.length.toLocaleString()} catalog entries (click Copy Citation on the right)`
+      );
+    }
+
     const rows = shown
       .map((item) => {
         const col = cat.collections[item.ci] || '';
         const sec = cat.sections[item.si] || '';
-        const cit = `${col} ${item.call}《${item.title}》${item.vpg ? '（原冊 p. ' + item.vpg + '）' : ''}${item.cpg ? '；張恩輔《存世西夏及黑水城文獻總目錄（2024）》p. ' + item.cpg : ''}`;
+        const cit = item.call
+          ? `${item.call} ${item.title}（${col}${item.vpg ? ', p. ' + item.vpg : ''}；《存世西夏及黑水城文獻總目録》2024版 p. ${item.cpg}）`
+          : `${item.title}（${col}；《總目録》2024版 p. ${item.cpg}）`;
         return `
-          <div class="word-row cat-row">
-            <div class="cat-call"><span class="micro-badge" style="color:var(--accent);font-size:12px;padding:4px 9px;">${esc(item.call || '—')}</span></div>
-            <div class="word-body">
-              <div class="gl-cn" style="font-size:14.5px;margin-bottom:3px;">${esc(item.title || '（無題）')}</div>
-              <div style="font-size:11.5px;color:var(--text-muted);display:flex;flex-wrap:wrap;gap:8px;">
-                <span>${esc(col)}</span>
-                ${sec ? `<span>· ${esc(sec)}</span>` : ''}
-                ${item.vpg ? `<span class="micro-badge">${esc(t('原冊頁碼', 'Vol. p.'))} ${esc(item.vpg)}</span>` : ''}
-                ${item.cpg ? `<span class="micro-badge">${esc(t('總目', 'Cat.'))} p.${esc(item.cpg)}</span>` : ''}
+          <div class="cat-entry-card">
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:5px;">
+                ${item.call ? `<span class="cat-call-pill">${esc(item.call)}</span>` : ''}
+                <span style="font-size:13.5px;font-weight:500;color:var(--text-primary);">${esc(item.title || '（無題）')}</span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:11px;color:var(--text-muted);">
+                <span style="color:var(--text-secondary);">${esc(col)}</span>
+                ${sec ? `<span style="opacity:0.4;">·</span><span>${esc(sec)}</span>` : ''}
+                ${item.vpg ? `<span style="opacity:0.4;">·</span><span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(t('原冊頁碼', 'Vol. p.'))} ${esc(item.vpg)}</span>` : ''}
+                ${item.cpg ? `<span style="opacity:0.4;">·</span><span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(t('總目録', 'Cat.'))} p.${esc(item.cpg)}</span>` : ''}
               </div>
             </div>
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(cit)}', this)">${esc(t('複製引文', 'Copy'))}</button>
+            <button type="button" class="mini-act" style="padding:4px 10px;font-size:11px;flex-shrink:0;" onclick="window.VyutpattiWeb.copy('${esc(cit)}', this)">${esc(t('複製引著', 'Copy Citation'))}</button>
           </div>`;
       })
       .join('');
 
     const moreBtn =
       all.length > shown.length
-        ? `<div style="text-align:center;margin-top:16px;"><button type="button" class="btn-glass" onclick="window.VyutpattiWeb.moreCatalog()">${esc(t('載入更多（已顯示 ' + shown.length + ' / ' + all.length + '）', 'Load more (' + shown.length + ' / ' + all.length + ')'))}</button></div>`
+        ? `<div style="text-align:center;margin-top:16px;"><button type="button" class="btn-glass" onclick="window.VyutpattiWeb.moreCatalog()">${esc(t('載入更多目錄（尚餘 ' + (all.length - shown.length).toLocaleString() + ' 條）', 'Load more (' + (all.length - shown.length).toLocaleString() + ' remaining)'))}</button></div>`
         : '';
 
-    outEl.innerHTML =
-      `<div class="res-section-title">${esc(t('檢索結果', 'Matching Catalog Entries'))} <span class="count-pill">${all.length.toLocaleString()}</span></div>` +
-      `<div class="word-list">${rows}</div>` +
-      moreBtn;
+    outEl.innerHTML = `<div class="word-list">${rows}</div>${moreBtn}`;
   }
 
   /* -------------------- Public API & Hash Boot -------------------- */
@@ -1390,11 +1393,16 @@
     searchCatalog: function (q) {
       showView('catalog', { q: q });
     },
+    setCatalogCol: function (idx) {
+      STATE.catalogCol = idx;
+      renderCatalogPills();
+      runCatalogSearch(false);
+    },
     runCatalog: function () {
       runCatalogSearch(false);
     },
     moreCatalog: function () {
-      STATE.catalogLimit += 60;
+      STATE.catalogLimit += 50;
       runCatalogSearch(true);
     },
     copy: copyText,
@@ -1403,7 +1411,10 @@
       if (STATE.view === 'ime' && imeReady) renderImeCandidates();
       if (STATE.view === 'converter' && convReady) runConvert();
       if (STATE.view === 'corpus' && corpusReady) renderCorpus();
-      if (STATE.view === 'catalog' && catalogReady) runCatalogSearch(true);
+      if (STATE.view === 'catalog' && catalogReady) {
+        renderCatalogPills();
+        runCatalogSearch(true);
+      }
     },
   };
 
