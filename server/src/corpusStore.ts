@@ -1553,7 +1553,7 @@ export function queryActiveReviewQueueFromStore(
     }
     if (hasGluedAffix) {
       score += 18;
-      reasons.push('含黏連詞綴（待依姬越規範切分）');
+      reasons.push('含黏連詞綴（待依統一標準切分）');
     }
     if (hasUncertainToken) {
       score += 20;
@@ -1565,7 +1565,7 @@ export function queryActiveReviewQueueFromStore(
     }
     if ((entry.sourceDoc || '').includes('Yue Ji') || (entry.sourceDoc || '').includes('姬越')) {
       score += 8;
-      reasons.push('姬越基準教材例句');
+      reasons.push('基準語法教材例句');
     }
 
     if (score < 12) continue;
@@ -1592,7 +1592,7 @@ export function queryActiveReviewQueueFromStore(
   const nextMilestone = milestones.find((m) => m > verifiedCount) || verifiedCount + 500;
 
   return {
-    standard: 'Yue Ji (A Tangut Primer) + GX2024.11',
+    standard: 'Unified Leipzig + GX2024.11',
     verifiedCount,
     importedCount,
     draftCount,

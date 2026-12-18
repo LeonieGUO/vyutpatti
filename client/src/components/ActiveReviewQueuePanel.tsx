@@ -64,7 +64,7 @@ export function ActiveReviewQueuePanel({
         status: 'verified',
         markdown: useYueJiNorm ? item.yuejiNormalizedMarkdown : item.entry.markdown,
         reviewerNote: useYueJiNorm
-          ? `${item.entry.reviewerNote ? `${item.entry.reviewerNote} · ` : ''}依姬越《A Tangut Primer》標準審定`
+          ? `${item.entry.reviewerNote ? `${item.entry.reviewerNote} · ` : ''}依統一萊比錫標準審定`
           : item.entry.reviewerNote || '人工審定為黃金訓練語料',
       });
       await loadQueue();
@@ -84,7 +84,7 @@ export function ActiveReviewQueuePanel({
       await updateGlossCorpusEntryApi(editing.key, {
         status: 'verified',
         markdown: editing.markdown,
-        reviewerNote: editing.reviewerNote || '依姬越標準手動校訂並審定',
+        reviewerNote: editing.reviewerNote || '依統一萊比錫標準手動校訂並審定',
       });
       setEditing(null);
       await loadQueue();
@@ -102,7 +102,7 @@ export function ActiveReviewQueuePanel({
 
   return (
     <div className="space-y-4">
-      {/* Gold Progress & Yue Ji Training Standard Banner */}
+      {/* Gold Progress & Unified Leipzig Training Standard Banner */}
       <div
         className="rounded-xl p-4 space-y-3"
         style={{
@@ -116,15 +116,15 @@ export function ActiveReviewQueuePanel({
               <ShieldCheck className="w-4 h-4" style={{ color: '#34d399' }} />
               <span className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>
                 {t(
-                  '主動學習黃金語料審校佇列（姬越《A Tangut Primer》標準）',
-                  'Active-Learning Gold Review Queue (Yue Ji Standard)',
+                  '主動學習黃金語料審校佇列（統一萊比錫標準）',
+                  'Active-Learning Gold Review Queue (Unified Leipzig Standard)',
                 )}
               </span>
             </div>
             <p className="text-[11.5px] m-0" style={{ color: 'var(--text-muted)' }}>
               {t(
                 '系統自動依「高歧義虛詞（𗗙/𘂆/𗫂/DIR1/DIR2）、待統一舊標籤、黏連詞綴、殘缺標記」計算訓練價值分數，優先呈現對微調模型 V3.x 增益最大的例句。',
-                'Automatically prioritizes unverified sentences with polysemous particles, legacy non-Yue-Ji tags, glued affixes, or uncertain tokens for maximum V3.x fine-tuning gain.',
+                'Automatically prioritizes unverified sentences with polysemous particles, legacy non-canonical tags, glued affixes, or uncertain tokens for maximum V3.x fine-tuning gain.',
               )}
             </p>
           </div>
@@ -188,7 +188,7 @@ export function ActiveReviewQueuePanel({
           >
             <option value="all">{t('全部高價值類型', 'All High-Value Types')}</option>
             <option value="ambiguous_particles">{t('高歧義虛詞（𗗙 / 𘂆 / 𗫂 / DIR）', 'Ambiguous Function Words')}</option>
-            <option value="non_yueji_tags">{t('待統一非姬越標籤（PFV / ANTIERG / P1）', 'Legacy Non-Yue-Ji Tags')}</option>
+            <option value="non_yueji_tags">{t('待統一舊標籤（PFV / ANTIERG / P1）', 'Legacy Non-Canonical Tags')}</option>
             <option value="glued_affixes">{t('黏連詞綴（= / - 待切分）', 'Glued Affixes / Clitics')}</option>
             <option value="uncertain">{t('殘缺／存疑標記（? / △）', 'Uncertain / Missing Tokens')}</option>
           </select>
@@ -304,12 +304,12 @@ export function ActiveReviewQueuePanel({
                           color: '#6ee7b7',
                         }}
                         title={t(
-                          '自動將舊標籤轉為姬越標準並標記為黃金語料 (Verified)',
-                          'Apply Yue Ji tag normalization and mark Verified',
+                          '自動將舊標籤轉為統一標準並標記為黃金語料 (Verified)',
+                          'Apply canonical tag normalization and mark Verified',
                         )}
                       >
                         <Wand2 className="w-3.5 h-3.5" />
-                        <span>{t('套用姬越標準並審定', 'Normalize & Verify')}</span>
+                        <span>{t('套用統一標準並審定', 'Normalize & Verify')}</span>
                       </button>
                     )}
                     <button
@@ -425,7 +425,7 @@ export function ActiveReviewQueuePanel({
                         }}
                       >
                         <div className="text-[11px] font-medium" style={{ color: '#6ee7b7' }}>
-                          {t('姬越標準自動預正規化建議（點擊上方「套用姬越標準並審定」即一鍵入黃金庫）：', 'Yue Ji Auto-Normalization Preview:')}
+                          {t('統一標準自動預正規化建議（點擊上方「套用統一標準並審定」即一鍵入黃金庫）：', 'Canonical Auto-Normalization Preview:')}
                         </div>
                         <MarkdownRenderer content={item.yuejiNormalizedMarkdown} />
                       </div>
