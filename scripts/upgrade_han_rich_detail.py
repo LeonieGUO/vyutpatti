@@ -32,10 +32,8 @@ from typing import Any, Dict, List, Optional, Tuple
 TANGUT_CHAR_RE = re.compile(r"[\U00017000-\U00018AFF\U00018D00-\U00018D7F]")
 AN_SPLIT_RE = re.compile(r"\s*(?:\d+\s*)?(★按[：:].*)$", re.S)
 
-DEFAULT_HAN_TXT = Path("./local-sources/韓小忙西夏文词典-goldendict/build/xixia_cidian.txt")
-DEFAULT_TEXT_DB = Path(
-    "./Vyutpatti-Library/tangut_dict_text.sqlite"
-)
+DEFAULT_HAN_TXT = Path(os.environ.get("HAN_CIDIAN_TXT", "./han_xixia_cidian.txt"))
+DEFAULT_TEXT_DB = Path(os.environ.get("VYUTPATTI_DATA_DIR", "./data")) / "tangut_dict_text.sqlite"
 
 
 def clean_ws(s: str) -> str:

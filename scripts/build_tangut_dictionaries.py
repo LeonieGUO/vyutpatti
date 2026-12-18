@@ -37,12 +37,12 @@ FT_RE = re.compile(r'<div class="ft">(.*?)</div>')
 WL_RD_RE = re.compile(r'<div class="wl">.*?<span class="rd">(.*?)</span>(?:\s*<span class="ref rd">拟音表\s*(.*?)</span>)?')
 TANGUT_CHAR_RE = re.compile(r"[\U00017000-\U00018AFF\U00018D00-\U00018D7F]")
 
-DEFAULT_HAN_TXT = Path("./local-sources/韓小忙西夏文词典-goldendict/build/xixia_cidian.txt")
-DEFAULT_LI_MDX = Path("./local-sources/李範文-簡明夏漢詞典/简明夏汉字典.mdx")
-DEFAULT_LI_MDD = Path("./local-sources/李範文-簡明夏漢詞典/简明夏汉字典.mdd")
-DEFAULT_TEXT_DB = Path(
-    "./Vyutpatti-Library/tangut_dict_text.sqlite"
-)
+import os
+
+DEFAULT_HAN_TXT = Path(os.environ.get("HAN_CIDIAN_TXT", "./han_xixia_cidian.txt"))
+DEFAULT_LI_MDX = Path(os.environ.get("LI_FANWEN_MDX", "./jianming_xiahan_zidian.mdx"))
+DEFAULT_LI_MDD = Path(os.environ.get("LI_FANWEN_MDD", "./jianming_xiahan_zidian.mdd"))
+DEFAULT_TEXT_DB = Path(os.environ.get("VYUTPATTI_DATA_DIR", "./data")) / "tangut_dict_text.sqlite"
 DEFAULT_LI_PAGES_DB = Path.home() / ".vyutpatti-dictionaries" / "li_fanwen_pages.sqlite"
 
 

@@ -17,10 +17,14 @@ import { extractText, getDocumentProxy } from '../server/node_modules/unpdf/dist
 
 const DEFAULT_PDF =
   process.argv[2] ||
-  './local-sources/存世西夏及黑水城文獻總目録2024（編者：張恩輔）.pdf';
+  process.env.TANGUT_CATALOG_PDF ||
+  path.resolve(process.cwd(), 'tangut_catalog_2024.pdf');
 const DEFAULT_OUT =
   process.argv[3] ||
-  './Vyutpatti-Library/tangut_catalog_2024.sqlite';
+  path.join(
+    process.env.VYUTPATTI_DATA_DIR || path.resolve(process.cwd(), 'data'),
+    'tangut_catalog_2024.sqlite',
+  );
 
 const CYR_TO_LAT = {
   А: 'A', а: 'a',

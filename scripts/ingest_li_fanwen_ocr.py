@@ -21,9 +21,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 DEFAULT_OCR_JSONL = Path.home() / ".vyutpatti-dictionaries" / "li_fanwen_ocr.jsonl"
-LIB_DIR = Path(
-    "./Vyutpatti-Library"
-)
+LIB_DIR = Path(os.environ.get("VYUTPATTI_DATA_DIR", "./data"))
 DEFAULT_TEXT_DB = LIB_DIR / "tangut_dict_text.sqlite"
 DEFAULT_CORPUS_JSON = LIB_DIR / "gloss_cache.json"
 
