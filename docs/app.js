@@ -398,7 +398,7 @@
     el.style.display = 'block';
     el.innerHTML = `
       <div class="scan-toast">
-        <span>${esc(t('原書掃描圖頁（' + label + ' · 共 5,602 頁）受靜態網頁容量限制未內嵌於線上版；下載本機完整版 Vyutpatti 即可直接開啟原書高清掃描頁。', 'Original scanned pages (' + label + ' · 5,602 scans total) are available in the local desktop app (auto-downloaded via dict-data-v1).'))}</span>
+        <span>${esc(t('原書掃描圖頁（' + label + ' · 共 5,602 頁）受版權保護未內嵌於線上版，下載本機完整版 Vyutpatti 即可自行配置安裝原書掃描頁。', 'Original scanned pages (' + label + ') are copyright-protected and not bundled online; install the local Vyutpatti desktop app to configure your own local scans.'))}</span>
         <span style="display:inline-flex;gap:8px;align-items:center;">
           <a class="mini-act" style="color:var(--accent);" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener">${esc(t('本機安裝 →', 'Local Setup →'))}</a>
           <button type="button" class="mini-act" onclick="document.getElementById('lex-scan-toast').style.display='none'">✕</button>
