@@ -678,6 +678,77 @@ export function extractTrustedGlossHintsFromStore(
     .join(' | ')}`;
 }
 
+export interface VerifiedTermOverride {
+  form: string;
+  glb?: string;
+  glc: string;
+  source: 'kb' | 'corpus';
+}
+
+/**
+ * Extracts matching human-verified (`status === 'verified'` ONLY, never imported/draft)
+ * form -> { glb, glc } overrides for a given text. Used to enforce user-verified
+ * terminology immediately in local Tangut Glosser output and prompts.
+ */
+export function extractVerifiedTermOverridesFromStore(
+  jsonPath: string,
+  lang: string,
+  text: string,
+  maxItems = 24,
+): VerifiedTermOverride[] {
+  const cleanLang = (lang || 'tangut').toLowerCase();
+  const sq = ensureSqliteHandle(jsonPath);
+  const matched = new Map<string, VerifiedTermOverride>();
+
+  if (sq) {
+    const rows = sq.db
+      .prepare(
+        `SELECT gla_norm, glb, glc FROM corpus_tokens
+         WHERE status_rank = 0 AND lang = ?
+         ORDER BY updated_at DESC`,
+      )
+      .all(cleanLang);
+    for (const r of rows) {
+      if (matched.size >= maxItems) break;
+      const form = String(r.gla_norm || '').trim();
+      const glc = String(r.glc || '').trim();
+      const glb = String(r.glb || '').trim();
+      if (form && glc && glc !== '—' && !matched.has(form) && text.includes(form)) {
+        matched.set(form, { form, glb: glb || undefined, glc, source: 'corpus' });
+      }
+    }
+  } else {
+    const mem = ensureMemoryHandle(jsonPath);
+    const verified = Object.values(mem.map)
+      .filter(
+        (e) =>
+          resolveCorpusStatusInternal(e) === 'verified' &&
+          (e.lang || e.detectedScript || 'tangut').toLowerCase() === cleanLang,
+      )
+      .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+
+    for (const entry of verified) {
+      if (matched.size >= maxItems) break;
+      for (const s of entry.sentences || []) {
+        for (const tok of s.tokens || []) {
+          if (matched.size >= maxItems) break;
+          const form = tok.gla?.replace(/[།༎।॥,.;:，。；：]+$/g, '').trim();
+          const glc = tok.glc?.trim();
+          const glb = tok.glb?.trim();
+          if (!form || form.length < 2 || !glc || glc === '—') continue;
+          if (text.includes(form) && !matched.has(form)) {
+            matched.set(form, { form, glb: glb || undefined, glc, source: 'corpus' });
+          }
+        }
+      }
+    }
+  }
+
+  return Array.from(matched.values()).sort(
+    (a, b) => Array.from(b.form).length - Array.from(a.form).length,
+  );
+}
+
 function buildFtsMatchQuery(raw: string): string | null {
   const tokens = raw
     .trim()

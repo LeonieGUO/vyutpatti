@@ -1443,11 +1443,13 @@ function AppWorkspace({
     pid: string,
     glossMarkdown: string,
     syncCorpus: boolean,
+    verifyGloss = false,
   ) => {
     if (!activeDoc) return;
     const res = await updateParagraphDetailed(activeDoc.id, pid, {
       glossMarkdown,
       syncCorpus,
+      verifyGloss,
     });
     setActiveDoc((prev) =>
       prev

@@ -19,6 +19,10 @@ data/
 Vyutpatti.app/
 *.command
 
+# Local Antigravity workspace rules (contains local machine paths) & optional third-party legacy fonts
+.agents/
+client/public/fonts/XXZT_JYS.ttf
+
 # OS & logs
 .DS_Store
 *.log

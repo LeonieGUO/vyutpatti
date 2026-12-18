@@ -94,7 +94,7 @@ export function HomePortalView({
     {
       id: 'reader',
       title: t('文本閱讀器', 'Bilingual Academic Reader'),
-      subtitle: t('Philological Bilingual Reader', 'Multilingual Papers · Notes · KB · Review'),
+      subtitle: t('多語文獻 · 筆記 · 知識庫 · 綜述', 'Multilingual Papers · Notes · KB · Review'),
       description: t(
         '多語言論文、專著精讀；個人讀書筆記；知識庫；文獻綜述',
         'Close reading of multilingual papers & monographs; personal study notes; cross-document Knowledge Base; Forschungsgeschichte reviews',

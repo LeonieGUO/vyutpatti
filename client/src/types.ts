@@ -27,6 +27,8 @@ export interface ParagraphItem {
   userNoteUpdatedAt?: string;
   tags?: string[];
   glossMarkdown?: string;
+  glossVerified?: boolean;
+  glossVerifiedAt?: string;
   pageRange?: string;
   noteId?: string;
   noteType?: 'footnote' | 'endnote';

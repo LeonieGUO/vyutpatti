@@ -1707,6 +1707,10 @@ app.post('/api/documents/:id/paragraphs/:pid/leipzig-gloss', async (req, res) =>
       selectedText && para.glossMarkdown && !req.body?.replace
         ? `${para.glossMarkdown.trim()}\n\n${result.markdown}`
         : result.markdown;
+    const isVerifiedCacheHit =
+      result.engineUsed === 'cache' && result.cacheStatus === 'verified';
+    para.glossVerified = isVerifiedCacheHit;
+    para.glossVerifiedAt = isVerifiedCacheHit ? new Date().toISOString() : undefined;
     saveDocument(doc);
 
     res.json({
@@ -2005,6 +2009,7 @@ app.patch('/api/documents/:id/paragraphs/:pid', (req, res) => {
     tags,
     glossMarkdown,
     syncCorpus,
+    verifyGloss,
   } = req.body || {};
 
   if (typeof source === 'string') para.source = source;
@@ -2024,8 +2029,14 @@ app.patch('/api/documents/:id/paragraphs/:pid', (req, res) => {
   if (typeof bookmarked === 'boolean') para.bookmarked = bookmarked;
   if (typeof glossMarkdown === 'string') {
     para.glossMarkdown = glossMarkdown.trim() || undefined;
+    if (!para.glossMarkdown) {
+      delete para.glossVerified;
+      delete para.glossVerifiedAt;
+    }
   } else if (glossMarkdown === null) {
     delete para.glossMarkdown;
+    delete para.glossVerified;
+    delete para.glossVerifiedAt;
   }
   if (typeof userNote === 'string') {
     para.userNote = userNote;
@@ -2038,28 +2049,40 @@ app.patch('/api/documents/:id/paragraphs/:pid', (req, res) => {
   scheduleQuietCloudPush();
 
   // Full-site live sync: editing transcription or Leipzig gloss in Reader automatically
-  // updates the Corpus, Morpheme Concordance, Lexicon Lookup & local gloss memory.
+  // updates the Corpus, Morpheme Concordance, Lexicon Lookup, Grammar/Terminology KB & local gloss memory.
   let corpusSync: {
     syncedCount: number;
     updatedKeys: string[];
     removedStaleKeys: string[];
     totalEntries: number;
+    syncedTermsCount: number;
+    syncedTerms: string[];
   } | undefined;
   const shouldSyncCorpus =
     syncCorpus !== false &&
-    (typeof glossMarkdown === 'string' || typeof source === 'string');
+    (typeof glossMarkdown === 'string' || typeof source === 'string' || verifyGloss === true);
   if (shouldSyncCorpus) {
     try {
       corpusSync = syncParagraphGlossToCorpus({
-        oldMarkdown: oldGlossMarkdown,
+        oldMarkdown: verifyGloss === true ? undefined : oldGlossMarkdown,
         newMarkdown: para.glossMarkdown,
         oldSource,
         newSource: para.source,
         sourceDoc: doc.title,
         status: 'verified',
-        engine: 'reader-manual-edit',
+        engine: verifyGloss === true ? 'reader-verified' : 'reader-manual-edit',
+        includeUnchangedCompounds: verifyGloss === true,
       });
-      if (corpusSync.syncedCount > 0 || corpusSync.removedStaleKeys.length > 0) {
+      if (corpusSync.syncedCount > 0 && para.glossMarkdown) {
+        para.glossVerified = true;
+        para.glossVerifiedAt = new Date().toISOString();
+        saveDocument(doc);
+      }
+      if (
+        corpusSync.syncedCount > 0 ||
+        corpusSync.removedStaleKeys.length > 0 ||
+        corpusSync.syncedTermsCount > 0
+      ) {
         notifyDataChanged('all');
         scheduleQuietCloudPush();
       }
@@ -4208,7 +4231,7 @@ if (fs.existsSync(clientDist)) {
 
 app.listen(PORT, '0.0.0.0', () => {
   const lan = getLanUrls(PORT);
-  console.log(`\n📚 Vyutpatti · Bilingual Philology Reader running on http://localhost:${PORT}`);
+  console.log(`\n📚 Vyutpatti · ཚིག་དོན་རིག་པ། running on http://localhost:${PORT}`);
   if (lan.length > 0) {
     console.log(`📱 Multi-device LAN access: ${lan.join(' | ')}\n`);
   }

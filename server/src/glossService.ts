@@ -11,9 +11,11 @@ import {
   buildGlossCacheKey,
   extractPersonalGlossHints,
   getRelevantGrammarPromptBlock,
+  getVerifiedTermOverridesForText,
   lookupGlossCache,
   storeGlossCache,
 } from './grammarKbService.js';
+import type { VerifiedTermOverride } from './corpusStore.js';
 import { isOpenAiCompatActive, streamOpenAiCompatChat } from './openaiCompatService.js';
 import { getSettings, resolveApiKey } from './storage.js';
 import { sanitizeThinkingLevelForModel } from './thinkingRouter.js';
@@ -53,12 +55,127 @@ export interface LeipzigGlossResult {
   syntaxNote?: string;
   detectedScript: string;
   engineUsed?: 'cache' | 'direct-paste' | 'local-tangut-glosser' | 'gemini-cli' | 'agy-cli' | 'gemini-api';
+  cacheStatus?: 'verified' | 'imported' | 'draft';
   tokenUsage: {
     inputTokens: number;
     outputTokens: number;
     thoughtTokens: number;
     totalTokens: number;
   };
+}
+
+function splitTokenEdges(raw: string): { lead: string; core: string; trail: string } {
+  const leadMatch = raw.match(/^[「『《〈"“‘(\[]+/);
+  const lead = leadMatch ? leadMatch[0] : '';
+  const rest = raw.slice(lead.length);
+  const trailMatch = rest.match(/[」』》〉"”’)\],.;:，。；：、！？!?།༎।॥]+$/);
+  const trail = trailMatch ? trailMatch[0] : '';
+  const core = trail ? rest.slice(0, rest.length - trail.length) : rest;
+  return { lead, core, trail };
+}
+
+/**
+ * Deterministically applies user-verified term overrides (`grammar_kb.json` user-term rules
+ * & `status === 'verified'` corpus tokens) onto parsed Leipzig sentences — supporting both
+ * single-token gloss replacement and greedy multi-token compound merging (1..4 tokens) while
+ * guaranteeing strict 1-to-1 `\gla` / `\glb` / `\glc` alignment.
+ */
+function applyVerifiedTermOverridesToSentences(
+  sentences: LeipzigSentence[],
+  overrides: VerifiedTermOverride[],
+): { sentences: LeipzigSentence[]; appliedCount: number } {
+  if (!overrides.length || !sentences.length) {
+    return { sentences, appliedCount: 0 };
+  }
+  const byForm = new Map<string, VerifiedTermOverride>();
+  for (const ov of overrides) {
+    if (ov.form && ov.glc && !byForm.has(ov.form)) {
+      byForm.set(ov.form, ov);
+    }
+  }
+  if (byForm.size === 0) {
+    return { sentences, appliedCount: 0 };
+  }
+
+  let appliedCount = 0;
+  const nextSentences = sentences.map((sent) => {
+    const tokens = Array.isArray(sent.tokens) ? sent.tokens : [];
+    const out: Array<{ gla: string; glb: string; glc: string }> = [];
+    let i = 0;
+
+    while (i < tokens.length) {
+      let matchedSpan = 0;
+      let matchedOverride: VerifiedTermOverride | null = null;
+      let matchedLead = '';
+      let matchedTrail = '';
+
+      const maxSpan = Math.min(4, tokens.length - i);
+      for (let span = maxSpan; span >= 1; span--) {
+        let combinedCore = '';
+        let valid = true;
+        let spanLead = '';
+        let spanTrail = '';
+
+        for (let k = 0; k < span; k++) {
+          const edges = splitTokenEdges(tokens[i + k].gla);
+          if (!edges.core) {
+            valid = false;
+            break;
+          }
+          if (k === 0) spanLead = edges.lead;
+          else if (edges.lead) {
+            valid = false;
+            break;
+          }
+          if (k === span - 1) spanTrail = edges.trail;
+          else if (edges.trail) {
+            valid = false;
+            break;
+          }
+          combinedCore += edges.core;
+        }
+
+        if (!valid) continue;
+        const ov = byForm.get(combinedCore);
+        if (ov) {
+          matchedSpan = span;
+          matchedOverride = ov;
+          matchedLead = spanLead;
+          matchedTrail = spanTrail;
+          break;
+        }
+      }
+
+      if (matchedOverride && matchedSpan >= 1) {
+        const mergedGlbs = tokens
+          .slice(i, i + matchedSpan)
+          .map((t) => String(t.glb || '').trim())
+          .filter(Boolean)
+          .join('-');
+        const nextGlb =
+          matchedSpan > 1
+            ? matchedOverride.glb || mergedGlbs || '—'
+            : tokens[i].glb && tokens[i].glb !== '—' && tokens[i].glb !== '?'
+              ? tokens[i].glb
+              : matchedOverride.glb || tokens[i].glb || '—';
+
+        out.push({
+          gla: `${matchedLead}${matchedOverride.form}${matchedTrail}`,
+          glb: nextGlb,
+          glc: matchedOverride.glc,
+        });
+        appliedCount += 1;
+        i += matchedSpan;
+      } else {
+        out.push(tokens[i]);
+        i += 1;
+      }
+    }
+
+    return { ...sent, tokens: out };
+  });
+
+  return { sentences: nextSentences, appliedCount };
 }
 
 function findPhilologyRoot(): string | null {
@@ -766,6 +883,7 @@ export async function streamGenerateLeipzigGloss(params: {
         syntaxNote: cached.syntaxNote,
         detectedScript: cached.detectedScript || pre.script,
         engineUsed: 'cache',
+        cacheStatus: cached.status || 'draft',
         tokenUsage: { inputTokens: 0, outputTokens: 0, thoughtTokens: 0, totalTokens: 0 },
       };
     }
@@ -776,14 +894,27 @@ export async function streamGenerateLeipzigGloss(params: {
   // 2.5 Optional Local Fine-Tuned Tangut NLP Engine (tangut-glosser MLX QLoRA · 0 Token!)
   if (pre.script === 'tangut' && settings.localTangutGlosserEnabled) {
     const baseUrl = (settings.localTangutGlosserUrl || 'http://127.0.0.1:8765').replace(/\/+$/, '');
-    params.onStatus?.(`正在呼叫本地微調西夏語 NLP 模型（${baseUrl} · 0 Token）…`);
+    const targetText = pre.normalized || raw;
+    const verifiedOverrides = getVerifiedTermOverridesForText('tangut', targetText, 24);
+    params.onStatus?.(
+      verifiedOverrides.length > 0
+        ? `正在呼叫本地微調西夏語 NLP 模型（${baseUrl} · 帶入 ${verifiedOverrides.length} 條個人審定詞彙 · 0 Token）…`
+        : `正在呼叫本地微調西夏語 NLP 模型（${baseUrl} · 0 Token）…`,
+    );
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 45000);
       const resp = await fetch(`${baseUrl}/gloss`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: pre.normalized || raw }),
+        body: JSON.stringify({
+          text: targetText,
+          verifiedTerms: verifiedOverrides.map((v) => ({
+            form: v.form,
+            glb: v.glb,
+            glc: v.glc,
+          })),
+        }),
         signal: ctrl.signal,
       });
       clearTimeout(timer);
@@ -791,24 +922,32 @@ export async function streamGenerateLeipzigGloss(params: {
         const data = (await resp.json()) as { markdown?: string; engine?: string };
         const parsedLocal = parseGlossBlocksFromOutput(data.markdown || '');
         if (parsedLocal.sentences.length > 0) {
-          const md = compileLeipzigSentencesToMarkdown(parsedLocal.sentences, parsedLocal.syntaxNote);
+          const applied = applyVerifiedTermOverridesToSentences(
+            parsedLocal.sentences,
+            verifiedOverrides,
+          );
+          const md = compileLeipzigSentencesToMarkdown(applied.sentences, parsedLocal.syntaxNote);
           storeGlossCache({
             key: cacheKey,
             lang: 'tangut',
             status: 'draft',
             engine: data.engine || 'local-tangut-glosser',
-            textSnippet: (pre.normalized || raw).slice(0, 120),
+            textSnippet: targetText.slice(0, 120),
             markdown: md,
-            sentences: parsedLocal.sentences,
+            sentences: applied.sentences,
             syntaxNote: parsedLocal.syntaxNote,
             detectedScript: 'tangut',
             updatedAt: new Date().toISOString(),
           });
-          params.onStatus?.(`✓ 本地西夏語 NLP 模型完成（${data.engine || 'tangut-glosser'} · 0 Token）`);
+          const overrideSuffix =
+            applied.appliedCount > 0 ? ` · 已套用 ${applied.appliedCount} 處個人審定詞彙` : '';
+          params.onStatus?.(
+            `✓ 本地西夏語 NLP 模型完成（${data.engine || 'tangut-glosser'}${overrideSuffix} · 0 Token）`,
+          );
           params.onTextDelta?.(md);
           return {
             markdown: md,
-            sentences: parsedLocal.sentences,
+            sentences: applied.sentences,
             syntaxNote: parsedLocal.syntaxNote,
             detectedScript: 'tangut',
             engineUsed: 'local-tangut-glosser',

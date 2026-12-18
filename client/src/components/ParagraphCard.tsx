@@ -119,7 +119,8 @@ interface ParagraphCardProps {
     id: string,
     glossMarkdown: string,
     syncCorpus: boolean,
-  ) => Promise<{ syncedCount?: number } | void>;
+    verifyGloss?: boolean,
+  ) => Promise<{ syncedCount?: number; syncedTermsCount?: number; syncedTerms?: string[] } | void>;
   onGenerateParagraphGloss: (id: string, selectedText?: string, replace?: boolean) => Promise<void>;
   onClearParagraphGloss: (id: string) => Promise<void>;
   onTextSelected: (paragraphId: string, text: string, rect: DOMRect) => void;
@@ -242,14 +243,45 @@ export function ParagraphCard({
     if (!onSaveGlossEdit) return;
     setSavingGlossEdit(true);
     try {
-      const res = await onSaveGlossEdit(paragraph.id, draftGloss, syncCorpusOnGlossEdit);
+      const res = await onSaveGlossEdit(paragraph.id, draftGloss, syncCorpusOnGlossEdit, false);
       setEditingGloss(false);
       if (res && typeof res.syncedCount === 'number' && res.syncedCount > 0) {
-        setCorpusSyncToast(`已連動更新全站語料庫、詞素索引與辭書例句（${res.syncedCount} 筆 · 已審定 Verified）`);
-        setTimeout(() => setCorpusSyncToast(''), 4000);
+        const termSuffix =
+          res.syncedTermsCount && res.syncedTermsCount > 0
+            ? `，並自動收錄 ${res.syncedTermsCount} 條術語進知識庫${
+                res.syncedTerms?.length ? `（${res.syncedTerms.slice(0, 4).join('、')}）` : ''
+              }`
+            : '';
+        setCorpusSyncToast(
+          `已連動更新全站語料庫（${res.syncedCount} 筆 · 已審定 Verified）${termSuffix}`,
+        );
+        setTimeout(() => setCorpusSyncToast(''), 5200);
       }
     } finally {
       setSavingGlossEdit(false);
+    }
+  };
+
+  const [verifyingGloss, setVerifyingGloss] = useState(false);
+  const handleQuickVerifyGloss = async () => {
+    if (!onSaveGlossEdit || !effectiveGlossMarkdown || verifyingGloss) return;
+    setVerifyingGloss(true);
+    try {
+      const res = await onSaveGlossEdit(paragraph.id, effectiveGlossMarkdown, true, true);
+      if (res && typeof res.syncedCount === 'number' && res.syncedCount > 0) {
+        const termSuffix =
+          res.syncedTermsCount && res.syncedTermsCount > 0
+            ? `，並收錄 ${res.syncedTermsCount} 條術語進知識庫${
+                res.syncedTerms?.length ? `（${res.syncedTerms.slice(0, 4).join('、')}）` : ''
+              }`
+            : '';
+        setCorpusSyncToast(
+          `已審定入庫（${res.syncedCount} 筆 · Verified）${termSuffix}`,
+        );
+        setTimeout(() => setCorpusSyncToast(''), 5200);
+      }
+    } finally {
+      setVerifyingGloss(false);
     }
   };
 
@@ -890,10 +922,25 @@ export function ParagraphCard({
         {hasSavedGloss && !editing && (
           <div className="mt-3.5 space-y-1.5" onClick={(e) => e.stopPropagation()}>
             <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              <span className="inline-flex items-center gap-1 font-medium" style={{ color: 'var(--accent)' }}>
-                <Languages className="w-3 h-3" />
-                <span>本段萊比錫標註（編輯後自動全站連動語料庫）</span>
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 font-medium" style={{ color: 'var(--accent)' }}>
+                  <Languages className="w-3 h-3" />
+                  <span>本段萊比錫標註（修正後自動連動語料庫與知識庫）</span>
+                </span>
+                {paragraph.glossVerified && (
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-medium"
+                    style={{
+                      backgroundColor: 'rgba(52, 211, 153, 0.14)',
+                      color: '#6ee7b7',
+                    }}
+                    title="此段標註已人工審定並寫入全站黃金語料庫與術語知識庫，往後自動標註會優先套用"
+                  >
+                    <Check className="w-2.5 h-2.5" />
+                    <span>已審定 Verified</span>
+                  </span>
+                )}
+              </div>
               <div className="flex items-center gap-1.5">
                 {onSaveGlossEdit && !editingGloss && (
                   <button
@@ -901,30 +948,48 @@ export function ParagraphCard({
                     onClick={handleOpenGlossEdit}
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full hover:opacity-85 cursor-pointer"
                     style={{ backgroundColor: 'rgba(231, 201, 138, 0.14)', color: 'var(--accent)' }}
-                    title="直接修改本段萊比錫標註（儲存後自動同步更新全站語料庫並升為已審定 Verified）"
+                    title="直接修改本段萊比錫標註（儲存後自動同步更新全站語料庫、詞素索引與術語知識庫，並升為已審定 Verified）"
                   >
                     <Edit3 className="w-2.5 h-2.5" />
                     <span>編輯 Gloss</span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  disabled={savingToCorpus}
-                  onClick={() => void handleSaveGlossToCorpus()}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full hover:opacity-85 cursor-pointer disabled:opacity-40"
-                  style={{
-                    backgroundColor: savedToCorpus ? 'rgba(52, 211, 153, 0.16)' : 'var(--bg-subtle)',
-                    color: savedToCorpus ? 'var(--emerald)' : 'var(--accent)',
-                  }}
-                  title="以「未校對 Draft」狀態存入個人語料庫，人工審定前不會回流 Prompt 與模型訓練"
-                >
-                  {savedToCorpus ? (
+                {onSaveGlossEdit && !editingGloss && !paragraph.glossVerified && (
+                  <button
+                    type="button"
+                    disabled={verifyingGloss}
+                    onClick={() => void handleQuickVerifyGloss()}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full hover:opacity-85 cursor-pointer disabled:opacity-40"
+                    style={{
+                      backgroundColor: 'rgba(52, 211, 153, 0.14)',
+                      color: '#6ee7b7',
+                    }}
+                    title="確認無誤並直接標記為「已審定 Verified」，同步寫入黃金語料庫與術語知識庫"
+                  >
                     <Check className="w-2.5 h-2.5" />
-                  ) : (
-                    <Database className="w-2.5 h-2.5" />
-                  )}
-                  <span>{savedToCorpus ? '已存待校草稿' : '存入語料庫 (待校)'}</span>
-                </button>
+                    <span>{verifyingGloss ? '審定中…' : '標記為已審定'}</span>
+                  </button>
+                )}
+                {!paragraph.glossVerified && (
+                  <button
+                    type="button"
+                    disabled={savingToCorpus}
+                    onClick={() => void handleSaveGlossToCorpus()}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full hover:opacity-85 cursor-pointer disabled:opacity-40"
+                    style={{
+                      backgroundColor: savedToCorpus ? 'rgba(52, 211, 153, 0.16)' : 'var(--bg-subtle)',
+                      color: savedToCorpus ? 'var(--emerald)' : 'var(--accent)',
+                    }}
+                    title="以「未校對 Draft」狀態暫存進待校清單，人工審定前不會回流 Prompt 與模型訓練"
+                  >
+                    {savedToCorpus ? (
+                      <Check className="w-2.5 h-2.5" />
+                    ) : (
+                      <Database className="w-2.5 h-2.5" />
+                    )}
+                    <span>{savedToCorpus ? '已存待校草稿' : '存入語料庫 (待校)'}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={glossing}
@@ -979,7 +1044,7 @@ export function ParagraphCard({
                       onChange={(e) => setSyncCorpusOnGlossEdit(e.target.checked)}
                       className="accent-[#e7c98a]"
                     />
-                    <span>同步更新全站語料庫、詞素索引與辭書例句（標記為「已審定 Verified」）</span>
+                    <span>同步更新全站語料庫、詞素索引、辭書例句與術語知識庫（自動標記為「已審定 Verified」）</span>
                   </label>
                   <div className="flex items-center gap-1.5">
                     <button

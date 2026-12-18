@@ -559,6 +559,8 @@ export interface ParagraphCorpusSyncInfo {
   updatedKeys: string[];
   removedStaleKeys: string[];
   totalEntries: number;
+  syncedTermsCount?: number;
+  syncedTerms?: string[];
 }
 
 export async function updateParagraphDetailed(
@@ -566,7 +568,12 @@ export async function updateParagraphDetailed(
   paragraphId: string,
   patch: Partial<
     Pick<ParagraphItem, 'source' | 'translation' | 'kind' | 'bookmarked' | 'userNote' | 'tags'>
-  > & { pageRange?: string | null; glossMarkdown?: string | null; syncCorpus?: boolean },
+  > & {
+    pageRange?: string | null;
+    glossMarkdown?: string | null;
+    syncCorpus?: boolean;
+    verifyGloss?: boolean;
+  },
 ): Promise<{ paragraph: ParagraphItem; corpusSync?: ParagraphCorpusSyncInfo }> {
   const res = await fetch(
     `/api/documents/${encodeURIComponent(docId)}/paragraphs/${encodeURIComponent(paragraphId)}`,
