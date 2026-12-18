@@ -253,9 +253,11 @@ export function HomePortalView({
         <div
           className="inline-flex items-center gap-2.5 px-3 py-1 rounded-full text-[12px] tracking-wide mb-5"
           style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.035)',
+            backgroundColor: 'var(--bg-card)',
             border: '1px solid var(--border-hairline)',
             color: 'var(--text-muted)',
+            backdropFilter: 'blur(14px)',
+            WebkitBackdropFilter: 'blur(14px)',
           }}
         >
           <span className="script-safe tracking-normal text-[14px]" style={{ color: 'var(--accent)' }}>
@@ -292,15 +294,18 @@ export function HomePortalView({
               onClick={card.onClick}
               className={`group text-left rounded-2xl p-5 sm:p-6 transition-all duration-200 cursor-pointer flex flex-col justify-between gap-5 ${'fullWidth' in card && card.fullWidth ? 'md:col-span-2' : ''}`}
               style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.028)',
+                backgroundColor: 'var(--bg-card)',
                 border: '1px solid var(--border-hairline)',
+                boxShadow: 'var(--shadow-card)',
+                backdropFilter: 'blur(var(--glass-blur))',
+                WebkitBackdropFilter: 'blur(var(--glass-blur))',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.055)';
-                e.currentTarget.style.borderColor = 'rgba(231, 201, 138, 0.22)';
+                e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
+                e.currentTarget.style.borderColor = 'var(--border-accent)';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.028)';
+                e.currentTarget.style.backgroundColor = 'var(--bg-card)';
                 e.currentTarget.style.borderColor = 'var(--border-hairline)';
               }}
             >
@@ -308,9 +313,9 @@ export function HomePortalView({
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+                      className="portal-card-icon w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors"
                       style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                        backgroundColor: 'var(--bg-subtle)',
                         color: card.accentDot,
                       }}
                     >
@@ -359,7 +364,7 @@ export function HomePortalView({
                 <span
                   className="px-2 py-0.5 rounded-md font-mono text-[10.5px]"
                   style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                    backgroundColor: 'var(--bg-subtle)',
                     color: 'var(--text-muted)',
                   }}
                 >

@@ -172,30 +172,56 @@
   color: #cbd5e1;
 }
 
-[data-theme="parchment"] .vakbod-hero-eyebrow {
-  color: #8a6420;
-  text-shadow: none;
+[data-theme="ivory"] .vakbod-hero-eyebrow {
+  color: #9a6b24;
+  text-shadow: 0 0 24px rgba(154, 107, 36, 0.18);
 }
 
-[data-theme="parchment"] .vakbod-hero-headline {
-  background: linear-gradient(180deg, #1c1917 30%, #57534e 100%);
+[data-theme="ivory"] .vakbod-hero-headline {
+  background: linear-gradient(180deg, #1f1a14 25%, #574a3c 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  filter: none;
+  filter: drop-shadow(0 2px 12px rgba(246, 241, 231, 0.9));
 }
 
-[data-theme="parchment"] .vakbod-hero-headline .line-philology {
-  background: linear-gradient(180deg, #8a6420 25%, #5c4010 100%);
+[data-theme="ivory"] .vakbod-hero-headline .line-philology {
+  background: linear-gradient(180deg, #8c3b24 20%, #9a6b24 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
-[data-theme="parchment"] .vakbod-hero-subtitle,
-[data-theme="parchment"] .vakbod-hero-subtitle em {
-  color: #44403c;
-  text-shadow: none;
+[data-theme="ivory"] .vakbod-hero-subtitle,
+[data-theme="ivory"] .vakbod-hero-subtitle em {
+  color: #4f4438;
+  text-shadow: 0 1px 10px rgba(246, 241, 231, 0.92);
+}
+
+[data-theme="sepia"] .vakbod-hero-eyebrow {
+  color: #8b5a14;
+  text-shadow: 0 0 22px rgba(139, 90, 20, 0.18);
+}
+
+[data-theme="sepia"] .vakbod-hero-headline {
+  background: linear-gradient(180deg, #2a1e13 25%, #5e4732 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 2px 12px rgba(234, 220, 197, 0.9));
+}
+
+[data-theme="sepia"] .vakbod-hero-headline .line-philology {
+  background: linear-gradient(180deg, #8a331d 20%, #7d4e10 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+[data-theme="sepia"] .vakbod-hero-subtitle,
+[data-theme="sepia"] .vakbod-hero-subtitle em {
+  color: #54402c;
+  text-shadow: 0 1px 10px rgba(234, 220, 197, 0.92);
 }
 
 /* =========================================================================
@@ -208,6 +234,8 @@
   --bg-surface: rgba(18, 18, 20, 0.82);
   --bg-elevated: rgba(22, 22, 26, 0.92);
   --bg-card: rgba(255, 255, 255, 0.03);
+  --bg-card-hover: rgba(255, 255, 255, 0.058);
+  --bg-inset: rgba(0, 0, 0, 0.24);
   --bg-subtle: rgba(255, 255, 255, 0.04);
   --bg-hover: rgba(255, 255, 255, 0.06);
   --bg-selected: rgba(255, 255, 255, 0.10);
@@ -238,77 +266,86 @@
   --show-atmosphere: 1;
 }
 
-/* Optional Daytime Paper Themes */
+/* =========================================================================
+   Museum Ivory-Silk Paper Theme (#F6F1E7 + Cinnabar-Bronze #8C3B24 + Xuan Ink Watermark)
+   ========================================================================= */
 [data-theme="ivory"] {
-  --bg-app: #f7f4ee;
-  --bg-chrome: rgba(250, 248, 243, 0.88);
-  --bg-surface: #faf8f3;
-  --bg-elevated: #ffffff;
-  --bg-card: rgba(33, 29, 24, 0.025);
-  --bg-subtle: rgba(33, 29, 24, 0.045);
-  --bg-hover: rgba(33, 29, 24, 0.055);
-  --bg-selected: rgba(33, 29, 24, 0.09);
-  --bg-active: rgba(33, 29, 24, 0.085);
-  --bg-translation: #f4efe6;
-  --border-hairline: rgba(33, 29, 24, 0.08);
-  --border-subtle: rgba(33, 29, 24, 0.10);
-  --border-strong: rgba(33, 29, 24, 0.18);
-  --border-accent: rgba(139, 58, 43, 0.25);
-  --text-primary: #1c1917;
-  --text-secondary: #57534e;
-  --text-muted: #78716c;
-  --accent: #8b3a2b;
-  --accent-soft: rgba(139, 58, 43, 0.10);
-  --accent-hover: #702d20;
-  --cta-bg: rgba(139, 58, 43, 0.12);
-  --cta-bg-hover: rgba(139, 58, 43, 0.18);
-  --cta-fg: #702d20;
-  --seg-track: rgba(33, 29, 24, 0.055);
-  --seg-thumb: #ffffff;
-  --seg-shadow: 0 1px 2px rgba(33, 29, 24, 0.10);
-  --gold: #9a6b2f;
-  --gold-soft: #f7eedc;
-  --emerald: #059669;
-  --shadow-card: 0 2px 8px rgba(33, 29, 24, 0.05);
-  --shadow-float: 0 16px 40px rgba(33, 29, 24, 0.14);
-  --glass-blur: 14px;
-  --show-atmosphere: 0;
+  --bg-app: #f6f1e7;
+  --bg-chrome: rgba(249, 245, 237, 0.80);
+  --bg-surface: rgba(251, 248, 241, 0.82);
+  --bg-elevated: rgba(255, 253, 249, 0.95);
+  --bg-card: rgba(255, 253, 248, 0.72);
+  --bg-card-hover: rgba(255, 254, 251, 0.90);
+  --bg-inset: rgba(46, 36, 24, 0.042);
+  --bg-subtle: rgba(46, 36, 24, 0.05);
+  --bg-hover: rgba(46, 36, 24, 0.068);
+  --bg-selected: rgba(140, 59, 36, 0.11);
+  --bg-active: rgba(140, 59, 36, 0.095);
+  --bg-translation: rgba(245, 239, 227, 0.78);
+  --border-hairline: rgba(46, 36, 24, 0.095);
+  --border-subtle: rgba(46, 36, 24, 0.13);
+  --border-strong: rgba(46, 36, 24, 0.22);
+  --border-accent: rgba(140, 59, 36, 0.30);
+  --text-primary: #1f1a14;
+  --text-secondary: #52473b;
+  --text-muted: #7d7061;
+  --accent: #8c3b24;
+  --accent-soft: rgba(140, 59, 36, 0.10);
+  --accent-hover: #702d1a;
+  --cta-bg: rgba(140, 59, 36, 0.12);
+  --cta-bg-hover: rgba(140, 59, 36, 0.19);
+  --cta-fg: #6f2c19;
+  --seg-track: rgba(46, 36, 24, 0.06);
+  --seg-thumb: rgba(255, 254, 251, 0.94);
+  --seg-shadow: 0 1px 3px rgba(46, 36, 24, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --gold: #9a6b24;
+  --gold-soft: rgba(154, 107, 36, 0.12);
+  --emerald: #047857;
+  --shadow-card: 0 12px 32px -14px rgba(46, 36, 24, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --shadow-float: 0 20px 48px -12px rgba(46, 36, 24, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-blur: 16px;
+  --show-atmosphere: 1;
 }
 
+/* =========================================================================
+   Khara-Khoto Antique Parchment / Sepia Theme (#EADCC5 + Lacquer Vermilion #8A331D)
+   ========================================================================= */
 [data-theme="sepia"] {
-  --bg-app: #efe6d5;
-  --bg-chrome: rgba(244, 236, 222, 0.88);
-  --bg-surface: #f4ecde;
-  --bg-elevated: #faf4e8;
-  --bg-card: rgba(44, 35, 25, 0.03);
-  --bg-subtle: rgba(44, 35, 25, 0.05);
-  --bg-hover: rgba(44, 35, 25, 0.065);
-  --bg-selected: rgba(44, 35, 25, 0.10);
-  --bg-active: rgba(44, 35, 25, 0.095);
-  --bg-translation: #ece1cd;
-  --border-hairline: rgba(44, 35, 25, 0.09);
-  --border-subtle: rgba(44, 35, 25, 0.12);
-  --border-strong: rgba(44, 35, 25, 0.20);
-  --border-accent: rgba(127, 47, 33, 0.25);
-  --text-primary: #292017;
-  --text-secondary: #5c4b39;
-  --text-muted: #826f59;
-  --accent: #7f2f21;
-  --accent-soft: rgba(127, 47, 33, 0.11);
-  --accent-hover: #652418;
-  --cta-bg: rgba(127, 47, 33, 0.13);
-  --cta-bg-hover: rgba(127, 47, 33, 0.20);
-  --cta-fg: #652418;
-  --seg-track: rgba(44, 35, 25, 0.06);
-  --seg-thumb: #faf4e8;
-  --seg-shadow: 0 1px 2px rgba(44, 35, 25, 0.12);
-  --gold: #8c5c1f;
-  --gold-soft: #eedfb9;
-  --emerald: #059669;
-  --shadow-card: 0 2px 8px rgba(44, 35, 25, 0.07);
-  --shadow-float: 0 16px 40px rgba(44, 35, 25, 0.16);
-  --glass-blur: 14px;
-  --show-atmosphere: 0;
+  --bg-app: #eadcc5;
+  --bg-chrome: rgba(238, 226, 206, 0.80);
+  --bg-surface: rgba(242, 232, 214, 0.82);
+  --bg-elevated: rgba(249, 242, 229, 0.95);
+  --bg-card: rgba(248, 240, 224, 0.70);
+  --bg-card-hover: rgba(252, 246, 234, 0.88);
+  --bg-inset: rgba(62, 43, 24, 0.055);
+  --bg-subtle: rgba(62, 43, 24, 0.062);
+  --bg-hover: rgba(62, 43, 24, 0.082);
+  --bg-selected: rgba(138, 51, 29, 0.13);
+  --bg-active: rgba(138, 51, 29, 0.11);
+  --bg-translation: rgba(233, 220, 198, 0.80);
+  --border-hairline: rgba(62, 43, 24, 0.12);
+  --border-subtle: rgba(62, 43, 24, 0.16);
+  --border-strong: rgba(62, 43, 24, 0.26);
+  --border-accent: rgba(138, 51, 29, 0.34);
+  --text-primary: #2a1e13;
+  --text-secondary: #5b4632;
+  --text-muted: #7d654e;
+  --accent: #8a331d;
+  --accent-soft: rgba(138, 51, 29, 0.11);
+  --accent-hover: #6c2513;
+  --cta-bg: rgba(138, 51, 29, 0.13);
+  --cta-bg-hover: rgba(138, 51, 29, 0.21);
+  --cta-fg: #6b2412;
+  --seg-track: rgba(62, 43, 24, 0.075);
+  --seg-thumb: rgba(252, 246, 234, 0.94);
+  --seg-shadow: 0 1px 3px rgba(62, 43, 24, 0.14), inset 0 1px 0 rgba(255, 250, 240, 0.85);
+  --gold: #8b5a14;
+  --gold-soft: rgba(139, 90, 20, 0.14);
+  --emerald: #065f46;
+  --shadow-card: 0 14px 36px -14px rgba(62, 43, 24, 0.18), inset 0 1px 0 rgba(255, 250, 240, 0.72);
+  --shadow-float: 0 22px 50px -12px rgba(62, 43, 24, 0.24), inset 0 1px 0 rgba(255, 250, 240, 0.82);
+  --glass-blur: 16px;
+  --show-atmosphere: 1;
 }
 
 :root {
@@ -396,6 +433,117 @@ body,
       rgba(9, 9, 11, 0.28) 56%,
       rgba(9, 9, 11, 0.55) 100%
     );
+}
+
+/* Ivory (宣紙象牙): Inverted calligraphy watermark in warm archival ink */
+[data-theme="ivory"] .bg-manuscript {
+  opacity: 0.15;
+  mix-blend-mode: multiply;
+  filter: invert(1) sepia(0.34) saturate(0.58) contrast(1.08) brightness(1.03);
+}
+
+[data-theme="ivory"] .bg-aurora {
+  background:
+    radial-gradient(ellipse 84% 78% at 50% 56%, transparent 38%, rgba(246, 241, 231, 0.82) 100%),
+    radial-gradient(ellipse 64% 44% at 18% 104%, rgba(154, 107, 36, 0.11), transparent 68%),
+    radial-gradient(ellipse 60% 44% at 82% 104%, rgba(140, 59, 36, 0.08), transparent 66%),
+    linear-gradient(
+      to bottom,
+      rgba(246, 241, 231, 0.96) 0%,
+      rgba(246, 241, 231, 0.70) 24%,
+      rgba(246, 241, 231, 0.22) 58%,
+      rgba(246, 241, 231, 0.48) 100%
+    );
+}
+
+/* Sepia (古卷羊皮): Aged walnut-ink calligraphy infused into warm Khara-Khoto parchment */
+[data-theme="sepia"] .bg-manuscript {
+  opacity: 0.22;
+  mix-blend-mode: multiply;
+  filter: invert(1) sepia(0.74) saturate(0.84) contrast(1.14) brightness(0.95);
+}
+
+[data-theme="sepia"] .bg-aurora {
+  background:
+    radial-gradient(ellipse 84% 78% at 50% 56%, transparent 34%, rgba(188, 160, 122, 0.34) 100%),
+    radial-gradient(ellipse 68% 46% at 18% 105%, rgba(139, 90, 20, 0.18), transparent 68%),
+    radial-gradient(ellipse 62% 46% at 82% 105%, rgba(138, 51, 29, 0.14), transparent 66%),
+    linear-gradient(
+      to bottom,
+      rgba(234, 220, 197, 0.95) 0%,
+      rgba(234, 220, 197, 0.68) 24%,
+      rgba(234, 220, 197, 0.20) 58%,
+      rgba(220, 198, 164, 0.46) 100%
+    );
+}
+
+/* Light Paper Theme Adaptation for Inline Glass Surfaces & Archival Semantic Badges */
+[data-theme="ivory"] [style*="rgba(255, 255, 255, 0.02"],
+[data-theme="ivory"] [style*="rgba(255, 255, 255, 0.03"],
+[data-theme="ivory"] [style*="rgba(255, 255, 255, 0.04"] {
+  background-color: var(--bg-card) !important;
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+[data-theme="sepia"] [style*="rgba(255, 255, 255, 0.02"],
+[data-theme="sepia"] [style*="rgba(255, 255, 255, 0.03"],
+[data-theme="sepia"] [style*="rgba(255, 255, 255, 0.04"] {
+  background-color: var(--bg-card) !important;
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+[data-theme="ivory"] [style*="rgba(0, 0, 0, 0.2"],
+[data-theme="ivory"] [style*="rgba(0, 0, 0, 0.3"],
+[data-theme="ivory"] [style*="rgba(0, 0, 0, 0.4"],
+[data-theme="sepia"] [style*="rgba(0, 0, 0, 0.2"],
+[data-theme="sepia"] [style*="rgba(0, 0, 0, 0.3"],
+[data-theme="sepia"] [style*="rgba(0, 0, 0, 0.4"] {
+  background-color: var(--bg-inset) !important;
+  border-color: var(--border-hairline) !important;
+}
+[data-theme="ivory"] [style*="color: rgb(110, 231, 183)"],
+[data-theme="ivory"] [style*="color: #6ee7b7"],
+[data-theme="sepia"] [style*="color: rgb(110, 231, 183)"],
+[data-theme="sepia"] [style*="color: #6ee7b7"] {
+  color: #047857 !important;
+}
+[data-theme="ivory"] [style*="color: rgb(252, 211, 77)"],
+[data-theme="ivory"] [style*="color: #fcd34d"],
+[data-theme="ivory"] [style*="color: #fde68a"],
+[data-theme="sepia"] [style*="color: rgb(252, 211, 77)"],
+[data-theme="sepia"] [style*="color: #fcd34d"],
+[data-theme="sepia"] [style*="color: #fde68a"] {
+  color: #9a5b08 !important;
+}
+[data-theme="ivory"] [style*="color: rgb(125, 211, 252)"],
+[data-theme="ivory"] [style*="color: #7dd3fc"],
+[data-theme="ivory"] [style*="color: #93c5fd"],
+[data-theme="sepia"] [style*="color: rgb(125, 211, 252)"],
+[data-theme="sepia"] [style*="color: #7dd3fc"],
+[data-theme="sepia"] [style*="color: #93c5fd"] {
+  color: #0369a1 !important;
+}
+[data-theme="ivory"] [style*="color: rgb(196, 181, 253)"],
+[data-theme="ivory"] [style*="color: #c4b5fd"],
+[data-theme="ivory"] [style*="color: #a5b4fc"],
+[data-theme="sepia"] [style*="color: rgb(196, 181, 253)"],
+[data-theme="sepia"] [style*="color: #c4b5fd"],
+[data-theme="sepia"] [style*="color: #a5b4fc"] {
+  color: #6d28d9 !important;
+}
+[data-theme="ivory"] .text-zinc-400,
+[data-theme="sepia"] .text-zinc-400 {
+  color: var(--text-muted) !important;
+}
+[data-theme="ivory"] .border-white\/\[0\.06\],
+[data-theme="sepia"] .border-white\/\[0\.06\] {
+  border-color: var(--border-hairline) !important;
+}
+[data-theme="ivory"] .portal-card-icon svg,
+[data-theme="sepia"] .portal-card-icon svg {
+  filter: brightness(0.70) saturate(1.18);
 }
 
 .glass-panel {
