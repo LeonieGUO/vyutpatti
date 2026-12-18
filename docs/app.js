@@ -966,7 +966,7 @@
     if (presetQuery !== undefined && qEl) qEl.value = presetQuery;
 
     if (!corpusReady) {
-      if (statusEl) statusEl.textContent = t('正在載入居庸關黃金語料庫…', 'Loading Juyongguan starter corpus…');
+      if (statusEl) statusEl.textContent = t('正在載入語料庫測試用頁…', 'Loading corpus test page…');
       await loadCorpus();
       corpusReady = true;
       if (statusEl) {
