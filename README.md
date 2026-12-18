@@ -211,6 +211,7 @@ Vyutpatti builds upon and gratefully acknowledges the open scholarly resources, 
 - **Zhang Enfu (張恩輔) — *General Catalog of Extant Tangut and Khara-Khoto Manuscripts* (2024 Edition, [Academia.edu](https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_))**: For compiling the comprehensive 815-page international shelfmark catalog of extant Tangut and Khara-Khoto collections.
 - **SIL International & Tiro Typeworks**: For the open-licensed **Charis SIL**, **Gentium Plus**, and **Tiro Devanagari Sanskrit** typefaces.
 - **Zhouyang Ma (馬洲洋) & Classmates in the Tangut Language Course**: Warmest gratitude to my Tangut teacher, Zhouyang Ma—whose open-access study *“Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources”* (*JAOS* 145.1, 2025) also serves as Vyutpatti's bundled sample reading paper—and to my classmates in the Tangut course for giving me the inspiration and motivation to build this web application.
+- **Google AI Ultra**: Grateful thanks to Google AI Ultra for coding assistance throughout the development of Vyutpatti.
 
 ---
 
@@ -429,6 +430,7 @@ Vyutpatti 的建置深深得益於學術界與開源社群所打造的開放語�
 - **張恩輔《存世西夏及黑水城文獻總目錄（2024）》（[Academia.edu](https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_)）**：編纂涵蓋全球 21 大館藏的 815 頁國際黑水城文獻總目與館藏編號索引。
 - **SIL International 與 Tiro Typeworks**：提供開源授權的 **Charis SIL**、**Gentium Plus** 與 **Tiro Devanagari Sanskrit** 字體。
 - **馬洲洋老師（Zhouyang Ma）與西夏語課堂同學**：由衷感謝我的西夏語老師馬洲洋——其開放取用論文《*Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources*》（*JAOS* 145.1, 2025）亦作為 Vyutpatti 內附的範例閱讀文獻——以及一同修習西夏語的同學們，給予我開發這套應用程式的靈感與動力。
+- **Google AI Ultra**：感謝 Google AI Ultra 提供的代碼幫助。
 
 ---
 
