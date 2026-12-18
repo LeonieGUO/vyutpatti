@@ -345,6 +345,57 @@ export interface LibrarySearchHit {
   score: number;
 }
 
+export interface ReaderDocMetaHit {
+  docId: string;
+  title: string;
+  authors?: string;
+  citation?: string;
+  folderId?: string;
+  tags: string[];
+  sourceLang: string;
+  paragraphCount: number;
+  matchedFields: ('title' | 'authors' | 'citation' | 'tags' | 'outline')[];
+  matchedHeadings: {
+    title: string;
+    paragraphId: string;
+    paragraphIndex: number;
+    level: number;
+  }[];
+  score: number;
+}
+
+export interface ReaderPassageMatch {
+  paragraphId: string;
+  paragraphIndex: number;
+  pageRange?: string;
+  matchIn: 'source' | 'translation' | 'gloss' | 'user_note' | 'note';
+  snippet: string;
+  score: number;
+}
+
+export interface ReaderDocPassageGroup {
+  docId: string;
+  title: string;
+  authors?: string;
+  folderId?: string;
+  tags: string[];
+  totalHits: number;
+  topScore: number;
+  matches: ReaderPassageMatch[];
+}
+
+export interface ReaderSearchResult {
+  query: string;
+  normalizedTerms: string[];
+  scope: 'all' | 'metadata' | 'fulltext';
+  documents: ReaderDocMetaHit[];
+  groupedPassages: ReaderDocPassageGroup[];
+  totalDocumentMatches: number;
+  totalPassageDocs: number;
+  totalPassageHits: number;
+  elapsedMs: number;
+}
+
 export interface KbSourceRef {
   sourceIndex: number;
   docId: string;

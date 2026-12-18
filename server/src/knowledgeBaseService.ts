@@ -15,6 +15,12 @@ import {
   saveSettings,
 } from './storage.js';
 import { getStyleGuidePromptBlock } from './styleGuideService.js';
+import {
+  countNormalizedOccurrences,
+  findNormalizedMatchOffset,
+  normalizeForSearch,
+  tokenizeSearchQuery,
+} from './searchNormalize.js';
 import { sanitizeThinkingLevelForModel } from './thinkingRouter.js';
 import type { CitationItem, DocumentRecord, KbSourceRef } from './types.js';
 import { recordUsage } from './usageService.js';
@@ -168,14 +174,7 @@ export interface LibrarySearchHit {
 function buildSnippet(text: string, terms: string[], maxLen = 220): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (clean.length <= maxLen) return clean;
-  const lower = clean.toLowerCase();
-  let firstPos = -1;
-  for (const t of terms) {
-    const idx = lower.indexOf(t);
-    if (idx !== -1 && (firstPos === -1 || idx < firstPos)) {
-      firstPos = idx;
-    }
-  }
+  const firstPos = findNormalizedMatchOffset(clean, terms);
   if (firstPos === -1) return `${clean.slice(0, maxLen)}…`;
   const start = Math.max(0, firstPos - 60);
   const end = Math.min(clean.length, start + maxLen);
@@ -183,16 +182,13 @@ function buildSnippet(text: string, terms: string[], maxLen = 220): string {
 }
 
 function tokenizeQuery(query: string): string[] {
-  return query
-    .toLowerCase()
-    .split(/[\s,，。、;；:：?!？！]+/)
-    .map((t) => t.trim())
-    .filter((t) => t.length >= 1);
+  return tokenizeSearchQuery(query);
 }
 
 /**
  * Fast multi-document search across all source paragraphs, Traditional Chinese translations,
- * and saved Gemini study notes (supports Sanskrit IAST, Tibetan, Tangut, CJK, Latin).
+ * and saved Gemini study notes (diacritic-insensitive + Traditional/Simplified unified;
+ * supports Sanskrit IAST, Tibetan, Tangut, CJK, Latin).
  */
 export function searchKnowledgeBase(
   query: string,
@@ -202,7 +198,7 @@ export function searchKnowledgeBase(
   const q = query.trim();
   if (!q) return [];
   const terms = tokenizeQuery(q);
-  const qLower = q.toLowerCase();
+  const qNorm = normalizeForSearch(q);
 
   const summaries = listDocuments();
   const targetSummaries =
@@ -218,19 +214,19 @@ export function searchKnowledgeBase(
     const notes = getNotes(doc.id);
 
     for (const para of doc.paragraphs) {
-      const srcLower = para.source.toLowerCase();
-      const zhLower = para.translation.toLowerCase();
+      const srcNorm = normalizeForSearch(para.source);
+      const zhNorm = normalizeForSearch(para.translation);
 
       let srcScore = 0;
       let zhScore = 0;
 
-      if (srcLower.includes(qLower)) srcScore += 10;
-      if (zhLower.includes(qLower)) zhScore += 10;
+      if (qNorm && srcNorm.includes(qNorm)) srcScore += 10;
+      if (qNorm && zhNorm.includes(qNorm)) zhScore += 10;
 
       for (const term of terms) {
         if (term.length < 2 && terms.length > 1) continue;
-        if (srcLower.includes(term)) srcScore += 3;
-        if (zhLower.includes(term)) zhScore += 3;
+        if (srcNorm.includes(term)) srcScore += 3;
+        if (zhNorm.includes(term)) zhScore += 3;
       }
 
       if (srcScore > 0 || zhScore > 0) {
@@ -256,11 +252,11 @@ export function searchKnowledgeBase(
         ]
           .filter(Boolean)
           .join(' ');
-        const uLower = userNoteText.toLowerCase();
-        let uScore = uLower.includes(qLower) ? 12 : 0;
+        const uNorm = normalizeForSearch(userNoteText);
+        let uScore = qNorm && uNorm.includes(qNorm) ? 12 : 0;
         for (const term of terms) {
           if (term.length < 2 && terms.length > 1) continue;
-          if (uLower.includes(term)) uScore += 3.5;
+          if (uNorm.includes(term)) uScore += 3.5;
         }
         if (uScore > 0) {
           hits.push({
@@ -279,11 +275,11 @@ export function searchKnowledgeBase(
       const thread = notes[para.id];
       if (thread && thread.messages.length > 0) {
         const combinedNotes = thread.messages.map((m) => m.content).join('\n');
-        const noteLower = combinedNotes.toLowerCase();
-        let noteScore = noteLower.includes(qLower) ? 9 : 0;
+        const noteNorm = normalizeForSearch(combinedNotes);
+        let noteScore = qNorm && noteNorm.includes(qNorm) ? 9 : 0;
         for (const term of terms) {
           if (term.length < 2 && terms.length > 1) continue;
-          if (noteLower.includes(term)) noteScore += 2.5;
+          if (noteNorm.includes(term)) noteScore += 2.5;
         }
         if (noteScore > 0) {
           hits.push({
@@ -306,11 +302,11 @@ export function searchKnowledgeBase(
   if (includeStandalone) {
     for (const sNote of getStandaloneNotes()) {
       const hay = `${sNote.title}\n${sNote.content}\n${sNote.tags.map((t) => `#${t}`).join(' ')}`;
-      const hLower = hay.toLowerCase();
-      let sScore = hLower.includes(qLower) ? 12 : 0;
+      const hNorm = normalizeForSearch(hay);
+      let sScore = qNorm && hNorm.includes(qNorm) ? 12 : 0;
       for (const term of terms) {
         if (term.length < 2 && terms.length > 1) continue;
-        if (hLower.includes(term)) sScore += 3.5;
+        if (hNorm.includes(term)) sScore += 3.5;
       }
       if (sScore > 0) {
         hits.push({
@@ -327,6 +323,351 @@ export function searchKnowledgeBase(
   }
 
   return hits.sort((a, b) => b.score - a.score).slice(0, limit);
+}
+
+export interface ReaderDocMetaHit {
+  docId: string;
+  title: string;
+  authors?: string;
+  citation?: string;
+  folderId?: string;
+  tags: string[];
+  sourceLang: string;
+  paragraphCount: number;
+  matchedFields: ('title' | 'authors' | 'citation' | 'tags' | 'outline')[];
+  matchedHeadings: {
+    title: string;
+    paragraphId: string;
+    paragraphIndex: number;
+    level: number;
+  }[];
+  score: number;
+}
+
+export interface ReaderPassageMatch {
+  paragraphId: string;
+  paragraphIndex: number;
+  pageRange?: string;
+  matchIn: 'source' | 'translation' | 'gloss' | 'user_note' | 'note';
+  snippet: string;
+  score: number;
+}
+
+export interface ReaderDocPassageGroup {
+  docId: string;
+  title: string;
+  authors?: string;
+  folderId?: string;
+  tags: string[];
+  totalHits: number;
+  topScore: number;
+  matches: ReaderPassageMatch[];
+}
+
+export interface ReaderSearchResult {
+  query: string;
+  normalizedTerms: string[];
+  scope: 'all' | 'metadata' | 'fulltext';
+  documents: ReaderDocMetaHit[];
+  groupedPassages: ReaderDocPassageGroup[];
+  totalDocumentMatches: number;
+  totalPassageDocs: number;
+  totalPassageHits: number;
+  elapsedMs: number;
+}
+
+function scoreNormalizedField(normText: string, qNorm: string, terms: string[], exactWeight: number, termWeight: number): number {
+  if (!normText) return 0;
+  let s = 0;
+  if (qNorm && normText.includes(qNorm)) {
+    s += exactWeight;
+  }
+  let matchedTerms = 0;
+  for (const t of terms) {
+    if (normText.includes(t)) {
+      s += termWeight;
+      matchedTerms++;
+    }
+  }
+  if (terms.length > 1 && matchedTerms === terms.length) {
+    s += exactWeight * 0.6;
+  }
+  return s;
+}
+
+/**
+ * Unified Reader Library & Full-Text Search:
+ *  - Metadata search: matches author, paper/monograph title, citation, tags, and section outline headings.
+ *  - Full-text keyword search: searches all paragraphs (source, translation, Leipzig gloss, user notes,
+ *    and Gemini notes) across the entire library, grouped by document with hit counts & highlighted snippets.
+ *  - Diacritic-insensitive (Atisa <-> Atiśa / Atīśa) and Traditional/Simplified unified (阿底峽 <-> 阿底峡).
+ */
+export function searchReaderLibrary(params: {
+  query: string;
+  scope?: 'all' | 'metadata' | 'fulltext';
+  folderId?: string;
+  maxDocs?: number;
+  maxPassageDocs?: number;
+  maxMatchesPerDoc?: number;
+}): ReaderSearchResult {
+  const started = Date.now();
+  const q = params.query.trim();
+  const scope = params.scope || 'all';
+  const maxDocs = params.maxDocs ?? 50;
+  const maxPassageDocs = params.maxPassageDocs ?? 40;
+  const maxMatchesPerDoc = params.maxMatchesPerDoc ?? 5;
+
+  if (!q) {
+    return {
+      query: '',
+      normalizedTerms: [],
+      scope,
+      documents: [],
+      groupedPassages: [],
+      totalDocumentMatches: 0,
+      totalPassageDocs: 0,
+      totalPassageHits: 0,
+      elapsedMs: 0,
+    };
+  }
+
+  const qNorm = normalizeForSearch(q);
+  const terms = tokenizeSearchQuery(q);
+  const effectiveTerms = terms.length > 0 ? terms : [qNorm];
+
+  let summaries = listDocuments();
+  if (params.folderId && params.folderId !== 'all') {
+    if (params.folderId === 'uncategorized') {
+      summaries = summaries.filter((d) => !d.folderId);
+    } else {
+      summaries = summaries.filter((d) => d.folderId === params.folderId);
+    }
+  }
+
+  const docMatches: ReaderDocMetaHit[] = [];
+  const passageGroups: ReaderDocPassageGroup[] = [];
+  let totalPassageHits = 0;
+
+  for (const summary of summaries) {
+    const doc = getDocument(summary.id);
+    if (!doc) continue;
+
+    // 1. Metadata & Outline Headings search
+    if (scope === 'all' || scope === 'metadata') {
+      const matchedFields: ('title' | 'authors' | 'citation' | 'tags' | 'outline')[] = [];
+      let metaScore = 0;
+
+      const tScore = scoreNormalizedField(normalizeForSearch(doc.title || ''), qNorm, effectiveTerms, 24, 7);
+      if (tScore > 0) {
+        matchedFields.push('title');
+        metaScore += tScore;
+      }
+
+      const aScore = scoreNormalizedField(normalizeForSearch(doc.authors || ''), qNorm, effectiveTerms, 26, 8);
+      if (aScore > 0) {
+        matchedFields.push('authors');
+        metaScore += aScore;
+      }
+
+      const cScore = scoreNormalizedField(normalizeForSearch(doc.citation || ''), qNorm, effectiveTerms, 16, 5);
+      if (cScore > 0) {
+        matchedFields.push('citation');
+        metaScore += cScore;
+      }
+
+      const tagsStr = (doc.tags || []).join(' ');
+      const tagScore = scoreNormalizedField(normalizeForSearch(tagsStr), qNorm, effectiveTerms, 18, 6);
+      if (tagScore > 0) {
+        matchedFields.push('tags');
+        metaScore += tagScore;
+      }
+
+      // Check outline headings AND heading-kind paragraphs
+      const matchedHeadings: { title: string; paragraphId: string; paragraphIndex: number; level: number }[] = [];
+      const seenHeadingPids = new Set<string>();
+      for (const item of doc.outline || []) {
+        const hNorm = normalizeForSearch(`${item.title} ${item.sourceTitle || ''}`);
+        const hScore = scoreNormalizedField(hNorm, qNorm, effectiveTerms, 14, 4);
+        if (hScore > 0) {
+          seenHeadingPids.add(item.paragraphId);
+          matchedHeadings.push({
+            title: item.title,
+            paragraphId: item.paragraphId,
+            paragraphIndex: item.paragraphIndex,
+            level: item.level,
+          });
+          metaScore += Math.min(hScore, 16);
+        }
+      }
+      if (matchedHeadings.length < 5) {
+        for (const para of doc.paragraphs) {
+          if (para.kind !== 'heading' || seenHeadingPids.has(para.id)) continue;
+          const hNorm = normalizeForSearch(`${para.source} ${para.translation}`);
+          const hScore = scoreNormalizedField(hNorm, qNorm, effectiveTerms, 12, 3.5);
+          if (hScore > 0) {
+            seenHeadingPids.add(para.id);
+            matchedHeadings.push({
+              title: (para.translation || para.source).replace(/\s+/g, ' ').trim().slice(0, 110),
+              paragraphId: para.id,
+              paragraphIndex: para.index,
+              level: para.headingLevel || 2,
+            });
+            metaScore += Math.min(hScore, 12);
+            if (matchedHeadings.length >= 6) break;
+          }
+        }
+      }
+      if (matchedHeadings.length > 0) {
+        matchedFields.push('outline');
+      }
+
+      // Require all terms to appear somewhere across the combined metadata if multi-term query
+      if (matchedFields.length > 0) {
+        const combinedMeta = normalizeForSearch(
+          [doc.title, doc.authors, doc.citation, tagsStr, ...matchedHeadings.map((h) => h.title)].filter(Boolean).join(' '),
+        );
+        const allTermsPresent =
+          effectiveTerms.length <= 1 || effectiveTerms.every((t) => combinedMeta.includes(t));
+        if (allTermsPresent) {
+          docMatches.push({
+            docId: doc.id,
+            title: doc.title,
+            authors: Array.isArray(doc.authors) ? (doc.authors as unknown as string[]).join(', ') : doc.authors,
+            citation: doc.citation,
+            folderId: doc.folderId,
+            tags: doc.tags || [],
+            sourceLang: doc.sourceLang,
+            paragraphCount: doc.paragraphs.length,
+            matchedFields,
+            matchedHeadings: matchedHeadings.slice(0, 4),
+            score: metaScore,
+          });
+        }
+      }
+    }
+
+    // 2. Full-Text Keyword Search across paragraphs, glosses, and notes
+    if (scope === 'all' || scope === 'fulltext') {
+      const notes = getNotes(doc.id);
+      const docHits: ReaderPassageMatch[] = [];
+      let docTotalOccurrences = 0;
+
+      for (const para of doc.paragraphs) {
+        const srcNorm = normalizeForSearch(para.source);
+        const zhNorm = normalizeForSearch(para.translation);
+        const glossNorm = para.glossMarkdown ? normalizeForSearch(para.glossMarkdown) : '';
+        const userNorm = para.userNote ? normalizeForSearch(para.userNote) : '';
+
+        // Fast-path check for multi-term queries: require exact phrase OR all terms in the paragraph
+        const combinedParaNorm = `${srcNorm} ${zhNorm} ${glossNorm} ${userNorm}`;
+        const hasExact = qNorm.length > 0 && combinedParaNorm.includes(qNorm);
+        const hasAllTerms =
+          hasExact ||
+          (effectiveTerms.length > 0 && effectiveTerms.every((t) => combinedParaNorm.includes(t)));
+
+        if (hasAllTerms) {
+          const srcScore = scoreNormalizedField(srcNorm, qNorm, effectiveTerms, 12, 3.5);
+          const zhScore = scoreNormalizedField(zhNorm, qNorm, effectiveTerms, 12, 3.5);
+          const glossScore = glossNorm ? scoreNormalizedField(glossNorm, qNorm, effectiveTerms, 10, 3) : 0;
+          const userScore = userNorm ? scoreNormalizedField(userNorm, qNorm, effectiveTerms, 13, 4) : 0;
+
+          let bestIn: ReaderPassageMatch['matchIn'] = 'source';
+          let bestScore = srcScore;
+          let snippetBase = para.source;
+
+          if (zhScore > bestScore) {
+            bestIn = 'translation';
+            bestScore = zhScore;
+            snippetBase = para.translation;
+          }
+          if (glossScore > bestScore) {
+            bestIn = 'gloss';
+            bestScore = glossScore;
+            snippetBase = para.glossMarkdown || para.source;
+          }
+          if (userScore > bestScore) {
+            bestIn = 'user_note';
+            bestScore = userScore;
+            snippetBase = para.userNote || para.source;
+          }
+
+          if (bestScore > 0) {
+            const occ = Math.max(
+              1,
+              countNormalizedOccurrences(
+                bestIn === 'translation' ? zhNorm : bestIn === 'gloss' ? glossNorm : bestIn === 'user_note' ? userNorm : srcNorm,
+                qNorm,
+                effectiveTerms,
+              ),
+            );
+            docTotalOccurrences += occ;
+            docHits.push({
+              paragraphId: para.id,
+              paragraphIndex: para.index,
+              pageRange: para.pageRange,
+              matchIn: bestIn,
+              snippet: buildSnippet(snippetBase, effectiveTerms, 230),
+              score: bestScore + Math.min(occ, 5) * 0.5,
+            });
+          }
+        }
+
+        // Also check saved Gemini Q&A notes on this paragraph
+        const thread = notes[para.id];
+        if (thread && thread.messages.length > 0) {
+          const combinedNotes = thread.messages.map((m) => m.content).join('\n');
+          const nNorm = normalizeForSearch(combinedNotes);
+          const nHas =
+            (qNorm.length > 0 && nNorm.includes(qNorm)) ||
+            (effectiveTerms.length > 0 && effectiveTerms.every((t) => nNorm.includes(t)));
+          if (nHas) {
+            const nScore = scoreNormalizedField(nNorm, qNorm, effectiveTerms, 9, 2.5);
+            if (nScore > 0) {
+              docTotalOccurrences += 1;
+              docHits.push({
+                paragraphId: para.id,
+                paragraphIndex: para.index,
+                pageRange: para.pageRange,
+                matchIn: 'note',
+                snippet: buildSnippet(combinedNotes, effectiveTerms, 210),
+                score: nScore,
+              });
+            }
+          }
+        }
+      }
+
+      if (docHits.length > 0) {
+        docHits.sort((a, b) => b.score - a.score || a.paragraphIndex - b.paragraphIndex);
+        totalPassageHits += docTotalOccurrences;
+        passageGroups.push({
+          docId: doc.id,
+          title: doc.title,
+          authors: Array.isArray(doc.authors) ? (doc.authors as unknown as string[]).join(', ') : doc.authors,
+          folderId: doc.folderId,
+          tags: doc.tags || [],
+          totalHits: docTotalOccurrences,
+          topScore: docHits[0].score + Math.log2(docHits.length + 1) * 3,
+          matches: docHits.slice(0, maxMatchesPerDoc),
+        });
+      }
+    }
+  }
+
+  docMatches.sort((a, b) => b.score - a.score);
+  passageGroups.sort((a, b) => b.topScore - a.topScore || b.totalHits - a.totalHits);
+
+  return {
+    query: q,
+    normalizedTerms: effectiveTerms,
+    scope,
+    documents: docMatches.slice(0, maxDocs),
+    groupedPassages: passageGroups.slice(0, maxPassageDocs),
+    totalDocumentMatches: docMatches.length,
+    totalPassageDocs: passageGroups.length,
+    totalPassageHits,
+    elapsedMs: Date.now() - started,
+  };
 }
 
 /**

@@ -30,6 +30,7 @@ import type {
   ParallelEditionDetailResponse,
   ParallelEditionSummary,
   PhoneticGlossaryEntry,
+  ReaderSearchResult,
   ReadingProgress,
   ReviewDiscipline,
   ReviewOrganizationMode,
@@ -220,6 +221,20 @@ export async function searchKnowledgeBaseApi(
     params.set('docIds', docIds.join(','));
   }
   const res = await fetch(`/api/kb/search?${params.toString()}`);
+  return handleJson(res);
+}
+
+export async function searchReaderLibraryApi(params: {
+  query: string;
+  scope?: 'all' | 'metadata' | 'fulltext';
+  folderId?: string;
+  maxMatchesPerDoc?: number;
+}): Promise<ReaderSearchResult> {
+  const qs = new URLSearchParams({ q: params.query });
+  if (params.scope) qs.set('scope', params.scope);
+  if (params.folderId && params.folderId !== 'all') qs.set('folderId', params.folderId);
+  if (params.maxMatchesPerDoc) qs.set('maxMatchesPerDoc', String(params.maxMatchesPerDoc));
+  const res = await fetch(`/api/reader/search?${qs.toString()}`);
   return handleJson(res);
 }
 
