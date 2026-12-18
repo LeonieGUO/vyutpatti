@@ -210,6 +210,7 @@ Full V3 training splits and fine-tuned adapter weights depend on local personal 
 The continuous refinement of Vyutpatti owes a deep debt of gratitude to the open philological resources, digital humanities platforms, linguistic corpora, and font infrastructures created by the academic and open-source communities:
 
 - **My Teacher, Prof. Dorji Wangchuk (Universität Hamburg)**: For the *Hamburg Manual of Style for Tibetology (HMST)*, which serves as Vyutpatti's living reference for transliteration, citations, and academic formatting.
+- **My Teacher, Zhouyang Ma (馬洲洋), & Colleagues in the Tangut Language Course**: Warmest gratitude to my Tangut teacher, Zhouyang Ma—who has taught me Tangut since 2023, and whose open-access study *“Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources”* (*JAOS* 145.1, 2025) also serves as Vyutpatti's bundled sample reading paper—as well as to the teachers and classmates with whom I have studied Tangut over the past three years, who gave me the inspiration and motivation to build this application.
 - **Gu-Jin Wenzi Jicheng (古今文字集成, [ccamc.org](http://ccamc.org)) & Jerry You (`tangut_xhzd`)**: For foundational digital lexical indexing, Tangut glyph-to-reconstruction references, and the 6,090-entry Four-Corner and *Xia-Han Zidian* serial input tables (`tangutUnicode2023` / `tangut_xhzd`).
 - **Tangut Script Annotation Tool ([tinbreaker.github.io/Tangut-Script-Annotation-Tool](https://tinbreaker.github.io/Tangut-Script-Annotation-Tool/))**: For open Tangut textual annotation workflows and lexicographical reference resources.
 - **Universal Dependencies — `UD_Tangut-MiCA` ([github.com/UniversalDependencies/UD_Tangut-MiCA](https://github.com/UniversalDependencies/UD_Tangut-MiCA)) & Comparative UD Treebanks (`UD_Classical_Chinese-Kyoto`, `UD_Chinese-GSD`, `UD_Sanskrit-UFAL`, `UD_Pali-PaliCanon`)**: For the annotated Tangut CoNLL-U dependency treebank and official Sino-Tibetan and Indic reference treebanks.
@@ -223,7 +224,6 @@ The continuous refinement of Vyutpatti owes a deep debt of gratitude to the open
 - **Central Academy of Fine Arts (CAFA) Library Self-Built Digital Resources ([`dlib.cafa.edu.cn/viewer/5216`](http://dlib.cafa.edu.cn/viewer/5216/#page=1&viewer=picture&o=&n=0&q=))**: For open-access preservation and online display of the high-resolution rubbing of the *Hexaglot Inscriptions on the East Wall of the Cloud Platform at Juyongguan*.
 - **Zhang Enfu (張恩輔) — *General Catalog of Extant Tangut and Khara-Khoto Manuscripts* (2024 Edition, [Academia.edu](https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_))**: For compiling the comprehensive 815-page international shelfmark catalog of extant Tangut and Khara-Khoto collections.
 - **SIL International & Tiro Typeworks**: For the open-licensed **Charis SIL**, **Gentium Plus**, and **Tiro Devanagari Sanskrit** typefaces.
-- **My Teacher, Zhouyang Ma (馬洲洋), & Colleagues in the Tangut Language Course**: Warmest gratitude to my Tangut teacher, Zhouyang Ma—who has taught me Tangut since 2023, and whose open-access study *“Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources”* (*JAOS* 145.1, 2025) also serves as Vyutpatti's bundled sample reading paper—as well as to the teachers and classmates with whom I have studied Tangut over the past three years, who gave me the inspiration and motivation to build this application.
 - **Google AI Ultra**: Grateful thanks to Google AI Ultra for coding assistance throughout the development of Vyutpatti.
 
 ---
@@ -442,6 +442,7 @@ V3 完整訓練語料切分與微調後權重仰賴本機個人書庫、受版�
 Vyutpatti 程序得以不斷完善，需感謝學術界與開源社群所打造的開放語文學資源、數字人文平台、語言學語料集與字體基礎設施，謹此致以誠摯謝意：
 
 - **我的老師多傑旺秋教授（Prof. Dorji Wangchuk，漢堡大學）**：感謝其編纂的《漢堡藏學體例手冊》（*HMST*），作為 Vyutpatti 轉寫、引著與學術排版體例的核心準繩。
+- **我的老師馬洲洋，與西夏語課堂同學**：由衷感謝我的西夏語老師馬洲洋——自 2023 年起教授我西夏語，在本程序中，其開放取用論文《*Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources*》（*JAOS* 145.1, 2025）亦作為 Vyutpatti 內附的範例閱讀文獻；以及這三年一同修習西夏語的師友們亦給予我開發這套應用程式的靈感與動力。
 - **古今文字集成（[ccamc.org](http://ccamc.org)）與 Jerry You（`tangut_xhzd`）**：提供西夏文字數位索引、字形與擬音對照資料，以及驅動本系統線上西夏輸入法與離線查字的 6,090 字四角號碼及《夏漢字典》序號碼表。
 - **Tangut Script Annotation Tool（[tinbreaker.github.io/Tangut-Script-Annotation-Tool](https://tinbreaker.github.io/Tangut-Script-Annotation-Tool/)）**：提供開放的西夏文獻標註流程與辭書參考資源。
 - **Universal Dependencies — `UD_Tangut-MiCA`（[github.com/UniversalDependencies/UD_Tangut-MiCA](https://github.com/UniversalDependencies/UD_Tangut-MiCA)）及對照語種樹庫（`UD_Classical_Chinese-Kyoto`、`UD_Chinese-GSD`、`UD_Sanskrit-UFAL`、`UD_Pali-PaliCanon`）**：提供西夏文 CoNLL-U 依存樹庫與漢藏／印度官方參考樹庫。
@@ -455,7 +456,6 @@ Vyutpatti 程序得以不斷完善，需感謝學術界與開源社群所打造�
 - **中央美術學院圖書館自建數字資源（[`dlib.cafa.edu.cn/viewer/5216`](http://dlib.cafa.edu.cn/viewer/5216/#page=1&viewer=picture&o=&n=0&q=)）**：提供開放取用（Open Access）之《居庸關雲台券洞六種文字石刻（東側石壁）》高清拓片影像資源。
 - **張恩輔《存世西夏及黑水城文獻總目錄（2024）》（[Academia.edu](https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_)）**：編纂涵蓋全球 21 大館藏的 815 頁國際黑水城文獻總目與館藏編號索引。
 - **SIL International 與 Tiro Typeworks**：提供開源授權的 **Charis SIL**、**Gentium Plus** 與 **Tiro Devanagari Sanskrit** 字體。
-- **我的老師馬洲洋，與西夏語課堂同學**：由衷感謝我的西夏語老師馬洲洋——自 2023 年起教授我西夏語，在本程序中，其開放取用論文《*Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources*》（*JAOS* 145.1, 2025）亦作為 Vyutpatti 內附的範例閱讀文獻；以及這三年一同修習西夏語的師友們亦給予我開發這套應用程式的靈感與動力。
 - **Google AI Ultra**：感謝 Google AI Ultra 提供的代碼幫助。
 
 ---
