@@ -830,12 +830,17 @@ body,
 
 .prose-scholar ul,
 .prose-scholar ol {
-  margin: 0.4em 0;
-  padding-left: 1.4em;
+  margin: 0.45em 0 0.65em 0;
+  padding-left: 1.45em;
 }
 
 .prose-scholar li {
-  margin: 0.22em 0;
+  margin: 0.34em 0;
+  line-height: 1.78;
+}
+
+.prose-scholar li > p {
+  margin: 0.25em 0;
 }
 
 .prose-scholar code:not(pre code) {
@@ -863,23 +868,75 @@ body,
   background: var(--bg-subtle);
 }
 
+.scholar-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 0.85em 0;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  -webkit-overflow-scrolling: touch;
+}
+
 .prose-scholar table {
   width: 100%;
+  min-width: max-content;
   border-collapse: collapse;
-  margin: 0.65em 0;
+  margin: 0;
   font-size: 0.9em;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-source-stack);
+  letter-spacing: 0 !important;
+}
+
+.prose-scholar thead {
+  background: var(--bg-subtle);
+  border-bottom: 1.5px solid var(--border-strong);
 }
 
 .prose-scholar th,
 .prose-scholar td {
-  border: 1px solid var(--border-subtle);
-  padding: 0.45em 0.65em;
-  text-align: left;
+  border-bottom: 1px solid var(--border-hairline);
+  border-right: 1px solid var(--border-hairline);
+  padding: 0.55em 0.85em;
+  vertical-align: top;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.prose-scholar th:last-child,
+.prose-scholar td:last-child {
+  border-right: none;
+}
+
+.prose-scholar tbody tr:last-child td {
+  border-bottom: none;
 }
 
 .prose-scholar th {
-  background: var(--bg-subtle);
   font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.prose-scholar tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.018);
+}
+
+[data-theme="ivory"] .prose-scholar tbody tr:nth-child(even),
+[data-theme="sepia"] .prose-scholar tbody tr:nth-child(even) {
+  background: rgba(46, 36, 24, 0.032);
+}
+
+.prose-scholar tbody tr:hover {
+  background: var(--bg-hover);
+}
+
+.prose-scholar th:not([style*="text-align"]),
+.prose-scholar td:not([style*="text-align"]) {
+  text-align: left;
 }
 
 .prose-scholar h1,

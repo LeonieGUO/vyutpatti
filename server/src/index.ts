@@ -23,6 +23,7 @@ import {
   parseGeminiPairOutput,
   splitTextIntoSections,
 } from './bilingualParser.js';
+import { optimizeDocumentLayout } from './layoutOptimizer.js';
 import {
   applyGeminiWebPasteToTask,
   createZeroTokenTask,
@@ -872,6 +873,34 @@ app.post('/api/documents/:id/format-hmst', async (req, res) => {
   } catch (err) {
     res.status(500).json({
       error: err instanceof Error ? err.message : 'HMST 引著格式化失敗。',
+    });
+  }
+});
+
+// --- Zero-Token Auto Table Alignment & PPT/PDF Messy-Layout Optimization ---
+app.post('/api/documents/:id/optimize-layout', (req, res) => {
+  try {
+    const doc = getDocument(req.params.id);
+    if (!doc) {
+      res.status(404).json({ error: '找不到此文獻。' });
+      return;
+    }
+
+    const result = optimizeDocumentLayout(doc);
+    if (result.changedCount > 0) {
+      saveDocument(result.document);
+    }
+
+    res.json({
+      ok: true,
+      document: result.document,
+      changedCount: result.changedCount,
+      tablesAligned: result.tablesAligned,
+      slidesFixed: result.slidesFixed,
+    });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '排版自動整理失敗。',
     });
   }
 });

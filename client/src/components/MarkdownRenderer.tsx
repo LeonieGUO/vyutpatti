@@ -113,10 +113,16 @@ function preprocessFootnoteRefs(markdown: string, knownNoteIds?: Set<string>): s
     .join('');
 }
 
+const PDF_INTERLINEAR_IPA_RE =
+  /[¹²⁰³⁴⁵⁶⁷⁸⁹ɨəɣŋɲɳʈɖɕʑʂʐʔʕˑ̱̣̃ʰʷʲ‑-]\S*\s+\S*[¹²⁰³⁴⁵⁶⁷⁸⁹ɨəɣŋɲɳʈɖɕʑʂʐʔʕˑ̱̣̃]/;
+const PDF_STRUCTURAL_START_RE =
+  /^(?:#{1,6}\s|\||>|[-*+•◦▪▫▸]\s|\d+\.\s|\(\d+[a-z]?\)(?:\s|$)|[a-z]\.\s|(?:Table|Tab\.|表)\s*(?:\d+)?\s*[:：.]|(?:Cf\.|See\s|參考文獻[：:]|参考文献[：:]|參見[：:]|参见[：:])|[‘'“"「『]|https?:\/\/|\S+@\S+\.\S+)/i;
+
 /**
  * Preserves intentional single `\n` line breaks inside structured academic paragraphs
- * (e.g., journal Table of Contents, editorial mastheads, verse stanzas, trilingual parallel lines)
- * while leaving fenced code blocks, GFM tables, lists, headings, and blank-line breaks untouched.
+ * (e.g., journal Table of Contents, editorial mastheads, verse stanzas, interlinear examples,
+ * slide cover lines) while allowing broken mid-sentence PDF/PPT hard line wraps to reflow naturally
+ * and leaving fenced code blocks, GFM tables, lists, headings, and blank-line breaks untouched.
  */
 function preserveIntentionalLineBreaks(markdown: string): string {
   if (!markdown || !markdown.includes('\n')) return markdown;
@@ -143,12 +149,27 @@ function preserveIntentionalLineBreaks(markdown: string): string {
           /^#{1,6}\s/.test(nextTrim) ||
           /^\|/.test(curTrim) ||
           /^\|/.test(nextTrim) ||
+          /^>/.test(curTrim) ||
+          /^>/.test(nextTrim) ||
           /^([-*_]){3,}$/.test(curTrim) ||
           /^([-*_]){3,}$/.test(nextTrim) ||
           /^([-*+]|\d+\.)\s/.test(nextTrim) ||
           /  $/.test(cur);
 
-        out.push(isStructuralBreak ? cur : `${cur}  `);
+        if (isStructuralBreak) {
+          out.push(cur);
+          continue;
+        }
+
+        // Let mid-sentence PDF/PPT hard line wraps reflow smoothly instead of forcing ragged `<br>` tags
+        const looksLikeHardWrappedProse =
+          curTrim.length >= 44 &&
+          !/[.!?。！？:：]$/.test(curTrim) &&
+          !PDF_STRUCTURAL_START_RE.test(nextTrim) &&
+          !PDF_INTERLINEAR_IPA_RE.test(curTrim) &&
+          !PDF_INTERLINEAR_IPA_RE.test(nextTrim);
+
+        out.push(looksLikeHardWrappedProse ? cur : `${cur}  `);
       }
       return out.join('\n');
     })
@@ -185,6 +206,27 @@ export function MarkdownRenderer({
               <code className={codeClass} {...props}>
                 {children}
               </code>
+            );
+          },
+          table({ children, ...props }) {
+            return (
+              <div className="scholar-table-wrap">
+                <table {...props}>{children}</table>
+              </div>
+            );
+          },
+          th({ children, style, ...props }) {
+            return (
+              <th style={style} {...props}>
+                {children}
+              </th>
+            );
+          },
+          td({ children, style, ...props }) {
+            return (
+              <td style={style} {...props}>
+                {children}
+              </td>
             );
           },
           pre({ children }) {

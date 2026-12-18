@@ -212,6 +212,21 @@ export async function formatDocumentHmst(
   return handleJson(res);
 }
 
+export async function optimizeDocumentLayoutApi(
+  docId: string,
+): Promise<{
+  ok: boolean;
+  document: DocumentRecord;
+  changedCount: number;
+  tablesAligned: number;
+  slidesFixed: number;
+}> {
+  const res = await fetch(`/api/documents/${encodeURIComponent(docId)}/optimize-layout`, {
+    method: 'POST',
+  });
+  return handleJson(res);
+}
+
 export async function searchKnowledgeBaseApi(
   query: string,
   docIds?: string[],
