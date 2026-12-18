@@ -58,6 +58,9 @@ function resolveFontMapsPath(): string {
     path.resolve(__dirname, '../../philology/data/tangut/font_maps.json'),
     path.resolve(process.cwd(), 'server/philology/data/tangut/font_maps.json'),
     path.resolve(process.cwd(), 'philology/data/tangut/font_maps.json'),
+    path.resolve(__dirname, '../../docs/webdata/font_maps.json'),
+    path.resolve(process.cwd(), 'docs/webdata/font_maps.json'),
+    path.resolve(process.cwd(), '../docs/webdata/font_maps.json'),
   ];
   for (const p of candidates) {
     if (fs.existsSync(p)) return p;
