@@ -8,6 +8,7 @@
 </p>
 
 <p>
+  <a href="https://doi.org/10.5281/zenodo.25386035"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25386035.svg" alt="DOI 10.5281/zenodo.25386035" /></a>
   <a href="https://leonieguo.github.io/vyutpatti/"><img src="https://img.shields.io/badge/Website-leonieguo.github.io%2Fvyutpatti-d4a853" alt="Project Website" /></a>
   <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-22.13%2B-339933?logo=node.js&logoColor=white" alt="Node.js 22.13+" /></a>
   <a href="https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1"><img src="https://img.shields.io/badge/Data%20Pack-dict--data--v1-2563eb" alt="Data Pack dict-data-v1" /></a>

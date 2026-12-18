@@ -8,6 +8,14 @@ authors:
     alias: LeonieGUO
 repository-code: "https://github.com/LeonieGUO/vyutpatti"
 url: "https://leonieguo.github.io/vyutpatti/"
+doi: "10.5281/zenodo.25386036"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25386035"
+    description: "Zenodo Concept DOI (always resolves to the latest version)"
+  - type: doi
+    value: "10.5281/zenodo.25386036"
+    description: "Zenodo Version DOI for v1.54.0"
 license: MIT
 version: "1.54.0"
 date-released: "2026-12-18"
