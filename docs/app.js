@@ -10,13 +10,26 @@
 
   const STATE = {
     view: 'home', // 'home' | 'reader' | 'lexicon' | 'ime' | 'converter' | 'corpus' | 'catalog'
-    lexMode: 'general', // 'general' | 'radical' | 'similar' | 'chinese'
+    lexMode: 'general', // 'general' | 'radical' | 'similar' | 'chinese' | 'wenhai'
     lexSection: 'dict', // 'dict' | 'grammar' | 'corpus' | 'all'
     lexFuzzy: true,
     inlineImeOpen: false,
     miniImeCands: [],
     selectedRadicals: [],
     radPosFilter: 'all', // 'all' | '左' | '右' | '上'
+    wenhai: {
+      subTab: 'lookup', // 'lookup' | 'rhymes'
+      rhymeVol: 'level', // 'level' | 'mixed'
+      rhymeFilter: '',
+      activeSectionId: 'Ping_01',
+      unicodeVal: '𗀀',
+      lfwVal: '8',
+      refVal: 'L56.161',
+      multiChars: [],
+      selection: null,
+      error: '',
+      zoomPct: 100,
+    },
     corpusTab: 'gloss', // 'ancient' | 'gloss' | 'parallel'
     suijin: {
       bookId: 'suijin', // 'suijin' | 'ezang15'
@@ -52,6 +65,7 @@
       ezang15: null,
       catalog: null,
       readerDoc: null,
+      wenhai: null,
     },
   };
 
@@ -75,6 +89,7 @@
     bookOpen: '<svg class="ui-ico ui-ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
     shapes: '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/></svg>',
     checkCircle: '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+    scroll: '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/></svg>',
     sparkles: '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>',
   };
 
@@ -422,6 +437,105 @@
     return STATE.cache.corpus;
   }
 
+  function formatWenhaiLfw(num) {
+    return 'L' + String(num).padStart(4, '0');
+  }
+
+  function formatWenhaiPage(page) {
+    const vol = page[0] === 'M' ? 'M' : 'L';
+    const folio = page.slice(1, 3);
+    const half = page[4] === '2' ? '2' : '1';
+    const letter = half === '1' ? 'A' : 'B';
+    return {
+      vol: vol,
+      folio: folio,
+      half: half,
+      letter: letter,
+      code: vol + folio + letter,
+      volZh: vol === 'L' ? '《文海·平聲》' : '《文海·雜類》',
+      volEn: vol === 'L' ? 'Wenhai Level Tone' : 'Wenhai Mixed Category',
+      sideZh: half === '1' ? '正面 (A)' : '背面 (B)',
+      sideEn: half === '1' ? 'Recto (A)' : 'Verso (B)',
+    };
+  }
+
+  async function loadWenhai() {
+    if (STATE.cache.wenhai) return STATE.cache.wenhai;
+    const res = await fetch('./webdata/wenhai_index.json?v=20261219e');
+    if (!res.ok) throw new Error('Failed to load wenhai_index.json');
+    const raw = await res.json();
+    const byChar = new Map();
+    const byLfw = new Map();
+    const byRef = new Map();
+    const byPage = new Map();
+    const bySection = new Map();
+    const rhymeMap = new Map();
+    const mixedMap = new Map();
+    const pageIndexMap = new Map();
+    raw.rhymes.forEach((r) => rhymeMap.set(r.id, r));
+    raw.mixed.forEach((m) => mixedMap.set(m.id, m));
+    raw.pages.forEach((p, idx) => pageIndexMap.set(p, idx));
+    const entries = raw.entries.map((row) => {
+      const ch = row[0];
+      const lfw = row[1];
+      const ref = row[2];
+      const sectionId = row[3];
+      const altRef = row[4] || '';
+      const altSectionId = row[5] || '';
+      const ucode = (ch.codePointAt(0) || 0).toString(16).toUpperCase();
+      const page = ref.slice(0, 5);
+      const col = parseInt(ref[5], 10);
+      const pos = parseInt(ref[6], 10);
+      const entry = {
+        char: ch,
+        ucode: ucode,
+        lfw: lfw,
+        lfwFormatted: formatWenhaiLfw(lfw),
+        ref: ref,
+        page: page,
+        col: col,
+        pos: pos,
+        sectionId: sectionId,
+        altRef: altRef,
+        altSectionId: altSectionId,
+      };
+      byChar.set(ch, entry);
+      byLfw.set(lfw, entry);
+      byRef.set(ref, { entry: entry, ref: ref, page: page, col: col, pos: pos, sectionId: sectionId });
+      if (!byPage.has(page)) byPage.set(page, []);
+      byPage.get(page).push({ entry: entry, ref: ref, col: col, pos: pos, isAlt: false });
+      if (!bySection.has(sectionId)) bySection.set(sectionId, []);
+      bySection.get(sectionId).push(entry);
+      if (altRef) {
+        const altPage = altRef.slice(0, 5);
+        const altCol = parseInt(altRef[5], 10);
+        const altPos = parseInt(altRef[6], 10);
+        const altSec = altSectionId || sectionId;
+        byRef.set(altRef, { entry: entry, ref: altRef, page: altPage, col: altCol, pos: altPos, sectionId: altSec });
+        if (!byPage.has(altPage)) byPage.set(altPage, []);
+        byPage.get(altPage).push({ entry: entry, ref: altRef, col: altCol, pos: altPos, isAlt: true });
+      }
+      return entry;
+    });
+    byPage.forEach((arr) => arr.sort((a, b) => a.col - b.col || a.pos - b.pos || a.entry.lfw - b.entry.lfw));
+    STATE.cache.wenhai = {
+      meta: raw.meta,
+      rhymes: raw.rhymes,
+      mixed: raw.mixed,
+      pages: raw.pages,
+      pageIndexMap: pageIndexMap,
+      entries: entries,
+      byChar: byChar,
+      byLfw: byLfw,
+      byRef: byRef,
+      byPage: byPage,
+      bySection: bySection,
+      rhymeMap: rhymeMap,
+      mixedMap: mixedMap,
+    };
+    return STATE.cache.wenhai;
+  }
+
   const ANCIENT_BOOK_CATALOG = [
     { id: 'suijin', labelZh: '《碎金》（新集碎金置掌文）(116)', labelEn: 'Suijin · Woodblock (116)', url: './webdata/suijin_ancient_book.json?v=20261219c' },
     { id: 'ezang15', labelZh: '《俄藏15·大般若波羅蜜多經》（精選卷首與彩版）(69)', labelEn: 'Ezang 15 · Mahāprajñāpāramitā (69)', url: './webdata/ezang15_ancient_book.json?v=20261219c' },
@@ -527,7 +641,7 @@
     if (view === 'reader') {
       initReader(opts && opts.q);
     } else if (view === 'lexicon') {
-      initLexicon(opts && opts.q);
+      initLexicon(opts && opts.q, opts && opts.tab);
     } else if (view === 'ime') {
       initIme();
     } else if (view === 'converter') {
@@ -547,8 +661,8 @@
     const lexStatus = document.getElementById('lex-status');
     if (lexStatus && lexReady) {
       lexStatus.textContent = t(
-        '已就緒：韓小忙 25,209 詞條 · 李範文 4,505 詞條 · 742 部件 · 18,043 輔助複音詞（純前端按需載入）',
-        'Ready: Han Xiaomang 25,209 entries · Li Fanwen 4,505 entries · 742 radicals · 18,043 compounds (instant sharded lookup)'
+        '已就緒：韓小忙 25,209 詞條 · 李範文 4,505 詞條 · 《文海》3,070 條（97 平聲韻＋11 雜類）· 742 部件（純前端按需載入）',
+        'Ready: Han Xiaomang 25,209 · Li Fanwen 4,505 · Wenhai 3,070 (97 rhymes + 11 mixed) · 742 radicals (instant sharded lookup)'
       );
     }
     const imeStatus = document.getElementById('ime-status');
@@ -574,19 +688,25 @@
     }
   }
 
-  async function initLexicon(presetQuery) {
+  async function initLexicon(presetQuery, presetMode) {
     const statusEl = document.getElementById('lex-status');
     const inputEl = document.getElementById('lex-input');
-    if (presetQuery !== undefined && inputEl) {
+    if (presetMode && ['general', 'radical', 'similar', 'chinese', 'wenhai'].includes(presetMode)) {
+      STATE.lexMode = presetMode;
+      ['general', 'radical', 'similar', 'chinese', 'wenhai'].forEach((m) => {
+        document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === presetMode);
+      });
+    }
+    if (presetQuery !== undefined && inputEl && STATE.lexMode !== 'wenhai') {
       inputEl.value = presetQuery;
     }
 
     if (!lexReady) {
       if (statusEl) {
-        statusEl.textContent = t('正在載入韓小忙《西夏文詞典》（25,209 詞條）、李範文《簡明夏漢字典》與 742 部件索引…', 'Loading Han Xiaomang (25,209 entries), Li Fanwen & 742-radical index…');
+        statusEl.textContent = t('正在載入韓小忙《西夏文詞典》（25,209 詞條）、李範文《簡明夏漢字典》、《文海》索引與 742 部件…', 'Loading Han Xiaomang (25,209), Li Fanwen, Wenhai (3,070) & 742-radical index…');
       }
       try {
-        await Promise.all([loadHanIndex(), loadRadicals(), loadChars(), loadWords(), loadCorpus()]);
+        await Promise.all([loadHanIndex(), loadRadicals(), loadChars(), loadWords(), loadCorpus(), loadWenhai()]);
         lexReady = true;
         updateReadyStatusText();
       } catch (err) {
@@ -595,8 +715,15 @@
       }
     }
 
+    if (STATE.lexMode === 'wenhai' && presetQuery) {
+      const q = String(presetQuery).trim();
+      if (/^[LlPpMmZz平雜杂]\d{1,2}(?:\.[12]|[AaBb])/.test(q)) wenhaiApplyRef(q);
+      else if (/^[Ll]?\d{1,4}$/.test(q)) wenhaiApplyLfw(q);
+      else wenhaiApplyChar(q);
+    }
+
     runLexiconSearch();
-    if (inputEl && !presetQuery) inputEl.focus();
+    if (inputEl && !presetQuery && STATE.lexMode !== 'wenhai') inputEl.focus();
   }
 
   function showScanToast(label) {
@@ -804,6 +931,7 @@
           </div>
           <div class="han-head-btns">
             ${isHead ? `<button type="button" class="pill-sim" onclick="window.VyutpattiWeb.findSimilar('${esc(hw)}')">${ICONS.shapes}<span>${esc(t('形近字', 'Similar'))}</span></button>` : ''}
+            ${isHead && STATE.cache.wenhai && STATE.cache.wenhai.byChar.has(hw) ? `<button type="button" class="pill-wenhai" onclick="window.VyutpattiWeb.openWenhai('${esc(hw)}')" title="${esc(t('於《文海》刻本影印定位此字', 'Open in Wenhai facsimile viewer'))}">${ICONS.scroll}<span>${esc(t('文海 ', 'Wenhai '))}${esc(STATE.cache.wenhai.byChar.get(hw).ref)}</span></button>` : ''}
             ${hanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('${esc(t('韓小忙 ', 'Han '))}${esc(hanScan)}')">${ICONS.fileImage}<span>${esc(t('韓小忙 ', 'Han '))}${esc(hanScan + hanExtra)}</span></button>` : ''}
             ${liScan ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${esc(t('李範文 ', 'Li '))}${esc(liScan)}')">${ICONS.fileImage}<span>${esc(t('李範文 ', 'Li '))}${esc(liScan)}</span></button>` : ''}
           </div>
@@ -834,7 +962,10 @@
             ${li.ln ? `<span class="micro-badge">LFW ${esc(li.ln)}</span>` : ''}
             ${li.fc ? `<span class="micro-badge">${esc(t('四角', '4C'))} ${esc(li.fc)}</span>` : ''}
           </div>
-          ${li.pg ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${esc(t('李範文 ', 'Li '))}${esc(li.pg)}')">${ICONS.fileImage}<span>${esc(t('李範文 ', 'Li '))}${esc(li.pg)}</span></button>` : ''}
+          <div class="han-head-btns">
+            ${STATE.cache.wenhai && STATE.cache.wenhai.byChar.has(hw) ? `<button type="button" class="pill-wenhai" onclick="window.VyutpattiWeb.openWenhai('${esc(hw)}')" title="${esc(t('於《文海》刻本影印定位此字', 'Open in Wenhai facsimile viewer'))}">${ICONS.scroll}<span>${esc(t('文海 ', 'Wenhai '))}${esc(STATE.cache.wenhai.byChar.get(hw).ref)}</span></button>` : ''}
+            ${li.pg ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${esc(t('李範文 ', 'Li '))}${esc(li.pg)}')">${ICONS.fileImage}<span>${esc(t('李範文 ', 'Li '))}${esc(li.pg)}</span></button>` : ''}
+          </div>
         </div>
         ${li.ph ? `<div class="han-note-line ipa" style="color:#7dd3fc;">${esc(li.ph)}</div>` : ''}
         ${li.cn ? `<div class="han-note-line" style="color:var(--text-primary);">${esc(li.cn)}</div>` : ''}
@@ -932,6 +1063,16 @@
     const corpus = STATE.cache.corpus;
 
     if (secBar) secBar.style.display = STATE.lexMode === 'general' ? 'flex' : 'none';
+    const inputShell = document.querySelector('#view-lexicon .lex-input-shell');
+    const quickRow = document.querySelector('#view-lexicon .quick-row');
+    if (inputShell) inputShell.style.display = STATE.lexMode === 'wenhai' ? 'none' : '';
+    if (quickRow) quickRow.style.display = STATE.lexMode === 'wenhai' ? 'none' : '';
+
+    /* --- Mode 5: Wenhai (《文海》) Facsimile Lookup & 97-Rhyme Browser --- */
+    if (STATE.lexMode === 'wenhai') {
+      renderWenhaiWorkspace(outEl);
+      return;
+    }
 
     /* --- Mode 2: Real 742-Radical & Component Lookup --- */
     if (STATE.lexMode === 'radical') {
@@ -1367,16 +1508,459 @@
   function miniImePick(idx) {
     const c = STATE.miniImeCands[idx];
     if (!c) return;
-    const inputEl = document.getElementById('lex-input');
-    if (inputEl) {
-      inputEl.value = STATE.lexMode === 'similar' ? c.ch : inputEl.value + c.ch;
-      runLexiconSearch();
+    if (STATE.lexMode === 'wenhai') {
+      wenhaiApplyChar(c.ch);
+    } else {
+      const inputEl = document.getElementById('lex-input');
+      if (inputEl) {
+        inputEl.value = STATE.lexMode === 'similar' ? c.ch : inputEl.value + c.ch;
+        runLexiconSearch();
+      }
     }
     const qEl = document.getElementById('lex-mini-ime-q');
     if (qEl && /^\d+$/.test(qEl.value.trim())) {
       qEl.value = '';
       runMiniIme();
     }
+  }
+
+  /* -------------------- 1B. Wenhai (《文海》) Facsimile Lookup & Rhyme Browser -------------------- */
+  function wenhaiSetSelection(sel) {
+    STATE.wenhai.selection = sel;
+    STATE.wenhai.error = '';
+    STATE.wenhai.refVal = sel.ref;
+    if (sel.entry) {
+      STATE.wenhai.unicodeVal = sel.entry.char;
+      STATE.wenhai.lfwVal = String(sel.entry.lfw);
+      STATE.wenhai.activeSectionId = sel.sectionId || sel.entry.sectionId;
+    } else {
+      STATE.wenhai.unicodeVal = '';
+      STATE.wenhai.lfwVal = '';
+    }
+  }
+
+  function wenhaiApplyChar(raw) {
+    const store = STATE.cache.wenhai;
+    if (!store) return;
+    const trimmed = String(raw || '').trim();
+    STATE.wenhai.unicodeVal = trimmed;
+    const chars = extractTangutChars(trimmed);
+    STATE.wenhai.multiChars = chars.length > 1 ? chars : [];
+    let target = '';
+    const hexM = trimmed.match(/^(?:U\+)?(1[78][0-9A-Fa-f]{3})$/i);
+    if (hexM) {
+      target = String.fromCodePoint(parseInt(hexM[1], 16));
+    } else if (chars.length > 0) {
+      target = chars[0];
+    } else {
+      STATE.wenhai.error = t('「' + trimmed + '」不是 Unicode 西夏文字（U+17000–U+187FF）。', '"' + trimmed + '" is not a Unicode Tangut ideograph.');
+      renderWenhaiWorkspace(document.getElementById('lex-results'));
+      return;
+    }
+    const entry = store.byChar.get(target);
+    if (!entry) {
+      const cpHex = (target.codePointAt(0) || 0).toString(16).toUpperCase();
+      STATE.wenhai.error = t(
+        '現存《文海》（平聲卷及雜類卷）未收錄「' + target + '」（U+' + cpHex + '）；此字多屬已佚之《文海·上聲》卷或未見於現存葉片。',
+        '"' + target + '" (U+' + cpHex + ') is not attested in the extant Wenhai (Level Tone & Mixed Category).'
+      );
+      renderWenhaiWorkspace(document.getElementById('lex-results'));
+      return;
+    }
+    STATE.wenhai.subTab = 'lookup';
+    wenhaiSetSelection({
+      page: entry.page,
+      col: entry.col,
+      pos: entry.pos,
+      ref: entry.ref,
+      entry: entry,
+      sectionId: entry.sectionId,
+      isAltRef: false,
+    });
+    renderWenhaiWorkspace(document.getElementById('lex-results'));
+  }
+
+  function wenhaiApplyLfw(raw) {
+    const store = STATE.cache.wenhai;
+    if (!store) return;
+    const trimmed = String(raw || '').trim();
+    STATE.wenhai.lfwVal = trimmed;
+    STATE.wenhai.multiChars = [];
+    const cleaned = trimmed.replace(/^[Ll]/, '');
+    if (!/^\d+$/.test(cleaned)) {
+      STATE.wenhai.error = t('請輸入李範文（2008）編號（1–6074，如 8、0008 或 L0008）。', 'Enter a Li Fanwen (2008) index between 1 and 6074.');
+      renderWenhaiWorkspace(document.getElementById('lex-results'));
+      return;
+    }
+    const num = parseInt(cleaned, 10);
+    if (num < 1 || num > 6074) {
+      STATE.wenhai.error = t('李範文編號 ' + num + ' 超出範圍（1–6074）。', 'Li Fanwen number ' + num + ' is out of range (1–6074).');
+      renderWenhaiWorkspace(document.getElementById('lex-results'));
+      return;
+    }
+    const entry = store.byLfw.get(num);
+    if (!entry) {
+      STATE.wenhai.error = t('李範文編號 ' + formatWenhaiLfw(num) + ' 未見於現存《文海》。', formatWenhaiLfw(num) + ' has no entry in the extant Wenhai.');
+      renderWenhaiWorkspace(document.getElementById('lex-results'));
+      return;
+    }
+    STATE.wenhai.subTab = 'lookup';
+    wenhaiSetSelection({
+      page: entry.page,
+      col: entry.col,
+      pos: entry.pos,
+      ref: entry.ref,
+      entry: entry,
+      sectionId: entry.sectionId,
+      isAltRef: false,
+    });
+    renderWenhaiWorkspace(document.getElementById('lex-results'));
+  }
+
+  function wenhaiApplyRef(raw) {
+    const store = STATE.cache.wenhai;
+    if (!store) return;
+    const trimmed = String(raw || '').trim().replace(/\s+/g, '');
+    STATE.wenhai.refVal = trimmed;
+    STATE.wenhai.multiChars = [];
+    if (!trimmed) {
+      STATE.wenhai.error = t('請輸入《文海》葉欄號（如 L56.161、平56.161、M10.131、雜10.131 或 L56A）。', 'Enter a Wenhai reference (e.g. L56.161, M10.131, L56A).');
+      renderWenhaiWorkspace(document.getElementById('lex-results'));
+      return;
+    }
+    const head = trimmed[0].toUpperCase();
+    let vol = '';
+    if (head === 'L' || head === 'P' || trimmed[0] === '平') vol = 'L';
+    else if (head === 'M' || head === 'Z' || trimmed[0] === '雜' || trimmed[0] === '杂') vol = 'M';
+    if (!vol) {
+      STATE.wenhai.error = t('前綴須為 L / P / 平（平聲）或 M / Z / 雜（雜類）。', 'Prefix must be L / P / 平 (Level) or M / Z / 雜 (Mixed).');
+      renderWenhaiWorkspace(document.getElementById('lex-results'));
+      return;
+    }
+    const rest = trimmed.slice(1).toUpperCase();
+    const abM = rest.match(/^(\d{1,2})([AB])$/);
+    const dotM = rest.match(/^(\d{1,2})\.([12])([1-7])?([0-4])?$/);
+    let folioNum = '', half = '', colStr = '', posStr = '';
+    if (abM) {
+      folioNum = abM[1].padStart(2, '0');
+      half = abM[2] === 'A' ? '1' : '2';
+    } else if (dotM) {
+      folioNum = dotM[1].padStart(2, '0');
+      half = dotM[2];
+      colStr = dotM[3] || '';
+      posStr = dotM[4] || '';
+    } else {
+      STATE.wenhai.error = t('《文海》編號格式無效：「' + trimmed + '」。範例：L56.161、L56.16、L56.1、L56A、M10.131。', 'Invalid Wenhai reference format: "' + trimmed + '".');
+      renderWenhaiWorkspace(document.getElementById('lex-results'));
+      return;
+    }
+    const page = vol + folioNum + '.' + half;
+    if (!store.pageIndexMap.has(page)) {
+      const pi = formatWenhaiPage(page);
+      STATE.wenhai.error = t(pi.volZh + '第 ' + pi.folio + pi.letter + ' 葉（' + page + '）現已殘佚不存。', pi.volEn + ' folio ' + pi.folio + pi.letter + ' does not survive.');
+      renderWenhaiWorkspace(document.getElementById('lex-results'));
+      return;
+    }
+    STATE.wenhai.subTab = 'lookup';
+    if (colStr && posStr) {
+      const fullRef = page + colStr + posStr;
+      const hit = store.byRef.get(fullRef);
+      if (!hit) {
+        STATE.wenhai.error = t('查無《文海》條目「' + fullRef + '」。', 'Wenhai entry "' + fullRef + '" not found.');
+        renderWenhaiWorkspace(document.getElementById('lex-results'));
+        return;
+      }
+      wenhaiSetSelection({
+        page: hit.page,
+        col: hit.col,
+        pos: hit.pos,
+        ref: hit.ref,
+        entry: hit.entry,
+        sectionId: hit.sectionId,
+        isAltRef: hit.ref !== hit.entry.ref,
+      });
+    } else {
+      wenhaiSetSelection({
+        page: page,
+        col: colStr ? parseInt(colStr, 10) : null,
+        pos: null,
+        ref: colStr ? page + colStr : page,
+        entry: null,
+        sectionId: null,
+        isAltRef: false,
+      });
+    }
+    renderWenhaiWorkspace(document.getElementById('lex-results'));
+  }
+
+  function renderWenhaiWorkspace(outEl) {
+    if (!outEl) return;
+    const store = STATE.cache.wenhai;
+    if (!store) {
+      outEl.innerHTML = `<div class="empty-state">${esc(t('正在載入《文海》3,070 條檢索索引…', 'Loading Wenhai index…'))}</div>`;
+      loadWenhai().then(() => renderWenhaiWorkspace(outEl)).catch((err) => {
+        outEl.innerHTML = `<div class="empty-state">Error: ${esc(err.message)}</div>`;
+      });
+      return;
+    }
+    const wh = STATE.wenhai;
+    if (!wh.selection) {
+      const initEntry = store.byChar.get('𗀀') || store.entries[0];
+      if (initEntry) {
+        wenhaiSetSelection({
+          page: initEntry.page,
+          col: initEntry.col,
+          pos: initEntry.pos,
+          ref: initEntry.ref,
+          entry: initEntry,
+          sectionId: initEntry.sectionId,
+          isAltRef: false,
+        });
+      }
+    }
+
+    const sel = wh.selection;
+    const pInfo = sel ? formatWenhaiPage(sel.page) : null;
+    const pageStem = sel ? sel.page.slice(1) : '';
+    const pageIdx = sel ? (store.pageIndexMap.get(sel.page) ?? -1) : -1;
+    const imgUrl = pInfo ? store.meta.imageBaseUrl + 'Wenhai_' + pInfo.code + '.jpg' : '';
+
+    let secChipHtml = '';
+    if (sel && sel.sectionId) {
+      const r = store.rhymeMap.get(sel.sectionId);
+      const m = store.mixedMap.get(sel.sectionId);
+      if (r) {
+        const noteStr = r.note ? (r.note === 'missing end' ? t('（缺尾）', ' (missing end)') : t('（缺首）', ' (missing start)')) : '';
+        secChipHtml = `<button type="button" class="pill-wenhai txg" onclick="window.VyutpattiWeb.whOpenSection('level','${esc(r.id)}')">${esc(t('平聲第 ' + r.num + ' 韻〔' + r.headword + '〕' + noteStr + ' →', 'Level Rhyme ' + r.num + ' [' + r.headword + ']' + noteStr + ' →'))}</button>`;
+      } else if (m) {
+        secChipHtml = `<button type="button" class="pill-wenhai" onclick="window.VyutpattiWeb.whOpenSection('mixed','${esc(m.id)}')">${esc(t('雜類·' + m.toneZh + '·聲類 ' + m.initial + ' ' + m.nameZh + ' →', 'Mixed · ' + m.toneEn + ' · Initial ' + m.initial + ' →'))}</button>`;
+      }
+    }
+
+    const quickExs = [
+      { l: '𗀀 (L0008 · L56.161)', fn: "window.VyutpattiWeb.whLookupChar('𗀀')" },
+      { l: t('𘁨 (第1韻頭 · L05.162)', '𘁨 (Rhyme 1 · L05.162)'), fn: "window.VyutpattiWeb.whLookupChar('𘁨')" },
+      { l: '𗫂 (TOP · L28.212)', fn: "window.VyutpattiWeb.whLookupChar('𗫂')" },
+      { l: t('𗦨 (雜類首字 · M02.110)', '𗦨 (Mixed · M02.110)'), fn: "window.VyutpattiWeb.whLookupChar('𗦨')" },
+      { l: t('𗭹 (L5528 · 兩處重出)', '𗭹 (L5528 · Dual)'), fn: "window.VyutpattiWeb.whLookupChar('𗭹')" },
+      { l: t('L04.2 (平聲卷首殘葉)', 'L04.2 (Opening Folio)'), fn: "window.VyutpattiWeb.whLookupRef('L04.2')" },
+    ];
+
+    let multiHtml = '';
+    if (wh.multiChars.length > 1) {
+      multiHtml = `<div class="quick-row" style="margin-top:-4px;"><span>${esc(t('輸入串含多字，點擊切換：', 'Pick character:'))}</span>` +
+        wh.multiChars.map((ch) => {
+          const hit = store.byChar.get(ch);
+          return `<button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.whLookupChar('${esc(ch)}')">${esc(ch)} <span style="opacity:.75;font-size:10.5px;">${esc(hit ? hit.ref : t('未收', 'N/A'))}</span></button>`;
+        }).join('') + `</div>`;
+    }
+
+    let bodyHtml = '';
+    if (wh.subTab === 'lookup' && sel && pInfo) {
+      const pageItems = store.byPage.get(sel.page) || [];
+      let folioColsHtml = '';
+      if (pageItems.length === 0) {
+        folioColsHtml = `<div style="font-size:12px;color:var(--text-muted);">${esc(t('本葉為卷首序目／題簽或未收正文立目字頭。', 'Prefatory / heading folio with no indexed headwords.'))}</div>`;
+      } else {
+        folioColsHtml = '<div class="wh-folio-cols">';
+        for (let c = 1; c <= 7; c++) {
+          const colItems = pageItems.filter((it) => it.col === c);
+          if (!colItems.length) continue;
+          const colAct = sel.col === c ? ' is-active' : '';
+          folioColsHtml += `<div class="wh-folio-col-card${colAct}"><div style="display:flex;justify-content:space-between;font-size:10.5px;font-family:ui-monospace,monospace;color:${sel.col === c ? '#93c5fd' : 'var(--text-muted)'};"><span>${esc(t('第 ' + c + ' 欄', 'Col ' + c))} (${esc(pageStem + c)})</span><span>${colItems.length}</span></div><div style="display:flex;flex-wrap:wrap;gap:5px;">`;
+          for (const it of colItems) {
+            const isSel = sel.ref === it.ref ? ' is-selected' : '';
+            folioColsHtml += `<button type="button" class="wh-char-chip${isSel}" title="${esc(it.entry.char + ' · ' + it.ref + ' · ' + it.entry.lfwFormatted)}" onclick="window.VyutpattiWeb.whLookupRef('${esc(it.ref)}')"><span class="txg" style="font-size:20px;line-height:1;">${esc(it.entry.char)}</span><span style="font-family:ui-monospace,monospace;font-size:10px;color:${sel.ref === it.ref ? 'var(--accent)' : 'var(--text-muted)'};">.${it.pos}</span></button>`;
+          }
+          folioColsHtml += '</div></div>';
+        }
+        folioColsHtml += '</div>';
+      }
+
+      const headerHeadHtml = sel.entry
+        ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
+             <span class="txg" style="font-size:48px;line-height:1;color:var(--text-primary);" title="${esc(sel.entry.lfwFormatted + ' = U+' + sel.entry.ucode)}">${esc(sel.entry.char)}</span>
+             <div style="display:flex;flex-direction:column;gap:6px;">
+               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                 <strong style="font-size:14.5px;color:var(--accent);">${esc(t(pInfo.volZh + ' · 第 ' + pInfo.folio + ' 葉' + pInfo.sideZh, pInfo.volEn + ' · Folio ' + pInfo.folio + pInfo.letter))}</strong>
+                 <span class="micro-badge" style="color:var(--accent);border-color:rgba(231,201,138,0.35);">${esc(sel.ref)}</span>
+                 <span style="font-size:12px;color:var(--text-secondary);">${esc(t('第 ' + sel.col + ' 欄 · 第 ' + sel.pos + ' 字', 'Col ' + sel.col + ' · Pos ' + sel.pos))}</span>
+               </div>
+               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                 <span class="micro-badge" style="color:#7dd3fc;">${esc(sel.entry.lfwFormatted)}</span>
+                 <span class="micro-badge">U+${esc(sel.entry.ucode)}</span>
+                 ${secChipHtml}
+                 ${sel.entry.altRef ? `<button type="button" class="pill-sim" onclick="window.VyutpattiWeb.whLookupRef('${esc(sel.isAltRef ? sel.entry.ref : sel.entry.altRef)}')">${esc(t('亦見 ', 'See also ') + (sel.isAltRef ? sel.entry.ref : sel.entry.altRef))}</button>` : ''}
+               </div>
+             </div>
+           </div>`
+        : `<div style="display:flex;flex-direction:column;gap:4px;">
+             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+               <strong style="font-size:15px;color:var(--accent);">${esc(t(pInfo.volZh + ' · 第 ' + pInfo.folio + ' 葉' + pInfo.sideZh, pInfo.volEn + ' · Folio ' + pInfo.folio + pInfo.letter))}</strong>
+               <span class="micro-badge" style="color:var(--accent);">${esc(sel.ref)}</span>
+               ${sel.col ? `<span style="font-size:12px;color:var(--text-secondary);">${esc(t('第 ' + sel.col + ' 欄', 'Col ' + sel.col))}</span>` : ''}
+             </div>
+             <div style="font-size:12px;color:var(--text-muted);">${esc(t('點擊下方本葉收字清單或 7 欄標題，即可定位單字並同步檢索辭書。', 'Click any character below or a column header to highlight its entry.'))}</div>
+           </div>`;
+
+      const rightActsHtml = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+        ${sel.entry ? renderSpeakBtnHtml(sel.entry.char, '', { compact: true, label: t('朗讀', 'Speak') }) : ''}
+        ${sel.entry ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.lookup('${esc(sel.entry.char)}')">${esc(t('查綜合詞典 →', 'Open in Lexicon →'))}</button>` : ''}
+        <a class="mini-act" style="text-decoration:none;" href="https://www.babelstone.co.uk/Tangut/WenhaiLookup.html?wh=${encodeURIComponent(sel.ref)}" target="_blank" rel="noopener noreferrer">BabelStone 文海 ↗</a>
+        ${sel.entry ? `<a class="mini-act" style="text-decoration:none;" href="https://www.babelstone.co.uk/Tangut/TongyinLookup.html?lfw=${sel.entry.lfw}" target="_blank" rel="noopener noreferrer">BabelStone 同音 ↗</a>` : ''}
+      </div>`;
+
+      const rtlHeaderBtns = [7, 6, 5, 4, 3, 2, 1]
+        .map((c) => `<button type="button" class="wh-col-cell${sel.col === c ? ' is-active' : ''}" title="${esc(t('點擊標示第 ' + c + ' 欄', 'Highlight column ' + c))}" onclick="window.VyutpattiWeb.whLookupRef('${esc(sel.page + c)}')">${esc(pageStem + c)}</button>`)
+        .join('');
+
+      bodyHtml = `
+        <div class="wh-viewer-card">
+          <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;">
+            ${headerHeadHtml}
+            ${rightActsHtml}
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid var(--border-hairline);">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="mini-act" ${pageIdx <= 0 ? 'disabled style="opacity:.35;cursor:not-allowed;"' : ''} onclick="window.VyutpattiWeb.whStepFolio(-1)">← ${esc(t('上一葉', 'Prev Folio'))}</button>
+              <span class="micro-badge" style="font-size:11.5px;">${esc(pInfo.code)} · ${pageIdx + 1} / ${store.pages.length}</span>
+              <button type="button" class="mini-act" ${pageIdx < 0 || pageIdx >= store.pages.length - 1 ? 'disabled style="opacity:.35;cursor:not-allowed;"' : ''} onclick="window.VyutpattiWeb.whStepFolio(1)">${esc(t('下一葉', 'Next Folio'))} →</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="mini-act" onclick="window.VyutpattiWeb.whZoom(-15)">−</button>
+              <button type="button" class="mini-act" onclick="window.VyutpattiWeb.whZoom(0)">${wh.zoomPct}%</button>
+              <button type="button" class="mini-act" onclick="window.VyutpattiWeb.whZoom(15)">+</button>
+              <a class="mini-act" style="text-decoration:none;" href="${esc(imgUrl)}" target="_blank" rel="noopener noreferrer">${esc(t('原圖 ↗', 'Image ↗'))}</a>
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;padding-bottom:4px;">
+            <div style="margin:0 auto;width:${wh.zoomPct}%;max-width:${wh.zoomPct <= 100 ? '760px' : '1360px'};min-width:340px;">
+              <div class="wh-col-header">${rtlHeaderBtns}</div>
+              <div class="wh-img-box">
+                <img src="${esc(imgUrl)}" alt="Wenhai ${esc(pInfo.code)}" loading="eager" onerror="this.outerHTML='<div style=\\'padding:24px;text-align:center;color:var(--text-muted);font-size:12.5px;\\'>${esc(t('未能載入原書影印頁（可能離線或網路受限）：', 'Failed to load facsimile: '))}<a style=\\'color:var(--accent);\\' href=\\'${esc(imgUrl)}\\' target=\\'_blank\\' rel=\\'noopener\\'>${esc(imgUrl)}</a></div>'" />
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--border-hairline);">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:12px;">
+              <strong style="color:var(--text-primary);">${esc(t('本葉（' + pInfo.code + '）收錄字表（共 ' + pageItems.length + ' 字 · 按第 1–7 欄排列）', 'Characters on Folio ' + pInfo.code + ' (' + pageItems.length + ' entries, Cols 1–7)'))}</strong>
+              <span style="font-size:11px;color:var(--text-muted);">${esc(t('點擊任一西夏字即時切換欄高亮', 'Click any glyph to highlight its column'))}</span>
+            </div>
+            ${folioColsHtml}
+          </div>
+        </div>`;
+    } else {
+      // Sub-tab 2: 97 Level Rhymes + 11 Mixed Classes
+      const filterLow = (wh.rhymeFilter || '').trim().toLowerCase();
+      let selectorHtml = '';
+      if (wh.rhymeVol === 'level') {
+        const list = store.rhymes.filter((r) => !filterLow || String(r.num) === filterLow || r.headword.includes(filterLow) || r.startPage.toLowerCase().includes(filterLow));
+        selectorHtml = `<div class="wh-rhyme-grid">` + list.map((r) => {
+          const act = wh.activeSectionId === r.id ? ' is-active' : '';
+          const noteTag = r.note ? `<span style="font-size:9.5px;color:#fcd34d;">${esc(r.note === 'missing end' ? t('缺尾', 'end?') : t('缺首', 'start?'))}</span>` : '';
+          return `<button type="button" class="wh-rhyme-btn${act}" onclick="window.VyutpattiWeb.whSelectSection('${esc(r.id)}')" title="${esc('平聲第 ' + r.num + ' 韻 · ' + r.headword + ' · ' + r.startRef)}"><div style="display:flex;justify-content:space-between;font-size:10px;font-family:ui-monospace,monospace;color:${act ? 'var(--accent)' : 'var(--text-muted)'};"><span>#${r.num}</span><span>${r.count}</span></div><div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:2px;"><span class="txg" style="font-size:21px;line-height:1;">${esc(r.headword)}</span>${noteTag}</div></button>`;
+        }).join('') + `</div>`;
+      } else {
+        selectorHtml = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;">` + store.mixed.map((m) => {
+          const act = wh.activeSectionId === m.id ? ' is-active' : '';
+          return `<button type="button" class="wh-rhyme-btn${act}" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;" onclick="window.VyutpattiWeb.whSelectSection('${esc(m.id)}')"><div><div style="font-size:12.5px;font-weight:600;color:${act ? 'var(--accent)' : 'var(--text-primary)'};">${esc(t(m.toneZh + ' · 聲類 ' + m.initial + '（' + m.nameZh + '）', m.toneEn + ' · Initial ' + m.initial + ' (' + m.nameEn + ')'))}</div><div style="font-size:10.5px;font-family:ui-monospace,monospace;color:var(--text-muted);margin-top:2px;">${esc(t('起自 ', 'Starts ') + m.startRef)}</div></div><span class="micro-badge">${m.count}</span></button>`;
+        }).join('') + `</div>`;
+      }
+
+      const secEntries = store.bySection.get(wh.activeSectionId) || [];
+      const curR = store.rhymeMap.get(wh.activeSectionId);
+      const curM = store.mixedMap.get(wh.activeSectionId);
+      const secTitle = curR
+        ? t('《文海·平聲》第 ' + curR.num + ' 韻〔' + curR.headword + '〕· 起自 ' + curR.startRef + ' · 收 ' + secEntries.length + ' 字', 'Level Tone Rhyme ' + curR.num + ' [' + curR.headword + '] · Starts ' + curR.startRef + ' · ' + secEntries.length + ' chars')
+        : curM
+          ? t('《文海·雜類》' + curM.toneZh + '·聲類 ' + curM.initial + '（' + curM.nameZh + '）· 起自 ' + curM.startRef + ' · 收 ' + secEntries.length + ' 字', 'Mixed · ' + curM.toneEn + ' · Initial ' + curM.initial + ' · ' + secEntries.length + ' chars')
+          : wh.activeSectionId;
+
+      bodyHtml = `
+        <div class="wh-viewer-card">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <div class="apple-seg">
+              <button type="button" class="${wh.rhymeVol === 'level' ? 'is-active' : ''}" onclick="window.VyutpattiWeb.whSetRhymeVol('level')">${esc(t('《文海·平聲》97 韻（2,582 字）', 'Level Tone · 97 Rhymes (2,582)'))}</button>
+              <button type="button" class="${wh.rhymeVol === 'mixed' ? 'is-active' : ''}" onclick="window.VyutpattiWeb.whSetRhymeVol('mixed')">${esc(t('《文海·雜類》11 聲類部（488 字）', 'Mixed · 11 Initial Classes (488)'))}</button>
+            </div>
+            ${wh.rhymeVol === 'level' ? `<input type="text" class="glass-input" style="padding:5px 10px;font-size:12px;width:210px;" value="${esc(wh.rhymeFilter)}" placeholder="${esc(t('篩選韻號 / 韻頭字 / 葉碼…', 'Filter rhyme # / glyph…'))}" oninput="window.VyutpattiWeb.whFilterRhyme(this.value)" />` : ''}
+          </div>
+          ${selectorHtml}
+          <div style="padding-top:10px;border-top:1px solid var(--border-hairline);display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:center;">
+              <strong class="txg" style="font-size:13.5px;color:var(--accent);">${esc(secTitle)}</strong>
+              <span style="font-size:11px;color:var(--text-muted);">${esc(t('點擊任一西夏字直接跳轉西夏刻本影印頁', 'Click any glyph to open its woodblock facsimile'))}</span>
+            </div>
+            <div class="wh-sec-chars">
+              ${secEntries.map((e) => `<button type="button" class="wh-sec-char-btn" title="${esc(e.char + ' · ' + e.ref + ' · ' + e.lfwFormatted)}" onclick="window.VyutpattiWeb.whLookupRef('${esc(e.ref)}')"><div class="txg" style="font-size:23px;line-height:1.15;">${esc(e.char)}</div><div style="font-family:ui-monospace,monospace;font-size:9.5px;color:var(--accent);">${esc(e.ref)}</div><div style="font-family:ui-monospace,monospace;font-size:9px;color:var(--text-muted);">${esc(e.lfwFormatted)}</div></button>`).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    outEl.innerHTML = `
+      <div class="wh-shell">
+        <div class="wh-banner">
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <span class="txg" style="font-size:20px;color:var(--accent);line-height:1;">𘝞𗗚</span>
+              <strong style="font-size:14px;color:var(--text-primary);">${esc(t('《文海》檢索與平聲韻部總覽（BabelStone 影印對照）', 'Wenhai (Sea of Writing) Facsimile Lookup & Rhyme Browser'))}</strong>
+              <span class="micro-badge" style="color:var(--accent);">${store.meta.entryCount.toLocaleString()} ${esc(t('字', 'entries'))} · ${store.meta.folioCount} ${esc(t('存葉', 'folios'))} · 97 ${esc(t('平聲韻', 'rhymes'))} + 11 ${esc(t('雜類', 'mixed'))}</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-muted);">${esc(t('支援三向精準定位：Unicode 西夏字頭、李範文（2008）編號（1–6074）、《文海》卷葉欄號（L56.161 / 平56.161 / M10.131 / 雜10.131），同步定位西夏刻本 7 欄原書影印頁。', '3-way instant lookup by Unicode Tangut character, Li Fanwen (2008) index (1–6074), or Wenhai folio/column reference with 7-column woodblock facsimile viewer.'))}</div>
+          </div>
+          <div class="apple-seg">
+            <button type="button" class="${wh.subTab === 'lookup' ? 'is-active' : ''}" onclick="window.VyutpattiWeb.whSetSubTab('lookup')">${esc(t('文海查字與原刻影印', 'Facsimile Lookup'))}</button>
+            <button type="button" class="${wh.subTab === 'rhymes' ? 'is-active' : ''}" onclick="window.VyutpattiWeb.whSetSubTab('rhymes')">${esc(t('平聲 97 韻 ＋ 雜類 11 部', '97 Rhymes + 11 Mixed'))}</button>
+          </div>
+        </div>
+
+        <div class="wh-inputs-grid">
+          <form class="wh-input-box" onsubmit="event.preventDefault();window.VyutpattiWeb.whLookupChar(document.getElementById('wh-in-uni').value)">
+            <label for="wh-in-uni">${esc(t('① Unicode 西夏字（或 U+17000 碼位）', '1. Unicode Tangut Character / Code Point'))}</label>
+            <div class="wh-input-row">
+              <input id="wh-in-uni" class="txg" style="font-size:18px;" type="text" value="${esc(wh.unicodeVal)}" placeholder="𗀀 / U+17000" />
+              <button type="submit" class="pill-han">${esc(t('查詢', 'Go'))}</button>
+            </div>
+          </form>
+          <form class="wh-input-box" onsubmit="event.preventDefault();window.VyutpattiWeb.whLookupLfw(document.getElementById('wh-in-lfw').value)">
+            <label for="wh-in-lfw">${esc(t('② 李範文（2008）編號（1–6074）', '2. Li Fanwen 2008 Index (1–6074)'))}</label>
+            <div class="wh-input-row">
+              <input id="wh-in-lfw" style="font-family:ui-monospace,monospace;font-size:14px;" type="text" value="${esc(wh.lfwVal)}" placeholder="8 / L0008 / 5528" />
+              <button type="submit" class="pill-li">${esc(t('查詢', 'Go'))}</button>
+            </div>
+          </form>
+          <form class="wh-input-box" onsubmit="event.preventDefault();window.VyutpattiWeb.whLookupRef(document.getElementById('wh-in-ref').value)">
+            <label for="wh-in-ref">${esc(t('③ 《文海》葉欄號（L/平 或 M/雜）', '3. Wenhai Reference (L/P/平 or M/Z/雜)'))}</label>
+            <div class="wh-input-row">
+              <input id="wh-in-ref" style="font-family:ui-monospace,monospace;font-size:14px;" type="text" value="${esc(wh.refVal)}" placeholder="L56.161 / M10.131 / L56A" />
+              <button type="submit" class="pill-wenhai">${esc(t('定位', 'Go'))}</button>
+            </div>
+          </form>
+        </div>
+
+        ${multiHtml}
+
+        <div class="quick-row" style="margin-top:-2px;">
+          <span>${esc(t('快速範例：', 'Quick examples:'))}</span>
+          ${quickExs.map((x) => `<button type="button" class="quick-chip txg" onclick="${x.fn}">${esc(x.l)}</button>`).join('')}
+        </div>
+
+        ${wh.error ? `<div style="padding:10px 14px;border-radius:11px;font-size:12.5px;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.32);color:#fcd34d;">${esc(wh.error)}</div>` : ''}
+
+        ${bodyHtml}
+
+        <div class="wh-attr-foot">
+          <span>${esc(t('資料來源與鳴謝：索引結構與西夏刻本影印頁對位承蒙 Andrew West（BabelStone）整理公開，底本據史金波、白濱、黃振華《文海研究》（中國社會科學出版社，1983）。', 'Attribution: Wenhai index & woodblock facsimile alignment by Andrew West (BabelStone), based on Shi Jinbo, Bai Bin & Huang Zhenhua, Wenhai Yanjiu (Beijing, 1983).'))}</span>
+          <span style="display:inline-flex;gap:12px;">
+            <a style="color:var(--accent);" href="https://www.babelstone.co.uk/Tangut/Wenhai.html" target="_blank" rel="noopener noreferrer">Wenhai.html ↗</a>
+            <a style="color:var(--accent);" href="https://www.babelstone.co.uk/Tangut/WenhaiLookup.html" target="_blank" rel="noopener noreferrer">WenhaiLookup.html ↗</a>
+          </span>
+        </div>
+      </div>`;
   }
 
   /* -------------------- 2. Online Tangut IME -------------------- */
@@ -2743,14 +3327,14 @@
     show: showView,
     lookup: function (q) {
       STATE.lexMode = 'general';
-      ['general', 'radical', 'similar', 'chinese'].forEach((m) => {
+      ['general', 'radical', 'similar', 'chinese', 'wenhai'].forEach((m) => {
         document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === 'general');
       });
       showView('lexicon', { q: q });
     },
     setLexMode: function (mode) {
       STATE.lexMode = mode;
-      ['general', 'radical', 'similar', 'chinese'].forEach((m) => {
+      ['general', 'radical', 'similar', 'chinese', 'wenhai'].forEach((m) => {
         document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === mode);
       });
       runLexiconSearch();
@@ -2813,12 +3397,74 @@
     },
     findSimilar: function (ch) {
       STATE.lexMode = 'similar';
-      ['general', 'radical', 'similar', 'chinese'].forEach((m) => {
+      ['general', 'radical', 'similar', 'chinese', 'wenhai'].forEach((m) => {
         document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === 'similar');
       });
       const el = document.getElementById('lex-input');
       if (el) el.value = ch;
       runLexiconSearch();
+    },
+    openWenhai: function (target) {
+      STATE.lexMode = 'wenhai';
+      ['general', 'radical', 'similar', 'chinese', 'wenhai'].forEach((m) => {
+        document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === 'wenhai');
+      });
+      if (STATE.view !== 'lexicon') {
+        showView('lexicon');
+      }
+      loadWenhai().then(() => {
+        if (target) wenhaiApplyChar(target);
+        runLexiconSearch();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    },
+    whLookupChar: wenhaiApplyChar,
+    whLookupLfw: wenhaiApplyLfw,
+    whLookupRef: wenhaiApplyRef,
+    whSetSubTab: function (tab) {
+      STATE.wenhai.subTab = tab === 'rhymes' ? 'rhymes' : 'lookup';
+      renderWenhaiWorkspace(document.getElementById('lex-results'));
+    },
+    whSetRhymeVol: function (vol) {
+      STATE.wenhai.rhymeVol = vol === 'mixed' ? 'mixed' : 'level';
+      if (STATE.wenhai.rhymeVol === 'level' && !STATE.wenhai.activeSectionId.startsWith('Ping_')) {
+        STATE.wenhai.activeSectionId = 'Ping_01';
+      } else if (STATE.wenhai.rhymeVol === 'mixed' && !STATE.wenhai.activeSectionId.startsWith('Za_')) {
+        STATE.wenhai.activeSectionId = 'Za_Ping_IV';
+      }
+      renderWenhaiWorkspace(document.getElementById('lex-results'));
+    },
+    whFilterRhyme: function (val) {
+      STATE.wenhai.rhymeFilter = val || '';
+      renderWenhaiWorkspace(document.getElementById('lex-results'));
+      const inp = document.querySelector('#lex-results input[placeholder*="篩選"], #lex-results input[placeholder*="Filter"]');
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      }
+    },
+    whSelectSection: function (secId) {
+      STATE.wenhai.activeSectionId = secId;
+      renderWenhaiWorkspace(document.getElementById('lex-results'));
+    },
+    whOpenSection: function (vol, secId) {
+      STATE.wenhai.rhymeVol = vol === 'mixed' ? 'mixed' : 'level';
+      STATE.wenhai.activeSectionId = secId;
+      STATE.wenhai.subTab = 'rhymes';
+      renderWenhaiWorkspace(document.getElementById('lex-results'));
+    },
+    whStepFolio: function (delta) {
+      const store = STATE.cache.wenhai;
+      if (!store || !STATE.wenhai.selection) return;
+      const idx = store.pageIndexMap.get(STATE.wenhai.selection.page);
+      if (idx == null) return;
+      const next = idx + delta;
+      if (next < 0 || next >= store.pages.length) return;
+      wenhaiApplyRef(store.pages[next]);
+    },
+    whZoom: function (delta) {
+      STATE.wenhai.zoomPct = delta === 0 ? 100 : Math.min(180, Math.max(70, STATE.wenhai.zoomPct + delta));
+      renderWenhaiWorkspace(document.getElementById('lex-results'));
     },
     showScan: showScanToast,
     promptLocalReview: showLocalReviewToast,

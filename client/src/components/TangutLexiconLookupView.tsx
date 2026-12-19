@@ -15,6 +15,7 @@ import {
   Pencil,
   Save,
   Scale,
+  ScrollText,
   Search,
   Shapes,
   Sparkles,
@@ -50,6 +51,8 @@ import type {
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { InlineTangutImeBar } from './TangutImeView';
 import { TangutSpeakButton, TangutVoiceControls } from './TangutSpeakButton';
+import { TangutWenhaiPanel } from './TangutWenhaiPanel';
+import { loadWenhaiStore, type WenhaiEntry, type WenhaiStore } from '../utils/wenhaiIndex';
 
 const GRAMMAR_CATEGORY_LABELS: Record<string, string> = {
   directional_prefix: '趨向前綴',
@@ -392,6 +395,8 @@ interface HanDictEntryCardProps {
   onVerify: (key: string) => void;
   onSelectQuery: (q: string) => void;
   onFindSimilar: (ch: string) => void;
+  onOpenWenhai?: (ch: string) => void;
+  wenhaiEntry?: WenhaiEntry | null;
   onSendToGloss: (tangutText: string) => void;
   onOpenScan: (scan: ActiveScanState) => void;
 }
@@ -403,6 +408,8 @@ function HanDictEntryCard({
   onVerify,
   onSelectQuery,
   onFindSimilar,
+  onOpenWenhai,
+  wenhaiEntry,
   onSendToGloss,
   onOpenScan,
 }: HanDictEntryCardProps) {
@@ -497,6 +504,18 @@ function HanDictEntryCard({
             >
               <Shapes className="w-3 h-3" />
               <span>形近字</span>
+            </button>
+          )}
+          {wenhaiEntry && onOpenWenhai && (
+            <button
+              type="button"
+              onClick={() => onOpenWenhai(wenhaiEntry.char)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono cursor-pointer transition hover:opacity-90"
+              style={{ backgroundColor: 'rgba(52, 211, 153, 0.14)', color: '#6ee7b7' }}
+              title={`於《文海》西夏刻本原書影印定位「${wenhaiEntry.char}」（${wenhaiEntry.ref} · ${wenhaiEntry.lfwFormatted}）`}
+            >
+              <ScrollText className="w-3 h-3" />
+              <span>文海 {wenhaiEntry.ref}</span>
             </button>
           )}
           {hanPages.length > 0 && (
@@ -817,6 +836,8 @@ interface LiFanwenOcrCardProps {
   onVerify: (key: string) => void;
   onSendToGloss: (tangutText: string) => void;
   onOpenScan: (scan: ActiveScanState) => void;
+  onOpenWenhai?: (ch: string) => void;
+  wenhaiEntry?: WenhaiEntry | null;
 }
 
 function LiFanwenOcrCard({
@@ -825,6 +846,8 @@ function LiFanwenOcrCard({
   onVerify,
   onSendToGloss,
   onOpenScan,
+  onOpenWenhai,
+  wenhaiEntry,
 }: LiFanwenOcrCardProps) {
   const [showAllExamples, setShowAllExamples] = useState(false);
   const [showRawOcr, setShowRawOcr] = useState(false);
@@ -877,24 +900,38 @@ function LiFanwenOcrCard({
           </span>
         </div>
 
-        {li.pageId && (
-          <button
-            type="button"
-            onClick={() =>
-              onOpenScan({
-                dict: 'li',
-                pageId: li.pageId,
-                label: li.pageId,
-              })
-            }
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono cursor-pointer transition hover:opacity-90 shrink-0"
-            style={{ backgroundColor: 'rgba(56, 189, 248, 0.16)', color: '#7dd3fc' }}
-            title={`查看李範文《簡明夏漢字典》原書掃描頁 ${li.pageId}`}
-          >
-            <FileImage className="w-3 h-3" />
-            <span>李範文原書頁 {li.pageId}</span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          {wenhaiEntry && onOpenWenhai && (
+            <button
+              type="button"
+              onClick={() => onOpenWenhai(wenhaiEntry.char)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono cursor-pointer transition hover:opacity-90"
+              style={{ backgroundColor: 'rgba(52, 211, 153, 0.14)', color: '#6ee7b7' }}
+              title={`於《文海》西夏刻本原書影印定位「${wenhaiEntry.char}」（${wenhaiEntry.ref} · ${wenhaiEntry.lfwFormatted}）`}
+            >
+              <ScrollText className="w-3 h-3" />
+              <span>文海 {wenhaiEntry.ref}</span>
+            </button>
+          )}
+          {li.pageId && (
+            <button
+              type="button"
+              onClick={() =>
+                onOpenScan({
+                  dict: 'li',
+                  pageId: li.pageId,
+                  label: li.pageId,
+                })
+              }
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono cursor-pointer transition hover:opacity-90 shrink-0"
+              style={{ backgroundColor: 'rgba(56, 189, 248, 0.16)', color: '#7dd3fc' }}
+              title={`查看李範文《簡明夏漢字典》原書掃描頁 ${li.pageId}`}
+            >
+              <FileImage className="w-3 h-3" />
+              <span>李範文原書頁 {li.pageId}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {li.phonLine && (
@@ -987,8 +1024,11 @@ export function TangutLexiconLookupView({
   onSendToGloss,
 }: TangutLexiconLookupViewProps) {
   const { t } = useI18n();
-  const [lookupTool, setLookupTool] = useState<'general' | 'radical' | 'similar' | 'chinese'>('general');
+  const [lookupTool, setLookupTool] = useState<'general' | 'radical' | 'similar' | 'chinese' | 'wenhai'>('general');
   const [showInlineIme, setShowInlineIme] = useState(false);
+  const [wenhaiStore, setWenhaiStore] = useState<WenhaiStore | null>(null);
+  const [wenhaiJumpQuery, setWenhaiJumpQuery] = useState<string>('');
+  const [wenhaiJumpNonce, setWenhaiJumpNonce] = useState(0);
 
   const [query, setQuery] = useState(initialQuery || '');
   const [debouncedQuery, setDebouncedQuery] = useState((initialQuery || '').trim());
@@ -1200,6 +1240,19 @@ export function TangutLexiconLookupView({
     };
   }, [lookupTool, chineseQuery]);
 
+  // Preload lightweight Wenhai index (~113 KB) for inline badges & lookup tab
+  useEffect(() => {
+    let cancelled = false;
+    loadWenhaiStore()
+      .then((s) => {
+        if (!cancelled) setWenhaiStore(s);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const jumpToTangutEntry = (tangutChar: string) => {
     setLookupTool('general');
     setActiveSection('dict');
@@ -1210,6 +1263,12 @@ export function TangutLexiconLookupView({
   const openSimilarForChar = (tangutChar: string) => {
     setLookupTool('similar');
     setSimilarChar(tangutChar);
+  };
+
+  const openWenhaiForChar = (tangutChar: string) => {
+    setWenhaiJumpQuery(tangutChar);
+    setWenhaiJumpNonce((n) => n + 1);
+    setLookupTool('wenhai');
   };
 
   const handleVerifyDraft = async (key: string) => {
@@ -1269,8 +1328,8 @@ export function TangutLexiconLookupView({
           </div>
           <p className="text-[12px] m-0" style={{ color: 'var(--text-muted)' }}>
             {t(
-              '一站整合韓小忙《西夏文詞典》（含全 8 冊 4,872 頁原書掃描頁）、李範文《簡明夏漢字典》（730 頁原書掃描頁）、語法助詞功能規則，以及全語料庫對齊例句。',
-              'Integrates Han Xiaomang’s Tangut Dictionary (8 vols, 4,872 scan pages), Li Fanwen’s Concise Xia-Han Dictionary (730 scan pages), grammatical rules & full corpus aligned examples.',
+              '一站整合韓小忙《西夏文詞典》（含全 8 冊 4,872 頁原書掃描頁）、李範文《簡明夏漢字典》（730 頁原書掃描頁）、《文海》查字與平聲 97 韻影印對照、語法助詞功能規則，以及全語料庫對齊例句。',
+              'Integrates Han Xiaomang’s Tangut Dictionary (8 vols, 4,872 scan pages), Li Fanwen’s Concise Xia-Han Dictionary (730 scan pages), Wenhai facsimile lookup & 97 rhymes, grammatical rules & full corpus aligned examples.',
             )}
           </p>
         </div>
@@ -1293,6 +1352,7 @@ export function TangutLexiconLookupView({
                 { id: 'radical' as const, label: t('部首／部件查字', 'Radical Lookup'), icon: Grid2x2 },
                 { id: 'similar' as const, label: t('形近字比對', 'Similar Glyphs'), icon: Shapes },
                 { id: 'chinese' as const, label: t('漢字查近義西夏字', 'Chinese Semantic Jump'), icon: Languages },
+                { id: 'wenhai' as const, label: t('《文海》查字', 'Wenhai Lookup'), icon: ScrollText },
               ]
             ).map((toolItem) => {
               const Icon = toolItem.icon;
@@ -1345,6 +1405,8 @@ export function TangutLexiconLookupView({
             onCommitChar={(ch) => {
               if (lookupTool === 'similar') {
                 setSimilarChar(ch);
+              } else if (lookupTool === 'wenhai') {
+                openWenhaiForChar(ch);
               } else {
                 setLookupTool('general');
                 setQuery((prev) => prev + ch);
@@ -1967,6 +2029,15 @@ export function TangutLexiconLookupView({
             ) : null}
           </div>
         )}
+
+        {/* Tool 5: Wenhai (《文海》) Facsimile Lookup & 97-Rhyme Browser */}
+        {lookupTool === 'wenhai' && (
+          <TangutWenhaiPanel
+            externalQuery={wenhaiJumpQuery}
+            externalQueryNonce={wenhaiJumpNonce}
+            onJumpToLexicon={jumpToTangutEntry}
+          />
+        )}
       </div>
 
       {/* Sticky Section Switcher Bar (shown in general dictionary lookup mode) */}
@@ -2191,6 +2262,8 @@ export function TangutLexiconLookupView({
                             onVerify={(key) => void handleVerifyDraft(key)}
                             onSelectQuery={(nextQ) => setQuery(nextQ)}
                             onFindSimilar={openSimilarForChar}
+                            onOpenWenhai={openWenhaiForChar}
+                            wenhaiEntry={e.entryType === 'head' ? wenhaiStore?.byChar.get(e.headword) || null : null}
                             onSendToGloss={onSendToGloss}
                             onOpenScan={(scan) => setActiveScan(scan)}
                           />
@@ -2212,6 +2285,8 @@ export function TangutLexiconLookupView({
                             onVerify={(key) => void handleVerifyDraft(key)}
                             onSendToGloss={onSendToGloss}
                             onOpenScan={(scan) => setActiveScan(scan)}
+                            onOpenWenhai={openWenhaiForChar}
+                            wenhaiEntry={wenhaiStore?.byChar.get(li.headword) || null}
                           />
                         ))}
                       </div>
@@ -2233,6 +2308,8 @@ export function TangutLexiconLookupView({
                               onVerify={(key) => void handleVerifyDraft(key)}
                               onSelectQuery={(nextQ) => setQuery(nextQ)}
                               onFindSimilar={openSimilarForChar}
+                              onOpenWenhai={openWenhaiForChar}
+                              wenhaiEntry={e.entryType === 'head' ? wenhaiStore?.byChar.get(e.headword) || null : null}
                               onSendToGloss={onSendToGloss}
                               onOpenScan={(scan) => setActiveScan(scan)}
                             />
