@@ -422,7 +422,7 @@
 
   async function loadSuijin() {
     if (STATE.cache.suijin) return STATE.cache.suijin;
-    const res = await fetch('./webdata/suijin_ancient_book.json');
+    const res = await fetch('./webdata/suijin_ancient_book.json?v=20261219a');
     if (!res.ok) throw new Error('Failed to load suijin_ancient_book.json');
     STATE.cache.suijin = await res.json();
     return STATE.cache.suijin;
