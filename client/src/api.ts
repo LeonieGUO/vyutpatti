@@ -1,6 +1,8 @@
 import type {
   ActiveReviewQueueResponse,
   AiProviderId,
+  AncientBookEdition,
+  AncientBookSummary,
   AppSettings,
   BridgeCapabilities,
   BridgeTaskAction,
@@ -1296,6 +1298,20 @@ export async function fetchParallelEditionDetailApi(
   if (params?.offset) sp.set('offset', String(params.offset));
   const res = await fetch(`/api/parallel-editions/${encodeURIComponent(id)}?${sp.toString()}`);
   return handleJson<ParallelEditionDetailResponse>(res);
+}
+
+export async function fetchAncientBooksApi(): Promise<{
+  books: AncientBookSummary[];
+}> {
+  const res = await fetch('/api/ancient-books');
+  return handleJson(res);
+}
+
+export async function fetchAncientBookDetailApi(id: string): Promise<{
+  book: AncientBookEdition;
+}> {
+  const res = await fetch(`/api/ancient-books/${encodeURIComponent(id)}`);
+  return handleJson(res);
 }
 
 export async function fetchMorphemeConcordanceApi(params?: {

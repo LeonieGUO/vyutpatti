@@ -14,6 +14,7 @@ import {
   MessageSquareQuote,
   Pencil,
   RefreshCw,
+  ScrollText,
   Search,
   ShieldCheck,
   Sparkles,
@@ -25,12 +26,17 @@ import {
   clearRuntimeGlossCacheApi,
   deleteCorpusInterpretationApi,
   deleteGlossCorpusEntryApi,
+  fetchAncientBookDetailApi,
+  fetchAncientBooksApi,
   fetchGlossCorpus,
   fetchGrammarKb,
   updateGlossCorpusEntryApi,
 } from '../api';
 import { useI18n } from '../i18n';
 import type {
+  AncientBookColumn,
+  AncientBookEdition,
+  AncientBookSummary,
   CorpusVerificationStatus,
   GlossCorpusEntry,
   GlossCorpusResponse,
@@ -38,6 +44,8 @@ import type {
   InterpretationStance,
 } from '../types';
 import { ActiveReviewQueuePanel } from './ActiveReviewQueuePanel';
+import { AncientBookCorpusPanel } from './AncientBookCorpusPanel';
+import { AncientBookVerticalViewer } from './AncientBookVerticalViewer';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { ParallelEditionPanel } from './ParallelEditionPanel';
 import { TangutConcordancePanel } from './TangutConcordancePanel';
@@ -100,7 +108,11 @@ export function TangutCorpusView({
   onOpenSyntaxWorkbench,
 }: TangutCorpusViewProps) {
   const { t } = useI18n();
-  const [subTab, setSubTab] = useState<'corpus' | 'review' | 'parallel' | 'concordance' | 'dictionary' | 'grammar'>('corpus');
+  const [subTab, setSubTab] = useState<'corpus' | 'ancient' | 'review' | 'parallel' | 'concordance' | 'dictionary' | 'grammar'>('corpus');
+  const [ancientBooks, setAncientBooks] = useState<AncientBookSummary[]>([]);
+  const [inlineAncientBook, setInlineAncientBook] = useState<AncientBookEdition | null>(null);
+  const [inlineFolioIndex, setInlineFolioIndex] = useState(0);
+  const [inlineSelectedCol, setInlineSelectedCol] = useState<AncientBookColumn | null>(null);
   const [selectedLang, setSelectedLang] = useState<'tangut' | 'tibetan' | 'all'>('tangut');
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -165,6 +177,36 @@ export function TangutCorpusView({
   useEffect(() => {
     void loadData();
   }, [selectedLang, debouncedQuery, selectedSource, selectedStatus, onlyApparatus, onlyParallels, limit]);
+
+  useEffect(() => {
+    void fetchAncientBooksApi()
+      .then((res) => setAncientBooks(res.books || []))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const matched = ancientBooks.find((b) => b.sourceDoc === selectedSource);
+    if (!matched) {
+      setInlineAncientBook(null);
+      setInlineSelectedCol(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchAncientBookDetailApi(matched.id)
+      .then((res) => {
+        if (!cancelled) {
+          setInlineAncientBook(res.book);
+          setInlineFolioIndex(0);
+          setInlineSelectedCol(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setInlineAncientBook(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedSource, ancientBooks]);
 
   const handleAddApparatus = async () => {
     if (!addingApparatus) return;
@@ -352,6 +394,20 @@ export function TangutCorpusView({
           >
             <Languages className="w-3.5 h-3.5" />
             <span>{t(`對齊例句 (${corpus?.totalSentences || 0})`, `Aligned Corpus (${corpus?.totalSentences || 0})`)}</span>
+          </button>
+          <button
+            type="button"
+            data-active={subTab === 'ancient'}
+            onClick={() => setSubTab('ancient')}
+            className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
+          >
+            <ScrollText className="w-3.5 h-3.5" />
+            <span>
+              {t(
+                `古籍豎排${ancientBooks.length > 0 ? ` (${ancientBooks.length})` : ''}`,
+                `Vertical Classics${ancientBooks.length > 0 ? ` (${ancientBooks.length})` : ''}`,
+              )}
+            </span>
           </button>
           <button
             type="button"
@@ -599,6 +655,42 @@ export function TangutCorpusView({
             </div>
           )}
 
+          {/* Inline Traditional Vertical Ancient-Book Preview when filtering by an ancient-book corpus source */}
+          {inlineAncientBook && (
+            <div className="space-y-2">
+              <AncientBookVerticalViewer
+                book={inlineAncientBook}
+                activeFolioIndex={inlineFolioIndex}
+                onChangeFolioIndex={(idx) => {
+                  setInlineFolioIndex(idx);
+                  setInlineSelectedCol(null);
+                }}
+                selectedColumnId={inlineSelectedCol?.id || null}
+                onSelectColumn={(col) => {
+                  setInlineSelectedCol((prev) => (prev?.id === col.id ? null : col));
+                  if (col.entryKeys.length > 0) {
+                    setLimit((prev) => Math.max(prev, 150));
+                  }
+                }}
+              />
+              {inlineSelectedCol && (
+                <div className="flex items-center justify-between text-[11.5px] px-3 py-1.5 rounded-lg" style={{ backgroundColor: 'rgba(231, 201, 138, 0.1)', color: 'var(--accent)' }}>
+                  <span>
+                    已從古籍豎欄定位：{inlineSelectedCol.label || inlineSelectedCol.id}（僅顯示下方對應萊比錫標註）
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setInlineSelectedCol(null)}
+                    className="inline-flex items-center gap-1 hover:underline cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                    <span>顯示全部</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           {loading && !corpus ? (
             <div className="py-16 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -621,7 +713,10 @@ export function TangutCorpusView({
                 顯示 {corpus.entries.length} / {corpus.filteredEntries} 條語料紀錄（每條皆支援一鍵複製為 Obsidian / LaTeX ExPex / Typst）
               </div>
               <div className="space-y-4">
-                {corpus.entries.map((entry) => {
+                {(inlineSelectedCol && inlineSelectedCol.entryKeys.length > 0
+                  ? corpus.entries.filter((e) => inlineSelectedCol.entryKeys.includes(e.key))
+                  : corpus.entries
+                ).map((entry) => {
                   const stMeta = STATUS_META[entry.status || 'imported'];
                   const isEditing = editingEntry?.key === entry.key;
                   const isBusy = busyKey === entry.key;
@@ -870,7 +965,23 @@ export function TangutCorpusView({
                           </div>
                         </div>
                       ) : (
-                        <MarkdownRenderer content={entry.markdown} />
+                        <>
+                          <MarkdownRenderer content={entry.markdown} />
+                          {entry.syntaxNote && (
+                            <div
+                              className="text-[12px] leading-relaxed px-3 py-2 rounded-lg"
+                              style={{
+                                backgroundColor: 'rgba(231, 201, 138, 0.05)',
+                                color: 'var(--text-secondary)',
+                              }}
+                            >
+                              <span className="font-medium mr-1.5" style={{ color: 'var(--accent)' }}>
+                                語法與語文學簡析：
+                              </span>
+                              {entry.syntaxNote}
+                            </div>
+                          )}
+                        </>
                       )}
 
                       {/* Multi-Lingual Parallel Witnesses (Tangut ↔ Tibetan ↔ Chinese Collation) */}
@@ -1253,6 +1364,8 @@ export function TangutCorpusView({
             </>
           )}
         </div>
+      ) : subTab === 'ancient' ? (
+        <AncientBookCorpusPanel query={debouncedQuery} />
       ) : subTab === 'review' ? (
         <ActiveReviewQueuePanel
           sources={corpus?.sources || []}

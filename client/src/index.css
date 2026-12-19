@@ -976,3 +976,166 @@ select option {
   background: #ffffff;
   color: #211d18;
 }
+
+/* =========================================================================
+   Traditional Woodblock Ancient-Book Vertical Layout (豎排古籍 / 筒子頁版式)
+   Matches Word tbRl landscape woodblock edition of 《碎金》 (Tangut N4694)
+   ========================================================================= */
+.ancient-folio-paper {
+  --ab-bg: #f6efe0;
+  --ab-bg-inner: #faf4e8;
+  --ab-ink: #1d1814;
+  --ab-ink-muted: #6b5d4d;
+  --ab-border: #2c231b;
+  --ab-grid: rgba(44, 35, 27, 0.28);
+  --ab-banxin-bg: rgba(160, 134, 96, 0.09);
+  --ab-hover-bg: rgba(180, 62, 42, 0.08);
+  --ab-active-bg: rgba(180, 62, 42, 0.14);
+  --ab-active-ring: #9f2f1e;
+  --ab-seal: #9f2f1e;
+}
+
+.ancient-folio-dark {
+  --ab-bg: #171512;
+  --ab-bg-inner: #1d1a16;
+  --ab-ink: #f3ead8;
+  --ab-ink-muted: #a69882;
+  --ab-border: rgba(231, 201, 138, 0.52);
+  --ab-grid: rgba(231, 201, 138, 0.18);
+  --ab-banxin-bg: rgba(231, 201, 138, 0.06);
+  --ab-hover-bg: rgba(231, 201, 138, 0.10);
+  --ab-active-bg: rgba(231, 201, 138, 0.18);
+  --ab-active-ring: #e7c98a;
+  --ab-seal: #d97757;
+}
+
+.ancient-folio-outer {
+  background: var(--ab-bg);
+  color: var(--ab-ink);
+  border: 2.5px solid var(--ab-border);
+  padding: 4px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+}
+
+.ancient-folio-inner {
+  background: var(--ab-bg-inner);
+  border: 1px solid var(--ab-border);
+  display: grid;
+  grid-template-columns: 1fr 44px 1fr;
+  min-height: 410px;
+}
+
+.ancient-half-leaf {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: stretch;
+  justify-content: stretch;
+  min-width: 0;
+}
+
+.ancient-col {
+  flex: 1 1 0;
+  min-width: 44px;
+  border-left: 1px solid var(--ab-grid);
+  padding: 16px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  position: relative;
+  transition: background-color 140ms ease;
+}
+
+.ancient-half-leaf .ancient-col:last-child {
+  border-left: none;
+}
+
+.ancient-col-interactive {
+  cursor: pointer;
+}
+
+.ancient-col-interactive:hover {
+  background-color: var(--ab-hover-bg);
+}
+
+.ancient-col-active {
+  background-color: var(--ab-active-bg) !important;
+  box-shadow: inset 0 0 0 1.5px var(--ab-active-ring);
+}
+
+.ancient-vertical-text {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: "TangutN4694", "Noto Serif TC", "Songti TC", serif;
+  font-size: 1.52rem;
+  line-height: 1.15;
+  letter-spacing: 0.16em;
+  color: var(--ab-ink);
+  white-space: pre;
+  user-select: text;
+}
+
+.ancient-vertical-subtext {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: "TangutN4694", "Noto Serif TC", "Songti TC", serif;
+  font-size: 1.05rem;
+  line-height: 1.15;
+  letter-spacing: 0.14em;
+  color: var(--ab-ink);
+  margin-top: 14px;
+  opacity: 0.92;
+}
+
+.ancient-banxin {
+  border-left: 1.5px solid var(--ab-border);
+  border-right: 1.5px solid var(--ab-border);
+  background: var(--ab-banxin-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 2px;
+  user-select: none;
+}
+
+.ancient-banxin-title {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: "TangutN4694", "Noto Serif TC", serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.22em;
+  color: var(--ab-ink);
+  opacity: 0.9;
+}
+
+.ancient-banxin-num {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: "Noto Serif TC", "Songti TC", serif;
+  font-size: 0.85rem;
+  letter-spacing: 0.15em;
+  color: var(--ab-ink-muted);
+}
+
+.ancient-col-badge {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 3px;
+  color: var(--ab-seal);
+  background: transparent;
+  opacity: 0;
+  transition: opacity 140ms ease;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ancient-col-interactive:hover .ancient-col-badge,
+.ancient-col-active .ancient-col-badge {
+  opacity: 0.95;
+}

@@ -743,7 +743,7 @@ export function seedSampleIfEmpty(): void {
     saveNotes(doc.id, notes);
   }
 
-  // Seed bundled Juyongguan trilingual sample corpus on fresh installations (never overwrites existing user corpus)
+  // Seed bundled Juyongguan & Suijin sample corpora on fresh installations (never overwrites existing user corpus)
   if (process.env.VYUTPATTI_SKIP_STARTER_SEED !== '1') {
     const glossCachePath = path.join(getDataDir(), 'gloss_cache.json');
     const starterCorpusPath = path.join(
@@ -753,11 +753,23 @@ export function seedSampleIfEmpty(): void {
       'starter-data',
       'juyongguan_gloss_corpus.json',
     );
+    const starterSuijinPath = path.join(
+      PROJECT_ROOT,
+      'server',
+      'philology',
+      'starter-data',
+      'suijin_gloss_corpus.json',
+    );
     if (!fs.existsSync(glossCachePath) && fs.existsSync(starterCorpusPath)) {
       try {
-        fs.copyFileSync(starterCorpusPath, glossCachePath);
+        const merged = JSON.parse(fs.readFileSync(starterCorpusPath, 'utf-8')) as Record<string, unknown>;
+        if (fs.existsSync(starterSuijinPath)) {
+          const suijinMap = JSON.parse(fs.readFileSync(starterSuijinPath, 'utf-8')) as Record<string, unknown>;
+          Object.assign(merged, suijinMap);
+        }
+        fs.writeFileSync(glossCachePath, JSON.stringify(merged, null, 2), 'utf-8');
       } catch (err) {
-        console.warn('[Starter Corpus] Failed to seed bundled Juyongguan corpus:', err);
+        console.warn('[Starter Corpus] Failed to seed bundled starter corpora:', err);
       }
     }
   }

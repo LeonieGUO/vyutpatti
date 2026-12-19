@@ -17,7 +17,15 @@
     miniImeCands: [],
     selectedRadicals: [],
     radPosFilter: 'all', // 'all' | '左' | '右' | '上'
-    corpusTab: 'gloss', // 'gloss' | 'parallel'
+    corpusTab: 'gloss', // 'ancient' | 'gloss' | 'parallel'
+    suijin: {
+      folioIndex: 0,
+      paperMode: 'paper', // 'paper' | 'dark'
+      viewMode: 'paged', // 'paged' | 'all'
+      glossScope: 'all', // 'folio' | 'all'
+      selectedColId: null,
+      showRawKeys: new Set(),
+    },
     imePage: 0,
     imeCandidates: [],
     catalogCol: -1,
@@ -39,6 +47,7 @@
       preglossShards: new Map(),
       fontMaps: null,
       corpus: null,
+      suijin: null,
       catalog: null,
       readerDoc: null,
     },
@@ -411,6 +420,14 @@
     return STATE.cache.corpus;
   }
 
+  async function loadSuijin() {
+    if (STATE.cache.suijin) return STATE.cache.suijin;
+    const res = await fetch('./webdata/suijin_ancient_book.json');
+    if (!res.ok) throw new Error('Failed to load suijin_ancient_book.json');
+    STATE.cache.suijin = await res.json();
+    return STATE.cache.suijin;
+  }
+
   // Cyrillic <-> Latin homoglyph + Roman numeral + Traditional/Simplified normalization for Khara-Khoto shelfmarks
   const CYR_MAP = {
     А: 'a', а: 'a', В: 'b', в: 'b', Е: 'e', е: 'e', К: 'k', к: 'k', М: 'm', м: 'm',
@@ -484,7 +501,10 @@
     });
 
     if (!opts || !opts.skipHash) {
-      const hash = view === 'home' ? '#top' : '#' + view + (opts && opts.q ? '?q=' + encodeURIComponent(opts.q) : '');
+      const qs = [];
+      if (opts && opts.tab) qs.push('tab=' + encodeURIComponent(opts.tab));
+      if (opts && opts.q) qs.push('q=' + encodeURIComponent(opts.q));
+      const hash = view === 'home' ? '#top' : '#' + view + (qs.length ? '?' + qs.join('&') : '');
       if (window.location.hash !== hash) {
         history.replaceState(null, '', hash);
       }
@@ -503,7 +523,7 @@
     } else if (view === 'converter') {
       initConverter(opts && opts.text);
     } else if (view === 'corpus') {
-      initCorpus(opts && opts.q);
+      initCorpus(opts && opts.q, opts && opts.tab);
     } else if (view === 'catalog') {
       initCatalog(opts && opts.q);
     }
@@ -1596,25 +1616,357 @@
     }
   }
 
-  /* -------------------- 4. Juyongguan Corpus & Parallel Browser -------------------- */
+  /* -------------------- 4. Corpus, Vertical Ancient Book (《碎金》) & Parallel Browser -------------------- */
   let corpusReady = false;
-  async function initCorpus(presetQuery) {
+  let suijinReady = false;
+
+  const AB_LEIPZIG_RE =
+    /(^|[-.:=\s(])(1SG|2SG|3SG|1PL|2PL|3PL|1DU|2DU|3DU|NOM|ACC|GEN|DAT|LOC|ABL|ALL|ERG|ABS|INST|INS|VOC|TERM|TOP|FOC|CAUS|IMP|IND|OPT|SUBJ|POT|PRS|PST|FUT|PFV|IPFV|AOR|PRF|ACT|MID|PASS|PPP|PTCP|CVB|CONV|INF|AUX|COP|SFP|COORD|CONJ|NegP|NEG|NP|DEM|HON|ADV|ADJ|PART|CLF|DIR|PL|SG|DU|M|F|N|Q|AntiERG|QUOT|NMLZ|PROH|COM|COMP|ORD)(?=$|[-.:=\s),/;])/g;
+
+  function renderAbLeipzigText(raw) {
+    if (!raw) return '—';
+    const str = String(raw);
+    let out = '';
+    let last = 0;
+    AB_LEIPZIG_RE.lastIndex = 0;
+    let m;
+    while ((m = AB_LEIPZIG_RE.exec(str)) !== null) {
+      const prefix = m[1];
+      const abbr = m[2];
+      const start = m.index + prefix.length;
+      if (start > last) out += esc(str.slice(last, start));
+      out += '<span class="ab-leipzig-tag">' + esc(abbr) + '</span>';
+      last = start + abbr.length;
+    }
+    if (last < str.length) out += esc(str.slice(last));
+    return out || esc(str);
+  }
+
+  function syncCorpusTabButtons() {
+    document.getElementById('ctab-ancient')?.classList.toggle('is-active', STATE.corpusTab === 'ancient');
+    document.getElementById('ctab-gloss')?.classList.toggle('is-active', STATE.corpusTab === 'gloss');
+    document.getElementById('ctab-parallel')?.classList.toggle('is-active', STATE.corpusTab === 'parallel');
+  }
+
+  async function initCorpus(presetQuery, presetTab) {
     const statusEl = document.getElementById('corpus-status');
     const qEl = document.getElementById('corpus-input');
     if (presetQuery !== undefined && qEl) qEl.value = presetQuery;
+    if (presetTab && ['ancient', 'gloss', 'parallel'].includes(presetTab)) {
+      STATE.corpusTab = presetTab;
+    }
+    syncCorpusTabButtons();
+
+    if (STATE.corpusTab === 'ancient') {
+      if (!suijinReady) {
+        if (statusEl) statusEl.textContent = t('正在載入《碎金》豎排古籍與萊比錫語料…', 'Loading Suijin vertical woodblock edition & Leipzig glosses…');
+        await loadSuijin();
+        suijinReady = true;
+      }
+      if (statusEl) {
+        statusEl.textContent = t(
+          '已載入：《碎金》（新集碎金置掌文）12 葉豎排筒子頁古籍原文 · 116 條 GX2024.11 萊比錫逐詞標註',
+          'Loaded: Suijin (Xinji Suijin Zhizhangwen) · 12 vertical woodblock folios · 116 GX2024.11 Leipzig gloss entries'
+        );
+      }
+      renderCorpus();
+      return;
+    }
 
     if (!corpusReady) {
       if (statusEl) statusEl.textContent = t('正在載入語料庫測試用頁…', 'Loading corpus test page…');
       await loadCorpus();
       corpusReady = true;
-      if (statusEl) {
-        statusEl.textContent = t(
-          '已載入：《居庸關雲台東壁〈造塔功德記〉》177 條人工審定萊比錫語料 · 264 條夏藏漢回鶻四語勘同',
-          'Loaded: Juyongguan Cloud Platform East-Wall Inscription · 177 verified Leipzig clauses · 264 4-language parallel units'
-        );
-      }
+    }
+    if (statusEl) {
+      statusEl.textContent = t(
+        '已載入：《居庸關雲台東壁〈造塔功德記〉》177 條人工審定萊比錫語料 · 264 條夏藏漢回鶻四語勘同',
+        'Loaded: Juyongguan Cloud Platform East-Wall Inscription · 177 verified Leipzig clauses · 264 4-language parallel units'
+      );
     }
     renderCorpus();
+  }
+
+  function renderFishtailSvg(inverted) {
+    return `<svg width="22" height="12" viewBox="0 0 22 12" style="flex-shrink:0;color:var(--ab-border);${inverted ? 'transform:rotate(180deg);' : ''}" aria-hidden="true"><path d="M1 1 H21 V11 L11 6.5 L1 11 Z" fill="currentColor" opacity="0.88"/></svg>`;
+  }
+
+  function renderWoodblockFolioHtml(book, folio) {
+    const colsPerHalf = book.columnsPerHalfPage || 5;
+    const padHalf = (cols) => {
+      const arr = cols.slice();
+      while (arr.length < colsPerHalf) arr.push(null);
+      return arr;
+    };
+    const renderCol = (col) => {
+      if (!col) return '<div class="ancient-col" aria-hidden="true"></div>';
+      const active = STATE.suijin.selectedColId === col.id;
+      const interactive = Array.isArray(col.entryKeys) && col.entryKeys.length > 0;
+      const titleTip = [col.label, col.folioRef, interactive ? t('點擊檢視下方萊比錫標註', 'Click to jump to Leipzig gloss below') : ''].filter(Boolean).join(' · ');
+      const weightStyle = col.kind === 'preface_title' || col.kind === 'main_title' ? ' style="font-weight:500;"' : '';
+      return `
+        <div class="ancient-col${interactive ? ' ancient-col-interactive' : ''}${active ? ' ancient-col-active' : ''}"
+             title="${esc(titleTip)}"
+             ${interactive ? `role="button" tabindex="0" onclick="window.VyutpattiWeb.selectSuijinCol('${esc(col.id)}', ${folio.folioNumber - 1})"` : ''}>
+          <div class="ancient-vertical-text"${weightStyle}>${esc(col.text)}</div>
+          ${col.subText ? `<div class="ancient-vertical-subtext">${esc(col.subText)}</div>` : ''}
+          ${col.label ? `<span class="ancient-col-badge">${esc(col.label)}</span>` : ''}
+        </div>`;
+    };
+    const leftHtml = padHalf(folio.leftHalf || []).map(renderCol).join('');
+    const rightHtml = padHalf(folio.rightHalf || []).map(renderCol).join('');
+    return `
+      <div class="ancient-folio-outer">
+        <div class="ancient-folio-inner">
+          <div class="ancient-half-leaf">${leftHtml}</div>
+          <div class="ancient-banxin">
+            <div class="ancient-banxin-group">
+              ${renderFishtailSvg(false)}
+              <div class="ancient-banxin-title">${esc(book.runningTitle)}</div>
+            </div>
+            <div class="ancient-banxin-group">
+              <div class="ancient-banxin-num">${esc(folio.folioLabel)}</div>
+              ${renderFishtailSvg(true)}
+            </div>
+          </div>
+          <div class="ancient-half-leaf">${rightHtml}</div>
+        </div>
+      </div>`;
+  }
+
+  function renderWoodblockCoverHtml(book) {
+    const cov = book.coverImages || {};
+    return `
+      <div class="ancient-folio-outer">
+        <div class="ab-cover-inner">
+          ${
+            cov.main
+              ? `<div class="ab-cover-imgs">
+                   <img class="ab-cover-main" src="${esc(cov.main)}" alt="${esc(book.title)}" />
+                   ${cov.sub ? `<img class="ab-cover-sub" src="${esc(cov.sub)}" alt="副題" />` : ''}
+                 </div>`
+              : `<div class="ancient-vertical-text" style="font-size:2rem;">${esc(book.tangutTitle || book.title)}</div>`
+          }
+          <div style="font-size:11.5px;letter-spacing:0.06em;color:var(--ab-ink-muted);">${esc(cov.caption || book.title + ' · 古籍豎排題頁')}</div>
+        </div>
+      </div>`;
+  }
+
+  function renderSuijinGlossCard(entry) {
+    const s = (entry.sentences && entry.sentences[0]) || { num: '', ex: entry.textSnippet || '', tokens: [], ft: '' };
+    const storeId = 'suijin:' + entry.key;
+    const glossAdapter = {
+      n: s.num || entry.key,
+      ex: s.ex,
+      ft: s.ft,
+      t: (s.tokens || []).map((tk) => [tk.gla, tk.glb, '[' + tk.glc + ']']),
+    };
+    GLOSS_STORE.set(storeId, glossAdapter);
+    const showRaw = STATE.suijin.showRawKeys.has(entry.key);
+    const toksHtml = (s.tokens || [])
+      .map(
+        (tk) => `
+        <div class="gloss-tok">
+          <button type="button" class="tok-btn txg" title="${esc(t('點擊查詞', 'Look up in Lexicon'))}" onclick="window.VyutpattiWeb.lookup('${esc(tk.gla)}')">${esc(tk.gla)}</button>
+          <span class="t-phon ipa">${esc(tk.glb)}</span>
+          <span class="t-gl">${renderAbLeipzigText(tk.glc)}</span>
+        </div>`
+      )
+      .join('');
+
+    return `
+      <div class="ab-gloss-entry">
+        <div class="ab-entry-meta">
+          <div class="ab-entry-meta-left">
+            <span class="ab-entry-num">${esc(s.num || entry.sourceDoc || '')}</span>
+            ${entry.reviewerNote ? `<span class="ab-entry-rev">· ${esc(entry.reviewerNote)}</span>` : ''}
+          </div>
+          <span class="export-btns">
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleSuijinRaw('${esc(entry.key)}')">${esc(showRaw ? t('排版', 'Formatted') : t('原始碼', 'Raw'))}</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(storeId)}','obsidian',this)">Obsidian</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(storeId)}','latex',this)">LaTeX</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(storeId)}','typst',this)">Typst</button>
+          </span>
+        </div>
+        ${
+          showRaw
+            ? `<pre class="ab-raw-pre">${esc(entry.markdown || formatObsidian(glossAdapter))}</pre>`
+            : `
+              <div class="txg" style="font-size:1.18rem;color:var(--text-primary);line-height:1.5;">${esc(s.ex)}</div>
+              <div class="gloss-row" style="padding:2px 0 8px;">${toksHtml}</div>
+              <div class="gloss-ft" style="padding-top:10px;">
+                <span>${esc(s.ft)}</span>
+              </div>
+            `
+        }
+        ${
+          entry.syntaxNote
+            ? `<div class="ab-syntax-note"><strong>${esc(t('語法與語文學簡析：', 'Philological & Syntactic Note:'))}</strong>${esc(entry.syntaxNote)}</div>`
+            : ''
+        }
+      </div>`;
+  }
+
+  function renderSuijinAncientBook(outEl, q) {
+    const payload = STATE.cache.suijin;
+    if (!payload || !payload.book) {
+      outEl.innerHTML = `<div class="empty-state">${esc(t('正在載入《碎金》豎排古籍…', 'Loading Suijin vertical ancient book…'))}</div>`;
+      return;
+    }
+    const book = payload.book;
+    const allEntries = payload.entries || [];
+    const st = STATE.suijin;
+    const hasCover = Boolean(book.coverImages && book.coverImages.main);
+    const minIdx = hasCover ? -1 : 0;
+    const maxIdx = Math.max(0, (book.folios || []).length - 1);
+    const curIdx = Math.max(minIdx, Math.min(maxIdx, st.folioIndex));
+    const curFolio = curIdx >= 0 ? book.folios[curIdx] : null;
+
+    // Locate selected column metadata if any
+    let selectedColInfo = null;
+    if (st.selectedColId) {
+      for (const f of book.folios) {
+        for (const col of (f.rightHalf || []).concat(f.leftHalf || [])) {
+          if (col.id === st.selectedColId) {
+            selectedColInfo = { col, folio: f };
+            break;
+          }
+        }
+        if (selectedColInfo) break;
+      }
+    }
+
+    // Folio nav pills
+    const pillsHtml =
+      (hasCover
+        ? `<button type="button" class="ab-folio-pill${curIdx === -1 ? ' is-active' : ''}" onclick="window.VyutpattiWeb.setSuijinFolio(-1)">${esc(t('封面題頁', 'Cover'))}</button>`
+        : '') +
+      book.folios
+        .map(
+          (f, idx) =>
+            `<button type="button" class="ab-folio-pill${curIdx === idx ? ' is-active' : ''}" title="第${esc(f.folioLabel)}葉 · ${esc(f.section)}" onclick="window.VyutpattiWeb.setSuijinFolio(${idx})">葉${esc(f.folioLabel)}</button>`
+        )
+        .join('');
+
+    // Canvas HTML (paged vs all)
+    let canvasInner = '';
+    if (st.viewMode === 'paged') {
+      canvasInner = `<div class="ab-canvas-min">${curIdx === -1 ? renderWoodblockCoverHtml(book) : curFolio ? renderWoodblockFolioHtml(book, curFolio) : ''}</div>`;
+    } else {
+      canvasInner =
+        `<div class="ab-canvas-min" style="display:flex;flex-direction:column;gap:24px;">` +
+        (hasCover ? renderWoodblockCoverHtml(book) : '') +
+        book.folios
+          .map(
+            (f) => `
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:6px;">
+                  <span>第 ${esc(f.folioLabel)} 葉 · ${esc(f.section)}</span>
+                  <span>${esc(t('右起豎排（右半葉 → 左半葉）', 'Vertical RTL (Right Half → Left Half)'))}</span>
+                </div>
+                ${renderWoodblockFolioHtml(book, f)}
+              </div>`
+          )
+          .join('') +
+        `</div>`;
+    }
+
+    const viewerHtml = `
+      <div class="ab-viewer-card">
+        <div class="ab-head">
+          <div>
+            <div class="ab-title-row">
+              <svg class="ui-ico ui-ico-md" style="color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg>
+              <h3>${esc(book.title)}</h3>
+              ${book.tangutTitle ? `<span class="ab-txg-badge">${esc(book.tangutTitle)}</span>` : ''}
+              <span class="ab-meta-badge">${esc(t('右起豎排 · 筒子頁古籍版式 · 共 ' + book.folios.length + ' 葉', 'Vertical RTL Woodblock Spread · ' + book.folios.length + ' Folios'))}</span>
+            </div>
+            <p class="ab-sub">${esc(book.subtitle || '')}（${esc(t('點擊任一豎欄即可定位下方對應之萊比錫標註', 'Click any vertical column to focus its Leipzig gloss below'))}）</p>
+          </div>
+          <div class="ab-actions">
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleSuijinViewMode()">${esc(st.viewMode === 'paged' ? t('展開全書', 'Full Book') : t('逐葉翻閱', 'Paged'))}</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleSuijinPaperMode()">${esc(st.paperMode === 'paper' ? t('墨箋暗色', 'Dark Ink') : t('宣紙古刻', 'Xuan Paper'))}</button>
+          </div>
+        </div>
+        ${
+          st.viewMode === 'paged'
+            ? `<div class="ab-nav-row">
+                 <div class="ab-folio-pills">${pillsHtml}</div>
+                 <div class="ab-pager">
+                   <button type="button" class="mini-act" ${curIdx <= minIdx ? 'disabled style="opacity:0.35;pointer-events:none;"' : ''} onclick="window.VyutpattiWeb.setSuijinFolio(${Math.max(minIdx, curIdx - 1)})">← ${esc(t('上一葉', 'Prev'))}</button>
+                   <span class="ab-pager-label">${curIdx === -1 ? esc(t('封面', 'Cover')) : esc('第 ' + (curFolio ? curFolio.folioLabel : '') + ' 葉 · ' + (curFolio ? curFolio.section : ''))}</span>
+                   <button type="button" class="mini-act" ${curIdx >= maxIdx ? 'disabled style="opacity:0.35;pointer-events:none;"' : ''} onclick="window.VyutpattiWeb.setSuijinFolio(${Math.min(maxIdx, curIdx + 1)})">${esc(t('下一葉', 'Next'))} →</button>
+                 </div>
+               </div>`
+            : ''
+        }
+        <div class="ab-canvas-wrap ${st.paperMode === 'paper' ? 'ancient-folio-paper' : 'ancient-folio-dark'}">
+          ${canvasInner}
+        </div>
+        ${book.citation ? `<div class="ab-citation">${esc(book.citation)}</div>` : ''}
+      </div>`;
+
+    // Filter Leipzig gloss entries below
+    let displayed = allEntries;
+    if (selectedColInfo && selectedColInfo.col.entryKeys.length > 0) {
+      const kset = new Set(selectedColInfo.col.entryKeys);
+      displayed = displayed.filter((e) => kset.has(e.key));
+    } else if (st.glossScope === 'folio' && curFolio) {
+      const fset = new Set();
+      for (const col of (curFolio.rightHalf || []).concat(curFolio.leftHalf || [])) {
+        for (const k of col.entryKeys || []) fset.add(k);
+      }
+      if (fset.size > 0) displayed = displayed.filter((e) => fset.has(e.key));
+    }
+
+    if (q) {
+      const terms = q.split(/\s+/).filter(Boolean);
+      displayed = displayed.filter((e) => {
+        const s0 = (e.sentences && e.sentences[0]) || {};
+        const blob = foldZh(
+          [
+            e.textSnippet || '',
+            e.syntaxNote || '',
+            e.reviewerNote || '',
+            s0.num || '',
+            s0.ex || '',
+            s0.ft || '',
+            ...(s0.tokens || []).flatMap((tk) => [tk.gla, normPhon(tk.glb), tk.glc]),
+          ].join(' ')
+        );
+        return terms.every((term) => blob.includes(term) || blob.includes(normPhon(term)));
+      });
+    }
+
+    const glossSectionHtml = `
+      <div id="suijin-gloss-anchor">
+        <div class="ab-gloss-bar">
+          <div class="ab-gloss-bar-left">
+            <svg class="ui-ico ui-ico-md" style="color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <h3>${esc(t('萊比錫逐詞標註（Leipzig Interlinear Glossing）', 'Leipzig Interlinear Glossing'))}</h3>
+            <span class="count-pill">${displayed.length} / ${allEntries.length}</span>
+            ${
+              selectedColInfo
+                ? `<button type="button" class="ab-focus-pill" onclick="window.VyutpattiWeb.clearSuijinCol()">
+                     <span>${esc(t('已定位：葉' + selectedColInfo.folio.folioLabel + ' · ' + (selectedColInfo.col.label || selectedColInfo.col.id), 'Focused: Folio ' + selectedColInfo.folio.folioLabel + ' · ' + (selectedColInfo.col.label || selectedColInfo.col.id)))}</span>
+                     <span>×</span>
+                   </button>`
+                : ''
+            }
+          </div>
+          <div class="ab-scope-btns">
+            <button type="button" class="ab-scope-btn${!selectedColInfo && st.glossScope === 'folio' ? ' is-active' : ''}" onclick="window.VyutpattiWeb.setSuijinScope('folio')">${esc(t('當前葉標註', 'Current Folio'))}</button>
+            <button type="button" class="ab-scope-btn${!selectedColInfo && st.glossScope === 'all' ? ' is-active' : ''}" onclick="window.VyutpattiWeb.setSuijinScope('all')">${esc(t('全書全部標註 (' + allEntries.length + ')', 'All Glosses (' + allEntries.length + ')'))}</button>
+          </div>
+        </div>
+        ${
+          displayed.length === 0
+            ? `<div class="empty-state">${esc(t('此條件下尚無對應之萊比錫標註條目。', 'No matching Leipzig gloss entries.'))}</div>`
+            : `<div class="corpus-list">${displayed.map(renderSuijinGlossCard).join('')}</div>`
+        }
+      </div>`;
+
+    outEl.innerHTML = viewerHtml + glossSectionHtml;
   }
 
   function formatObsidian(g) {
@@ -1673,18 +2025,35 @@
   }
 
   function renderCorpus() {
-    if (!corpusReady) return;
     const outEl = document.getElementById('corpus-results');
     const qEl = document.getElementById('corpus-input');
     const parControls = document.getElementById('parallel-controls');
+    const rubbingCard = document.getElementById('jyg-rubbing-card');
     if (!outEl) return;
 
     const q = foldZh((qEl ? qEl.value : '').trim());
-    const data = STATE.cache.corpus;
 
+    if (rubbingCard) {
+      rubbingCard.style.display = STATE.corpusTab === 'ancient' ? 'none' : '';
+    }
     if (parControls) {
       parControls.style.display = STATE.corpusTab === 'parallel' ? 'flex' : 'none';
     }
+
+    if (STATE.corpusTab === 'ancient') {
+      if (!suijinReady) {
+        void initCorpus(undefined, 'ancient');
+        return;
+      }
+      renderSuijinAncientBook(outEl, q);
+      return;
+    }
+
+    if (!corpusReady) {
+      void initCorpus();
+      return;
+    }
+    const data = STATE.cache.corpus;
 
     if (STATE.corpusTab === 'gloss') {
       const items = data.gloss.filter((g) => {
@@ -2500,8 +2869,50 @@
     },
     setCorpusTab: function (tab) {
       STATE.corpusTab = tab;
-      document.getElementById('ctab-gloss')?.classList.toggle('is-active', tab === 'gloss');
-      document.getElementById('ctab-parallel')?.classList.toggle('is-active', tab === 'parallel');
+      syncCorpusTabButtons();
+      void initCorpus(undefined, tab);
+    },
+    setSuijinFolio: function (idx) {
+      STATE.suijin.folioIndex = idx;
+      STATE.suijin.selectedColId = null;
+      renderCorpus();
+    },
+    toggleSuijinPaperMode: function () {
+      STATE.suijin.paperMode = STATE.suijin.paperMode === 'paper' ? 'dark' : 'paper';
+      renderCorpus();
+    },
+    toggleSuijinViewMode: function () {
+      STATE.suijin.viewMode = STATE.suijin.viewMode === 'paged' ? 'all' : 'paged';
+      renderCorpus();
+    },
+    setSuijinScope: function (scope) {
+      STATE.suijin.selectedColId = null;
+      STATE.suijin.glossScope = scope;
+      renderCorpus();
+    },
+    selectSuijinCol: function (colId, folioIdx) {
+      if (STATE.suijin.selectedColId === colId) {
+        STATE.suijin.selectedColId = null;
+      } else {
+        STATE.suijin.selectedColId = colId;
+        if (typeof folioIdx === 'number' && folioIdx >= 0) {
+          STATE.suijin.folioIndex = folioIdx;
+        }
+      }
+      renderCorpus();
+      if (STATE.suijin.selectedColId) {
+        window.setTimeout(() => {
+          document.getElementById('suijin-gloss-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      }
+    },
+    clearSuijinCol: function () {
+      STATE.suijin.selectedColId = null;
+      renderCorpus();
+    },
+    toggleSuijinRaw: function (key) {
+      if (STATE.suijin.showRawKeys.has(key)) STATE.suijin.showRawKeys.delete(key);
+      else STATE.suijin.showRawKeys.add(key);
       renderCorpus();
     },
     toggleParallelLang: function (lang, btn) {
@@ -2673,7 +3084,7 @@
       if (STATE.view === 'lexicon' && lexReady) runLexiconSearch();
       if (STATE.view === 'ime' && imeReady) renderImeCandidates();
       if (STATE.view === 'converter' && convReady) runConvert();
-      if (STATE.view === 'corpus' && corpusReady) renderCorpus();
+      if (STATE.view === 'corpus' && (corpusReady || suijinReady)) renderCorpus();
       if (STATE.view === 'catalog' && catalogReady) {
         renderCatalogPills();
         runCatalogSearch(true);
@@ -2691,8 +3102,9 @@
     const view = parts[0];
     const params = new URLSearchParams(parts[1] || '');
     const q = params.get('q') || undefined;
+    const tab = params.get('tab') || undefined;
     if (['reader', 'lexicon', 'ime', 'converter', 'corpus', 'catalog'].includes(view)) {
-      showView(view, { q: q, skipHash: true });
+      showView(view, { q: q, tab: tab, skipHash: true });
     }
   }
 

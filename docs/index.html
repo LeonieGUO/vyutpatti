@@ -2284,6 +2284,443 @@
       .portal-grid { grid-template-columns: 1fr; }
       .container { padding: 24px 14px 40px; }
     }
+
+    /* =========================================================================
+       Traditional Woodblock Ancient-Book Vertical Layout (豎排古籍 / 筒子頁版式)
+       1:1 parity with local Vyutpatti AncientBookVerticalViewer & GlossBlock
+       ========================================================================= */
+    .ancient-folio-paper {
+      --ab-bg: #f6efe0;
+      --ab-bg-inner: #faf4e8;
+      --ab-ink: #1d1814;
+      --ab-ink-muted: #6b5d4d;
+      --ab-border: #2c231b;
+      --ab-grid: rgba(44, 35, 27, 0.28);
+      --ab-banxin-bg: rgba(160, 134, 96, 0.09);
+      --ab-hover-bg: rgba(180, 62, 42, 0.08);
+      --ab-active-bg: rgba(180, 62, 42, 0.14);
+      --ab-active-ring: #9f2f1e;
+      --ab-seal: #9f2f1e;
+    }
+    .ancient-folio-dark {
+      --ab-bg: #171512;
+      --ab-bg-inner: #1d1a16;
+      --ab-ink: #f3ead8;
+      --ab-ink-muted: #a69882;
+      --ab-border: rgba(231, 201, 138, 0.52);
+      --ab-grid: rgba(231, 201, 138, 0.18);
+      --ab-banxin-bg: rgba(231, 201, 138, 0.06);
+      --ab-hover-bg: rgba(231, 201, 138, 0.10);
+      --ab-active-bg: rgba(231, 201, 138, 0.18);
+      --ab-active-ring: #e7c98a;
+      --ab-seal: #d97757;
+    }
+    .ab-viewer-card {
+      border-radius: 12px;
+      padding: 16px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    [data-theme="ivory"] .ab-viewer-card,
+    [data-theme="sepia"] .ab-viewer-card {
+      background: var(--bg-card);
+    }
+    .ab-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ab-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .ab-title-row h3 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .ab-txg-badge {
+      font-family: "TangutN4694", serif;
+      font-size: 15px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(231, 201, 138, 0.12);
+      color: var(--accent);
+    }
+    .ab-meta-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+    }
+    [data-theme="ivory"] .ab-meta-badge,
+    [data-theme="sepia"] .ab-meta-badge {
+      background: rgba(46, 36, 24, 0.06);
+    }
+    .ab-sub {
+      margin: 2px 0 0;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .ab-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .ab-nav-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ab-folio-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+    .ab-folio-pill {
+      border: 0;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    [data-theme="ivory"] .ab-folio-pill,
+    [data-theme="sepia"] .ab-folio-pill {
+      background: rgba(46, 36, 24, 0.06);
+    }
+    .ab-folio-pill.is-active {
+      background: rgba(231, 201, 138, 0.2);
+      color: var(--accent);
+      font-weight: 500;
+    }
+    .ab-pager {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+    }
+    .ab-pager-label {
+      padding: 0 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .ab-canvas-wrap {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .ab-canvas-min {
+      min-width: 680px;
+    }
+    .ancient-folio-outer {
+      background: var(--ab-bg);
+      color: var(--ab-ink);
+      border: 2.5px solid var(--ab-border);
+      padding: 4px;
+      border-radius: 2px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    }
+    .ancient-folio-inner {
+      background: var(--ab-bg-inner);
+      border: 1px solid var(--ab-border);
+      display: grid;
+      grid-template-columns: 1fr 44px 1fr;
+      min-height: 410px;
+    }
+    .ancient-half-leaf {
+      display: flex;
+      flex-direction: row-reverse;
+      align-items: stretch;
+      justify-content: stretch;
+      min-width: 0;
+    }
+    .ancient-col {
+      flex: 1 1 0;
+      min-width: 44px;
+      border-left: 1px solid var(--ab-grid);
+      padding: 16px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      position: relative;
+      transition: background-color 140ms ease;
+    }
+    .ancient-half-leaf .ancient-col:last-child {
+      border-left: none;
+    }
+    .ancient-col-interactive {
+      cursor: pointer;
+    }
+    .ancient-col-interactive:hover {
+      background-color: var(--ab-hover-bg);
+    }
+    .ancient-col-active {
+      background-color: var(--ab-active-bg) !important;
+      box-shadow: inset 0 0 0 1.5px var(--ab-active-ring);
+    }
+    .ancient-vertical-text {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-family: "TangutN4694", "Noto Serif TC", "Songti TC", serif;
+      font-size: 1.52rem;
+      line-height: 1.15;
+      letter-spacing: 0.16em;
+      color: var(--ab-ink);
+      white-space: pre;
+      user-select: text;
+    }
+    .ancient-vertical-subtext {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-family: "TangutN4694", "Noto Serif TC", "Songti TC", serif;
+      font-size: 1.05rem;
+      line-height: 1.15;
+      letter-spacing: 0.14em;
+      color: var(--ab-ink);
+      margin-top: 14px;
+      opacity: 0.92;
+    }
+    .ancient-banxin {
+      border-left: 1.5px solid var(--ab-border);
+      border-right: 1.5px solid var(--ab-border);
+      background: var(--ab-banxin-bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 2px;
+      user-select: none;
+    }
+    .ancient-banxin-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .ancient-banxin-title {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-family: "TangutN4694", "Noto Serif TC", serif;
+      font-size: 1.05rem;
+      letter-spacing: 0.22em;
+      color: var(--ab-ink);
+      opacity: 0.9;
+    }
+    .ancient-banxin-num {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-family: "Noto Serif TC", "Songti TC", serif;
+      font-size: 0.85rem;
+      letter-spacing: 0.15em;
+      color: var(--ab-ink-muted);
+    }
+    .ancient-col-badge {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9px;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 3px;
+      color: var(--ab-seal);
+      opacity: 0;
+      transition: opacity 140ms ease;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .ancient-col-interactive:hover .ancient-col-badge,
+    .ancient-col-active .ancient-col-badge {
+      opacity: 0.95;
+    }
+    .ab-cover-inner {
+      border: 1px solid var(--ab-border);
+      background: var(--ab-bg-inner);
+      padding: 28px 36px;
+      min-height: 380px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+    .ab-cover-imgs {
+      display: flex;
+      flex-direction: row-reverse;
+      align-items: center;
+      justify-content: center;
+      gap: 36px;
+    }
+    .ab-cover-main {
+      max-height: 320px;
+      width: auto;
+      object-fit: contain;
+      user-select: none;
+    }
+    .ab-cover-sub {
+      max-height: 240px;
+      width: auto;
+      object-fit: contain;
+      align-self: flex-end;
+      user-select: none;
+    }
+    .ancient-folio-paper .ab-cover-main,
+    .ancient-folio-paper .ab-cover-sub {
+      mix-blend-mode: multiply;
+    }
+    .ancient-folio-dark .ab-cover-main,
+    .ancient-folio-dark .ab-cover-sub {
+      filter: invert(0.92) sepia(0.28) hue-rotate(8deg) contrast(1.05);
+    }
+    .ab-citation {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding-top: 2px;
+    }
+    .ab-gloss-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .ab-gloss-bar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .ab-gloss-bar-left h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .ab-focus-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 0;
+      font-size: 11px;
+      cursor: pointer;
+      background: rgba(231, 201, 138, 0.16);
+      color: var(--accent);
+    }
+    .ab-scope-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ab-scope-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 0;
+      font-size: 11.5px;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.035);
+      color: var(--text-muted);
+    }
+    [data-theme="ivory"] .ab-scope-btn,
+    [data-theme="sepia"] .ab-scope-btn {
+      background: rgba(46, 36, 24, 0.06);
+    }
+    .ab-scope-btn.is-active {
+      background: rgba(231, 201, 138, 0.16);
+      color: var(--accent);
+      font-weight: 500;
+    }
+    .ab-gloss-entry {
+      border-radius: 12px;
+      padding: 16px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    [data-theme="ivory"] .ab-gloss-entry,
+    [data-theme="sepia"] .ab-gloss-entry {
+      background: var(--bg-card);
+    }
+    .ab-entry-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+    }
+    .ab-entry-meta-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .ab-entry-num {
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .ab-entry-rev {
+      color: var(--text-muted);
+    }
+    .ab-syntax-note {
+      font-size: 12px;
+      line-height: 1.6;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(231, 201, 138, 0.05);
+      color: var(--text-secondary);
+    }
+    .ab-syntax-note strong {
+      color: var(--accent);
+      font-weight: 500;
+      margin-right: 4px;
+    }
+    .ab-leipzig-tag {
+      font-variant-caps: small-caps;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+    .ab-raw-pre {
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      overflow-x: auto;
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
   </style>
 </head>
 <body>
@@ -2385,6 +2822,10 @@
             <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.show('ime')">
               <span class="zh-only">線上西夏輸入法</span><span class="en-only">Online Tangut IME</span>
             </button>
+            <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.show('corpus', { tab: 'ancient' })">
+              <span class="nav-dot"></span>
+              <span class="zh-only">古籍豎排 · 《碎金》 (116)</span><span class="en-only">Vertical Book · Suijin (116)</span>
+            </button>
             <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.show('corpus')">
               <span class="zh-only">語料庫測試用頁</span><span class="en-only">Corpus Test Page</span>
             </button>
@@ -2438,14 +2879,14 @@
                     </div>
                     <div class="card-titles">
                       <h2><span class="zh-only">西夏語語料庫</span><span class="en-only">Tangut Corpus &amp; Parallels</span></h2>
-                      <div class="card-sub">Juyongguan 177 Leipzig · 264 Parallel Units</div>
+                      <div class="card-sub">《碎金》古籍豎排 116 · 居庸關 177 · 264 Parallel Units</div>
                     </div>
                   </div>
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
                 <p class="card-desc">
-                  <span class="zh-only">語料庫測試用頁：《居庸關雲台東壁〈造塔功德記〉》177 條萊比錫語料與 264 條夏藏漢回鶻四語勘同，一鍵複製 LaTeX / Obsidian / Typst。</span>
-                  <span class="en-only">Corpus test page: 177 Juyongguan Leipzig clauses &amp; 264 4-language parallel witnesses, with 1-click LaTeX / Obsidian / Typst export.</span>
+                  <span class="zh-only">收錄《碎金》豎排筒子頁古籍原文（12 葉）與 116 條萊比錫標註，及《居庸關雲台東壁〈造塔功德記〉》177 條萊比錫語料與 264 條四語勘同，一鍵複製 LaTeX / Obsidian / Typst。</span>
+                  <span class="en-only">Includes the vertical woodblock edition of Suijin (12 folios, 116 Leipzig glosses) plus 177 Juyongguan Leipzig clauses &amp; 264 4-language parallels, with 1-click LaTeX / Obsidian / Typst export.</span>
                 </p>
               </div>
               <div class="card-foot">
@@ -3010,12 +3451,13 @@ npm start
           <div class="ws-head-left">
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.show('home')">← <span class="zh-only">回首頁</span><span class="en-only">Portal</span></button>
             <div>
-              <h2 class="ws-title"><span class="zh-only">語料庫測試用頁</span><span class="en-only">Corpus Test Page</span></h2>
-              <p class="ws-sub">《居庸關雲台東壁〈造塔功德記〉》· 177 Leipzig Clauses · 264 4-Language Parallel Units</p>
+              <h2 class="ws-title"><span class="zh-only">西夏語語料庫與古籍豎排</span><span class="en-only">Tangut Corpus &amp; Vertical Classics</span></h2>
+              <p class="ws-sub">《碎金》（12 葉豎排古籍 · 116 條萊比錫標註）· 《居庸關雲台東壁〈造塔功德記〉》（177 條萊比錫 · 264 條四語勘同）</p>
             </div>
           </div>
           <div class="lang-seg">
-            <button type="button" id="ctab-gloss" class="is-active" onclick="window.VyutpattiWeb.setCorpusTab('gloss')"><span class="zh-only">萊比錫標注 (177)</span><span class="en-only">Leipzig (177)</span></button>
+            <button type="button" id="ctab-ancient" onclick="window.VyutpattiWeb.setCorpusTab('ancient')"><span class="zh-only">古籍豎排 · 《碎金》 (116)</span><span class="en-only">Vertical · Suijin (116)</span></button>
+            <button type="button" id="ctab-gloss" class="is-active" onclick="window.VyutpattiWeb.setCorpusTab('gloss')"><span class="zh-only">居庸關萊比錫 (177)</span><span class="en-only">Juyongguan (177)</span></button>
             <button type="button" id="ctab-parallel" onclick="window.VyutpattiWeb.setCorpusTab('parallel')"><span class="zh-only">四語平行勘同 (264)</span><span class="en-only">Parallels (264)</span></button>
           </div>
         </div>
