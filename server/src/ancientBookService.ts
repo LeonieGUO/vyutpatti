@@ -69,15 +69,28 @@ function loadBooksFromFile(filePath: string): AncientBookEdition[] {
 }
 
 function loadStarterAncientBooks(): AncientBookEdition[] {
-  const candidates = [
-    path.resolve(__dirname, '../philology/starter-data/suijin_ancient_books.json'),
-    path.resolve(__dirname, '../../server/philology/starter-data/suijin_ancient_books.json'),
-  ];
-  for (const fp of candidates) {
-    const loaded = loadBooksFromFile(fp);
-    if (loaded.length > 0) return loaded;
+  const names = ['suijin_ancient_books.json', 'ezang15_ancient_books.json'];
+  const out: AncientBookEdition[] = [];
+  const seen = new Set<string>();
+  for (const name of names) {
+    const candidates = [
+      path.resolve(__dirname, `../philology/starter-data/${name}`),
+      path.resolve(__dirname, `../../server/philology/starter-data/${name}`),
+    ];
+    for (const fp of candidates) {
+      const loaded = loadBooksFromFile(fp);
+      if (loaded.length > 0) {
+        for (const b of loaded) {
+          if (!seen.has(b.id)) {
+            out.push(b);
+            seen.add(b.id);
+          }
+        }
+        break;
+      }
+    }
   }
-  return [];
+  return out;
 }
 
 function loadAncientBooks(): AncientBookEdition[] {

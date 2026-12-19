@@ -87,11 +87,10 @@ function WoodblockFolioSpread({
       >
         <div
           className="ancient-vertical-text"
-          style={
-            col.kind === 'preface_title' || col.kind === 'main_title'
-              ? { fontWeight: 500 }
-              : undefined
-          }
+          style={{
+            ...(col.kind === 'preface_title' || col.kind === 'main_title' ? { fontWeight: 500 } : {}),
+            ...((book.charsPerColumn || 11) > 14 ? { fontSize: '1.22rem', letterSpacing: '0.1em' } : {}),
+          }}
         >
           {col.text}
         </div>

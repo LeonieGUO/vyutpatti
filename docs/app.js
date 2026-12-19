@@ -19,6 +19,7 @@
     radPosFilter: 'all', // 'all' | '左' | '右' | '上'
     corpusTab: 'gloss', // 'ancient' | 'gloss' | 'parallel'
     suijin: {
+      bookId: 'suijin', // 'suijin' | 'ezang15'
       folioIndex: 0,
       paperMode: 'paper', // 'paper' | 'dark'
       viewMode: 'paged', // 'paged' | 'all'
@@ -48,6 +49,7 @@
       fontMaps: null,
       corpus: null,
       suijin: null,
+      ezang15: null,
       catalog: null,
       readerDoc: null,
     },
@@ -420,12 +422,19 @@
     return STATE.cache.corpus;
   }
 
-  async function loadSuijin() {
-    if (STATE.cache.suijin) return STATE.cache.suijin;
-    const res = await fetch('./webdata/suijin_ancient_book.json?v=20261219b');
-    if (!res.ok) throw new Error('Failed to load suijin_ancient_book.json');
-    STATE.cache.suijin = await res.json();
-    return STATE.cache.suijin;
+  const ANCIENT_BOOK_CATALOG = [
+    { id: 'suijin', labelZh: '《碎金》（新集碎金置掌文）(116)', labelEn: 'Suijin · Woodblock (116)', url: './webdata/suijin_ancient_book.json?v=20261219c' },
+    { id: 'ezang15', labelZh: '《俄藏15·大般若波羅蜜多經》（精選卷首與彩版）(69)', labelEn: 'Ezang 15 · Mahāprajñāpāramitā (69)', url: './webdata/ezang15_ancient_book.json?v=20261219c' },
+  ];
+
+  async function loadAncientBook(bookId) {
+    const id = bookId === 'ezang15' ? 'ezang15' : 'suijin';
+    if (STATE.cache[id]) return STATE.cache[id];
+    const meta = ANCIENT_BOOK_CATALOG.find((b) => b.id === id) || ANCIENT_BOOK_CATALOG[0];
+    const res = await fetch(meta.url);
+    if (!res.ok) throw new Error('Failed to load ' + meta.url);
+    STATE.cache[id] = await res.json();
+    return STATE.cache[id];
   }
 
   // Cyrillic <-> Latin homoglyph + Roman numeral + Traditional/Simplified normalization for Khara-Khoto shelfmarks
@@ -503,6 +512,7 @@
     if (!opts || !opts.skipHash) {
       const qs = [];
       if (opts && opts.tab) qs.push('tab=' + encodeURIComponent(opts.tab));
+      if (opts && opts.book) qs.push('book=' + encodeURIComponent(opts.book));
       if (opts && opts.q) qs.push('q=' + encodeURIComponent(opts.q));
       const hash = view === 'home' ? '#top' : '#' + view + (qs.length ? '?' + qs.join('&') : '');
       if (window.location.hash !== hash) {
@@ -523,7 +533,7 @@
     } else if (view === 'converter') {
       initConverter(opts && opts.text);
     } else if (view === 'corpus') {
-      initCorpus(opts && opts.q, opts && opts.tab);
+      initCorpus(opts && opts.q, opts && opts.tab, opts && opts.book);
     } else if (view === 'catalog') {
       initCatalog(opts && opts.q);
     }
@@ -1648,25 +1658,34 @@
     document.getElementById('ctab-parallel')?.classList.toggle('is-active', STATE.corpusTab === 'parallel');
   }
 
-  async function initCorpus(presetQuery, presetTab) {
+  async function initCorpus(presetQuery, presetTab, presetBook) {
     const statusEl = document.getElementById('corpus-status');
     const qEl = document.getElementById('corpus-input');
     if (presetQuery !== undefined && qEl) qEl.value = presetQuery;
     if (presetTab && ['ancient', 'gloss', 'parallel'].includes(presetTab)) {
       STATE.corpusTab = presetTab;
     }
+    if (presetBook && (presetBook === 'suijin' || presetBook === 'ezang15')) {
+      if (STATE.suijin.bookId !== presetBook) {
+        STATE.suijin.bookId = presetBook;
+        STATE.suijin.folioIndex = 0;
+        STATE.suijin.selectedColId = null;
+      }
+    }
     syncCorpusTabButtons();
 
     if (STATE.corpusTab === 'ancient') {
-      if (!suijinReady) {
-        if (statusEl) statusEl.textContent = t('正在載入《碎金》豎排古籍與萊比錫語料…', 'Loading Suijin vertical woodblock edition & Leipzig glosses…');
-        await loadSuijin();
-        suijinReady = true;
+      const bid = STATE.suijin.bookId || 'suijin';
+      if (!STATE.cache[bid]) {
+        if (statusEl) statusEl.textContent = t('正在載入古籍豎排與萊比錫語料…', 'Loading vertical woodblock edition & Leipzig glosses…');
+        await loadAncientBook(bid);
       }
-      if (statusEl) {
+      suijinReady = true;
+      const loaded = STATE.cache[bid];
+      if (statusEl && loaded && loaded.book) {
         statusEl.textContent = t(
-          '已載入：《碎金》（新集碎金置掌文）12 葉豎排筒子頁古籍原文 · 116 條 GX2024.11 萊比錫逐詞標註',
-          'Loaded: Suijin (Xinji Suijin Zhizhangwen) · 12 vertical woodblock folios · 116 GX2024.11 Leipzig gloss entries'
+          '已載入：' + loaded.book.title + ' · ' + loaded.book.folios.length + ' 葉豎排古籍 · ' + loaded.entries.length + ' 條 GX2024.11 萊比錫逐詞標註',
+          'Loaded: ' + loaded.book.title + ' · ' + loaded.book.folios.length + ' vertical folios · ' + loaded.entries.length + ' GX2024.11 Leipzig glosses'
         );
       }
       renderCorpus();
@@ -1703,7 +1722,11 @@
       const active = STATE.suijin.selectedColId === col.id;
       const interactive = Array.isArray(col.entryKeys) && col.entryKeys.length > 0;
       const titleTip = [col.label, col.folioRef, interactive ? t('點擊檢視下方萊比錫標註', 'Click to jump to Leipzig gloss below') : ''].filter(Boolean).join(' · ');
-      const weightStyle = col.kind === 'preface_title' || col.kind === 'main_title' ? ' style="font-weight:500;"' : '';
+      const isDense = (book.charsPerColumn || 11) > 14;
+      const colStyleParts = [];
+      if (col.kind === 'preface_title' || col.kind === 'main_title') colStyleParts.push('font-weight:500;');
+      if (isDense) colStyleParts.push('font-size:1.22rem;letter-spacing:0.1em;');
+      const weightStyle = colStyleParts.length ? ` style="${colStyleParts.join('')}"` : '';
       return `
         <div class="ancient-col${interactive ? ' ancient-col-interactive' : ''}${active ? ' ancient-col-active' : ''}"
              title="${esc(titleTip)}"
@@ -1803,14 +1826,23 @@
   }
 
   function renderSuijinAncientBook(outEl, q) {
-    const payload = STATE.cache.suijin;
+    const bid = STATE.suijin.bookId || 'suijin';
+    const payload = STATE.cache[bid];
     if (!payload || !payload.book) {
-      outEl.innerHTML = `<div class="empty-state">${esc(t('正在載入《碎金》豎排古籍…', 'Loading Suijin vertical ancient book…'))}</div>`;
+      outEl.innerHTML = `<div class="empty-state">${esc(t('正在載入豎排古籍…', 'Loading vertical ancient book…'))}</div>`;
       return;
     }
     const book = payload.book;
     const allEntries = payload.entries || [];
     const st = STATE.suijin;
+
+    const bookSwitcherHtml = `
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px;">
+        ${ANCIENT_BOOK_CATALOG.map((b) => {
+          const active = b.id === bid;
+          return `<button type="button" class="ab-scope-btn${active ? ' is-active' : ''}" style="padding:6px 12px;font-size:12px;" onclick="window.VyutpattiWeb.selectAncientBook('${b.id}')">${esc(t(b.labelZh, b.labelEn))}</button>`;
+        }).join('')}
+      </div>`;
     const hasCover = Boolean(book.coverImages && book.coverImages.main);
     const minIdx = hasCover ? -1 : 0;
     const maxIdx = Math.max(0, (book.folios || []).length - 1);
@@ -1961,7 +1993,7 @@
         }
       </div>`;
 
-    outEl.innerHTML = viewerHtml + glossSectionHtml;
+    outEl.innerHTML = bookSwitcherHtml + viewerHtml + glossSectionHtml;
   }
 
   function formatObsidian(g) {
@@ -2036,8 +2068,9 @@
     }
 
     if (STATE.corpusTab === 'ancient') {
-      if (!suijinReady) {
-        void initCorpus(undefined, 'ancient');
+      const bid = STATE.suijin.bookId || 'suijin';
+      if (!STATE.cache[bid]) {
+        void initCorpus(undefined, 'ancient', bid);
         return;
       }
       renderSuijinAncientBook(outEl, q);
@@ -2867,6 +2900,12 @@
       syncCorpusTabButtons();
       void initCorpus(undefined, tab);
     },
+    selectAncientBook: function (bookId) {
+      STATE.suijin.bookId = bookId === 'ezang15' ? 'ezang15' : 'suijin';
+      STATE.suijin.folioIndex = 0;
+      STATE.suijin.selectedColId = null;
+      void initCorpus(undefined, 'ancient', STATE.suijin.bookId);
+    },
     setSuijinFolio: function (idx) {
       STATE.suijin.folioIndex = idx;
       STATE.suijin.selectedColId = null;
@@ -3098,8 +3137,9 @@
     const params = new URLSearchParams(parts[1] || '');
     const q = params.get('q') || undefined;
     const tab = params.get('tab') || undefined;
+    const book = params.get('book') || undefined;
     if (['reader', 'lexicon', 'ime', 'converter', 'corpus', 'catalog'].includes(view)) {
-      showView(view, { q: q, tab: tab, skipHash: true });
+      showView(view, { q: q, tab: tab, book: book, skipHash: true });
     }
   }
 
