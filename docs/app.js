@@ -1653,9 +1653,25 @@
   }
 
   function syncCorpusTabButtons() {
-    document.getElementById('ctab-ancient')?.classList.toggle('is-active', STATE.corpusTab === 'ancient');
+    const isAncient = STATE.corpusTab === 'ancient';
+    document.getElementById('ctab-ancient')?.classList.toggle('is-active', isAncient);
     document.getElementById('ctab-gloss')?.classList.toggle('is-active', STATE.corpusTab === 'gloss');
     document.getElementById('ctab-parallel')?.classList.toggle('is-active', STATE.corpusTab === 'parallel');
+
+    const titleEl = document.getElementById('corpus-view-title');
+    const subEl = document.getElementById('corpus-view-sub');
+    const noticeEl = document.getElementById('ancient-workflow-notice');
+    if (noticeEl) noticeEl.style.display = isAncient ? '' : 'none';
+    if (titleEl) {
+      titleEl.innerHTML = isAncient
+        ? '<span class="zh-only">西夏語自動萊比錫標注法</span><span class="en-only">Automated Tangut Glosser</span>'
+        : '<span class="zh-only">語料庫測試用頁</span><span class="en-only">Corpus Test Page</span>';
+    }
+    if (subEl) {
+      subEl.innerHTML = isAncient
+        ? '<span class="zh-only">《碎金》（12 葉 · 116 條）· 《俄藏15·大般若波羅蜜多經》（7 葉 · 69 條）— 機器識別與自動標註工作流效果展示</span><span class="en-only">Suijin (12 folios · 116) · Ezang 15 Mahāprajñāpāramitā (7 folios · 69) — Automated OCR &amp; Leipzig Glossing Workflow Showcase</span>'
+        : '《居庸關雲台東壁〈造塔功德記〉》· 177 Leipzig Clauses · 264 4-Language Parallel Units';
+    }
   }
 
   async function initCorpus(presetQuery, presetTab, presetBook) {
