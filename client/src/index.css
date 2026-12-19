@@ -80,6 +80,31 @@
   font-display: swap;
 }
 
+/* Rare CJK Extension B–I coverage (U+20000–U+323AF, e.g. 𠯿 U+20BFF, 𰈒 U+30212) via SIL-OFL Plangothic */
+@font-face {
+  font-family: "VyutpattiCJKExt";
+  src:
+    local("Plangothic P1"),
+    local("BabelStone Han"),
+    url("/fonts/PlangothicP1-Regular.woff2") format("woff2");
+  unicode-range: U+20000-2FA1F;
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "VyutpattiCJKExt";
+  src:
+    local("Plangothic P2"),
+    local("BabelStone Han"),
+    url("/fonts/PlangothicP2-Regular.woff2") format("woff2");
+  unicode-range: U+30000-323AF;
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Scoped legacy Jing Yongshi (XXZT / 景永時西夏字體) font:
    ONLY apply via .font-tangut-jys in TangutConverterView (never global, as it maps over CJK U+4E00-U+9FFF). */
 @font-face {
@@ -349,12 +374,12 @@
 }
 
 :root {
-  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
-  --font-editorial: "Cormorant Garamond", "Baskerville", "Georgia", "Noto Serif TC", "Songti TC", serif;
-  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
-  --font-mono: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-source-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", "Gentium Plus", "Cormorant Garamond", "Tiro Devanagari Sanskrit", "Noto Serif Devanagari", "Kailasa", "Noto Serif TC", Georgia, serif;
-  --font-zh-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "Noto Serif TC", "Songti TC", "CharisSIL", "Gentium Plus", "Tiro Devanagari Sanskrit", "Kailasa", serif;
+  --font-display: "VyutpattiCJKExt", "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+  --font-editorial: "VyutpattiCJKExt", "Cormorant Garamond", "Baskerville", "Georgia", "Noto Serif TC", "Songti TC", serif;
+  --font-ui: "VyutpattiCJKExt", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+  --font-mono: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-source-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", "Gentium Plus", "Cormorant Garamond", "Tiro Devanagari Sanskrit", "Noto Serif Devanagari", "Kailasa", "Noto Serif TC", Georgia, serif;
+  --font-zh-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Noto Serif TC", "Songti TC", "CharisSIL", "Gentium Plus", "Tiro Devanagari Sanskrit", "Kailasa", serif;
   --reader-font-size: 17px;
   --reader-line-height: 1.85;
 }
@@ -1066,7 +1091,7 @@ select option {
 .ancient-vertical-text {
   writing-mode: vertical-rl;
   text-orientation: upright;
-  font-family: "TangutN4694", "Noto Serif TC", "Songti TC", serif;
+  font-family: "TangutN4694", "VyutpattiCJKExt", "Noto Serif TC", "Songti TC", serif;
   font-size: 1.52rem;
   line-height: 1.15;
   letter-spacing: 0.16em;
@@ -1078,7 +1103,7 @@ select option {
 .ancient-vertical-subtext {
   writing-mode: vertical-rl;
   text-orientation: upright;
-  font-family: "TangutN4694", "Noto Serif TC", "Songti TC", serif;
+  font-family: "TangutN4694", "VyutpattiCJKExt", "Noto Serif TC", "Songti TC", serif;
   font-size: 1.05rem;
   line-height: 1.15;
   letter-spacing: 0.14em;
