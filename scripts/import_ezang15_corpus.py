@@ -15,10 +15,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
-SCRATCH = Path(
-    "/Users/guoxiajie/.gemini/antigravity/brain/267050a9-a235-4136-95b4-29d2136cdc6b/scratch/ezang15"
-)
-REPO = Path("/Users/guoxiajie/.gemini/antigravity/scratch/philologia-reader")
+REPO = Path(__file__).resolve().parent.parent
+SCRATCH = Path(os.environ.get("EZANG15_SCRATCH_DIR", str(REPO / "tmp" / "ezang15")))
 PRON_TSV = REPO / "server/philology/data/tangut/pronunciation_20250507.tsv"
 TGT_DB = REPO / "server/philology/data/tangut/tgt_data.db"
 DATA_DIR_CFG = REPO / ".vyutpatti_data_dir.json"

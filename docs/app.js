@@ -1953,12 +1953,13 @@
 
         ${bodyHtml}
 
-        <div class="wh-attr-foot">
-          <span>${esc(t('資料來源與鳴謝：索引結構與西夏刻本影印頁對位承蒙 Andrew West（BabelStone）整理公開，底本據史金波、白濱、黃振華《文海研究》（中國社會科學出版社，1983）。', 'Attribution: Wenhai index & woodblock facsimile alignment by Andrew West (BabelStone), based on Shi Jinbo, Bai Bin & Huang Zhenhua, Wenhai Yanjiu (Beijing, 1983).'))}</span>
-          <span style="display:inline-flex;gap:12px;">
-            <a style="color:var(--accent);" href="https://www.babelstone.co.uk/Tangut/Wenhai.html" target="_blank" rel="noopener noreferrer">Wenhai.html ↗</a>
-            <a style="color:var(--accent);" href="https://www.babelstone.co.uk/Tangut/WenhaiLookup.html" target="_blank" rel="noopener noreferrer">WenhaiLookup.html ↗</a>
-          </span>
+        <div class="wh-attr-foot" style="flex-direction:column;align-items:stretch;gap:10px;background:rgba(231,201,138,0.04);border-color:rgba(231,201,138,0.22);">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <strong style="color:var(--accent);font-size:12px;">${esc(t('友情鏈接 · 魏安老師（Andrew West / BabelStone）', 'Friendly Links · Andrew West (BabelStone)'))}</strong>
+            <a class="pill-han" style="text-decoration:none;" href="https://www.babelstone.co.uk/Tangut/Wenhai.html" target="_blank" rel="noopener noreferrer">${esc(t('BabelStone 《文海》主頁（Wenhai.html） ↗', 'BabelStone Wenhai Home (Wenhai.html) ↗'))}</a>
+            <a class="mini-act" style="text-decoration:none;" href="https://www.babelstone.co.uk/Tangut/WenhaiLookup.html" target="_blank" rel="noopener noreferrer">${esc(t('原版《文海》查字（WenhaiLookup.html） ↗', 'Original WenhaiLookup.html ↗'))}</a>
+          </div>
+          <div style="line-height:1.65;">${esc(t('致謝與來源：索引結構與西夏刻本影印對位承蒙魏安老師（Andrew West / BabelStone）整理公開，底本據史金波、白濱、黃振華《文海研究》（中國社會科學出版社，1983）。謹此特別感謝魏安老師——在 2024 年 6 月 22 日曾與老師郵件溝通許多關於西夏語錢幣的相關細節，老師總是慷慨地給予我知識和材料。', 'Attribution & Thanks: Wenhai index & woodblock facsimile alignment by Andrew West (BabelStone), based on Shi Jinbo, Bai Bin & Huang Zhenhua, Wenhai Yanjiu (Beijing, 1983). Warmest gratitude to Andrew West—on 22 June 2024 we corresponded by email regarding numerous details of Tangut numismatics/coins, and he has always generously shared his knowledge and materials with me.'))}</div>
         </div>
       </div>`;
   }

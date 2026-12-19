@@ -18,14 +18,13 @@ Attribution:
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SCRATCH = Path(
-    "/Users/guoxiajie/.gemini/antigravity/brain/267050a9-a235-4136-95b4-29d2136cdc6b/scratch/wenhai"
-)
+DEFAULT_SRC_DIR = Path(os.environ.get("WENHAI_SRC_DIR", str(ROOT / "tmp" / "wenhai")))
 
 INITIAL_LABELS = {
     "IV": ("舌上音", "upper tongue"),
@@ -64,7 +63,7 @@ def does_page_exist(vol: str, page_index: int) -> bool:
 
 
 def main() -> None:
-    src_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_SCRATCH
+    src_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_SRC_DIR
     js_path = src_dir / "WenhaiLookup.js"
     html_path = src_dir / "WenhaiUnicode.html"
 

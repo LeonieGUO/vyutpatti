@@ -18,16 +18,11 @@ import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-SCRATCH_DIR = Path(
-    "/Users/guoxiajie/.gemini/antigravity/brain/267050a9-a235-4136-95b4-29d2136cdc6b/scratch"
-)
-DOCX_PATH = Path("/Users/guoxiajie/Desktop/碎金/碎金 古籍.docx")
-PRON_TSV = Path(
-    "/Users/guoxiajie/.gemini/antigravity/scratch/philologia-reader/server/philology/data/tangut/pronunciation_20250507.tsv"
-)
-DATA_DIR_CFG = Path(
-    "/Users/guoxiajie/.gemini/antigravity/scratch/philologia-reader/.vyutpatti_data_dir.json"
-)
+REPO = Path(__file__).resolve().parent.parent
+SCRATCH_DIR = Path(os.environ.get("SUIJIN_SCRATCH_DIR", str(REPO / "tmp" / "suijin")))
+DOCX_PATH = Path(os.environ.get("SUIJIN_DOCX_PATH", str(REPO / "tmp" / "suijin.docx")))
+PRON_TSV = REPO / "server/philology/data/tangut/pronunciation_20250507.tsv"
+DATA_DIR_CFG = REPO / ".vyutpatti_data_dir.json"
 
 SOURCE_DOC = "《碎金》（新集碎金置掌文）"
 CN_NUMS = [
@@ -41,7 +36,7 @@ def load_data_dir() -> Path:
         cfg = json.loads(DATA_DIR_CFG.read_text("utf-8"))
         if cfg.get("dataDir"):
             return Path(cfg["dataDir"])
-    return Path("/Users/guoxiajie/.gemini/antigravity/scratch/philologia-reader/data")
+    return REPO / "data"
 
 
 def load_pron_map() -> dict[str, str]:
