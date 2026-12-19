@@ -422,7 +422,7 @@
 
   async function loadSuijin() {
     if (STATE.cache.suijin) return STATE.cache.suijin;
-    const res = await fetch('./webdata/suijin_ancient_book.json?v=20261219a');
+    const res = await fetch('./webdata/suijin_ancient_book.json?v=20261219b');
     if (!res.ok) throw new Error('Failed to load suijin_ancient_book.json');
     STATE.cache.suijin = await res.json();
     return STATE.cache.suijin;
@@ -1798,11 +1798,6 @@
                 <span>${esc(s.ft)}</span>
               </div>
             `
-        }
-        ${
-          entry.syntaxNote
-            ? `<div class="ab-syntax-note"><strong>${esc(t('語法與語文學簡析：', 'Philological & Syntactic Note:'))}</strong>${esc(entry.syntaxNote)}</div>`
-            : ''
         }
       </div>`;
   }
