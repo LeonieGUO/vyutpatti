@@ -1131,42 +1131,55 @@ export function TangutWenhaiPanel({
         </div>
       )}
 
-      {/* Scholarly Attribution Footer */}
+      {/* Friendly Links & Scholarly Attribution Footer */}
       <div
-        className="rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+        className="rounded-xl px-4 py-3 space-y-2.5 text-[11.5px]"
         style={{
-          backgroundColor: 'rgba(255, 255, 255, 0.02)',
-          border: '1px solid var(--border-hairline)',
-          color: 'var(--text-muted)',
+          backgroundColor: 'rgba(231, 201, 138, 0.035)',
+          border: '1px solid rgba(231, 201, 138, 0.2)',
+          color: 'var(--text-secondary)',
         }}
       >
-        <span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold" style={{ color: 'var(--accent)' }}>
+              {t('友情鏈接 · 魏安老師（Andrew West / BabelStone）', 'Friendly Links · Andrew West (BabelStone)')}
+            </span>
+            <a
+              href={store.meta.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-medium transition hover:opacity-90"
+              style={{
+                backgroundColor: 'rgba(231, 201, 138, 0.14)',
+                border: '1px solid rgba(231, 201, 138, 0.3)',
+                color: 'var(--accent)',
+              }}
+            >
+              <span>{t('BabelStone 《文海》主頁（Wenhai.html）', 'BabelStone Wenhai Home (Wenhai.html)')}</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+            <a
+              href={store.meta.lookupUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg transition hover:opacity-90"
+              style={{
+                backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                border: '1px solid var(--border-hairline)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <span>{t('原版《文海》查字（WenhaiLookup.html）', 'Original WenhaiLookup.html')}</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+        </div>
+        <div className="text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
           {t(
-            '資料來源與鳴謝：索引結構與西夏刻本影印頁對位承蒙 Andrew West（BabelStone）整理公開，底本據史金波、白濱、黃振華《文海研究》（中國社會科學出版社，1983）。',
-            'Attribution: Wenhai index & woodblock facsimile alignment by Andrew West (BabelStone), based on Shi Jinbo, Bai Bin & Huang Zhenhua, Wenhai Yanjiu (Beijing, 1983).',
+            '致謝與來源：索引結構與西夏刻本影印對位承蒙魏安老師（Andrew West / BabelStone）整理公開，底本據史金波、白濱、黃振華《文海研究》（中國社會科學出版社，1983）。謹此特別感謝魏安老師——在 2024 年 6 月 22 日曾與老師郵件溝通許多關於西夏語錢幣的相關細節，老師總是慷慨地給予我知識和材料。',
+            'Attribution & Thanks: Wenhai index & woodblock facsimile alignment by Andrew West (BabelStone), based on Shi Jinbo, Bai Bin & Huang Zhenhua, Wenhai Yanjiu (Beijing, 1983). Warmest gratitude to Andrew West—on 22 June 2024 we corresponded by email regarding numerous details of Tangut numismatics/coins, and he has always generously shared his knowledge and materials with me.',
           )}
-        </span>
-        <div className="flex items-center gap-3 shrink-0">
-          <a
-            href={store.meta.sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 underline"
-            style={{ color: 'var(--accent)' }}
-          >
-            <span>Wenhai.html</span>
-            <ExternalLink className="w-3 h-3" />
-          </a>
-          <a
-            href={store.meta.lookupUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 underline"
-            style={{ color: 'var(--accent)' }}
-          >
-            <span>WenhaiLookup.html</span>
-            <ExternalLink className="w-3 h-3" />
-          </a>
         </div>
       </div>
     </div>

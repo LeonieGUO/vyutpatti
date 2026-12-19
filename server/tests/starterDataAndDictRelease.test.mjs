@@ -42,8 +42,10 @@ test('Fresh installation hides DW Blogs, seeds Ma 2025 open-access paper, and se
   assert.ok(fs.existsSync(glossPath), 'gloss_cache.json should be auto-seeded on fresh install');
   const seeded = JSON.parse(fs.readFileSync(glossPath, 'utf-8'));
   const keys = Object.keys(seeded);
-  assert.equal(keys.length, 177, 'Should seed all 177 verified Juyongguan corpus entries');
-  assert.equal(seeded[keys[0]].status, 'verified');
+  const values = Object.values(seeded);
+  const jygVerified = values.filter((e) => e.status === 'verified');
+  assert.equal(jygVerified.length, 177, 'Should seed all 177 verified Juyongguan corpus entries');
+  assert.equal(keys.length, 362, 'Should seed 362 total starter corpus entries (177 Juyongguan + 116 Suijin + 69 Ezang 15)');
 
   // Parallel edition should be available even without a user parallel_editions.json
   const editions = listParallelEditions();
