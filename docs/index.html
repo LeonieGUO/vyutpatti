@@ -155,11 +155,33 @@
       font-style: normal;
       font-display: swap;
     }
+    @font-face {
+      font-family: "VyutpattiCJKExt";
+      src:
+        local("Plangothic P1"),
+        local("BabelStone Han"),
+        url("./fonts/PlangothicP1-Regular.woff2") format("woff2");
+      unicode-range: U+20000-2FA1F;
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "VyutpattiCJKExt";
+      src:
+        local("Plangothic P2"),
+        local("BabelStone Han"),
+        url("./fonts/PlangothicP2-Regular.woff2") format("woff2");
+      unicode-range: U+30000-323AF;
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
 
     :root {
-      --font-source-stack: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", "Cormorant Garamond", "TiroDevanagari", "Kailasa", "Microsoft Himalaya", "QomolangmaUme", "Noto Serif TC", Georgia, serif;
-      --font-zh-stack: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "Noto Serif TC", "Songti TC", "CharisSIL", "TiroDevanagari", "Kailasa", "QomolangmaUme", serif;
-      --font-mono-philology: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-source-stack: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", "Cormorant Garamond", "TiroDevanagari", "Kailasa", "Microsoft Himalaya", "QomolangmaUme", "Noto Serif TC", Georgia, serif;
+      --font-zh-stack: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Noto Serif TC", "Songti TC", "CharisSIL", "TiroDevanagari", "Kailasa", "QomolangmaUme", serif;
+      --font-mono-philology: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
     :root,
@@ -269,7 +291,7 @@
       min-height: 100vh;
       background-color: var(--bg-app);
       color: var(--text-primary);
-      font-family: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Noto Serif Tibetan", sans-serif;
+      font-family: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Noto Serif Tibetan", sans-serif;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
       line-height: 1.65;
@@ -467,7 +489,7 @@
       text-rendering: optimizeLegibility;
     }
     .txg {
-      font-family: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "Noto Serif Tangut", "Tangut N4694", "BabelStone Tangut", "CharisSIL", "QomolangmaUme", serif;
+      font-family: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Noto Serif Tangut", "Tangut N4694", "BabelStone Tangut", "CharisSIL", "QomolangmaUme", serif;
       font-weight: 400;
       letter-spacing: 0 !important;
       font-variant-ligatures: normal;
@@ -2480,7 +2502,7 @@
     .ancient-vertical-text {
       writing-mode: vertical-rl;
       text-orientation: upright;
-      font-family: "TangutN4694", "Noto Serif TC", "Songti TC", serif;
+      font-family: "TangutN4694", "VyutpattiCJKExt", "Noto Serif TC", "Songti TC", serif;
       font-size: 1.52rem;
       line-height: 1.15;
       letter-spacing: 0.16em;
@@ -2491,7 +2513,7 @@
     .ancient-vertical-subtext {
       writing-mode: vertical-rl;
       text-orientation: upright;
-      font-family: "TangutN4694", "Noto Serif TC", "Songti TC", serif;
+      font-family: "TangutN4694", "VyutpattiCJKExt", "Noto Serif TC", "Songti TC", serif;
       font-size: 1.05rem;
       line-height: 1.15;
       letter-spacing: 0.14em;

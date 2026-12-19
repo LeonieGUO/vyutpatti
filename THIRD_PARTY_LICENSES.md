@@ -33,6 +33,7 @@ Vyutpatti's original source code (TypeScript, JavaScript, Python, CSS, and docum
 | `TiroDevanagariSanskrit-Regular.woff2`, `TiroDevanagariSanskrit-Italic.woff2` | **Tiro Typeworks** — Tiro Devanagari Sanskrit | **SIL Open Font License 1.1 (OFL-1.1)** |
 | `Qomolangma-Betsu.woff2` | **China Tibetology Research Center (Qomolangma Tibetan Fonts)** | Open academic/free redistribution |
 | `client/public/fonts/Tangut_N4694_V17.woff2`, `docs/fonts/Tangut_N4694_V17.woff2` | **Tangut Unicode / N4694 & BabelStone community** (Andrew West et al.) | Open Unicode Tangut reference font |
+| `client/public/fonts/PlangothicP1-Regular.woff2`, `PlangothicP2-Regular.woff2` (& `docs/fonts/`) | **Plangothic Project** (`V2.9.5795`, [Fitzgerald-Porthmouth-Koenigsegg/Plangothic_Project](https://github.com/Fitzgerald-Porthmouth-Koenigsegg/Plangothic_Project)) — Full CJK Unified Ideographs Extensions B–I (`U+20000–U+323AF`) | **SIL Open Font License 1.1 (OFL-1.1)** |
 
 ---
 
