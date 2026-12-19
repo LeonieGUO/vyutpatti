@@ -107,6 +107,7 @@ import {
   testWebDavConnection,
 } from './webdavSyncService.js';
 import { getParallelEdition, listParallelEditions } from './parallelEditionService.js';
+import { getAncientBookById, listAncientBooks } from './ancientBookService.js';
 import {
   applyPhoneticGlossaryToDocument,
   extractPhoneticGlossaryHeuristic,
@@ -3282,6 +3283,27 @@ app.get('/api/parallel-editions/:id', (req, res) => {
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取多語勘同文本。' });
+  }
+});
+
+app.get('/api/ancient-books', (_req, res) => {
+  try {
+    res.json({ books: listAncientBooks() });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取古籍豎排典籍列表。' });
+  }
+});
+
+app.get('/api/ancient-books/:id', (req, res) => {
+  try {
+    const book = getAncientBookById(req.params.id);
+    if (!book) {
+      res.status(404).json({ error: '找不到指定的古籍豎排典籍。' });
+      return;
+    }
+    res.json({ book });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取古籍豎排典籍。' });
   }
 });
 

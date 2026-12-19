@@ -34,7 +34,7 @@
 
 Its editorial, transliteration, and bibliographical conventions strictly follow Dorji Wangchuk, *Hamburg Manual of Style for Tibetology (HMST)*, version of November 3, 2026 (Hamburg: Universität Hamburg, 2026).
 
-> **Zero-Install Online Web App ([leonieguo.github.io/vyutpatti](https://leonieguo.github.io/vyutpatti/))**: Try six browser-native, zero-token tools immediately with no installation—**Bilingual Reader Test Page (`#reader`, Zhouyang Ma 2025 Open Access with 171 aligned bilingual paragraphs, 94 synced footnotes, 38 inline Leipzig glosses & CHIMERA audio)**, **Tangut Lexicon Lookup with CHIMERA Physical Vocal-Tract Pronunciation** (`#lexicon`), **Online Unicode Tangut IME** (`#ime`), **Multi-Encoding Font Converter V1.5.1** (`#converter`), **Juyongguan East-Wall Corpus Test Page & 4-Language Parallels with CAFA High-Res Rubbing Reference** (`#corpus`), and the **2024 Extant Tangut & Khara-Khoto Manuscript Catalog (19,974 entries)** (`#catalog`). Install the local desktop app below to import your own PDF/DOCX/PPT files, auto-align tables & slide layouts, edit corpus entries inline, run personal Knowledge Base & *Forschungsgeschichte* queries, use the UD syntax workbench, and fine-tune `tangut-glosser` locally.
+> **Zero-Install Online Web App ([leonieguo.github.io/vyutpatti](https://leonieguo.github.io/vyutpatti/))**: Try six browser-native, zero-token tools immediately with no installation—**Bilingual Reader Test Page (`#reader`, Zhouyang Ma 2025 Open Access with 171 aligned bilingual paragraphs, 94 synced footnotes, 38 inline Leipzig glosses & CHIMERA audio)**, **Tangut Lexicon Lookup with CHIMERA Physical Vocal-Tract Pronunciation** (`#lexicon`), **Online Unicode Tangut IME** (`#ime`), **Multi-Encoding Font Converter V1.5.1** (`#converter`), **Tangut Corpus & Vertical Woodblock Classics** (`#corpus` — featuring the **Traditional Vertical Woodblock Edition of *Suijin* (`《碎金》` / *Xinji Suijin Zhizhangwen*, 12 double-leaf *tongziye* folios + 116 synced GX2024.11 Leipzig glosses)** at `#corpus?tab=ancient` alongside the **Juyongguan East-Wall Corpus & 4-Language Parallels with CAFA High-Res Rubbing Reference**), and the **2024 Extant Tangut & Khara-Khoto Manuscript Catalog (19,974 entries)** (`#catalog`). Install the local desktop app below to import your own PDF/DOCX/PPT files, auto-align tables & slide layouts, edit corpus entries inline, run personal Knowledge Base & *Forschungsgeschichte* queries, use the UD syntax workbench, and fine-tune `tangut-glosser` locally.
 
 ---
 
@@ -79,6 +79,7 @@ Legacy Tangut scholarship frequently encodes Tangut graphs in incompatible non-U
   - **`Draft` (Unverified AI Draft)**: Automatically quarantined from prompt few-shot hints, Morpheme Concordance aggregation, and NLP training sets until a scholar proofreads and promotes the entry via the inline editor.
 - **Active-Learning Gold Review Queue (Unified Leipzig Standard)**: Built directly into the Tangut Corpus workspace (`Active Review` tab / `GET /api/corpus/review-queue`), automatically scoring and prioritizing unverified entries containing high-ambiguity functional morphemes (e.g., `𗗙` `-OBJ`/`-GEN`, `𘂆` `FOC`/`-2DU`/`CONC`, `𗫂` `TOP`, directional prefixes `DIR1-`/`DIR2-`), legacy non-canonical tags, glued affixes, or uncertain tokens, with live canonical auto-normalization previews and one-click promotion to `Verified` gold training data.
 - **Zero-Dependency SQLite + FTS5 Indexing & Atomic JSON Sync**: Powered by Node's built-in `node:sqlite` + FTS5 full-text search (with automatic local SSD mirroring to prevent cloud-mount locking on Google Drive or Cloud Run GCS FUSE, atomic JSON write-back for portability, and automated regression tests covering isolation, active-learning review prioritization, HMST orthography, phonetic restoration, and live Reader-to-Corpus sync).
+- **Traditional Vertical Woodblock Ancient-Book Layout (`古籍豎排` / *Tongziye* 筒子頁) & Bundled *Suijin* (`《碎金》` / *Xinji Suijin Zhizhangwen*) Corpus**: Identical across both the local desktop workbench (`Vertical Classics` tab & inline corpus source view) and the live web app ([`#corpus?tab=ancient`](https://leonieguo.github.io/vyutpatti/#corpus?tab=ancient)). Preserves authentic right-to-left vertical woodblock typography (`writing-mode: vertical-rl`, `Tangut N4694`) with double outer borders (*sizhou shuangbian*), vertical column rules (*wusilan*), a central fold (*banxin* 版心) bearing upper/lower fishtail marks (*yuwei*), running title `𗵒𗭭`, and traditional Chinese folio numerals (`一`–`十二`), calligraphic cover title leaves, **Xuan Paper (`宣紙古刻`) / Dark Ink (`墨箋暗色`)** themes, and **Folio Pager / Full-Book Scroll** modes. Clicking any vertical column highlights it and jumps directly to its corresponding **Leipzig Interlinear Gloss** directly underneath—covering the complete *Suijin* primer (preface title & author *Xuanhuizheng Xiqi Wenzhi*, full 135-character preface in 13 sentences, main title, all 100 five-character couplets, and colophon: **116 verified GX2024.11 Leipzig entries** with philological/syntactic notes and 1-click Obsidian / LaTeX / Typst export).
 - **Bundled Multilingual Sample Corpus (*Juyongguan Cloud Platform* / 居庸關雲台東壁〈造塔功德記〉), Multi-Lingual Parallel Text Collation (`Tangut` · `Classical Tibetan` · `Classical Chinese` · `Old Uyghur`) & Open-Access High-Res Rubbing Reference**: Ships out of the box on every fresh clone (and live online at `#corpus`) with **177 `Verified` Leipzig-glossed Tangut corpus entries** and the full **264-unit multilingual parallel edition** of the *Juyongguan Cloud Platform East-Wall Inscription* (*Zaota Gongdeji* / 造塔功德記) as an immediately browsable starter test corpus (alongside built-in `UD_Tangut-MiCA` *Lotus Sūtra* and *Avataṃsaka Sūtra* parallel editions). Supports both **Side-by-Side Multi-Column Collation** and **Stacked Interlinear Gloss** modes, language-track visibility toggles, FTS5 cross-language search, and an integrated **Open-Access East-Wall Rubbing Collation Card** linking directly to the Central Academy of Fine Arts (CAFA) Library digital viewer ([`dlib.cafa.edu.cn/viewer/5216`](http://dlib.cafa.edu.cn/viewer/5216/#page=1&viewer=picture&o=&n=0&q=)) with an inline zoomable (`50%–400%`) collation panel.
 - **Physical Vocal-Tract Tangut Reconstructed Pronunciation (`CHIMERA WASM` · `GX2024.11` & `GHC` · Zero-Token Browser-Native)**: Available across both the local desktop app and the live web app on every dictionary single-glyph card, compound entry, and example sentence. Driven by the MIT-licensed Rust/WebAssembly **CHIMERA** articulatory vocal-tract synthesizer paired with `semakosa/tangut-pronunciation-db` (`20250507.tsv`, 100% coverage of all 2,043 `GX2024.11` and 2,013 `GHC` syllable types), it physically models uvulars (`q, qʰ, ɢ, ʁ, ɴ`), lateral fricatives (`ɬ, ɮ`), prenasalized initials (`mp-/nt-/ŋk-`), Grade-II `ʕayn` medials, uvularized RTR vowels, apical retroflex vowels (`r-...-r`), nasal codas (`-ṃ [-w̃]`), tense vowels (`-h`), and **Gong Xun (2025) *Tone values of Tangut*** citation (`HL`/`M`) and polysyllabic **"First-Ping-Highest" (首平最高) + enclitic lowering** pitch contours—with Male/Female voices, speed toggles, and live strict IPA display so scholars can intuitively hear Tangut transcriptions of Indian/Tibetan masters' names, toponyms, and Buddhist terms.
 - **Multi-Scholar Philological Apparatus (Competing Interpretations)**: Attach unlimited structured scholarly interpretations directly beneath any canonical Leipzig gloss block—recording scholar name, HMST citation/page/footnote, target morpheme, proposed phonological or syntactic reading, epistemic stance (`Consensus`, `Alternative`, `Critique`, or `Personal Note`), and commentary—all indexed by FTS5.
@@ -126,7 +127,7 @@ Open `http://127.0.0.1:3188` in your browser (or launch `Vyutpatti.app` / `pytho
 
 > **Cross-Platform Notes**:
 > - **PDF & Word Import**: Local zero-token PDF page extraction automatically uses pure-JS `unpdf` on Windows/Linux (and macOS PDFKit + `unpdf` fallback on macOS). Modern `.docx` files with footnotes and endnotes are parsed natively via `mammoth`.
-> - **Included Dictionary, Sample Paper & Corpus Data**: On first launch, Vyutpatti automatically seeds the open-access sample reading paper **Zhouyang Ma, *“Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources”*** (*JAOS* 145.1, 2025; [OEAW Open Access PDF](https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf)), the bundled **Juyongguan Cloud Platform (居庸關雲台東壁〈造塔功德記〉)** trilingual starter corpus (177 verified Leipzig entries + 264 multilingual parallel units), and automatically downloads the complete Tangut dictionary data pack from [`dict-data-v1`](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) into `~/.vyutpatti-dictionaries/`. Use `npm run download-dicts -- --text-only` for the compact 38 MB text + gloss pack without scan images, or set `VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD=1` to skip auto-download.
+> - **Included Dictionary, Sample Paper & Corpus Data**: On first launch, Vyutpatti automatically seeds the open-access sample reading paper **Zhouyang Ma, *“Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources”*** (*JAOS* 145.1, 2025; [OEAW Open Access PDF](https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf)), the bundled ***Suijin* (`《碎金》` / *Xinji Suijin Zhizhangwen*)** vertical woodblock ancient-book edition (12 folios + 116 GX2024.11 Leipzig entries), the bundled **Juyongguan Cloud Platform (居庸關雲台東壁〈造塔功德記〉)** trilingual starter corpus (177 verified Leipzig entries + 264 multilingual parallel units), and automatically downloads the complete Tangut dictionary data pack from [`dict-data-v1`](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) into `~/.vyutpatti-dictionaries/`. Use `npm run download-dicts -- --text-only` for the compact 38 MB text + gloss pack without scan images, or set `VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD=1` to skip auto-download.
 > - **Cloud Run Deployment**: See [CLOUD_DEPLOY.md](CLOUD_DEPLOY.md) for container deployment with access-password protection and Google Cloud Storage persistence.
 
 ---
@@ -142,29 +143,31 @@ vyutpatti/
 ├── CLOUD_DEPLOY.md             # Docker / Google Cloud Run + GCS deployment guide
 ├── Dockerfile                  # Production multi-stage container build
 ├── docs/                       # Zero-install GitHub Pages static web app (leonieguo.github.io/vyutpatti)
-│   ├── index.html & app.js     # Online Lexicon, IME, Converter, Juyongguan Corpus & 2024 Catalog UI
+│   ├── index.html & app.js     # Online Lexicon, IME, Converter, Vertical Suijin Book, Juyongguan & 2024 Catalog UI
+│   ├── ancient-books/          # Calligraphic cover title leaves for 《碎金》 vertical ancient-book edition
 │   ├── tangut-synth.js         # GX2024.11 / GHC Tangut phonology & Gong 2025 tone contour engine
 │   ├── wasm/                   # Bundled CHIMERA WASM physical vocal-tract synth (MIT)
 │   ├── fonts/                  # Bundled Tangut N4694, Charis SIL & Tibetan reference fonts
-│   └── webdata/                # Sharded dictionary indexes, pre-gloss Drafts, font_maps & 2024 catalog
+│   └── webdata/                # Sharded dictionary indexes, suijin_ancient_book.json, pre-gloss Drafts & 2024 catalog
 ├── client/                     # React + TypeScript + Vite philological workbench UI
 │   ├── public/
+│   │   ├── ancient-books/      # Calligraphic cover title leaves for local 《碎金》 vertical woodblock viewer
 │   │   ├── fonts/              # Bundled Charis SIL, Tiro Devanagari, Qomolangma & Tangut N4694
 │   │   ├── wasm/               # CHIMERA WASM engine & 5,878-glyph GX2024.11/GHC pronunciation map
 │   │   └── manuscript-bg.jpg   # Bundled manuscript backdrop & cover artwork
 │   └── src/
-│       ├── components/         # Reader, ⌘K Search, Gloss Studio, Corpus, Dict (+Speak/Edit), IME, UD Tree
+│       ├── components/         # Reader, ⌘K Search, Gloss Studio, Corpus (+Vertical Ancient-Book Viewer), Dict, IME, UD Tree
 │       ├── utils/              # Tangut CHIMERA synth, diacritic/CJK search normalization & HMST helpers
 │       └── i18n.tsx            # Live 中文 / EN interface & translation-target switcher
 ├── server/                     # Node.js 22+ Express API & zero-dependency node:sqlite + FTS5 engine
-│   ├── src/                    # Corpus store, Reader search, Layout/Table optimizer, Gloss/KB, OCR, WebDAV
+│   ├── src/                    # Corpus store, AncientBookService, Reader search, Layout/Table optimizer, Gloss/KB, OCR, WebDAV
 │   ├── philology/
 │   │   ├── src/                # Offline Tibetan/Sanskrit translit, Tangut lookup & OCR bridges
-│   │   ├── starter-data/       # Bundled Atiśa sample paper & Juyongguan multilingual starter corpus
+│   │   ├── starter-data/       # Bundled Atiśa sample paper, Suijin vertical ancient-book corpus & Juyongguan corpus
 │   │   ├── ud-treebanks/       # Bundled Tangut (MiCA), Classical/Modern Chinese, Sanskrit & Pāli UD
 │   │   └── tangut_ime_table.json # 6,090-glyph Four-Corner & Xia-Han Zidian IME table
 │   └── tests/                  # Automated regression suite (isolation, HMST, search & corpus sync)
-└── scripts/                    # Dictionary download, SQLite builders, OCR & parallel corpus scripts
+└── scripts/                    # Dictionary download, SQLite builders, Suijin ancient-book importer & parallel corpus scripts
 ```
 
 ---
@@ -270,7 +273,7 @@ MIT License. See [LICENSE](LICENSE) for Vyutpatti's source code, and [THIRD_PART
 
 本專案的編輯體例、轉寫規範與書目引著嚴格遵循多傑旺秋（Dorji Wangchuk）教授所編《漢堡藏學體例手冊》（*Hamburg Manual of Style for Tibetology, HMST*，2026 年 11 月 3 日版，漢堡大學）。
 
-> **免安裝線上版（[leonieguo.github.io/vyutpatti](https://leonieguo.github.io/vyutpatti/)）**：無需下載與配置環境，打開瀏覽器即可零 Token 即時體驗六大模組——**文本閱讀器測試用頁（`#reader`，收錄馬洲洋 2025 開放取用論文全文 171 段雙語、94 條同步腳註與 38 處段內萊比錫標注＋CHIMERA 擬音朗讀）**、**西夏語辭書查詢＋CHIMERA 物理聲道擬音朗讀**（`#lexicon`）、**西夏文在線輸入法**（`#ime`）、**多編碼西夏字體轉碼器 V1.5.1**（`#converter`）、**語料庫測試用頁——《居庸關雲台東壁〈造塔功德記〉》四語平行對勘＋中央美院高清拓片對讀**（`#corpus`），以及**《存世西夏及黑水城文獻總目錄（2024）》19,974 條館藏檢索**（`#catalog`）。如需自行匯入 PDF／PPT／Word、一鍵整理表格與簡報排版、詞典例句原地修訂入庫、個人知識庫與研究史綜述、UD 依存句法工作台及本機 `tangut-glosser` 模型訓練，請依下方指引安裝本機完整版。
+> **免安裝線上版（[leonieguo.github.io/vyutpatti](https://leonieguo.github.io/vyutpatti/)）**：無需下載與配置環境，打開瀏覽器即可零 Token 即時體驗六大模組——**文本閱讀器測試用頁（`#reader`，收錄馬洲洋 2025 開放取用論文全文 171 段雙語、94 條同步腳註與 38 處段內萊比錫標注＋CHIMERA 擬音朗讀）**、**西夏語辭書查詢＋CHIMERA 物理聲道擬音朗讀**（`#lexicon`）、**西夏文在線輸入法**（`#ime`）、**多編碼西夏字體轉碼器 V1.5.1**（`#converter`）、**西夏語語料庫與古籍豎排**（`#corpus`——完整收錄與本機介面一致之**《碎金》（新集碎金置掌文）12 葉豎排筒子頁古籍原文＋116 條 GX2024.11 萊比錫標註** [`#corpus?tab=ancient`](https://leonieguo.github.io/vyutpatti/#corpus?tab=ancient)，以及**《居庸關雲台東壁〈造塔功德記〉》四語平行對勘＋中央美院高清拓片對讀**），以及**《存世西夏及黑水城文獻總目錄（2024）》19,974 條館藏檢索**（`#catalog`）。如需自行匯入 PDF／PPT／Word、一鍵整理表格與簡報排版、詞典例句原地修訂入庫、個人知識庫與研究史綜述、UD 依存句法工作台及本機 `tangut-glosser` 模型訓練，請依下方指引安裝本機完整版。
 
 ---
 
@@ -315,6 +318,7 @@ MIT License. See [LICENSE](LICENSE) for Vyutpatti's source code, and [THIRD_PART
   - **`Draft`（未校對初稿）**：在人工審定前嚴格隔離，不參與詞素彙總、提示詞回饋與模型訓練。
 - **主動學習黃金審校佇列（統一萊比錫標準）**：內建於西夏語語料庫「主動審校」分頁，自動為高歧義虛詞與功能詞素（如 `𗗙`、`𘂆`、`𗫂`、趨向前綴 `DIR1-`/`DIR2-`）、待統一舊標籤、黏連詞綴或存疑詞項評分排序，提供即時統一標準自動正規化預覽與一鍵升級為 `Verified` 黃金訓練語料。
 - **零外部依賴 SQLite + FTS5 索引與原子 JSON 同步**：基於 Node.js 內建 `node:sqlite` 與 FTS5 全文檢索，自動將索引鏡像至本機 SSD 以避免 Google Drive 或 Cloud Run GCS FUSE 雲端掛載鎖檔，同時以原子寫回維持可攜式 JSON 同步。
+- **傳統豎排古籍版式（筒子頁）與內建《碎金》（新集碎金置掌文）全本語料**：本機完整版（「古籍豎排」分頁與來源篩選連動）與線上版（[`#corpus?tab=ancient`](https://leonieguo.github.io/vyutpatti/#corpus?tab=ancient)）採完全一致之古籍排版與互動介面。嚴格遵循傳統線裝刻本右起豎排規格（`writing-mode: vertical-rl`、`Tangut N4694`），具**四周雙邊**、**烏絲欄**行格、中縫**版心**（上下魚尾、書名「`𗵒𗭭`」與傳統漢字葉碼「`一`–`十二`」）、書法封面題頁，支援**宣紙古刻／墨箋暗色**雙配色與**逐葉翻閱／展開全書**切換；上方先展示古籍豎排原文，下方緊接標準**萊比錫逐詞標註（Leipzig Glossing）**，點擊任一豎欄即可高亮並即時定位下方對應條目。完整收錄《碎金》宣徽正息齊文智序（序題＋135 字序文 13 句）、正文首題、全一百聯五言韻文及尾題（共 **116 條 GX2024.11 擬音萊比錫標註**，附語法與語文學簡析及一鍵 Obsidian / LaTeX / Typst 匯出）。
 - **開箱即用多語範例語料（居庸關雲台東壁〈造塔功德記〉）、四語平行對勘（西夏文・藏文・漢文・回鶻文）與 Open Access 高清拓片對讀**：每次全新克隆（與線上版 `#corpus`）即可開箱瀏覽 **177 條已審定西夏文萊比錫語料**與完整的 **264 單元〈居庸關雲台東壁造塔功德記〉多語平行對勘本**（另附 `UD_Tangut-MiCA` 佛經對勘本），支援**多欄並排對勘**與**上下疊排逐詞標註**視圖、語種軌道開關、FTS5 跨語全文檢索，並內建**中央美術學院圖書館自建數字資源（Open Access）**《居庸關雲台券洞六種文字石刻（東側石壁）》高清拓片檢視連結（[`dlib.cafa.edu.cn/viewer/5216`](http://dlib.cafa.edu.cn/viewer/5216/#page=1&viewer=picture&o=&n=0&q=)）與頁內可縮放（`50%–400%`）拓片對讀面板。
 - **物理聲道西夏語構擬發音朗讀（`CHIMERA WASM` · `GX2024.11` 與 `GHC` · 瀏覽器離線零 Token）**：同步內建於本機版與線上版辭書的每張單字卡、複音詞條與例句卡片。採用 MIT 授權之 Rust／WebAssembly 物理聲道建模引擎 **CHIMERA**，結合 `semakosa/tangut-pronunciation-db`（`20250507.tsv`，100% 覆蓋全部 2,043 種 `GX2024.11` 與 2,013 種 `GHC` 音節），直接以聲道物理參數還原小舌音（`q, qʰ, ɢ, ʁ, ɴ`）、清濁邊擦音（`ɬ, ɮ`）、鼻冠音（`mp-/nt-/ŋk-`）、二等 `ʕayn` 介音、小舌化舌根後縮元音、真捲舌元音（`r-...-r`）、鼻韻尾（`-ṃ [-w̃]`）、緊元音（`-h`），以及**龔勳（2025）*Tone values of Tangut*** 單字調（平聲高降 `HL`／上聲中平 `M`）與多音節「**首平最高**」＋附著成分輕讀調型，提供男／女聲、三段語速與即時嚴式 IPA 顯示，讓學者能直觀聽出西夏文對音之印度／西藏論師名號、西域地名與佛教術語。
 - **多學者校勘考異（Apparatus）與跨專著詞素索引（Morpheme Concordance）**：可在任一標準萊比錫語料下方無限附加結構化異說考釋（學者姓名、HMST 出處、目標詞素、擬音／句法見解、立場標籤「共識／異說／商榷／個人按語」與考釋正文）；詞素索引則按字頭彙總所有可信語料，呈現 `GX2024.11` 擬音、跨專著釋義分佈、語境引例（KWIC）與一鍵篩選「學界歧義詞素」。
@@ -361,7 +365,7 @@ npm start
 
 > **跨平台與內建資料說明**：
 > - **PDF 與 Word 匯入**：Windows／Linux 自動以純 JS `unpdf` 進行本機零 Token PDF 擷取（macOS 優先使用 PDFKit 並以 `unpdf` 備援）；現代 `.docx`（含腳註與尾註）全平台透過 `mammoth` 原生解析。
-> - **內建辭書、範例論文與語料**：首次啟動會自動置入開放取用範例論文**馬洲洋（Zhouyang Ma）《*Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources*》**（*JAOS* 145.1, 2025；[OEAW 開放取用 PDF](https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf)）與**〈居庸關雲台東壁造塔功德記〉**多語範例語料（177 條審定萊比錫語料 + 264 單元多語平行對勘），並自動從 [`dict-data-v1`](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) 下載完整西夏辭書數據包至 `~/.vyutpatti-dictionaries/`。可執行 `npm run download-dicts -- --text-only` 僅下載 38 MB 純文字精簡包，或設定 `VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD=1` 停用自動下載。
+> - **內建辭書、範例論文與語料**：首次啟動會自動置入開放取用範例論文**馬洲洋（Zhouyang Ma）《*Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources*》**（*JAOS* 145.1, 2025；[OEAW 開放取用 PDF](https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf)）、**《碎金》（新集碎金置掌文）**豎排古籍語料（12 葉筒子頁古籍原文＋116 條 GX2024.11 萊比錫標註），與**〈居庸關雲台東壁造塔功德記〉**多語範例語料（177 條審定萊比錫語料 + 264 單元多語平行對勘），並自動從 [`dict-data-v1`](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) 下載完整西夏辭書數據包至 `~/.vyutpatti-dictionaries/`。可執行 `npm run download-dicts -- --text-only` 僅下載 38 MB 純文字精簡包，或設定 `VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD=1` 停用自動下載。
 > - **Cloud Run 雲端部署**：如需具存取密碼保護與 Google Cloud Storage 持久化儲存之容器化部署，請參閱 [CLOUD_DEPLOY.md](CLOUD_DEPLOY.md)。
 
 ---
@@ -377,29 +381,31 @@ vyutpatti/
 ├── CLOUD_DEPLOY.md             # Docker / Google Cloud Run + GCS 雲端部署指南
 ├── Dockerfile                  # 多階段容器建置檔
 ├── docs/                       # 免安裝 GitHub Pages 靜態線上版（leonieguo.github.io/vyutpatti）
-│   ├── index.html & app.js     # 線上辭書、輸入法、轉碼器、居庸關測試語料與 2024 總目介面
+│   ├── index.html & app.js     # 線上辭書、輸入法、轉碼器、豎排古籍《碎金》、居庸關測試語料與 2024 總目介面
+│   ├── ancient-books/          # 《碎金》古籍豎排題頁書法圖檔
 │   ├── tangut-synth.js         # GX2024.11 / GHC 西夏音韻與龔勳 2025 調型合成前端
 │   ├── wasm/                   # 內嵌 CHIMERA WASM 物理聲道合成引擎（MIT）
 │   ├── fonts/                  # 內嵌 Tangut N4694、Charis SIL 與藏文參考字體
-│   └── webdata/                # 辭書分片索引、預標註初稿分片、font_maps 與 2024 總目索引
+│   └── webdata/                # 辭書分片索引、suijin_ancient_book.json、預標註初稿分片與 2024 總目索引
 ├── client/                     # React + TypeScript + Vite 多語語文學前端工作台
 │   ├── public/
+│   │   ├── ancient-books/      # 本機版《碎金》古籍豎排題頁書法圖檔
 │   │   ├── fonts/              # 內嵌 Charis SIL、Tiro Devanagari、Qomolangma 與 Tangut N4694
 │   │   ├── wasm/               # CHIMERA WASM 引擎與 5,878 字 GX2024.11/GHC 擬音對照表
 │   │   └── manuscript-bg.jpg   # 內嵌手稿背景與封面素材
 │   └── src/
-│       ├── components/         # 閱讀器、⌘K 全站檢索、標註工作台、語料庫、辭書（含朗讀／原地編輯）、輸入法、UD 樹圖
+│       ├── components/         # 閱讀器、⌘K 全站檢索、標註工作台、語料庫（含古籍豎排閱讀器）、辭書、輸入法、UD 樹圖
 │       ├── utils/              # 西夏語 CHIMERA 語音引擎、變音符號／繁簡檢索正規化與 HMST 工具
 │       └── i18n.tsx            # 全站 中文 / EN 介面與翻譯目標語即時切換
 ├── server/                     # Node.js 22+ Express API 與零依賴 node:sqlite + FTS5 引擎
-│   ├── src/                    # 語料庫、書庫檢索、標註／知識庫服務、FlagRain OCR、WebDAV 同步
+│   ├── src/                    # 語料庫、AncientBookService、書庫檢索、標註／知識庫服務、FlagRain OCR、WebDAV 同步
 │   ├── philology/
 │   │   ├── src/                # 離線梵藏轉寫、西夏字形擬音查詢與 OCR 橋接腳本
-│   │   ├── starter-data/       # 內附阿底峽範例論文與居庸關雲台多語範例語料
+│   │   ├── starter-data/       # 內附阿底峽範例論文、《碎金》豎排古籍語料與居庸關雲台多語範例語料
 │   │   ├── ud-treebanks/       # 內附西夏（MiCA）、古漢、現代漢、梵語與巴利語 UD 樹庫
 │   │   └── tangut_ime_table.json # 6,090 字四角號碼與《夏漢字典》序號西夏輸入法碼表
 │   └── tests/                  # 自動化回歸測試（三態隔離、HMST、檢索與閱讀器連動）
-└── scripts/                    # 辭書自動下載、SQLite 建置、FlagRain OCR 與平行語料匯入腳本
+└── scripts/                    # 辭書自動下載、SQLite 建置、《碎金》古籍匯入、FlagRain OCR 與平行語料匯入腳本
 ```
 
 ---

@@ -1437,3 +1437,47 @@ export interface UdCrossLinguisticResponse {
   treebanks: TreebankStats[];
   metrics: Array<{ key: string; label: string; featureName: string }>;
 }
+
+export interface AncientBookColumn {
+  id: string;
+  kind: 'preface_title' | 'preface_line' | 'main_title' | 'couplet' | 'colophon';
+  text: string;
+  subText?: string;
+  label?: string;
+  folioRef?: string;
+  entryKeys: string[];
+}
+
+export interface AncientBookFolio {
+  folioNumber: number;
+  folioLabel: string;
+  section: string;
+  rightHalf: AncientBookColumn[];
+  leftHalf: AncientBookColumn[];
+}
+
+export interface AncientBookEdition {
+  id: string;
+  title: string;
+  tangutTitle?: string;
+  runningTitle: string;
+  subtitle?: string;
+  sourceDoc: string;
+  citation?: string;
+  description?: string;
+  coverImages?: {
+    main: string;
+    sub?: string;
+    caption?: string;
+  };
+  columnsPerHalfPage: number;
+  charsPerColumn: number;
+  folios: AncientBookFolio[];
+  updatedAt: string;
+}
+
+export type AncientBookSummary = Omit<AncientBookEdition, 'folios'> & {
+  folioCount: number;
+  columnCount: number;
+  entryCount: number;
+};
