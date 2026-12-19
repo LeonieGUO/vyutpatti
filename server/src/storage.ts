@@ -760,12 +760,21 @@ export function seedSampleIfEmpty(): void {
       'starter-data',
       'suijin_gloss_corpus.json',
     );
+    const starterEzang15Path = path.join(
+      PROJECT_ROOT,
+      'server',
+      'philology',
+      'starter-data',
+      'ezang15_gloss_corpus.json',
+    );
     if (!fs.existsSync(glossCachePath) && fs.existsSync(starterCorpusPath)) {
       try {
         const merged = JSON.parse(fs.readFileSync(starterCorpusPath, 'utf-8')) as Record<string, unknown>;
-        if (fs.existsSync(starterSuijinPath)) {
-          const suijinMap = JSON.parse(fs.readFileSync(starterSuijinPath, 'utf-8')) as Record<string, unknown>;
-          Object.assign(merged, suijinMap);
+        for (const extraPath of [starterSuijinPath, starterEzang15Path]) {
+          if (fs.existsSync(extraPath)) {
+            const extraMap = JSON.parse(fs.readFileSync(extraPath, 'utf-8')) as Record<string, unknown>;
+            Object.assign(merged, extraMap);
+          }
         }
         fs.writeFileSync(glossCachePath, JSON.stringify(merged, null, 2), 'utf-8');
       } catch (err) {

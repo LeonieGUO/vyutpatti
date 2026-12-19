@@ -1,0 +1,770 @@
+[
+  {
+    "id": "ezang15",
+    "title": "《俄藏15·大般若波羅蜜多經》（精選卷首與彩版）",
+    "tangutTitle": "𘜶𘄒𘎑𘏞𗓽𗕥𗸰𗖰𗚩",
+    "runningTitle": "𘜶𘄒𘎑",
+    "subtitle": "《俄藏黑水城文獻》第十五冊精選 · 卷第一・十・三十・六十及彩色圖版佛經卷首（69 列豎排原典）",
+    "sourceDoc": "《俄藏15·大般若波羅蜜多經》（精選卷首與彩版）",
+    "citation": "底本：《俄藏黑水城文獻》第十五冊（西夏文佛教部分，孫禕達博士提供 OCR 錄文材料）；GX2024.11 擬音；參校玄奘譯《大般若波羅蜜多經》（T0220）及大藏經漢文平行本。",
+    "description": "收錄《俄藏黑水城文獻》第十五冊最具代表性之 9 組刻本／寫本圖版（《大般若波羅蜜多經》卷第一開經卷首與眾生救度段、卷第十、卷第三十、卷第六十，以及彩色圖版《長阿含經》《大寶積經》《拔濟苦難陀羅尼經》《聖勝慧到彼岸功德寶集偈》），上方依原書豎列自右向左呈獻古籍豎排原典，下方提供逐列對齊之 GX2024.11 萊比錫標註與大藏經漢／藏平行本對勘。",
+    "columnsPerHalfPage": 5,
+    "charsPerColumn": 20,
+    "folios": [
+      {
+        "folioNumber": 1,
+        "folioLabel": "一",
+        "section": "卷第一・開經卷首（Инв. No.2208）",
+        "rightHalf": [
+          {
+            "id": "ez15-col-000",
+            "kind": "main_title",
+            "text": "𘜶𘄒𘎑𘏞𗓽𘟠𗸰𗖰𗚩𘐳𘈩𗡪",
+            "label": "卷一〔16-3〕行 1",
+            "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
+            "entryKeys": [
+              "d797c01bd479d017765b80c2"
+            ]
+          },
+          {
+            "id": "ez15-col-001",
+            "kind": "couplet",
+            "text": "𘀗𗖵𗵘𗏴𗔼𘒏𘝞𗪛𗼈𗤱𗼃𗷰𘌅𗖠𗤓𗴢𘓺𘋨𗅉𗅋𗾈𘛫",
+            "label": "卷一〔16-3〕行 2",
+            "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
+            "entryKeys": [
+              "d2b9a1384d6e48f9a901c16f"
+            ]
+          },
+          {
+            "id": "ez15-col-002",
+            "kind": "couplet",
+            "text": "𗪟𘊲𘔼𗄈𘄿𘈩𗡪𗗙𘈩",
+            "label": "卷一〔16-3〕行 3",
+            "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
+            "entryKeys": [
+              "4ed6dcbd30f74675a7c3fe50"
+            ]
+          },
+          {
+            "id": "ez15-col-003",
+            "kind": "couplet",
+            "text": "𘌽𗍊𗔘𗧓𘃞𗿳𗣧𘀺𗏆𘟙𗎭𗍁𗒯𘛣𗤕𘑗𗵣",
+            "label": "卷一〔16-3〕行 4",
+            "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
+            "entryKeys": [
+              "18f74343e12c7e63065c36bf"
+            ]
+          },
+          {
+            "id": "ez15-col-004",
+            "kind": "couplet",
+            "text": "𗀔𗫻𘜶𗁡𗳷𗫔𗡞𗍫𘊝𗏁𗰗𘓐𗑠𗆐𗄊𗠝𗓽𘂦",
+            "label": "卷一〔16-3〕行 5",
+            "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
+            "entryKeys": [
+              "f4fc732d199ada392432f6b6"
+            ]
+          }
+        ],
+        "leftHalf": [
+          {
+            "id": "ez15-col-005",
+            "kind": "couplet",
+            "text": "𘟂𗱕𗦎𗋚𗈞𗅉𗉛𗷫𗤋𘝵𗦳𗒘𗟧𗤶𗩴𗧐𗇘𘟛",
+            "label": "卷一〔16-3〕行 6",
+            "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
+            "entryKeys": [
+              "2da3703cc36efd334e78d1e8"
+            ]
+          },
+          {
+            "id": "ez15-col-006",
+            "kind": "couplet",
+            "text": "𗩴𗧐𗇘𘟛𘆝𗌻𗍊𗅉𘴈𗵃𗍊𘃡𗦇𘃡𘃪𗵲𗦇𗋚",
+            "label": "卷一〔16-3〕行 7",
+            "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
+            "entryKeys": [
+              "68a16c6770dedc745aac8d1e"
+            ]
+          },
+          {
+            "id": "ez15-col-007",
+            "kind": "couplet",
+            "text": "𘜘𗱕𘓥𗊢𘐩𗅉𘝵𘞙𘜘𗱕𗲄𘟣𗋃𗧐𗇘𗣼𗄻𘝵",
+            "label": "卷一〔16-3〕行 8",
+            "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
+            "entryKeys": [
+              "ff5be327e90d90a5e986cf1b"
+            ]
+          },
+          {
+            "id": "ez15-col-008",
+            "kind": "couplet",
+            "text": "𗦳𗤶𗟧𗨁𗡪𗩾𘃪𗧀𗼹𗓰𗁬𘞪𗫦𘟣𗼻𗦻𗪘𘃽𗫴",
+            "label": "卷一〔16-3〕行 9",
+            "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
+            "entryKeys": [
+              "33fd605d83fefd4c4ac9cd92"
+            ]
+          },
+          {
+            "id": "ez15-col-009",
+            "kind": "couplet",
+            "text": "𘜘𘜶𗡝𘛣𘏞𗨁𗪟𗨻𘃞𗅉𗏁𘊝𗁡𗳷𘆵𗫔𘟣𗄊",
+            "label": "卷一〔16-3〕行 10",
+            "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
+            "entryKeys": [
+              "1698866bee9f3543f0078b69"
+            ]
+          }
+        ]
+      },
+      {
+        "folioNumber": 2,
+        "folioLabel": "二",
+        "section": "卷第一（俄 Инв. No.2208）",
+        "rightHalf": [
+          {
+            "id": "ez15-col-010",
+            "kind": "couplet",
+            "text": "𗠝𗓽𘂦𘟂𘜶𗠁𘎳𗸮𗨁𗪟𗨻𘃞𗅉𘖑𗆄𗅘𘏞𘚐",
+            "label": "卷一〔16-3〕行 11",
+            "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
+            "entryKeys": [
+              "5d0d2e70b579bf32cf964fad"
+            ]
+          },
+          {
+            "id": "ez15-col-011",
+            "kind": "couplet",
+            "text": "𗡝𗆀𘏞𗬐𗡝𗄊𗼃𗆤𘟀𗅉𘏼𗆄𘜔𗤋𘏞𗢈𗓚𘄽",
+            "label": "卷一〔16-3〕行 12",
+            "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
+            "entryKeys": [
+              "e78899df769c4f0224065fca"
+            ]
+          },
+          {
+            "id": "ez15-col-012",
+            "kind": "couplet",
+            "text": "𗢈𗿷𘟣𗄑𗄑𗄊𗁬𗓽𘆵𘗠𘋅𘉒𗶩𘗠𗟧𗲠𘍦𗤋",
+            "label": "卷一〔16-3〕行 13",
+            "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
+            "entryKeys": [
+              "88fdd892f1f779f30bd76e40"
+            ]
+          },
+          {
+            "id": "ez15-col-013",
+            "kind": "couplet",
+            "text": "𗠷𗷎𗤋𘓞𘊆𗱕𗹙𗣼𗳦𗎫𘒮𘜘𘃪𗥃𗦁𗤋𗥤𘓳",
+            "label": "卷一〔16-3〕行 14",
+            "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
+            "entryKeys": [
+              "84edde4c3fdbba9562b7c650"
+            ]
+          },
+          {
+            "id": "ez15-col-014",
+            "kind": "couplet",
+            "text": "𘔏𘆄𗱕𗢳𗯨𗐯𗄊𗫡𗢳𗾈𗪺𗳒𗤁𘋠𗽾𗚛𗿳𗋕𘛫",
+            "label": "卷一〔16-7〕行 1",
+            "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
+            "entryKeys": [
+              "593b1c97633c13d0aa95a0e8"
+            ]
+          }
+        ],
+        "leftHalf": [
+          {
+            "id": "ez15-col-015",
+            "kind": "couplet",
+            "text": "𗐯𗱕𘊄𗷖𘆄𘋢𗋐𗄑𗄑𗄊𘍔𗧹𗈜𗋕𘕿𗤷𗍣𘓐",
+            "label": "卷一〔16-7〕行 2",
+            "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
+            "entryKeys": [
+              "79c472652e7a1993050abf97"
+            ]
+          },
+          {
+            "id": "ez15-col-016",
+            "kind": "couplet",
+            "text": "𘂤𘓁𗅉𗤁𗧠𗹦𘎳𘜘𗄊𗖏𗫻𗆫𗤶𘅎𘙇𘇤𗯩𗰜",
+            "label": "卷一〔16-7〕行 3",
+            "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
+            "entryKeys": [
+              "3713ad5ac2110e093a1548e7"
+            ]
+          },
+          {
+            "id": "ez15-col-017",
+            "kind": "couplet",
+            "text": "𗐯𘕿𗯮𗢳𘋩𗫡𗢳𗺌𗍺𘐔𗿳𘌽𘕕𗡞𘴈𗡞𗯨𗐯",
+            "label": "卷一〔16-7〕行 4",
+            "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
+            "entryKeys": [
+              "e9265a8b44369beb5ffbab51"
+            ]
+          },
+          {
+            "id": "ez15-col-018",
+            "kind": "couplet",
+            "text": "𗅉𘈒𗰭𗏣𗣋𘀲𘔏𘆄𗯨𗐯𘋢𗋐𗎞𗫂𘟀𗩖𘙢𗫂",
+            "label": "卷一〔16-7〕行 5",
+            "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
+            "entryKeys": [
+              "e9db92a8515d4b2b9ca80552"
+            ]
+          },
+          {
+            "id": "ez15-col-019",
+            "kind": "couplet",
+            "text": "𗓁𗩱𗥏𗫂𗟲𗩱𗾇𗫂𗆫𘜘𘛒𗫂𗅆𘜘𘔫𗫂𗵐𘜘𘋳",
+            "label": "卷一〔16-7〕行 6",
+            "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
+            "entryKeys": [
+              "d3a05733ab403bdf7fafb3e2"
+            ]
+          }
+        ]
+      },
+      {
+        "folioNumber": 3,
+        "folioLabel": "三",
+        "section": "卷第一・眾生救度段（Инв. No.2208）",
+        "rightHalf": [
+          {
+            "id": "ez15-col-020",
+            "kind": "couplet",
+            "text": "𗤋𗓈𘜘𗠵𗫂𗋁𘜘𗥓𗫂𗆇𘜘𗏔𗫂𗡮𘜘𘛽𗅋𘁶𘓳",
+            "label": "卷一〔16-7〕行 7",
+            "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
+            "entryKeys": [
+              "1187175f5111c2f34dd45494"
+            ]
+          },
+          {
+            "id": "ez15-col-021",
+            "kind": "couplet",
+            "text": "𗫂𘁶𘓳𘜘𗺉𗅋𘓳𗫂𘍞𘏋𘃦𗢠𘈱𗫂𗊞𘜘𘕑𘈐𗫂",
+            "label": "卷一〔16-7〕行 8",
+            "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
+            "entryKeys": [
+              "398240ffbaa64de64fd896d2"
+            ]
+          },
+          {
+            "id": "ez15-col-022",
+            "kind": "couplet",
+            "text": "𘗲𗵐𘜘𗿳𗱕𘋢𗋐𗾪𗳦𘎆𗡶𗔀𗍊𗴺𗍊𗤾𘈎𗍊",
+            "label": "卷一〔16-7〕行 9",
+            "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
+            "entryKeys": [
+              "582889cb3cecb470880805a3"
+            ]
+          },
+          {
+            "id": "ez15-col-023",
+            "kind": "couplet",
+            "text": "𘗨𘚋𗍊𗶚𗑟𗍊𗹏𘒣𘈽𗳣𗈜𗣼𘒣𘈽𗤷𗹢𗰗𘊄𗵘",
+            "label": "卷一〔16-7〕行 10",
+            "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
+            "entryKeys": [
+              "6bc0d365b9a71d5f2413dd0e"
+            ]
+          },
+          {
+            "id": "ez15-col-024",
+            "kind": "couplet",
+            "text": "𘈽𗈜𗰗𗩴𗵘𘈽𗹢𘊄𗅢𗱧𗈜𗩴𗅢𗱧𗹢𗅋𗑗𘝦",
+            "label": "卷一〔16-7〕行 11",
+            "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
+            "entryKeys": [
+              "bcc77cbb50ef3f573eca60b8"
+            ]
+          }
+        ],
+        "leftHalf": [
+          {
+            "id": "ez15-col-025",
+            "kind": "couplet",
+            "text": "𘜔𗤋𘋠𘋠𗩨𘉍𗧊𗰭𗏣𗥑𘀲𘔏𘆄𗱕𗢳𗯨𗐯𗄊𗮔𗫈𗐘",
+            "label": "卷十〔15-10〕行 1",
+            "folioRef": "俄 Инв. No.984 · p.50 〔15-10〕",
+            "entryKeys": [
+              "9d2226a46548ed4e8e08f861"
+            ]
+          },
+          {
+            "id": "ez15-col-026",
+            "kind": "couplet",
+            "text": "𗫂𘝪𗢳𗢯𘍦𗋚𗜓𘟂𗿳𗱕𘏞𗢈𗓚𘄽𗢈𘌽𘅣𗓁𗅉𗤶𘅎𘙇",
+            "label": "卷十〔15-10〕行 2",
+            "folioRef": "俄 Инв. No.984 · p.50 〔15-10〕",
+            "entryKeys": [
+              "c40cf02af206853695dc361a"
+            ]
+          },
+          {
+            "id": "ez15-col-027",
+            "kind": "couplet",
+            "text": "𘇤𗯩𗢳𗗙𘒣𘘣𗧓𘆄𘒮𗩱𗯨𗐯𗶷𗐱𗷅𗡝𘉒𗐱𗢳𗅉𗱕𘏞",
+            "label": "卷十〔15-10〕行 3",
+            "folioRef": "俄 Инв. No.984 · p.50 〔15-10〕",
+            "entryKeys": [
+              "90d7ffe100d7b4e90b27a8bd"
+            ]
+          },
+          {
+            "id": "ez15-col-028",
+            "kind": "couplet",
+            "text": "𗢈𗓚𘄽𗢈𗿷𘋩𘝪𘐔𗴿𗒀𗅉𘄒𘎑𘏞𗓽𗕥𗸰𗿷𗧠𗧀𘓞𗯨",
+            "label": "卷十〔15-10〕行 4",
+            "folioRef": "俄 Инв. No.984 · p.50 〔15-10〕",
+            "entryKeys": [
+              "7e95db5edeaeb70f5b4af533"
+            ]
+          },
+          {
+            "id": "ez15-col-029",
+            "kind": "couplet",
+            "text": "𗖻𗕿𘖛𗄊𗨉𗿳𗳺𗱕𗢳𘝵𗯩𘒣𘘣𗫈𗶷𗿳𘟂𗍳𗉣𗖵𗶷",
+            "label": "卷十〔15-10〕行 5",
+            "folioRef": "俄 Инв. No.984 · p.50 〔15-10〕",
+            "entryKeys": [
+              "3cdc121443a033b8988a5d11"
+            ]
+          }
+        ]
+      },
+      {
+        "folioNumber": 4,
+        "folioLabel": "四",
+        "section": "卷第十・卷第三十（Инв. No.984 / 1160）",
+        "rightHalf": [
+          {
+            "id": "ez15-col-030",
+            "kind": "couplet",
+            "text": "𗦇𘃞𘃞𗢳𗂧𘏼𗆄𘜔𗤋𘏞𗢈𗓚𘄽𗢈𗿷𗯩𗢳𗺌𗗙𗍺𘐔𘓬",
+            "label": "卷十〔15-10〕行 6",
+            "folioRef": "俄 Инв. No.984 · p.50 〔15-10〕",
+            "entryKeys": [
+              "e0540abbe5e08ff546e7fa7f"
+            ]
+          },
+          {
+            "id": "ez15-col-031",
+            "kind": "couplet",
+            "text": "𗅆𗓱𗑗𗓱𗅋𗑗𘎲𘒣𘏞𗢈𗓚𘄽𗢈𗅔𘘣𘉞𗯨𗖻𗓱𗥃𗘺𗪆𗑗",
+            "label": "卷三十〔13-8〕行 1",
+            "folioRef": "俄 Инв. No.1160 · p.150 〔13-8〕",
+            "entryKeys": [
+              "ddb58456090244d1ee3c1ee9"
+            ]
+          },
+          {
+            "id": "ez15-col-032",
+            "kind": "couplet",
+            "text": "𗅋𗑗𗓱𗥃𘖑𗆄𗥃𗩨𗤋𗅆𗑗𗅋𗑗𘂆𗎫𗅋𘟣𗌭𗋃𘃪𘜘𘏚𗤋",
+            "label": "卷三十〔13-8〕行 2",
+            "folioRef": "俄 Инв. No.1160 · p.150 〔13-8〕",
+            "entryKeys": [
+              "8a4bdc9bdb882ddb553579d7"
+            ]
+          },
+          {
+            "id": "ez15-col-033",
+            "kind": "couplet",
+            "text": "𗥃𗘺𗪆𗑗𗅋𗑗𘎲𘒣𗅉𗥃𘖑𗆄𗥃𗩨𗤋𗅆𗑗𗅋𗑗𘎲𘒣𘟣𘏚𗰓",
+            "label": "卷三十〔13-8〕行 3",
+            "folioRef": "俄 Инв. No.1160 · p.150 〔13-8〕",
+            "entryKeys": [
+              "f8823ff70484da6d21412e69"
+            ]
+          },
+          {
+            "id": "ez15-col-034",
+            "kind": "couplet",
+            "text": "𗁁𘌽𘎲𘒣𗅋𘓁𘟣𗌭𘝶𗦜𘌽𗥃𗘺𗪆𗓱𗑗𗓱𗅋𗑗𘎲𘒣𘏞𗢈𘞪",
+            "label": "卷三十〔13-8〕行 4",
+            "folioRef": "俄 Инв. No.1160 · p.150 〔13-8〕",
+            "entryKeys": [
+              "32bfb5159de512f90d6c4756"
+            ]
+          }
+        ],
+        "leftHalf": [
+          {
+            "id": "ez15-col-035",
+            "kind": "couplet",
+            "text": "𘄽𗢈𘟂𘌽𗥃𘖑𗆄𗥃𗩨𗤋𗅆𗓱𗑗𗓱𗅋𗑗𘎲𘒣𘏞𗢈𗓚𘄽𗢈",
+            "label": "卷三十〔13-8〕行 5",
+            "folioRef": "俄 Инв. No.1160 · p.150 〔13-8〕",
+            "entryKeys": [
+              "9868e839e498bfb9f3f192ab"
+            ]
+          },
+          {
+            "id": "ez15-col-036",
+            "kind": "couplet",
+            "text": "𘟂𘘣𗐱𗩴𗜓𗍳𗅉𘕣𗧘𘝯𗳒𘌽𗥃𗘺𗪆𗓱𗲠𗓱𗅋𗲠𘎲𘒣𘏞𗢈",
+            "label": "卷三十〔13-8〕行 6",
+            "folioRef": "俄 Инв. No.1160 · p.150 〔13-8〕",
+            "entryKeys": [
+              "cceac4d8dffe017e140a13e6"
+            ]
+          },
+          {
+            "id": "ez15-col-037",
+            "kind": "couplet",
+            "text": "𘞐𘄒𘎑𘏞𗓽𗕥𗸰𗖰𗚩𘂽𗤁𗰗𗡪",
+            "label": "卷六十 No.1172 行 1",
+            "folioRef": "俄 Инв. No.1172 · p.293",
+            "entryKeys": [
+              "e07b2956640fd95a1a3c1200"
+            ]
+          },
+          {
+            "id": "ez15-col-038",
+            "kind": "couplet",
+            "text": "𗪟𘊲𘴈𗒛𗡙𘄿𗤁𗡪𗗙𗏁𗰗",
+            "label": "卷六十 No.1172 行 2",
+            "folioRef": "俄 Инв. No.1172 · p.293",
+            "entryKeys": [
+              "8c97e3cf7a0a877e3df5cc5a"
+            ]
+          },
+          {
+            "id": "ez15-col-039",
+            "kind": "couplet",
+            "text": "𗩴𗜓𗋚𗦎𗅖𘈈𘏞𗓽𗕥𗸰𗋚𗦎𗅖𘈈𘏞𗓽𗕥",
+            "label": "卷六十 No.1172 行 3",
+            "folioRef": "俄 Инв. No.1172 · p.293",
+            "entryKeys": [
+              "c7e2181cb8db899e1809b45a"
+            ]
+          }
+        ]
+      },
+      {
+        "folioNumber": 5,
+        "folioLabel": "五",
+        "section": "卷第六十・彩版（Инв. No.1172 / 1171）",
+        "rightHalf": [
+          {
+            "id": "ez15-col-040",
+            "kind": "couplet",
+            "text": "𗲠𗷝𗆐𗅖𘈈𘏞𗓽𘟠𗸰𗷝𗆐𗅖𘈈𘏞𗓽𗕥𗸰𗲠",
+            "label": "卷六十 No.1172 行 4",
+            "folioRef": "俄 Инв. No.1172 · p.293",
+            "entryKeys": [
+              "83b018ee76b6bfa1b2ead7ee"
+            ]
+          },
+          {
+            "id": "ez15-col-041",
+            "kind": "couplet",
+            "text": "𗌮𗫻𗅖𘏞𘈈𗓽𗕥𗸰𗌮𗫻𗅖𘈈𘏞𗓽𘟠𗂧𗓁𘊐",
+            "label": "卷六十 No.1172 行 5",
+            "folioRef": "俄 Инв. No.1172 · p.293",
+            "entryKeys": [
+              "4beaac03f9280907b0b2889d"
+            ]
+          },
+          {
+            "id": "ez15-col-042",
+            "kind": "couplet",
+            "text": "𗦜𘃞𗣼𗳦𘂤𗣼𗳦𗎫𘂆𘜘𘏚𗤋𗅉𗣼𗳦𘂤𗋚𗦎",
+            "label": "卷六十 No.1171〔2-1〕行 1",
+            "folioRef": "俄 Инв. No.1171 · p.293 〔2-1〕",
+            "entryKeys": [
+              "8b161cf65ba5558a1ea4aff6"
+            ]
+          },
+          {
+            "id": "ez15-col-043",
+            "kind": "couplet",
+            "text": "𗷝𗆐𗛬𗫻𗥃𘖑𗆄𗥃𗩨𗤋𗅆𘜘𘏚𗰓𗁁𗩴𗜓",
+            "label": "卷六十 No.1171〔2-1〕行 2",
+            "folioRef": "俄 Инв. No.1171 · p.293 〔2-1〕",
+            "entryKeys": [
+              "fdd733de14e3cb1398daa8ff"
+            ]
+          },
+          {
+            "id": "ez15-col-044",
+            "kind": "couplet",
+            "text": "𗪘𗎘𗥃𗆫𗫻𘜘𘏚𗤋𗏡𗎘𗥃𗆫𗫻𘜘𘏚𗤋𘇂𗎘",
+            "label": "卷六十 No.1171〔2-1〕行 3",
+            "folioRef": "俄 Инв. No.1171 · p.293 〔2-1〕",
+            "entryKeys": [
+              "03a510fd882239a95a95275a"
+            ]
+          }
+        ],
+        "leftHalf": [
+          {
+            "id": "ez15-col-045",
+            "kind": "couplet",
+            "text": "𗢳𘎪𘙲𗥼𗱔𗖰𗚩𘐳𗰗𗍫𗡪𘴈𗑗𘓟𘈷𗿷",
+            "label": "彩版〔三〕《長阿含經》行 1",
+            "folioRef": "俄 Инв. No.150 · 彩版〔三〕",
+            "entryKeys": [
+              "a1abdf667437e7a4408f96c6"
+            ]
+          },
+          {
+            "id": "ez15-col-046",
+            "kind": "couplet",
+            "text": "𘀗𗖵𗵘𗏴𘟫𗜓𘝞𗪛𗼈𗤱𗼃𘄡𗧘𗍷𗹏𗷰𘌅𗖠𗤓𗴢𘓺𘋨𗼨𗆟𗾈𘜏",
+            "label": "彩版〔三〕《長阿含經》行 2",
+            "folioRef": "俄 Инв. No.150 · 彩版〔三〕",
+            "entryKeys": [
+              "383d2d923cc5e60b699bc9ce"
+            ]
+          },
+          {
+            "id": "ez15-col-047",
+            "kind": "couplet",
+            "text": "𗍫𗡪𘊲𘄎𗑗𗖰𗚩𗰗𘕕𗡪",
+            "label": "彩版〔三〕《長阿含經》行 3",
+            "folioRef": "俄 Инв. No.150 · 彩版〔三〕",
+            "entryKeys": [
+              "3acb047d03c5dcf6301d0e15"
+            ]
+          },
+          {
+            "id": "ez15-col-048",
+            "kind": "couplet",
+            "text": "𘌽𗍊𗔘𗧓𘃞𗿳𗢳𗡝𘃣𗓽𘃞𗂧𗁗𗒯𗰨𗣧𗬐",
+            "label": "彩版〔三〕《長阿含經》行 4",
+            "folioRef": "俄 Инв. No.150 · 彩版〔三〕",
+            "entryKeys": [
+              "9eb1c6be6f955f1afbe98b01"
+            ]
+          },
+          {
+            "id": "ez15-col-049",
+            "kind": "couplet",
+            "text": "𘊳𘂤𘜶𘜉𗴼𗫔𗡞𗍫𘊝𗏁𗰗𘓐𗑠𗄭𗿳𗉺𗓁",
+            "label": "彩版〔三〕《長阿含經》行 5",
+            "folioRef": "俄 Инв. No.150 · 彩版〔三〕",
+            "entryKeys": [
+              "e4b3b32d1b5aa4d600840563"
+            ]
+          }
+        ]
+      },
+      {
+        "folioNumber": 6,
+        "folioLabel": "六",
+        "section": "彩色圖版佛經卷首精選",
+        "rightHalf": [
+          {
+            "id": "ez15-col-050",
+            "kind": "couplet",
+            "text": "𘴈𘏨𗉋𗖰𗚩𘐳𘈩𗡪",
+            "label": "彩版〔四〕《大寶積經》行 1",
+            "folioRef": "俄 Инв. No.364 · 彩版〔四〕",
+            "entryKeys": [
+              "fdfef9fe921c8c426af8f365"
+            ]
+          },
+          {
+            "id": "ez15-col-051",
+            "kind": "couplet",
+            "text": "𘀗𗖵𗵘𗏴𘟫𗜓𘝞𗦻𗼈𗤱𗼃𘄡𗧘𗍷𗹏𗷰𘌅𗖠𗤓𗴢𘓺𘋨𗼨𗅋𗾈𗯝",
+            "label": "彩版〔四〕《大寶積經》行 2",
+            "folioRef": "俄 Инв. No.364 · 彩版〔四〕",
+            "entryKeys": [
+              "6843f01be21eeba5bbd06dc9"
+            ]
+          },
+          {
+            "id": "ez15-col-052",
+            "kind": "couplet",
+            "text": "𘕕𗩗𗆬𗥩𘈩𗡪𗗙𘈩",
+            "label": "彩版〔四〕《大寶積經》行 3",
+            "folioRef": "俄 Инв. No.364 · 彩版〔四〕",
+            "entryKeys": [
+              "3a2308ffc993b4b0f20dc871"
+            ]
+          },
+          {
+            "id": "ez15-col-053",
+            "kind": "couplet",
+            "text": "𘌽𗍊𗔘𗧓𘃞𗿳𗢳𘟙𗎭𗍁𗒯𘛣𗼠𘑗𘂤𗫻𗳱𘑗𗴀",
+            "label": "彩版〔四〕《大寶積經》行 4",
+            "folioRef": "俄 Инв. No.364 · 彩版〔四〕",
+            "entryKeys": [
+              "b147bffc0c9f1ae1d668d1e8"
+            ]
+          },
+          {
+            "id": "ez15-col-054",
+            "kind": "couplet",
+            "text": "𗴒𗏹𗋗𘔫𗤋𗡡𘟔𗑗𘟠𗋕𗹦𘂤",
+            "label": "彩版〔六〕《拔濟苦難陀羅尼經》行 1",
+            "folioRef": "俄 Инв. No.117 · 彩版〔六〕",
+            "entryKeys": [
+              "38e648abab2b0e4559895b04"
+            ]
+          }
+        ],
+        "leftHalf": [
+          {
+            "id": "ez15-col-055",
+            "kind": "couplet",
+            "text": "𗏹𗫉𗴴𗨙𘜤𗩾𗨁𗣼𗳦𘏞𘕥𗖵",
+            "label": "彩版〔六〕《拔濟苦難陀羅尼經》行 2",
+            "folioRef": "俄 Инв. No.117 · 彩版〔六〕",
+            "entryKeys": [
+              "999a10261a71c7d913582fec"
+            ]
+          },
+          {
+            "id": "ez15-col-056",
+            "kind": "couplet",
+            "text": "𗋕𗰗𗳌𘋟𗫡𗅋𗳜𗏹𘋢𗋐𗄑𗄑𗗙",
+            "label": "彩版〔六〕《拔濟苦難陀羅尼經》行 3",
+            "folioRef": "俄 Инв. No.117 · 彩版〔六〕",
+            "entryKeys": [
+              "1cb97d808e45f3561ffd0ebd"
+            ]
+          },
+          {
+            "id": "ez15-col-057",
+            "kind": "couplet",
+            "text": "𘞙𗴴𗱕𘝦𗹢𗫂𘝵𘞙𘔼𗅔𗰗𗋚𘎳",
+            "label": "彩版〔六〕《拔濟苦難陀羅尼經》行 4",
+            "folioRef": "俄 Инв. No.117 · 彩版〔六〕",
+            "entryKeys": [
+              "f110fe93e46637090753b73f"
+            ]
+          },
+          {
+            "id": "ez15-col-058",
+            "kind": "couplet",
+            "text": "𗯩𗏹𗢳𘟀𘜘𗣼𗹙𗓑𗧯𗾈𗼃𗫔𘂤",
+            "label": "彩版〔六〕《拔濟苦難陀羅尼經》行 5",
+            "folioRef": "俄 Инв. No.117 · 彩版〔六〕",
+            "entryKeys": [
+              "d3d09efad3f2f7eebcf24a21"
+            ]
+          },
+          {
+            "id": "ez15-col-059",
+            "kind": "couplet",
+            "text": "𗿳𗣧𘀺𗏆𘌽𗖰𗚩𘎪𘃪𗙏𗓁𘋢𗥤",
+            "label": "彩版〔六〕《拔濟苦難陀羅尼經》行 6",
+            "folioRef": "俄 Инв. No.117 · 彩版〔六〕",
+            "entryKeys": [
+              "2fd124bf11d5b3ece004901f"
+            ]
+          }
+        ]
+      },
+      {
+        "folioNumber": 7,
+        "folioLabel": "七",
+        "section": "彩色圖版佛經卷首精選",
+        "rightHalf": [
+          {
+            "id": "ez15-col-060",
+            "kind": "couplet",
+            "text": "𗅉𗱕𘓐𗹦𗠝𗸒𗓽𘆄𗢳𘙇𘎪𗓁𗟻",
+            "label": "彩版〔六〕《拔濟苦難陀羅尼經》行 7",
+            "folioRef": "俄 Инв. No.117 · 彩版〔六〕",
+            "entryKeys": [
+              "99924f0f66a5068ad1bd2c1e"
+            ]
+          },
+          {
+            "id": "ez15-col-061",
+            "kind": "couplet",
+            "text": "𘄎𗑗𗂧𘓁𘄎𗑗𗹬𘟣𘞌𗜈𗧯",
+            "label": "彩版〔八〕《大寒林經》（實彩版〔九〕《功德寶集偈》）行 1",
+            "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
+            "entryKeys": [
+              "5da668723563e70935928657"
+            ]
+          },
+          {
+            "id": "ez15-col-062",
+            "kind": "couplet",
+            "text": "𗭼𘏋𗰜𘓁𗹙𗗙𗰜𘂆𘞌𗒐𗧯",
+            "label": "彩版〔八〕《大寒林經》（實彩版〔九〕《功德寶集偈》）行 2",
+            "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
+            "entryKeys": [
+              "7dbbf4f10090375cf39fc77b"
+            ]
+          },
+          {
+            "id": "ez15-col-063",
+            "kind": "couplet",
+            "text": "𗋕𗍊𘴈𗫔𗭘𘓁𗱕𗹙𘞌𗜈𗧯",
+            "label": "彩版〔八〕《大寒林經》（實彩版〔九〕《功德寶集偈》）行 3",
+            "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
+            "entryKeys": [
+              "ddf012cec1dba833553ec68b"
+            ]
+          },
+          {
+            "id": "ez15-col-064",
+            "kind": "couplet",
+            "text": "𘕂𘞓𗥓𗇫𗇐𗇋𘜔𘂤𗩾𗨁𗨻",
+            "label": "彩版〔八〕《大寒林經》（實彩版〔九〕《功德寶集偈》）行 4",
+            "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
+            "entryKeys": [
+              "8a0470aed28fda9bb688fc25"
+            ]
+          }
+        ],
+        "leftHalf": [
+          {
+            "id": "ez15-col-065",
+            "kind": "couplet",
+            "text": "𗠁𘟛𘄴𗑾𘏞𘛛𗵘𗿷𘌽𘙇𘎪",
+            "label": "彩版〔八〕《大寒林經》（實彩版〔九〕《功德寶集偈》）行 5",
+            "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
+            "entryKeys": [
+              "271627f4db65bde34ef0f0ec"
+            ]
+          },
+          {
+            "id": "ez15-col-066",
+            "kind": "couplet",
+            "text": "𗦻𗫂𗣼𘉐𘜶𘏨𗰖𗄭𘏞𘛛𗵘",
+            "label": "彩版〔八〕《大寒林經》（實彩版〔九〕《功德寶集偈》）行 6",
+            "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
+            "entryKeys": [
+              "b3718df01432eb261af33280"
+            ]
+          },
+          {
+            "id": "ez15-col-067",
+            "kind": "couplet",
+            "text": "𘌽𗵘𗹬𘟣𗄊𗗙𗐗𘜘𗟻𘔼𘎪",
+            "label": "彩版〔八〕《大寒林經》（實彩版〔九〕《功德寶集偈》）行 7",
+            "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
+            "entryKeys": [
+              "c8c847c620e6c601569c2e29"
+            ]
+          },
+          {
+            "id": "ez15-col-068",
+            "kind": "couplet",
+            "text": "𗰖𗖍𘂤𘞌𗐠𗐣𘃡𘄿𘕕𗰗𗍫𗡪𘃪",
+            "label": "彩版〔八〕《大寒林經》（實彩版〔九〕《功德寶集偈》）行 8",
+            "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
+            "entryKeys": [
+              "28828e274dc22a9ff9b60cab"
+            ]
+          }
+        ]
+      }
+    ],
+    "updatedAt": "2026-12-19T20:45:00Z"
+  }
+]
