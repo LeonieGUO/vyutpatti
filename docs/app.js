@@ -13,6 +13,7 @@
     lexMode: 'general', // 'general' | 'radical' | 'similar' | 'chinese' | 'wenhai'
     lexSection: 'dict', // 'dict' | 'grammar' | 'corpus' | 'all'
     lexFuzzy: true,
+    lexTocOpen: true,
     inlineImeOpen: false,
     miniImeCands: [],
     selectedRadicals: [],
@@ -91,6 +92,9 @@
     checkCircle: '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
     scroll: '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/></svg>',
     sparkles: '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>',
+    listTree: '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12h-8"/><path d="M21 6H8"/><path d="M21 18h-8"/><path d="M3 6v4c0 1.1.9 2 2 2h3"/><path d="M3 10v6c0 1.1.9 2 2 2h3"/></svg>',
+    panelClose: '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg>',
+    panelOpen: '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/></svg>',
   };
 
   /* -------------------- Tangut Speech Synthesizer (Chimera WASM) -------------------- */
@@ -825,13 +829,14 @@
       </div>`;
   }
 
-  function renderHanEntryCard(hw, rec, gmap) {
+  function renderHanEntryCard(hw, rec, gmap, anchorPrefix) {
     const d = rec.d || {};
     const vbs = d.vb || [];
     const hanScan = (rec.hs && rec.hs[0]) ? rec.hs[0][0] : '';
     const hanExtra = rec.hs && rec.hs.length > 1 ? ` +${rec.hs.length - 1}` : '';
     const liScan = rec.ls || '';
     const isHead = rec.t === 'head';
+    const pfx = anchorPrefix || '';
 
     // Build ONLY non-empty metadata items (100% identical to native HanDictEntryCard)
     const metaItems = [];
@@ -861,12 +866,12 @@
 
     const hanEzLbl = t('韓氏釋文：', 'Han gloss: ');
     const sensesHtml = (d.sn || [])
-      .map((sn) => {
+      .map((sn, sIdx) => {
         const exs = (sn.examples || [])
           .map((ex) => renderDictExampleItem(ex, gmap, hanEzLbl))
           .join('');
         return `
-          <div class="han-sense-blk">
+          <div${pfx ? ` id="${esc(pfx)}-sense-${sIdx}"` : ''} class="han-sense-blk lex-anchor">
             <div class="han-sense-head"><span style="color:var(--accent);margin-right:5px;">${esc(sn.num || '')}</span>${esc(sn.text || '')}</div>
             ${exs}
           </div>`;
@@ -875,10 +880,10 @@
 
     const comps = d.cp || [];
     const compsHtml = comps.length
-      ? `<div style="display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px solid var(--border-hairline);">
+      ? `<div${pfx ? ` id="${esc(pfx)}-compounds"` : ''} class="lex-anchor" style="display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px solid var(--border-hairline);">
           <div class="han-note-line"><span class="han-note-lab">${esc(t('词（收錄複詞 ' + comps.length + ' 條）', 'Compounds (' + comps.length + ')'))}</span></div>
           ${comps
-            .map((cp) => {
+            .map((cp, cIdx) => {
               const cpHw = cp.headword || cp.word || '';
               const cpSenses = (cp.senses || [])
                 .map((s) => {
@@ -897,7 +902,7 @@
                   ? (cp.examples || []).map((ex) => renderDictExampleItem(ex, gmap, hanEzLbl)).join('')
                   : '';
               return `
-                <div class="han-comp-card">
+                <div${pfx ? ` id="${esc(pfx)}-comp-${cIdx}"` : ''} class="han-comp-card lex-anchor">
                   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:4px;">
                     ${cpHw ? `<button type="button" class="tok-btn txg" style="font-size:18px;" onclick="window.VyutpattiWeb.lookup('${esc(cpHw)}')">【${esc(cpHw)}】</button>` : ''}
                     ${cpHw ? renderSpeakBtnHtml(cpHw, cp.gongReading || '', { compact: true, label: '' }) : ''}
@@ -913,7 +918,7 @@
       : '';
 
     const edNotesHtml = (d.en || []).length
-      ? d.en.map((n) => `<div class="han-note-line" style="color:var(--text-muted);font-size:12px;">${esc(n)}</div>`).join('')
+      ? `<div${pfx ? ` id="${esc(pfx)}-notes"` : ''} class="lex-anchor">${d.en.map((n) => `<div class="han-note-line" style="color:var(--text-muted);font-size:12px;">${esc(n)}</div>`).join('')}</div>`
       : '';
 
     const typeStyle = isHead
@@ -921,7 +926,7 @@
       : 'background:rgba(129,140,248,0.14);color:#a5b4fc;';
 
     return `
-      <div class="han-card">
+      <div${pfx ? ` id="${esc(pfx)}"` : ''} class="han-card lex-anchor">
         <div class="han-card-head">
           <div class="han-head-left">
             <button type="button" class="han-glyph txg" title="${esc(t('點擊複製', 'Click to copy'))}" onclick="window.VyutpattiWeb.copy('${esc(hw)}', this)">${esc(hw)}</button>
@@ -939,22 +944,22 @@
 
         ${metaGridHtml}
 
-        ${rec.sh ? `<div class="han-note-line"><span class="han-note-lab">${esc(t('〔形〕', '[Form]'))}</span><span class="txg">${esc(rec.sh)}</span></div>` : ''}
-        ${rec.ph ? `<div class="han-note-line"><span class="han-note-lab">${esc(t('〔音〕', '[Phon.]'))}</span><span class="txg ipa">${esc(rec.ph)}</span></div>` : ''}
-        ${sensesHtml ? `<div style="display:flex;flex-direction:column;gap:10px;"><div class="han-note-line"><span class="han-note-lab">${esc(t('〔义〕', '[Gloss]'))}</span></div>${sensesHtml}</div>` : rec.gs ? `<div class="han-note-line"><span class="han-note-lab">${esc(t('〔义〕', '[Gloss]'))}</span>${esc(rec.gs)}</div>` : ''}
+        ${rec.sh ? `<div${pfx ? ` id="${esc(pfx)}-shape"` : ''} class="han-note-line lex-anchor"><span class="han-note-lab">${esc(t('〔形〕', '[Form]'))}</span><span class="txg">${esc(rec.sh)}</span></div>` : ''}
+        ${rec.ph ? `<div${pfx ? ` id="${esc(pfx)}-phon"` : ''} class="han-note-line lex-anchor"><span class="han-note-lab">${esc(t('〔音〕', '[Phon.]'))}</span><span class="txg ipa">${esc(rec.ph)}</span></div>` : ''}
+        ${sensesHtml ? `<div${pfx ? ` id="${esc(pfx)}-senses"` : ''} class="lex-anchor" style="display:flex;flex-direction:column;gap:10px;"><div class="han-note-line"><span class="han-note-lab">${esc(t('〔义〕', '[Gloss]'))}</span></div>${sensesHtml}</div>` : rec.gs ? `<div${pfx ? ` id="${esc(pfx)}-senses"` : ''} class="han-note-line lex-anchor"><span class="han-note-lab">${esc(t('〔义〕', '[Gloss]'))}</span>${esc(rec.gs)}</div>` : ''}
         ${compsHtml}
         ${edNotesHtml}
         ${rec.sp ? `<div style="font-size:11px;color:var(--text-muted);text-align:right;font-family:ui-monospace,monospace;">${esc(rec.sp)}</div>` : ''}
       </div>`;
   }
 
-  function renderLiEntryCard(hw, li, gmap) {
+  function renderLiEntryCard(hw, li, gmap, anchorId) {
     const liEzLbl = t('李氏釋文：', 'Li gloss: ');
     const exs = (li.ex || [])
       .map((ex) => renderDictExampleItem(ex, gmap, liEzLbl))
       .join('');
     return `
-      <div class="li-card">
+      <div${anchorId ? ` id="${esc(anchorId)}"` : ''} class="li-card lex-anchor">
         <div class="han-card-head">
           <div class="han-head-left">
             <span class="han-glyph txg" style="font-size:28px;">${esc(hw)}</span>
@@ -1365,6 +1370,10 @@
     const showGram = STATE.lexSection === 'grammar' || STATE.lexSection === 'all';
     const showCorp = STATE.lexSection === 'corpus' || STATE.lexSection === 'all';
 
+    let tocHanMeta = [];
+    let tocLiMeta = [];
+    let hasDictOutline = false;
+
     if (showDict) {
       const hanCards = [];
       const liCards = [];
@@ -1383,16 +1392,23 @@
         for (const rec of hRecs) {
           if (!topHanScan && rec.hs && rec.hs[0]) topHanScan = rec.hs[0][0];
           if (!topLiScan && rec.ls) topLiScan = rec.ls;
-          hanCards.push(renderHanEntryCard(h.hw, rec, gmap));
+          const hIdx = hanCards.length;
+          const prefix = 'lex-han-' + hIdx;
+          hanCards.push(renderHanEntryCard(h.hw, rec, gmap, prefix));
+          tocHanMeta.push({ hw: h.hw, rec: rec, prefix: prefix, idx: hIdx });
         }
         const lRecs = shard.l[h.hw] || [];
         for (const li of lRecs) {
           if (!topLiScan && li.pg) topLiScan = li.pg;
-          liCards.push(renderLiEntryCard(h.hw, li, gmap));
+          const lIdx = liCards.length;
+          const lid = 'lex-li-' + lIdx;
+          liCards.push(renderLiEntryCard(h.hw, li, gmap, lid));
+          tocLiMeta.push({ hw: h.hw, li: li, id: lid, idx: lIdx });
         }
       }
 
       if (hanCards.length || liCards.length) {
+        hasDictOutline = true;
         html += `
           <div class="draft-tip-bar">
             <span><span class="draft-badge" style="margin-right:6px;">${esc(t('詞典預標註 Draft', 'Auto-Pre-Gloss Draft'))}</span>${esc(t('下方例句萊比錫標註為自動規則／詞典對齊初稿（Draft），尚未經人工語文學審定（有別於「語料庫測試用頁」的人工審定 Verified 黃金語料）。線上支援一鍵複製 Obsidian / LaTeX / Typst；如需自行審校修訂並寫入個人語料庫，請下載本機版 Vyutpatti。', 'Dictionary example glosses below are automated rule-based Drafts (not human-verified gold; compare Verified clauses in the Corpus Test Page). Copy Obsidian / LaTeX / Typst online, or install the local desktop app to proofread and save Verified entries into your own corpus.'))}</span>
@@ -1413,7 +1429,7 @@
           html += `<div style="display:flex;flex-direction:column;gap:14px;">${hanCards.join('')}</div>`;
         }
         if (liCards.length) {
-          html += `<div class="res-section-title" style="margin-top:20px;color:#7dd3fc;">${esc(t('李範文《簡明夏漢字典》詞條與例句', 'Li Fanwen Concise Xia-Han Dictionary'))} <span class="count-pill">${liCards.length}</span></div>`;
+          html += `<div id="lex-li-section" class="res-section-title lex-anchor" style="margin-top:20px;color:#7dd3fc;">${esc(t('李範文《簡明夏漢字典》詞條與例句', 'Li Fanwen Concise Xia-Han Dictionary'))} <span class="count-pill">${liCards.length}</span></div>`;
           html += `<div style="display:flex;flex-direction:column;gap:12px;">${liCards.join('')}</div>`;
         }
         html += `
@@ -1422,7 +1438,7 @@
             <a class="mini-act" style="color:var(--accent);" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener">${esc(t('下載本機版 →', 'Desktop App →'))}</a>
           </div>`;
         if (compChips.length) {
-          html += `<div style="margin-top:18px;">
+          html += `<div id="lex-related-compounds" class="lex-anchor" style="margin-top:18px;">
             <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${esc(t('關聯構詞與複詞詞條（點擊可切換查詢）：', 'Related compounds & entries (click to inspect):'))}</div>
             <div style="display:flex;flex-wrap:wrap;gap:7px;">
               ${compChips
@@ -1453,18 +1469,240 @@
     }
 
     if (showGram) {
-      html += `<div style="${html ? 'margin-top:24px;' : ''}">${renderLocalInstallCard('grammar')}</div>`;
+      html += `<div id="lex-sec-grammar" class="lex-anchor" style="${html ? 'margin-top:24px;' : ''}">${renderLocalInstallCard('grammar')}</div>`;
     }
 
     if (showCorp) {
-      html += `<div style="${html ? 'margin-top:24px;' : ''}">${renderLocalInstallCard('corpus')}</div>`;
+      html += `<div id="lex-sec-corpus" class="lex-anchor" style="${html ? 'margin-top:24px;' : ''}">${renderLocalInstallCard('corpus')}</div>`;
       if (matchedKwic.length) {
         html += `<div class="res-section-title">${esc(t('《居庸關》語料庫測試用頁命中（KWIC）', 'Juyongguan Test Corpus Matches (KWIC)'))} <span class="count-pill">${matchedKwic.length}</span></div>`;
         html += '<div class="corpus-list">' + matchedKwic.map(renderGlossCard).join('') + '</div>';
       }
     }
 
-    outEl.innerHTML = html;
+    if (hasDictOutline) {
+      const tocInfo = buildLexTocHtml({
+        hanMeta: tocHanMeta,
+        liMeta: tocLiMeta,
+        compChipsCount: compChips.length,
+        showAllSections: STATE.lexSection === 'all',
+        kwicCount: matchedKwic.length,
+      });
+      const collapsedClass = STATE.lexTocOpen ? '' : ' is-collapsed';
+      const asideInner = STATE.lexTocOpen
+        ? `<div class="lex-toc-head">
+             <span class="lex-toc-head-title">${ICONS.listTree}<span>${esc(t('條目導航', 'Entry Outline'))}</span></span>
+             <button type="button" class="lex-toc-icon-btn" title="${esc(t('收合側邊導航欄', 'Collapse outline sidebar'))}" onclick="window.VyutpattiWeb.toggleLexToc()">${ICONS.panelClose}</button>
+           </div>
+           ${tocInfo.treeHtml}`
+        : `<button type="button" class="lex-toc-reopen" title="${esc(t('展開條目側邊導航欄', 'Expand entry outline sidebar'))}" onclick="window.VyutpattiWeb.toggleLexToc()">
+             ${ICONS.panelOpen}
+             <span style="writing-mode:vertical-rl;">${esc(t('導航', 'TOC'))}</span>
+           </button>`;
+      outEl.innerHTML = `
+        <div class="lex-dict-layout">
+          <div class="lex-toc-mobile-wrap">
+            <button type="button" class="lex-toc-mobile-btn" onclick="window.VyutpattiWeb.toggleLexMobileToc()">
+              <span class="lex-toc-head-title">${ICONS.listTree}<span>${esc(t('條目快速導航（韓小忙 · 形音義詞 ／ 李範文）', 'Entry Outline (Han · Form/Phon/Gloss/Compounds · Li)'))}</span></span>
+              <span id="lex-toc-mob-chev">▾</span>
+            </button>
+            <div id="lex-toc-mob-body" class="lex-toc-mobile-body" style="display:none;">${tocInfo.treeHtml}</div>
+          </div>
+          <aside id="lex-toc-aside" class="lex-toc-aside${collapsedClass}" aria-label="${esc(t('辭書條目導航', 'Lexicon Entry Outline'))}">${asideInner}</aside>
+          <div class="lex-dict-main">${html}</div>
+        </div>`;
+      window._lexLastTocInfo = tocInfo;
+      attachLexTocSpy(tocInfo.anchorIds);
+    } else {
+      disconnectLexTocSpy();
+      outEl.innerHTML = html;
+    }
+  }
+
+  let lexTocObserver = null;
+
+  function disconnectLexTocSpy() {
+    if (lexTocObserver) {
+      lexTocObserver.disconnect();
+      lexTocObserver = null;
+    }
+  }
+
+  function trimLexPreview(text, maxLen) {
+    const s = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!s) return '';
+    return s.length > maxLen ? s.slice(0, maxLen) + '…' : s;
+  }
+
+  function setLexTocActive(anchorId) {
+    document.querySelectorAll('.lex-toc-btn[data-target]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-target') === anchorId);
+    });
+  }
+
+  function attachLexTocSpy(anchorIds) {
+    disconnectLexTocSpy();
+    if (!anchorIds || !anchorIds.length || typeof IntersectionObserver === 'undefined') return;
+    const targets = anchorIds.map((id) => document.getElementById(id)).filter(Boolean);
+    if (!targets.length) return;
+    lexTocObserver = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((en) => en.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length && visible[0].target && visible[0].target.id) {
+          setLexTocActive(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-70px 0px -70% 0px', threshold: 0 }
+    );
+    targets.forEach((el) => lexTocObserver.observe(el));
+  }
+
+  function buildLexTocHtml(opts) {
+    const anchorIds = [];
+    let tree = '<div class="lex-toc-tree">';
+
+    // 1. Han Xiaomang entries
+    (opts.hanMeta || []).forEach((item) => {
+      const p = item.prefix;
+      const rec = item.rec || {};
+      const d = rec.d || {};
+      const senses = d.sn || [];
+      const comps = d.cp || [];
+      const edNotes = d.en || [];
+      anchorIds.push(p);
+
+      tree += `<div class="lex-toc-group">`;
+      tree += `<button type="button" class="lex-toc-btn is-root" data-target="${esc(p)}" onclick="window.VyutpattiWeb.lexJump('${esc(p)}')">
+        <span class="lex-toc-trunc">${esc(t('韓小忙《西夏文詞典》', 'Han Xiaomang Dict.'))}</span>
+        <span class="txg" style="font-size:15px;line-height:1;color:var(--accent);flex-shrink:0;">${esc(item.hw)}</span>
+      </button>`;
+
+      tree += `<div class="lex-toc-branch">`;
+      if (rec.sh) {
+        const sid = p + '-shape';
+        anchorIds.push(sid);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(sid)}" title="${esc(rec.sh)}" onclick="window.VyutpattiWeb.lexJump('${esc(sid)}')">
+          <span class="lex-toc-lbl"><span class="lex-toc-key">${esc(t('形', 'Form'))}</span><span class="lex-toc-trunc" style="opacity:0.82;">${esc(trimLexPreview(rec.sh, 10))}</span></span>
+        </button>`;
+      }
+      if (rec.ph) {
+        const pid = p + '-phon';
+        anchorIds.push(pid);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(pid)}" title="${esc(rec.ph)}" onclick="window.VyutpattiWeb.lexJump('${esc(pid)}')">
+          <span class="lex-toc-lbl"><span class="lex-toc-key">${esc(t('音', 'Phon'))}</span><span class="lex-toc-trunc" style="opacity:0.82;">${esc(trimLexPreview(rec.ph, 10))}</span></span>
+        </button>`;
+      }
+      if (senses.length || rec.gs) {
+        const snId = p + '-senses';
+        anchorIds.push(snId);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(snId)}" onclick="window.VyutpattiWeb.lexJump('${esc(snId)}')">
+          <span class="lex-toc-lbl"><span class="lex-toc-key">${esc(t('義', 'Gloss'))}</span>${!senses.length && rec.gs ? `<span class="lex-toc-trunc" style="opacity:0.82;">${esc(trimLexPreview(rec.gs, 10))}</span>` : ''}</span>
+          ${senses.length ? `<span class="lex-toc-cnt">${senses.length}</span>` : ''}
+        </button>`;
+        if (senses.length) {
+          tree += `<div class="lex-toc-subbranch">`;
+          senses.forEach((sn, sIdx) => {
+            const oneId = p + '-sense-' + sIdx;
+            anchorIds.push(oneId);
+            const num = sn.num || (sIdx + 1) + '.';
+            const prev = trimLexPreview(sn.text || '', 12) || t('第 ' + (sIdx + 1) + ' 條', 'Sense ' + (sIdx + 1));
+            tree += `<button type="button" class="lex-toc-btn is-sense" data-target="${esc(oneId)}" title="${esc((num + ' ' + (sn.text || '')).trim())}" onclick="window.VyutpattiWeb.lexJump('${esc(oneId)}')">
+              <span style="color:var(--accent);font-family:ui-monospace,monospace;flex-shrink:0;">${esc(num)}</span>
+              <span class="lex-toc-trunc">${esc(prev)}</span>
+            </button>`;
+          });
+          tree += `</div>`;
+        }
+      }
+      if (comps.length) {
+        const cSecId = p + '-compounds';
+        anchorIds.push(cSecId);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(cSecId)}" onclick="window.VyutpattiWeb.lexJump('${esc(cSecId)}')">
+          <span class="lex-toc-key">${esc(t('詞（複詞）', 'Compounds'))}</span>
+          <span class="lex-toc-cnt">${comps.length}</span>
+        </button>`;
+        tree += `<div class="lex-toc-subbranch">`;
+        comps.forEach((cp, cIdx) => {
+          const cid = p + '-comp-' + cIdx;
+          anchorIds.push(cid);
+          const cpHw = cp.headword || cp.word || '#' + (cIdx + 1);
+          const firstGloss = (cp.senses && cp.senses[0] && cp.senses[0].text) || cp.gloss || '';
+          const hiddenAttr = cIdx >= 8 ? ` data-lex-toc-extra="${esc(p)}" style="display:none;"` : '';
+          tree += `<button type="button" class="lex-toc-btn is-sense" data-target="${esc(cid)}"${hiddenAttr} title="${esc((cpHw + ' ' + firstGloss).trim())}" onclick="window.VyutpattiWeb.lexJump('${esc(cid)}')">
+            <span class="txg" style="font-size:13.5px;line-height:1;flex-shrink:0;">${esc(cpHw)}</span>
+            ${firstGloss ? `<span class="lex-toc-trunc" style="opacity:0.75;">${esc(trimLexPreview(firstGloss, 8))}</span>` : ''}
+          </button>`;
+        });
+        if (comps.length > 8) {
+          tree += `<button type="button" class="lex-toc-more" data-lex-more="${esc(p)}" data-total="${comps.length}" onclick="window.VyutpattiWeb.toggleLexTocComps('${esc(p)}', this)">${esc(t('展開全部 ' + comps.length + ' 條複詞…', 'Show all ' + comps.length + ' compounds…'))}</button>`;
+        }
+        tree += `</div>`;
+      }
+      if (edNotes.length) {
+        const nid = p + '-notes';
+        anchorIds.push(nid);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(nid)}" onclick="window.VyutpattiWeb.lexJump('${esc(nid)}')">
+          <span class="lex-toc-lbl"><span class="lex-toc-key" style="color:#fde68a;">${esc(t('按', 'Note'))}</span><span class="lex-toc-trunc" style="opacity:0.8;">${esc(t('按語與校記', 'Editorial Notes'))}</span></span>
+        </button>`;
+      }
+      tree += `</div></div>`;
+    });
+
+    // 2. Li Fanwen entries
+    if ((opts.liMeta || []).length) {
+      anchorIds.push('lex-li-section');
+      tree += `<div class="lex-toc-group lex-toc-sep">`;
+      tree += `<button type="button" class="lex-toc-btn is-root-li" data-target="lex-li-section" onclick="window.VyutpattiWeb.lexJump('lex-li-section')">
+        <span class="lex-toc-trunc">${esc(t('李範文《簡明夏漢字典》', 'Li Fanwen Dict.'))}</span>
+        <span class="lex-toc-cnt">${opts.liMeta.length}</span>
+      </button>`;
+      tree += `<div class="lex-toc-branch is-li">`;
+      opts.liMeta.forEach((item) => {
+        anchorIds.push(item.id);
+        const li = item.li || {};
+        const exLen = (li.ex || []).length;
+        const prev = trimLexPreview(li.cn || li.en || '', 9);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(item.id)}" title="${esc((item.hw + ' ' + (li.ln ? 'LFW ' + li.ln : '') + ' ' + (li.cn || '')).trim())}" onclick="window.VyutpattiWeb.lexJump('${esc(item.id)}')">
+          <span class="lex-toc-lbl">
+            <span class="txg" style="font-size:13.5px;line-height:1;flex-shrink:0;">${esc(item.hw)}</span>
+            ${li.ln ? `<span class="lex-toc-cnt">L${esc(li.ln)}</span>` : ''}
+            ${prev ? `<span class="lex-toc-trunc" style="opacity:0.78;">${esc(prev)}</span>` : ''}
+          </span>
+          ${exLen ? `<span class="lex-toc-cnt">${exLen}${esc(t('例', 'ex'))}</span>` : ''}
+        </button>`;
+      });
+      tree += `</div></div>`;
+    }
+
+    // 3. Related compound chips
+    if (opts.compChipsCount > 0) {
+      anchorIds.push('lex-related-compounds');
+      tree += `<div class="lex-toc-group lex-toc-sep">
+        <button type="button" class="lex-toc-btn" data-target="lex-related-compounds" onclick="window.VyutpattiWeb.lexJump('lex-related-compounds')">
+          <span class="lex-toc-trunc">${esc(t('詞 · 關聯構詞與複詞', 'Related Compounds'))}</span>
+          <span class="lex-toc-cnt">${opts.compChipsCount}</span>
+        </button>
+      </div>`;
+    }
+
+    // 4. Grammar & Corpus when viewing "All"
+    if (opts.showAllSections) {
+      anchorIds.push('lex-sec-grammar', 'lex-sec-corpus');
+      tree += `<div class="lex-toc-group lex-toc-sep">
+        <button type="button" class="lex-toc-btn" data-target="lex-sec-grammar" onclick="window.VyutpattiWeb.lexJump('lex-sec-grammar')">
+          <span class="lex-toc-trunc">${esc(t('語法功能與規則', 'Grammar Rules'))}</span>
+        </button>
+        <button type="button" class="lex-toc-btn" data-target="lex-sec-corpus" onclick="window.VyutpattiWeb.lexJump('lex-sec-corpus')">
+          <span class="lex-toc-trunc">${esc(t('語料庫例句', 'Corpus Examples'))}</span>
+          ${opts.kwicCount ? `<span class="lex-toc-cnt">${opts.kwicCount}</span>` : ''}
+        </button>
+      </div>`;
+    }
+
+    tree += '</div>';
+    return { treeHtml: tree, anchorIds: anchorIds };
   }
 
   function renderLexiconEmpty() {
@@ -3807,6 +4045,58 @@
       STATE._rubbingZoom = delta === 0 ? 100 : Math.min(400, Math.max(50, (STATE._rubbingZoom || 100) + delta));
       img.style.width = STATE._rubbingZoom + '%';
       if (resetBtn) resetBtn.textContent = STATE._rubbingZoom + '%';
+    },
+    lexJump: function (anchorId) {
+      const el = document.getElementById(anchorId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setLexTocActive(anchorId);
+      }
+      const mob = document.getElementById('lex-toc-mob-body');
+      const chev = document.getElementById('lex-toc-mob-chev');
+      if (mob && mob.style.display !== 'none') {
+        mob.style.display = 'none';
+        if (chev) chev.textContent = '▾';
+      }
+    },
+    toggleLexToc: function () {
+      STATE.lexTocOpen = !STATE.lexTocOpen;
+      const aside = document.getElementById('lex-toc-aside');
+      const tocInfo = window._lexLastTocInfo;
+      if (!aside || !tocInfo) return;
+      aside.classList.toggle('is-collapsed', !STATE.lexTocOpen);
+      aside.innerHTML = STATE.lexTocOpen
+        ? `<div class="lex-toc-head">
+             <span class="lex-toc-head-title">${ICONS.listTree}<span>${esc(t('條目導航', 'Entry Outline'))}</span></span>
+             <button type="button" class="lex-toc-icon-btn" title="${esc(t('收合側邊導航欄', 'Collapse outline sidebar'))}" onclick="window.VyutpattiWeb.toggleLexToc()">${ICONS.panelClose}</button>
+           </div>
+           ${tocInfo.treeHtml}`
+        : `<button type="button" class="lex-toc-reopen" title="${esc(t('展開條目側邊導航欄', 'Expand entry outline sidebar'))}" onclick="window.VyutpattiWeb.toggleLexToc()">
+             ${ICONS.panelOpen}
+             <span style="writing-mode:vertical-rl;">${esc(t('導航', 'TOC'))}</span>
+           </button>`;
+    },
+    toggleLexMobileToc: function () {
+      const mob = document.getElementById('lex-toc-mob-body');
+      const chev = document.getElementById('lex-toc-mob-chev');
+      if (!mob) return;
+      const open = mob.style.display === 'none';
+      mob.style.display = open ? 'block' : 'none';
+      if (chev) chev.textContent = open ? '▴' : '▾';
+    },
+    toggleLexTocComps: function (prefix, btn) {
+      const extras = document.querySelectorAll('[data-lex-toc-extra="' + prefix + '"]');
+      if (!extras.length) return;
+      const willShow = extras[0].style.display === 'none';
+      extras.forEach((el) => {
+        el.style.display = willShow ? '' : 'none';
+      });
+      const total = btn ? btn.getAttribute('data-total') || '' : '';
+      document.querySelectorAll('[data-lex-more="' + prefix + '"]').forEach((b) => {
+        b.textContent = willShow
+          ? t('收合複詞清單', 'Collapse compounds')
+          : t('展開全部 ' + total + ' 條複詞…', 'Show all ' + total + ' compounds…');
+      });
     },
     onLangChanged: function () {
       updateReadyStatusText();
