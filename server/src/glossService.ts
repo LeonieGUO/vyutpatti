@@ -767,9 +767,10 @@ function buildCompactGlossPrompts(params: {
     ? `You are a Sanskrit, Classical Tibetan, and Tangut philologist. Strictly output Leipzig-compliant \`\`\`gloss blocks (numbered from \\num Sentence ${startNum}, split by clause; ignore leading page prefixes such as P.151:).
 Spec:
 1. ${scriptRule}
-2. \\gla / \\glb / \\glc MUST have 100% identical token counts; write \\glc in concise English lexical glosses + standard Leipzig abbreviations (e.g., -ERG/-GEN/-DAT/-LOC/-ABL/-ALL/-TOP/-NP/-CONV/-PFV/-CAUS/-AUX/-SFP/-NEG, honorific .HON), wrapping tokens containing spaces in [...].
-3. \\ft: idiomatic scholarly English free translation (in double quotes, no ** bold).
-4. ${
+2. \\gla / \\glb / \\glc MUST have 100% identical token counts; write \\glc in concise English lexical glosses + pure standard Leipzig abbreviations (e.g., -ERG/-GEN/-DAT/-LOC/-ABL/-ALL/-TOP/-NP/-CONV/-PFV/-CAUS/-AUX/-SFP/-NEG, honorific .HON). NEVER attach redundant lexical words to pure functional tags (write GEN / -GEN, LOC / -LOC, INS / -INS, 1SG — NEVER hybrid forms like of.GEN or at.LOC).
+3. Verbal semantics: explicitly attend to verbal volitionality/control (autonomous/volitional vs. heteronomous/non-volitional, e.g., Tangut 𗔘 mo¹ = heteronomous/non-volitional 'hear', matching Classical Tibetan ཐོས་ thos rather than volitional ཉན་ nyan 'listen') and transitivity/valency (TR vs. INTR, causatives, stem alternations).
+4. \\ft: natural, lucid, idiomatic academic English translation strictly respecting the original Tangut/Tibetan/Sanskrit syntactic structure (in double quotes, no ** bold).
+5. ${
         params.includeSyntaxNote
           ? 'Append a concise 2-sentence English syntactic note after the final block.'
           : 'Output ONLY ```gloss blocks with zero extra commentary.'
@@ -777,9 +778,10 @@ Spec:
     : `你是梵藏西夏語文學家，嚴格依萊比錫規則輸出 \`\`\`gloss 區塊（從 \\num 第 ${startNum} 句 起按分句拆分；忽略開頭頁碼如 P.151:）。
 規格：
 1. ${scriptRule}
-2. \\gla / \\glb / \\glc 詞數須 100% 一一對應；\\glc 用簡明繁體中文語義＋標準縮寫（如 -ERG/-GEN/-DAT/-LOC/-ABL/-ALL/-TOP/-NP/-CONV/-PFV/-CAUS/-AUX/-SFP/-NEG，敬語註(敬)），含空格詞項才加 [...]。
-3. \\ft 輸出流暢繁體中文譯文（雙引號包裹，禁 ** 粗體）。
-4. ${
+2. \\gla / \\glb / \\glc 詞數須 100% 一一對應；\\glc 用簡明現代繁體中文語義＋純粹標準萊比錫縮寫（如 -ERG/-GEN/-DAT/-LOC/-ABL/-ALL/-TOP/-NP/-CONV/-PFV/-CAUS/-AUX/-SFP/-NEG，敬語註 .HON）。嚴禁「偽古文混合標籤」（禁止「之.GEN」「於.LOC」「以.INS」「者.NMLZ」「我.1SG」等，虛詞一律直接標純標籤 GEN / LOC / INS / NMLZ / 1SG）。
+3. 動詞語義須嚴格區分意願性（控制／自主 autonomous vs. 非意願／他主 heteronomous，如西夏文 𗔘 mo¹ 為非意願之「聽、聽到」，對應藏語 ཐོས་ thos 而非意願性的 ཉན་ nyan「傾聽」，必要時標註 .NVOL）及及物性／配價（及物、不及物、使動與詞幹交替）。
+4. \\ft 譯文規範：在不含佛教專有名詞時，必須使用流暢明白的現代漢語翻譯，同時嚴格忠實於西夏語（或藏梵原典）本身的句法結構；嚴禁刻意造作偽古文（禁「是以」「夫」「哉」「歟」等刻意仿古虛詞；僅保留確實存在的佛學專名或固定經題）。雙引號包裹，禁 ** 粗體。
+5. ${
         params.includeSyntaxNote
           ? '末塊後附 2 句繁體中文核心句法說明。'
           : '僅輸出 ```gloss 區塊，零廢話。'

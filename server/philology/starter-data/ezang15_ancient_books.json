@@ -24,7 +24,8 @@
             "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
             "entryKeys": [
               "d797c01bd479d017765b80c2"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-3] L1"
           },
           {
             "id": "ez15-col-001",
@@ -34,7 +35,8 @@
             "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
             "entryKeys": [
               "d2b9a1384d6e48f9a901c16f"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-3] L2"
           },
           {
             "id": "ez15-col-002",
@@ -44,7 +46,8 @@
             "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
             "entryKeys": [
               "4ed6dcbd30f74675a7c3fe50"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-3] L3"
           },
           {
             "id": "ez15-col-003",
@@ -54,7 +57,8 @@
             "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
             "entryKeys": [
               "18f74343e12c7e63065c36bf"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-3] L4"
           },
           {
             "id": "ez15-col-004",
@@ -64,7 +68,8 @@
             "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
             "entryKeys": [
               "f4fc732d199ada392432f6b6"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-3] L5"
           }
         ],
         "leftHalf": [
@@ -76,7 +81,8 @@
             "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
             "entryKeys": [
               "2da3703cc36efd334e78d1e8"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-3] L6"
           },
           {
             "id": "ez15-col-006",
@@ -86,7 +92,8 @@
             "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
             "entryKeys": [
               "68a16c6770dedc745aac8d1e"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-3] L7"
           },
           {
             "id": "ez15-col-007",
@@ -96,7 +103,8 @@
             "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
             "entryKeys": [
               "ff5be327e90d90a5e986cf1b"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-3] L8"
           },
           {
             "id": "ez15-col-008",
@@ -106,7 +114,8 @@
             "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
             "entryKeys": [
               "33fd605d83fefd4c4ac9cd92"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-3] L9"
           },
           {
             "id": "ez15-col-009",
@@ -116,9 +125,11 @@
             "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
             "entryKeys": [
               "1698866bee9f3543f0078b69"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-3] L10"
           }
-        ]
+        ],
+        "sectionEn": "Fascicle 1: Sūtra Opening (Inv. No. 2208)"
       },
       {
         "folioNumber": 2,
@@ -133,7 +144,8 @@
             "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
             "entryKeys": [
               "5d0d2e70b579bf32cf964fad"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-3] L11"
           },
           {
             "id": "ez15-col-011",
@@ -143,7 +155,8 @@
             "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
             "entryKeys": [
               "e78899df769c4f0224065fca"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-3] L12"
           },
           {
             "id": "ez15-col-012",
@@ -153,7 +166,8 @@
             "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
             "entryKeys": [
               "88fdd892f1f779f30bd76e40"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-3] L13"
           },
           {
             "id": "ez15-col-013",
@@ -163,7 +177,8 @@
             "folioRef": "俄 Инв. No.2208 · p.1 〔16-3〕",
             "entryKeys": [
               "84edde4c3fdbba9562b7c650"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-3] L14"
           },
           {
             "id": "ez15-col-014",
@@ -173,7 +188,8 @@
             "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
             "entryKeys": [
               "593b1c97633c13d0aa95a0e8"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-7] L1"
           }
         ],
         "leftHalf": [
@@ -185,7 +201,8 @@
             "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
             "entryKeys": [
               "79c472652e7a1993050abf97"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-7] L2"
           },
           {
             "id": "ez15-col-016",
@@ -195,7 +212,8 @@
             "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
             "entryKeys": [
               "3713ad5ac2110e093a1548e7"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-7] L3"
           },
           {
             "id": "ez15-col-017",
@@ -205,7 +223,8 @@
             "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
             "entryKeys": [
               "e9265a8b44369beb5ffbab51"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-7] L4"
           },
           {
             "id": "ez15-col-018",
@@ -215,7 +234,8 @@
             "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
             "entryKeys": [
               "e9db92a8515d4b2b9ca80552"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-7] L5"
           },
           {
             "id": "ez15-col-019",
@@ -225,9 +245,11 @@
             "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
             "entryKeys": [
               "d3a05733ab403bdf7fafb3e2"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-7] L6"
           }
-        ]
+        ],
+        "sectionEn": "Fascicle 1 (IOM RAS Inv. No. 2208)"
       },
       {
         "folioNumber": 3,
@@ -242,7 +264,8 @@
             "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
             "entryKeys": [
               "1187175f5111c2f34dd45494"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-7] L7"
           },
           {
             "id": "ez15-col-021",
@@ -252,7 +275,8 @@
             "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
             "entryKeys": [
               "398240ffbaa64de64fd896d2"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-7] L8"
           },
           {
             "id": "ez15-col-022",
@@ -262,7 +286,8 @@
             "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
             "entryKeys": [
               "582889cb3cecb470880805a3"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-7] L9"
           },
           {
             "id": "ez15-col-023",
@@ -272,7 +297,8 @@
             "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
             "entryKeys": [
               "6bc0d365b9a71d5f2413dd0e"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-7] L10"
           },
           {
             "id": "ez15-col-024",
@@ -282,7 +308,8 @@
             "folioRef": "俄 Инв. No.2208 · p.3 〔16-7〕",
             "entryKeys": [
               "bcc77cbb50ef3f573eca60b8"
-            ]
+            ],
+            "labelEn": "Fasc. 1 [16-7] L11"
           }
         ],
         "leftHalf": [
@@ -294,7 +321,8 @@
             "folioRef": "俄 Инв. No.984 · p.50 〔15-10〕",
             "entryKeys": [
               "9d2226a46548ed4e8e08f861"
-            ]
+            ],
+            "labelEn": "Fasc. 10 [15-10] L1"
           },
           {
             "id": "ez15-col-026",
@@ -304,7 +332,8 @@
             "folioRef": "俄 Инв. No.984 · p.50 〔15-10〕",
             "entryKeys": [
               "c40cf02af206853695dc361a"
-            ]
+            ],
+            "labelEn": "Fasc. 10 [15-10] L2"
           },
           {
             "id": "ez15-col-027",
@@ -314,7 +343,8 @@
             "folioRef": "俄 Инв. No.984 · p.50 〔15-10〕",
             "entryKeys": [
               "90d7ffe100d7b4e90b27a8bd"
-            ]
+            ],
+            "labelEn": "Fasc. 10 [15-10] L3"
           },
           {
             "id": "ez15-col-028",
@@ -324,7 +354,8 @@
             "folioRef": "俄 Инв. No.984 · p.50 〔15-10〕",
             "entryKeys": [
               "7e95db5edeaeb70f5b4af533"
-            ]
+            ],
+            "labelEn": "Fasc. 10 [15-10] L4"
           },
           {
             "id": "ez15-col-029",
@@ -334,9 +365,11 @@
             "folioRef": "俄 Инв. No.984 · p.50 〔15-10〕",
             "entryKeys": [
               "3cdc121443a033b8988a5d11"
-            ]
+            ],
+            "labelEn": "Fasc. 10 [15-10] L5"
           }
-        ]
+        ],
+        "sectionEn": "Fascicle 1: Deliverance of Sentient Beings (Inv. No. 2208)"
       },
       {
         "folioNumber": 4,
@@ -351,7 +384,8 @@
             "folioRef": "俄 Инв. No.984 · p.50 〔15-10〕",
             "entryKeys": [
               "e0540abbe5e08ff546e7fa7f"
-            ]
+            ],
+            "labelEn": "Fasc. 10 [15-10] L6"
           },
           {
             "id": "ez15-col-031",
@@ -361,7 +395,8 @@
             "folioRef": "俄 Инв. No.1160 · p.150 〔13-8〕",
             "entryKeys": [
               "ddb58456090244d1ee3c1ee9"
-            ]
+            ],
+            "labelEn": "Fasc. 30 [13-8] L1"
           },
           {
             "id": "ez15-col-032",
@@ -371,7 +406,8 @@
             "folioRef": "俄 Инв. No.1160 · p.150 〔13-8〕",
             "entryKeys": [
               "8a4bdc9bdb882ddb553579d7"
-            ]
+            ],
+            "labelEn": "Fasc. 30 [13-8] L2"
           },
           {
             "id": "ez15-col-033",
@@ -381,7 +417,8 @@
             "folioRef": "俄 Инв. No.1160 · p.150 〔13-8〕",
             "entryKeys": [
               "f8823ff70484da6d21412e69"
-            ]
+            ],
+            "labelEn": "Fasc. 30 [13-8] L3"
           },
           {
             "id": "ez15-col-034",
@@ -391,7 +428,8 @@
             "folioRef": "俄 Инв. No.1160 · p.150 〔13-8〕",
             "entryKeys": [
               "32bfb5159de512f90d6c4756"
-            ]
+            ],
+            "labelEn": "Fasc. 30 [13-8] L4"
           }
         ],
         "leftHalf": [
@@ -403,7 +441,8 @@
             "folioRef": "俄 Инв. No.1160 · p.150 〔13-8〕",
             "entryKeys": [
               "9868e839e498bfb9f3f192ab"
-            ]
+            ],
+            "labelEn": "Fasc. 30 [13-8] L5"
           },
           {
             "id": "ez15-col-036",
@@ -413,7 +452,8 @@
             "folioRef": "俄 Инв. No.1160 · p.150 〔13-8〕",
             "entryKeys": [
               "cceac4d8dffe017e140a13e6"
-            ]
+            ],
+            "labelEn": "Fasc. 30 [13-8] L6"
           },
           {
             "id": "ez15-col-037",
@@ -423,7 +463,8 @@
             "folioRef": "俄 Инв. No.1172 · p.293",
             "entryKeys": [
               "e07b2956640fd95a1a3c1200"
-            ]
+            ],
+            "labelEn": "Fasc. 60 No.1172 L1"
           },
           {
             "id": "ez15-col-038",
@@ -433,7 +474,8 @@
             "folioRef": "俄 Инв. No.1172 · p.293",
             "entryKeys": [
               "8c97e3cf7a0a877e3df5cc5a"
-            ]
+            ],
+            "labelEn": "Fasc. 60 No.1172 L2"
           },
           {
             "id": "ez15-col-039",
@@ -443,9 +485,11 @@
             "folioRef": "俄 Инв. No.1172 · p.293",
             "entryKeys": [
               "c7e2181cb8db899e1809b45a"
-            ]
+            ],
+            "labelEn": "Fasc. 60 No.1172 L3"
           }
-        ]
+        ],
+        "sectionEn": "Fascicles 10 & 30 (Inv. No. 984 / 1160)"
       },
       {
         "folioNumber": 5,
@@ -460,7 +504,8 @@
             "folioRef": "俄 Инв. No.1172 · p.293",
             "entryKeys": [
               "83b018ee76b6bfa1b2ead7ee"
-            ]
+            ],
+            "labelEn": "Fasc. 60 No.1172 L4"
           },
           {
             "id": "ez15-col-041",
@@ -470,7 +515,8 @@
             "folioRef": "俄 Инв. No.1172 · p.293",
             "entryKeys": [
               "4beaac03f9280907b0b2889d"
-            ]
+            ],
+            "labelEn": "Fasc. 60 No.1172 L5"
           },
           {
             "id": "ez15-col-042",
@@ -480,7 +526,8 @@
             "folioRef": "俄 Инв. No.1171 · p.293 〔2-1〕",
             "entryKeys": [
               "8b161cf65ba5558a1ea4aff6"
-            ]
+            ],
+            "labelEn": "Fasc. 60 No.1171 [2-1] L1"
           },
           {
             "id": "ez15-col-043",
@@ -490,7 +537,8 @@
             "folioRef": "俄 Инв. No.1171 · p.293 〔2-1〕",
             "entryKeys": [
               "fdd733de14e3cb1398daa8ff"
-            ]
+            ],
+            "labelEn": "Fasc. 60 No.1171 [2-1] L2"
           },
           {
             "id": "ez15-col-044",
@@ -500,7 +548,8 @@
             "folioRef": "俄 Инв. No.1171 · p.293 〔2-1〕",
             "entryKeys": [
               "03a510fd882239a95a95275a"
-            ]
+            ],
+            "labelEn": "Fasc. 60 No.1171 [2-1] L3"
           }
         ],
         "leftHalf": [
@@ -512,7 +561,8 @@
             "folioRef": "俄 Инв. No.150 · 彩版〔三〕",
             "entryKeys": [
               "a1abdf667437e7a4408f96c6"
-            ]
+            ],
+            "labelEn": "Color Plate [3] Dīrghāgama L1"
           },
           {
             "id": "ez15-col-046",
@@ -522,7 +572,8 @@
             "folioRef": "俄 Инв. No.150 · 彩版〔三〕",
             "entryKeys": [
               "383d2d923cc5e60b699bc9ce"
-            ]
+            ],
+            "labelEn": "Color Plate [3] Dīrghāgama L2"
           },
           {
             "id": "ez15-col-047",
@@ -532,7 +583,8 @@
             "folioRef": "俄 Инв. No.150 · 彩版〔三〕",
             "entryKeys": [
               "3acb047d03c5dcf6301d0e15"
-            ]
+            ],
+            "labelEn": "Color Plate [3] Dīrghāgama L3"
           },
           {
             "id": "ez15-col-048",
@@ -542,7 +594,8 @@
             "folioRef": "俄 Инв. No.150 · 彩版〔三〕",
             "entryKeys": [
               "9eb1c6be6f955f1afbe98b01"
-            ]
+            ],
+            "labelEn": "Color Plate [3] Dīrghāgama L4"
           },
           {
             "id": "ez15-col-049",
@@ -552,9 +605,11 @@
             "folioRef": "俄 Инв. No.150 · 彩版〔三〕",
             "entryKeys": [
               "e4b3b32d1b5aa4d600840563"
-            ]
+            ],
+            "labelEn": "Color Plate [3] Dīrghāgama L5"
           }
-        ]
+        ],
+        "sectionEn": "Fascicle 60 & Color Plates (Inv. No. 1172 / 1171)"
       },
       {
         "folioNumber": 6,
@@ -569,7 +624,8 @@
             "folioRef": "俄 Инв. No.364 · 彩版〔四〕",
             "entryKeys": [
               "fdfef9fe921c8c426af8f365"
-            ]
+            ],
+            "labelEn": "Color Plate [4] Mahāratnakūṭa L1"
           },
           {
             "id": "ez15-col-051",
@@ -579,7 +635,8 @@
             "folioRef": "俄 Инв. No.364 · 彩版〔四〕",
             "entryKeys": [
               "6843f01be21eeba5bbd06dc9"
-            ]
+            ],
+            "labelEn": "Color Plate [4] Mahāratnakūṭa L2"
           },
           {
             "id": "ez15-col-052",
@@ -589,7 +646,8 @@
             "folioRef": "俄 Инв. No.364 · 彩版〔四〕",
             "entryKeys": [
               "3a2308ffc993b4b0f20dc871"
-            ]
+            ],
+            "labelEn": "Color Plate [4] Mahāratnakūṭa L3"
           },
           {
             "id": "ez15-col-053",
@@ -599,7 +657,8 @@
             "folioRef": "俄 Инв. No.364 · 彩版〔四〕",
             "entryKeys": [
               "b147bffc0c9f1ae1d668d1e8"
-            ]
+            ],
+            "labelEn": "Color Plate [4] Mahāratnakūṭa L4"
           },
           {
             "id": "ez15-col-054",
@@ -609,7 +668,8 @@
             "folioRef": "俄 Инв. No.117 · 彩版〔六〕",
             "entryKeys": [
               "38e648abab2b0e4559895b04"
-            ]
+            ],
+            "labelEn": "Color Plate [6] Dhāraṇī Sūtra L1"
           }
         ],
         "leftHalf": [
@@ -621,7 +681,8 @@
             "folioRef": "俄 Инв. No.117 · 彩版〔六〕",
             "entryKeys": [
               "999a10261a71c7d913582fec"
-            ]
+            ],
+            "labelEn": "Color Plate [6] Dhāraṇī Sūtra L2"
           },
           {
             "id": "ez15-col-056",
@@ -631,7 +692,8 @@
             "folioRef": "俄 Инв. No.117 · 彩版〔六〕",
             "entryKeys": [
               "1cb97d808e45f3561ffd0ebd"
-            ]
+            ],
+            "labelEn": "Color Plate [6] Dhāraṇī Sūtra L3"
           },
           {
             "id": "ez15-col-057",
@@ -641,7 +703,8 @@
             "folioRef": "俄 Инв. No.117 · 彩版〔六〕",
             "entryKeys": [
               "f110fe93e46637090753b73f"
-            ]
+            ],
+            "labelEn": "Color Plate [6] Dhāraṇī Sūtra L4"
           },
           {
             "id": "ez15-col-058",
@@ -651,7 +714,8 @@
             "folioRef": "俄 Инв. No.117 · 彩版〔六〕",
             "entryKeys": [
               "d3d09efad3f2f7eebcf24a21"
-            ]
+            ],
+            "labelEn": "Color Plate [6] Dhāraṇī Sūtra L5"
           },
           {
             "id": "ez15-col-059",
@@ -661,9 +725,11 @@
             "folioRef": "俄 Инв. No.117 · 彩版〔六〕",
             "entryKeys": [
               "2fd124bf11d5b3ece004901f"
-            ]
+            ],
+            "labelEn": "Color Plate [6] Dhāraṇī Sūtra L6"
           }
-        ]
+        ],
+        "sectionEn": "Selected Color Plates: Buddhist Sūtra Openings"
       },
       {
         "folioNumber": 7,
@@ -678,7 +744,8 @@
             "folioRef": "俄 Инв. No.117 · 彩版〔六〕",
             "entryKeys": [
               "99924f0f66a5068ad1bd2c1e"
-            ]
+            ],
+            "labelEn": "Color Plate [6] Dhāraṇī Sūtra L7"
           },
           {
             "id": "ez15-col-061",
@@ -688,7 +755,8 @@
             "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
             "entryKeys": [
               "5da668723563e70935928657"
-            ]
+            ],
+            "labelEn": "Color Plate [8/9] Ratnaguṇasaṃcayagāthā L1"
           },
           {
             "id": "ez15-col-062",
@@ -698,7 +766,8 @@
             "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
             "entryKeys": [
               "7dbbf4f10090375cf39fc77b"
-            ]
+            ],
+            "labelEn": "Color Plate [8/9] Ratnaguṇasaṃcayagāthā L2"
           },
           {
             "id": "ez15-col-063",
@@ -708,7 +777,8 @@
             "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
             "entryKeys": [
               "ddf012cec1dba833553ec68b"
-            ]
+            ],
+            "labelEn": "Color Plate [8/9] Ratnaguṇasaṃcayagāthā L3"
           },
           {
             "id": "ez15-col-064",
@@ -718,7 +788,8 @@
             "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
             "entryKeys": [
               "8a0470aed28fda9bb688fc25"
-            ]
+            ],
+            "labelEn": "Color Plate [8/9] Ratnaguṇasaṃcayagāthā L4"
           }
         ],
         "leftHalf": [
@@ -730,7 +801,8 @@
             "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
             "entryKeys": [
               "271627f4db65bde34ef0f0ec"
-            ]
+            ],
+            "labelEn": "Color Plate [8/9] Ratnaguṇasaṃcayagāthā L5"
           },
           {
             "id": "ez15-col-066",
@@ -740,7 +812,8 @@
             "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
             "entryKeys": [
               "b3718df01432eb261af33280"
-            ]
+            ],
+            "labelEn": "Color Plate [8/9] Ratnaguṇasaṃcayagāthā L6"
           },
           {
             "id": "ez15-col-067",
@@ -750,7 +823,8 @@
             "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
             "entryKeys": [
               "c8c847c620e6c601569c2e29"
-            ]
+            ],
+            "labelEn": "Color Plate [8/9] Ratnaguṇasaṃcayagāthā L7"
           },
           {
             "id": "ez15-col-068",
@@ -760,11 +834,17 @@
             "folioRef": "俄 Инв. No.43（實 Инв. No.598）· 彩版〔八／九〕",
             "entryKeys": [
               "28828e274dc22a9ff9b60cab"
-            ]
+            ],
+            "labelEn": "Color Plate [8/9] Ratnaguṇasaṃcayagāthā L8"
           }
-        ]
+        ],
+        "sectionEn": "Selected Color Plates: Buddhist Sūtra Openings"
       }
     ],
-    "updatedAt": "2026-12-19T20:45:00Z"
+    "updatedAt": "2026-12-19T20:45:00Z",
+    "titleEn": "Russian Collection Vol. 15: Mahāprajñāpāramitā Sūtra (Selected Openings & Color Plates)",
+    "subtitleEn": "Selections from Khara-Khoto Manuscripts in Russia, Vol. 15: Fascicles 1, 10, 30, 60 & Color-Plate Buddhist Sūtra Openings (69 Vertical Columns)",
+    "citationEn": "Source: Khara-Khoto Manuscripts in Russia (Ecang Heishuicheng Wenxian), Vol. 15 (Tangut Buddhist section); GX2024.11 phonological reconstruction; collated with Xuanzang's Chinese Mahāprajñāpāramitā Sūtra (T0220) and Chinese/Tibetan canonical parallels.",
+    "descriptionEn": "Presents nine representative woodblock and manuscript plates from Volume 15 of the Russian Khara-Khoto collection—Fascicle 1 (opening and deliverance of sentient beings), Fascicles 10, 30, and 60 of the Mahāprajñāpāramitā Sūtra, plus color plates of the Dīrghāgama, Mahāratnakūṭa, Relief of Suffering Dhāraṇī Sūtra, and Ratnaguṇasaṃcayagāthā. Traditional right-to-left vertical columns are paired below with column-aligned GX2024.11 Leipzig glosses and canonical parallel collation."
   }
 ]
