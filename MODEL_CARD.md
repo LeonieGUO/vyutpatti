@@ -59,6 +59,8 @@ Evaluated on an **Apple M4 (16 GB Unified Memory)** using dual splits:
 | **Validation Loss** | — | — | **1.502 → 0.692** *(no overfitting observed)* |
 
 > **Interpretation**: Because the offline lexicon prompt already supplies strong dictionary candidates for single-sense characters, the QLoRA adapter delivers its largest gains on **contextual word segmentation (+4.0 to +5.6 F1 over dictionary baseline, especially OOD 0.7968)** and **contextual lexical gloss recall (+5.0 to +5.6 pts on both In-Domain and OOD)**, while maintaining **100.0%** strict alignment.
+>
+> **V4 Refresh (`qwen25-3b-tangut-v4`, 550 iters)**: Retrained cleanly on 4,353 unique authoritative sentences (3,834 upsampled training rows, incorporating the full 177 verified Juyongguan gold clauses while strictly excluding machine-generated workflow demo corpora such as *Suijin* & *Ezang 15* and all `draft` records). Validation loss converged smoothly from **1.594 → 0.701** (`train_loss 0.569`), achieving **100.0%** strict 1-to-1 alignment, **0.7033** In-Domain canonical grammatical tag F1 (+1.1 pts vs. V3), **71.05% / 74.21%** exact function-word disambiguation accuracy (In-Domain / OOD), and **73.33% / 85.53%** affix-hyphen convention accuracy.
 
 ---
 
@@ -125,6 +127,8 @@ Evaluated on an **Apple M4 (16 GB Unified Memory)** using dual splits:
 | **驗證集損失（Validation Loss）** | — | — | **1.502 → 0.692** *（無過擬合）* |
 
 > **結果判讀**：在詞典增強提示已為單義字提供高準確候選的前提下，QLoRA 微調模型的最大增益體現在**語境分詞（跨域 OOD 達 0.7968，超越基準 +5.6 個百分點）**與**語境實詞消歧召回率（同域與跨域均提升 5 個百分點以上）**，同時維持 **100.0%** 嚴格對齊率。
+>
+> **V4 重訓更新（`qwen25-3b-tangut-v4` · 550 步）**：採用 4,353 條乾淨權威語料重新訓練（含完整 177 條居庸關人工審定黃金語料 2× 過採樣，訓練樣本 3,834 條，嚴格排除《碎金》與《俄藏15》等未校對機器展示語料及全部 `draft`）。驗證集損失平滑收斂 **1.594 → 0.701**（`train_loss 0.569`），達成 **100.0%** 嚴格 1 對 1 對齊、同域統一語法標籤 F1 **0.7033**（較 V3 提升 +1.1 個百分點）、虛詞精確消歧準確率 **71.05% / 74.21%**（同域 / 跨域 OOD），以及詞綴連字號規範準確率 **73.33% / 85.53%**。
 
 ---
 
