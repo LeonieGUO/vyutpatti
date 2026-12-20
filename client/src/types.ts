@@ -629,7 +629,13 @@ export interface GlossCorpusResponse {
     imported: number;
     draft: number;
   };
-  sources: Array<{ name: string; count: number }>;
+  sources: Array<{
+    name: string;
+    count: number;
+    verifiedCount?: number;
+    importedCount?: number;
+    draftCount?: number;
+  }>;
   entries: GlossCorpusEntry[];
   storageEngine?: 'sqlite-fts5' | 'memory-index';
 }
@@ -664,7 +670,13 @@ export interface MorphemeConcordanceItem {
   sourceCount: number;
   readings: Array<{ glb: string; count: number }>;
   glossDistribution: Array<{ glc: string; count: number }>;
-  sources: Array<{ name: string; count: number }>;
+  sources: Array<{
+    name: string;
+    count: number;
+    verifiedCount?: number;
+    importedCount?: number;
+    draftCount?: number;
+  }>;
   apparatusNotes: Array<{
     entryKey: string;
     sourceDoc: string;
