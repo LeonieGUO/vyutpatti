@@ -2579,21 +2579,36 @@
     };
     const leftHtml = padHalf(folio.leftHalf || []).map(renderCol).join('');
     const rightHtml = padHalf(folio.rightHalf || []).map(renderCol).join('');
-    return `
-      <div class="ancient-folio-outer">
-        <div class="ancient-folio-inner">
-          <div class="ancient-half-leaf">${leftHtml}</div>
-          <div class="ancient-banxin">
+    const showBanxin =
+      book.hasCenterSpine !== undefined
+        ? Boolean(book.hasCenterSpine)
+        : Boolean(book.runningTitle && String(book.runningTitle).trim().length > 0);
+    const hasRight = (folio.rightHalf || []).length > 0;
+    const hasLeft = (folio.leftHalf || []).length > 0;
+    const singleHalfOnly = !showBanxin && (hasRight !== hasLeft);
+    const innerCls = showBanxin
+      ? 'ancient-folio-inner'
+      : singleHalfOnly
+        ? 'ancient-folio-inner ancient-folio-inner-single'
+        : 'ancient-folio-inner ancient-folio-inner-nobanxin';
+    const banxinHtml = showBanxin
+      ? `<div class="ancient-banxin">
             <div class="ancient-banxin-group">
               ${renderFishtailSvg(false)}
-              <div class="ancient-banxin-title">${esc(book.runningTitle)}</div>
+              <div class="ancient-banxin-title">${esc(book.runningTitle || '')}</div>
             </div>
             <div class="ancient-banxin-group">
               <div class="ancient-banxin-num">${esc(folio.folioLabel)}</div>
               ${renderFishtailSvg(true)}
             </div>
-          </div>
-          <div class="ancient-half-leaf">${rightHtml}</div>
+          </div>`
+      : '';
+    return `
+      <div class="ancient-folio-outer">
+        <div class="${innerCls}">
+          ${showBanxin || hasLeft || !hasRight ? `<div class="ancient-half-leaf">${leftHtml}</div>` : ''}
+          ${banxinHtml}
+          ${showBanxin || hasRight ? `<div class="ancient-half-leaf">${rightHtml}</div>` : ''}
         </div>
       </div>`;
   }

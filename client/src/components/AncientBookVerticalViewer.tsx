@@ -100,30 +100,52 @@ function WoodblockFolioSpread({
     );
   };
 
+  const showBanxin =
+    book.hasCenterSpine !== undefined
+      ? Boolean(book.hasCenterSpine)
+      : Boolean(book.runningTitle && book.runningTitle.trim().length > 0);
+  const hasRight = (folio.rightHalf || []).length > 0;
+  const hasLeft = (folio.leftHalf || []).length > 0;
+  const singleHalfOnly = !showBanxin && (hasRight !== hasLeft);
+
   return (
     <div className="ancient-folio-outer rounded-sm">
-      <div className="ancient-folio-inner">
+      <div
+        className={`ancient-folio-inner${
+          showBanxin
+            ? ''
+            : singleHalfOnly
+              ? ' ancient-folio-inner-single'
+              : ' ancient-folio-inner-nobanxin'
+        }`}
+      >
         {/* Left half-leaf (左半葉 b面 — visually on the left, read right-to-left) */}
-        <div className="ancient-half-leaf">
-          {leftCols.map((c, idx) => renderColumn(c, `${folio.folioNumber}-L-${idx}`))}
-        </div>
+        {(showBanxin || hasLeft || !hasRight) && (
+          <div className="ancient-half-leaf">
+            {leftCols.map((c, idx) => renderColumn(c, `${folio.folioNumber}-L-${idx}`))}
+          </div>
+        )}
 
-        {/* Center Banxin (版心 — running title + fishtails + traditional folio numeral) */}
-        <div className="ancient-banxin">
-          <div className="flex flex-col items-center gap-3">
-            <FishtailMark />
-            <div className="ancient-banxin-title">{book.runningTitle}</div>
+        {/* Center Banxin (版心 — rendered ONLY when the original edition has a center spine) */}
+        {showBanxin && (
+          <div className="ancient-banxin">
+            <div className="flex flex-col items-center gap-3">
+              <FishtailMark />
+              <div className="ancient-banxin-title">{book.runningTitle}</div>
+            </div>
+            <div className="flex flex-col items-center gap-3">
+              <div className="ancient-banxin-num">{folio.folioLabel}</div>
+              <FishtailMark inverted />
+            </div>
           </div>
-          <div className="flex flex-col items-center gap-3">
-            <div className="ancient-banxin-num">{folio.folioLabel}</div>
-            <FishtailMark inverted />
-          </div>
-        </div>
+        )}
 
         {/* Right half-leaf (右半葉 a面 — visually on the right, read right-to-left) */}
-        <div className="ancient-half-leaf">
-          {rightCols.map((c, idx) => renderColumn(c, `${folio.folioNumber}-R-${idx}`))}
-        </div>
+        {(showBanxin || hasRight) && (
+          <div className="ancient-half-leaf">
+            {rightCols.map((c, idx) => renderColumn(c, `${folio.folioNumber}-R-${idx}`))}
+          </div>
+        )}
       </div>
     </div>
   );

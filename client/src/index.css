@@ -1050,6 +1050,18 @@ select option {
   min-height: 410px;
 }
 
+.ancient-folio-inner-nobanxin {
+  grid-template-columns: 1fr 1fr;
+}
+
+.ancient-folio-inner-nobanxin > .ancient-half-leaf:first-child {
+  border-right: 1px solid var(--ab-border);
+}
+
+.ancient-folio-inner-single {
+  grid-template-columns: 1fr;
+}
+
 .ancient-half-leaf {
   display: flex;
   flex-direction: row-reverse;
