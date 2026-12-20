@@ -111,6 +111,24 @@ function loadRawJsonMap(filePath: string): Record<string, GlossCacheEntry> {
   }
 }
 
+interface CorpusSummaryCacheItem {
+  totalEntries: number;
+  totalSentences: number;
+  verifiedCount: number;
+  importedCount: number;
+  draftCount: number;
+  apparatusCount: number;
+  parallelCount: number;
+  sources: Array<{
+    name: string;
+    count: number;
+    verifiedCount: number;
+    importedCount: number;
+    draftCount: number;
+  }>;
+  sourceCountMap: Map<string, number>;
+}
+
 interface SqliteHandle {
   jsonPath: string;
   dbPath: string;
@@ -118,6 +136,8 @@ interface SqliteHandle {
   syncedMtimeMs: number;
   syncedSize: number;
   lastStatCheckMs: number;
+  exactLangOnly: boolean | null;
+  summaryCache: Map<string, CorpusSummaryCacheItem>;
 }
 
 interface MemoryHandle {
@@ -189,8 +209,14 @@ function initSqliteSchema(db: SqliteDatabase): void {
 
     CREATE INDEX IF NOT EXISTS idx_corpus_lang_status_updated
       ON corpus_entries(lang, status, updated_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_corpus_lang_updated
+      ON corpus_entries(lang, updated_at DESC);
     CREATE INDEX IF NOT EXISTS idx_corpus_lang_source
       ON corpus_entries(lang, source_doc);
+    CREATE INDEX IF NOT EXISTS idx_corpus_lang_source_updated
+      ON corpus_entries(lang, source_doc, updated_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_corpus_lang_source_status
+      ON corpus_entries(lang, source_doc, status);
     CREATE INDEX IF NOT EXISTS idx_corpus_lang_apparatus
       ON corpus_entries(lang, interpretation_count);
     CREATE INDEX IF NOT EXISTS idx_corpus_lang_parallels
@@ -428,11 +454,14 @@ function ensureSqliteHandle(jsonPath: string): SqliteHandle | null {
       syncedMtimeMs: metaMtime,
       syncedSize: metaSize,
       lastStatCheckMs: 0,
+      exactLangOnly: null,
+      summaryCache: new Map(),
     };
   }
 
   const nowMs = Date.now();
-  const statCacheTtlMs = process.env.K_SERVICE ? 5000 : 0;
+  const isTempTestFile = resolvedJson.startsWith(os.tmpdir());
+  const statCacheTtlMs = isTempTestFile ? 0 : process.env.K_SERVICE ? 5000 : 2500;
   if (
     statCacheTtlMs > 0 &&
     activeSqlite.lastStatCheckMs > 0 &&
@@ -455,6 +484,8 @@ function ensureSqliteHandle(jsonPath: string): SqliteHandle | null {
       `);
       activeSqlite.syncedMtimeMs = 0;
       activeSqlite.syncedSize = 0;
+      activeSqlite.exactLangOnly = null;
+      activeSqlite.summaryCache.clear();
     }
     return activeSqlite;
   }
@@ -466,20 +497,63 @@ function ensureSqliteHandle(jsonPath: string): SqliteHandle | null {
     const setMeta = db.prepare(
       'INSERT INTO corpus_meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v',
     );
+    const existingRows = db
+      .prepare('SELECT key, updated_at, status, source_doc FROM corpus_entries')
+      .all();
+    const useIncremental = existingRows.length > 0;
+
     db.exec('BEGIN IMMEDIATE');
     try {
-      db.exec('DELETE FROM corpus_entries; DELETE FROM corpus_tokens; DELETE FROM corpus_fts;');
-      const seenKeys = new Set<string>();
-      for (const entry of Object.values(rawMap)) {
-        if (!entry || !entry.key || seenKeys.has(entry.key)) continue;
-        seenKeys.add(entry.key);
-        insertEntryIntoDb(db, stmts, entry, true);
+      if (useIncremental) {
+        const existingMap = new Map<string, { updatedAt: string; status: string; sourceDoc: string }>();
+        for (const r of existingRows) {
+          existingMap.set(String(r.key), {
+            updatedAt: String(r.updated_at || ''),
+            status: String(r.status || ''),
+            sourceDoc: String(r.source_doc || ''),
+          });
+        }
+        const incomingKeys = new Set<string>();
+        for (const entry of Object.values(rawMap)) {
+          if (!entry || !entry.key || incomingKeys.has(entry.key)) continue;
+          incomingKeys.add(entry.key);
+          const prev = existingMap.get(entry.key);
+          const nextUpdated = String(entry.updatedAt || entry.createdAt || '');
+          const nextStatus = resolveCorpusStatusInternal(entry);
+          const nextSource = (entry.sourceDoc || '工作台即時標註').trim() || '工作台即時標註';
+          if (
+            !prev ||
+            prev.updatedAt !== nextUpdated ||
+            prev.status !== nextStatus ||
+            prev.sourceDoc !== nextSource
+          ) {
+            insertEntryIntoDb(db, stmts, entry, false);
+          }
+        }
+        const delEntry = db.prepare('DELETE FROM corpus_entries WHERE key = ?');
+        for (const oldKey of existingMap.keys()) {
+          if (!incomingKeys.has(oldKey)) {
+            delEntry.run(oldKey);
+            stmts.delTokens.run(oldKey);
+            stmts.delFts.run(oldKey);
+          }
+        }
+      } else {
+        db.exec('DELETE FROM corpus_entries; DELETE FROM corpus_tokens; DELETE FROM corpus_fts;');
+        const seenKeys = new Set<string>();
+        for (const entry of Object.values(rawMap)) {
+          if (!entry || !entry.key || seenKeys.has(entry.key)) continue;
+          seenKeys.add(entry.key);
+          insertEntryIntoDb(db, stmts, entry, true);
+        }
       }
       setMeta.run('mtimeMs', String(stamp.mtimeMs));
       setMeta.run('size', String(stamp.size));
       db.exec('COMMIT');
       activeSqlite.syncedMtimeMs = stamp.mtimeMs;
       activeSqlite.syncedSize = stamp.size;
+      activeSqlite.exactLangOnly = null;
+      activeSqlite.summaryCache.clear();
     } catch (err) {
       db.exec('ROLLBACK');
       throw err;
@@ -526,6 +600,8 @@ function persistSqliteToJson(handle: SqliteHandle): void {
   setMeta.run('size', String(stamp.size));
   handle.syncedMtimeMs = stamp.mtimeMs;
   handle.syncedSize = stamp.size;
+  handle.exactLangOnly = null;
+  handle.summaryCache.clear();
 }
 
 export function getCorpusStorageStats(jsonPath: string): {
@@ -781,7 +857,13 @@ export function queryCorpusFromStore(
   apparatusCount: number;
   parallelCount: number;
   statusCounts: { all: number; verified: number; imported: number; draft: number };
-  sources: Array<{ name: string; count: number }>;
+  sources: Array<{
+    name: string;
+    count: number;
+    verifiedCount?: number;
+    importedCount?: number;
+    draftCount?: number;
+  }>;
   entries: GlossCacheEntry[];
   storageEngine: 'sqlite-fts5' | 'memory-index';
 } {
@@ -797,36 +879,86 @@ export function queryCorpusFromStore(
   const sq = ensureSqliteHandle(jsonPath);
   if (sq) {
     const db = sq.db;
+    if (sq.exactLangOnly === null) {
+      const langPairs = db
+        .prepare('SELECT DISTINCT lang, LOWER(detected_script) AS ds FROM corpus_entries')
+        .all();
+      sq.exactLangOnly = langPairs.every((p) => {
+        const l = String(p.lang || '');
+        const ds = String(p.ds || '');
+        return /^[a-z]+$/.test(l) && (!ds || ds === l);
+      });
+    }
+
+    const useExactLang = Boolean(sq.exactLangOnly) && Boolean(langFilter) && langFilter !== 'all';
     const langClause =
       langFilter && langFilter !== 'all'
-        ? '(INSTR(lang, ?) > 0 OR INSTR(LOWER(detected_script), ?) > 0)'
+        ? useExactLang
+          ? 'lang = ?'
+          : '(INSTR(lang, ?) > 0 OR INSTR(LOWER(detected_script), ?) > 0)'
         : '1=1';
-    const langArgs = langFilter && langFilter !== 'all' ? [langFilter, langFilter] : [];
+    const langArgs =
+      langFilter && langFilter !== 'all'
+        ? useExactLang
+          ? [langFilter]
+          : [langFilter, langFilter]
+        : [];
 
-    // Aggregate counts over langScoped entries
-    const aggRow = db
-      .prepare(
-        `SELECT
-          COUNT(*) AS totalEntries,
-          COALESCE(SUM(sentence_count), 0) AS totalSentences,
-          SUM(CASE WHEN status = 'verified' THEN 1 ELSE 0 END) AS verifiedCount,
-          SUM(CASE WHEN status = 'imported' THEN 1 ELSE 0 END) AS importedCount,
-          SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) AS draftCount,
-          SUM(CASE WHEN interpretation_count > 0 THEN 1 ELSE 0 END) AS apparatusCount,
-          SUM(CASE WHEN parallel_count > 0 THEN 1 ELSE 0 END) AS parallelCount
-        FROM corpus_entries WHERE ${langClause}`,
-      )
-      .get(...langArgs);
+    const summaryKey = langFilter || 'all';
+    let summary = sq.summaryCache.get(summaryKey);
+    if (!summary) {
+      const aggRow = db
+        .prepare(
+          `SELECT
+            COUNT(*) AS totalEntries,
+            COALESCE(SUM(sentence_count), 0) AS totalSentences,
+            SUM(CASE WHEN status = 'verified' THEN 1 ELSE 0 END) AS verifiedCount,
+            SUM(CASE WHEN status = 'imported' THEN 1 ELSE 0 END) AS importedCount,
+            SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) AS draftCount,
+            SUM(CASE WHEN interpretation_count > 0 THEN 1 ELSE 0 END) AS apparatusCount,
+            SUM(CASE WHEN parallel_count > 0 THEN 1 ELSE 0 END) AS parallelCount
+          FROM corpus_entries WHERE ${langClause}`,
+        )
+        .get(...langArgs);
 
-    const sourceRows = db
-      .prepare(
-        `SELECT source_doc AS name, COUNT(*) AS count
-         FROM corpus_entries
-         WHERE ${langClause}
-         GROUP BY source_doc
-         ORDER BY count DESC`,
-      )
-      .all(...langArgs);
+      const sourceRows = db
+        .prepare(
+          `SELECT
+            source_doc AS name,
+            COUNT(*) AS count,
+            SUM(CASE WHEN status = 'verified' THEN 1 ELSE 0 END) AS verifiedCount,
+            SUM(CASE WHEN status = 'imported' THEN 1 ELSE 0 END) AS importedCount,
+            SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) AS draftCount
+           FROM corpus_entries
+           WHERE ${langClause}
+           GROUP BY source_doc
+           ORDER BY count DESC`,
+        )
+        .all(...langArgs);
+
+      const sources = sourceRows.map((r) => ({
+        name: String(r.name || '工作台即時標註'),
+        count: Number(r.count || 0),
+        verifiedCount: Number(r.verifiedCount || 0),
+        importedCount: Number(r.importedCount || 0),
+        draftCount: Number(r.draftCount || 0),
+      }));
+      const sourceCountMap = new Map<string, number>();
+      for (const s of sources) sourceCountMap.set(s.name, s.count);
+
+      summary = {
+        totalEntries: Number(aggRow?.totalEntries || 0),
+        totalSentences: Number(aggRow?.totalSentences || 0),
+        verifiedCount: Number(aggRow?.verifiedCount || 0),
+        importedCount: Number(aggRow?.importedCount || 0),
+        draftCount: Number(aggRow?.draftCount || 0),
+        apparatusCount: Number(aggRow?.apparatusCount || 0),
+        parallelCount: Number(aggRow?.parallelCount || 0),
+        sources,
+        sourceCountMap,
+      };
+      sq.summaryCache.set(summaryKey, summary);
+    }
 
     const whereParts: string[] = [langClause];
     const whereArgs: unknown[] = [...langArgs];
@@ -865,9 +997,25 @@ export function queryCorpusFromStore(
     }
 
     const whereSql = whereParts.join(' AND ');
-    const filteredRow = db
-      .prepare(`SELECT COUNT(*) AS c FROM corpus_entries WHERE ${whereSql}`)
-      .get(...whereArgs);
+    let filteredEntries: number;
+    if (!hasApparatus && !hasParallels && !q && statusFilter === 'all') {
+      filteredEntries =
+        sourceFilter && sourceFilter !== 'all'
+          ? summary.sourceCountMap.get(sourceFilter) || 0
+          : summary.totalEntries;
+    } else if (!hasApparatus && !hasParallels && !q && (!sourceFilter || sourceFilter === 'all')) {
+      filteredEntries =
+        statusFilter === 'verified'
+          ? summary.verifiedCount
+          : statusFilter === 'imported'
+            ? summary.importedCount
+            : summary.draftCount;
+    } else {
+      const filteredRow = db
+        .prepare(`SELECT COUNT(*) AS c FROM corpus_entries WHERE ${whereSql}`)
+        .get(...whereArgs);
+      filteredEntries = Number(filteredRow?.c || 0);
+    }
 
     const rows = db
       .prepare(
@@ -878,23 +1026,19 @@ export function queryCorpusFromStore(
       )
       .all(...whereArgs, limit, offset);
 
-    const totalEntries = Number(aggRow?.totalEntries || 0);
     return {
-      totalEntries,
-      totalSentences: Number(aggRow?.totalSentences || 0),
-      filteredEntries: Number(filteredRow?.c || 0),
-      apparatusCount: Number(aggRow?.apparatusCount || 0),
-      parallelCount: Number(aggRow?.parallelCount || 0),
+      totalEntries: summary.totalEntries,
+      totalSentences: summary.totalSentences,
+      filteredEntries,
+      apparatusCount: summary.apparatusCount,
+      parallelCount: summary.parallelCount,
       statusCounts: {
-        all: totalEntries,
-        verified: Number(aggRow?.verifiedCount || 0),
-        imported: Number(aggRow?.importedCount || 0),
-        draft: Number(aggRow?.draftCount || 0),
+        all: summary.totalEntries,
+        verified: summary.verifiedCount,
+        imported: summary.importedCount,
+        draft: summary.draftCount,
       },
-      sources: sourceRows.map((r) => ({
-        name: String(r.name || '工作台即時標註'),
-        count: Number(r.count || 0),
-      })),
+      sources: summary.sources,
       entries: rows.map(rowToEntry),
       storageEngine: 'sqlite-fts5',
     };

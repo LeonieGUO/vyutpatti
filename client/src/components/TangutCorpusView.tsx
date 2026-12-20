@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowUpRight,
   BookOpen,
   BookMarked,
   BookText,
   Check,
   CheckCircle2,
   Columns,
+  FolderOpen,
   GitBranch,
   Languages,
+  LayoutGrid,
   Library,
   Loader2,
   MessageSquarePlus,
@@ -50,6 +54,70 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 import { ParallelEditionPanel } from './ParallelEditionPanel';
 import { TangutConcordancePanel } from './TangutConcordancePanel';
 import { TangutDictionaryPanel } from './TangutDictionaryPanel';
+
+type CorpusSourceCategoryId = 'ancient' | 'secular' | 'buddhist' | 'grammar' | 'dict';
+
+const CORPUS_SOURCE_CATEGORIES: Array<{
+  id: CorpusSourceCategoryId;
+  label: string;
+  desc: string;
+  accent: string;
+}> = [
+  {
+    id: 'ancient',
+    label: '古籍原典與黑水城寫本',
+    desc: '俄藏寫本、刻本與豎排原典',
+    accent: 'var(--accent)',
+  },
+  {
+    id: 'secular',
+    label: '碑刻與世俗歷史文獻',
+    desc: '居庸關石刻、《十二國》、《論語》等',
+    accent: '#34d399',
+  },
+  {
+    id: 'buddhist',
+    label: '佛典專著與論文精校',
+    desc: '華嚴、法華、般若、真實名經與藏傳密教研究',
+    accent: '#38bdf8',
+  },
+  {
+    id: 'grammar',
+    label: '西夏語語法專著與語言學',
+    desc: '語法教科書、句法論文與形態研究',
+    accent: '#c084fc',
+  },
+  {
+    id: 'dict',
+    label: '辭書預標註例句與個人筆記',
+    desc: '韓小忙、李範文詞典預標註與工作台語料',
+    accent: '#f59e0b',
+  },
+];
+
+function classifyCorpusSource(
+  name: string,
+  ancientSourceSet: Set<string>,
+): CorpusSourceCategoryId {
+  const n = name || '';
+  if (ancientSourceSet.has(n) || /俄藏|Инв\.|碎金/.test(n)) {
+    return 'ancient';
+  }
+  if (/韓小忙|李範文|工作台即時標註|個人閱讀器標註/.test(n)) {
+    return 'dict';
+  }
+  if (/居庸關|十二國|論語/.test(n)) {
+    return 'secular';
+  }
+  if (
+    /Grammaire|Tangut Primer|西夏文初阶|西夏語語法|applicative|Question Particle|Rime|Xun Gong|龔勳|Yue Ji|姬越.*Tangut|Beaudoin|Solonin.*語法/.test(
+      n,
+    )
+  ) {
+    return 'grammar';
+  }
+  return 'buddhist';
+}
 
 interface TangutCorpusViewProps {
   onOpenTangutGloss: (prefillText?: string) => void;
@@ -122,6 +190,9 @@ export function TangutCorpusView({
   const [onlyParallels, setOnlyParallels] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [limit, setLimit] = useState(30);
+  const [showAllFlat, setShowAllFlat] = useState(false);
+  const [dirSearch, setDirSearch] = useState('');
+  const [dirCategory, setDirCategory] = useState<'all' | CorpusSourceCategoryId>('all');
 
   const [corpus, setCorpus] = useState<GlossCorpusResponse | null>(null);
   const [grammarKb, setGrammarKb] = useState<GrammarKbRecord | null>(null);
@@ -152,23 +223,27 @@ export function TangutCorpusView({
     return () => window.clearTimeout(t);
   }, [query]);
 
+  const showCorpusDirectory =
+    selectedSource === 'all' &&
+    !showAllFlat &&
+    !debouncedQuery &&
+    selectedStatus === 'all' &&
+    !onlyApparatus &&
+    !onlyParallels;
+
   const loadData = async () => {
     setLoading(true);
     try {
-      const [c, kb] = await Promise.all([
-        fetchGlossCorpus({
-          lang: selectedLang,
-          q: debouncedQuery,
-          source: selectedSource,
-          status: selectedStatus,
-          hasApparatus: onlyApparatus,
-          hasParallels: onlyParallels,
-          limit,
-        }),
-        fetchGrammarKb(),
-      ]);
+      const c = await fetchGlossCorpus({
+        lang: selectedLang,
+        q: debouncedQuery,
+        source: selectedSource,
+        status: selectedStatus,
+        hasApparatus: onlyApparatus,
+        hasParallels: onlyParallels,
+        limit: showCorpusDirectory ? 1 : limit,
+      });
       setCorpus(c);
-      setGrammarKb(kb);
     } finally {
       setLoading(false);
     }
@@ -176,13 +251,61 @@ export function TangutCorpusView({
 
   useEffect(() => {
     void loadData();
-  }, [selectedLang, debouncedQuery, selectedSource, selectedStatus, onlyApparatus, onlyParallels, limit]);
+  }, [selectedLang, debouncedQuery, selectedSource, selectedStatus, onlyApparatus, onlyParallels, limit, showAllFlat]);
 
   useEffect(() => {
     void fetchAncientBooksApi()
       .then((res) => setAncientBooks(res.books || []))
       .catch(() => {});
+    void fetchGrammarKb()
+      .then(setGrammarKb)
+      .catch(() => {});
   }, []);
+
+  const ancientSourceSet = useMemo(
+    () => new Set(ancientBooks.map((b) => b.sourceDoc)),
+    [ancientBooks],
+  );
+
+  const categorizedSources = useMemo(() => {
+    const raw = corpus?.sources || [];
+    const qLower = dirSearch.trim().toLowerCase();
+    const filtered = qLower
+      ? raw.filter((s) => s.name.toLowerCase().includes(qLower))
+      : raw;
+    const grouped: Record<
+      CorpusSourceCategoryId,
+      Array<{
+        name: string;
+        count: number;
+        verifiedCount?: number;
+        importedCount?: number;
+        draftCount?: number;
+      }>
+    > = {
+      ancient: [],
+      secular: [],
+      buddhist: [],
+      grammar: [],
+      dict: [],
+    };
+    for (const s of filtered) {
+      const cat = classifyCorpusSource(s.name, ancientSourceSet);
+      grouped[cat].push(s);
+    }
+    return { grouped, totalFiltered: filtered.length, totalAll: raw.length };
+  }, [corpus?.sources, dirSearch, ancientSourceSet]);
+
+  const returnToDirectory = () => {
+    setSelectedSource('all');
+    setShowAllFlat(false);
+    setQuery('');
+    setDebouncedQuery('');
+    setSelectedStatus('all');
+    setOnlyApparatus(false);
+    setOnlyParallels(false);
+    setInlineSelectedCol(null);
+  };
 
   useEffect(() => {
     const matched = ancientBooks.find((b) => b.sourceDoc === selectedSource);
@@ -584,135 +707,368 @@ export function TangutCorpusView({
             </div>
           </div>
 
-          {/* Source Document Filter Pills */}
-          {corpus && corpus.sources.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setSelectedSource('all')}
-                className="px-2.5 py-1 rounded-lg text-[11.5px] cursor-pointer transition"
-                style={
-                  selectedSource === 'all'
-                    ? { backgroundColor: 'rgba(255,255,255,0.10)', color: 'var(--text-primary)' }
-                    : { backgroundColor: 'rgba(255,255,255,0.03)', color: 'var(--text-muted)' }
-                }
-              >
-                全部來源 ({corpus.totalEntries})
-              </button>
-              {corpus.sources.map((src) => {
-                const active = selectedSource === src.name;
-                return (
-                  <button
-                    key={src.name}
-                    type="button"
-                    onClick={() => setSelectedSource(src.name)}
-                    className="px-2.5 py-1 rounded-lg text-[11.5px] cursor-pointer transition"
-                    style={
-                      active
-                        ? { backgroundColor: 'rgba(255,255,255,0.10)', color: 'var(--text-primary)' }
-                        : { backgroundColor: 'rgba(255,255,255,0.03)', color: 'var(--text-muted)' }
-                    }
-                  >
-                    {src.name} ({src.count})
-                  </button>
-                );
-              })}
-
-              <button
-                type="button"
-                onClick={() => setOnlyParallels((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] cursor-pointer transition"
-                style={
-                  onlyParallels
-                    ? { backgroundColor: 'rgba(231, 201, 138, 0.16)', color: 'var(--accent)' }
-                    : { backgroundColor: 'rgba(255,255,255,0.025)', color: 'var(--text-muted)' }
-                }
-                title="篩選含夏・藏・漢多語平行勘同的語料條目"
-              >
-                <Columns className="w-3 h-3" />
-                <span>多語勘同</span>
-                <span className="font-mono opacity-75">{corpus?.parallelCount ?? 0}</span>
-              </button>
-
-              <select
-                value={selectedLang}
-                onChange={(e) => {
-                  setSelectedLang(e.target.value as 'tangut' | 'tibetan' | 'all');
-                  setSelectedSource('all');
-                }}
-                className="px-2 py-1 rounded-lg text-[11.5px] focus:outline-none cursor-pointer"
+          {/* Clean Corpus Directory Home vs. Active Source / Search Breadcrumb Bar */}
+          {corpus && corpus.sources.length > 0 && showCorpusDirectory ? (
+            <div className="space-y-4">
+              {/* Directory Header & Instant Source Search */}
+              <div
+                className="rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3"
                 style={{
-                  backgroundColor: 'rgba(255,255,255,0.04)',
+                  backgroundColor: 'rgba(255, 255, 255, 0.028)',
                   border: '1px solid var(--border-hairline)',
-                  color: 'var(--text-secondary)',
                 }}
-                title="切換檢索語料語言（西夏語／古典藏語／全部語言）"
               >
-                <option value="tangut">語言：西夏語</option>
-                <option value="tibetan">語言：古典藏語</option>
-                <option value="all">語言：全部（夏＋藏）</option>
-              </select>
-            </div>
-          )}
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <LayoutGrid className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                  <div>
+                    <div className="text-[13.5px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                      語料庫文獻來源目錄（{categorizedSources.totalAll} 部來源 · {corpus.totalEntries.toLocaleString()} 條）
+                    </div>
+                    <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                      點擊任意文獻卡片直接進入閱讀與檢索；上方搜尋列隨時支援全語料庫跨文獻 KWIC 檢索。
+                    </div>
+                  </div>
+                </div>
 
-          {/* Inline Traditional Vertical Ancient-Book Preview when filtering by an ancient-book corpus source */}
-          {inlineAncientBook && (
-            <div className="space-y-2">
-              <AncientBookVerticalViewer
-                book={inlineAncientBook}
-                activeFolioIndex={inlineFolioIndex}
-                onChangeFolioIndex={(idx) => {
-                  setInlineFolioIndex(idx);
-                  setInlineSelectedCol(null);
-                }}
-                selectedColumnId={inlineSelectedCol?.id || null}
-                onSelectColumn={(col) => {
-                  setInlineSelectedCol((prev) => (prev?.id === col.id ? null : col));
-                  if (col.entryKeys.length > 0) {
-                    setLimit((prev) => Math.max(prev, 150));
-                  }
-                }}
-              />
-              {inlineSelectedCol && (
-                <div className="flex items-center justify-between text-[11.5px] px-3 py-1.5 rounded-lg" style={{ backgroundColor: 'rgba(231, 201, 138, 0.1)', color: 'var(--accent)' }}>
-                  <span>
-                    已從古籍豎欄定位：{inlineSelectedCol.label || inlineSelectedCol.id}（僅顯示下方對應萊比錫標註）
-                  </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div
+                    className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5"
+                    style={{
+                      backgroundColor: 'rgba(0, 0, 0, 0.22)',
+                      border: '1px solid var(--border-hairline)',
+                    }}
+                  >
+                    <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
+                    <input
+                      type="text"
+                      value={dirSearch}
+                      onChange={(e) => setDirSearch(e.target.value)}
+                      placeholder="篩選文獻書名／作者…"
+                      className="w-40 sm:w-48 bg-transparent text-[11.5px] outline-none"
+                      style={{ color: 'var(--text-primary)' }}
+                    />
+                    {dirSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setDirSearch('')}
+                        className="cursor-pointer opacity-70 hover:opacity-100"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+
                   <button
                     type="button"
-                    onClick={() => setInlineSelectedCol(null)}
-                    className="inline-flex items-center gap-1 hover:underline cursor-pointer"
+                    onClick={() => setShowAllFlat(true)}
+                    className="ghost-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[11.5px] cursor-pointer"
+                    style={{ color: 'var(--accent)' }}
                   >
-                    <X className="w-3 h-3" />
-                    <span>顯示全部</span>
+                    <span>瀏覽全部例句流</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
+                </div>
+              </div>
+
+              {/* Category Filter Tabs */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setDirCategory('all')}
+                  className="px-2.5 py-1 rounded-lg text-[11.5px] font-medium cursor-pointer transition"
+                  style={
+                    dirCategory === 'all'
+                      ? { backgroundColor: 'rgba(231, 201, 138, 0.16)', color: 'var(--accent)' }
+                      : { backgroundColor: 'rgba(255, 255, 255, 0.03)', color: 'var(--text-muted)' }
+                  }
+                >
+                  全部分類（{categorizedSources.totalFiltered}）
+                </button>
+                {CORPUS_SOURCE_CATEGORIES.map((cat) => {
+                  const cnt = categorizedSources.grouped[cat.id].length;
+                  if (cnt === 0) return null;
+                  const active = dirCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setDirCategory(cat.id)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-medium cursor-pointer transition"
+                      style={
+                        active
+                          ? { backgroundColor: 'rgba(255, 255, 255, 0.10)', color: 'var(--text-primary)' }
+                          : { backgroundColor: 'rgba(255, 255, 255, 0.03)', color: 'var(--text-muted)' }
+                      }
+                    >
+                      <span
+                        className="w-1.5 h-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: cat.accent }}
+                      />
+                      <span>{cat.label}</span>
+                      <span className="font-mono opacity-70">{cnt}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Categorized Directory Shelves */}
+              {categorizedSources.totalFiltered === 0 ? (
+                <div
+                  className="rounded-xl p-8 text-center text-xs"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                    border: '1px solid var(--border-hairline)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  找不到名稱符合「{dirSearch}」的文獻來源。
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {CORPUS_SOURCE_CATEGORIES.filter(
+                    (cat) =>
+                      (dirCategory === 'all' || dirCategory === cat.id) &&
+                      categorizedSources.grouped[cat.id].length > 0,
+                  ).map((cat) => {
+                    const list = categorizedSources.grouped[cat.id];
+                    return (
+                      <section key={cat.id} className="space-y-2.5">
+                        <div className="flex items-baseline justify-between gap-2 px-0.5">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{ backgroundColor: cat.accent }}
+                            />
+                            <h3
+                              className="text-[13px] font-semibold m-0"
+                              style={{ color: 'var(--text-primary)' }}
+                            >
+                              {cat.label}
+                            </h3>
+                            <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                              {cat.desc}
+                            </span>
+                          </div>
+                          <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                            {list.length} 部
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                          {list.map((src) => {
+                            const hasAncientBook = ancientSourceSet.has(src.name);
+                            const vCnt = src.verifiedCount ?? 0;
+                            const iCnt = src.importedCount ?? 0;
+                            const dCnt = src.draftCount ?? 0;
+                            return (
+                              <button
+                                key={src.name}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedSource(src.name);
+                                  setShowAllFlat(false);
+                                  setLimit(30);
+                                }}
+                                className="group text-left rounded-xl p-3.5 flex flex-col justify-between gap-2.5 cursor-pointer transition hover:-translate-y-[1px]"
+                                style={{
+                                  backgroundColor: 'rgba(255, 255, 255, 0.026)',
+                                  border: hasAncientBook
+                                    ? '1px solid rgba(231, 201, 138, 0.24)'
+                                    : '1px solid var(--border-hairline)',
+                                }}
+                                title={src.name}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div
+                                    className="text-[12.5px] font-medium leading-snug line-clamp-2 script-safe group-hover:underline"
+                                    style={{ color: 'var(--text-primary)' }}
+                                  >
+                                    {src.name}
+                                  </div>
+                                  <ArrowUpRight
+                                    className="w-3.5 h-3.5 shrink-0 opacity-35 group-hover:opacity-90 transition mt-0.5"
+                                    style={{ color: cat.accent }}
+                                  />
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t" style={{ borderColor: 'rgba(255, 255, 255, 0.05)' }}>
+                                  <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                                    <span
+                                      className="font-mono font-semibold px-1.5 py-0.5 rounded"
+                                      style={{
+                                        backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                                        color: 'var(--text-primary)',
+                                      }}
+                                    >
+                                      {src.count.toLocaleString()} 條
+                                    </span>
+                                    {hasAncientBook && (
+                                      <span
+                                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-medium"
+                                        style={{
+                                          backgroundColor: 'rgba(231, 201, 138, 0.14)',
+                                          color: 'var(--accent)',
+                                        }}
+                                      >
+                                        <ScrollText className="w-2.5 h-2.5" />
+                                        <span>古籍豎排</span>
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <div className="flex items-center gap-2 font-mono text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                                    {vCnt > 0 && (
+                                      <span style={{ color: '#6ee7b7' }} title="已審定 Verified">
+                                        ✓{vCnt}
+                                      </span>
+                                    )}
+                                    {iCnt > 0 && (
+                                      <span style={{ color: '#7dd3fc' }} title="文獻摘錄 Imported">
+                                        ●{iCnt}
+                                      </span>
+                                    )}
+                                    {dCnt > 0 && (
+                                      <span style={{ color: '#fcd34d' }} title="未校對 Draft">
+                                        ○{dCnt}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    );
+                  })}
                 </div>
               )}
             </div>
-          )}
-
-          {loading && !corpus ? (
-            <div className="py-16 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>載入西夏語語料庫…</span>
-            </div>
-          ) : !corpus || corpus.entries.length === 0 ? (
-            <div
-              className="rounded-xl p-10 text-center text-xs"
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.02)',
-                border: '1px solid var(--border-hairline)',
-                color: 'var(--text-muted)',
-              }}
-            >
-              找不到符合「{query}」的西夏語料條目。
-            </div>
           ) : (
             <>
-              <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
-                顯示 {corpus.entries.length} / {corpus.filteredEntries} 條語料紀錄（每條皆支援一鍵複製為 Obsidian / LaTeX ExPex / Typst）
-              </div>
-              <div className="space-y-4">
+              {/* Active Source / Filtered Stream Breadcrumb Bar */}
+              {corpus && corpus.sources.length > 0 && (
+                <div
+                  className="rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.028)',
+                    border: '1px solid var(--border-hairline)',
+                  }}
+                >
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <button
+                      type="button"
+                      onClick={returnToDirectory}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-medium cursor-pointer transition hover:opacity-90 shrink-0"
+                      style={{
+                        backgroundColor: 'rgba(231, 201, 138, 0.14)',
+                        color: 'var(--accent)',
+                      }}
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>返回文獻目錄</span>
+                    </button>
+                    <FolderOpen className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
+                    <span
+                      className="text-[12.5px] font-semibold truncate script-safe"
+                      style={{ color: 'var(--text-primary)' }}
+                      title={selectedSource === 'all' ? '全部來源' : selectedSource}
+                    >
+                      {selectedSource === 'all' ? '全部來源（跨文獻檢索／例句流）' : selectedSource}
+                    </span>
+                    <span
+                      className="font-mono text-[11px] px-1.5 py-0.5 rounded shrink-0"
+                      style={{ backgroundColor: 'rgba(255, 255, 255, 0.06)', color: 'var(--text-secondary)' }}
+                    >
+                      {corpus.filteredEntries.toLocaleString()} 條
+                    </span>
+                  </div>
+
+                  <select
+                    value={selectedSource}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setSelectedSource(next);
+                      if (next === 'all') setShowAllFlat(true);
+                      setLimit(30);
+                    }}
+                    className="max-w-[260px] px-2.5 py-1 rounded-lg text-[11.5px] focus:outline-none cursor-pointer"
+                    style={{
+                      backgroundColor: 'rgba(0, 0, 0, 0.25)',
+                      border: '1px solid var(--border-hairline)',
+                      color: 'var(--text-secondary)',
+                    }}
+                    title="快速切換其他文獻來源"
+                  >
+                    <option value="all">全部來源 ({corpus.totalEntries.toLocaleString()})</option>
+                    {corpus.sources.map((src) => (
+                      <option key={src.name} value={src.name}>
+                        {src.name} ({src.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Inline Traditional Vertical Ancient-Book Preview when filtering by an ancient-book corpus source */}
+              {inlineAncientBook && (
+                <div className="space-y-2">
+                  <AncientBookVerticalViewer
+                    book={inlineAncientBook}
+                    activeFolioIndex={inlineFolioIndex}
+                    onChangeFolioIndex={(idx) => {
+                      setInlineFolioIndex(idx);
+                      setInlineSelectedCol(null);
+                    }}
+                    selectedColumnId={inlineSelectedCol?.id || null}
+                    onSelectColumn={(col) => {
+                      setInlineSelectedCol((prev) => (prev?.id === col.id ? null : col));
+                      if (col.entryKeys.length > 0) {
+                        setLimit((prev) => Math.max(prev, 150));
+                      }
+                    }}
+                  />
+                  {inlineSelectedCol && (
+                    <div className="flex items-center justify-between text-[11.5px] px-3 py-1.5 rounded-lg" style={{ backgroundColor: 'rgba(231, 201, 138, 0.1)', color: 'var(--accent)' }}>
+                      <span>
+                        已從古籍豎欄定位：{inlineSelectedCol.label || inlineSelectedCol.id}（僅顯示下方對應萊比錫標註）
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setInlineSelectedCol(null)}
+                        className="inline-flex items-center gap-1 hover:underline cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                        <span>顯示全部</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {loading && !corpus ? (
+                <div className="py-16 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>載入西夏語語料庫…</span>
+                </div>
+              ) : !corpus || corpus.entries.length === 0 ? (
+                <div
+                  className="rounded-xl p-10 text-center text-xs"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                    border: '1px solid var(--border-hairline)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  找不到符合「{query}」的西夏語料條目。
+                </div>
+              ) : (
+                <>
+                  <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+                    顯示 {corpus.entries.length} / {corpus.filteredEntries} 條語料紀錄（每條皆支援一鍵複製為 Obsidian / LaTeX ExPex / Typst）
+                  </div>
+                  <div className="space-y-4">
                 {(inlineSelectedCol && inlineSelectedCol.entryKeys.length > 0
                   ? corpus.entries.filter((e) => inlineSelectedCol.entryKeys.includes(e.key))
                   : corpus.entries
@@ -1192,41 +1548,6 @@ export function TangutCorpusView({
                                   </button>
                                 );
                               })}
-
-              <button
-                type="button"
-                onClick={() => setOnlyParallels((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] cursor-pointer transition"
-                style={
-                  onlyParallels
-                    ? { backgroundColor: 'rgba(231, 201, 138, 0.16)', color: 'var(--accent)' }
-                    : { backgroundColor: 'rgba(255,255,255,0.025)', color: 'var(--text-muted)' }
-                }
-                title="篩選含夏・藏・漢多語平行勘同的語料條目"
-              >
-                <Columns className="w-3 h-3" />
-                <span>多語勘同</span>
-                <span className="font-mono opacity-75">{corpus?.parallelCount ?? 0}</span>
-              </button>
-
-              <select
-                value={selectedLang}
-                onChange={(e) => {
-                  setSelectedLang(e.target.value as 'tangut' | 'tibetan' | 'all');
-                  setSelectedSource('all');
-                }}
-                className="px-2 py-1 rounded-lg text-[11.5px] focus:outline-none cursor-pointer"
-                style={{
-                  backgroundColor: 'rgba(255,255,255,0.04)',
-                  border: '1px solid var(--border-hairline)',
-                  color: 'var(--text-secondary)',
-                }}
-                title="切換檢索語料語言（西夏語／古典藏語／全部語言）"
-              >
-                <option value="tangut">語言：西夏語</option>
-                <option value="tibetan">語言：古典藏語</option>
-                <option value="all">語言：全部（夏＋藏）</option>
-              </select>
                             </div>
                           </div>
 
@@ -1313,53 +1634,20 @@ export function TangutCorpusView({
                     </div>
                   );
                 })}
+                  </div>
 
-              <button
-                type="button"
-                onClick={() => setOnlyParallels((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] cursor-pointer transition"
-                style={
-                  onlyParallels
-                    ? { backgroundColor: 'rgba(231, 201, 138, 0.16)', color: 'var(--accent)' }
-                    : { backgroundColor: 'rgba(255,255,255,0.025)', color: 'var(--text-muted)' }
-                }
-                title="篩選含夏・藏・漢多語平行勘同的語料條目"
-              >
-                <Columns className="w-3 h-3" />
-                <span>多語勘同</span>
-                <span className="font-mono opacity-75">{corpus?.parallelCount ?? 0}</span>
-              </button>
-
-              <select
-                value={selectedLang}
-                onChange={(e) => {
-                  setSelectedLang(e.target.value as 'tangut' | 'tibetan' | 'all');
-                  setSelectedSource('all');
-                }}
-                className="px-2 py-1 rounded-lg text-[11.5px] focus:outline-none cursor-pointer"
-                style={{
-                  backgroundColor: 'rgba(255,255,255,0.04)',
-                  border: '1px solid var(--border-hairline)',
-                  color: 'var(--text-secondary)',
-                }}
-                title="切換檢索語料語言（西夏語／古典藏語／全部語言）"
-              >
-                <option value="tangut">語言：西夏語</option>
-                <option value="tibetan">語言：古典藏語</option>
-                <option value="all">語言：全部（夏＋藏）</option>
-              </select>
-              </div>
-
-              {corpus.entries.length < corpus.filteredEntries && (
-                <div className="pt-2 text-center">
-                  <button
-                    type="button"
-                    onClick={() => setLimit((prev) => prev + 30)}
-                    className="ghost-btn px-4 py-2 text-[12px] font-medium cursor-pointer"
-                  >
-                    載入更多語料（尚餘 {corpus.filteredEntries - corpus.entries.length} 條）
-                  </button>
-                </div>
+                  {corpus.entries.length < corpus.filteredEntries && (
+                    <div className="pt-2 text-center">
+                      <button
+                        type="button"
+                        onClick={() => setLimit((prev) => prev + 30)}
+                        className="ghost-btn px-4 py-2 text-[12px] font-medium cursor-pointer"
+                      >
+                        載入更多語料（尚餘 {corpus.filteredEntries - corpus.entries.length} 條）
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
             </>
           )}

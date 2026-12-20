@@ -718,7 +718,13 @@ export function listGlossCorpus(params?: {
   apparatusCount: number;
   parallelCount: number;
   statusCounts: { all: number; verified: number; imported: number; draft: number };
-  sources: Array<{ name: string; count: number }>;
+  sources: Array<{
+    name: string;
+    count: number;
+    verifiedCount?: number;
+    importedCount?: number;
+    draftCount?: number;
+  }>;
   entries: GlossCacheEntry[];
   storageEngine: 'sqlite-fts5' | 'memory-index';
 } {
