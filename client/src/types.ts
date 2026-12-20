@@ -1460,7 +1460,8 @@ export interface AncientBookEdition {
   id: string;
   title: string;
   tangutTitle?: string;
-  runningTitle: string;
+  runningTitle?: string;
+  hasCenterSpine?: boolean;
   subtitle?: string;
   sourceDoc: string;
   citation?: string;
