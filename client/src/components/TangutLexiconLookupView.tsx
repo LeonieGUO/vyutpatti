@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   CheckCircle2,
@@ -11,7 +11,10 @@ import {
   Grid2x2,
   Keyboard,
   Languages,
+  ListTree,
   Loader2,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pencil,
   Save,
   Scale,
@@ -323,6 +326,7 @@ interface SenseBlockProps {
   verifyingKey: string | null;
   onVerify: (key: string) => void;
   onSendToGloss: (tangutText: string) => void;
+  anchorId?: string;
 }
 
 function SenseBlock({
@@ -331,6 +335,7 @@ function SenseBlock({
   verifyingKey,
   onVerify,
   onSendToGloss,
+  anchorId,
 }: SenseBlockProps) {
   const [expanded, setExpanded] = useState(false);
   const examples = sense.examples || [];
@@ -338,7 +343,7 @@ function SenseBlock({
   const hiddenCount = examples.length - visible.length;
 
   return (
-    <div className="space-y-2">
+    <div id={anchorId} className="space-y-2 scroll-mt-6">
       {(sense.num || sense.text) && (
         <div className="text-[13px] leading-relaxed script-safe" style={{ color: 'var(--text-primary)' }}>
           {sense.num && (
@@ -399,6 +404,9 @@ interface HanDictEntryCardProps {
   wenhaiEntry?: WenhaiEntry | null;
   onSendToGloss: (tangutText: string) => void;
   onOpenScan: (scan: ActiveScanState) => void;
+  anchorPrefix?: string;
+  forceExpandDetail?: boolean;
+  forceShowAllCompounds?: boolean;
 }
 
 function HanDictEntryCard({
@@ -412,9 +420,18 @@ function HanDictEntryCard({
   wenhaiEntry,
   onSendToGloss,
   onOpenScan,
+  anchorPrefix,
+  forceExpandDetail,
+  forceShowAllCompounds,
 }: HanDictEntryCardProps) {
-  const [showAllCompounds, setShowAllCompounds] = useState(false);
-  const [expandedDetail, setExpandedDetail] = useState(isPrimary);
+  const [showAllCompounds, setShowAllCompounds] = useState(Boolean(forceShowAllCompounds));
+  const [expandedDetail, setExpandedDetail] = useState(isPrimary || Boolean(forceExpandDetail));
+  useEffect(() => {
+    if (forceExpandDetail) setExpandedDetail(true);
+  }, [forceExpandDetail]);
+  useEffect(() => {
+    if (forceShowAllCompounds) setShowAllCompounds(true);
+  }, [forceShowAllCompounds]);
   const hanPages = e.hanPages || [];
   const rd = e.richDetail;
   const senses = rd?.senses || [];
@@ -446,7 +463,8 @@ function HanDictEntryCard({
 
   return (
     <div
-      className="rounded-xl p-4 space-y-3"
+      id={anchorPrefix}
+      className="rounded-xl p-4 space-y-3 scroll-mt-6"
       style={{
         backgroundColor: isPrimary ? 'rgba(255, 255, 255, 0.032)' : 'rgba(255, 255, 255, 0.022)',
         border: isPrimary ? '1px solid rgba(231, 201, 138, 0.22)' : '1px solid var(--border-hairline)',
@@ -617,7 +635,7 @@ function HanDictEntryCard({
           {(e.shapeNote || e.phonNote) && (
             <div className="space-y-1.5 text-[12px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
               {e.shapeNote && (
-                <div>
+                <div id={anchorPrefix ? `${anchorPrefix}-shape` : undefined} className="scroll-mt-6">
                   <span className="font-semibold mr-1.5" style={{ color: 'var(--accent)' }}>
                     〔形〕
                   </span>
@@ -625,7 +643,7 @@ function HanDictEntryCard({
                 </div>
               )}
               {e.phonNote && (
-                <div>
+                <div id={anchorPrefix ? `${anchorPrefix}-phon` : undefined} className="scroll-mt-6">
                   <span className="font-semibold mr-1.5" style={{ color: 'var(--accent)' }}>
                     〔音〕
                   </span>
@@ -637,7 +655,7 @@ function HanDictEntryCard({
 
           {/* 〔义〕 Full numbered senses + direct examples */}
           {senses.length > 0 ? (
-            <div className="space-y-2">
+            <div id={anchorPrefix ? `${anchorPrefix}-senses` : undefined} className="space-y-2 scroll-mt-6">
               <div className="text-[12px] font-semibold" style={{ color: 'var(--accent)' }}>
                 〔义〕
               </div>
@@ -646,6 +664,7 @@ function HanDictEntryCard({
                   <SenseBlock
                     key={`sense-${idx}`}
                     sense={s}
+                    anchorId={anchorPrefix ? `${anchorPrefix}-sense-${idx}` : undefined}
                     defaultVisibleExamples={isPrimary ? 8 : 3}
                     verifyingKey={verifyingKey}
                     onVerify={onVerify}
@@ -656,7 +675,11 @@ function HanDictEntryCard({
             </div>
           ) : (
             e.glossSummary && (
-              <div className="text-[13px] font-medium" style={{ color: 'var(--text-primary)' }}>
+              <div
+                id={anchorPrefix ? `${anchorPrefix}-senses` : undefined}
+                className="text-[13px] font-medium scroll-mt-6"
+                style={{ color: 'var(--text-primary)' }}
+              >
                 <span className="font-semibold mr-1.5 text-[12px]" style={{ color: 'var(--accent)' }}>
                   〔义〕
                 </span>
@@ -667,7 +690,11 @@ function HanDictEntryCard({
 
           {/* 词 Compounds + each compound's glosses & pre-glossed Leipzig examples */}
           {compounds.length > 0 && (
-            <div className="space-y-2.5 pt-1 border-t" style={{ borderColor: 'rgba(255, 255, 255, 0.06)' }}>
+            <div
+              id={anchorPrefix ? `${anchorPrefix}-compounds` : undefined}
+              className="space-y-2.5 pt-1 border-t scroll-mt-6"
+              style={{ borderColor: 'rgba(255, 255, 255, 0.06)' }}
+            >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[12px] font-semibold" style={{ color: 'var(--accent)' }}>
                   词（收錄複詞 {compounds.length} 條）
@@ -677,7 +704,8 @@ function HanDictEntryCard({
                 {visibleCompounds.map((comp, cIdx) => (
                   <div
                     key={`${comp.headword}-${cIdx}`}
-                    className="rounded-lg p-3 space-y-2"
+                    id={anchorPrefix ? `${anchorPrefix}-comp-${cIdx}` : undefined}
+                    className="rounded-lg p-3 space-y-2 scroll-mt-6"
                     style={{
                       backgroundColor: 'rgba(255, 255, 255, 0.02)',
                       border: '1px solid rgba(255, 255, 255, 0.06)',
@@ -777,7 +805,8 @@ function HanDictEntryCard({
           {/* ★按 Editorial / Paleographic Notes */}
           {(rd?.editorNotes || []).length > 0 && (
             <div
-              className="rounded-lg px-3 py-2 text-[11.5px] leading-relaxed space-y-1 script-safe"
+              id={anchorPrefix ? `${anchorPrefix}-notes` : undefined}
+              className="rounded-lg px-3 py-2 text-[11.5px] leading-relaxed space-y-1 script-safe scroll-mt-6"
               style={{
                 backgroundColor: 'rgba(245, 158, 11, 0.06)',
                 border: '1px solid rgba(245, 158, 11, 0.18)',
@@ -838,6 +867,7 @@ interface LiFanwenOcrCardProps {
   onOpenScan: (scan: ActiveScanState) => void;
   onOpenWenhai?: (ch: string) => void;
   wenhaiEntry?: WenhaiEntry | null;
+  anchorId?: string;
 }
 
 function LiFanwenOcrCard({
@@ -848,6 +878,7 @@ function LiFanwenOcrCard({
   onOpenScan,
   onOpenWenhai,
   wenhaiEntry,
+  anchorId,
 }: LiFanwenOcrCardProps) {
   const [showAllExamples, setShowAllExamples] = useState(false);
   const [showRawOcr, setShowRawOcr] = useState(false);
@@ -857,7 +888,8 @@ function LiFanwenOcrCard({
 
   return (
     <div
-      className="rounded-xl p-4 space-y-3"
+      id={anchorId}
+      className="rounded-xl p-4 space-y-3 scroll-mt-6"
       style={{
         backgroundColor: 'rgba(56, 189, 248, 0.032)',
         border: '1px solid rgba(56, 189, 248, 0.22)',
@@ -1014,6 +1046,388 @@ function LiFanwenOcrCard({
   );
 }
 
+interface LexiconOutlineSidebarProps {
+  primaryHanEntries: TangutDictEntry[];
+  liEntries: LiFanwenOcrEntry[];
+  secondaryHanEntries: TangutDictEntry[];
+  relatedCompoundsCount: number;
+  activeSection: 'dict' | 'grammar' | 'corpus' | 'all';
+  grammarRulesCount: number;
+  corpusTotalCount: number;
+  activeAnchorId: string;
+  onJump: (anchorId: string, opts?: { expandHanIdx?: number; expandCompoundsHanIdx?: number }) => void;
+  onCollapse?: () => void;
+  isMobile?: boolean;
+}
+
+function trimTocPreview(text: string, maxLen = 14): string {
+  const clean = (text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  return clean.length > maxLen ? `${clean.slice(0, maxLen)}…` : clean;
+}
+
+function LexiconOutlineSidebar({
+  primaryHanEntries,
+  liEntries,
+  secondaryHanEntries,
+  relatedCompoundsCount,
+  activeSection,
+  grammarRulesCount,
+  corpusTotalCount,
+  activeAnchorId,
+  onJump,
+  onCollapse,
+  isMobile = false,
+}: LexiconOutlineSidebarProps) {
+  const { t } = useI18n();
+  const [expandedTocCompCards, setExpandedTocCompCards] = useState<Record<number, boolean>>({});
+
+  const itemStyle = (id: string) =>
+    activeAnchorId === id
+      ? {
+          backgroundColor: 'rgba(231, 201, 138, 0.16)',
+          color: 'var(--accent)',
+          fontWeight: 600,
+        }
+      : {
+          backgroundColor: 'transparent',
+          color: 'var(--text-secondary)',
+        };
+
+  return (
+    <nav
+      aria-label={t('辭書條目導航', 'Lexicon Entry Outline')}
+      className={
+        isMobile
+          ? 'rounded-xl p-3 space-y-2'
+          : 'rounded-xl p-3 space-y-2.5 lg:sticky lg:top-4 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto'
+      }
+      style={{
+        backgroundColor: 'rgba(255, 255, 255, 0.028)',
+        border: '1px solid var(--border-hairline)',
+      }}
+    >
+      <div
+        className="flex items-center justify-between gap-2 pb-2 border-b"
+        style={{ borderColor: 'var(--border-hairline)' }}
+      >
+        <div className="flex items-center gap-1.5 text-[11.5px] font-semibold" style={{ color: 'var(--accent)' }}>
+          <ListTree className="w-3.5 h-3.5 shrink-0" />
+          <span>{t('條目導航', 'Entry Outline')}</span>
+        </div>
+        {onCollapse && (
+          <button
+            type="button"
+            onClick={onCollapse}
+            className="p-1 rounded-md cursor-pointer transition hover:opacity-80"
+            style={{ color: 'var(--text-muted)' }}
+            title={t('收合側邊導航欄', 'Collapse outline sidebar')}
+          >
+            <PanelLeftClose className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+
+      <div className="space-y-2.5 text-[12px]">
+        {/* 1. Han Xiaomang 《西夏文詞典》 */}
+        {primaryHanEntries.map((e, idx) => {
+          const prefix = `lex-han-${idx}`;
+          const rd = e.richDetail;
+          const senses = rd?.senses || [];
+          const compounds = rd?.compounds || [];
+          const editorNotes = rd?.editorNotes || [];
+          const showAllTocComps = Boolean(expandedTocCompCards[idx]);
+          const tocComps = showAllTocComps ? compounds : compounds.slice(0, 8);
+          const needExpandCard = idx > 0;
+
+          return (
+            <div key={`toc-han-${e.id}`} className="space-y-1">
+              <button
+                type="button"
+                onClick={() => onJump(prefix, needExpandCard ? { expandHanIdx: idx } : undefined)}
+                className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg text-left cursor-pointer transition hover:bg-white/5"
+                style={
+                  activeAnchorId === prefix
+                    ? { backgroundColor: 'rgba(231, 201, 138, 0.16)', color: 'var(--accent)', fontWeight: 600 }
+                    : { color: 'var(--text-primary)', fontWeight: 600 }
+                }
+              >
+                <span className="truncate">
+                  {t('韓小忙《西夏文詞典》', 'Han Xiaomang Dict.')}
+                </span>
+                <span
+                  className="shrink-0 text-[15px] leading-none script-safe"
+                  style={{ fontFamily: "'TangutN4694', 'BabelStone Tangut', serif", color: 'var(--accent)' }}
+                >
+                  {e.headword}
+                </span>
+              </button>
+
+              <div
+                className="ml-2 pl-2.5 space-y-0.5 border-l"
+                style={{ borderColor: 'rgba(231, 201, 138, 0.2)' }}
+              >
+                {e.shapeNote && (
+                  <button
+                    type="button"
+                    onClick={() => onJump(`${prefix}-shape`, needExpandCard ? { expandHanIdx: idx } : undefined)}
+                    className="w-full flex items-center gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
+                    style={itemStyle(`${prefix}-shape`)}
+                    title={e.shapeNote}
+                  >
+                    <span className="font-semibold shrink-0" style={{ color: 'var(--accent)' }}>形</span>
+                    <span className="truncate opacity-80">{trimTocPreview(e.shapeNote, 11)}</span>
+                  </button>
+                )}
+
+                {e.phonNote && (
+                  <button
+                    type="button"
+                    onClick={() => onJump(`${prefix}-phon`, needExpandCard ? { expandHanIdx: idx } : undefined)}
+                    className="w-full flex items-center gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
+                    style={itemStyle(`${prefix}-phon`)}
+                    title={e.phonNote}
+                  >
+                    <span className="font-semibold shrink-0" style={{ color: 'var(--accent)' }}>音</span>
+                    <span className="truncate opacity-80">{trimTocPreview(e.phonNote, 11)}</span>
+                  </button>
+                )}
+
+                {(senses.length > 0 || e.glossSummary) && (
+                  <div className="space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => onJump(`${prefix}-senses`, needExpandCard ? { expandHanIdx: idx } : undefined)}
+                      className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
+                      style={itemStyle(`${prefix}-senses`)}
+                    >
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-semibold shrink-0" style={{ color: 'var(--accent)' }}>義</span>
+                        {senses.length === 0 && e.glossSummary && (
+                          <span className="truncate opacity-80">{trimTocPreview(e.glossSummary, 11)}</span>
+                        )}
+                      </span>
+                      {senses.length > 0 && (
+                        <span className="text-[10px] font-mono opacity-70 shrink-0">{senses.length}</span>
+                      )}
+                    </button>
+
+                    {senses.length > 0 && (
+                      <div
+                        className="ml-2.5 pl-2 space-y-0.5 border-l"
+                        style={{ borderColor: 'rgba(255, 255, 255, 0.08)' }}
+                      >
+                        {senses.map((s, sIdx) => {
+                          const sid = `${prefix}-sense-${sIdx}`;
+                          const labelNum = s.num || `${sIdx + 1}.`;
+                          const preview = trimTocPreview(s.text || '', 12);
+                          return (
+                            <button
+                              key={sid}
+                              type="button"
+                              onClick={() => onJump(sid, needExpandCard ? { expandHanIdx: idx } : undefined)}
+                              className="w-full flex items-baseline gap-1 px-1.5 py-0.5 rounded text-left text-[11px] cursor-pointer transition hover:bg-white/5 script-safe"
+                              style={itemStyle(sid)}
+                              title={`${labelNum} ${s.text || ''}`.trim()}
+                            >
+                              <span className="font-mono shrink-0" style={{ color: 'var(--accent)' }}>
+                                {labelNum}
+                              </span>
+                              <span className="truncate">{preview || t(`第 ${sIdx + 1} 條`, `Sense ${sIdx + 1}`)}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {compounds.length > 0 && (
+                  <div className="space-y-0.5 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => onJump(`${prefix}-compounds`, needExpandCard ? { expandHanIdx: idx } : undefined)}
+                      className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
+                      style={itemStyle(`${prefix}-compounds`)}
+                    >
+                      <span className="font-semibold" style={{ color: 'var(--accent)' }}>詞（複詞）</span>
+                      <span className="text-[10px] font-mono opacity-75">{compounds.length}</span>
+                    </button>
+                    <div
+                      className="ml-2.5 pl-2 space-y-0.5 border-l"
+                      style={{ borderColor: 'rgba(255, 255, 255, 0.08)' }}
+                    >
+                      {tocComps.map((cp, cIdx) => {
+                        const cid = `${prefix}-comp-${cIdx}`;
+                        const firstSense = (cp.senses && cp.senses[0]?.text) || '';
+                        return (
+                          <button
+                            key={cid}
+                            type="button"
+                            onClick={() =>
+                              onJump(cid, {
+                                expandHanIdx: needExpandCard ? idx : undefined,
+                                expandCompoundsHanIdx: idx,
+                              })
+                            }
+                            className="w-full flex items-center gap-1.5 px-1.5 py-0.5 rounded text-left text-[11px] cursor-pointer transition hover:bg-white/5 script-safe"
+                            style={itemStyle(cid)}
+                            title={`${cp.headword || ''} ${firstSense}`.trim()}
+                          >
+                            <span
+                              className="shrink-0 text-[13px] leading-none"
+                              style={{ fontFamily: "'TangutN4694', 'BabelStone Tangut', serif" }}
+                            >
+                              {cp.headword || `#${cIdx + 1}`}
+                            </span>
+                            {firstSense && <span className="truncate opacity-75">{trimTocPreview(firstSense, 8)}</span>}
+                          </button>
+                        );
+                      })}
+                      {compounds.length > 8 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedTocCompCards((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                          }
+                          className="w-full px-1.5 py-0.5 text-left text-[10.5px] cursor-pointer hover:underline"
+                          style={{ color: 'var(--accent)' }}
+                        >
+                          {showAllTocComps
+                            ? t('收合複詞清單', 'Collapse compounds')
+                            : t(`展開全部 ${compounds.length} 條複詞…`, `Show all ${compounds.length} compounds…`)}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {editorNotes.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onJump(`${prefix}-notes`, needExpandCard ? { expandHanIdx: idx } : undefined)}
+                    className="w-full flex items-center gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
+                    style={itemStyle(`${prefix}-notes`)}
+                  >
+                    <span className="font-semibold shrink-0" style={{ color: '#fde68a' }}>按</span>
+                    <span className="truncate opacity-80">{t('按語與校記', 'Editorial Notes')}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+
+        {/* 2. Li Fanwen 《簡明夏漢字典》 */}
+        {liEntries.length > 0 && (
+          <div className="space-y-1 pt-1.5 border-t" style={{ borderColor: 'var(--border-hairline)' }}>
+            <button
+              type="button"
+              onClick={() => onJump('lex-li-section')}
+              className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg text-left cursor-pointer transition hover:bg-white/5"
+              style={
+                activeAnchorId === 'lex-li-section'
+                  ? { backgroundColor: 'rgba(56, 189, 248, 0.16)', color: '#7dd3fc', fontWeight: 600 }
+                  : { color: '#7dd3fc', fontWeight: 600 }
+              }
+            >
+              <span className="truncate">{t('李範文《簡明夏漢字典》', 'Li Fanwen Dict.')}</span>
+              <span className="text-[10px] font-mono opacity-80 shrink-0">{liEntries.length}</span>
+            </button>
+            <div
+              className="ml-2 pl-2.5 space-y-0.5 border-l"
+              style={{ borderColor: 'rgba(56, 189, 248, 0.22)' }}
+            >
+              {liEntries.map((li, lIdx) => {
+                const lid = `lex-li-${lIdx}`;
+                const preview = trimTocPreview(li.chineseGloss || '', 10);
+                return (
+                  <button
+                    key={lid}
+                    type="button"
+                    onClick={() => onJump(lid)}
+                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11px] cursor-pointer transition hover:bg-white/5 script-safe"
+                    style={itemStyle(lid)}
+                    title={`${li.headword} ${li.liNumber ? `L${li.liNumber}` : ''} ${li.chineseGloss || ''}`.trim()}
+                  >
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="shrink-0 text-[13px] leading-none"
+                        style={{ fontFamily: "'TangutN4694', 'BabelStone Tangut', serif" }}
+                      >
+                        {li.headword}
+                      </span>
+                      {li.liNumber && <span className="font-mono text-[10px] opacity-80 shrink-0">L{li.liNumber}</span>}
+                      {preview && <span className="truncate opacity-75">{preview}</span>}
+                    </span>
+                    {(li.examples || []).length > 0 && (
+                      <span className="text-[10px] font-mono opacity-65 shrink-0">{li.examples!.length}例</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* 3. Secondary Han Mentions */}
+        {secondaryHanEntries.length > 0 && (
+          <div className="pt-1.5 border-t" style={{ borderColor: 'var(--border-hairline)' }}>
+            <button
+              type="button"
+              onClick={() => onJump('lex-han-secondary')}
+              className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
+              style={itemStyle('lex-han-secondary')}
+            >
+              <span className="truncate">{t('相關提及詞條', 'Cross-Mentions')}</span>
+              <span className="text-[10px] font-mono opacity-75 shrink-0">{secondaryHanEntries.length}</span>
+            </button>
+          </div>
+        )}
+
+        {/* 4. Related Compounds Family */}
+        {relatedCompoundsCount > 0 && (
+          <div className="pt-1 border-t" style={{ borderColor: 'var(--border-hairline)' }}>
+            <button
+              type="button"
+              onClick={() => onJump('lex-related-compounds')}
+              className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
+              style={itemStyle('lex-related-compounds')}
+            >
+              <span className="truncate">{t('詞 · 關聯構詞與複詞', 'Related Compounds')}</span>
+              <span className="text-[10px] font-mono opacity-75 shrink-0">{relatedCompoundsCount}</span>
+            </button>
+          </div>
+        )}
+
+        {/* 5. Grammar & Corpus quick anchors when "All" tab is active */}
+        {activeSection === 'all' && (
+          <div className="space-y-0.5 pt-1.5 border-t" style={{ borderColor: 'var(--border-hairline)' }}>
+            <button
+              type="button"
+              onClick={() => onJump('lex-sec-grammar')}
+              className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
+              style={itemStyle('lex-sec-grammar')}
+            >
+              <span className="truncate">{t('語法功能與規則', 'Grammar Rules')}</span>
+              <span className="text-[10px] font-mono opacity-75 shrink-0">{grammarRulesCount}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onJump('lex-sec-corpus')}
+              className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
+              style={itemStyle('lex-sec-corpus')}
+            >
+              <span className="truncate">{t('全語料庫對齊例句', 'Corpus Examples')}</span>
+              <span className="text-[10px] font-mono opacity-75 shrink-0">{corpusTotalCount}</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </nav>
+  );
+}
+
 interface TangutLexiconLookupViewProps {
   initialQuery?: string;
   onSendToGloss: (tangutText: string) => void;
@@ -1066,6 +1480,106 @@ export function TangutLexiconLookupView({
 
   // Automatic GitHub Release dictionary pack bootstrap status
   const [bootstrapStatus, setBootstrapStatus] = useState<TangutDictBootstrapStatus | null>(null);
+
+  // Sticky Lexicon Outline Sidebar state
+  const [tocOpen, setTocOpen] = useState(true);
+  const [mobileTocOpen, setMobileTocOpen] = useState(false);
+  const [activeAnchorId, setActiveAnchorId] = useState('');
+  const [forceExpandHanMap, setForceExpandHanMap] = useState<Record<number, boolean>>({});
+  const [forceExpandCompsMap, setForceExpandCompsMap] = useState<Record<number, boolean>>({});
+
+  useEffect(() => {
+    setForceExpandHanMap({});
+    setForceExpandCompsMap({});
+    setActiveAnchorId('');
+    setMobileTocOpen(false);
+  }, [result?.query]);
+
+  const { primaryHanEntries, secondaryHanEntries } = useMemo(() => {
+    if (!result) return { primaryHanEntries: [] as TangutDictEntry[], secondaryHanEntries: [] as TangutDictEntry[] };
+    const exactMatches = result.entries.filter((e) => e.headword === result.query);
+    return {
+      primaryHanEntries: exactMatches.length > 0 ? exactMatches : result.entries,
+      secondaryHanEntries:
+        exactMatches.length > 0 ? result.entries.filter((e) => e.headword !== result.query) : [],
+    };
+  }, [result]);
+
+  const handleTocJump = useCallback(
+    (anchorId: string, opts?: { expandHanIdx?: number; expandCompoundsHanIdx?: number }) => {
+      setActiveAnchorId(anchorId);
+      setMobileTocOpen(false);
+      let needsDelay = false;
+      if (opts?.expandHanIdx !== undefined) {
+        setForceExpandHanMap((prev) => ({ ...prev, [opts.expandHanIdx!]: true }));
+        needsDelay = true;
+      }
+      if (opts?.expandCompoundsHanIdx !== undefined) {
+        setForceExpandCompsMap((prev) => ({ ...prev, [opts.expandCompoundsHanIdx!]: true }));
+        needsDelay = true;
+      }
+      const doScroll = () => {
+        const el = document.getElementById(anchorId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+      if (needsDelay) {
+        window.setTimeout(doScroll, 60);
+      } else {
+        doScroll();
+      }
+    },
+    [],
+  );
+
+  // Scroll-spy for Lexicon Outline Sidebar
+  useEffect(() => {
+    if (lookupTool !== 'general' || !result) return;
+    if (activeSection !== 'dict' && activeSection !== 'all') return;
+    const ids: string[] = [];
+    primaryHanEntries.forEach((e, idx) => {
+      const p = `lex-han-${idx}`;
+      ids.push(p);
+      if (e.shapeNote) ids.push(`${p}-shape`);
+      if (e.phonNote) ids.push(`${p}-phon`);
+      const senses = e.richDetail?.senses || [];
+      if (senses.length > 0 || e.glossSummary) ids.push(`${p}-senses`);
+      senses.forEach((_, sIdx) => ids.push(`${p}-sense-${sIdx}`));
+      const comps = e.richDetail?.compounds || [];
+      if (comps.length > 0) ids.push(`${p}-compounds`);
+      comps.forEach((_, cIdx) => ids.push(`${p}-comp-${cIdx}`));
+      if ((e.richDetail?.editorNotes || []).length > 0) ids.push(`${p}-notes`);
+    });
+    if ((result.liEntries || []).length > 0) {
+      ids.push('lex-li-section');
+      (result.liEntries || []).forEach((_, lIdx) => ids.push(`lex-li-${lIdx}`));
+    }
+    if (secondaryHanEntries.length > 0) ids.push('lex-han-secondary');
+    if (result.relatedCompounds.length > 0) ids.push('lex-related-compounds');
+    if (activeSection === 'all') {
+      ids.push('lex-sec-grammar', 'lex-sec-corpus');
+    }
+
+    const targets = ids
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => Boolean(el));
+    if (targets.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((en) => en.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0 && visible[0].target.id) {
+          setActiveAnchorId(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-8% 0px -72% 0px', threshold: 0 },
+    );
+    targets.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [lookupTool, result, activeSection, primaryHanEntries, secondaryHanEntries, forceExpandHanMap, forceExpandCompsMap]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1307,7 +1821,7 @@ export function TangutLexiconLookupView({
   const directHanPages = result?.directHanPages || [];
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5 pb-16">
+    <div className="max-w-6xl mx-auto space-y-5 pb-16">
       {/* Header */}
       <div
         className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b"
@@ -2166,8 +2680,87 @@ export function TangutLexiconLookupView({
         </div>
       )}
 
-      {lookupTool === 'general' && !loading && result && (
-        <div className="space-y-6">
+      {lookupTool === 'general' && !loading && result && (() => {
+        const showDictOutline =
+          (activeSection === 'dict' || activeSection === 'all') &&
+          (primaryHanEntries.length > 0 || (result.liEntries || []).length > 0);
+        const corpusTotalCount = result.corpusTrustedTotal + result.corpusDraftTotal;
+        return (
+        <div className={showDictOutline ? 'flex flex-col lg:flex-row items-start gap-5' : 'space-y-6'}>
+          {/* Mobile Collapsible Outline Bar */}
+          {showDictOutline && (
+            <div className="w-full lg:hidden space-y-2">
+              <button
+                type="button"
+                onClick={() => setMobileTocOpen((v) => !v)}
+                className="w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl text-[12px] font-medium cursor-pointer transition"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.032)',
+                  border: '1px solid var(--border-hairline)',
+                  color: 'var(--accent)',
+                }}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <ListTree className="w-3.5 h-3.5" />
+                  <span>{t('條目快速導航（韓小忙 · 形音義詞 ／ 李範文）', 'Entry Outline (Han · Form/Phon/Gloss/Compounds · Li)')}</span>
+                </span>
+                {mobileTocOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
+              {mobileTocOpen && (
+                <LexiconOutlineSidebar
+                  primaryHanEntries={primaryHanEntries}
+                  liEntries={result.liEntries || []}
+                  secondaryHanEntries={secondaryHanEntries}
+                  relatedCompoundsCount={result.relatedCompounds.length}
+                  activeSection={activeSection}
+                  grammarRulesCount={result.grammarRules.length}
+                  corpusTotalCount={corpusTotalCount}
+                  activeAnchorId={activeAnchorId}
+                  onJump={handleTocJump}
+                  isMobile
+                />
+              )}
+            </div>
+          )}
+
+          {/* Desktop Sticky Sidebar (or compact reopen button when collapsed) */}
+          {showDictOutline && (
+            tocOpen ? (
+              <aside className="hidden lg:block w-[238px] shrink-0">
+                <LexiconOutlineSidebar
+                  primaryHanEntries={primaryHanEntries}
+                  liEntries={result.liEntries || []}
+                  secondaryHanEntries={secondaryHanEntries}
+                  relatedCompoundsCount={result.relatedCompounds.length}
+                  activeSection={activeSection}
+                  grammarRulesCount={result.grammarRules.length}
+                  corpusTotalCount={corpusTotalCount}
+                  activeAnchorId={activeAnchorId}
+                  onJump={handleTocJump}
+                  onCollapse={() => setTocOpen(false)}
+                />
+              </aside>
+            ) : (
+              <div className="hidden lg:block shrink-0 sticky top-4">
+                <button
+                  type="button"
+                  onClick={() => setTocOpen(true)}
+                  className="inline-flex flex-col items-center gap-1.5 px-2 py-2.5 rounded-xl text-[11px] font-medium cursor-pointer transition hover:opacity-90"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.032)',
+                    border: '1px solid var(--border-hairline)',
+                    color: 'var(--accent)',
+                  }}
+                  title={t('展開條目側邊導航欄', 'Expand entry outline sidebar')}
+                >
+                  <PanelLeftOpen className="w-4 h-4" />
+                  <span style={{ writingMode: 'vertical-rl' }}>{t('導航', 'TOC')}</span>
+                </button>
+              </div>
+            )
+          )}
+
+          <div className={showDictOutline ? 'flex-1 min-w-0 w-full space-y-6' : 'space-y-6'}>
           {/* ================================================================= */}
           {/* SECTION 1 (TOP): DICTIONARY DEFINITIONS + HAN & LI ORIGINAL SCANS */}
           {/* ================================================================= */}
@@ -2241,14 +2834,6 @@ export function TangutLexiconLookupView({
                 詞典中未找到「{result.query}」的直接詞條。
               </div>
             ) : (
-              (() => {
-                const exactMatches = result.entries.filter((e) => e.headword === result.query);
-                const primaryHanEntries = exactMatches.length > 0 ? exactMatches : result.entries;
-                const secondaryHanEntries =
-                  exactMatches.length > 0
-                    ? result.entries.filter((e) => e.headword !== result.query)
-                    : [];
-                return (
                   <div className="space-y-4">
                     {/* 1. Primary Han Xiaomang Entry */}
                     {primaryHanEntries.length > 0 && (
@@ -2258,6 +2843,9 @@ export function TangutLexiconLookupView({
                             key={e.id}
                             entry={e}
                             isPrimary={idx === 0 || e.headword === result.query}
+                            anchorPrefix={`lex-han-${idx}`}
+                            forceExpandDetail={Boolean(forceExpandHanMap[idx])}
+                            forceShowAllCompounds={Boolean(forceExpandCompsMap[idx])}
                             verifyingKey={verifyingKey}
                             onVerify={(key) => void handleVerifyDraft(key)}
                             onSelectQuery={(nextQ) => setQuery(nextQ)}
@@ -2273,13 +2861,14 @@ export function TangutLexiconLookupView({
 
                     {/* 2. Li Fanwen 《簡明夏漢字典》 Entry & Aligned Examples */}
                     {(result.liEntries || []).length > 0 && (
-                      <div className="space-y-2.5 pt-1">
+                      <div id="lex-li-section" className="space-y-2.5 pt-1 scroll-mt-6">
                         <div className="flex items-center justify-between gap-2 text-[12.5px] font-semibold" style={{ color: '#7dd3fc' }}>
                           <span>李範文《簡明夏漢字典》詞條與對齊例句（{result.liEntries!.length} 條）</span>
                         </div>
-                        {result.liEntries!.map((li) => (
+                        {result.liEntries!.map((li, lIdx) => (
                           <LiFanwenOcrCard
                             key={`li-card-${li.id}`}
+                            anchorId={`lex-li-${lIdx}`}
                             entry={li}
                             verifyingKey={verifyingKey}
                             onVerify={(key) => void handleVerifyDraft(key)}
@@ -2294,7 +2883,11 @@ export function TangutLexiconLookupView({
 
                     {/* 3. Secondary / Incidental Mentions in Other Han Xiaomang Entries (moved below Li Fanwen) */}
                     {secondaryHanEntries.length > 0 && (
-                      <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: 'var(--border-hairline)' }}>
+                      <div
+                        id="lex-han-secondary"
+                        className="space-y-2.5 pt-2 border-t scroll-mt-6"
+                        style={{ borderColor: 'var(--border-hairline)' }}
+                      >
                         <div className="text-[11.5px] font-medium" style={{ color: 'var(--text-muted)' }}>
                           其他字頭〔形〕／〔音〕／釋義提及「{result.query}」的相關詞條（{secondaryHanEntries.length} 條）：
                         </div>
@@ -2318,13 +2911,11 @@ export function TangutLexiconLookupView({
                       </div>
                     )}
                   </div>
-                );
-              })()
             )}
 
             {/* Related Compounds Family */}
             {result.relatedCompounds.length > 0 && (
-              <div className="space-y-2">
+              <div id="lex-related-compounds" className="space-y-2 scroll-mt-6">
                 <div className="text-[11.5px] font-medium" style={{ color: 'var(--text-muted)' }}>
                   關聯構詞與複詞詞條（點擊可切換查詢）：
                 </div>
@@ -2361,7 +2952,7 @@ export function TangutLexiconLookupView({
           {/* SECTION 2 (MIDDLE): GRAMMAR & LINGUISTIC PHENOMENA DETECTION      */}
           {/* ================================================================= */}
           {(activeSection === 'grammar' || activeSection === 'all') && (
-          <section className="space-y-2.5">
+          <section id="lex-sec-grammar" className="space-y-2.5 scroll-mt-6">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Scale className="w-4 h-4" style={{ color: '#f59e0b' }} />
@@ -2456,7 +3047,7 @@ export function TangutLexiconLookupView({
           {/* SECTION 3 (BOTTOM): WHOLE-CORPUS ALIGNED LEIPZIG EXAMPLES         */}
           {/* ================================================================= */}
           {(activeSection === 'corpus' || activeSection === 'all') && (
-          <section className="space-y-3">
+          <section id="lex-sec-corpus" className="space-y-3 scroll-mt-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Languages className="w-4 h-4" style={{ color: 'var(--emerald)' }} />
@@ -2580,8 +3171,10 @@ export function TangutLexiconLookupView({
             )}
           </section>
           )}
+          </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Unified Original Scanned Page Lightbox (Han Xiaomang 4,872 pp. + Li Fanwen 730 pp.) */}
       {activeScan && (

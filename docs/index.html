@@ -2859,6 +2859,185 @@
       background: var(--bg-subtle);
       color: var(--text-primary);
     }
+
+    /* Sticky Lexicon Entry Outline Sidebar */
+    .lex-anchor { scroll-margin-top: 76px; }
+    .lex-dict-layout {
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+    }
+    .lex-dict-main {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+    }
+    .lex-toc-aside {
+      width: 238px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 68px;
+      max-height: calc(100vh - 88px);
+      overflow-y: auto;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 12px;
+      scrollbar-width: thin;
+    }
+    .lex-toc-aside.is-collapsed {
+      width: auto;
+      padding: 6px;
+      overflow: visible;
+    }
+    .lex-toc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 9px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .lex-toc-head-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .lex-toc-icon-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 3px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 140ms ease, background 140ms ease;
+    }
+    .lex-toc-icon-btn:hover { color: var(--text-primary); background: var(--bg-subtle); }
+    .lex-toc-reopen {
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 8px;
+    }
+    .lex-toc-reopen:hover { background: var(--bg-subtle); }
+    .lex-toc-tree { display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+    .lex-toc-group { display: flex; flex-direction: column; gap: 3px; }
+    .lex-toc-sep {
+      padding-top: 7px;
+      border-top: 1px solid var(--border-hairline);
+    }
+    .lex-toc-branch {
+      margin-left: 8px;
+      padding-left: 9px;
+      border-left: 1px solid rgba(231, 201, 138, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .lex-toc-branch.is-li { border-left-color: rgba(56, 189, 248, 0.28); }
+    .lex-toc-subbranch {
+      margin-left: 9px;
+      padding-left: 8px;
+      border-left: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .lex-toc-btn {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      text-align: left;
+      padding: 4px 7px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      transition: background 130ms ease, color 130ms ease;
+    }
+    .lex-toc-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
+    .lex-toc-btn.is-root { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+    .lex-toc-btn.is-root-li { font-size: 12px; font-weight: 600; color: #7dd3fc; }
+    .lex-toc-btn.is-sense { font-size: 11px; padding: 3px 6px; align-items: baseline; justify-content: flex-start; gap: 4px; }
+    .lex-toc-btn.is-active {
+      background: rgba(231, 201, 138, 0.16);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .lex-toc-btn.is-root-li.is-active {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+    }
+    [data-theme="ivory"] .lex-toc-btn.is-root-li,
+    [data-theme="sepia"] .lex-toc-btn.is-root-li { color: #0369a1; }
+    [data-theme="ivory"] .lex-toc-btn.is-root-li.is-active,
+    [data-theme="sepia"] .lex-toc-btn.is-root-li.is-active { background: rgba(3, 105, 161, 0.12); color: #0369a1; }
+    [data-theme="ivory"] .lex-toc-btn.is-active,
+    [data-theme="sepia"] .lex-toc-btn.is-active { background: rgba(154, 109, 31, 0.14); }
+    .lex-toc-lbl { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+    .lex-toc-trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lex-toc-key { font-weight: 600; color: var(--accent); flex-shrink: 0; }
+    .lex-toc-cnt { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 10px; opacity: 0.72; flex-shrink: 0; }
+    .lex-toc-more {
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font-size: 10.5px;
+      text-align: left;
+      padding: 3px 6px;
+      cursor: pointer;
+    }
+    .lex-toc-more:hover { text-decoration: underline; }
+    .lex-toc-mobile-wrap { display: none; width: 100%; margin-bottom: 12px; }
+    .lex-toc-mobile-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 13px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lex-toc-mobile-body {
+      margin-top: 8px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      padding: 10px 12px;
+    }
+    @media (max-width: 960px) {
+      .lex-dict-layout { flex-direction: column; gap: 0; }
+      .lex-toc-aside { display: none; }
+      .lex-toc-mobile-wrap { display: block; }
+    }
   </style>
 </head>
 <body>
@@ -4119,7 +4298,7 @@ npm start
   </div>
 
   <script src="./tangut-synth.js?v=20261218f"></script>
-  <script src="./app.js?v=20261220c"></script>
+  <script src="./app.js?v=20261220d"></script>
   <script>
     function setLang(lang) {
       document.documentElement.setAttribute('data-lang', lang);
