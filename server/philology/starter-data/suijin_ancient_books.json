@@ -9,9 +9,10 @@
     "citation": "GX2024.11 擬音（Tangut N4694）；參校史金波・聶鴻音《西夏文本〈碎金〉研究》（1995）、韓小忙《西夏文詞典》。",
     "description": "完整收錄西夏文蒙學經典《新集碎金置掌文》（簡稱《碎金》）之封面題頁、宣徽正息齊文智序、正文首題、一百聯五言韻文及尾題。上方依傳統豎排古籍筒子頁版式呈獻原典，下方提供逐句對齊之萊比錫逐詞標註與語文學簡析。",
     "coverImages": {
-      "main": "/ancient-books/suijin-cover-main.png",
-      "sub": "/ancient-books/suijin-cover-sub.png",
-      "caption": "《新集碎金置掌文一卷》古籍豎排題頁"
+      "main": "./ancient-books/suijin-cover-main.png",
+      "sub": "./ancient-books/suijin-cover-sub.png",
+      "caption": "《新集碎金置掌文一卷》古籍豎排題頁",
+      "captionEn": "Vertical Woodblock Title Page of Xinji Suijin Zhizhangwen, One Scroll"
     },
     "columnsPerHalfPage": 5,
     "charsPerColumn": 11,
@@ -30,7 +31,8 @@
             "folioRef": "碎金 1A1",
             "entryKeys": [
               "aca8c0779c1cfb1be1b6f608"
-            ]
+            ],
+            "labelEn": "Preface Title"
           },
           {
             "id": "col-preface-01",
@@ -40,7 +42,8 @@
             "folioRef": "碎金 1A–2A",
             "entryKeys": [
               "cde94ee7bf1f6f6d216b85d2"
-            ]
+            ],
+            "labelEn": "Preface L1"
           },
           {
             "id": "col-preface-02",
@@ -52,7 +55,8 @@
               "cde94ee7bf1f6f6d216b85d2",
               "c8c4cbd6db10a93615c4037c",
               "9143ed63bfd3cc24afc0f7e8"
-            ]
+            ],
+            "labelEn": "Preface L2"
           },
           {
             "id": "col-preface-03",
@@ -62,7 +66,8 @@
             "folioRef": "碎金 1A–2A",
             "entryKeys": [
               "9143ed63bfd3cc24afc0f7e8"
-            ]
+            ],
+            "labelEn": "Preface L3"
           },
           {
             "id": "col-preface-04",
@@ -73,7 +78,8 @@
             "entryKeys": [
               "9143ed63bfd3cc24afc0f7e8",
               "1dbf0ff0709dcfb5c25ed5e3"
-            ]
+            ],
+            "labelEn": "Preface L4"
           }
         ],
         "leftHalf": [
@@ -86,7 +92,8 @@
             "entryKeys": [
               "1dbf0ff0709dcfb5c25ed5e3",
               "67cbf39d2b4357e3a974a85b"
-            ]
+            ],
+            "labelEn": "Preface L5"
           },
           {
             "id": "col-preface-06",
@@ -97,7 +104,8 @@
             "entryKeys": [
               "67cbf39d2b4357e3a974a85b",
               "2d45856d28b857f1d7b49a3c"
-            ]
+            ],
+            "labelEn": "Preface L6"
           },
           {
             "id": "col-preface-07",
@@ -108,7 +116,8 @@
             "entryKeys": [
               "2d45856d28b857f1d7b49a3c",
               "4598604c736f40d98dc4a90b"
-            ]
+            ],
+            "labelEn": "Preface L7"
           },
           {
             "id": "col-preface-08",
@@ -119,7 +128,8 @@
             "entryKeys": [
               "4598604c736f40d98dc4a90b",
               "8066f28402651cfbde24bd08"
-            ]
+            ],
+            "labelEn": "Preface L8"
           },
           {
             "id": "col-preface-09",
@@ -130,9 +140,11 @@
             "entryKeys": [
               "8066f28402651cfbde24bd08",
               "e71b84eccec8d64f3f6bdb37"
-            ]
+            ],
+            "labelEn": "Preface L9"
           }
-        ]
+        ],
+        "sectionEn": "Preface"
       },
       {
         "folioNumber": 2,
@@ -149,7 +161,8 @@
               "e71b84eccec8d64f3f6bdb37",
               "13db5f2462f929aa8f0e079c",
               "43ef3684c019d45fc9b4d60e"
-            ]
+            ],
+            "labelEn": "Preface L10"
           },
           {
             "id": "col-preface-11",
@@ -160,7 +173,8 @@
             "entryKeys": [
               "43ef3684c019d45fc9b4d60e",
               "c4eeaf719ea1a03a71bb972a"
-            ]
+            ],
+            "labelEn": "Preface L11"
           },
           {
             "id": "col-preface-12",
@@ -171,7 +185,8 @@
             "entryKeys": [
               "c4eeaf719ea1a03a71bb972a",
               "d7e2aace3989c3c1271524ac"
-            ]
+            ],
+            "labelEn": "Preface L12"
           },
           {
             "id": "col-preface-13",
@@ -181,7 +196,8 @@
             "folioRef": "碎金 1A–2A",
             "entryKeys": [
               "d7e2aace3989c3c1271524ac"
-            ]
+            ],
+            "labelEn": "Preface L13"
           },
           {
             "id": "col-main-title",
@@ -191,7 +207,8 @@
             "folioRef": "碎金 2A3",
             "entryKeys": [
               "ba6080c012d8927b41c6b5bd"
-            ]
+            ],
+            "labelEn": "Main Title"
           }
         ],
         "leftHalf": [
@@ -203,7 +220,8 @@
             "folioRef": "碎金 2A14",
             "entryKeys": [
               "8c28bcd19e49ef9298fb7398"
-            ]
+            ],
+            "labelEn": "Couplet 1"
           },
           {
             "id": "col-couplet-002",
@@ -213,7 +231,8 @@
             "folioRef": "碎金 2A5",
             "entryKeys": [
               "38540085c6308d75946e3c53"
-            ]
+            ],
+            "labelEn": "Couplet 2"
           },
           {
             "id": "col-couplet-003",
@@ -223,7 +242,8 @@
             "folioRef": "碎金 2A6",
             "entryKeys": [
               "06d6ab7196575617de510544"
-            ]
+            ],
+            "labelEn": "Couplet 3"
           },
           {
             "id": "col-couplet-004",
@@ -233,7 +253,8 @@
             "folioRef": "碎金 2B1",
             "entryKeys": [
               "a5de9251261e461831dc654d"
-            ]
+            ],
+            "labelEn": "Couplet 4"
           },
           {
             "id": "col-couplet-005",
@@ -243,9 +264,11 @@
             "folioRef": "碎金 2B1",
             "entryKeys": [
               "26d94d7e11c2a589a47e9440"
-            ]
+            ],
+            "labelEn": "Couplet 5"
           }
-        ]
+        ],
+        "sectionEn": "Preface & Main Text"
       },
       {
         "folioNumber": 3,
@@ -260,7 +283,8 @@
             "folioRef": "碎金 2B3",
             "entryKeys": [
               "8e1393f4dd91e9a90f795b35"
-            ]
+            ],
+            "labelEn": "Couplet 6"
           },
           {
             "id": "col-couplet-007",
@@ -270,7 +294,8 @@
             "folioRef": "碎金 2B4",
             "entryKeys": [
               "c6e66d145363507aa4dad86b"
-            ]
+            ],
+            "labelEn": "Couplet 7"
           },
           {
             "id": "col-couplet-008",
@@ -280,7 +305,8 @@
             "folioRef": "碎金 2B5",
             "entryKeys": [
               "407d51ea9c7cb4013e6c48ea"
-            ]
+            ],
+            "labelEn": "Couplet 8"
           },
           {
             "id": "col-couplet-009",
@@ -290,7 +316,8 @@
             "folioRef": "碎金 2B6",
             "entryKeys": [
               "9fc3ff2531f1a865b0915e85"
-            ]
+            ],
+            "labelEn": "Couplet 9"
           },
           {
             "id": "col-couplet-010",
@@ -300,7 +327,8 @@
             "folioRef": "碎金 3A1",
             "entryKeys": [
               "80f0c261ff42ea744305f347"
-            ]
+            ],
+            "labelEn": "Couplet 10"
           }
         ],
         "leftHalf": [
@@ -312,7 +340,8 @@
             "folioRef": "碎金 3A2",
             "entryKeys": [
               "13fc1483ca8946b4291902c9"
-            ]
+            ],
+            "labelEn": "Couplet 11"
           },
           {
             "id": "col-couplet-012",
@@ -322,7 +351,8 @@
             "folioRef": "碎金 3A3",
             "entryKeys": [
               "1f42e3fd03f12b65abd57a21"
-            ]
+            ],
+            "labelEn": "Couplet 12"
           },
           {
             "id": "col-couplet-013",
@@ -332,7 +362,8 @@
             "folioRef": "碎金 3A4",
             "entryKeys": [
               "7ef006639607299fe93584fc"
-            ]
+            ],
+            "labelEn": "Couplet 13"
           },
           {
             "id": "col-couplet-014",
@@ -342,7 +373,8 @@
             "folioRef": "碎金 3A5",
             "entryKeys": [
               "9ee6ab8208ac2634841a0bbf"
-            ]
+            ],
+            "labelEn": "Couplet 14"
           },
           {
             "id": "col-couplet-015",
@@ -352,9 +384,11 @@
             "folioRef": "碎金 3A6",
             "entryKeys": [
               "e963ff9cc9555c38d212a20d"
-            ]
+            ],
+            "labelEn": "Couplet 15"
           }
-        ]
+        ],
+        "sectionEn": "Five-Character Main Text"
       },
       {
         "folioNumber": 4,
@@ -369,7 +403,8 @@
             "folioRef": "碎金 3B1",
             "entryKeys": [
               "4520ddb9c6582216d425cbd5"
-            ]
+            ],
+            "labelEn": "Couplet 16"
           },
           {
             "id": "col-couplet-017",
@@ -379,7 +414,8 @@
             "folioRef": "碎金 3B2",
             "entryKeys": [
               "467d33b2fe156299c66b5216"
-            ]
+            ],
+            "labelEn": "Couplet 17"
           },
           {
             "id": "col-couplet-018",
@@ -389,7 +425,8 @@
             "folioRef": "碎金 3B3",
             "entryKeys": [
               "27f0e45b3800f28f61b0810c"
-            ]
+            ],
+            "labelEn": "Couplet 18"
           },
           {
             "id": "col-couplet-019",
@@ -399,7 +436,8 @@
             "folioRef": "碎金 3B4",
             "entryKeys": [
               "ebea55c66e54cc58f44db529"
-            ]
+            ],
+            "labelEn": "Couplet 19"
           },
           {
             "id": "col-couplet-020",
@@ -409,7 +447,8 @@
             "folioRef": "碎金 3B5",
             "entryKeys": [
               "7f251f899a4b97bfba97b43e"
-            ]
+            ],
+            "labelEn": "Couplet 20"
           }
         ],
         "leftHalf": [
@@ -421,7 +460,8 @@
             "folioRef": "碎金 3B6",
             "entryKeys": [
               "439e242b56758eee334a5e40"
-            ]
+            ],
+            "labelEn": "Couplet 21"
           },
           {
             "id": "col-couplet-022",
@@ -431,7 +471,8 @@
             "folioRef": "碎金 4A1",
             "entryKeys": [
               "4d04e9ab14d009b077591041"
-            ]
+            ],
+            "labelEn": "Couplet 22"
           },
           {
             "id": "col-couplet-023",
@@ -441,7 +482,8 @@
             "folioRef": "碎金 4A2",
             "entryKeys": [
               "473b575c2dea4772a8d4056e"
-            ]
+            ],
+            "labelEn": "Couplet 23"
           },
           {
             "id": "col-couplet-024",
@@ -451,7 +493,8 @@
             "folioRef": "",
             "entryKeys": [
               "048755dc9ed5d0e6b08b9d35"
-            ]
+            ],
+            "labelEn": "Couplet 24"
           },
           {
             "id": "col-couplet-025",
@@ -461,9 +504,11 @@
             "folioRef": "碎金 4A4",
             "entryKeys": [
               "3abb7d1ed13f087d7cc15345"
-            ]
+            ],
+            "labelEn": "Couplet 25"
           }
-        ]
+        ],
+        "sectionEn": "Five-Character Main Text"
       },
       {
         "folioNumber": 5,
@@ -478,7 +523,8 @@
             "folioRef": "碎金 4A15",
             "entryKeys": [
               "0b48f5dcff05b038829f8586"
-            ]
+            ],
+            "labelEn": "Couplet 26"
           },
           {
             "id": "col-couplet-027",
@@ -488,7 +534,8 @@
             "folioRef": "碎金 4A6",
             "entryKeys": [
               "13dd6856f0334f97beeddf88"
-            ]
+            ],
+            "labelEn": "Couplet 27"
           },
           {
             "id": "col-couplet-028",
@@ -498,7 +545,8 @@
             "folioRef": "碎金 4B1",
             "entryKeys": [
               "78741f3e8327af0fb0f1a6ff"
-            ]
+            ],
+            "labelEn": "Couplet 28"
           },
           {
             "id": "col-couplet-029",
@@ -508,7 +556,8 @@
             "folioRef": "碎金 4B2",
             "entryKeys": [
               "69e0a494a8129ef3b941907d"
-            ]
+            ],
+            "labelEn": "Couplet 29"
           },
           {
             "id": "col-couplet-030",
@@ -518,7 +567,8 @@
             "folioRef": "碎金 4B3",
             "entryKeys": [
               "2bc7c4517e323ad870771fa0"
-            ]
+            ],
+            "labelEn": "Couplet 30"
           }
         ],
         "leftHalf": [
@@ -530,7 +580,8 @@
             "folioRef": "碎金 4B4",
             "entryKeys": [
               "e5800ec887fd8dae96a36494"
-            ]
+            ],
+            "labelEn": "Couplet 31"
           },
           {
             "id": "col-couplet-032",
@@ -540,7 +591,8 @@
             "folioRef": "碎金 4B5",
             "entryKeys": [
               "504ad64911606b681e173cf0"
-            ]
+            ],
+            "labelEn": "Couplet 32"
           },
           {
             "id": "col-couplet-033",
@@ -550,7 +602,8 @@
             "folioRef": "碎金 4B6",
             "entryKeys": [
               "585e3040d6445ebfb9fed46e"
-            ]
+            ],
+            "labelEn": "Couplet 33"
           },
           {
             "id": "col-couplet-034",
@@ -560,7 +613,8 @@
             "folioRef": "碎金 5A1",
             "entryKeys": [
               "040b36b7c6800ea67b8aff2b"
-            ]
+            ],
+            "labelEn": "Couplet 34"
           },
           {
             "id": "col-couplet-035",
@@ -570,9 +624,11 @@
             "folioRef": "碎金 5A2",
             "entryKeys": [
               "914de2ac99a1dbdb567e670b"
-            ]
+            ],
+            "labelEn": "Couplet 35"
           }
-        ]
+        ],
+        "sectionEn": "Five-Character Main Text"
       },
       {
         "folioNumber": 6,
@@ -587,7 +643,8 @@
             "folioRef": "碎金 5A3",
             "entryKeys": [
               "e2eace385c6d672187bee9ca"
-            ]
+            ],
+            "labelEn": "Couplet 36"
           },
           {
             "id": "col-couplet-037",
@@ -597,7 +654,8 @@
             "folioRef": "碎金 5A4",
             "entryKeys": [
               "2ba586e42bd9bac38d74321a"
-            ]
+            ],
+            "labelEn": "Couplet 37"
           },
           {
             "id": "col-couplet-038",
@@ -607,7 +665,8 @@
             "folioRef": "碎金 5A5",
             "entryKeys": [
               "3c0ce0c91b18f8872a9046a0"
-            ]
+            ],
+            "labelEn": "Couplet 38"
           },
           {
             "id": "col-couplet-039",
@@ -617,7 +676,8 @@
             "folioRef": "碎金 5A6",
             "entryKeys": [
               "53ed75fe4503203fa905140b"
-            ]
+            ],
+            "labelEn": "Couplet 39"
           },
           {
             "id": "col-couplet-040",
@@ -627,7 +687,8 @@
             "folioRef": "碎金 5B1",
             "entryKeys": [
               "b86714c68c003cfe6e358b15"
-            ]
+            ],
+            "labelEn": "Couplet 40"
           }
         ],
         "leftHalf": [
@@ -639,7 +700,8 @@
             "folioRef": "碎金 5B2",
             "entryKeys": [
               "1b01b34783f1d177ccfb772a"
-            ]
+            ],
+            "labelEn": "Couplet 41"
           },
           {
             "id": "col-couplet-042",
@@ -649,7 +711,8 @@
             "folioRef": "",
             "entryKeys": [
               "a847c393ccc3c61408eb9603"
-            ]
+            ],
+            "labelEn": "Couplet 42"
           },
           {
             "id": "col-couplet-043",
@@ -659,7 +722,8 @@
             "folioRef": "",
             "entryKeys": [
               "6f7818a61afec0564ee70028"
-            ]
+            ],
+            "labelEn": "Couplet 43"
           },
           {
             "id": "col-couplet-044",
@@ -669,7 +733,8 @@
             "folioRef": "",
             "entryKeys": [
               "13c986c8d9bc9644a1997bf6"
-            ]
+            ],
+            "labelEn": "Couplet 44"
           },
           {
             "id": "col-couplet-045",
@@ -679,9 +744,11 @@
             "folioRef": "",
             "entryKeys": [
               "628089385b5b33bd19f68fc2"
-            ]
+            ],
+            "labelEn": "Couplet 45"
           }
-        ]
+        ],
+        "sectionEn": "Five-Character Main Text"
       },
       {
         "folioNumber": 7,
@@ -696,7 +763,8 @@
             "folioRef": "",
             "entryKeys": [
               "daa72c8b50d00edca0d09684"
-            ]
+            ],
+            "labelEn": "Couplet 46"
           },
           {
             "id": "col-couplet-047",
@@ -706,7 +774,8 @@
             "folioRef": "",
             "entryKeys": [
               "991562104437bd992de2f2f9"
-            ]
+            ],
+            "labelEn": "Couplet 47"
           },
           {
             "id": "col-couplet-048",
@@ -716,7 +785,8 @@
             "folioRef": "碎金 6A3",
             "entryKeys": [
               "e7d6940edcd277d72b474d94"
-            ]
+            ],
+            "labelEn": "Couplet 48"
           },
           {
             "id": "col-couplet-049",
@@ -726,7 +796,8 @@
             "folioRef": "碎金 6A4",
             "entryKeys": [
               "d7bc2b5d60af301f1f48bdda"
-            ]
+            ],
+            "labelEn": "Couplet 49"
           },
           {
             "id": "col-couplet-050",
@@ -736,7 +807,8 @@
             "folioRef": "",
             "entryKeys": [
               "839308c4d4aa632018183c09"
-            ]
+            ],
+            "labelEn": "Couplet 50"
           }
         ],
         "leftHalf": [
@@ -748,7 +820,8 @@
             "folioRef": "",
             "entryKeys": [
               "7c1a9a03bdbbb9a46f757881"
-            ]
+            ],
+            "labelEn": "Couplet 51"
           },
           {
             "id": "col-couplet-052",
@@ -758,7 +831,8 @@
             "folioRef": "",
             "entryKeys": [
               "b4669ae7e19be80f9569bfe0"
-            ]
+            ],
+            "labelEn": "Couplet 52"
           },
           {
             "id": "col-couplet-053",
@@ -768,7 +842,8 @@
             "folioRef": "",
             "entryKeys": [
               "1310c02e118c99483da3c6a6"
-            ]
+            ],
+            "labelEn": "Couplet 53"
           },
           {
             "id": "col-couplet-054",
@@ -778,7 +853,8 @@
             "folioRef": "碎金 6B3",
             "entryKeys": [
               "4dad4715522ce37cb5ea1595"
-            ]
+            ],
+            "labelEn": "Couplet 54"
           },
           {
             "id": "col-couplet-055",
@@ -788,9 +864,11 @@
             "folioRef": "碎金 6B4",
             "entryKeys": [
               "30a83fb075e1db88a0281711"
-            ]
+            ],
+            "labelEn": "Couplet 55"
           }
-        ]
+        ],
+        "sectionEn": "Five-Character Main Text"
       },
       {
         "folioNumber": 8,
@@ -805,7 +883,8 @@
             "folioRef": "碎金6B5",
             "entryKeys": [
               "695a4465b8bb4b1aa66e3ad3"
-            ]
+            ],
+            "labelEn": "Couplet 56"
           },
           {
             "id": "col-couplet-057",
@@ -815,7 +894,8 @@
             "folioRef": "碎金6B6",
             "entryKeys": [
               "ba2ad9c4875ac4ae192277b3"
-            ]
+            ],
+            "labelEn": "Couplet 57"
           },
           {
             "id": "col-couplet-058",
@@ -825,7 +905,8 @@
             "folioRef": "碎金7A1",
             "entryKeys": [
               "b35fdcfa3f8d62c97a60ea4b"
-            ]
+            ],
+            "labelEn": "Couplet 58"
           },
           {
             "id": "col-couplet-059",
@@ -835,7 +916,8 @@
             "folioRef": "碎金7A2",
             "entryKeys": [
               "99429c9411f08a59ef4ae32f"
-            ]
+            ],
+            "labelEn": "Couplet 59"
           },
           {
             "id": "col-couplet-060",
@@ -845,7 +927,8 @@
             "folioRef": "碎金7A3",
             "entryKeys": [
               "0e312627297f4c716e4a0f82"
-            ]
+            ],
+            "labelEn": "Couplet 60"
           }
         ],
         "leftHalf": [
@@ -857,7 +940,8 @@
             "folioRef": "碎金7A4",
             "entryKeys": [
               "04e9c46b465b7e9ed1377223"
-            ]
+            ],
+            "labelEn": "Couplet 61"
           },
           {
             "id": "col-couplet-062",
@@ -867,7 +951,8 @@
             "folioRef": "碎金7A5",
             "entryKeys": [
               "366eb24e9a0d8aa5b6a27f4a"
-            ]
+            ],
+            "labelEn": "Couplet 62"
           },
           {
             "id": "col-couplet-063",
@@ -877,7 +962,8 @@
             "folioRef": "碎金7A6",
             "entryKeys": [
               "b2d1b5e7d8bb3254867c8214"
-            ]
+            ],
+            "labelEn": "Couplet 63"
           },
           {
             "id": "col-couplet-064",
@@ -887,7 +973,8 @@
             "folioRef": "碎金7B1",
             "entryKeys": [
               "014cc9e2ac8e6b99668c1020"
-            ]
+            ],
+            "labelEn": "Couplet 64"
           },
           {
             "id": "col-couplet-065",
@@ -897,9 +984,11 @@
             "folioRef": "碎金7B2",
             "entryKeys": [
               "94964c8bb6362f8b212e5c1a"
-            ]
+            ],
+            "labelEn": "Couplet 65"
           }
-        ]
+        ],
+        "sectionEn": "Five-Character Main Text"
       },
       {
         "folioNumber": 9,
@@ -914,7 +1003,8 @@
             "folioRef": "碎金7B3",
             "entryKeys": [
               "366f330befa7c80f16a152c8"
-            ]
+            ],
+            "labelEn": "Couplet 66"
           },
           {
             "id": "col-couplet-067",
@@ -924,7 +1014,8 @@
             "folioRef": "碎金7B4",
             "entryKeys": [
               "1dd497b190011e7e869feb61"
-            ]
+            ],
+            "labelEn": "Couplet 67"
           },
           {
             "id": "col-couplet-068",
@@ -934,7 +1025,8 @@
             "folioRef": "碎金7B5",
             "entryKeys": [
               "3882cd76c6fe02739781890e"
-            ]
+            ],
+            "labelEn": "Couplet 68"
           },
           {
             "id": "col-couplet-069",
@@ -944,7 +1036,8 @@
             "folioRef": "碎金7B6",
             "entryKeys": [
               "f02529684e2fe9de84c0a3ef"
-            ]
+            ],
+            "labelEn": "Couplet 69"
           },
           {
             "id": "col-couplet-070",
@@ -954,7 +1047,8 @@
             "folioRef": "碎金8A1",
             "entryKeys": [
               "779d8e1ae0df6ad58deaecb1"
-            ]
+            ],
+            "labelEn": "Couplet 70"
           }
         ],
         "leftHalf": [
@@ -966,7 +1060,8 @@
             "folioRef": "碎金8A2",
             "entryKeys": [
               "9505eefb4d2da4ec5dd4b871"
-            ]
+            ],
+            "labelEn": "Couplet 71"
           },
           {
             "id": "col-couplet-072",
@@ -976,7 +1071,8 @@
             "folioRef": "碎金8A3",
             "entryKeys": [
               "d7fa4f883844f2921c22a0f1"
-            ]
+            ],
+            "labelEn": "Couplet 72"
           },
           {
             "id": "col-couplet-073",
@@ -986,7 +1082,8 @@
             "folioRef": "碎金8A4",
             "entryKeys": [
               "17ab45a8da503dbcef8a1cee"
-            ]
+            ],
+            "labelEn": "Couplet 73"
           },
           {
             "id": "col-couplet-074",
@@ -996,7 +1093,8 @@
             "folioRef": "碎金8A5",
             "entryKeys": [
               "eecf2b1cdbfd5315b97de7fb"
-            ]
+            ],
+            "labelEn": "Couplet 74"
           },
           {
             "id": "col-couplet-075",
@@ -1006,9 +1104,11 @@
             "folioRef": "碎金8A6",
             "entryKeys": [
               "14816bbd97e9ec4443b47783"
-            ]
+            ],
+            "labelEn": "Couplet 75"
           }
-        ]
+        ],
+        "sectionEn": "Five-Character Main Text"
       },
       {
         "folioNumber": 10,
@@ -1023,7 +1123,8 @@
             "folioRef": "碎金8B1",
             "entryKeys": [
               "b2fae035c6681a6cd38e1823"
-            ]
+            ],
+            "labelEn": "Couplet 76"
           },
           {
             "id": "col-couplet-077",
@@ -1033,7 +1134,8 @@
             "folioRef": "碎金8B2",
             "entryKeys": [
               "c00cbb6d0ea12536135af67f"
-            ]
+            ],
+            "labelEn": "Couplet 77"
           },
           {
             "id": "col-couplet-078",
@@ -1043,7 +1145,8 @@
             "folioRef": "碎金8B3",
             "entryKeys": [
               "fea55b29d33f7150cabf928c"
-            ]
+            ],
+            "labelEn": "Couplet 78"
           },
           {
             "id": "col-couplet-079",
@@ -1053,7 +1156,8 @@
             "folioRef": "碎金8B4",
             "entryKeys": [
               "c2d915a5516ad1f9d4b131dd"
-            ]
+            ],
+            "labelEn": "Couplet 79"
           },
           {
             "id": "col-couplet-080",
@@ -1063,7 +1167,8 @@
             "folioRef": "碎金8B5",
             "entryKeys": [
               "ef55a416df96a89748e5dc43"
-            ]
+            ],
+            "labelEn": "Couplet 80"
           }
         ],
         "leftHalf": [
@@ -1075,7 +1180,8 @@
             "folioRef": "碎金8B6",
             "entryKeys": [
               "df44b93736274c9277d28760"
-            ]
+            ],
+            "labelEn": "Couplet 81"
           },
           {
             "id": "col-couplet-082",
@@ -1085,7 +1191,8 @@
             "folioRef": "碎金9A1",
             "entryKeys": [
               "479f323e6eccca416711074f"
-            ]
+            ],
+            "labelEn": "Couplet 82"
           },
           {
             "id": "col-couplet-083",
@@ -1095,7 +1202,8 @@
             "folioRef": "碎金9A2",
             "entryKeys": [
               "b4abc99090b66463998804f1"
-            ]
+            ],
+            "labelEn": "Couplet 83"
           },
           {
             "id": "col-couplet-084",
@@ -1105,7 +1213,8 @@
             "folioRef": "碎金9A3",
             "entryKeys": [
               "7be54d17eb7aef62f47c70a1"
-            ]
+            ],
+            "labelEn": "Couplet 84"
           },
           {
             "id": "col-couplet-085",
@@ -1115,9 +1224,11 @@
             "folioRef": "碎金9A14",
             "entryKeys": [
               "410604ff22d52244a244f58b"
-            ]
+            ],
+            "labelEn": "Couplet 85"
           }
-        ]
+        ],
+        "sectionEn": "Five-Character Main Text"
       },
       {
         "folioNumber": 11,
@@ -1132,7 +1243,8 @@
             "folioRef": "碎金9A5",
             "entryKeys": [
               "cc57c180afeffd124d55237e"
-            ]
+            ],
+            "labelEn": "Couplet 86"
           },
           {
             "id": "col-couplet-087",
@@ -1142,7 +1254,8 @@
             "folioRef": "碎金9A6",
             "entryKeys": [
               "842c25c38139895ea692bcda"
-            ]
+            ],
+            "labelEn": "Couplet 87"
           },
           {
             "id": "col-couplet-088",
@@ -1152,7 +1265,8 @@
             "folioRef": "碎金9B1",
             "entryKeys": [
               "d4a1efb019d43ee9485b590b"
-            ]
+            ],
+            "labelEn": "Couplet 88"
           },
           {
             "id": "col-couplet-089",
@@ -1162,7 +1276,8 @@
             "folioRef": "碎金9B2",
             "entryKeys": [
               "b119bc235bd60a601426d5e5"
-            ]
+            ],
+            "labelEn": "Couplet 89"
           },
           {
             "id": "col-couplet-090",
@@ -1172,7 +1287,8 @@
             "folioRef": "碎金9B3",
             "entryKeys": [
               "96a4d4365c902dee09818de5"
-            ]
+            ],
+            "labelEn": "Couplet 90"
           }
         ],
         "leftHalf": [
@@ -1184,7 +1300,8 @@
             "folioRef": "碎金9B4",
             "entryKeys": [
               "7581235396c0b56667a38fd5"
-            ]
+            ],
+            "labelEn": "Couplet 91"
           },
           {
             "id": "col-couplet-092",
@@ -1194,7 +1311,8 @@
             "folioRef": "碎金9B5",
             "entryKeys": [
               "e08ed02da929b92cdc202b8a"
-            ]
+            ],
+            "labelEn": "Couplet 92"
           },
           {
             "id": "col-couplet-093",
@@ -1204,7 +1322,8 @@
             "folioRef": "碎金9B6",
             "entryKeys": [
               "46ba38a9b6b07e8c093675a2"
-            ]
+            ],
+            "labelEn": "Couplet 93"
           },
           {
             "id": "col-couplet-094",
@@ -1214,7 +1333,8 @@
             "folioRef": "碎金10A1",
             "entryKeys": [
               "f698b5336876fb446f9c8ddf"
-            ]
+            ],
+            "labelEn": "Couplet 94"
           },
           {
             "id": "col-couplet-095",
@@ -1224,9 +1344,11 @@
             "folioRef": "碎金10A2",
             "entryKeys": [
               "48e18e78c358890059c34861"
-            ]
+            ],
+            "labelEn": "Couplet 95"
           }
-        ]
+        ],
+        "sectionEn": "Five-Character Main Text"
       },
       {
         "folioNumber": 12,
@@ -1241,7 +1363,8 @@
             "folioRef": "碎金10A3",
             "entryKeys": [
               "34e129571c63fe19524f7ed8"
-            ]
+            ],
+            "labelEn": "Couplet 96"
           },
           {
             "id": "col-couplet-097",
@@ -1251,7 +1374,8 @@
             "folioRef": "碎金10A4",
             "entryKeys": [
               "d05652feccbdafcb83dd41b3"
-            ]
+            ],
+            "labelEn": "Couplet 97"
           },
           {
             "id": "col-couplet-098",
@@ -1261,7 +1385,8 @@
             "folioRef": "碎金10A5",
             "entryKeys": [
               "09ceca40908c07a30c1fc5b2"
-            ]
+            ],
+            "labelEn": "Couplet 98"
           },
           {
             "id": "col-couplet-099",
@@ -1271,7 +1396,8 @@
             "folioRef": "碎金10A6",
             "entryKeys": [
               "2ddb8259d2175dff6835a3c5"
-            ]
+            ],
+            "labelEn": "Couplet 99"
           },
           {
             "id": "col-couplet-100",
@@ -1281,7 +1407,8 @@
             "folioRef": "碎金10B1",
             "entryKeys": [
               "79e9e56f990a059ab0cb1862"
-            ]
+            ],
+            "labelEn": "Couplet 100"
           }
         ],
         "leftHalf": [
@@ -1293,11 +1420,17 @@
             "folioRef": "碎金 10B2",
             "entryKeys": [
               "a3af5cee4b5230bd77f04cdb"
-            ]
+            ],
+            "labelEn": "Colophon"
           }
-        ]
+        ],
+        "sectionEn": "Main Text & Colophon"
       }
     ],
-    "updatedAt": "2026-12-19T20:00:00Z"
+    "updatedAt": "2026-12-19T20:00:00Z",
+    "titleEn": "Suijin (Xinji Suijin Zhizhangwen: Newly Compiled Fragments of Gold Held in the Palm)",
+    "subtitleEn": "Tangut Five-Character Rhymed Primer · Composed by Xiqi Wenzhi, Director of the Bureau of Audience Ceremonies · Complete Preface & 100 Couplets",
+    "citationEn": "GX2024.11 phonological reconstruction (Tangut N4694) with Yue Ji-style Leipzig glossing; collated against Shi Jinbo & Nie Hongyin (1995), A Study of the Tangut Text Suijin, and Han Xiaomang, Dictionary of Tangut.",
+    "descriptionEn": "A complete digital critical edition of the secular Tangut rhymed primer Xinji Suijin Zhizhangwen (abbreviated Suijin, 'Fragments of Gold'), comprising the title page, Xiqi Wenzhi's preface, main title, all one hundred five-character couplets, and colophon. Displayed above in traditional vertical woodblock butterfly-folio layout, with aligned Leipzig interlinear glosses and philological notes below."
   }
 ]

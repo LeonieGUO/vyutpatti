@@ -431,7 +431,7 @@
 
   async function loadCorpus() {
     if (STATE.cache.corpus) return STATE.cache.corpus;
-    const res = await fetch('./webdata/juyongguan_corpus.json');
+    const res = await fetch('./webdata/juyongguan_corpus.json?v=20261220b');
     if (!res.ok) throw new Error('Failed to load juyongguan_corpus.json');
     STATE.cache.corpus = await res.json();
     return STATE.cache.corpus;
@@ -537,8 +537,8 @@
   }
 
   const ANCIENT_BOOK_CATALOG = [
-    { id: 'suijin', labelZh: '《碎金》（新集碎金置掌文）(116)', labelEn: 'Suijin · Woodblock (116)', url: './webdata/suijin_ancient_book.json?v=20261219c' },
-    { id: 'ezang15', labelZh: '《俄藏15·大般若波羅蜜多經》（精選卷首與彩版）(69)', labelEn: 'Ezang 15 · Mahāprajñāpāramitā (69)', url: './webdata/ezang15_ancient_book.json?v=20261220a' },
+    { id: 'suijin', labelZh: '《碎金》（新集碎金置掌文）(116)', labelEn: 'Suijin · Woodblock (116)', url: './webdata/suijin_ancient_book.json?v=20261220b' },
+    { id: 'ezang15', labelZh: '《俄藏15·大般若波羅蜜多經》（精選卷首與彩版）(69)', labelEn: 'Ezang 15 · Mahāprajñāpāramitā (69)', url: './webdata/ezang15_ancient_book.json?v=20261220b' },
   ];
 
   async function loadAncientBook(bookId) {
@@ -2321,7 +2321,9 @@
       if (!col) return '<div class="ancient-col" aria-hidden="true"></div>';
       const active = STATE.suijin.selectedColId === col.id;
       const interactive = Array.isArray(col.entryKeys) && col.entryKeys.length > 0;
-      const titleTip = [col.label, col.folioRef, interactive ? t('點擊檢視下方萊比錫標註', 'Click to jump to Leipzig gloss below') : ''].filter(Boolean).join(' · ');
+      const isEn = getLang() === 'en';
+      const colLbl = isEn ? (col.labelEn || col.label) : col.label;
+      const titleTip = [colLbl, col.folioRef, interactive ? t('點擊檢視下方萊比錫標註', 'Click to jump to Leipzig gloss below') : ''].filter(Boolean).join(' · ');
       const isDense = (book.charsPerColumn || 11) > 14;
       const colStyleParts = [];
       if (col.kind === 'preface_title' || col.kind === 'main_title') colStyleParts.push('font-weight:500;');
@@ -2333,7 +2335,7 @@
              ${interactive ? `role="button" tabindex="0" onclick="window.VyutpattiWeb.selectSuijinCol('${esc(col.id)}', ${folio.folioNumber - 1})"` : ''}>
           <div class="ancient-vertical-text"${weightStyle}>${esc(col.text)}</div>
           ${col.subText ? `<div class="ancient-vertical-subtext">${esc(col.subText)}</div>` : ''}
-          ${col.label ? `<span class="ancient-col-badge">${esc(col.label)}</span>` : ''}
+          ${colLbl ? `<span class="ancient-col-badge">${esc(colLbl)}</span>` : ''}
         </div>`;
     };
     const leftHtml = padHalf(folio.leftHalf || []).map(renderCol).join('');
@@ -2359,41 +2361,54 @@
 
   function renderWoodblockCoverHtml(book) {
     const cov = book.coverImages || {};
+    const isEn = getLang() === 'en';
+    const bTitle = isEn ? (book.titleEn || book.title) : book.title;
+    const cap = isEn
+      ? (cov.captionEn || bTitle + ' · Vertical Woodblock Title Leaves')
+      : (cov.caption || book.title + ' · 古籍豎排題頁');
     return `
       <div class="ancient-folio-outer">
         <div class="ab-cover-inner">
           ${
             cov.main
               ? `<div class="ab-cover-imgs">
-                   <img class="ab-cover-main" src="${esc(cov.main)}" alt="${esc(book.title)}" />
-                   ${cov.sub ? `<img class="ab-cover-sub" src="${esc(cov.sub)}" alt="副題" />` : ''}
+                   <img class="ab-cover-main" src="${esc(cov.main)}" alt="${esc(bTitle)}" />
+                   ${cov.sub ? `<img class="ab-cover-sub" src="${esc(cov.sub)}" alt="${esc(t('副題', 'Subtitle leaf'))}" />` : ''}
                  </div>`
-              : `<div class="ancient-vertical-text" style="font-size:2rem;">${esc(book.tangutTitle || book.title)}</div>`
+              : `<div class="ancient-vertical-text" style="font-size:2rem;">${esc(book.tangutTitle || bTitle)}</div>`
           }
-          <div style="font-size:11.5px;letter-spacing:0.06em;color:var(--ab-ink-muted);">${esc(cov.caption || book.title + ' · 古籍豎排題頁')}</div>
+          <div style="font-size:11.5px;letter-spacing:0.06em;color:var(--ab-ink-muted);">${esc(cap)}</div>
         </div>
       </div>`;
   }
 
   function renderSuijinGlossCard(entry) {
+    const isEn = getLang() === 'en';
     const s = (entry.sentences && entry.sentences[0]) || { num: '', ex: entry.textSnippet || '', tokens: [], ft: '' };
+    const dispNum = isEn ? (s.numEn || s.num || '') : (s.num || entry.sourceDoc || '');
+    const dispFt = isEn ? (s.ftEn || s.ft || '') : (s.ft || '');
     const storeId = 'suijin:' + entry.key;
+    const fmtTokOut = (val) => (String(val || '').includes(' ') ? '[' + val + ']' : String(val || ''));
     const glossAdapter = {
-      n: s.num || entry.key,
+      n: dispNum || entry.key,
       ex: s.ex,
-      ft: s.ft,
-      t: (s.tokens || []).map((tk) => [tk.gla, tk.glb, '[' + tk.glc + ']']),
+      ft: dispFt,
+      t: (s.tokens || []).map((tk) => [tk.gla, tk.glb, fmtTokOut(isEn ? (tk.glcEn || tk.glc) : tk.glc)]),
     };
     GLOSS_STORE.set(storeId, glossAdapter);
     const showRaw = STATE.suijin.showRawKeys.has(entry.key);
+    const rawMd = isEn ? (entry.markdownEn || formatObsidian(glossAdapter)) : (entry.markdown || formatObsidian(glossAdapter));
     const toksHtml = (s.tokens || [])
       .map(
-        (tk) => `
+        (tk) => {
+          const glcVal = isEn ? (tk.glcEn || tk.glc) : tk.glc;
+          return `
         <div class="gloss-tok">
           <button type="button" class="tok-btn txg" title="${esc(t('點擊查詞', 'Look up in Lexicon'))}" onclick="window.VyutpattiWeb.lookup('${esc(tk.gla)}')">${esc(tk.gla)}</button>
           <span class="t-phon ipa">${esc(tk.glb)}</span>
-          <span class="t-gl">${renderAbLeipzigText(tk.glc)}</span>
-        </div>`
+          <span class="t-gl">${renderAbLeipzigText(glcVal)}</span>
+        </div>`;
+        }
       )
       .join('');
 
@@ -2401,8 +2416,8 @@
       <div class="ab-gloss-entry">
         <div class="ab-entry-meta">
           <div class="ab-entry-meta-left">
-            <span class="ab-entry-num">${esc(s.num || entry.sourceDoc || '')}</span>
-            ${entry.reviewerNote ? `<span class="ab-entry-rev">· ${esc(entry.reviewerNote)}</span>` : ''}
+            <span class="ab-entry-num">${esc(dispNum)}</span>
+            ${!isEn && entry.reviewerNote ? `<span class="ab-entry-rev">· ${esc(entry.reviewerNote)}</span>` : ''}
           </div>
           <span class="export-btns">
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleSuijinRaw('${esc(entry.key)}')">${esc(showRaw ? t('排版', 'Formatted') : t('原始碼', 'Raw'))}</button>
@@ -2413,12 +2428,12 @@
         </div>
         ${
           showRaw
-            ? `<pre class="ab-raw-pre">${esc(entry.markdown || formatObsidian(glossAdapter))}</pre>`
+            ? `<pre class="ab-raw-pre">${esc(rawMd)}</pre>`
             : `
               <div class="txg" style="font-size:1.18rem;color:var(--text-primary);line-height:1.5;">${esc(s.ex)}</div>
               <div class="gloss-row" style="padding:2px 0 8px;">${toksHtml}</div>
               <div class="gloss-ft" style="padding-top:10px;">
-                <span>${esc(s.ft)}</span>
+                <span>${esc(dispFt)}</span>
               </div>
             `
         }
@@ -2464,6 +2479,12 @@
     }
 
     // Folio nav pills
+    const isEn = getLang() === 'en';
+    const bTitle = isEn ? (book.titleEn || book.title) : book.title;
+    const bSub = isEn ? (book.subtitleEn || book.subtitle || '') : (book.subtitle || '');
+    const bCit = isEn ? (book.citationEn || book.citation || '') : (book.citation || '');
+    const folioLabelStr = (f) => (isEn ? 'Folio ' + f.folioNumber : '第 ' + f.folioLabel + ' 葉');
+    const folioSecStr = (f) => (isEn ? (f.sectionEn || f.section) : f.section);
     const pillsHtml =
       (hasCover
         ? `<button type="button" class="ab-folio-pill${curIdx === -1 ? ' is-active' : ''}" onclick="window.VyutpattiWeb.setSuijinFolio(-1)">${esc(t('封面題頁', 'Cover'))}</button>`
@@ -2471,7 +2492,7 @@
       book.folios
         .map(
           (f, idx) =>
-            `<button type="button" class="ab-folio-pill${curIdx === idx ? ' is-active' : ''}" title="第${esc(f.folioLabel)}葉 · ${esc(f.section)}" onclick="window.VyutpattiWeb.setSuijinFolio(${idx})">葉${esc(f.folioLabel)}</button>`
+            `<button type="button" class="ab-folio-pill${curIdx === idx ? ' is-active' : ''}" title="${esc(folioLabelStr(f) + ' · ' + folioSecStr(f))}" onclick="window.VyutpattiWeb.setSuijinFolio(${idx})">${esc(isEn ? 'F.' + f.folioNumber : '葉' + f.folioLabel)}</button>`
         )
         .join('');
 
@@ -2488,7 +2509,7 @@
             (f) => `
               <div>
                 <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:6px;">
-                  <span>第 ${esc(f.folioLabel)} 葉 · ${esc(f.section)}</span>
+                  <span>${esc(folioLabelStr(f))} · ${esc(folioSecStr(f))}</span>
                   <span>${esc(t('右起豎排（右半葉 → 左半葉）', 'Vertical RTL (Right Half → Left Half)'))}</span>
                 </div>
                 ${renderWoodblockFolioHtml(book, f)}
@@ -2504,11 +2525,11 @@
           <div>
             <div class="ab-title-row">
               <svg class="ui-ico ui-ico-md" style="color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg>
-              <h3>${esc(book.title)}</h3>
+              <h3>${esc(bTitle)}</h3>
               ${book.tangutTitle ? `<span class="ab-txg-badge">${esc(book.tangutTitle)}</span>` : ''}
               <span class="ab-meta-badge">${esc(t('右起豎排 · 筒子頁古籍版式 · 共 ' + book.folios.length + ' 葉', 'Vertical RTL Woodblock Spread · ' + book.folios.length + ' Folios'))}</span>
             </div>
-            <p class="ab-sub">${esc(book.subtitle || '')}（${esc(t('點擊任一豎欄即可定位下方對應之萊比錫標註', 'Click any vertical column to focus its Leipzig gloss below'))}）</p>
+            <p class="ab-sub">${esc(bSub)}${isEn ? ' (' : '（'}${esc(t('點擊任一豎欄即可定位下方對應之萊比錫標註', 'Click any vertical column to focus its Leipzig gloss below'))}${isEn ? ')' : '）'}</p>
           </div>
           <div class="ab-actions">
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleSuijinViewMode()">${esc(st.viewMode === 'paged' ? t('展開全書', 'Full Book') : t('逐葉翻閱', 'Paged'))}</button>
@@ -2521,7 +2542,7 @@
                  <div class="ab-folio-pills">${pillsHtml}</div>
                  <div class="ab-pager">
                    <button type="button" class="mini-act" ${curIdx <= minIdx ? 'disabled style="opacity:0.35;pointer-events:none;"' : ''} onclick="window.VyutpattiWeb.setSuijinFolio(${Math.max(minIdx, curIdx - 1)})">← ${esc(t('上一葉', 'Prev'))}</button>
-                   <span class="ab-pager-label">${curIdx === -1 ? esc(t('封面', 'Cover')) : esc('第 ' + (curFolio ? curFolio.folioLabel : '') + ' 葉 · ' + (curFolio ? curFolio.section : ''))}</span>
+                   <span class="ab-pager-label">${curIdx === -1 ? esc(t('封面', 'Cover')) : esc((curFolio ? folioLabelStr(curFolio) : '') + ' · ' + (curFolio ? folioSecStr(curFolio) : ''))}</span>
                    <button type="button" class="mini-act" ${curIdx >= maxIdx ? 'disabled style="opacity:0.35;pointer-events:none;"' : ''} onclick="window.VyutpattiWeb.setSuijinFolio(${Math.min(maxIdx, curIdx + 1)})">${esc(t('下一葉', 'Next'))} →</button>
                  </div>
                </div>`
@@ -2530,7 +2551,7 @@
         <div class="ab-canvas-wrap ${st.paperMode === 'paper' ? 'ancient-folio-paper' : 'ancient-folio-dark'}">
           ${canvasInner}
         </div>
-        ${book.citation ? `<div class="ab-citation">${esc(book.citation)}</div>` : ''}
+        ${bCit ? `<div class="ab-citation">${esc(bCit)}</div>` : ''}
       </div>`;
 
     // Filter Leipzig gloss entries below
@@ -2556,9 +2577,11 @@
             e.syntaxNote || '',
             e.reviewerNote || '',
             s0.num || '',
+            s0.numEn || '',
             s0.ex || '',
             s0.ft || '',
-            ...(s0.tokens || []).flatMap((tk) => [tk.gla, normPhon(tk.glb), tk.glc]),
+            s0.ftEn || '',
+            ...(s0.tokens || []).flatMap((tk) => [tk.gla, normPhon(tk.glb), tk.glc, tk.glcEn || '']),
           ].join(' ')
         );
         return terms.every((term) => blob.includes(term) || blob.includes(normPhon(term)));
@@ -2575,7 +2598,7 @@
             ${
               selectedColInfo
                 ? `<button type="button" class="ab-focus-pill" onclick="window.VyutpattiWeb.clearSuijinCol()">
-                     <span>${esc(t('已定位：葉' + selectedColInfo.folio.folioLabel + ' · ' + (selectedColInfo.col.label || selectedColInfo.col.id), 'Focused: Folio ' + selectedColInfo.folio.folioLabel + ' · ' + (selectedColInfo.col.label || selectedColInfo.col.id)))}</span>
+                     <span>${esc(t('已定位：葉' + selectedColInfo.folio.folioLabel + ' · ' + (selectedColInfo.col.label || selectedColInfo.col.id), 'Focused: Folio ' + selectedColInfo.folio.folioNumber + ' · ' + (selectedColInfo.col.labelEn || selectedColInfo.col.label || selectedColInfo.col.id)))}</span>
                      <span>×</span>
                    </button>`
                 : ''
@@ -2619,18 +2642,32 @@
   const GLOSS_STORE = new Map();
 
   function renderGlossCard(g) {
-    GLOSS_STORE.set(g.n, g);
+    const isEn = getLang() === 'en';
+    const dispFt = isEn ? (g.ftEn || g.ft) : g.ft;
+    const fmtTokOut = (val) => (String(val || '').includes(' ') ? '[' + val + ']' : String(val || ''));
+    const exportObj = isEn
+      ? {
+          n: g.n,
+          ex: g.ex,
+          ft: dispFt,
+          t: (g.t || []).map((tk, idx) => [tk[0], tk[1], fmtTokOut((g.te && g.te[idx]) || tk[2])]),
+        }
+      : g;
+    GLOSS_STORE.set(g.n, exportObj);
     const parallels = (g.p || [])
       .map((p) => `<span class="par-chip"><strong>${esc(p[1] || p[0])}</strong> ${esc(p[2])}</span>`)
       .join('');
     const toks = (g.t || [])
       .map(
-        (tk) => `
+        (tk, idx) => {
+          const glcVal = isEn ? ((g.te && g.te[idx]) || tk[2]) : tk[2];
+          return `
         <div class="gloss-tok">
           <button type="button" class="tok-btn txg" title="${esc(t('點擊查詞', 'Look up in Lexicon'))}" onclick="window.VyutpattiWeb.lookup('${esc(tk[0])}')">${esc(tk[0])}</button>
           <span class="t-phon ipa">${esc(tk[1])}</span>
-          <span class="t-gl">${esc(tk[2])}</span>
-        </div>`
+          <span class="t-gl">${renderAbLeipzigText(glcVal)}</span>
+        </div>`;
+        }
       )
       .join('');
     return `
@@ -2645,7 +2682,7 @@
         </div>
         <div class="gloss-row">${toks}</div>
         <div class="gloss-ft">
-          <span>${esc(g.ft)}</span>
+          <span>${esc(dispFt)}</span>
           ${parallels ? `<span class="par-row">${parallels}</span>` : ''}
         </div>
       </div>`;
@@ -2686,8 +2723,8 @@
     if (STATE.corpusTab === 'gloss') {
       const items = data.gloss.filter((g) => {
         if (!q) return true;
-        if (foldZh(g.ex).includes(q) || foldZh(g.ft).includes(q)) return true;
-        if (g.t.some((tk) => tk[0].includes(q) || normPhon(tk[1]).includes(normPhon(q)) || foldZh(tk[2]).includes(q))) return true;
+        if (foldZh(g.ex).includes(q) || foldZh(g.ft).includes(q) || foldZh(g.ftEn || '').includes(q)) return true;
+        if (g.t.some((tk, idx) => tk[0].includes(q) || normPhon(tk[1]).includes(normPhon(q)) || foldZh(tk[2]).includes(q) || foldZh((g.te && g.te[idx]) || '').includes(q))) return true;
         return (g.p || []).some((p) => foldZh(p[2] || '').includes(q));
       });
       if (!items.length) {
