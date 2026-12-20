@@ -365,7 +365,7 @@
     return STATE.cache.radicals;
   }
 
-  const DATA_VER = '20261218b';
+  const DATA_VER = '20261220c';
 
   async function loadDictShard(sid) {
     if (STATE.cache.shards.has(sid)) return STATE.cache.shards.get(sid);
@@ -774,7 +774,7 @@
           <div class="gloss-tok">
             <button type="button" class="tok-btn txg" style="font-size:18px;" title="${esc(t('點擊查詞', 'Look up'))}" onclick="window.VyutpattiWeb.lookup('${esc(tk[0])}')">${esc(tk[0])}</button>
             <span class="t-phon ipa" style="font-size:12.5px;">${esc(tk[1])}</span>
-            <span class="t-gl" style="font-size:11.5px;">${esc(tk[2])}</span>
+            <span class="t-gl" style="font-size:11.5px;">${renderAbLeipzigText(tk[2])}</span>
           </div>`
         )
         .join('');
@@ -2215,7 +2215,7 @@
   let suijinReady = false;
 
   const AB_LEIPZIG_RE =
-    /(^|[-.:=\s(])(1SG|2SG|3SG|1PL|2PL|3PL|1DU|2DU|3DU|NOM|ACC|GEN|DAT|LOC|ABL|ALL|ERG|ABS|INST|INS|VOC|TERM|TOP|FOC|CAUS|IMP|IND|OPT|SUBJ|POT|PRS|PST|FUT|PFV|IPFV|AOR|PRF|ACT|MID|PASS|PPP|PTCP|CVB|CONV|INF|AUX|COP|SFP|COORD|CONJ|NegP|NEG|NP|DEM|HON|ADV|ADJ|PART|CLF|DIR|PL|SG|DU|M|F|N|Q|AntiERG|QUOT|NMLZ|PROH|COM|COMP|ORD)(?=$|[-.:=\s),/;])/g;
+    /(^|[\s(\[（,;；/·])([-=.]?(?:1SG|2SG|3SG|1PL|2PL|3PL|1DU|2DU|3DU|DIR1|DIR2|DIR|NOM|ACC|GEN|DAT|LOC|ABL|ALL|ERG|ABS|OBL|OBJ|INSTR|INST|INS|INE|SUPE|SUBE|VOC|TERM|TOP|FOC|CAUS|APPL|APPR|IMP|IND|INDF|OPT|SUBJ|POT|PRS|PST|FUT|PFV|IPFV|AOR|PRF|PROG|ACT|MID|PASS|PPP|PTCP|CVB|CONV|INF|AUX|COP|EXV|EX|SFP|COORD|CONJ|COND|CONC|DISJ|CMPR|COMP|NegP|NEG|PROH|NP|DEM|PROX|DIST|POSS|HON|ADV|ADJ|PART|CLF|PL|SG|DU|M|F|N|Q|AntiERG|QUOT|NMLZ|COM|ORD|NVOL|VOL|INTR|TR|RECP|AGR|NEC|MOD|LV|PN)(?:[-.:=](?:1SG|2SG|3SG|1PL|2PL|3PL|1DU|2DU|3DU|DIR1|DIR2|DIR|NOM|ACC|GEN|DAT|LOC|ABL|ALL|ERG|ABS|OBL|OBJ|INSTR|INST|INS|INE|SUPE|SUBE|VOC|TERM|TOP|FOC|CAUS|APPL|APPR|IMP|IND|INDF|OPT|SUBJ|POT|PRS|PST|FUT|PFV|IPFV|AOR|PRF|PROG|ACT|MID|PASS|PPP|PTCP|CVB|CONV|INF|AUX|COP|EXV|EX|SFP|COORD|CONJ|COND|CONC|DISJ|CMPR|COMP|NegP|NEG|PROH|NP|DEM|PROX|DIST|POSS|HON|ADV|ADJ|PART|CLF|PL|SG|DU|M|F|N|Q|AntiERG|QUOT|NMLZ|COM|ORD|NVOL|VOL|INTR|TR|RECP|AGR|NEC|MOD|LV|PN))*[-=]?)(?=$|[\s)\]）,:;；/·（(])|([-=.](?:1SG|2SG|3SG|1PL|2PL|3PL|1DU|2DU|3DU|DIR1|DIR2|DIR|NOM|ACC|GEN|DAT|LOC|ABL|ALL|ERG|ABS|OBL|OBJ|INSTR|INST|INS|INE|SUPE|SUBE|VOC|TERM|TOP|FOC|CAUS|APPL|APPR|IMP|IND|INDF|OPT|SUBJ|POT|PRS|PST|FUT|PFV|IPFV|AOR|PRF|PROG|ACT|MID|PASS|PPP|PTCP|CVB|CONV|INF|AUX|COP|EXV|EX|SFP|COORD|CONJ|COND|CONC|DISJ|CMPR|COMP|NegP|NEG|PROH|NP|DEM|PROX|DIST|POSS|HON|ADV|ADJ|PART|CLF|PL|SG|DU|M|F|N|Q|AntiERG|QUOT|NMLZ|COM|ORD|NVOL|VOL|INTR|TR|RECP|AGR|NEC|MOD|LV|PN)(?:[-.:=](?:1SG|2SG|3SG|1PL|2PL|3PL|1DU|2DU|3DU|DIR1|DIR2|DIR|NOM|ACC|GEN|DAT|LOC|ABL|ALL|ERG|ABS|OBL|OBJ|INSTR|INST|INS|INE|SUPE|SUBE|VOC|TERM|TOP|FOC|CAUS|APPL|APPR|IMP|IND|INDF|OPT|SUBJ|POT|PRS|PST|FUT|PFV|IPFV|AOR|PRF|PROG|ACT|MID|PASS|PPP|PTCP|CVB|CONV|INF|AUX|COP|EXV|EX|SFP|COORD|CONJ|COND|CONC|DISJ|CMPR|COMP|NegP|NEG|PROH|NP|DEM|PROX|DIST|POSS|HON|ADV|ADJ|PART|CLF|PL|SG|DU|M|F|N|Q|AntiERG|QUOT|NMLZ|COM|ORD|NVOL|VOL|INTR|TR|RECP|AGR|NEC|MOD|LV|PN))*)(?=$|[\s)\]）,:;；/·（(-=.])/g;
 
   function renderAbLeipzigText(raw) {
     if (!raw) return '—';
@@ -2225,8 +2225,9 @@
     AB_LEIPZIG_RE.lastIndex = 0;
     let m;
     while ((m = AB_LEIPZIG_RE.exec(str)) !== null) {
-      const prefix = m[1];
-      const abbr = m[2];
+      const prefix = m[1] || '';
+      const abbr = m[2] || m[3] || '';
+      if (!abbr) continue;
       const start = m.index + prefix.length;
       if (start > last) out += esc(str.slice(last, start));
       out += '<span class="ab-leipzig-tag">' + esc(abbr) + '</span>';
@@ -3102,7 +3103,7 @@
   }
 
   function formatGlcTagsHtml(glc) {
-    return esc(glc || '').replace(/\b([A-Z]{2,}[0-9]*)\b/g, '<span class="glc-tag">$1</span>');
+    return renderAbLeipzigText(glc);
   }
 
   function hasTangutChar(s) {
