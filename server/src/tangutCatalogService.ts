@@ -37,6 +37,7 @@ interface CatalogDbCache {
   mtimeMs: number;
   size: number;
   db: SqliteDatabase;
+  metaCache?: TangutCatalogMeta;
 }
 
 let catalogCache: CatalogDbCache | null = null;
@@ -170,6 +171,7 @@ export function getTangutCatalogMeta(): TangutCatalogMeta {
     collections: [],
   };
   if (!db) return defaultMeta;
+  if (catalogCache?.metaCache) return catalogCache.metaCache;
 
   const metaRows = db.prepare('SELECT k, v FROM catalog_meta').all();
   const meta: Record<string, string> = {};
@@ -184,7 +186,7 @@ export function getTangutCatalogMeta(): TangutCatalogMeta {
     )
     .all();
 
-  return {
+  const result: TangutCatalogMeta = {
     available: true,
     title: meta.title || defaultMeta.title,
     editor: meta.editor || defaultMeta.editor,
@@ -197,6 +199,8 @@ export function getTangutCatalogMeta(): TangutCatalogMeta {
       startPage: Number(r.startPage || 1),
     })),
   };
+  if (catalogCache) catalogCache.metaCache = result;
+  return result;
 }
 
 export function searchTangutCatalog(params?: {

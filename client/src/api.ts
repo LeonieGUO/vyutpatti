@@ -153,6 +153,19 @@ export async function fetchUsageSummary(forceDetect = false): Promise<UsageDashb
   return handleJson<UsageDashboardSummary>(res);
 }
 
+export interface HomeSummaryResponse {
+  corpusEntries: number;
+  corpusSentences: number;
+  tangutRules: number;
+  catalogEntries: number;
+  usage: UsageDashboardSummary | null;
+}
+
+export async function fetchHomeSummary(): Promise<HomeSummaryResponse> {
+  const res = await fetch('/api/home/summary');
+  return handleJson<HomeSummaryResponse>(res);
+}
+
 export async function resetUsageLog(): Promise<{ ok: boolean; summary: UsageDashboardSummary }> {
   const res = await fetch('/api/usage/reset', { method: 'DELETE' });
   return handleJson(res);

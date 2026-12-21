@@ -74,6 +74,7 @@ import {
   deleteCorpusInterpretation,
   deleteGlossCorpusEntry,
   getGrammarKb,
+  getTangutGrammarRuleCount,
   listActiveReviewQueue,
   listGlossCorpus,
   listMorphemeConcordance,
@@ -111,6 +112,7 @@ import {
   testWebDavConnection,
 } from './webdavSyncService.js';
 import { getParallelEdition, listParallelEditions } from './parallelEditionService.js';
+import { warmupCorpusStoreAsync } from './corpusStore.js';
 import { getAncientBookById, listAncientBooks } from './ancientBookService.js';
 import {
   applyPhoneticGlossaryToDocument,
@@ -192,6 +194,7 @@ import {
   saveKbSessions,
   saveLiteratureReviews,
   saveNotes,
+  getDataDir,
   savePdfBuffer,
   saveReadingProgress,
   saveSettings,
@@ -510,6 +513,25 @@ app.delete('/api/standalone-notes/:id', (req, res) => {
 app.get('/api/usage/summary', async (req, res) => {
   const force = req.query.detect === '1';
   res.json(await getUsageDashboardSummary(force));
+});
+
+// Lightweight single-roundtrip Home Portal summary (<2 KB; avoids shipping 822 KB grammar_kb.json on homepage load)
+app.get('/api/home/summary', async (_req, res) => {
+  try {
+    const corpus = listGlossCorpus({ lang: 'tangut', limit: 1 });
+    const tangutRules = getTangutGrammarRuleCount();
+    const catMeta = getTangutCatalogMeta();
+    const usage = await getUsageDashboardSummary(false);
+    res.json({
+      corpusEntries: corpus.totalEntries || 0,
+      corpusSentences: corpus.totalSentences || 0,
+      tangutRules,
+      catalogEntries: catMeta.totalEntries || 0,
+      usage,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '載入首頁摘要失敗。' });
+  }
 });
 
 app.delete('/api/usage/reset', async (_req, res) => {
@@ -4350,6 +4372,8 @@ app.listen(PORT, '0.0.0.0', () => {
     console.log(`📱 Multi-device LAN access: ${lan.join(' | ')}\n`);
   }
   startFlagrainAutoUpdateScheduler();
+  // Pre-warm corpus SQLite handle & off-thread sync so first page open never stalls on large gloss_cache.json
+  warmupCorpusStoreAsync(path.join(getDataDir(), 'gloss_cache.json'));
   // Automatically download bundled Tangut dictionary pack on fresh local installs if missing
   void ensureTangutDictionariesBootstrapped();
 });

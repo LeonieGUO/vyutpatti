@@ -560,31 +560,28 @@ function AppWorkspace({
 
   useEffect(() => {
     void (async () => {
-      try {
-        const res = await fetch('/api/auth/status');
-        if (res.ok) {
-          const st = (await res.json()) as { authRequired?: boolean; authenticated?: boolean };
-          setAuthRequired(Boolean(st.authRequired));
-          setAuthenticated(Boolean(st.authenticated));
-          if (st.authRequired && !st.authenticated) {
-            setAuthChecking(false);
-            return;
-          }
-        }
-      } catch {
-        // local mode fallback
-      } finally {
-        setAuthChecking(false);
+      // Run auth status in parallel with initial library/settings load to eliminate startup waterfall on localhost
+      const authPromise = fetch('/api/auth/status')
+        .then(async (res) =>
+          res.ok ? ((await res.json()) as { authRequired?: boolean; authenticated?: boolean }) : null,
+        )
+        .catch(() => null);
+      const settingsPromise = fetchSettings().catch(() => null);
+      const libPromise = loadLibrary(undefined, { deferActiveDoc: true }).catch(() => {});
+
+      const st = await authPromise;
+      if (st) {
+        setAuthRequired(Boolean(st.authRequired));
+        setAuthenticated(Boolean(st.authenticated));
+      }
+      setAuthChecking(false);
+
+      if (st?.authRequired && !st?.authenticated) {
+        return;
       }
 
-      await Promise.all([
-        fetchSettings()
-          .then(setSettings)
-          .catch(() => {
-            // fallback settings
-          }),
-        loadLibrary(undefined, { deferActiveDoc: true }),
-      ]);
+      const [loadedSettings] = await Promise.all([settingsPromise, libPromise]);
+      if (loadedSettings) setSettings(loadedSettings);
     })();
   }, [loadLibrary]);
 

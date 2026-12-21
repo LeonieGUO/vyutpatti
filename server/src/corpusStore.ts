@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { Worker } from 'node:worker_threads';
 import type {
   CorpusInterpretation,
   CorpusVerificationStatus,
@@ -138,6 +139,55 @@ interface SqliteHandle {
   lastStatCheckMs: number;
   exactLangOnly: boolean | null;
   summaryCache: Map<string, CorpusSummaryCacheItem>;
+  bgSyncStamp: string | null;
+}
+
+const LARGE_JSON_BG_THRESHOLD_BYTES = 2 * 1024 * 1024;
+
+function scheduleBackgroundCorpusSync(
+  handle: SqliteHandle,
+  stamp: { mtimeMs: number; size: number },
+): void {
+  const stampKey = `${stamp.mtimeMs}:${stamp.size}`;
+  if (handle.bgSyncStamp === stampKey) return;
+  const workerUrl = new URL('./corpusSyncWorker.js', import.meta.url);
+  if (!fs.existsSync(workerUrl)) return;
+  handle.bgSyncStamp = stampKey;
+  const worker = new Worker(workerUrl, {
+    workerData: {
+      jsonPath: handle.jsonPath,
+      dbPath: handle.dbPath,
+      mtimeMs: stamp.mtimeMs,
+      size: stamp.size,
+    },
+  });
+  worker.on('message', (msg: { ok?: boolean; mtimeMs?: number; size?: number }) => {
+    if (msg?.ok && activeSqlite === handle) {
+      handle.syncedMtimeMs = msg.mtimeMs ?? stamp.mtimeMs;
+      handle.syncedSize = msg.size ?? stamp.size;
+      handle.exactLangOnly = null;
+      handle.summaryCache.clear();
+    }
+  });
+  worker.on('error', () => {
+    // non-fatal; next stat check can retry
+  });
+  worker.on('exit', () => {
+    if (handle.bgSyncStamp === stampKey) {
+      handle.bgSyncStamp = null;
+    }
+  });
+  worker.unref();
+}
+
+export function warmupCorpusStoreAsync(jsonPath: string): void {
+  setTimeout(() => {
+    try {
+      ensureSqliteHandle(jsonPath);
+    } catch {
+      // ignore warmup failures
+    }
+  }, 80).unref();
 }
 
 interface MemoryHandle {
@@ -161,6 +211,7 @@ const SCHEMA_VERSION = '3';
 
 function initSqliteSchema(db: SqliteDatabase): void {
   db.exec(`
+    PRAGMA busy_timeout = 8000;
     PRAGMA journal_mode = WAL;
     PRAGMA synchronous = NORMAL;
     PRAGMA temp_store = MEMORY;
@@ -456,12 +507,13 @@ function ensureSqliteHandle(jsonPath: string): SqliteHandle | null {
       lastStatCheckMs: 0,
       exactLangOnly: null,
       summaryCache: new Map(),
+      bgSyncStamp: null,
     };
   }
 
   const nowMs = Date.now();
   const isTempTestFile = resolvedJson.startsWith(os.tmpdir());
-  const statCacheTtlMs = isTempTestFile ? 0 : process.env.K_SERVICE ? 5000 : 2500;
+  const statCacheTtlMs = isTempTestFile ? 0 : process.env.K_SERVICE ? 15000 : 10000;
   if (
     statCacheTtlMs > 0 &&
     activeSqlite.lastStatCheckMs > 0 &&
@@ -491,6 +543,19 @@ function ensureSqliteHandle(jsonPath: string): SqliteHandle | null {
   }
 
   if (stamp.mtimeMs !== activeSqlite.syncedMtimeMs || stamp.size !== activeSqlite.syncedSize) {
+    // Stale-while-revalidate: if SQLite already has indexed entries and the JSON file is large (>2 MB),
+    // NEVER freeze the Express HTTP event loop synchronously — serve existing SQLite immediately (<2 ms)
+    // and run the JSON parse + incremental SQLite diff off-thread in corpusSyncWorker.
+    if (!isTempTestFile && stamp.size > LARGE_JSON_BG_THRESHOLD_BYTES) {
+      const existingCnt = Number(
+        activeSqlite.db.prepare('SELECT COUNT(*) AS cnt FROM corpus_entries').get()?.cnt || 0,
+      );
+      if (existingCnt > 0) {
+        scheduleBackgroundCorpusSync(activeSqlite, stamp);
+        return activeSqlite;
+      }
+    }
+
     const rawMap = loadRawJsonMap(resolvedJson);
     const db = activeSqlite.db;
     const stmts = prepareWriteStatements(db);

@@ -122,36 +122,53 @@ function parseAgyUsageText(raw: string) {
   };
 }
 
+let agyRefreshInFlight: Promise<void> | null = null;
+let gcloudRefreshInFlight: Promise<void> | null = null;
+
+function runAgyQuotaRefresh(agyBin: string): Promise<void> {
+  if (agyRefreshInFlight) return agyRefreshInFlight;
+  agyRefreshInFlight = new Promise<void>((resolve) => {
+    execFile(agyBin, ['usage'], { timeout: 8000, shell: execNeedsShell(agyBin) }, (err, stdout) => {
+      const parsed =
+        err || !stdout
+          ? {
+              agyConnected: false,
+              geminiWeeklyRemainingPct: null,
+              geminiWeeklyResetAt: null,
+              geminiFiveHourRemainingPct: null,
+              geminiFiveHourResetAt: null,
+              claudeWeeklyRemainingPct: null,
+              claudeWeeklyResetAt: null,
+              claudeFiveHourRemainingPct: null,
+              claudeFiveHourResetAt: null,
+            }
+          : parseAgyUsageText(stdout);
+      cachedAgyQuota = { checkedAtMs: Date.now(), ...parsed };
+      try {
+        saveSettings({ subscriptionCheckedAt: new Date(cachedAgyQuota.checkedAtMs).toISOString() });
+      } catch {
+        // ignore
+      }
+      resolve();
+    });
+  }).finally(() => {
+    agyRefreshInFlight = null;
+  });
+  return agyRefreshInFlight;
+}
+
 export async function detectSubscriptionAndQuota(force = false): Promise<SubscriptionQuotaSummary> {
   const settings = getSettings();
   const refreshIntervalMs = 15 * 60_000;
   const agyBin = process.env.K_SERVICE ? null : findAgyBin();
 
-  if (agyBin && (force || !cachedAgyQuota || Date.now() - cachedAgyQuota.checkedAtMs > refreshIntervalMs)) {
-    const parsed = await new Promise<ReturnType<typeof parseAgyUsageText>>((resolve) => {
-      execFile(agyBin, ['usage'], { timeout: 8000, shell: execNeedsShell(agyBin) }, (err, stdout) => {
-        if (err || !stdout) {
-          resolve({
-            agyConnected: false,
-            geminiWeeklyRemainingPct: null,
-            geminiWeeklyResetAt: null,
-            geminiFiveHourRemainingPct: null,
-            geminiFiveHourResetAt: null,
-            claudeWeeklyRemainingPct: null,
-            claudeWeeklyResetAt: null,
-            claudeFiveHourRemainingPct: null,
-            claudeFiveHourResetAt: null,
-          });
-          return;
-        }
-        resolve(parseAgyUsageText(stdout));
-      });
-    });
-    cachedAgyQuota = { checkedAtMs: Date.now(), ...parsed };
-    try {
-      saveSettings({ subscriptionCheckedAt: new Date(cachedAgyQuota.checkedAtMs).toISOString() });
-    } catch {
-      // ignore
+  const agyStale = !cachedAgyQuota || Date.now() - cachedAgyQuota.checkedAtMs > refreshIntervalMs;
+  if (agyBin && (force || agyStale)) {
+    if (force) {
+      await runAgyQuotaRefresh(agyBin);
+    } else {
+      // Stale-while-revalidate: never block homepage/summary HTTP response on CLI subprocesses
+      void runAgyQuotaRefresh(agyBin);
     }
   }
 
@@ -300,16 +317,7 @@ function execGcloudJson<T>(bin: string, args: string[], timeoutMs = 12_000): Pro
   });
 }
 
-/**
- * Dynamically inspects local gcloud CLI configuration & linked billing account at runtime
- * (zero hardcoded personal IDs in source code!). Cached for 5 minutes unless force=true.
- */
-export async function detectLocalGcloudBilling(force = false): Promise<DetectedGcloudBilling | null> {
-  if (process.env.K_SERVICE) return null; // Cloud Run uses env vars instead of local gcloud CLI
-  if (!force && cachedGcloudInfo && Date.now() - cachedGcloudAt < 5 * 60_000) {
-    return cachedGcloudInfo;
-  }
-
+async function runGcloudBillingDetection(): Promise<DetectedGcloudBilling | null> {
   const bin = findGcloudBin();
   if (!bin) return null;
 
@@ -357,8 +365,7 @@ export async function detectLocalGcloudBilling(force = false): Promise<DetectedG
   }
 
   if (!accountEmail && !projectId && !billingAccountId) return null;
-
-  cachedGcloudInfo = {
+  const info: DetectedGcloudBilling = {
     accountEmail,
     projectId,
     billingAccountId,
@@ -367,8 +374,34 @@ export async function detectLocalGcloudBilling(force = false): Promise<DetectedG
     billingEnabled,
     checkedAt: new Date().toISOString(),
   };
+  cachedGcloudInfo = info;
   cachedGcloudAt = Date.now();
-  return cachedGcloudInfo;
+  return info;
+}
+
+/**
+ * Dynamically inspects local gcloud CLI configuration & linked billing account at runtime
+ * (zero hardcoded personal IDs in source code!). Non-blocking stale-while-revalidate unless force=true.
+ */
+export async function detectLocalGcloudBilling(force = false): Promise<DetectedGcloudBilling | null> {
+  if (process.env.K_SERVICE) return null; // Cloud Run uses env vars instead of local gcloud CLI
+  const isFresh = cachedGcloudAt > 0 && Date.now() - cachedGcloudAt < 15 * 60_000;
+  if (!force && isFresh) {
+    return cachedGcloudInfo;
+  }
+  if (!force) {
+    if (!gcloudRefreshInFlight) {
+      gcloudRefreshInFlight = runGcloudBillingDetection()
+        .catch(() => null)
+        .finally(() => {
+          if (cachedGcloudAt === 0) cachedGcloudAt = Date.now();
+          gcloudRefreshInFlight = null;
+        })
+        .then(() => undefined);
+    }
+    return cachedGcloudInfo;
+  }
+  return runGcloudBillingDetection();
 }
 
 function estimateCostDual(

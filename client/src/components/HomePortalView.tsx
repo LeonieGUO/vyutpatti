@@ -16,12 +16,7 @@ import {
   StickyNote,
   Type,
 } from 'lucide-react';
-import {
-  fetchGlossCorpus,
-  fetchGrammarKb,
-  fetchTangutCatalogMetaApi,
-  fetchUsageSummary,
-} from '../api';
+import { fetchHomeSummary } from '../api';
 import { LanguageSwitcher, useI18n } from '../i18n';
 import type { UsageDashboardSummary } from '../types';
 
@@ -72,20 +67,22 @@ export function HomePortalView({
   const [usage, setUsage] = useState<UsageDashboardSummary | null>(null);
 
   useEffect(() => {
-    void Promise.all([
-      fetchGlossCorpus({ lang: 'tangut', limit: 1 }).catch(() => null),
-      fetchGrammarKb().catch(() => null),
-      fetchUsageSummary(false).catch(() => null),
-      fetchTangutCatalogMetaApi().catch(() => null),
-    ]).then(([corpus, kb, usageData, catMeta]) => {
-      setCorpusStats({
-        entries: corpus?.totalEntries || 0,
-        sentences: corpus?.totalSentences || 0,
-        tangutRules: (kb?.rules || []).filter((r) => r.language === 'tangut').length,
-        catalogEntries: catMeta?.totalEntries || 0,
-      });
-      if (usageData) setUsage(usageData);
-    });
+    let alive = true;
+    void fetchHomeSummary()
+      .then((summary) => {
+        if (!alive) return;
+        setCorpusStats({
+          entries: summary.corpusEntries || 0,
+          sentences: summary.corpusSentences || 0,
+          tangutRules: summary.tangutRules || 0,
+          catalogEntries: summary.catalogEntries || 0,
+        });
+        if (summary.usage) setUsage(summary.usage);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const sub = usage?.subscription;
