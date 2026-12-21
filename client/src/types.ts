@@ -948,18 +948,27 @@ export interface TangutCatalogMeta {
   academiaUrl: string;
   totalPages: number;
   totalEntries: number;
-  collections: Array<{ name: string; count: number; startPage: number }>;
+  zhangEntries?: number;
+  sources?: Array<{ id: string; count: number }>;
+  collections: Array<{ name: string; count: number; startPage: number; source?: string }>;
 }
 
 export interface TangutCatalogEntry {
   id: number;
+  catalogSource?: string;
   collection: string;
   section: string;
   callNumber: string;
   title: string;
+  tangutTitle?: string;
   volumePage: string;
   catalogPage: number;
   pdfPage: number;
+  crossRefs?: string;
+  description?: string;
+  externalUrl?: string;
+  idpUrl?: string;
+  eapUrl?: string;
 }
 
 export interface GrammarRuleEntry {

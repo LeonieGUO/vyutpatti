@@ -181,21 +181,21 @@ export function HomePortalView({
     },
     {
       id: 'tangut-catalog',
-      title: t('存世西夏及黑水城文獻總目録 2024', 'Extant Tangut & Khara-Khoto Catalog 2024'),
-      subtitle: 'Extant Tangut & Khara-Khoto Catalog (Zhang Enfu)',
+      title: t('存世西夏文獻檢索', 'Extant Tangut Manuscripts Search'),
+      subtitle: 'Unified Tangut & Khara-Khoto Manuscript Catalogs',
       description: t(
-        '檢索俄藏、中藏、英藏、法藏、日藏等 21 種黑水城與存世西夏文獻藏品編號、經名與原冊頁碼（支援西里爾↔拉丁互換）',
-        'Search 21 international Khara-Khoto & Tangut holdings (Russian, Chinese, British, French, Japanese) by shelfmark, title & volume with Cyrillic↔Latin normalization',
+        '統合張恩輔《存世西夏及黑水城文獻總目録（2024）》、戈爾巴切娃・克恰諾夫 1963《西夏文寫本與刊本》、西田 1977、克氏 1999、2015《解題目錄》與魏安 BabelStone 特藏號（ТАНГ/Tang）／登記號（Инв.）／書題／EAP140 對照',
+        'Unified search across Zhang Enfu (2024), Gorbacheva & Kyčanov (1963), Nishida (1977), Kyčanov (1999), Hui & Duan (2015), and Andrew West’s BabelStone Tang/Inv/Titles/EAP140 concordances',
       ),
       icon: Archive,
       metric:
         corpusStats.catalogEntries > 0
           ? t(
-              `${corpusStats.catalogEntries.toLocaleString()} 條文獻目錄 · 815 頁全錄`,
-              `${corpusStats.catalogEntries.toLocaleString()} catalog entries · 815 pages`,
+              `${corpusStats.catalogEntries.toLocaleString()} 條跨目錄紀錄 · 9 大目錄體系`,
+              `${corpusStats.catalogEntries.toLocaleString()} cross-catalog entries · 9 catalogs`,
             )
-          : t('19,974 條文獻目錄 · 815 頁全錄', '19,974 catalog entries · 815 pages'),
-      badge: t('編者：張恩輔 · 2024 年版', 'Ed. Zhang Enfu · 2024 Edition'),
+          : t('27,058 條跨目錄紀錄 · 9 大目錄體系', '27,058 cross-catalog entries · 9 catalogs'),
+      badge: t('張恩輔 2024 ＋ 1963/1977/1999/2015 ＋ BabelStone', 'Zhang 2024 + 1963/77/99/15 + BabelStone'),
       accentDot: '#f472b6',
       onClick: onEnterTangutCatalog,
     },

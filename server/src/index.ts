@@ -3479,11 +3479,12 @@ app.get('/api/tangut-catalog/search', (req, res) => {
   try {
     const query = typeof req.query.q === 'string' ? req.query.q : '';
     const collection = typeof req.query.collection === 'string' ? req.query.collection : 'all';
+    const source = typeof req.query.source === 'string' ? req.query.source : 'all';
     const limit = Number(req.query.limit) || 40;
     const offset = Number(req.query.offset) || 0;
-    res.json(searchTangutCatalog({ query, collection, limit, offset }));
+    res.json(searchTangutCatalog({ query, collection, source, limit, offset }));
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : '檢索黑水城文獻總目録失敗。' });
+    res.status(500).json({ error: err instanceof Error ? err.message : '檢索存世西夏文獻目錄失敗。' });
   }
 });
 

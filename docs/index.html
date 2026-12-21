@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vyutpatti · ཚིག་དོན་རིག་པ། — Online Tangut Dictionary, IME, Font Converter &amp; Philological Workbench</title>
-  <meta name="description" content="Vyutpatti is an open-source online Tangut (Xixia) dictionary lookup (Han Xiaomang 25,209 + Li Fanwen 4,505 entries, 742 radicals &amp; 18,043 compounds), Khara-Khoto &amp; Tangut Manuscript Catalog 2024 (19,974 shelfmarks, ed. Zhang Enfu), browser Unicode Tangut IME, V1.5 font converter, verified Leipzig gloss corpus, and multilingual philological reading &amp; NotebookLM-style knowledge base (HMST 2026). 線上即用西夏語辭書查詢、存世西夏及黑水城文獻總目錄 2024、西夏文輸入法、字體轉碼器與萊比錫語料庫。" />
+  <meta name="description" content="Vyutpatti is an open-source online Tangut (Xixia) dictionary lookup (Han Xiaomang 25,209 + Li Fanwen 4,505 entries, 742 radicals &amp; 18,043 compounds), Extant Tangut Manuscripts Search (27,058 cross-catalog entries: Zhang Enfu 2024, Gorbacheva &amp; Kyčanov 1963, Nishida 1977, Kyčanov 1999, Hui &amp; Duan 2015, and Andrew West BabelStone), browser Unicode Tangut IME, V1.5 font converter, verified Leipzig gloss corpus, and multilingual philological reading &amp; NotebookLM-style knowledge base (HMST 2026). 線上即用西夏語辭書查詢、存世西夏文獻檢索、西夏文輸入法、字體轉碼器與萊比錫語料庫。" />
   <meta name="keywords" content="Vyutpatti, Tangut dictionary, 西夏文詞典, 西夏語辭書查詢, Tangut IME, 西夏文輸入法, Tangut font converter, 西夏字體轉換, Tangut, Xixia, 西夏文, 西夏語, Classical Tibetan, Sanskrit, Buddhist Studies, Leipzig Glossing Rules, 萊比錫標注, Universal Dependencies, HMST, LeonieGUO" />
   <meta name="author" content="Xiajie Guo (LeonieGUO)" />
   <meta name="robots" content="index, follow" />
@@ -1482,6 +1482,68 @@
     @media (max-width: 680px) {
       .mk-chain-head { grid-template-columns: 92px 28px minmax(0, 1fr) 32px 14px; }
       .mk-chain-prev { display: none; }
+    }
+
+    .cat-xref-bar {
+      margin-top: 5px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      border: 1px solid var(--border-accent);
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+    .cat-desc {
+      margin: 5px 0 2px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+    .cat-src-badge {
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .cat-out-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .cat-out-link:hover { text-decoration: underline; }
+    .cat-bs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      border-radius: 11px;
+      margin-bottom: 12px;
+      background: var(--accent-soft);
+      border: 1px solid var(--border-accent);
+      font-size: 11.5px;
+    }
+    .cat-sub-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      margin: 8px 0 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
     }
 
     .pill-wenhai {
@@ -3235,7 +3297,7 @@
           </button>
           <button type="button" id="nav-catalog" onclick="window.VyutpattiWeb.show('catalog')">
             <span class="nav-dot"></span>
-            <span class="zh-only">文獻總目 2024</span><span class="en-only">Catalog 2024</span>
+            <span class="zh-only">存世西夏文獻檢索</span><span class="en-only">Manuscript Search</span>
           </button>
         </nav>
 
@@ -3288,7 +3350,7 @@
             </button>
             <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.show('catalog')">
               <span class="nav-dot"></span>
-              <span class="zh-only">黑水城文獻總目 (19,974)</span><span class="en-only">Khara-Khoto Catalog (19,974)</span>
+              <span class="zh-only">存世西夏文獻檢索 (27,058)</span><span class="en-only">Tangut Manuscripts (27,058)</span>
             </button>
             <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.show('ime')">
               <span class="zh-only">線上西夏輸入法</span><span class="en-only">Online Tangut IME</span>
@@ -3444,7 +3506,7 @@
               </div>
             </a>
 
-            <!-- 6. Khara-Khoto Catalog 2024 (LIVE WEB — Authorized by Zhang Enfu!) -->
+            <!-- 6. Extant Tangut Manuscripts Search (Unified 9 Catalogs!) -->
             <button type="button" class="portal-card" onclick="window.VyutpattiWeb.show('catalog')">
               <div>
                 <div class="card-top">
@@ -3453,20 +3515,20 @@
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="4" width="20" height="5" rx="2"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
                     </div>
                     <div class="card-titles">
-                      <h2><span class="zh-only">存世西夏及黑水城文獻總目錄 2024</span><span class="en-only">Khara-Khoto Catalog 2024</span></h2>
-                      <div class="card-sub">19,974 Shelfmarks · 21 Collections (Ed. Zhang Enfu)</div>
+                      <h2><span class="zh-only">存世西夏文獻檢索</span><span class="en-only">Extant Tangut Manuscripts Search</span></h2>
+                      <div class="card-sub">27,058 Entries · Zhang 2024 + 1963/77/99/15 + BabelStone</div>
                     </div>
                   </div>
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
                 <p class="card-desc">
-                  <span class="zh-only">收錄俄、中、英、法、日等 21 大館藏 19,974 條編號與頁碼，自動相容西里爾↔拉丁同形字（TK106 ↔ ТК106）。</span>
-                  <span class="en-only">Search 19,974 shelfmarks across 21 international collections with automatic Cyrillic↔Latin normalization (TK106 ↔ ТК106).</span>
+                  <span class="zh-only">統合張恩輔《存世西夏及黑水城文獻總目録（2024）》、戈・克 1963《西夏文寫本與刊本》、西田 1977、克氏 1999、2015《解題目錄》與魏安 BabelStone 特藏號（ТАНГ/Tang）／登記號／書題／EAP140 對照。</span>
+                  <span class="en-only">Unified search across Zhang Enfu (2024), Gorbacheva &amp; Kyčanov (1963), Nishida (1977), Kyčanov (1999), Hui &amp; Duan (2015), and Andrew West’s BabelStone Tang/Inv/Titles/EAP140 concordances.</span>
                 </p>
               </div>
               <div class="card-foot">
                 <span class="live-pill">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
-                <span class="micro-badge">19,974 · 2024 Ed.</span>
+                <span class="micro-badge">27,058 · 9 Catalogs</span>
               </div>
             </button>
 
@@ -4269,38 +4331,61 @@ npm start
       </section>
 
       <!-- ===================================================================
-           VIEW 5: LIVE EXTANT TANGUT & KHARA-KHOTO CATALOG 2024 (Vyutpatti UI)
+           VIEW 5: LIVE EXTANT TANGUT MANUSCRIPTS SEARCH (Unified 9 Catalogs)
            =================================================================== -->
-      <section id="view-catalog" style="display:none;" aria-label="Extant Tangut and Khara-Khoto Catalog 2024">
+      <section id="view-catalog" style="display:none;" aria-label="Extant Tangut Manuscripts Search">
         <div class="lex-header">
           <div>
             <div class="lex-title-row">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="color:var(--accent)"><rect x="2" y="4" width="20" height="5" rx="2"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
-              <h2><span class="zh-only">存世西夏及黑水城文獻總目録（2024 年版）</span><span class="en-only">General Catalog of Extant Tangut &amp; Khara-Khoto Manuscripts (2024)</span></h2>
-              <span class="lex-fts-badge"><span class="zh-only">19,974 條目 · 815 頁</span><span class="en-only">19,974 entries · 815 pp.</span></span>
+              <h2><span class="zh-only">存世西夏文獻檢索</span><span class="en-only">Extant Tangut Manuscripts Search</span></h2>
+              <span class="lex-fts-badge"><span class="zh-only">27,058 條跨目錄紀錄 · 9 大目錄體系</span><span class="en-only">27,058 entries · 9 catalogs</span></span>
             </div>
             <p class="ws-sub">
-              <span class="zh-only">編者：張恩輔 (Zhang Enfu) · 國際黑水城項目（International Khara-Khoto Project）。支援西里爾／拉丁字母自動互換檢索（如 TK106、Inv.5522、Dx11504、Or.12380 或經名）。</span>
-              <span class="en-only">Editor: Zhang Enfu (張恩輔) · International Khara-Khoto Project. Supports automatic Cyrillic↔Latin shelfmark normalization (e.g., TK106, Inv.5522, Dx11504, Or.12380, or text titles).</span>
+              <span class="zh-only">統合收錄：《存世西夏及黑水城文獻總目録（2024 年版）》（編者：張恩輔 · 19,974 條）、戈爾巴切娃・克恰諾夫 1963《西夏文寫本與刊本》（Тангутские рукописи и ксилографы，405 條）、西田龍雄 1977《西夏譯佛典目錄》（314 條）、克恰諾夫 1999《西夏文佛典目錄》（370 條）、惠宏・段玉泉 2015《西夏文獻解題目錄》（732 條），以及魏安（Andrew West / BabelStone）編製之俄藏特藏號（ТАНГ/Tang.）、登記號（Инв./Inv.）、西夏書題總索引與大英圖書館 EAP140 數位化目錄對照。</span>
+              <span class="en-only">Unified cross-catalog index integrating General Catalog of Extant Tangut &amp; Khara-Khoto Manuscripts (2024, ed. Zhang Enfu / 張恩輔, 19,974 entries), Gorbacheva &amp; Kyčanov 1963 (405 entries), Nishida 1977 (314 entries), Kyčanov 1999 (370 entries), Hui &amp; Duan 2015 Annotated Catalog (732 entries), and Andrew West’s BabelStone IOM Pressmarks (Tang.), Inv. Nos., Tangut Titles &amp; BL EAP140 concordances.</span>
             </p>
           </div>
           <div style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;">
             <a class="mini-act" style="color:var(--accent);padding:5px 11px;font-size:12px;" href="https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_" target="_blank" rel="noopener">
-              <span class="zh-only">Academia.edu 原書頁面 ↗</span><span class="en-only">Academia.edu Edition ↗</span>
+              <span class="zh-only">張恩輔 2024 原書頁 ↗</span><span class="en-only">Zhang Enfu 2024 ↗</span>
             </a>
             <button type="button" class="mini-act" style="padding:5px 10px;font-size:12px;" onclick="window.VyutpattiWeb.show('home')">← <span class="zh-only">回首頁</span><span class="en-only">Portal</span></button>
           </div>
         </div>
 
-        <!-- Search Bar (Exact TangutCatalogView.tsx style) -->
-        <div class="lex-input-shell" style="margin-bottom:14px;">
+        <!-- BabelStone Outbound Concordance Links -->
+        <div class="cat-bs-bar">
+          <span style="color:var(--accent);font-weight:600;"><span class="zh-only">魏安（Andrew West / BabelStone）線上目錄來源：</span><span class="en-only">Andrew West (BabelStone) Catalogs:</span></span>
+          <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/1999_Catalog.html" target="_blank" rel="noopener"><span class="zh-only">克氏 1999 目錄</span><span class="en-only">1999 Catalog</span> ↗</a>
+          <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/IOM_Pressmarks.html" target="_blank" rel="noopener"><span class="zh-only">俄藏 Tang. 特藏號</span><span class="en-only">IOM Pressmarks</span> ↗</a>
+          <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/IOM_Inv_Nos.html" target="_blank" rel="noopener"><span class="zh-only">俄藏 Inv. 登記號</span><span class="en-only">IOM Inv. Nos.</span> ↗</a>
+          <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/TangutTitles.html" target="_blank" rel="noopener"><span class="zh-only">西夏書題總索引</span><span class="en-only">Tangut Titles</span> ↗</a>
+          <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/EAP140.html" target="_blank" rel="noopener"><span class="zh-only">EAP140 數位寫本</span><span class="en-only">EAP140</span> ↗</a>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="lex-input-shell" style="margin-bottom:8px;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="cat-input" type="search" placeholder="檢索藏品編號（如 TK106、Inv.No.5522、Or.12380、Dx11504、M1·1995）、經名（如 妙法蓮華經、華嚴經、陀羅尼）或典藏機構…" data-ph-zh="檢索藏品編號（如 TK106、Inv.No.5522、Or.12380、Dx11504、M1·1995）、經名（如 妙法蓮華經、華嚴經、陀羅尼）或典藏機構…" data-ph-en="Search shelfmark (TK106, Inv.No.5522, Or.12380, Dx11504), text title, or collection…" oninput="window.VyutpattiWeb.runCatalog()" />
+          <input id="cat-input" class="txg" type="search" placeholder="檢索特藏號（Tang. 79 / ТАНГ 381）、入藏號（Inv. 6806 / Инв.5522）、西田號（Nishida 194）、EAP140、TK／Dx／Or.12380、西夏原題或漢藏梵經名…" data-ph-zh="檢索特藏號（Tang. 79 / ТАНГ 381）、入藏號（Inv. 6806 / Инв.5522）、西田號（Nishida 194）、EAP140、TK／Dx／Or.12380、西夏原題或漢藏梵經名…" data-ph-en="Search Tang. 79, Inv. 6806, Nishida 194, EAP140, TK/Dx/Or.12380, Tangut title, or Chinese/Sanskrit/Tibetan title…" oninput="window.VyutpattiWeb.runCatalog()" />
           <button type="button" id="cat-clear-btn" class="mini-act" style="display:none;" onclick="document.getElementById('cat-input').value='';window.VyutpattiWeb.runCatalog();">✕</button>
         </div>
 
-        <!-- 21 Major Collection Filter Pills -->
+        <!-- Quick Search Chips -->
+        <div class="quick-row" style="margin-bottom:12px;">
+          <span class="quick-label"><span class="zh-only">檢索範例：</span><span class="en-only">Examples:</span></span>
+          <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.setCatalogQuery('Tang. 79')">Tang. 79</button>
+          <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.setCatalogQuery('ТАНГ 381')">ТАНГ 381（金剛經）</button>
+          <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.setCatalogQuery('Inv. 6806')">Inv. 6806</button>
+          <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.setCatalogQuery('Nishida 194')">Nishida 194</button>
+          <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.setCatalogQuery('EAP140/1/1')">EAP140/1/1</button>
+          <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.setCatalogQuery('文海宝韵')">文海寶韻</button>
+          <button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.setCatalogQuery('𗢳𘎪𘙲𗥼𗱔𗖰𗚩')">𗢳𘎪𘙲𗥼𗱔𗖰𗚩</button>
+        </div>
+
+        <!-- Top-Level Catalog Source Tabs & Optional Zhang 2024 21-Collection Pills -->
         <div id="cat-pills" class="cat-pills"></div>
+        <div id="cat-sub-pills"></div>
 
         <div id="cat-status" class="ws-status" style="margin-bottom:10px;"></div>
         <div id="cat-results"></div>
@@ -4465,7 +4550,7 @@ npm start
 
   <script src="./tangut-synth.js?v=20261218f"></script>
   <script src="./mkpoli-tools.js?v=20261221a"></script>
-  <script src="./app.js?v=20261221a"></script>
+  <script src="./app.js?v=20261221b"></script>
   <script>
     function setLang(lang) {
       document.documentElement.setAttribute('data-lang', lang);
