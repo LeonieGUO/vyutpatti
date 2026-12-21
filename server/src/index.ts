@@ -3,6 +3,7 @@ import compression from 'compression';
 import cors from 'cors';
 import express, { type Response } from 'express';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
@@ -47,7 +48,10 @@ import {
 import {
   checkAndUpdateFlagrainModel,
   getFlagrainStatus,
+  readCursiveAtlas,
+  runLocalFlagrainGlyphOcr,
   startFlagrainAutoUpdateScheduler,
+  type FlagrainCursiveMode,
 } from './flagrainOcrService.js';
 import {
   inspectPdfBuffer,
@@ -1599,11 +1603,15 @@ app.post('/api/gloss/ocr', upload.single('file'), async (req, res) => {
   const rawLang = String(req.body?.lang || 'auto').toLowerCase();
   const lang: GlossLang =
     rawLang === 'tibetan' || rawLang === 'sanskrit' || rawLang === 'tangut' ? rawLang : 'auto';
+  const rawCursive = String(req.body?.cursiveMode || 'auto').toLowerCase();
+  const cursiveMode: FlagrainCursiveMode =
+    rawCursive === 'cursive' || rawCursive === 'off' ? rawCursive : 'auto';
   try {
     const result = await runVakbodOcrOnly({
       buffer: req.file.buffer,
       filename: req.file.originalname || 'upload.png',
       lang,
+      cursiveMode,
     });
     res.json(result);
   } catch (err) {
@@ -4042,6 +4050,44 @@ app.post('/api/flagrain/update', async (req, res) => {
     res.json(result);
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '檢查或更新 FlagRain OCR 模型失敗。' });
+  }
+});
+
+app.get('/api/flagrain/cursive-atlas', (_req, res) => {
+  const atlas = readCursiveAtlas();
+  if (!atlas) {
+    res.status(404).json({ error: '尚未安裝本機 BabelStone 西夏草書 OCR 擴展字譜。' });
+    return;
+  }
+  res.json(atlas);
+});
+
+app.post('/api/flagrain/glyph', upload.single('file'), async (req, res) => {
+  if (!req.file) {
+    res.status(400).json({ error: '請上傳裁切好的西夏單字圖片（支援草書寫本字形）。' });
+    return;
+  }
+  const rawCursive = String(req.body?.cursiveMode || 'auto').toLowerCase();
+  const cursiveMode: FlagrainCursiveMode =
+    rawCursive === 'cursive' || rawCursive === 'off' ? rawCursive : 'auto';
+  const topK = Math.max(1, Math.min(48, Number(req.body?.topK) || 24));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-glyph-'));
+  const safeName = path.basename(req.file.originalname || 'glyph.png').replace(/[^\w.\-\u4e00-\u9fff]/g, '_') || 'glyph.png';
+  const inputPath = path.join(tmpDir, safeName);
+  fs.writeFileSync(inputPath, req.file.buffer);
+  try {
+    const result = await runLocalFlagrainGlyphOcr({ inputPath, cursiveMode, topK });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '本機西夏單字／草書 OCR 辨識失敗。',
+    });
+  } finally {
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch {
+      // ignore
+    }
   }
 });
 

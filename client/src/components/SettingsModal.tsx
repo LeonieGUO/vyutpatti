@@ -901,6 +901,28 @@ export function SettingsModal({
                       最新更新：{flagrainStatus.localCommitMessage}
                     </div>
                   )}
+                  {flagrainStatus.cursiveModel?.installed && (
+                    <div
+                      className="text-[10.5px] pt-1 mt-1 border-t flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono"
+                      style={{ borderColor: 'var(--border-subtle)', color: '#c4b5fd' }}
+                    >
+                      <span>✦ 草書辨識擴展：{flagrainStatus.cursiveModel.version}</span>
+                      <span>
+                        BabelStone {flagrainStatus.cursiveModel.uniqueCharacters} 字／
+                        {flagrainStatus.cursiveModel.totalGlyphExamples} 草書字例
+                      </span>
+                      {typeof flagrainStatus.cursiveModel.loocvTop1 === 'number' &&
+                        typeof flagrainStatus.cursiveModel.baselineTop1 === 'number' && (
+                          <span style={{ color: 'var(--emerald)' }}>
+                            LOOCV Top-1 {(flagrainStatus.cursiveModel.baselineTop1 * 100).toFixed(1)}% →{' '}
+                            {(flagrainStatus.cursiveModel.loocvTop1 * 100).toFixed(1)}%
+                            {typeof flagrainStatus.cursiveModel.loocvTop5 === 'number'
+                              ? ` · Top-5 ${(flagrainStatus.cursiveModel.loocvTop5 * 100).toFixed(1)}%`
+                              : ''}
+                          </span>
+                        )}
+                    </div>
+                  )}
                 </>
               ) : (
                 <div>

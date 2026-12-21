@@ -20,6 +20,22 @@ export function getFlagrainRepoDir(): string {
   return path.join(getFlagrainHome(), 'tangut-mixocr');
 }
 
+export function getFlagrainCursiveModelDir(): string {
+  return path.join(getFlagrainHome(), 'cursive-model');
+}
+
+function findCursiveRunnerScript(): string | null {
+  const candidates = [
+    path.resolve(process.cwd(), 'server', 'philology', 'src', 'flagrain_cursive_ocr.py'),
+    path.resolve(process.cwd(), 'philology', 'src', 'flagrain_cursive_ocr.py'),
+    path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'philology', 'src', 'flagrain_cursive_ocr.py'),
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return null;
+}
+
 export function getFlagrainPythonBin(platform: NodeJS.Platform = process.platform): string {
   const venvDir = path.join(getFlagrainHome(), '.venv');
   const candidates = getVenvPythonCandidates(venvDir, platform);
@@ -31,6 +47,26 @@ export function getFlagrainPythonBin(platform: NodeJS.Platform = process.platfor
 
 function getFlagrainStatePath(): string {
   return path.join(getFlagrainHome(), 'state.json');
+}
+
+export type FlagrainCursiveMode = 'auto' | 'cursive' | 'off';
+
+export interface CursiveOcrModelStatus {
+  installed: boolean;
+  version: string;
+  baseModel: string;
+  trainedAt?: string;
+  uniqueCharacters: number;
+  totalGlyphExamples: number;
+  referencePlates?: Record<string, number>;
+  loocvTop1?: number;
+  loocvTop5?: number;
+  loocvTop24?: number;
+  baselineTop1?: number;
+  baselineTop5?: number;
+  printedHoldoutTop1?: number;
+  sources?: string[];
+  attribution?: string;
 }
 
 export interface FlagrainModelStatus {
@@ -50,6 +86,7 @@ export interface FlagrainModelStatus {
   autoUpdateEnabled: boolean;
   fallbackWebUrl: string;
   lastError?: string;
+  cursiveModel?: CursiveOcrModelStatus;
 }
 
 interface FlagrainPersistedState {
@@ -162,6 +199,71 @@ async function readLocalGitInfo(repoDir: string): Promise<{ sha: string; date: s
   }
 }
 
+export function readCursiveModelStatus(cursiveDir = getFlagrainCursiveModelDir()): CursiveOcrModelStatus | undefined {
+  try {
+    const metaPath = path.join(cursiveDir, 'model_meta.json');
+    const adapterPath = path.join(cursiveDir, 'cursive_adapter.npz');
+    const embedPath = path.join(cursiveDir, 'glyph_embed.onnx');
+    if (!fs.existsSync(metaPath) || !fs.existsSync(adapterPath) || !fs.existsSync(embedPath)) {
+      return undefined;
+    }
+    const meta = JSON.parse(fs.readFileSync(metaPath, 'utf-8')) as {
+      version?: string;
+      baseModel?: string;
+      trainedAt?: string;
+      sources?: string[];
+      attribution?: string;
+      dataset?: {
+        uniqueCharacters?: number;
+        totalGlyphExamples?: number;
+        referencePlates?: Record<string, number>;
+      };
+      benchmarks?: {
+        loocvUnseenRealManuscript?: {
+          baselineTop1?: number;
+          baselineTop5?: number;
+          cursiveTop1?: number;
+          cursiveTop5?: number;
+          cursiveTop24?: number;
+        };
+        unseenPrintedHoldout?: {
+          cursiveTop1?: number;
+        };
+      };
+    };
+    const loo = meta.benchmarks?.loocvUnseenRealManuscript;
+    return {
+      installed: true,
+      version: meta.version || 'mixocr-v4.9-cursive-v1',
+      baseModel: meta.baseModel || 'mixocr-v4.9',
+      trainedAt: meta.trainedAt,
+      uniqueCharacters: meta.dataset?.uniqueCharacters || 0,
+      totalGlyphExamples: meta.dataset?.totalGlyphExamples || 0,
+      referencePlates: meta.dataset?.referencePlates,
+      loocvTop1: loo?.cursiveTop1,
+      loocvTop5: loo?.cursiveTop5,
+      loocvTop24: loo?.cursiveTop24,
+      baselineTop1: loo?.baselineTop1,
+      baselineTop5: loo?.baselineTop5,
+      printedHoldoutTop1: meta.benchmarks?.unseenPrintedHoldout?.cursiveTop1,
+      sources: meta.sources,
+      attribution: meta.attribution,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+export function readCursiveAtlas(cursiveDir = getFlagrainCursiveModelDir()): Record<string, unknown> | null {
+  try {
+    const atlasPath = path.join(cursiveDir, 'cursive_atlas.json');
+    if (!fs.existsSync(atlasPath)) return null;
+    return JSON.parse(fs.readFileSync(atlasPath, 'utf-8')) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
 export async function getFlagrainStatus(): Promise<FlagrainModelStatus> {
   const repoDir = getFlagrainRepoDir();
   const pyBin = getFlagrainPythonBin();
@@ -170,6 +272,7 @@ export async function getFlagrainStatus(): Promise<FlagrainModelStatus> {
   const { activeModel, availableModels } = detectAvailableFlagrainModels(repoDir);
   const gitInfo = installed ? await readLocalGitInfo(repoDir) : { sha: '', date: '', message: '' };
   const state = readPersistedState();
+  const cursiveModel = readCursiveModelStatus();
 
   const updateAvailable = Boolean(
     installed && state.remoteCommit && gitInfo.sha && state.remoteCommit !== gitInfo.sha,
@@ -192,6 +295,7 @@ export async function getFlagrainStatus(): Promise<FlagrainModelStatus> {
     autoUpdateEnabled: true,
     fallbackWebUrl: 'https://ocr.flagrain.cn',
     lastError: state.lastError,
+    cursiveModel,
   };
 }
 
@@ -332,13 +436,16 @@ export function startFlagrainAutoUpdateScheduler(): void {
 
 /**
  * Runs local ONNX FlagRain `tangut-mixocr` inference on an image or PDF file,
- * automatically selecting the newest installed `weights/mixocr-*` model bundle.
+ * automatically selecting the newest installed `weights/mixocr-*` model bundle
+ * and transparently engaging Vyutpatti's zero-forgetting BabelStone Cursive Tangut
+ * Adapter (`~/.vyutpatti-flagrain/cursive-model`) when installed.
  */
 export async function runLocalFlagrainOcr(params: {
   inputPath: string;
   direction?: 'auto' | 'h' | 'v';
+  cursiveMode?: FlagrainCursiveMode;
   timeoutMs?: number;
-}): Promise<{ text: string; engine: string; model: string }> {
+}): Promise<{ text: string; engine: string; model: string; cursiveActive?: boolean }> {
   const repoDir = getFlagrainRepoDir();
   const pyBin = getFlagrainPythonBin();
   const ocrPy = path.join(repoDir, 'ocr.py');
@@ -347,13 +454,36 @@ export async function runLocalFlagrainOcr(params: {
   }
 
   const { activeModel, activeModelDir } = detectAvailableFlagrainModels(repoDir);
+  const cursiveDir = getFlagrainCursiveModelDir();
+  const cursiveStatus = readCursiveModelStatus(cursiveDir);
+  const cursiveRunner = findCursiveRunnerScript();
+  const cursiveMode: FlagrainCursiveMode = params.cursiveMode || 'auto';
+  const useCursiveWrapper = Boolean(
+    cursiveMode !== 'off' && cursiveStatus?.installed && cursiveRunner && activeModelDir,
+  );
+
   const ext = path.extname(params.inputPath).toLowerCase();
   const isPdf = ext === '.pdf';
   const outJsonl = path.join(os.tmpdir(), `vyutpatti-flagrain-${process.pid}-${Date.now()}.jsonl`);
 
-  const args = [ocrPy];
-  if (activeModelDir) {
-    args.push('--model-dir', activeModelDir);
+  const args: string[] = [];
+  if (useCursiveWrapper && cursiveRunner && activeModelDir) {
+    args.push(
+      cursiveRunner,
+      '--model-dir',
+      activeModelDir,
+      '--repo-dir',
+      repoDir,
+      '--cursive-dir',
+      cursiveDir,
+      '--cursive-mode',
+      cursiveMode,
+    );
+  } else {
+    args.push(ocrPy);
+    if (activeModelDir) {
+      args.push('--model-dir', activeModelDir);
+    }
   }
   if (params.direction) {
     args.push('--direction', params.direction);
@@ -372,12 +502,18 @@ export async function runLocalFlagrainOcr(params: {
     });
 
     const lines: string[] = [];
+    let cursiveActive = false;
     if (fs.existsSync(outJsonl)) {
       const raw = fs.readFileSync(outJsonl, 'utf-8').trim();
       for (const row of raw.split('\n')) {
         if (!row.trim()) continue;
         try {
-          const obj = JSON.parse(row) as { text?: string; lines?: Array<{ text?: string }> };
+          const obj = JSON.parse(row) as {
+            text?: string;
+            cursiveActive?: boolean;
+            lines?: Array<{ text?: string }>;
+          };
+          if (obj.cursiveActive) cursiveActive = true;
           if (typeof obj.text === 'string' && obj.text.trim()) {
             lines.push(obj.text.trim());
           } else if (Array.isArray(obj.lines)) {
@@ -392,15 +528,121 @@ export async function runLocalFlagrainOcr(params: {
     }
 
     const text = lines.length > 0 ? lines.join('\n') : stdout.trim();
-    const modelLabel = activeModel || 'mixocr-latest';
+    const modelLabel = cursiveActive
+      ? `${activeModel || 'mixocr-v4.9'} + ${cursiveStatus?.version || 'cursive'}`
+      : activeModel || 'mixocr-latest';
     return {
       text,
-      engine: `FlagRain tangut-mixocr 本地 ONNX（${modelLabel} · 自動更新）`,
+      engine: cursiveActive
+        ? `FlagRain tangut-mixocr 本地 ONNX（${activeModel || 'mixocr-v4.9'} + BabelStone 草書擴展 · ${cursiveMode === 'cursive' ? '草書寫本模式' : '自動草書增強'}）`
+        : `FlagRain tangut-mixocr 本地 ONNX（${activeModel || 'mixocr-latest'} · 自動更新）`,
       model: modelLabel,
+      cursiveActive,
     };
   } finally {
     try {
       if (fs.existsSync(outJsonl)) fs.unlinkSync(outJsonl);
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export interface FlagrainGlyphCandidate {
+  char: string;
+  codepoint: string;
+  prob: number;
+  cursiveAtlas?: {
+    references: string;
+    meaning: string;
+    exampleCount: number;
+  };
+}
+
+export interface FlagrainGlyphOcrResult {
+  text: string;
+  candidates: FlagrainGlyphCandidate[];
+  cursiveActive: boolean;
+  cursiveMode: FlagrainCursiveMode;
+  cursiveDomainScore?: number | null;
+  cursiveVersion?: string | null;
+  engine: string;
+  model: string;
+}
+
+/**
+ * Recognizes a single cropped Tangut character (including cursive manuscript glyphs)
+ * using the local `mixocr-v4.9` + BabelStone Cursive Residual Adapter, returning top-K
+ * ranked Unicode Tangut candidates with cursive reference metadata.
+ */
+export async function runLocalFlagrainGlyphOcr(params: {
+  inputPath: string;
+  cursiveMode?: FlagrainCursiveMode;
+  topK?: number;
+  timeoutMs?: number;
+}): Promise<FlagrainGlyphOcrResult> {
+  const repoDir = getFlagrainRepoDir();
+  const pyBin = getFlagrainPythonBin();
+  const { activeModel, activeModelDir } = detectAvailableFlagrainModels(repoDir);
+  const cursiveDir = getFlagrainCursiveModelDir();
+  const cursiveRunner = findCursiveRunnerScript();
+  if (!activeModelDir || !fs.existsSync(pyBin) || !cursiveRunner) {
+    throw new Error('Local FlagRain cursive glyph OCR runtime is not installed.');
+  }
+
+  const cursiveMode: FlagrainCursiveMode = params.cursiveMode || 'auto';
+  const topK = Math.max(1, Math.min(48, Number(params.topK) || 24));
+  const outJson = path.join(os.tmpdir(), `vyutpatti-flagrain-glyph-${process.pid}-${Date.now()}.json`);
+
+  const args = [
+    cursiveRunner,
+    '--model-dir',
+    activeModelDir,
+    '--repo-dir',
+    repoDir,
+    '--cursive-dir',
+    cursiveDir,
+    '--cursive-mode',
+    cursiveMode,
+    '--glyph',
+    '--top-k',
+    String(topK),
+    '--out',
+    outJson,
+    params.inputPath,
+  ];
+
+  try {
+    await execFileAsync(pyBin, args, {
+      cwd: repoDir,
+      timeout: params.timeoutMs || 60_000,
+      maxBuffer: 10 * 1024 * 1024,
+    });
+    const rows = JSON.parse(fs.readFileSync(outJson, 'utf-8')) as Array<{
+      text?: string;
+      candidates?: FlagrainGlyphCandidate[];
+      cursiveActive?: boolean;
+      cursiveMode?: FlagrainCursiveMode;
+      cursiveDomainScore?: number | null;
+      cursiveVersion?: string | null;
+    }>;
+    const first = rows[0] || {};
+    const active = Boolean(first.cursiveActive);
+    return {
+      text: first.text || '',
+      candidates: first.candidates || [],
+      cursiveActive: active,
+      cursiveMode,
+      cursiveDomainScore: first.cursiveDomainScore ?? null,
+      cursiveVersion: first.cursiveVersion ?? null,
+      model: active ? `${activeModel} + ${first.cursiveVersion || 'cursive'}` : activeModel,
+      engine: active
+        ? `FlagRain tangut-mixocr 單字辨識（${activeModel} + BabelStone 草書擴展）`
+        : `FlagRain tangut-mixocr 單字辨識（${activeModel}）`,
+    };
+  } finally {
+    try {
+      if (fs.existsSync(outJson)) fs.unlinkSync(outJson);
     } catch {
       // ignore
     }
