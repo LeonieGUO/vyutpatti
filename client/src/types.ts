@@ -65,7 +65,7 @@ export interface LeipzigGlossResult {
   }>;
   syntaxNote?: string;
   detectedScript: string;
-  engineUsed?: 'cache' | 'direct-paste' | 'local-tangut-glosser' | 'gemini-cli' | 'agy-cli' | 'gemini-api';
+  engineUsed?: 'cache' | 'direct-paste' | 'local-tangut-glosser' | 'gemini-cli' | 'agy-cli' | 'gemini-api' | 'openai-compat';
   tokenUsage: {
     inputTokens: number;
     outputTokens: number;

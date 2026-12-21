@@ -28,6 +28,7 @@ import type {
   GlossLang,
   LeipzigGlossResult,
 } from '../types';
+import { resolveViewModelOptions } from '../utils/aiProviderModels';
 import { parseGlossContent, toLatexExpex, toTypstLeipzig } from './GlossBlock';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
@@ -68,7 +69,14 @@ export function GlossStudioView({
   const [lang, setLang] = useState<GlossLang>(
     initialLang || (presetMode === 'tangut' ? 'tangut' : 'auto'),
   );
-  const [model, setModel] = useState<string>('agy:gemini-4-neon-low');
+  const modelConfig = resolveViewModelOptions(settings, GLOSS_MODELS, 'agy:gemini-4-neon-low');
+  const [model, setModel] = useState<string>(modelConfig.defaultModel);
+
+  useEffect(() => {
+    setModel((prev) =>
+      modelConfig.options.some((o) => o.id === prev) ? prev : modelConfig.defaultModel,
+    );
+  }, [modelConfig.providerId, modelConfig.defaultModel]);
 
   useEffect(() => {
     if (initialLang) setLang(initialLang);
@@ -199,7 +207,7 @@ export function GlossStudioView({
       );
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
-        setError(err instanceof Error ? err.message : 'Gemini 萊比錫標註失敗。');
+        setError(err instanceof Error ? err.message : '萊比錫標註失敗。');
       }
     } finally {
       window.clearTimeout(timeoutId);
@@ -516,7 +524,7 @@ export function GlossStudioView({
                 color: 'var(--text-primary)',
               }}
             >
-              {GLOSS_MODELS.map((m) => (
+              {modelConfig.options.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.label}
                 </option>
@@ -603,7 +611,7 @@ export function GlossStudioView({
 
         {!settings.hasApiKey && (
           <div className="text-xs" style={{ color: 'var(--gold)' }}>
-            尚未設定 Gemini API Key，
+            尚未設定 {modelConfig.providerLabel} API Key，
             <button
               type="button"
               onClick={onOpenSettings}

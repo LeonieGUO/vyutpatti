@@ -7,7 +7,9 @@ import test from 'node:test';
 import {
   AI_PROVIDER_PRESETS,
   getProviderPreset,
+  isNonOpenAiModelId,
   resolveOpenAiCompatConfig,
+  resolveOpenAiTranslationModel,
 } from '../dist/openaiCompatService.js';
 import { invalidateStorageCaches, saveSettings } from '../dist/storage.js';
 import { getUsageDashboardSummary, recordUsage } from '../dist/usageService.js';
@@ -26,27 +28,52 @@ test('China AI provider presets & dual CNY/USD usage accounting work cleanly', a
 
     const ds = getProviderPreset('deepseek');
     assert.equal(ds.defaultBaseUrl, 'https://api.deepseek.com/v1');
+    assert.equal(ds.defaultModel, 'deepseek-flash');
     assert.equal(ds.currency, 'CNY');
+
+    assert.equal(isNonOpenAiModelId('agy:gemini-4-neon-low'), true);
+    assert.equal(isNonOpenAiModelId('gemini-4-neon'), true);
+    assert.equal(isNonOpenAiModelId('deepseek-flash'), false);
 
     saveSettings({
       aiProvider: 'deepseek',
       openaiApiKey: 'sk-test-deepseek-key',
       openaiBaseUrl: 'https://api.deepseek.com/v1',
       openaiModel: 'deepseek-chat',
+      openaiTranslationModel: 'deepseek-reasoner',
       webdavEnabled: true,
       webdavUrl: 'https://dav.jianguoyun.com/dav/Vyutpatti-Library/',
     });
 
-    const cfg = resolveOpenAiCompatConfig('gemini-4-neon');
-    assert.equal(cfg.provider, 'deepseek');
-    // Gemini model IDs should be ignored when routing to DeepSeek
-    assert.equal(cfg.model, 'deepseek-chat');
-    assert.equal(cfg.apiKey, 'sk-test-deepseek-key');
+    // Gemini and Antigravity (`agy:...`) model IDs must be ignored when routing to DeepSeek,
+    // and retired official DeepSeek aliases (`deepseek-chat` / `deepseek-reasoner`) auto-upgrade.
+    const cfgGemini = resolveOpenAiCompatConfig('gemini-4-neon');
+    assert.equal(cfgGemini.provider, 'deepseek');
+    assert.equal(cfgGemini.model, 'deepseek-flash');
+    assert.equal(cfgGemini.apiKey, 'sk-test-deepseek-key');
+
+    const cfgAgy = resolveOpenAiCompatConfig('agy:gemini-4-neon-low');
+    assert.equal(cfgAgy.provider, 'deepseek');
+    assert.equal(cfgAgy.model, 'deepseek-flash');
+
+    const cfgExplicit = resolveOpenAiCompatConfig('deepseek-v4-pro');
+    assert.equal(cfgExplicit.model, 'deepseek-v4-pro');
+
+    assert.equal(resolveOpenAiTranslationModel(), 'deepseek-v4-pro');
+
+    // Custom relays should preserve user-specified model names without rewriting
+    saveSettings({
+      aiProvider: 'deepseek',
+      openaiApiKey: 'sk-test-relay-key',
+      openaiBaseUrl: 'https://relay.example.com/v1',
+      openaiModel: 'deepseek-chat',
+    });
+    assert.equal(resolveOpenAiCompatConfig('agy:gemini-4-neon-medium').model, 'deepseek-chat');
 
     const rec = recordUsage({
       feature: 'text_translate',
       provider: 'deepseek',
-      model: 'deepseek-chat',
+      model: 'deepseek-flash',
       usage: {
         total_input_tokens: 1_000_000,
         total_output_tokens: 500_000,
@@ -56,8 +83,8 @@ test('China AI provider presets & dual CNY/USD usage accounting work cleanly', a
       label: 'DeepSeek test',
     });
     assert.equal(rec.provider, 'deepseek');
-    // 1M * ¥2 + 0.5M * ¥8 = ¥6.0
-    assert.ok(Math.abs((rec.estimatedCostCny || 0) - 6.0) < 0.01);
+    // 1M * ¥2.2 + 0.5M * ¥8.7 = ¥6.55
+    assert.ok(Math.abs((rec.estimatedCostCny || 0) - 6.55) < 0.01);
 
     const summary = await getUsageDashboardSummary(false);
     assert.equal(summary.activeProvider.id, 'deepseek');
@@ -65,7 +92,7 @@ test('China AI provider presets & dual CNY/USD usage accounting work cleanly', a
     assert.equal(summary.webdav.enabled, true);
     const dsRow = summary.byProvider.find((r) => r.provider === 'deepseek');
     assert.ok(dsRow);
-    assert.ok(Math.abs((dsRow.estimatedCostCny || 0) - 6.0) < 0.01);
+    assert.ok(Math.abs((dsRow.estimatedCostCny || 0) - 6.55) < 0.01);
   } finally {
     if (prevEnv === undefined) delete process.env.VYUTPATTI_DATA_DIR;
     else process.env.VYUTPATTI_DATA_DIR = prevEnv;

@@ -26,6 +26,7 @@ import {
   type ParagraphNotes,
   type TutorMode,
 } from '../types';
+import { resolveViewModelOptions } from '../utils/aiProviderModels';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface GeminiPanelProps {
@@ -56,7 +57,12 @@ export function GeminiPanel({
 }: GeminiPanelProps) {
   const { t } = useI18n();
   const [mode, setMode] = useState<TutorMode>('quick');
-  const [model, setModel] = useState(settings.defaultModel || 'gemini-4-neon');
+  const modelConfig = resolveViewModelOptions(
+    settings,
+    (settings.models || []).map((m) => ({ id: m.id, label: m.label })),
+    settings.defaultModel || 'gemini-4-neon',
+  );
+  const [model, setModel] = useState(modelConfig.defaultModel);
   const [thinkingLevel, setThinkingLevel] = useState<'minimal' | 'low' | 'medium' | 'high'>(
     settings.defaultThinkingLevel || 'medium',
   );
@@ -80,9 +86,11 @@ export function GeminiPanel({
   const lastNonceRef = useRef<number>(0);
 
   useEffect(() => {
-    setModel(settings.defaultModel || 'gemini-4-neon');
+    setModel((prev) =>
+      modelConfig.options.some((o) => o.id === prev) ? prev : modelConfig.defaultModel,
+    );
     setThinkingLevel(settings.defaultThinkingLevel || 'medium');
-  }, [settings.defaultModel, settings.defaultThinkingLevel]);
+  }, [modelConfig.providerId, modelConfig.defaultModel, settings.defaultThinkingLevel]);
 
   // Reset transient state when switching paragraph
   useEffect(() => {
@@ -380,9 +388,9 @@ export function GeminiPanel({
               borderColor: 'var(--border-strong)',
               color: 'var(--text-primary)',
             }}
-            title="選擇 Gemini 模型"
+            title={`選擇 ${modelConfig.providerLabel} 模型`}
           >
-            {(settings.models || []).map((m) => (
+            {modelConfig.options.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.label}
               </option>

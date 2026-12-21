@@ -16,7 +16,11 @@ import {
   storeGlossCache,
 } from './grammarKbService.js';
 import type { VerifiedTermOverride } from './corpusStore.js';
-import { isOpenAiCompatActive, streamOpenAiCompatChat } from './openaiCompatService.js';
+import {
+  isOpenAiCompatActive,
+  resolveOpenAiCompatConfig,
+  streamOpenAiCompatChat,
+} from './openaiCompatService.js';
 import { getSettings, resolveApiKey } from './storage.js';
 import { sanitizeThinkingLevelForModel } from './thinkingRouter.js';
 import { recordUsage } from './usageService.js';
@@ -54,7 +58,7 @@ export interface LeipzigGlossResult {
   sentences: LeipzigSentence[];
   syntaxNote?: string;
   detectedScript: string;
-  engineUsed?: 'cache' | 'direct-paste' | 'local-tangut-glosser' | 'gemini-cli' | 'agy-cli' | 'gemini-api';
+  engineUsed?: 'cache' | 'direct-paste' | 'local-tangut-glosser' | 'gemini-cli' | 'agy-cli' | 'gemini-api' | 'openai-compat';
   cacheStatus?: 'verified' | 'imported' | 'draft';
   tokenUsage: {
     inputTokens: number;
@@ -975,7 +979,60 @@ export async function streamGenerateLeipzigGloss(params: {
     exampleStartNum: params.exampleStartNum,
   });
 
-  // 3. Optional Zero-API-Token Antigravity CLI mode ONLY when explicitly requested (or when no API key exists)
+  // 3. Mainland China / OpenAI-compatible API Provider (DeepSeek / Qwen / GLM / Kimi / Doubao / Custom)
+  // Always honor the user's selected OpenAI-compatible provider before falling into Gemini / Antigravity CLI paths.
+  if (isOpenAiCompatActive()) {
+    const compatCfg = resolveOpenAiCompatConfig(params.model);
+    params.onStatus?.(`透過 ${compatCfg.preset.label}（${compatCfg.model}）串流生成萊比錫標註…`);
+    const res = await streamOpenAiCompatChat({
+      systemInstruction,
+      userPrompt,
+      model: compatCfg.model,
+      temperature: 0.1,
+      maxTokens: 3072,
+      onTextDelta: params.onTextDelta,
+    });
+    recordUsage({
+      feature: 'leipzig_gloss',
+      provider: res.provider,
+      model: res.modelUsed,
+      usage: res.usage,
+      label: params.label || `萊比錫標註 (${pre.script} · ${res.provider})`,
+    });
+    const parsed = parseGlossBlocksFromOutput(res.fullText);
+    if (parsed.sentences.length === 0) {
+      throw new Error('模型未輸出有效的萊比錫 \\gla / \\glb / \\glc 結構，請重試。');
+    }
+    const syntaxNote = params.includeSyntaxNote && parsed.syntaxNote ? parsed.syntaxNote : undefined;
+    const markdown = compileLeipzigSentencesToMarkdown(parsed.sentences, syntaxNote);
+    storeGlossCache({
+      key: cacheKey,
+      lang: pre.script,
+      status: 'draft',
+      engine: `${res.provider}:${res.modelUsed}`,
+      textSnippet: (pre.normalized || raw).slice(0, 120),
+      markdown,
+      sentences: parsed.sentences,
+      syntaxNote,
+      detectedScript: pre.script,
+      updatedAt: new Date().toISOString(),
+    });
+    return {
+      markdown,
+      sentences: parsed.sentences,
+      syntaxNote,
+      detectedScript: pre.script,
+      engineUsed: 'openai-compat',
+      tokenUsage: {
+        inputTokens: res.usage.total_input_tokens,
+        outputTokens: res.usage.total_output_tokens,
+        thoughtTokens: res.usage.total_thought_tokens,
+        totalTokens: res.usage.total_tokens,
+      },
+    };
+  }
+
+  // 3.5 Optional Zero-API-Token Antigravity CLI mode ONLY when explicitly requested (or when no API key exists)
   const account = getGeminiAccountStatus();
   const accountCliEngine =
     account.activeEngine === 'gemini-cli' || account.activeEngine === 'agy-cli'
@@ -1041,57 +1098,6 @@ export async function streamGenerateLeipzigGloss(params: {
     }
   }
 
-  // 3.5 Mainland China / OpenAI-compatible API Provider (DeepSeek / Qwen / GLM / Kimi / Doubao / Custom)
-  if (isOpenAiCompatActive()) {
-    params.onStatus?.('透過中國大陸／OpenAI 相容介面串流生成萊比錫標註…');
-    const res = await streamOpenAiCompatChat({
-      systemInstruction,
-      userPrompt,
-      model: params.model,
-      temperature: 0.1,
-      maxTokens: 3072,
-      onTextDelta: params.onTextDelta,
-    });
-    recordUsage({
-      feature: 'leipzig_gloss',
-      provider: res.provider,
-      model: res.modelUsed,
-      usage: res.usage,
-      label: params.label || `萊比錫標註 (${pre.script} · ${res.provider})`,
-    });
-    const parsed = parseGlossBlocksFromOutput(res.fullText);
-    if (parsed.sentences.length === 0) {
-      throw new Error('模型未輸出有效的萊比錫 \\gla / \\glb / \\glc 結構，請重試。');
-    }
-    const syntaxNote = params.includeSyntaxNote && parsed.syntaxNote ? parsed.syntaxNote : undefined;
-    const markdown = compileLeipzigSentencesToMarkdown(parsed.sentences, syntaxNote);
-    storeGlossCache({
-      key: cacheKey,
-      lang: pre.script,
-      status: 'draft',
-      engine: `${res.provider}:${res.modelUsed}`,
-      textSnippet: (pre.normalized || raw).slice(0, 120),
-      markdown,
-      sentences: parsed.sentences,
-      syntaxNote,
-      detectedScript: pre.script,
-      updatedAt: new Date().toISOString(),
-    });
-    return {
-      markdown,
-      sentences: parsed.sentences,
-      syntaxNote,
-      detectedScript: pre.script,
-      engineUsed: 'gemini-api',
-      tokenUsage: {
-        inputTokens: res.usage.total_input_tokens,
-        outputTokens: res.usage.total_output_tokens,
-        thoughtTokens: res.usage.total_thought_tokens,
-        totalTokens: res.usage.total_tokens,
-      },
-    };
-  }
-
   // 4. Compact Low-Token Gemini API Fallback
   const apiKey = resolveApiKey();
   if (!apiKey) {
@@ -1101,8 +1107,12 @@ export async function streamGenerateLeipzigGloss(params: {
   }
 
   const ecoPreferred = settings.ecoTokenMode !== false;
+  const requestedApiModel =
+    params.model && !params.model.startsWith('agy:') && /^gemini-/i.test(params.model)
+      ? params.model
+      : '';
   const model =
-    params.model ||
+    requestedApiModel ||
     (ecoPreferred ? 'gemini-3.5-flash-lite' : settings.translationModel || 'gemini-4-neon');
   const thinkingLevel = sanitizeThinkingLevelForModel(model, ecoPreferred ? 'minimal' : 'low');
 

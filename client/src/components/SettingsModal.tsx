@@ -54,9 +54,9 @@ export function SettingsModal({
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [openaiApiKeyInput, setOpenaiApiKeyInput] = useState('');
   const [openaiBaseUrl, setOpenaiBaseUrl] = useState(settings.openaiBaseUrl || '');
-  const [openaiModel, setOpenaiModel] = useState(settings.openaiModel || 'deepseek-chat');
+  const [openaiModel, setOpenaiModel] = useState(settings.openaiModel || 'deepseek-flash');
   const [openaiTranslationModel, setOpenaiTranslationModel] = useState(
-    settings.openaiTranslationModel || settings.openaiModel || 'deepseek-chat',
+    settings.openaiTranslationModel || settings.openaiModel || 'deepseek-flash',
   );
   const [testingProvider, setTestingProvider] = useState(false);
   const [providerTestMsg, setProviderTestMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -122,8 +122,8 @@ export function SettingsModal({
     setApiKeyInput('');
     setOpenaiApiKeyInput('');
     setOpenaiBaseUrl(settings.openaiBaseUrl || '');
-    setOpenaiModel(settings.openaiModel || 'deepseek-chat');
-    setOpenaiTranslationModel(settings.openaiTranslationModel || settings.openaiModel || 'deepseek-chat');
+    setOpenaiModel(settings.openaiModel || 'deepseek-flash');
+    setOpenaiTranslationModel(settings.openaiTranslationModel || settings.openaiModel || 'deepseek-flash');
     setProviderTestMsg(null);
     setWebdavEnabled(Boolean(settings.webdavEnabled));
     setWebdavUrl(settings.webdavUrl || '');
@@ -365,7 +365,7 @@ export function SettingsModal({
               {(
                 settings.aiProviders || [
                   { id: 'gemini' as const, label: 'Google Gemini（官方）', region: 'global' as const, defaultBaseUrl: '', defaultModel: 'gemini-4-neon', models: [], consoleUrl: 'https://aistudio.google.com/apikey', consoleLabel: 'AI Studio', currency: 'USD' as const, labelEn: 'Google Gemini' },
-                  { id: 'deepseek' as const, label: 'DeepSeek 深度求索', region: 'china' as const, defaultBaseUrl: 'https://api.deepseek.com/v1', defaultModel: 'deepseek-chat', models: [], consoleUrl: 'https://platform.deepseek.com/usage', consoleLabel: 'DeepSeek', currency: 'CNY' as const, labelEn: 'DeepSeek' },
+                  { id: 'deepseek' as const, label: 'DeepSeek 深度求索', region: 'china' as const, defaultBaseUrl: 'https://api.deepseek.com/v1', defaultModel: 'deepseek-flash', models: [], consoleUrl: 'https://platform.deepseek.com/usage', consoleLabel: 'DeepSeek', currency: 'CNY' as const, labelEn: 'DeepSeek' },
                   { id: 'qwen' as const, label: '阿里雲百煉 Qwen', region: 'china' as const, defaultBaseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', defaultModel: 'qwen-plus', models: [], consoleUrl: 'https://bailian.console.aliyun.com/', consoleLabel: '百煉', currency: 'CNY' as const, labelEn: 'Qwen' },
                   { id: 'zhipu' as const, label: '智譜清言 GLM', region: 'china' as const, defaultBaseUrl: 'https://open.bigmodel.cn/api/paas/v4', defaultModel: 'glm-4-plus', models: [], consoleUrl: 'https://open.bigmodel.cn/finance/overview', consoleLabel: '智譜', currency: 'CNY' as const, labelEn: 'Zhipu GLM' },
                   { id: 'moonshot' as const, label: 'Kimi / Moonshot', region: 'china' as const, defaultBaseUrl: 'https://api.moonshot.cn/v1', defaultModel: 'kimi-k2-0711-preview', models: [], consoleUrl: 'https://platform.moonshot.cn/console/account', consoleLabel: 'Moonshot', currency: 'CNY' as const, labelEn: 'Kimi' },
@@ -512,7 +512,7 @@ export function SettingsModal({
                           type="text"
                           value={openaiModel}
                           onChange={(e) => setOpenaiModel(e.target.value)}
-                          placeholder="如 deepseek-chat / qwen-plus / ep-xxxx"
+                          placeholder="如 deepseek-flash / qwen-plus / ep-xxxx"
                           className="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono"
                           style={{
                             backgroundColor: 'var(--bg-surface)',
