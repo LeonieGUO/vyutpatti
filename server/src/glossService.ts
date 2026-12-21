@@ -5,7 +5,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findPythonExecutable } from './platformUtils.js';
 import { GoogleGenAI } from '@google/genai';
-import { runLocalFlagrainOcr } from './flagrainOcrService.js';
+import { runLocalFlagrainOcr, type FlagrainCursiveMode } from './flagrainOcrService.js';
 import { getGeminiAccountStatus, runPromptWithGeminiAccount } from './geminiAccountService.js';
 import {
   buildGlossCacheKey,
@@ -420,6 +420,7 @@ export async function runVakbodOcrOnly(params: {
   buffer: Buffer;
   filename: string;
   lang: GlossLang;
+  cursiveMode?: FlagrainCursiveMode;
 }): Promise<{
   text: string;
   engine: string;
@@ -445,7 +446,12 @@ export async function runVakbodOcrOnly(params: {
     if (params.lang === 'tangut') {
       // Prefer locally installed & auto-updated FlagRain tangut-mixocr ONNX engine (zero rate limits, auto-updates from GitHub)
       try {
-        const localRes = await runLocalFlagrainOcr({ inputPath, direction: 'auto', timeoutMs: 240_000 });
+        const localRes = await runLocalFlagrainOcr({
+          inputPath,
+          direction: 'auto',
+          cursiveMode: params.cursiveMode || 'auto',
+          timeoutMs: 240_000,
+        });
         if (localRes.text) {
           return {
             text: localRes.text.trim(),

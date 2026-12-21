@@ -751,6 +751,24 @@ export interface LiFanwenOcrEntry {
   ocrModel: string;
 }
 
+export interface CursiveOcrModelStatus {
+  installed: boolean;
+  version: string;
+  baseModel: string;
+  trainedAt?: string;
+  uniqueCharacters: number;
+  totalGlyphExamples: number;
+  referencePlates?: Record<string, number>;
+  loocvTop1?: number;
+  loocvTop5?: number;
+  loocvTop24?: number;
+  baselineTop1?: number;
+  baselineTop5?: number;
+  printedHoldoutTop1?: number;
+  sources?: string[];
+  attribution?: string;
+}
+
 export interface FlagrainModelStatus {
   installed: boolean;
   repoDir: string;
@@ -768,6 +786,7 @@ export interface FlagrainModelStatus {
   autoUpdateEnabled: boolean;
   fallbackWebUrl: string;
   lastError?: string;
+  cursiveModel?: CursiveOcrModelStatus;
 }
 
 export type TangutImeMode = 'four_corner' | 'xhzd_no' | 'phonetic' | 'chinese' | 'auto';

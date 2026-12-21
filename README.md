@@ -57,7 +57,7 @@ Its editorial, transliteration, and bibliographical conventions strictly follow 
 ### 2. Automated Leipzig Interlinear Glossing & Local Fine-Tuned Tangut NLP Model
 All primary-language citations—whether rendered inline inside the reader or authored in the dedicated Gloss Studio—strictly conform to the **Leipzig Glossing Rules** with deterministic 1-to-1 token alignment validation:
 - **Local Fine-Tuned Tangut NLP Auto-Glosser (`tangut-glosser` V3 · Unified Leipzig Standard)**: Supports a dedicated locally fine-tuned QLoRA model (trained via Apple Silicon MLX or PyTorch on curated interlinear grammars, annotated editions, `UD_Tangut-MiCA`, and `GX2024.11` phonological tables from `semakosa/tangut-tools`) anchored strictly to a unified morphological segmentation and Leipzig glossing standard (independent prefix tokens with trailing `-`, suffix/enclitic tokens with leading `-`, multi-character lexical compounds joined by `.` in `GX2024.11`), enriched with offline **Han Xiaomang** & **Li Fanwen** lexicon candidates, gold-standard upsampling, immediate injection & deterministic enforcement of user-verified terminology overrides from `grammar_kb.json` and `Verified` corpus entries, and dual in-domain + out-of-domain cross-genre benchmarks. Scholars can toggle and test the local inference endpoint (`http://127.0.0.1:8765`) directly inside **Settings** for zero-API-token automated Tangut Leipzig glossing, with seamless fallback to Gemini when offline.
-- **Self-Contained Philological Engine & Auto-Updating Local FlagRain Tangut OCR**: Built-in local preprocessing handles space-free Classical Tibetan Unicode ↔ hyphenated EWTS Wylie conversion, Devanagari ↔ IAST transliteration, offline Tangut lexical and phonological lookup (`GX2024.11` & Gong Hwang-cherng reconstructions), and pure OCR bridges—running **FlagRain `tangut-mixocr`** (`mixocr-v4.9`, ONNX Runtime) locally on CPU with automatic 12-hour GitHub upstream model checks and one-click updates in **Settings** (seamlessly falling back to `ocr.flagrain.cn` on stateless cloud deployments), alongside DharmaMitra OCR for Sanskrit/Tibetan without invoking external dictionary billing APIs.
+- **Self-Contained Philological Engine, Auto-Updating Local FlagRain Tangut OCR & BabelStone Cursive Tangut Extension (`mixocr-v4.9-cursive-v1`)**: Built-in local preprocessing handles space-free Classical Tibetan Unicode ↔ hyphenated EWTS Wylie conversion, Devanagari ↔ IAST transliteration, offline Tangut lexical and phonological lookup (`GX2024.11` & Gong Hwang-cherng reconstructions), and pure OCR bridges—running **FlagRain `tangut-mixocr`** (`mixocr-v4.9`, ONNX Runtime) locally on CPU with automatic 12-hour GitHub upstream model checks and one-click updates in **Settings** (seamlessly falling back to `ocr.flagrain.cn` on stateless cloud deployments), alongside DharmaMitra OCR for Sanskrit/Tibetan without invoking external dictionary billing APIs. On top of `mixocr-v4.9`, Vyutpatti now integrates a zero-forgetting **Local Cursive Tangut OCR Adapter (`mixocr-v4.9-cursive-v1`)** trained on **BabelStone's Cursive Tangut datasets** ([`CursiveExamples.html`](https://www.babelstone.co.uk/Tangut/CursiveExamples.html) & [`CursiveTangut.html`](https://www.babelstone.co.uk/Tangut/CursiveTangut.html): 108 Unicode Tangut characters, 210 real cursive manuscript glyph examples from Arakawa Shintaro & Ono Hiroko 2016 *Hàinián Xīnfǎ* 亥年新法, Baisigou Square Pagoda manuscripts, and G31, plus Kolokolov & Kyčanov 1966 cursive component plates and Baisigou `F027` scroll plates)—doubling unseen real-manuscript Leave-One-Out Top-1 accuracy from **30.64% → 61.27%** (**Top-5: 47.40% → 82.66%**, **Top-24: 65.90% → 89.02%**) while maintaining **100.00% zero regression** on held-out printed and degraded woodblock Tangut glyphs, and supporting both automatic manuscript-line enhancement (`cursiveMode: auto | cursive`) and dedicated single-character cursive lookup (`POST /api/flagrain/glyph`).
 - **Publication-Grade Multi-Script, Rare CJK Ext B–I & Full-Coverage IPA Typography**: Bundles complete, unsubsetted **Charis SIL** (`Regular` & `Italic`) with OpenType `ccmp`/`mark`/`mkmk` positioning for full IPA and combining-diacritic fidelity (e.g., `ɨ̣`, `mji̠j¹`, `ə̱`, `ˑ`, `ɣ`, `ŋ`, `dź`, `ś`, superscript tone numerals), **Tiro Devanagari Sanskrit** (`Regular` & `Italic`) for classical Sanskrit Devanagari typography across the entire site, **Qomolangma Ume** for Tibetan, **Tangut N4694** (`U+17000–U+18D7F`), **Plangothic P1 & P2 (`V2.9.5795`, SIL OFL)** covering all 70,000+ rare CJK Unified Ideographs Extensions B–I (`U+20000–U+323AF`, rendering graphs such as `𠯿`, `𰈒` cleanly on both local and online editions without tofu), and the bundled manuscript background artwork (`client/public/manuscript-bg.jpg`) so every cloned installation renders identically out of the box.
 - **Publication-Ready 1-Click Exports**:
   - **LaTeX (`ExPex`)**: Compiles directly to `\ex ... \begingl \gla ... \glb ... \glc ... \endgl \xe` with `\textsc{...}` small-caps morphological abbreviations.
@@ -210,6 +210,30 @@ bash scripts/run_pipeline.sh
 
 Full V3 training splits and fine-tuned adapter weights depend on local personal libraries, copyrighted scholarly monographs, and intermediate artifacts and are not distributed in this repository. Cross-genre monograph benchmarks, data quarantine rules, and full model details are documented in [MODEL_CARD.md](MODEL_CARD.md).
 
+### Local Cursive Tangut OCR Adapter (`mixocr-v4.9-cursive-v1`)
+
+To extend FlagRain's `mixocr-v4.9` ONNX engine to cursive Tangut manuscripts (*caoshu* 草書) without degrading printed or woodblock accuracy—and without being overwritten by 12-hour upstream `tangut-mixocr` auto-updates—Vyutpatti ships a reproducible zero-forgetting **Dual-Stream Cursive Residual Adapter** (`scripts/train_tangut_cursive_ocr.py` + `server/philology/src/flagrain_cursive_ocr.py`):
+
+- **Training & Reference Sources**: Automatically fetches and indexes Andrew West's **BabelStone Cursive Tangut** collections ([`CursiveExamples.html`](https://www.babelstone.co.uk/Tangut/CursiveExamples.html) & [`CursiveTangut.html`](https://www.babelstone.co.uk/Tangut/CursiveTangut.html)), covering **108 Unicode Tangut characters** (**210 real cursive glyph examples** from Arakawa Shintaro & Ono Hiroko 2016 *Hàinián Xīnfǎ* 亥年新法, Baisigou Square Pagoda `F056`/`F065`, and `G31`), alongside **24 reference plates** (7 Kolokolov & Kyčanov 1966 cursive component tables, 12 Baisigou `F027` cursive scroll plates, and 5 Arakawa 2016 appendix plates).
+- **Zero-Forgetting Hybrid Architecture**: Losslessly exposes `glyph.onnx`'s dual 512-dim L2-normalized visual embeddings (`/base/Div_output_0` + `/expert/Div_output_0`, 1,024-dim total, `0.0` score diff) into `~/.vyutpatti-flagrain/cursive-model/glyph_embed.onnx`, then trains an L2-regularized residual linear adapter + cursive-vs-printed domain detector (`2,100` calligraphic brush augmentations + `774` printed/degraded `Tangut N4694` & `Noto Serif Tangut` negative controls) fused with an augmented multi-prototype cosine bank and a confidence-calibrated domain gate (`cursive_adapter.npz`, ~2.3 MB).
+- **Verified Benchmarks** (strict zero-leakage Leave-One-Out Cross-Validation on 173 unseen real cursive forms across 71 multi-form characters + 387 unseen printed/degraded holdout glyphs):
+
+| Benchmark Split | Samples | Baseline `mixocr-v4.9` | `mixocr-v4.9-cursive-v1` | Gain (Δ) |
+|---|---:|---:|---:|---:|
+| **Unseen Real Cursive Manuscript (LOOCV Top-1)** | 173 | 30.64% | **61.27%** | **+30.63%** |
+| **Unseen Real Cursive Manuscript (LOOCV Top-5)** | 173 | 47.40% | **82.66%** | **+35.26%** |
+| **Unseen Real Cursive Manuscript (LOOCV Top-24)** | 173 | 65.90% | **89.02%** | **+23.12%** |
+| **All 108 Chars Calligraphic Distortion Stress-Test (Top-1)** | 210 | 30.95% | **100.00%** | **+69.05%** |
+| **Unseen Printed & Degraded Woodblock Holdout (Top-1)** | 387 | 100.00% | **100.00%** | **0.00% (Zero Regression)** |
+
+```bash
+# Train / rebuild the local BabelStone Cursive Tangut OCR adapter (~1 min on CPU)
+~/.vyutpatti-flagrain/.venv/bin/python scripts/train_tangut_cursive_ocr.py
+
+# Single cursive glyph recognition API (returns Top-24 Unicode candidates + BabelStone atlas metadata)
+curl -F "file=@cursive_char.jpg" -F "cursiveMode=auto" http://127.0.0.1:3001/api/flagrain/glyph
+```
+
 ---
 
 ## Acknowledgments
@@ -219,7 +243,7 @@ The continuous refinement of Vyutpatti owes a deep debt of gratitude to the open
 - **My Teacher, Prof. Dorji Wangchuk (Universität Hamburg)**: For the *Hamburg Manual of Style for Tibetology (HMST)*, which serves as Vyutpatti's living reference for transliteration, citations, and academic formatting.
 - **My Teacher, Zhouyang Ma (馬洲洋), & Colleagues in the Tangut Language Course**: Warmest gratitude to my Tangut teacher, Zhouyang Ma—who has taught me Tangut since 2023, and whose open-access study *“Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources”* (*JAOS* 145.1, 2025) also serves as Vyutpatti's bundled sample reading paper—as well as to the teachers and classmates with whom I have studied Tangut over the past three years, who gave me the inspiration and motivation to build this application.
 - **Dr. Sun Yida (孫禕達博士)**: Grateful thanks to Dr. Sun Yida for contributing primary textual materials to Vyutpatti's test corpus.
-- **Andrew West (魏安老師 / BabelStone, [babelstone.co.uk/Tangut/Wenhai.html](https://www.babelstone.co.uk/Tangut/Wenhai.html))**: Warmest gratitude to Andrew West—on 22 June 2024 I had the privilege of corresponding with him by email regarding numerous details of Tangut numismatics/coins, and he has always generously shared his knowledge and materials with me, alongside his foundational Unicode Tangut / N4694 work, BabelStone Tangut fonts, and the open [*Wenhai* (《文海》) Lookup & Rhyme Index](https://www.babelstone.co.uk/Tangut/Wenhai.html) (based on Shi Jinbo, Bai Bin & Huang Zhenhua's *Wenhai Yanjiu*, 1983).
+- **Andrew West (魏安老師 / BabelStone, [babelstone.co.uk/Tangut/Wenhai.html](https://www.babelstone.co.uk/Tangut/Wenhai.html) · [CursiveTangut.html](https://www.babelstone.co.uk/Tangut/CursiveTangut.html) · [CursiveExamples.html](https://www.babelstone.co.uk/Tangut/CursiveExamples.html))**: Warmest gratitude to Andrew West—on 22 June 2024 I had the privilege of corresponding with him by email regarding numerous details of Tangut numismatics/coins, and he has always generously shared his knowledge and materials with me, alongside his foundational Unicode Tangut / N4694 work, BabelStone Tangut fonts, the open [*Wenhai* (《文海》) Lookup & Rhyme Index](https://www.babelstone.co.uk/Tangut/Wenhai.html) (based on Shi Jinbo, Bai Bin & Huang Zhenhua's *Wenhai Yanjiu*, 1983), and the curated **Cursive Tangut** reference collections ([`CursiveTangut.html`](https://www.babelstone.co.uk/Tangut/CursiveTangut.html) & [`CursiveExamples.html`](https://www.babelstone.co.uk/Tangut/CursiveExamples.html), incorporating Arakawa Shintaro & Ono Hiroko 2016, Kolokolov & Kyčanov 1966, and Baisigou Square Pagoda manuscripts) powering Vyutpatti's local cursive Tangut OCR adapter.
 - **Gu-Jin Wenzi Jicheng (古今文字集成, [ccamc.org](http://ccamc.org)) & Jerry You (`tangut_xhzd`)**: For foundational digital lexical indexing, Tangut glyph-to-reconstruction references, and the 6,090-entry Four-Corner and *Xia-Han Zidian* serial input tables (`tangutUnicode2023` / `tangut_xhzd`).
 - **Tangut Script Annotation Tool ([tinbreaker.github.io/Tangut-Script-Annotation-Tool](https://tinbreaker.github.io/Tangut-Script-Annotation-Tool/))**: For open Tangut textual annotation workflows and lexicographical reference resources.
 - **Universal Dependencies — `UD_Tangut-MiCA` ([github.com/UniversalDependencies/UD_Tangut-MiCA](https://github.com/UniversalDependencies/UD_Tangut-MiCA)) & Comparative UD Treebanks (`UD_Classical_Chinese-Kyoto`, `UD_Chinese-GSD`, `UD_Sanskrit-UFAL`, `UD_Pali-PaliCanon`)**: For the annotated Tangut CoNLL-U dependency treebank and official Sino-Tibetan and Indic reference treebanks.
@@ -299,7 +323,7 @@ MIT License. See [LICENSE](LICENSE) for Vyutpatti's source code, and [THIRD_PART
 ### 2. 自動化萊比錫逐詞標註與本地微調西夏語 NLP 模型
 所有原典語料引文——無論於閱讀器段落下方即時生成，或在獨立的萊比錫標註工作台編撰——均嚴格遵循**萊比錫語法標註規則**，並經過確定性的逐詞 1 對 1 對齊校驗：
 - **本地微調西夏語 NLP 自動標註引擎（`tangut-glosser` V3 · 統一萊比錫標準）**：支援以 Apple Silicon MLX 或 PyTorch 在本機微調的專屬 QLoRA 模型（訓練集整合審校語法書、標註本、`UD_Tangut-MiCA` 與 `semakosa/tangut-tools` 的 `GX2024.11` 擬音表），嚴格遵循統一的詞法切分與萊比錫標註體例（前綴獨立帶尾連字號 `-`、後綴／附著成分帶首連字號 `-`、多字複合詞擬音以 `.` 連接），融合離線**韓小忙**與**李範文**詞典候選、黃金語料過採樣、雙重同域／跨域基準評測，並於推論與後處理階段即時套用使用者在 `grammar_kb.json` 與 `Verified` 語料中審定的專屬詞彙規則。研究者可在**設定**中一鍵啟用本機端點（`http://127.0.0.1:8765`），達成零 API Token 自動標註，離線時自動無縫回退至 Gemini。
-- **內建離線語文學引擎與自動更新本機 FlagRain 西夏 OCR**：無需外部付費 API 即可完成無空格古典藏文 Unicode ↔ 連字號 EWTS 威利互轉、天城體 ↔ IAST 轉寫、離線西夏字形與擬音檢索（`GX2024.11` 與龔煌城擬音），並於本機 CPU 直接運行 **FlagRain `tangut-mixocr`**（`mixocr-v4.9`，ONNX Runtime），每 12 小時自動檢查 GitHub 上游模型更新並支援於**設定**一鍵升級（雲端無狀態部署時自動回退至 `ocr.flagrain.cn`），同時銜接 DharmaMitra 進行梵藏純 OCR 擷取。
+- **內建離線語文學引擎、自動更新本機 FlagRain 西夏 OCR 與 BabelStone 西夏草書辨識擴展（`mixocr-v4.9-cursive-v1`）**：無需外部付費 API 即可完成無空格古典藏文 Unicode ↔ 連字號 EWTS 威利互轉、天城體 ↔ IAST 轉寫、離線西夏字形與擬音檢索（`GX2024.11` 與龔煌城擬音），並於本機 CPU 直接運行 **FlagRain `tangut-mixocr`**（`mixocr-v4.9`，ONNX Runtime），每 12 小時自動檢查 GitHub 上游模型更新並支援於**設定**一鍵升級（雲端無狀態部署時自動回退至 `ocr.flagrain.cn`），同時銜接 DharmaMitra 進行梵藏純 OCR 擷取。在 `mixocr-v4.9` 基礎上，Vyutpatti 新增零遺忘**本機西夏草書 OCR 擴展適配器（`mixocr-v4.9-cursive-v1`）**，系統學習 **BabelStone 西夏文草書資料集**（[`CursiveExamples.html`](https://www.babelstone.co.uk/Tangut/CursiveExamples.html) 與 [`CursiveTangut.html`](https://www.babelstone.co.uk/Tangut/CursiveTangut.html)，涵蓋荒川慎太郎・小野裕子 2016《亥年新法》、拜寺溝方塔寫本與 G31 等 108 個 Unicode 西夏字、210 張真實草書字例，以及 Колоколов & Кычанов 1966 草書構件表與拜寺溝 `F027` 卷子圖版），於嚴格未見真實寫本 Leave-One-Out 交叉驗證中將 Top-1 準確率由 **30.64% 倍增至 61.27%**（**Top-5：47.40% → 82.66%**、**Top-24：65.90% → 89.02%**），同時在未見標準印刷體與退化刻本測試集上維持 **100.00% 零退化**，並支援整頁／行級自動草書增強（`cursiveMode: auto | cursive`）與專屬草書單字辨識端點（`POST /api/flagrain/glyph`）。
 - **出版級多文字、生僻漢字（CJK 擴展 B–I）與全覆蓋國際音標（IPA）排版**：完整內嵌未裁剪的 **Charis SIL**（支援 OpenType `ccmp`/`mark`/`mkmk` 精確定位，無缺字呈現 `ɨ̣`、`mji̠j¹`、`ə̱`、`ˑ`、`ɣ`、`ŋ`、`dź`、`ś` 與上標聲調數字）、全站古典梵文 **Tiro Devanagari Sanskrit**、藏文 **Qomolangma Ume**、西夏文 **Tangut N4694**（`U+17000–U+18D7F`）、**遍黑體 Plangothic P1 & P2（`V2.9.5795`，SIL OFL）**（覆蓋逾七萬字 CJK 擴展 B–I 區 `U+20000–U+323AF`，使本機版與線上版皆可清晰顯示如 `𠯿`、`𰈒` 等極罕見漢字，杜絕豆腐塊缺字）與手稿背景底圖。
 - **出版級一鍵匯出**：
   - **LaTeX（`ExPex`）**：直接編譯為 `\ex ... \begingl \gla ... \glb ... \glc ... \endgl \xe` 與 `\textsc{...}` 小型大寫語法標籤。
@@ -451,6 +475,30 @@ bash scripts/run_pipeline.sh
 
 V3 完整訓練語料切分與微調後權重仰賴本機個人書庫、受版權保護之學術專著及中間建置產物，均不隨本公開倉庫分發。同域／跨域專著等其他評測數據、資料隔離規範及詳細說明見 [MODEL_CARD.md](MODEL_CARD.md)。
 
+### 本機西夏草書 OCR 擴展適配器（`mixocr-v4.9-cursive-v1`）
+
+為在不損傷標準刻本／印刷體辨識率、且不被每 12 小時上游 `tangut-mixocr` 自動更新覆蓋的前提下擴展西夏草書寫本辨識能力，Vyutpatti 內建可完全復現的**零遺忘雙流草書殘差適配器**（`scripts/train_tangut_cursive_ocr.py` 與 `server/philology/src/flagrain_cursive_ocr.py`）：
+
+- **訓練與參照語料來源**：自動擷取並索引魏安（Andrew West / BabelStone）整理之西夏文草書資料（[`CursiveExamples.html`](https://www.babelstone.co.uk/Tangut/CursiveExamples.html) 與 [`CursiveTangut.html`](https://www.babelstone.co.uk/Tangut/CursiveTangut.html)），包含 **108 個 Unicode 西夏字、210 張真實草書寫本字例**（荒川慎太郎與小野裕子 2016《亥年新法》、拜寺溝方塔 `F056`/`F065`、`G31` 等），並同步收錄 **24 張草書圖版**（Kolokolov & Kyčanov 1966 草書構件表 7 頁、拜寺溝方塔 `F027` 草書佛經卷子 12 葉與荒川 2016 附錄 5 頁）。
+- **零遺忘混合架構**：以無損方式導出 `glyph.onnx` 內部的雙流 512 維 L2 正規化視覺嵌入（`/base/Div_output_0`＋`/expert/Div_output_0`，合計 1,024 維，原分數誤差 `0.0`）為 `~/.vyutpatti-flagrain/cursive-model/glyph_embed.onnx`，結合 **2,100 張毛筆形變增廣樣本**（旋轉、草書傾斜、筆畫粗細膨脹／腐蝕、長寬比拉伸與模糊）與 **774 張標準印刷體／退化刻本負樣本**（`Tangut N4694` 與 `Noto Serif Tangut`），訓練 L2 正規化殘差線性分類器與草書／印刷域偵測器，並融合增廣多原型餘弦記憶庫與置信度門控機制（`cursive_adapter.npz`，僅約 2.3 MB）。
+- **嚴格驗證基準**（71 個多寫本異體字共 173 張真實草書圖之零洩漏 Leave-One-Out 交叉驗證 ＋ 387 張未見印刷／退化刻本留出驗證）：
+
+| 評測項目 | 樣本數 | 原版 `mixocr-v4.9` | `mixocr-v4.9-cursive-v1` | 提升幅度 (Δ) |
+|---|---:|---:|---:|---:|
+| **未見真實草書寫本（LOOCV Top-1）** | 173 | 30.64% | **61.27%** | **+30.63%** |
+| **未見真實草書寫本（LOOCV Top-5）** | 173 | 47.40% | **82.66%** | **+35.26%** |
+| **未見真實草書寫本（LOOCV Top-24）** | 173 | 65.90% | **89.02%** | **+23.12%** |
+| **全 108 字毛筆形變壓力測試（Top-1）** | 210 | 30.95% | **100.00%** | **+69.05%** |
+| **未見印刷體與退化刻本對照（Top-1）** | 387 | 100.00% | **100.00%** | **0.00%（零退化）** |
+
+```bash
+# 於本機重建／訓練 BabelStone 西夏草書 OCR 擴展適配器（CPU 約 1 分鐘）
+~/.vyutpatti-flagrain/.venv/bin/python scripts/train_tangut_cursive_ocr.py
+
+# 單字草書辨識 API（回傳 Top-24 Unicode 候選與 BabelStone 草書字譜出處）
+curl -F "file=@cursive_char.jpg" -F "cursiveMode=auto" http://127.0.0.1:3001/api/flagrain/glyph
+```
+
 ---
 
 ## 致謝
@@ -460,7 +508,7 @@ Vyutpatti 程序得以不斷完善，需感謝學術界與開源社群所打造�
 - **我的老師多傑旺秋教授（Prof. Dorji Wangchuk，漢堡大學）**：感謝其編纂的《漢堡藏學體例手冊》（*HMST*），作為 Vyutpatti 轉寫、引著與學術排版體例的核心準繩。
 - **我的老師馬洲洋，與西夏語課堂同學**：由衷感謝我的西夏語老師馬洲洋——自 2023 年起教授我西夏語，在本程序中，其開放取用論文《*Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources*》（*JAOS* 145.1, 2025）亦作為 Vyutpatti 內附的範例閱讀文獻；以及這三年一同修習西夏語的師友們亦給予我開發這套應用程式的靈感與動力。
 - **孫禕達博士（Dr. Sun Yida）**：誠摯感謝孫禕達博士對本專案測試用語料庫的材料貢獻。
-- **魏安老師（Andrew West / BabelStone，[babelstone.co.uk/Tangut/Wenhai.html](https://www.babelstone.co.uk/Tangut/Wenhai.html)）**：誠摯感謝魏安老師——在 2024 年 6 月 22 日曾與老師郵件溝通許多關於西夏語錢幣的相關細節，老師總是慷慨地給予我知識和材料，並無私公開 BabelStone 西夏文字體、Unicode 西夏文編碼／N4694 與[《文海》查字索引與刻本影印對位](https://www.babelstone.co.uk/Tangut/Wenhai.html)（底本據史金波等《文海研究》1983）。
+- **魏安老師（Andrew West / BabelStone，[babelstone.co.uk/Tangut/Wenhai.html](https://www.babelstone.co.uk/Tangut/Wenhai.html) · [CursiveTangut.html](https://www.babelstone.co.uk/Tangut/CursiveTangut.html) · [CursiveExamples.html](https://www.babelstone.co.uk/Tangut/CursiveExamples.html)）**：誠摯感謝魏安老師——在 2024 年 6 月 22 日曾與老師郵件溝通許多關於西夏語錢幣的相關細節，老師總是慷慨地給予我知識和材料，並無私公開 BabelStone 西夏文字體、Unicode 西夏文編碼／N4694、[《文海》查字索引與刻本影印對位](https://www.babelstone.co.uk/Tangut/Wenhai.html)（底本據史金波等《文海研究》1983），以及匯編荒川慎太郎・小野裕子（2016）、Kolokolov & Kyčanov（1966）與拜寺溝方塔寫本之[**西夏文草書字例與構件資料庫**](https://www.babelstone.co.uk/Tangut/CursiveExamples.html)，成為 Vyutpatti 本機西夏草書 OCR 擴展模型的核心訓練語料。
 - **古今文字集成（[ccamc.org](http://ccamc.org)）與 Jerry You（`tangut_xhzd`）**：提供西夏文字數位索引、字形與擬音對照資料，以及驅動本系統線上西夏輸入法與離線查字的 6,090 字四角號碼及《夏漢字典》序號碼表。
 - **Tangut Script Annotation Tool（[tinbreaker.github.io/Tangut-Script-Annotation-Tool](https://tinbreaker.github.io/Tangut-Script-Annotation-Tool/)）**：提供開放的西夏文獻標註流程與辭書參考資源。
 - **Universal Dependencies — `UD_Tangut-MiCA`（[github.com/UniversalDependencies/UD_Tangut-MiCA](https://github.com/UniversalDependencies/UD_Tangut-MiCA)）及對照語種樹庫（`UD_Classical_Chinese-Kyoto`、`UD_Chinese-GSD`、`UD_Sanskrit-UFAL`、`UD_Pali-PaliCanon`）**：提供西夏文 CoNLL-U 依存樹庫與漢藏／印度官方參考樹庫。
