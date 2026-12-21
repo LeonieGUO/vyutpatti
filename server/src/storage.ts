@@ -3,7 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { exportBilingualMarkdown } from './bilingualParser.js';
-import { createSampleDocument } from './sampleData.js';
+import { createNishidaSampleDocument, createSampleDocument } from './sampleData.js';
 import {
   DEFAULT_SETTINGS,
   type AppSettings,
@@ -738,12 +738,17 @@ export function seedSampleIfEmpty(): void {
   });
 
   if (!hasAnyDoc) {
+    const nishida = createNishidaSampleDocument();
+    if (nishida) {
+      saveDocument(nishida.doc);
+      saveNotes(nishida.doc.id, nishida.notes);
+    }
     const { doc, notes } = createSampleDocument();
     saveDocument(doc);
     saveNotes(doc.id, notes);
   }
 
-  // Seed bundled Juyongguan & Suijin sample corpora on fresh installations (never overwrites existing user corpus)
+  // Seed bundled Juyongguan, Suijin, Ezang 15 & tinbreaker/tangut-text corpora on fresh installations
   if (process.env.VYUTPATTI_SKIP_STARTER_SEED !== '1') {
     const glossCachePath = path.join(getDataDir(), 'gloss_cache.json');
     const starterCorpusPath = path.join(
@@ -767,10 +772,17 @@ export function seedSampleIfEmpty(): void {
       'starter-data',
       'ezang15_gloss_corpus.json',
     );
+    const starterTinbreakerPath = path.join(
+      PROJECT_ROOT,
+      'server',
+      'philology',
+      'starter-data',
+      'tinbreaker_tangut_text_corpus.json',
+    );
     if (!fs.existsSync(glossCachePath) && fs.existsSync(starterCorpusPath)) {
       try {
         const merged = JSON.parse(fs.readFileSync(starterCorpusPath, 'utf-8')) as Record<string, unknown>;
-        for (const extraPath of [starterSuijinPath, starterEzang15Path]) {
+        for (const extraPath of [starterSuijinPath, starterEzang15Path, starterTinbreakerPath]) {
           if (fs.existsSync(extraPath)) {
             const extraMap = JSON.parse(fs.readFileSync(extraPath, 'utf-8')) as Record<string, unknown>;
             Object.assign(merged, extraMap);
