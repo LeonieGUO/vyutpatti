@@ -221,18 +221,37 @@ function getRuntimeGlossCachePath(): string {
   return path.join(getDataDir(), 'gloss_runtime_cache.json');
 }
 
+let cachedGrammarKb: {
+  filePath: string;
+  mtimeMs: number;
+  size: number;
+  record: GrammarKbRecord;
+} | null = null;
+
 export function getGrammarKb(): GrammarKbRecord {
   const filePath = getGrammarKbPath();
   if (fs.existsSync(filePath)) {
     try {
+      const st = fs.statSync(filePath);
+      const mtimeMs = Math.floor(st.mtimeMs);
+      if (
+        cachedGrammarKb &&
+        cachedGrammarKb.filePath === filePath &&
+        cachedGrammarKb.mtimeMs === mtimeMs &&
+        cachedGrammarKb.size === st.size
+      ) {
+        return cachedGrammarKb.record;
+      }
       const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as Partial<GrammarKbRecord>;
       if (Array.isArray(parsed.rules)) {
-        return {
+        const record: GrammarKbRecord = {
           version: parsed.version || '1.0',
           updatedAt: parsed.updatedAt || new Date().toISOString(),
           sources: Array.isArray(parsed.sources) ? parsed.sources : [],
           rules: parsed.rules,
         };
+        cachedGrammarKb = { filePath, mtimeMs, size: st.size, record };
+        return record;
       }
     } catch {
       // fall through to default
@@ -247,6 +266,15 @@ export function getGrammarKb(): GrammarKbRecord {
   return initial;
 }
 
+export function getTangutGrammarRuleCount(): number {
+  const kb = getGrammarKb();
+  let count = 0;
+  for (const r of kb.rules) {
+    if (r.language === 'tangut') count++;
+  }
+  return count;
+}
+
 export function saveGrammarKb(kb: GrammarKbRecord): GrammarKbRecord {
   const filePath = getGrammarKbPath();
   const next: GrammarKbRecord = {
@@ -257,6 +285,7 @@ export function saveGrammarKb(kb: GrammarKbRecord): GrammarKbRecord {
   const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}`;
   fs.writeFileSync(tmpPath, JSON.stringify(next, null, 2), 'utf-8');
   fs.renameSync(tmpPath, filePath);
+  cachedGrammarKb = null;
   return next;
 }
 
