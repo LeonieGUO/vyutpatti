@@ -43,6 +43,7 @@
     },
     imePage: 0,
     imeCandidates: [],
+    catalogSource: 'all',
     catalogCol: -1,
     catalogLimit: 50,
     readerMode: 'vertical', // 'vertical' | 'split' | 'source' | 'translation'
@@ -559,7 +560,7 @@
   const CYR_MAP = {
     А: 'a', а: 'a', В: 'b', в: 'b', Е: 'e', е: 'e', К: 'k', к: 'k', М: 'm', м: 'm',
     Н: 'h', н: 'h', О: 'o', о: 'o', Р: 'p', р: 'p', С: 'c', с: 'c', Т: 't', т: 't',
-    Х: 'x', х: 'x', Ф: 'f', ф: 'f', Д: 'd', д: 'd', И: 'i', и: 'i',
+    Х: 'x', х: 'x', Ф: 'f', ф: 'f', Д: 'd', д: 'd', И: 'i', и: 'i', Г: 'g', г: 'g',
     '№': 'no.', 'Ⅰ': 'i', 'Ⅱ': 'ii', 'Ⅲ': 'iii', 'Ⅳ': 'iv', 'Ⅴ': 'v',
     'Ⅵ': 'vi', 'Ⅶ': 'vii', 'Ⅷ': 'viii', 'Ⅸ': 'ix', 'Ⅹ': 'x',
   };
@@ -568,6 +569,10 @@
     let s = String(raw || '')
       .replace(/Инв\.?\s*(?:No\.?|№)?/gi, 'inv.no.')
       .replace(/Inv\.?\s*(?:No\.?|№)?/gi, 'inv.no.')
+      .replace(/(?:ТАНГ|Танг)\.?\s*/gi, 'tang.')
+      .replace(/Tang\.?\s*/gi, 'tang.')
+      .replace(/特藏號?\s*/g, 'tang.')
+      .replace(/西田(?:錄|录|號|号)?\s*/g, 'nishida ')
       .replace(/Дх/g, 'dx')
       .replace(/ТК/g, 'tk')
       .replace(/ТФ/g, 'tf');
@@ -582,32 +587,121 @@
     return normCatalog(raw).replace(/inv\.no\./g, 'inv').replace(/[\s.\-_:：/()（）,，;；]/g, '');
   }
 
+  async function fetchGzJson(url) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' loading ' + url);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      const plain = new Uint8Array(await new Response(stream).arrayBuffer());
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
   async function loadCatalog() {
     if (STATE.cache.catalog) return STATE.cache.catalog;
-    const res = await fetch('./webdata/tangut_catalog_2024.json');
-    if (!res.ok) throw new Error('Failed to load tangut_catalog_2024.json');
-    const raw = await res.json();
-    const cols = raw.collections || [];
-    const secs = raw.sections || [];
+    const [res2024, extra] = await Promise.all([
+      fetch('./webdata/tangut_catalog_2024.json'),
+      fetchGzJson('./webdata/tangut_catalog_extra.json.gz?v=20261221a').catch(() => null),
+    ]);
+    if (!res2024.ok) throw new Error('Failed to load tangut_catalog_2024.json');
+    const raw = await res2024.json();
+    const cols = (raw.collections || []).slice();
+    const zhangColCount = cols.length;
+    const secs = (raw.sections || []).slice();
     const colNorms = cols.map(normCatalog);
     const secNorms = secs.map(normCatalog);
+    const invConc = (extra && extra.invConcordance) || {};
+
     // [colIdx, secIdx, call_number, title, volume_page, catalog_page]
-    const items = (raw.entries || []).map((r) => ({
-      ci: r[0],
-      si: r[1],
-      call: r[2] || '',
-      title: r[3] || '',
-      vpg: r[4] || '',
-      cpg: r[5] != null ? String(r[5]) : '',
-      callTight: normCallTight(r[2] || ''),
-      blob: normCatalog((r[2] || '') + ' ' + (r[3] || '')) + ' ' + colNorms[r[0]] + ' ' + secNorms[r[1]],
-    }));
+    const items = (raw.entries || []).map((r) => {
+      const call = r[2] || '';
+      const colName = cols[r[0]] || '';
+      let xref = '';
+      let tTitle = '';
+      let extUrl = '';
+      let idpUrl = '';
+      let eapUrl = '';
+      if (colName.includes('俄藏')) {
+        const mInv = call.match(/(?:Инв|Inv)\.?\s*(?:No\.?|№)?\s*0*(\d+[A-Za-zа-яА-Я]?)/i);
+        if (mInv && invConc[mInv[1]]) {
+          const c = invConc[mInv[1]];
+          xref = c[0] || '';
+          tTitle = c[1] || '';
+          extUrl = c[2] || '';
+          idpUrl = c[3] || '';
+          eapUrl = c[4] || '';
+        }
+      }
+      return {
+        src: 'zhang2024',
+        ci: r[0],
+        colName: colName,
+        sec: secs[r[1]] || '',
+        call: call,
+        title: r[3] || '',
+        tTitle: tTitle,
+        vpg: r[4] || '',
+        cpg: r[5] != null ? String(r[5]) : '',
+        xref: xref,
+        desc: '',
+        extUrl: extUrl,
+        idpUrl: idpUrl,
+        eapUrl: eapUrl,
+        callTight: normCallTight(call),
+        blob: normCatalog(call + ' ' + (r[3] || '') + ' ' + tTitle + ' ' + xref) + ' ' + colNorms[r[0]] + ' ' + secNorms[r[1]],
+      };
+    });
+
+    if (extra && Array.isArray(extra.rows)) {
+      const extraCols = extra.collections || [];
+      for (const row of extra.rows) {
+        const src = row[0] || 'extra';
+        const colName = extraCols[row[1]] || '';
+        const sec = row[2] || '';
+        const call = row[3] || '';
+        const title = row[4] || '';
+        const tTitle = row[5] || '';
+        const vpg = row[6] || '';
+        const cpg = row[7] ? String(row[7]) : '';
+        const xref = row[8] || '';
+        const desc = row[9] || '';
+        items.push({
+          src: src,
+          ci: -1,
+          colName: colName,
+          sec: sec,
+          call: call,
+          title: title,
+          tTitle: tTitle,
+          vpg: vpg,
+          cpg: cpg,
+          xref: xref,
+          desc: desc,
+          extUrl: row[10] || '',
+          idpUrl: row[11] || '',
+          eapUrl: row[12] || '',
+          callTight: normCallTight(call),
+          blob: normCatalog(call + ' ' + title + ' ' + tTitle + ' ' + xref + ' ' + desc + ' ' + colName + ' ' + sec),
+        });
+      }
+    }
+
+    const srcCounts = {};
+    const zhangColCounts = new Array(zhangColCount).fill(0);
+    for (const it of items) {
+      srcCounts[it.src] = (srcCounts[it.src] || 0) + 1;
+      if (it.src === 'zhang2024' && it.ci >= 0) zhangColCounts[it.ci]++;
+    }
+
     STATE.cache.catalog = {
-      title: raw.title || '存世西夏及黑水城文獻總目録（2024年版）',
-      editor: raw.editor || '張恩輔 (Zhang Enfu)',
+      title: '存世西夏文獻檢索',
+      editor: '張恩輔（2024《總目録》）· 戈爾巴切娃／克恰諾夫（1963）· 西田龍雄（1977）· 克恰諾夫（1999）· 惠宏／段玉泉（2015）· 魏安 BabelStone',
       academiaUrl: raw.academiaUrl || '',
-      collections: cols,
-      sections: secs,
+      zhangCollections: cols,
+      zhangColCounts: zhangColCounts,
+      srcCounts: srcCounts,
       items: items,
     };
     return STATE.cache.catalog;
@@ -3057,19 +3151,49 @@
   /* -------------------- 5. Extant Tangut & Khara-Khoto Catalog 2024 (Exact TangutCatalogView UI) -------------------- */
   let catalogReady = false;
 
+  const CAT_SOURCES = [
+    { id: 'all', zh: '全部目錄體系', en: 'All Catalogs', shortZh: '全部', shortEn: 'All' },
+    { id: 'zhang2024', zh: '張恩輔 2024《總目録》', en: 'Zhang Enfu 2024', shortZh: '張恩輔 2024', shortEn: 'Zhang 2024' },
+    { id: 'gorbacheva1963', zh: '戈・克 1963《寫本與刊本》', en: 'Gorbacheva & Kyčanov 1963', shortZh: '1963 俄目', shortEn: '1963 Cat.' },
+    { id: 'nishida1977', zh: '西田 1977《西夏譯佛典目錄》', en: 'Nishida 1977', shortZh: '西田 1977', shortEn: 'Nishida 1977' },
+    { id: 'kychanov1999', zh: '克氏 1999《西夏文佛典目錄》', en: 'Kyčanov 1999', shortZh: '克氏 1999', shortEn: 'Kyčanov 1999' },
+    { id: 'jieti2015', zh: '2015《西夏文獻解題目錄》', en: 'Hui & Duan 2015', shortZh: '2015 解題', shortEn: '2015 Annot.' },
+    { id: 'iom_pressmarks', zh: '俄藏 ТАНГ/Tang. 特藏號', en: 'IOM Tang. Pressmarks', shortZh: 'Tang. 特藏號', shortEn: 'Tang. No.' },
+    { id: 'iom_inv', zh: '俄藏 Инв./Inv. 登記號', en: 'IOM Inv. Nos.', shortZh: 'Inv. 登記號', shortEn: 'Inv. No.' },
+    { id: 'tangut_titles', zh: '西夏文書題總索引', en: 'Tangut Titles Index', shortZh: '西夏書題', shortEn: 'Tangut Titles' },
+    { id: 'eap140', zh: '大英 EAP140 數位寫本', en: 'BL EAP140 Digitized', shortZh: 'EAP140', shortEn: 'EAP140' },
+  ];
+  const CAT_SRC_MAP = new Map(CAT_SOURCES.map((s) => [s.id, s]));
+
   function renderCatalogPills() {
     const box = document.getElementById('cat-pills');
+    const subBox = document.getElementById('cat-sub-pills');
     if (!box || !catalogReady) return;
     const cat = STATE.cache.catalog;
-    const counts = cat.colCounts;
-    let html = `<button type="button" class="cat-pill ${STATE.catalogCol === -1 ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setCatalogCol(-1)">${esc(t('全部 ' + cat.collections.length + ' 種書目', 'All ' + cat.collections.length + ' Collections'))} (${cat.items.length.toLocaleString()})</button>`;
-    cat.collections.forEach((col, idx) => {
-      const shortName = col
-        .replace(/總目録$/, '')
-        .replace(/^Tibetan Texts from Khara-khoto in The Stein Collection of the British Library\s*/, '');
-      html += `<button type="button" class="cat-pill ${STATE.catalogCol === idx ? 'is-active' : ''}" title="${esc(col)}" onclick="window.VyutpattiWeb.setCatalogCol(${idx})">${esc(shortName)} (${(counts[idx] || 0).toLocaleString()})</button>`;
-    });
+    let html = '';
+    for (const s of CAT_SOURCES) {
+      const cnt = s.id === 'all' ? cat.items.length : (cat.srcCounts[s.id] || 0);
+      if (s.id !== 'all' && cnt === 0) continue;
+      html += `<button type="button" class="cat-pill ${STATE.catalogSource === s.id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setCatalogSource('${s.id}')">${esc(t(s.zh, s.en))} (${cnt.toLocaleString()})</button>`;
+    }
     box.innerHTML = html;
+
+    if (subBox) {
+      if (STATE.catalogSource === 'zhang2024') {
+        const counts = cat.zhangColCounts;
+        let sub = `<div class="cat-sub-box"><button type="button" class="cat-pill ${STATE.catalogCol === -1 ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setCatalogCol(-1)">${esc(t('張恩輔 2024 全部 21 館藏', 'All 21 Holdings'))} (${(cat.srcCounts.zhang2024 || 0).toLocaleString()})</button>`;
+        cat.zhangCollections.forEach((col, idx) => {
+          const shortName = col
+            .replace(/總目録$/, '')
+            .replace(/^Tibetan Texts from Khara-khoto in The Stein Collection of the British Library\s*/, '');
+          sub += `<button type="button" class="cat-pill ${STATE.catalogCol === idx ? 'is-active' : ''}" title="${esc(col)}" onclick="window.VyutpattiWeb.setCatalogCol(${idx})">${esc(shortName)} (${(counts[idx] || 0).toLocaleString()})</button>`;
+        });
+        sub += '</div>';
+        subBox.innerHTML = sub;
+      } else {
+        subBox.innerHTML = '';
+      }
+    }
   }
 
   async function initCatalog(presetQuery) {
@@ -3078,12 +3202,9 @@
     if (presetQuery !== undefined && qEl) qEl.value = presetQuery;
 
     if (!catalogReady) {
-      if (statusEl) statusEl.textContent = t('檢索《存世西夏及黑水城文獻總目録》…', 'Loading General Catalog of Extant Tangut & Khara-Khoto Manuscripts…');
+      if (statusEl) statusEl.textContent = t('正在載入 9 大西夏文獻目錄體系（27,058 條）…', 'Loading 9 extant Tangut manuscript catalogs (27,058 entries)…');
       try {
-        const cat = await loadCatalog();
-        const colCounts = new Array(cat.collections.length).fill(0);
-        for (const it of cat.items) colCounts[it.ci] = (colCounts[it.ci] || 0) + 1;
-        cat.colCounts = colCounts;
+        await loadCatalog();
         catalogReady = true;
       } catch (err) {
         if (statusEl) statusEl.textContent = 'Error: ' + err.message;
@@ -3109,7 +3230,8 @@
     const rawQ = (qEl ? qEl.value : '').trim();
     if (clearBtn) clearBtn.style.display = rawQ ? '' : 'none';
 
-    const colFilter = STATE.catalogCol;
+    const srcFilter = STATE.catalogSource || 'all';
+    const colFilter = srcFilter === 'zhang2024' ? STATE.catalogCol : -1;
     const qNorm = normCatalog(rawQ);
     const qTight = normCallTight(rawQ);
     const terms = qNorm ? qNorm.split(/\s+/).filter(Boolean) : [];
@@ -3119,6 +3241,7 @@
     const rest = [];
 
     for (const item of cat.items) {
+      if (srcFilter !== 'all' && item.src !== srcFilter) continue;
       if (colFilter !== -1 && item.ci !== colFilter) continue;
       if (!terms.length) {
         rest.push(item);
@@ -3143,30 +3266,41 @@
     const shown = all.slice(0, STATE.catalogLimit);
     if (statusEl) {
       statusEl.textContent = t(
-        `顯示 ${shown.length} / ${all.length.toLocaleString()} 條文獻目錄紀錄（點擊右側按鈕可一鍵複製帶出處頁碼的引文）`,
-        `Showing ${shown.length} / ${all.length.toLocaleString()} catalog entries (click Copy Citation on the right)`
+        `顯示 ${shown.length} / ${all.length.toLocaleString()} 條跨目錄紀錄（點擊右側按鈕可複製帶出處引著，含 IDP／EAP／BabelStone 直連）`,
+        `Showing ${shown.length} / ${all.length.toLocaleString()} cross-catalog entries (click Copy Citation on the right)`
       );
     }
 
     const rows = shown
       .map((item) => {
-        const col = cat.collections[item.ci] || '';
-        const sec = cat.sections[item.si] || '';
-        const cit = item.call
-          ? `${item.call} ${item.title}（${col}${item.vpg ? ', p. ' + item.vpg : ''}；《存世西夏及黑水城文獻總目録》2024版 p. ${item.cpg}）`
-          : `${item.title}（${col}；《總目録》2024版 p. ${item.cpg}）`;
+        const srcInfo = CAT_SRC_MAP.get(item.src);
+        const srcBadge = srcInfo ? `<span class="cat-src-badge">${esc(t(srcInfo.shortZh, srcInfo.shortEn))}</span>` : '';
+        const citParts = [item.call, item.tTitle, item.title].filter(Boolean).join(' ');
+        const metaParts = [item.colName, item.vpg, item.xref, item.src === 'zhang2024' && item.cpg ? '張恩輔《存世西夏及黑水城文獻總目録》2024版 p. ' + item.cpg : ''].filter(Boolean);
+        const cit = `${citParts}（${metaParts.join('；')}）`;
+        const linksHtml = [
+          item.idpUrl ? `<a class="cat-out-link" href="${esc(item.idpUrl)}" target="_blank" rel="noopener">IDP ↗</a>` : '',
+          item.eapUrl ? `<a class="cat-out-link" href="${esc(item.eapUrl)}" target="_blank" rel="noopener">EAP140 ↗</a>` : '',
+          item.extUrl ? `<a class="cat-out-link" href="${esc(item.extUrl)}" target="_blank" rel="noopener">BabelStone ↗</a>` : '',
+        ].filter(Boolean).join(' ');
+
         return `
           <div class="cat-entry-card">
             <div style="min-width:0;flex:1;">
-              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:5px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:4px;">
+                ${srcBadge}
                 ${item.call ? `<span class="cat-call-pill">${esc(item.call)}</span>` : ''}
+                ${item.tTitle ? `<span class="txg" style="font-size:17px;color:var(--text-primary);">${esc(item.tTitle)}</span>` : ''}
                 <span style="font-size:13.5px;font-weight:500;color:var(--text-primary);">${esc(item.title || '（無題）')}</span>
               </div>
-              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:11px;color:var(--text-muted);">
-                <span style="color:var(--text-secondary);">${esc(col)}</span>
-                ${sec ? `<span style="opacity:0.4;">·</span><span>${esc(sec)}</span>` : ''}
-                ${item.vpg ? `<span style="opacity:0.4;">·</span><span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(t('原冊頁碼', 'Vol. p.'))} ${esc(item.vpg)}</span>` : ''}
-                ${item.cpg ? `<span style="opacity:0.4;">·</span><span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(t('總目録', 'Cat.'))} p.${esc(item.cpg)}</span>` : ''}
+              ${item.xref ? `<div class="cat-xref-bar"><strong style="color:var(--accent);margin-right:5px;">${esc(t('跨目錄對照：', 'Cross-refs:'))}</strong><span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(item.xref)}</span></div>` : ''}
+              ${item.desc ? `<p class="cat-desc">${esc(item.desc)}</p>` : ''}
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:11px;color:var(--text-muted);margin-top:4px;">
+                <span style="color:var(--text-secondary);">${esc(item.colName)}</span>
+                ${item.sec ? `<span style="opacity:0.4;">·</span><span>${esc(item.sec)}</span>` : ''}
+                ${item.vpg ? `<span style="opacity:0.4;">·</span><span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(item.src === 'zhang2024' ? t('原冊頁碼 ', 'Vol. p. ') + item.vpg : item.vpg)}</span>` : ''}
+                ${item.src === 'zhang2024' && item.cpg ? `<span style="opacity:0.4;">·</span><span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(t('張恩輔 2024 p.', 'Zhang 2024 p.'))}${esc(item.cpg)}</span>` : ''}
+                ${linksHtml}
               </div>
             </div>
             <button type="button" class="mini-act" style="padding:4px 10px;font-size:11px;flex-shrink:0;" onclick="window.VyutpattiWeb.copy('${esc(cit)}', this)">${esc(t('複製引著', 'Copy Citation'))}</button>
@@ -3940,6 +4074,17 @@
     },
     searchCatalog: function (q) {
       showView('catalog', { q: q });
+    },
+    setCatalogQuery: function (q) {
+      const el = document.getElementById('cat-input');
+      if (el) el.value = q;
+      runCatalogSearch(false);
+    },
+    setCatalogSource: function (src) {
+      STATE.catalogSource = src;
+      STATE.catalogCol = -1;
+      renderCatalogPills();
+      runCatalogSearch(false);
     },
     setCatalogCol: function (idx) {
       STATE.catalogCol = idx;

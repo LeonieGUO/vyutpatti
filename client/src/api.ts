@@ -1625,6 +1625,7 @@ export async function fetchTangutCatalogMetaApi(): Promise<TangutCatalogMeta> {
 export async function searchTangutCatalogApi(params?: {
   q?: string;
   collection?: string;
+  source?: string;
   limit?: number;
   offset?: number;
 }): Promise<{
@@ -1635,7 +1636,8 @@ export async function searchTangutCatalogApi(params?: {
 }> {
   const sp = new URLSearchParams();
   if (params?.q) sp.set('q', params.q);
-  if (params?.collection) sp.set('collection', params.collection);
+  if (params?.collection && params.collection !== 'all') sp.set('collection', params.collection);
+  if (params?.source && params.source !== 'all') sp.set('source', params.source);
   if (params?.limit) sp.set('limit', String(params.limit));
   if (params?.offset) sp.set('offset', String(params.offset));
   const res = await fetch(`/api/tangut-catalog/search?${sp.toString()}`);

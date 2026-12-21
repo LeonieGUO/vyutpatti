@@ -115,14 +115,18 @@ const CYR_TO_LAT: Record<string, string> = {
   Ф: 'F', ф: 'f',
   Д: 'D', д: 'd',
   И: 'I', и: 'i',
+  Г: 'G', г: 'g',
   '№': 'No.',
   'Ⅰ': 'I', 'Ⅱ': 'II', 'Ⅲ': 'III', 'Ⅳ': 'IV', 'Ⅴ': 'V',
   'Ⅵ': 'VI', 'Ⅶ': 'VII', 'Ⅷ': 'VIII', 'Ⅸ': 'IX', 'Ⅹ': 'X',
 };
 
 function normalizeCatalogQuery(raw: string): string {
-  let s = String(raw || '')
+  const s = String(raw || '')
     .replace(/Инв\.?\s*(?:No\.?|№)?/gi, 'Inv.No.')
+    .replace(/(?:ТАНГ|Танг)\.?\s*/gi, 'Tang.')
+    .replace(/特藏號?\s*/g, 'Tang.')
+    .replace(/西田(?:錄|录|號|号)?\s*/g, 'Nishida ')
     .replace(/Дх/g, 'Dx')
     .replace(/ТК/g, 'TK')
     .replace(/ТФ/g, 'TF')
@@ -144,30 +148,50 @@ export interface TangutCatalogMeta {
   academiaUrl: string;
   totalPages: number;
   totalEntries: number;
-  collections: Array<{ name: string; count: number; startPage: number }>;
+  zhangEntries?: number;
+  sources?: Array<{ id: string; count: number }>;
+  collections: Array<{ name: string; count: number; startPage: number; source?: string }>;
 }
 
 export interface TangutCatalogEntry {
   id: number;
+  catalogSource?: string;
   collection: string;
   section: string;
   callNumber: string;
   title: string;
+  tangutTitle?: string;
   volumePage: string;
   catalogPage: number;
   pdfPage: number;
+  crossRefs?: string;
+  description?: string;
+  externalUrl?: string;
+  idpUrl?: string;
+  eapUrl?: string;
+}
+
+function hasExtendedColumns(db: SqliteDatabase): boolean {
+  try {
+    const cols = db.prepare('PRAGMA table_info(catalog_entries)').all();
+    return cols.some((c) => String(c.name) === 'catalog_source');
+  } catch {
+    return false;
+  }
 }
 
 export function getTangutCatalogMeta(): TangutCatalogMeta {
   const db = getCatalogDb();
   const defaultMeta: TangutCatalogMeta = {
     available: false,
-    title: '存世西夏及黑水城文獻總目録（2024年版）',
-    editor: '張恩輔 (Zhang Enfu)',
+    title: '存世西夏文獻檢索',
+    editor: '張恩輔（2024《存世西夏及黑水城文獻總目録》）· 戈爾巴切娃／克恰諾夫（1963）· 西田龍雄（1977）· 克恰諾夫（1999）· 惠宏／段玉泉（2015）· 魏安 BabelStone',
     academiaUrl:
       'https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_',
-    totalPages: 0,
+    totalPages: 815,
     totalEntries: 0,
+    zhangEntries: 0,
+    sources: [],
     collections: [],
   };
   if (!db) return defaultMeta;
@@ -177,24 +201,54 @@ export function getTangutCatalogMeta(): TangutCatalogMeta {
   const meta: Record<string, string> = {};
   for (const r of metaRows) meta[String(r.k)] = String(r.v);
 
-  const colRows = db
-    .prepare(
-      `SELECT collection AS name, COUNT(*) AS count, MIN(catalog_page) AS startPage
-       FROM catalog_entries
-       GROUP BY collection
-       ORDER BY startPage ASC`,
-    )
-    .all();
+  const extended = hasExtendedColumns(db);
+  const colRows = extended
+    ? db
+        .prepare(
+          `SELECT collection AS name, catalog_source AS source, COUNT(*) AS count, MIN(catalog_page) AS startPage
+           FROM catalog_entries
+           GROUP BY collection, catalog_source
+           ORDER BY CASE WHEN catalog_source = 'zhang2024' THEN 0 ELSE 1 END, startPage ASC`,
+        )
+        .all()
+    : db
+        .prepare(
+          `SELECT collection AS name, 'zhang2024' AS source, COUNT(*) AS count, MIN(catalog_page) AS startPage
+           FROM catalog_entries
+           GROUP BY collection
+           ORDER BY startPage ASC`,
+        )
+        .all();
+
+  const srcRows = extended
+    ? db
+        .prepare(
+          `SELECT catalog_source AS id, COUNT(*) AS count
+           FROM catalog_entries
+           GROUP BY catalog_source`,
+        )
+        .all()
+    : [{ id: 'zhang2024', count: Number(meta.totalEntries || 0) }];
+
+  const totalEntries = Number(
+    db.prepare('SELECT COUNT(*) AS c FROM catalog_entries').get()?.c || meta.totalEntries || 0,
+  );
+  const zhangEntries = Number(
+    srcRows.find((r) => String(r.id) === 'zhang2024')?.count || meta.zhangEntries || totalEntries,
+  );
 
   const result: TangutCatalogMeta = {
     available: true,
     title: meta.title || defaultMeta.title,
     editor: meta.editor || defaultMeta.editor,
     academiaUrl: meta.academiaUrl || defaultMeta.academiaUrl,
-    totalPages: Number(meta.totalPages || 0),
-    totalEntries: Number(meta.totalEntries || 0),
+    totalPages: Number(meta.totalPages || 815),
+    totalEntries,
+    zhangEntries,
+    sources: srcRows.map((r) => ({ id: String(r.id), count: Number(r.count || 0) })),
     collections: colRows.map((r) => ({
       name: String(r.name),
+      source: String(r.source || 'zhang2024'),
       count: Number(r.count || 0),
       startPage: Number(r.startPage || 1),
     })),
@@ -206,6 +260,7 @@ export function getTangutCatalogMeta(): TangutCatalogMeta {
 export function searchTangutCatalog(params?: {
   query?: string;
   collection?: string;
+  source?: string;
   limit?: number;
   offset?: number;
 }): {
@@ -221,14 +276,20 @@ export function searchTangutCatalog(params?: {
 
   const q = (params?.query || '').trim();
   const collection = (params?.collection || '').trim();
+  const source = (params?.source || '').trim();
   const limit = Math.min(120, Math.max(1, Number(params?.limit) || 40));
   const offset = Math.max(0, Number(params?.offset) || 0);
+  const extended = hasExtendedColumns(db);
 
   const totalEntries = Number(db.prepare('SELECT COUNT(*) AS c FROM catalog_entries').get()?.c || 0);
 
   const whereParts: string[] = ['1=1'];
   const args: unknown[] = [];
 
+  if (extended && source && source !== 'all') {
+    whereParts.push('catalog_source = ?');
+    args.push(source);
+  }
   if (collection && collection !== 'all') {
     whereParts.push('collection = ?');
     args.push(collection);
@@ -237,11 +298,14 @@ export function searchTangutCatalog(params?: {
     const normQ = normalizeCatalogQuery(q);
     const terms = normQ.split(/\s+/).filter(Boolean);
     for (const term of terms) {
-      // Also support bare "inv5522" matching "inv.no.5522"
       const compactInv = term.replace(/^inv\.?(?:no\.?)?(\d+)/i, 'inv.no.$1');
+      const compactTang = term.replace(/^tang\.?(\d+)/i, 'tang.$1');
       if (compactInv !== term) {
         whereParts.push('(INSTR(search_blob_lower, ?) > 0 OR INSTR(search_blob_lower, ?) > 0)');
         args.push(term, compactInv);
+      } else if (compactTang !== term) {
+        whereParts.push('(INSTR(search_blob_lower, ?) > 0 OR INSTR(search_blob_lower, ?) > 0)');
+        args.push(term, compactTang);
       } else {
         whereParts.push('INSTR(search_blob_lower, ?) > 0');
         args.push(term);
@@ -260,9 +324,13 @@ export function searchTangutCatalog(params?: {
   const normFull = q ? normalizeCatalogQuery(q) : '';
   const orderArgs = q ? [normFull, normFull] : [];
 
+  const selectCols = extended
+    ? 'id, catalog_source, collection, section, call_number, title, tangut_title, volume_page, catalog_page, pdf_page, cross_refs, description, external_url, idp_url, eap_url'
+    : 'id, collection, section, call_number, title, volume_page, catalog_page, pdf_page';
+
   const rows = db
     .prepare(
-      `SELECT id, collection, section, call_number, title, volume_page, catalog_page, pdf_page
+      `SELECT ${selectCols}
        FROM catalog_entries
        WHERE ${whereSql}
        ${orderSql}
@@ -276,13 +344,20 @@ export function searchTangutCatalog(params?: {
     filteredEntries,
     entries: rows.map((r) => ({
       id: Number(r.id),
+      catalogSource: extended ? String(r.catalog_source || 'zhang2024') : 'zhang2024',
       collection: String(r.collection || ''),
       section: String(r.section || ''),
       callNumber: String(r.call_number || ''),
       title: String(r.title || ''),
+      tangutTitle: extended && r.tangut_title ? String(r.tangut_title) : undefined,
       volumePage: String(r.volume_page || ''),
       catalogPage: Number(r.catalog_page || 0),
       pdfPage: Number(r.pdf_page || 0),
+      crossRefs: extended && r.cross_refs ? String(r.cross_refs) : undefined,
+      description: extended && r.description ? String(r.description) : undefined,
+      externalUrl: extended && r.external_url ? String(r.external_url) : undefined,
+      idpUrl: extended && r.idp_url ? String(r.idp_url) : undefined,
+      eapUrl: extended && r.eap_url ? String(r.eap_url) : undefined,
     })),
   };
 }
