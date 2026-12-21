@@ -542,7 +542,7 @@
   }
 
   const ANCIENT_BOOK_CATALOG = [
-    { id: 'suijin', labelZh: '《碎金》（新集碎金置掌文）(116)', labelEn: 'Suijin · Woodblock (116)', url: './webdata/suijin_ancient_book.json?v=20261220b' },
+    { id: 'suijin', labelZh: '《碎金》（新集碎金置掌文）(116)', labelEn: 'Suijin · Woodblock (116)', url: './webdata/suijin_ancient_book.json?v=20261221a' },
     { id: 'ezang15', labelZh: '《俄藏15·大般若波羅蜜多經》（精選卷首與彩版）(69)', labelEn: 'Ezang 15 · Mahāprajñāpāramitā (69)', url: './webdata/ezang15_ancient_book.json?v=20261220b' },
   ];
 
