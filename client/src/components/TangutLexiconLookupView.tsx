@@ -11,17 +11,20 @@ import {
   Grid2x2,
   Keyboard,
   Languages,
+  Link2,
   ListTree,
   Loader2,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
+  PenTool,
   Save,
   Scale,
   ScrollText,
   Search,
   Shapes,
   Sparkles,
+  Table2,
   X,
 } from 'lucide-react';
 import {
@@ -55,6 +58,9 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 import { InlineTangutImeBar } from './TangutImeView';
 import { TangutSpeakButton, TangutVoiceControls } from './TangutSpeakButton';
 import { TangutWenhaiPanel } from './TangutWenhaiPanel';
+import { TangutHandwritingPanel } from './TangutHandwritingPanel';
+import { TangutFanqieChainsPanel } from './TangutFanqieChainsPanel';
+import { TangutRhymeChartPanel } from './TangutRhymeChartPanel';
 import { loadWenhaiStore, type WenhaiEntry, type WenhaiStore } from '../utils/wenhaiIndex';
 
 const GRAMMAR_CATEGORY_LABELS: Record<string, string> = {
@@ -1438,11 +1444,13 @@ export function TangutLexiconLookupView({
   onSendToGloss,
 }: TangutLexiconLookupViewProps) {
   const { t } = useI18n();
-  const [lookupTool, setLookupTool] = useState<'general' | 'radical' | 'similar' | 'chinese' | 'wenhai'>('general');
+  const [lookupTool, setLookupTool] = useState<'general' | 'draw' | 'radical' | 'similar' | 'chinese' | 'wenhai' | 'chains' | 'chart'>('general');
   const [showInlineIme, setShowInlineIme] = useState(false);
   const [wenhaiStore, setWenhaiStore] = useState<WenhaiStore | null>(null);
   const [wenhaiJumpQuery, setWenhaiJumpQuery] = useState<string>('');
   const [wenhaiJumpNonce, setWenhaiJumpNonce] = useState(0);
+  const [chainsJumpQuery, setChainsJumpQuery] = useState<string>('');
+  const [chainsJumpNonce, setChainsJumpNonce] = useState(0);
 
   const [query, setQuery] = useState(initialQuery || '');
   const [debouncedQuery, setDebouncedQuery] = useState((initialQuery || '').trim());
@@ -1785,6 +1793,12 @@ export function TangutLexiconLookupView({
     setLookupTool('wenhai');
   };
 
+  const openChainsForChar = (tangutChar: string) => {
+    setChainsJumpQuery(tangutChar);
+    setChainsJumpNonce((n) => n + 1);
+    setLookupTool('chains');
+  };
+
   const handleVerifyDraft = async (key: string) => {
     setVerifyingKey(key);
     try {
@@ -1842,8 +1856,8 @@ export function TangutLexiconLookupView({
           </div>
           <p className="text-[12px] m-0" style={{ color: 'var(--text-muted)' }}>
             {t(
-              '一站整合韓小忙《西夏文詞典》（含全 8 冊 4,872 頁原書掃描頁）、李範文《簡明夏漢字典》（730 頁原書掃描頁）、《文海》查字與平聲 97 韻影印對照、語法助詞功能規則，以及全語料庫對齊例句。',
-              'Integrates Han Xiaomang’s Tangut Dictionary (8 vols, 4,872 scan pages), Li Fanwen’s Concise Xia-Han Dictionary (730 scan pages), Wenhai facsimile lookup & 97 rhymes, grammatical rules & full corpus aligned examples.',
+              '一站整合韓小忙《西夏文詞典》（含全 8 冊 4,872 頁原書掃描頁）、李範文《簡明夏漢字典》（730 頁原書掃描頁）、手寫查字、《文海》查字與反切鏈、西夏韻圖，以及語法規則與全語料庫對齊例句。',
+              'Integrates Han Xiaomang’s Tangut Dictionary (4,872 scans), Li Fanwen’s Dictionary (730 scans), Handwriting Lookup, Wenhai Facsimile & Fanqie Chains, Tangut Rhyme Chart, grammar rules & corpus examples.',
             )}
           </p>
         </div>
@@ -1863,10 +1877,13 @@ export function TangutLexiconLookupView({
             {(
               [
                 { id: 'general' as const, label: t('綜合查詢', 'Lexicon Search'), icon: Search },
+                { id: 'draw' as const, label: t('手寫查字', 'Handwriting'), icon: PenTool },
                 { id: 'radical' as const, label: t('部首／部件查字', 'Radical Lookup'), icon: Grid2x2 },
                 { id: 'similar' as const, label: t('形近字比對', 'Similar Glyphs'), icon: Shapes },
-                { id: 'chinese' as const, label: t('漢字查近義西夏字', 'Chinese Semantic Jump'), icon: Languages },
+                { id: 'chinese' as const, label: t('漢字查近義西夏字', 'Chinese Semantic'), icon: Languages },
                 { id: 'wenhai' as const, label: t('《文海》查字', 'Wenhai Lookup'), icon: ScrollText },
+                { id: 'chains' as const, label: t('反切鏈', 'Fanqie Chains'), icon: Link2 },
+                { id: 'chart' as const, label: t('西夏韻圖', 'Rhyme Chart'), icon: Table2 },
               ]
             ).map((toolItem) => {
               const Icon = toolItem.icon;
@@ -1921,6 +1938,8 @@ export function TangutLexiconLookupView({
                 setSimilarChar(ch);
               } else if (lookupTool === 'wenhai') {
                 openWenhaiForChar(ch);
+              } else if (lookupTool === 'chains') {
+                openChainsForChar(ch);
               } else {
                 setLookupTool('general');
                 setQuery((prev) => prev + ch);
@@ -2551,6 +2570,25 @@ export function TangutLexiconLookupView({
             externalQueryNonce={wenhaiJumpNonce}
             onJumpToLexicon={jumpToTangutEntry}
           />
+        )}
+
+        {/* Tool 6: Tangut Handwriting Lookup (mkpoli/tangut-input) */}
+        {lookupTool === 'draw' && (
+          <TangutHandwritingPanel onSelectChar={jumpToTangutEntry} />
+        )}
+
+        {/* Tool 7: Digital Wenhai Fanqie Chains */}
+        {lookupTool === 'chains' && (
+          <TangutFanqieChainsPanel
+            externalQuery={chainsJumpQuery}
+            externalQueryNonce={chainsJumpNonce}
+            onSelectChar={jumpToTangutEntry}
+          />
+        )}
+
+        {/* Tool 8: Tangut Rhyme Chart (Rhyme × 9 Initial Classes + Upper × Lower Fanqie Grid) */}
+        {lookupTool === 'chart' && (
+          <TangutRhymeChartPanel onSelectChar={jumpToTangutEntry} />
         )}
       </div>
 
