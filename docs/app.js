@@ -31,7 +31,8 @@
       error: '',
       zoomPct: 100,
     },
-    corpusTab: 'gloss', // 'ancient' | 'gloss' | 'parallel'
+    corpusTab: 'gloss', // 'ancient' | 'gloss' | 'parallel' | 'tinbreaker'
+    tinbreakerSource: 'all',
     suijin: {
       bookId: 'suijin', // 'suijin' | 'ezang15'
       folioIndex: 0,
@@ -46,6 +47,7 @@
     catalogSource: 'all',
     catalogCol: -1,
     catalogLimit: 50,
+    readerDocId: 'ma2025', // 'ma2025' | 'nishida1989'
     readerMode: 'vertical', // 'vertical' | 'split' | 'source' | 'translation'
     readerOnlyGloss: false,
     readerOutlineOpen: true,
@@ -63,10 +65,12 @@
       preglossShards: new Map(),
       fontMaps: null,
       corpus: null,
+      tinbreaker: null,
       suijin: null,
       ezang15: null,
       catalog: null,
       readerDoc: null,
+      readerDocs: {},
       wenhai: null,
     },
   };
@@ -370,7 +374,7 @@
     return STATE.cache.radicals;
   }
 
-  const DATA_VER = '202612211510';
+  const DATA_VER = '202612212208';
 
   async function loadDictShard(sid) {
     if (STATE.cache.shards.has(sid)) return STATE.cache.shards.get(sid);
@@ -440,6 +444,14 @@
     if (!res.ok) throw new Error('Failed to load juyongguan_corpus.json');
     STATE.cache.corpus = await res.json();
     return STATE.cache.corpus;
+  }
+
+  async function loadTinbreakerCorpus() {
+    if (STATE.cache.tinbreaker) return STATE.cache.tinbreaker;
+    const res = await fetch('./webdata/tinbreaker_corpus.json?v=20261221a');
+    if (!res.ok) throw new Error('Failed to load tinbreaker_corpus.json');
+    STATE.cache.tinbreaker = await res.json();
+    return STATE.cache.tinbreaker;
   }
 
   function formatWenhaiLfw(num) {
@@ -2595,9 +2607,11 @@
 
   function syncCorpusTabButtons() {
     const isAncient = STATE.corpusTab === 'ancient';
+    const isTb = STATE.corpusTab === 'tinbreaker';
     document.getElementById('ctab-ancient')?.classList.toggle('is-active', isAncient);
     document.getElementById('ctab-gloss')?.classList.toggle('is-active', STATE.corpusTab === 'gloss');
     document.getElementById('ctab-parallel')?.classList.toggle('is-active', STATE.corpusTab === 'parallel');
+    document.getElementById('ctab-tinbreaker')?.classList.toggle('is-active', isTb);
 
     const titleEl = document.getElementById('corpus-view-title');
     const subEl = document.getElementById('corpus-view-sub');
@@ -2606,12 +2620,16 @@
     if (titleEl) {
       titleEl.innerHTML = isAncient
         ? '<span class="zh-only">西夏語自動萊比錫標注法</span><span class="en-only">Automated Tangut Glosser</span>'
-        : '<span class="zh-only">語料庫測試用頁</span><span class="en-only">Corpus Test Page</span>';
+        : isTb
+          ? '<span class="zh-only">tinbreaker/tangut-text 西夏文開源語料</span><span class="en-only">tinbreaker/tangut-text Open Tangut Corpus</span>'
+          : '<span class="zh-only">語料庫測試用頁</span><span class="en-only">Corpus Test Page</span>';
     }
     if (subEl) {
       subEl.innerHTML = isAncient
         ? '<span class="zh-only">《碎金》（12 葉 · 116 條）· 《俄藏15·大般若波羅蜜多經》（7 葉 · 69 條）— 機器識別與自動標註工作流效果展示</span><span class="en-only">Suijin (12 folios · 116) · Ezang 15 Mahāprajñāpāramitā (7 folios · 69) — Automated OCR &amp; Leipzig Glossing Workflow Showcase</span>'
-        : '《居庸關雲台東壁〈造塔功德記〉》· 177 Leipzig Clauses · 264 4-Language Parallel Units';
+        : isTb
+          ? '<span class="zh-only">收錄《類林》（1,629 行 · 向柏霖資料庫）、《佛為海龍王說法印經》T599、《妙法蓮華心經》三寫本、《萬病散》與《新集碎金置掌文》 · 致謝 <a href="https://github.com/tinbreaker/tangut-text" target="_blank" rel="noopener" style="color:var(--accent);">tinbreaker/tangut-text ↗</a></span><span class="en-only">Leilin (1,629 lines, Jacques DB), Sāgara-nāgarāja-paripṛcchā (T599), Lotus Heart Sūtra (3 witnesses), Wanbingsan &amp; Suijin · Thanks to <a href="https://github.com/tinbreaker/tangut-text" target="_blank" rel="noopener" style="color:var(--accent);">tinbreaker/tangut-text ↗</a></span>'
+          : '《居庸關雲台東壁〈造塔功德記〉》· 177 Leipzig Clauses · 264 4-Language Parallel Units';
     }
   }
 
@@ -2619,7 +2637,7 @@
     const statusEl = document.getElementById('corpus-status');
     const qEl = document.getElementById('corpus-input');
     if (presetQuery !== undefined && qEl) qEl.value = presetQuery;
-    if (presetTab && ['ancient', 'gloss', 'parallel'].includes(presetTab)) {
+    if (presetTab && ['ancient', 'gloss', 'parallel', 'tinbreaker'].includes(presetTab)) {
       STATE.corpusTab = presetTab;
     }
     if (presetBook && (presetBook === 'suijin' || presetBook === 'ezang15')) {
@@ -2630,6 +2648,22 @@
       }
     }
     syncCorpusTabButtons();
+
+    if (STATE.corpusTab === 'tinbreaker') {
+      if (!STATE.cache.tinbreaker) {
+        if (statusEl) statusEl.textContent = t('正在載入 tinbreaker/tangut-text 開源西夏語料（1,814 條）…', 'Loading tinbreaker/tangut-text open Tangut corpus (1,814 entries)…');
+        await loadTinbreakerCorpus();
+      }
+      const tb = STATE.cache.tinbreaker;
+      if (statusEl && tb) {
+        statusEl.textContent = t(
+          '已載入：tinbreaker/tangut-text 共 ' + tb.items.length.toLocaleString() + ' 條語料（含《類林》1,629 行、《佛為海龍王說法印經》26 句、《妙法蓮華心經》三寫本、《萬病散》、《新集碎金置掌文》）',
+          'Loaded: tinbreaker/tangut-text · ' + tb.items.length.toLocaleString() + ' entries (Leilin, Dragon King Sūtra, Lotus Heart Sūtra, Wanbingsan, Suijin)'
+        );
+      }
+      renderCorpus();
+      return;
+    }
 
     if (STATE.corpusTab === 'ancient') {
       const bid = STATE.suijin.bookId || 'suijin';
@@ -3064,16 +3098,54 @@
     const outEl = document.getElementById('corpus-results');
     const qEl = document.getElementById('corpus-input');
     const parControls = document.getElementById('parallel-controls');
+    const tbControls = document.getElementById('tinbreaker-controls');
     const rubbingCard = document.getElementById('jyg-rubbing-card');
     if (!outEl) return;
 
     const q = foldZh((qEl ? qEl.value : '').trim());
 
     if (rubbingCard) {
-      rubbingCard.style.display = STATE.corpusTab === 'ancient' ? 'none' : '';
+      rubbingCard.style.display = STATE.corpusTab === 'ancient' || STATE.corpusTab === 'tinbreaker' ? 'none' : '';
     }
     if (parControls) {
       parControls.style.display = STATE.corpusTab === 'parallel' ? 'flex' : 'none';
+    }
+    if (tbControls) {
+      tbControls.style.display = STATE.corpusTab === 'tinbreaker' ? 'flex' : 'none';
+    }
+
+    if (STATE.corpusTab === 'tinbreaker') {
+      if (!STATE.cache.tinbreaker) {
+        void initCorpus(undefined, 'tinbreaker');
+        return;
+      }
+      const tb = STATE.cache.tinbreaker;
+      const isEn = getLang() === 'en';
+      if (tbControls) {
+        const allBtn = `<button type="button" class="mini-act${STATE.tinbreakerSource === 'all' ? ' is-active' : ''}" onclick="window.VyutpattiWeb.setTinbreakerSource('all')">${esc(t('全部 (' + tb.items.length + ')', 'All (' + tb.items.length + ')'))}</button>`;
+        const srcBtns = (tb.sources || [])
+          .map((s) => `<button type="button" class="mini-act${STATE.tinbreakerSource === s.id ? ' is-active' : ''}" onclick="window.VyutpattiWeb.setTinbreakerSource('${esc(s.id)}')">${esc(isEn ? s.en : s.zh)} (${s.count})</button>`)
+          .join('');
+        tbControls.innerHTML = allBtn + srcBtns;
+      }
+      const items = (tb.items || []).filter((g) => {
+        if (STATE.tinbreakerSource !== 'all' && g.g !== STATE.tinbreakerSource) return false;
+        if (!q) return true;
+        if (foldZh(g.n || '').includes(q) || foldZh(g.ex || '').includes(q) || foldZh(g.ft || '').includes(q)) return true;
+        if ((g.t || []).some((tk) => tk[0].includes(q) || normPhon(tk[1]).includes(normPhon(q)) || foldZh(tk[2]).includes(q))) return true;
+        return (g.p || []).some((p) => foldZh(p[2] || '').includes(q));
+      });
+      if (!items.length) {
+        outEl.innerHTML = `<div class="empty-state">${esc(t('無符合語料句', 'No matching clauses'))}</div>`;
+        return;
+      }
+      outEl.innerHTML =
+        `<div class="res-section-title">${esc(t('tinbreaker/tangut-text 符合語料句', 'Matching tinbreaker/tangut-text Clauses'))} <span class="count-pill">${items.length} / ${tb.items.length}</span></div>` +
+        `<div class="corpus-list">${items.slice(0, 40).map(renderGlossCard).join('')}</div>` +
+        (items.length > 40
+          ? `<p class="table-note" style="text-align:center;">${esc(t('僅顯示前 40 條，請輸入關鍵詞或切換上方文獻分類縮小範圍。', 'Showing first 40 clauses. Enter a keyword or pick a text filter above to narrow results.'))}</p>`
+          : '');
+      return;
     }
 
     if (STATE.corpusTab === 'ancient') {
@@ -3320,13 +3392,57 @@
   let readerReady = false;
   const READER_GLOSS_STORE = new Map();
 
-  async function loadReaderDoc() {
-    if (STATE.cache.readerDoc) return STATE.cache.readerDoc;
-    const res = await fetch('./webdata/reader_ma_2025.json?v=20261218e');
+  async function loadReaderDoc(docIdArg) {
+    const docId = docIdArg || STATE.readerDocId || 'ma2025';
+    if (STATE.cache.readerDocs[docId]) {
+      STATE.cache.readerDoc = STATE.cache.readerDocs[docId];
+      return STATE.cache.readerDoc;
+    }
+    const url =
+      docId === 'nishida1989'
+        ? './webdata/reader_nishida_1989.json?v=20261221a'
+        : './webdata/reader_ma_2025.json?v=20261218e';
+    const res = await fetch(url);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const raw = await res.json();
+    STATE.cache.readerDocs[docId] = raw;
     STATE.cache.readerDoc = raw;
     return raw;
+  }
+
+  function syncReaderHeader(doc) {
+    const isNishida = STATE.readerDocId === 'nishida1989';
+    document.getElementById('rdoc-ma2025')?.classList.toggle('is-active', !isNishida);
+    document.getElementById('rdoc-nishida1989')?.classList.toggle('is-active', isNishida);
+    const titleEl = document.getElementById('reader-doc-title');
+    if (titleEl && doc) {
+      const badge = isNishida
+        ? '<span class="reader-badge" style="color:var(--accent);border-color:var(--border-accent);vertical-align:1px;margin-right:6px;"><span class="zh-only">入門經典</span><span class="en-only">Classic Intro</span></span>'
+        : '<span class="reader-badge" style="color:var(--accent);border-color:var(--border-accent);vertical-align:1px;margin-right:6px;"><span class="zh-only">測試用文章</span><span class="en-only">Sample Article</span></span>';
+      const titleText = getLang() === 'en' && doc.titleEn ? doc.titleEn : doc.title;
+      titleEl.innerHTML = badge + esc(titleText || '');
+    }
+    const statsEl = document.getElementById('reader-doc-stats');
+    if (statsEl && doc && doc.stats) {
+      statsEl.innerHTML = isNishida
+        ? `<span class="zh-only">共 ${doc.stats.totalCount} 段 · 西田龍雄（1989）中文選譯</span><span class="en-only">${doc.stats.totalCount} paragraphs · Nishida (1989) Chinese Translation</span>`
+        : `<span class="zh-only">共 ${doc.stats.totalCount} 段 · PDF 28/28 頁</span><span class="en-only">${doc.stats.totalCount} paragraphs · PDF 28/28 pp.</span>`;
+    }
+    const linkEl = document.getElementById('reader-doc-link');
+    if (linkEl && doc) {
+      linkEl.href = doc.sourceUrl || '#';
+      linkEl.innerHTML = `<span class="zh-only">${esc(doc.sourceLinkLabelZh || '閱讀原文 PDF 下載 ↗')}</span><span class="en-only">${esc(doc.sourceLinkLabelEn || 'Original OA PDF ↗')}</span>`;
+    }
+    const glossBtn = document.getElementById('rfilter-gloss');
+    if (glossBtn && doc && doc.stats) {
+      glossBtn.innerHTML = `<span class="zh-only">僅含萊比錫標注 (${doc.stats.glossCount || 0})</span><span class="en-only">Leipzig Gloss (${doc.stats.glossCount || 0})</span>`;
+    }
+    const notesBtn = document.getElementById('rtog-notes');
+    if (notesBtn && doc && doc.stats) {
+      const fnCnt = doc.stats.footnoteCount || 0;
+      notesBtn.innerHTML = `<span class="zh-only">腳註 ${fnCnt}</span><span class="en-only">Notes ${fnCnt}</span>`;
+    }
+    updateReaderProgress(1);
   }
 
   function formatReaderPageLabel(raw) {
@@ -3473,6 +3589,13 @@
         const body = lines.map((l) => renderReaderInlineMd(l.replace(/^\s*>\s?/, ''), knownFnSet)).join('<br/>');
         out.push(`<blockquote>${body}</blockquote>`);
         continue;
+      }
+      if (lines.length === 1 && /^!\[([^\]]*)\]\((https?:\/\/[^)]+)\)$/.test(trimmed0)) {
+        const im = trimmed0.match(/^!\[([^\]]*)\]\((https?:\/\/[^)]+)\)$/);
+        if (im) {
+          out.push(`<figure style="margin:12px 0;text-align:center;"><img src="${esc(im[2])}" alt="${esc(im[1])}" loading="lazy" style="max-width:100%;max-height:420px;border-radius:10px;border:1px solid var(--border-subtle);" />${im[1] ? `<figcaption style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">${esc(im[1])}</figcaption>` : ''}</figure>`);
+          continue;
+        }
       }
       const htmlLines = lines.map((l) => renderReaderInlineMd(l, knownFnSet)).join('<br/>');
       out.push(`<p>${htmlLines}</p>`);
@@ -3756,17 +3879,23 @@
     const statusEl = document.getElementById('reader-status');
     const qEl = document.getElementById('reader-search');
     if (initialQuery && qEl) qEl.value = initialQuery;
-    if (!readerReady) {
-      if (statusEl) statusEl.textContent = t('正在載入馬洲洋（2025）《阿底峽西夏文傳記》雙語測試文獻…', 'Loading Zhouyang Ma (2025) open-access bilingual sample paper…');
+    if (!readerReady || !STATE.cache.readerDoc) {
+      if (statusEl) {
+        statusEl.style.display = '';
+        statusEl.textContent = t('正在載入文本閱讀器文獻…', 'Loading reader document…');
+      }
       try {
-        const doc = await loadReaderDoc();
+        const doc = await loadReaderDoc(STATE.readerDocId);
         readerReady = true;
+        syncReaderHeader(doc);
         renderReaderOutline(doc);
         renderReaderFootnotes(doc);
       } catch (err) {
         if (statusEl) statusEl.textContent = t('文獻載入失敗：', 'Failed to load paper: ') + err.message;
         return;
       }
+    } else {
+      syncReaderHeader(STATE.cache.readerDoc);
     }
     renderReader();
   }
@@ -4065,6 +4194,10 @@
       if (btn) btn.classList.toggle('is-active', STATE.parallelLangs[lang]);
       renderCorpus();
     },
+    setTinbreakerSource: function (srcId) {
+      STATE.tinbreakerSource = srcId || 'all';
+      renderCorpus();
+    },
     runCorpus: renderCorpus,
     exportGloss: function (num, fmt, btn) {
       const g = GLOSS_STORE.get(num);
@@ -4099,6 +4232,18 @@
       runCatalogSearch(true);
     },
     copy: copyText,
+    selectReaderDoc: async function (docId) {
+      const target = docId === 'nishida1989' ? 'nishida1989' : 'ma2025';
+      STATE.readerDocId = target;
+      STATE.readerOnlyGloss = false;
+      STATE.readerActiveNote = null;
+      STATE.readerActiveOutlineId = null;
+      const qEl = document.getElementById('reader-search');
+      if (qEl) qEl.value = '';
+      readerReady = false;
+      STATE.cache.readerDoc = null;
+      await initReader();
+    },
     setReaderMode: function (mode) {
       STATE.readerMode = mode;
       renderReader();
