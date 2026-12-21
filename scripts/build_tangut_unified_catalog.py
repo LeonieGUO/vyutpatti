@@ -23,10 +23,10 @@ import shutil
 import sqlite3
 from datetime import datetime, timezone
 
-REPO = "/Users/guoxiajie/.gemini/antigravity/scratch/philologia-reader"
-LIB_DIR = "/Users/guoxiajie/Library/CloudStorage/GoogleDrive-xiajie.guo@studium.uni-hamburg.de/我的雲端硬碟/Vyutpatti-Library"
-SQLITE_PATH = os.path.join(LIB_DIR, "tangut_catalog_2024.sqlite")
-PARSED_DIR = "/Users/guoxiajie/.gemini/antigravity/brain/267050a9-a235-4136-95b4-29d2136cdc6b/scratch/parsed_catalogs"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LIB_DIR = os.environ.get("VYUTPATTI_LIBRARY_DIR", os.path.join(REPO, "data"))
+SQLITE_PATH = os.environ.get("VYUTPATTI_CATALOG_SQLITE", os.path.join(LIB_DIR, "tangut_catalog_2024.sqlite"))
+PARSED_DIR = os.environ.get("VYUTPATTI_PARSED_CATALOG_DIR", os.path.join(REPO, "tmp_parsed_catalogs"))
 ONLINE_2024 = os.path.join(REPO, "docs/webdata/tangut_catalog_2024.json")
 ONLINE_EXTRA_GZ = os.path.join(REPO, "docs/webdata/tangut_catalog_extra.json.gz")
 
