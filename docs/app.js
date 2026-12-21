@@ -47,7 +47,6 @@
     catalogSource: 'all',
     catalogCol: -1,
     catalogLimit: 50,
-    readerDocId: 'ma2025', // 'ma2025' | 'nishida1989'
     readerMode: 'vertical', // 'vertical' | 'split' | 'source' | 'translation'
     readerOnlyGloss: false,
     readerOutlineOpen: true,
@@ -70,7 +69,6 @@
       ezang15: null,
       catalog: null,
       readerDoc: null,
-      readerDocs: {},
       wenhai: null,
     },
   };
@@ -3392,57 +3390,13 @@
   let readerReady = false;
   const READER_GLOSS_STORE = new Map();
 
-  async function loadReaderDoc(docIdArg) {
-    const docId = docIdArg || STATE.readerDocId || 'ma2025';
-    if (STATE.cache.readerDocs[docId]) {
-      STATE.cache.readerDoc = STATE.cache.readerDocs[docId];
-      return STATE.cache.readerDoc;
-    }
-    const url =
-      docId === 'nishida1989'
-        ? './webdata/reader_nishida_1989.json?v=20261221a'
-        : './webdata/reader_ma_2025.json?v=20261218e';
-    const res = await fetch(url);
+  async function loadReaderDoc() {
+    if (STATE.cache.readerDoc) return STATE.cache.readerDoc;
+    const res = await fetch('./webdata/reader_ma_2025.json?v=20261218e');
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const raw = await res.json();
-    STATE.cache.readerDocs[docId] = raw;
     STATE.cache.readerDoc = raw;
     return raw;
-  }
-
-  function syncReaderHeader(doc) {
-    const isNishida = STATE.readerDocId === 'nishida1989';
-    document.getElementById('rdoc-ma2025')?.classList.toggle('is-active', !isNishida);
-    document.getElementById('rdoc-nishida1989')?.classList.toggle('is-active', isNishida);
-    const titleEl = document.getElementById('reader-doc-title');
-    if (titleEl && doc) {
-      const badge = isNishida
-        ? '<span class="reader-badge" style="color:var(--accent);border-color:var(--border-accent);vertical-align:1px;margin-right:6px;"><span class="zh-only">入門經典</span><span class="en-only">Classic Intro</span></span>'
-        : '<span class="reader-badge" style="color:var(--accent);border-color:var(--border-accent);vertical-align:1px;margin-right:6px;"><span class="zh-only">測試用文章</span><span class="en-only">Sample Article</span></span>';
-      const titleText = getLang() === 'en' && doc.titleEn ? doc.titleEn : doc.title;
-      titleEl.innerHTML = badge + esc(titleText || '');
-    }
-    const statsEl = document.getElementById('reader-doc-stats');
-    if (statsEl && doc && doc.stats) {
-      statsEl.innerHTML = isNishida
-        ? `<span class="zh-only">共 ${doc.stats.totalCount} 段 · 西田龍雄（1989）中文選譯</span><span class="en-only">${doc.stats.totalCount} paragraphs · Nishida (1989) Chinese Translation</span>`
-        : `<span class="zh-only">共 ${doc.stats.totalCount} 段 · PDF 28/28 頁</span><span class="en-only">${doc.stats.totalCount} paragraphs · PDF 28/28 pp.</span>`;
-    }
-    const linkEl = document.getElementById('reader-doc-link');
-    if (linkEl && doc) {
-      linkEl.href = doc.sourceUrl || '#';
-      linkEl.innerHTML = `<span class="zh-only">${esc(doc.sourceLinkLabelZh || '閱讀原文 PDF 下載 ↗')}</span><span class="en-only">${esc(doc.sourceLinkLabelEn || 'Original OA PDF ↗')}</span>`;
-    }
-    const glossBtn = document.getElementById('rfilter-gloss');
-    if (glossBtn && doc && doc.stats) {
-      glossBtn.innerHTML = `<span class="zh-only">僅含萊比錫標注 (${doc.stats.glossCount || 0})</span><span class="en-only">Leipzig Gloss (${doc.stats.glossCount || 0})</span>`;
-    }
-    const notesBtn = document.getElementById('rtog-notes');
-    if (notesBtn && doc && doc.stats) {
-      const fnCnt = doc.stats.footnoteCount || 0;
-      notesBtn.innerHTML = `<span class="zh-only">腳註 ${fnCnt}</span><span class="en-only">Notes ${fnCnt}</span>`;
-    }
-    updateReaderProgress(1);
   }
 
   function formatReaderPageLabel(raw) {
@@ -3879,23 +3833,17 @@
     const statusEl = document.getElementById('reader-status');
     const qEl = document.getElementById('reader-search');
     if (initialQuery && qEl) qEl.value = initialQuery;
-    if (!readerReady || !STATE.cache.readerDoc) {
-      if (statusEl) {
-        statusEl.style.display = '';
-        statusEl.textContent = t('正在載入文本閱讀器文獻…', 'Loading reader document…');
-      }
+    if (!readerReady) {
+      if (statusEl) statusEl.textContent = t('正在載入馬洲洋（2025）《阿底峽西夏文傳記》雙語測試文獻…', 'Loading Zhouyang Ma (2025) open-access bilingual sample paper…');
       try {
-        const doc = await loadReaderDoc(STATE.readerDocId);
+        const doc = await loadReaderDoc();
         readerReady = true;
-        syncReaderHeader(doc);
         renderReaderOutline(doc);
         renderReaderFootnotes(doc);
       } catch (err) {
         if (statusEl) statusEl.textContent = t('文獻載入失敗：', 'Failed to load paper: ') + err.message;
         return;
       }
-    } else {
-      syncReaderHeader(STATE.cache.readerDoc);
     }
     renderReader();
   }
@@ -4232,18 +4180,6 @@
       runCatalogSearch(true);
     },
     copy: copyText,
-    selectReaderDoc: async function (docId) {
-      const target = docId === 'nishida1989' ? 'nishida1989' : 'ma2025';
-      STATE.readerDocId = target;
-      STATE.readerOnlyGloss = false;
-      STATE.readerActiveNote = null;
-      STATE.readerActiveOutlineId = null;
-      const qEl = document.getElementById('reader-search');
-      if (qEl) qEl.value = '';
-      readerReady = false;
-      STATE.cache.readerDoc = null;
-      await initReader();
-    },
     setReaderMode: function (mode) {
       STATE.readerMode = mode;
       renderReader();
