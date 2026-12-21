@@ -692,16 +692,19 @@
     }
   }
 
+  const ALL_LEX_MODES = ['general', 'draw', 'radical', 'similar', 'chinese', 'wenhai', 'chains', 'chart'];
+  const SELF_CONTAINED_MODES = ['wenhai', 'draw', 'chains', 'chart'];
+
   async function initLexicon(presetQuery, presetMode) {
     const statusEl = document.getElementById('lex-status');
     const inputEl = document.getElementById('lex-input');
-    if (presetMode && ['general', 'radical', 'similar', 'chinese', 'wenhai'].includes(presetMode)) {
+    if (presetMode && ALL_LEX_MODES.includes(presetMode)) {
       STATE.lexMode = presetMode;
-      ['general', 'radical', 'similar', 'chinese', 'wenhai'].forEach((m) => {
+      ALL_LEX_MODES.forEach((m) => {
         document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === presetMode);
       });
     }
-    if (presetQuery !== undefined && inputEl && STATE.lexMode !== 'wenhai') {
+    if (presetQuery !== undefined && inputEl && !SELF_CONTAINED_MODES.includes(STATE.lexMode)) {
       inputEl.value = presetQuery;
     }
 
@@ -727,7 +730,7 @@
     }
 
     runLexiconSearch();
-    if (inputEl && !presetQuery && STATE.lexMode !== 'wenhai') inputEl.focus();
+    if (inputEl && !presetQuery && !SELF_CONTAINED_MODES.includes(STATE.lexMode)) inputEl.focus();
   }
 
   function showScanToast(label) {
@@ -1070,12 +1073,31 @@
     if (secBar) secBar.style.display = STATE.lexMode === 'general' ? 'flex' : 'none';
     const inputShell = document.querySelector('#view-lexicon .lex-input-shell');
     const quickRow = document.querySelector('#view-lexicon .quick-row');
-    if (inputShell) inputShell.style.display = STATE.lexMode === 'wenhai' ? 'none' : '';
-    if (quickRow) quickRow.style.display = STATE.lexMode === 'wenhai' ? 'none' : '';
+    const hideSearch = SELF_CONTAINED_MODES.includes(STATE.lexMode);
+    if (inputShell) inputShell.style.display = hideSearch ? 'none' : '';
+    if (quickRow) quickRow.style.display = hideSearch ? 'none' : '';
 
     /* --- Mode 5: Wenhai (《文海》) Facsimile Lookup & 97-Rhyme Browser --- */
     if (STATE.lexMode === 'wenhai') {
       renderWenhaiWorkspace(outEl);
+      return;
+    }
+
+    /* --- Mode 6: Tangut Handwriting Lookup (mkpoli/tangut-input) --- */
+    if (STATE.lexMode === 'draw' && window.VyutpattiMkpoli) {
+      window.VyutpattiMkpoli.renderDraw(outEl, charMap);
+      return;
+    }
+
+    /* --- Mode 7: Digital Wenhai Fanqie Chains --- */
+    if (STATE.lexMode === 'chains' && window.VyutpattiMkpoli) {
+      window.VyutpattiMkpoli.renderChains(outEl, charMap);
+      return;
+    }
+
+    /* --- Mode 8: Tangut Rhyme Chart --- */
+    if (STATE.lexMode === 'chart' && window.VyutpattiMkpoli) {
+      window.VyutpattiMkpoli.renderChart(outEl, charMap);
       return;
     }
 
@@ -1748,6 +1770,8 @@
     if (!c) return;
     if (STATE.lexMode === 'wenhai') {
       wenhaiApplyChar(c.ch);
+    } else if (STATE.lexMode === 'chains' && window.VyutpattiMkpoli) {
+      window.VyutpattiMkpoli.openChainChar(c.ch);
     } else {
       const inputEl = document.getElementById('lex-input');
       if (inputEl) {
@@ -3618,14 +3642,14 @@
     show: showView,
     lookup: function (q) {
       STATE.lexMode = 'general';
-      ['general', 'radical', 'similar', 'chinese', 'wenhai'].forEach((m) => {
+      ALL_LEX_MODES.forEach((m) => {
         document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === 'general');
       });
       showView('lexicon', { q: q });
     },
     setLexMode: function (mode) {
       STATE.lexMode = mode;
-      ['general', 'radical', 'similar', 'chinese', 'wenhai'].forEach((m) => {
+      ALL_LEX_MODES.forEach((m) => {
         document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === mode);
       });
       runLexiconSearch();
