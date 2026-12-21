@@ -37,6 +37,7 @@ import type {
   ReviewDiscipline,
   ReviewOrganizationMode,
 } from '../types';
+import { resolveViewModelOptions } from '../utils/aiProviderModels';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface LiteratureReviewViewProps {
@@ -87,7 +88,18 @@ export function LiteratureReviewView({
   const [discipline, setDiscipline] = useState<ReviewDiscipline>('auto');
   const [includeUserNotes, setIncludeUserNotes] = useState(true);
   const [useGoogleSearch, setUseGoogleSearch] = useState(false);
-  const [model, setModel] = useState<string>(settings.defaultModel || 'gemini-4-neon');
+  const modelConfig = resolveViewModelOptions(
+    settings,
+    REVIEW_MODELS,
+    settings.defaultModel || 'gemini-4-neon',
+  );
+  const [model, setModel] = useState<string>(modelConfig.defaultModel);
+
+  useEffect(() => {
+    setModel((prev) =>
+      modelConfig.options.some((o) => o.id === prev) ? prev : modelConfig.defaultModel,
+    );
+  }, [modelConfig.providerId, modelConfig.defaultModel]);
 
   const [reviews, setReviews] = useState<LiteratureReviewRecord[]>([]);
   const [activeReviewId, setActiveReviewId] = useState<string | null>(null);
@@ -552,7 +564,7 @@ export function LiteratureReviewView({
                   color: 'var(--text-primary)',
                 }}
               >
-                {REVIEW_MODELS.map((m) => (
+                {modelConfig.options.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.label}
                   </option>

@@ -237,6 +237,8 @@ const USD_TO_CNY_RATE = 7.25;
 
 /** Reference per-1M-token CNY pricing estimates for Mainland China providers (local reference only). */
 const CN_MODEL_PRICING_CNY_PER_1M: Record<string, { input: number; output: number }> = {
+  'deepseek-flash': { input: 2.2, output: 8.7 },
+  'deepseek-v4-pro': { input: 9.6, output: 28.7 },
   'deepseek-chat': { input: 2.0, output: 8.0 },
   'deepseek-reasoner': { input: 4.0, output: 16.0 },
   'qwen-plus': { input: 0.8, output: 2.0 },

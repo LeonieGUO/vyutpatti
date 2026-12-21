@@ -39,6 +39,7 @@ import type {
   KbSession,
   LibrarySearchHit,
 } from '../types';
+import { resolveViewModelOptions } from '../utils/aiProviderModels';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface KnowledgeBaseViewProps {
@@ -95,7 +96,18 @@ export function KnowledgeBaseView({
   // Sessions & Chat
   const [sessions, setSessions] = useState<KbSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-  const [model, setModel] = useState(settings.defaultModel || 'gemini-4-neon');
+  const modelConfig = resolveViewModelOptions(
+    settings,
+    (settings.models || []).map((m) => ({ id: m.id, label: m.label })),
+    settings.defaultModel || 'gemini-4-neon',
+  );
+  const [model, setModel] = useState(modelConfig.defaultModel);
+
+  useEffect(() => {
+    setModel((prev) =>
+      modelConfig.options.some((o) => o.id === prev) ? prev : modelConfig.defaultModel,
+    );
+  }, [modelConfig.providerId, modelConfig.defaultModel]);
   const [thinkingLevel, setThinkingLevel] = useState<'minimal' | 'low' | 'medium' | 'high'>(
     settings.defaultThinkingLevel || 'medium',
   );
@@ -506,7 +518,7 @@ export function KnowledgeBaseView({
                   color: 'var(--text-primary)',
                 }}
               >
-                {(settings.models || []).map((m) => (
+                {modelConfig.options.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.label}
                   </option>

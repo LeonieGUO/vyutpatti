@@ -40,10 +40,10 @@ export const AI_PROVIDER_PRESETS: AiProviderPreset[] = [
     labelEn: 'DeepSeek (Mainland China Direct)',
     region: 'china',
     defaultBaseUrl: 'https://api.deepseek.com/v1',
-    defaultModel: 'deepseek-chat',
+    defaultModel: 'deepseek-flash',
     models: [
-      { id: 'deepseek-chat', label: 'DeepSeek-V3 (deepseek-chat)', desc: '性價比極高 · 約 ¥2/百萬輸入 · 適合論文翻譯與日常問答' },
-      { id: 'deepseek-reasoner', label: 'DeepSeek-R1 (deepseek-reasoner)', desc: '深度推理鏈 · 約 ¥4/百萬輸入 · 適合語文學考證與文獻綜述' },
+      { id: 'deepseek-flash', label: 'DeepSeek-V4.1-Flash (deepseek-flash)', desc: '主力推薦 · 1M 上下文 · 性價比極高 · 適合論文翻譯、Gloss 與日常問答' },
+      { id: 'deepseek-v4-pro', label: 'DeepSeek-V4-Pro (deepseek-v4-pro)', desc: '旗艦深度推理 · 1M 上下文 · 適合語文學考證與文獻綜述' },
     ],
     consoleUrl: 'https://platform.deepseek.com/usage',
     consoleLabel: 'DeepSeek 開放平台',
@@ -159,6 +159,39 @@ export function isOpenAiCompatActive(): boolean {
   return getActiveAiProvider() !== 'gemini';
 }
 
+/**
+ * Returns true if a model ID belongs to Google Gemini, Antigravity CLI (`agy:...`),
+ * or local non-OpenAI engines and must NEVER be sent to an OpenAI-compatible provider.
+ */
+export function isNonOpenAiModelId(modelId?: string): boolean {
+  const m = (modelId || '').trim();
+  if (!m) return false;
+  return /^(?:gemini-|agy:|antigravity:|local:|google\/gemini)/i.test(m);
+}
+
+/**
+ * Automatically maps retired official provider model aliases (e.g. DeepSeek's retired
+ * `deepseek-chat` / `deepseek-reasoner` on `api.deepseek.com`) to their current canonical IDs,
+ * while leaving custom third-party relays untouched.
+ */
+export function normalizeProviderModelId(
+  provider: AiProviderId,
+  baseUrl: string,
+  modelId: string,
+): string {
+  const trimmed = modelId.trim();
+  if (provider === 'deepseek' && /^https?:\/\/api\.deepseek\.com(?:\/|$)/i.test(baseUrl)) {
+    const lower = trimmed.toLowerCase();
+    if (lower === 'deepseek-chat' || lower === 'deepseek-v3' || lower === 'deepseek-v4-flash') {
+      return 'deepseek-flash';
+    }
+    if (lower === 'deepseek-reasoner' || lower === 'deepseek-r1') {
+      return 'deepseek-v4-pro';
+    }
+  }
+  return trimmed;
+}
+
 export function resolveOpenAiCompatConfig(overrideModel?: string): {
   provider: AiProviderId;
   preset: AiProviderPreset;
@@ -188,13 +221,16 @@ export function resolveOpenAiCompatConfig(overrideModel?: string): {
     apiKey = 'ollama-local';
   }
 
-  const configuredModel = s.openaiModel?.trim() || preset.defaultModel;
-  // Ignore Gemini model IDs when routing to an OpenAI-compatible provider
-  const isGeminiModelId = Boolean(overrideModel && /^gemini-/i.test(overrideModel));
-  const model =
-    overrideModel && !isGeminiModelId
-      ? overrideModel
+  const rawConfigured = s.openaiModel?.trim() || '';
+  const configuredModel =
+    rawConfigured && !isNonOpenAiModelId(rawConfigured) ? rawConfigured : preset.defaultModel;
+  // Ignore Gemini / Antigravity (`agy:...`) model IDs when routing to an OpenAI-compatible provider
+  const rawOverride = overrideModel?.trim() || '';
+  const chosenModel =
+    rawOverride && !isNonOpenAiModelId(rawOverride)
+      ? rawOverride
       : configuredModel || preset.defaultModel;
+  const model = normalizeProviderModelId(provider, baseUrl, chosenModel);
 
   return { provider, preset, baseUrl, apiKey, model };
 }
@@ -203,7 +239,9 @@ export function resolveOpenAiTranslationModel(): string {
   const s = getSettings();
   const cfg = resolveOpenAiCompatConfig();
   const tr = s.openaiTranslationModel?.trim();
-  if (tr && !/^gemini-/i.test(tr)) return tr;
+  if (tr && !isNonOpenAiModelId(tr)) {
+    return normalizeProviderModelId(cfg.provider, cfg.baseUrl, tr);
+  }
   return cfg.model;
 }
 
@@ -389,7 +427,12 @@ export async function testOpenAiCompatConnection(params: {
 }): Promise<{ ok: boolean; provider: AiProviderId; model: string; latencyMs: number; message: string }> {
   const preset = getProviderPreset(params.provider);
   const baseUrl = (params.baseUrl?.trim() || preset.defaultBaseUrl).replace(/\/+$/, '');
-  const model = params.model?.trim() || preset.defaultModel;
+  const rawModel = params.model?.trim() || '';
+  const model = normalizeProviderModelId(
+    params.provider,
+    baseUrl,
+    rawModel && !isNonOpenAiModelId(rawModel) ? rawModel : preset.defaultModel,
+  );
   const isLocal = /^https?:\/\/(?:127\.0\.0\.1|localhost|0\.0\.0\.0)(?::\d+)?/i.test(baseUrl);
   const apiKey = params.apiKey?.trim() || (isLocal ? 'ollama-local' : '');
 
