@@ -364,7 +364,6 @@ def main() -> None:
         "description": "完整收錄西夏文蒙學經典《新集碎金置掌文》（簡稱《碎金》）之封面題頁、宣徽正息齊文智序、正文首題、一百聯五言韻文及尾題。上方依傳統豎排古籍筒子頁版式呈獻原典，下方提供逐句對齊之萊比錫逐詞標註與語文學簡析。",
         "coverImages": {
             "main": "/ancient-books/suijin-cover-main.png",
-            "sub": "/ancient-books/suijin-cover-sub.png",
             "caption": "《新集碎金置掌文一卷》古籍豎排題頁",
         },
         "columnsPerHalfPage": cols_per_half,
