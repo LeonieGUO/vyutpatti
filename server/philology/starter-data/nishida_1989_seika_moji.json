@@ -1,0 +1,423 @@
+{
+  "id": "nishida-1989-seika-moji",
+  "title": "西田龍雄（1989）《西夏文字の話》（中文選譯 · Learning-Tangut）",
+  "authors": "西田龍雄（Tatsuo Nishida）；中文譯者：patrick-llgc（Learning-Tangut）",
+  "citation": "西田龍雄（Tatsuo Nishida），《西夏文字の話》，東京：大修館書店，1989 年（中文選譯底本：patrick-llgc/Learning-Tangut，https://github.com/patrick-llgc/Learning-Tangut）。",
+  "sourceUrl": "https://github.com/patrick-llgc/Learning-Tangut",
+  "sourceLang": "zh",
+  "domain": "buddhist_philology",
+  "tags": [
+    "西夏文字",
+    "西田龍雄",
+    "Tangut Linguistics"
+  ],
+  "originType": "markdown",
+  "createdAt": "2026-12-21T21:29:26.182496Z",
+  "updatedAt": "2026-12-21T21:29:26.182496Z",
+  "outline": [
+    {
+      "id": "outline-0",
+      "paragraphIndex": 0,
+      "level": 1,
+      "title": "《西夏文字の話》（西田龍雄，1989）",
+      "sourceTitle": "The Story of Tangut Script / 西夏文字の話",
+      "summary": "西田龍雄西夏文字入門經典中文選譯（底本：patrick-llgc/Learning-Tangut）"
+    },
+    {
+      "id": "outline-2",
+      "paragraphIndex": 2,
+      "level": 2,
+      "title": "原書目次（第一話～第四話）",
+      "sourceTitle": "Table of Contents",
+      "summary": "全書四章結構對照（日文原題與中文譯題）"
+    },
+    {
+      "id": "outline-4",
+      "paragraphIndex": 4,
+      "level": 1,
+      "title": "第二章 西夏文字的組織概覽",
+      "sourceTitle": "第二話　西夏文字の組織のあらまし",
+      "summary": "西夏文字辨識史、《番漢合時掌中珠》與西夏語系統研究"
+    },
+    {
+      "id": "outline-5",
+      "paragraphIndex": 5,
+      "level": 2,
+      "title": "1. 西夏文字的辨識過程",
+      "sourceTitle": "1. 西夏文字的辨识过程",
+      "summary": "居庸關六體石刻、戴維理亞、毛利瑟、科茲洛夫黑水城發掘與斯坦因收集品"
+    },
+    {
+      "id": "outline-29",
+      "paragraphIndex": 29,
+      "level": 2,
+      "title": "2. 《番漢合時掌中珠》",
+      "sourceTitle": "2.《番汉合时掌中珠》",
+      "summary": "骨勒茂才《掌中珠》、伊鳳閣研究與電影《敦煌》考據"
+    },
+    {
+      "id": "outline-36",
+      "paragraphIndex": 36,
+      "level": 2,
+      "title": "3. 西夏語的系統研究",
+      "sourceTitle": "3.西夏语的系统研究",
+      "summary": "勞費爾（Laufer）早期系屬假說與西番／羌語支比較視野"
+    },
+    {
+      "id": "outline-40",
+      "paragraphIndex": 40,
+      "level": 2,
+      "title": "參考資料（References）",
+      "sourceTitle": "References",
+      "summary": "譯者附錄參考文獻與背景連結"
+    }
+  ],
+  "outlineGeneratedAt": "2026-12-21T21:29:26.182496Z",
+  "paragraphs": [
+    {
+      "id": "nishida-p-01532109ee81",
+      "index": 0,
+      "kind": "heading",
+      "source": "西夏文字の話（西田龍雄，1989）",
+      "translation": "",
+      "pageRange": "導讀與目次",
+      "headingLevel": 1
+    },
+    {
+      "id": "nishida-p-25f516f9434b",
+      "index": 1,
+      "kind": "paragraph",
+      "source": "本書為日本西夏語文學家西田龍雄（Tatsuo Nishida，1928–2012）於 1989 年由東京大修館書店出版之西夏文字入門經典《西夏文字の話》（*The Story of Tangut Script*）。此電子閱讀本收錄開源專案 [`patrick-llgc/Learning-Tangut`](https://github.com/patrick-llgc/Learning-Tangut) 所整理之非官方中文選譯（含原書全目及第二章〈西夏文字的組織概覽〉全文與譯者注）。\n\n![《西夏文字の話》書影](https://raw.githubusercontent.com/patrick-llgc/Learning-Tangut/main/assets/front_cover.jpg)",
+      "translation": "",
+      "pageRange": "導讀與目次"
+    },
+    {
+      "id": "nishida-p-32c831416e02",
+      "index": 2,
+      "kind": "heading",
+      "source": "原書目次（Table of Contents）",
+      "translation": "",
+      "pageRange": "導讀與目次",
+      "headingLevel": 2
+    },
+    {
+      "id": "nishida-p-b43f77a5476f",
+      "index": 3,
+      "kind": "list",
+      "source": "- **第一話**：西夏王国的成立和西夏文字（*第一話　西夏王国の成立と西夏文字*）\n- **第二章（本書已收錄譯文）**：西夏文字的组织概览（*第二話　西夏文字の組織のあらまし*）\n- **第三章**：常用文字的分析和联合关系（*第三話　常用文字の分析と連合関係*）\n  - 一、数詞（*数詞*）\n  - 二、表示身体部分的文字（*身体部分を表す文字*）\n  - 三、木冠、鉄冠、石冠的文字（*木冠、鉄冠、石冠の文字*）\n  - 四、表示动物和植物的文字（*動物、植物を表す文字*）\n  - 五、表示色彩的文字（*色彩を表す文字*）\n  - 六、杂项（*雑類*）\n- **第四章**：西夏人的格言（*第四話　西夏人の格言*）",
+      "translation": "",
+      "pageRange": "導讀與目次"
+    },
+    {
+      "id": "nishida-p-514333ce3107",
+      "index": 4,
+      "kind": "heading",
+      "source": "第二章 西夏文字的组织概览",
+      "translation": "",
+      "pageRange": "第二章",
+      "headingLevel": 1
+    },
+    {
+      "id": "nishida-p-b6886063a5bc",
+      "index": 5,
+      "kind": "heading",
+      "source": "1. 西夏文字的辨识过程",
+      "translation": "",
+      "pageRange": "第二章 · 第一節",
+      "headingLevel": 2
+    },
+    {
+      "id": "nishida-p-6b923d1fcdd9",
+      "index": 6,
+      "kind": "paragraph",
+      "source": "西夏王国的历史现在很大程度上都已经很明晰了。西夏这个国家经常被称作是迷之国度，大概主要是由于占据河西走廊两百多年的西夏王国，被成吉思汗所率领的蒙古军打败后，就突然消失了的缘故。除此之外，传世的西夏文字像极了汉字，但是又是完全未知的死文字，更加诱发了这个国家的魅力。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-e0387c26a0dc",
+      "index": 7,
+      "kind": "paragraph",
+      "source": "𗧐𗇘（西夏文字 解脱）",
+      "translation": "",
+      "pageRange": "第二章 · 第一節",
+      "glossMarkdown": "```gloss\n\\num 例 1\n\\ex 𗧐𗇘\n\\gla 𗧐 𗇘\n\\glb bai̱² lhi̱w²\n\\glc [解開] [解脫]\n\\ft 解脫（西夏文字書影例詞）\n```"
+    },
+    {
+      "id": "nishida-p-6e20274b737c",
+      "index": 8,
+      "kind": "paragraph",
+      "source": "在这里，很有必要跟大家介绍一下这个文字，以及文字背后的语言为人所知的过程。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-590f263e1015",
+      "index": 9,
+      "kind": "paragraph",
+      "source": "虽然很早以前人们就知道这种文字的存在，但是并不是最开始人们就知道这是西夏国的文字。1870年法国的蓬拿帕特伯爵（P.R.Bonaparte）就复制公开了居庸关刻文的拓本。居庸关是从北京市出发到达八达岭长城的过街塔，本来是从北京到西域的出发关卡。也是人们祈祷旅途平安的重要佛教遗迹。过街塔如同其名，中间是隧道，内部左右两旁的墙壁上刻着六种文字的文章。既有大号文字，也有小号文字。大字的部分，在东边的墙壁上是尊胜陀罗尼，西边的墙壁上是如来心陀罗尼的梵文音译。小字的部分，自东向西，记录了这座塔建造的由来。根据造塔记载，之前在塔上有大中小的佛塔，现在仅剩塔座。六种文字的书写分上下两段。上段从左往右横着书写的是兰札文（Rañjanā）书写的梵语，藏文书写的藏语。下段又分左右两部分。左边部分，是从左往右竖写的八思巴文字竖写的蒙古语，以及回鹘文字书写的古维吾尔语。右边部分，是从右往左竖写的汉字书写的汉语。在汉字和维吾尔文字中间，还有一种不明文字。当然，它所记载的是哪种语言，之前也是未解之谜。这种不明文字就是西夏文，虽然早些年间被认为是女真文字。居庸关建造年代是1345年，距离西夏国灭亡，已经经过了118年。但是从这块碑文上可以断定，西夏亡国后，西夏的遗民来到当地，而且在当时还是可以读写西夏文的。碑文的西夏文字是漂亮的楷书，并非草书。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-66e2b5223461",
+      "index": 10,
+      "kind": "quote",
+      "source": "> 女真文字\n> 金太祖完颜阿骨打命令完颜希尹仿照契丹文字和汉字创制女真文字，1119年公布的是女真大字。20年后，1128年金熙宗完颜亶创制公布了女真小字。除了像汉字一样有单体字以外，还有表音字母。\n> 1234年金国灭亡后，东北地区仍然有少数人使用。不过到了15世纪明朝中期，似乎已经完全消亡。明代编纂的《华夷译语》中的《女真馆来文——杂字》部分是重要的资料，此外也有一些传世的碑文。1973年西安文物管理委员会从孝经碑文的石柱里发现了金人手写的《女真字文书》残叶。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-6efde599cb60",
+      "index": 11,
+      "kind": "paragraph",
+      "source": "![居庸關六體文字（西夏文）](https://raw.githubusercontent.com/patrick-llgc/Learning-Tangut/main/assets/juyongguan_script.jpg)",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-c8c9fc32962d",
+      "index": 12,
+      "kind": "quote",
+      "source": "> [历史背景链接](http://www.nlc.cn/pcab/gjbhzs/sc/201811/t20181121_173978.htm)",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-3ec23e85da6a",
+      "index": 13,
+      "kind": "paragraph",
+      "source": "1882年，正确认定这就是西夏文是法国学者戴维理亚(Jean Gabriel Devéria, 1844—1899)。戴维理亚也是公开介绍凉州大云寺西夏文感应塔碑碑文的西夏学者第一人（译者注：其实中国清代学者张澍才是）。感应塔碑的实物现在安放在甘肃武威县文庙中。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-a6dea1af01de",
+      "index": 14,
+      "kind": "paragraph",
+      "source": "到了20世纪，法国的毛利瑟研究了《法华经》。他是在北京获得了金粉在深蓝色纸（所谓“绀纸金泥”）上抄写的《妙法莲花经》，研究了开头的部分，并与1904年发表了研究成果。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-7e4d7ba3438e",
+      "index": 15,
+      "kind": "quote",
+      "source": "> [西夏文泥金写本《妙法莲华经》影印回归 (《光明日报》（ 2018年07月19日 09版）)](https://epaper.gmw.cn/gmrb/html/2018-07/19/nw.D110000gmrb_20180719_1-09.htm)",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-8c449359a7de",
+      "index": 16,
+      "kind": "paragraph",
+      "source": "绀纸金泥的西夏经文数量很少，现存的只有法国吉美博物馆（Musée Guimet）的毛利瑟旧藏4卷，以及中国宁夏出图的法华经贤首品的残卷，以及日本私藏的少量残片。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-117563662dfe",
+      "index": 17,
+      "kind": "paragraph",
+      "source": "奇怪的是，西夏文的语法，根据文本的不同，难度有很大的区别。《法华经》中的西夏文属于比较难的，在20世纪初的研究里，有很大一部分没有被解读。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-c8bfe2b7c07c",
+      "index": 18,
+      "kind": "paragraph",
+      "source": "1907年开始的接下来的九年里，俄国地理学协会派科兹洛夫大佐到蒙古和四川探险考察。科兹洛夫率领一队人马从俄罗斯进入蒙古，听到了黑水城（哈拉浩特）有古城遗迹的消息，就开始对黑水城进行挖掘，收获了包括佛像雕刻，佛像画，纸币，以及写有奇怪文字的书籍30多件文物。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-37dce021d823",
+      "index": 19,
+      "kind": "quote",
+      "source": "> 彼得·库兹米奇·科兹洛夫（Пётр Кузьмич Козлов，1863-1935），出生于斯摩棱斯克，1884年至1888年参加了普尔热瓦尔斯基的探险队，在蒙古西北，西藏北部探险考察。随后数次进行了阿尔泰，青海和四川省的探险发掘。尤其以西夏黑水城的发掘和在以及蒙古国乌兰巴托的诺音乌拉山发现匈奴王侯古墓群而知名。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-16bb1cda0517",
+      "index": 20,
+      "kind": "paragraph",
+      "source": "科兹洛夫在当时自然不了解西夏国的存在以及西夏文字的形态，无法对出土文物做适当的评价，所以把发掘出来的文物寄回了圣彼得堡，自己继续朝着本来的目的地行进。从西宁触发到青海贵德，在贵德的时候接到了圣彼得堡来的新命令，俄国皇家地理学会对这些发掘成果高度评价，判断是西夏的重要文物。科兹洛夫停止了到四川的探险，掉头北上，再次对黑水城进行挖掘。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-19f52e4598ba",
+      "index": 21,
+      "kind": "paragraph",
+      "source": "在为期将近一个月的第二次挖掘中，科兹洛夫的团队全力开动，在破坏佛塔之后，幸运地发现了过去的书房，陆续出土了西夏文的印刷书籍和手抄本。除了2000本以上的书籍，还有300幅佛教画像等西夏重要文物。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-4ee39275e01e",
+      "index": 22,
+      "kind": "paragraph",
+      "source": "黑水城的遗迹中，上层是元代的物品，下层才是西夏时代的遗迹。科兹洛夫在当时应该辨别得很好。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-d73af166250b",
+      "index": 23,
+      "kind": "paragraph",
+      "source": "这次科兹洛夫的发掘对后世西夏研究有重大的影响，让灭亡了700余年的西夏国复活，也给解读西夏文字，复原西夏语言提供了难得的机会。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-ab6e060f093c",
+      "index": 24,
+      "kind": "paragraph",
+      "source": "科兹洛夫在黑水城挖掘之后六年，1915年英国的斯坦因也带领第二次中亚探险队来到了黑水城。尽管大部分都是残片，但是斯坦因也带走了大量的西夏文资料。很久以前，我到访大英博物馆的时候，当时在那里的西夏研究专家格林斯蒂德（Eric D. Grinstead）让我看过一些还未整理的资料。其中有一些和砂土和毛发混杂在一起粘成一团的文字资料，如果仔细把这些分开的话，就会变成小块的残片，让人极其印象深刻。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-bf0c31c3dca0",
+      "index": 25,
+      "kind": "quote",
+      "source": "> 【译者注】格林斯蒂德（Eric D. Grinstead）, 著有 “Tangut fragments in the British Museum (1961)\", \"西夏文字分析 Analysis of the Tangut Script (1972)\"",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-992b8f98a6fa",
+      "index": 26,
+      "kind": "paragraph",
+      "source": "斯坦因的收集品，基本上是科兹洛夫收集后的剩下的，仔细调查一下，就会发现和科兹洛夫的收集品可以连接上的物品。还有一些情况是，同一部经典被分成了上下两部，看上去并不是自然断裂，而是非常像是近期人为撕裂的痕迹。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-8f1510e3bde8",
+      "index": 27,
+      "kind": "quote",
+      "source": "> M.A.斯坦因 （1862-1943），生于匈牙利布达佩斯，后获得英国国际。探险家，也是东方历史学者。以三次中亚探索闻名，在新疆和田，新疆民丰（尼雅），敦煌，黑水城各地都有出色的成果。斯坦因因为对东突厥斯坦地区古代文明的研究，尤其是对敦煌文书的收集而闻名。也发表了大量的学术报告。（【译者注】斯坦因在中国的评价因为他掠走大量文物并不高，但不可否认的是，他的学术成果也极其出色。）",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-35d506ded332",
+      "index": 28,
+      "kind": "paragraph",
+      "source": "斯坦因手机的西夏文资料我基本上都看过，虽然是捡漏剩下的，也有非常珍贵的物品。我一点点给大家介绍。",
+      "translation": "",
+      "pageRange": "第二章 · 第一節"
+    },
+    {
+      "id": "nishida-p-8a5e7d9cdc27",
+      "index": 29,
+      "kind": "heading",
+      "source": "2.《番汉合时掌中珠》",
+      "translation": "",
+      "pageRange": "第二章 · 第二節",
+      "headingLevel": 2
+    },
+    {
+      "id": "nishida-p-d06456eef935",
+      "index": 30,
+      "kind": "paragraph",
+      "source": "科兹洛夫第一次发掘出来的物品当中，有《番汉合时掌中珠》这本书。这是西夏语和汉语的对译单词集，井上靖《敦煌》中赵行德所创作的单词表就是以此为原型的。我曾以《掌中珠》以及它的原型《番汉语要集》（推测书名）为基础，为了电影《敦煌》制作了单词表小道具，当然在影片中为赵行德所创作。随后这个小册子在奈良的丝绸之路博物馆的丝绸之路邮局内展览过。希望后世不要认为这是真的文物。",
+      "translation": "",
+      "pageRange": "第二章 · 第二節"
+    },
+    {
+      "id": "nishida-p-e9ff42dfb6d4",
+      "index": 31,
+      "kind": "quote",
+      "source": "> 【译者注】日本电影《敦煌》是由佐藤纯弥执导，西田敏行、佐藤浩市、中川安奈等主演的古装剧情片。影片讲述了宋朝年间，落第书生赵行德因偶然认识西夏女子而决定探访敦煌的故事。该片于1988年6月25日在日本上映。\n>\n> 北宋年间，举人赵行德（佐藤浩市 饰）面对西夏的考题哑口无言，抱憾殿试。此后心灰意冷的行德决定远走塞外，前往令人充满遐想的西夏游历。旅行途中，行德所在商队遭到汉人组成的佣兵部队的袭击，他被迫编入部队，并渐渐得到队长朱王礼的赏识和器重。在与回鹘人的作战中，他救下并藏匿了回鹘 公主斯鲁比娅（中川安奈 饰）。二人由恨转爱，并相约逃跑前往西夏，无奈阴差阳错，行德只得留下爱人独自前行。谁知他一去两年，期间斯鲁比娅竟被西夏王子李元昊（渡濑恒彦 饰）霸占。饱受命运的左右与玩弄，行德注定在历史尘沙中留下一段千古传奇……\n>\n> 本片日本历史小说名家井上靖的名著改编，并荣获1988年第12届日本电影金像奖最佳影片、最佳导演和最佳男主角奖（西田敏行）。",
+      "translation": "",
+      "pageRange": "第二章 · 第二節"
+    },
+    {
+      "id": "nishida-p-50c1fd900759",
+      "index": 32,
+      "kind": "paragraph",
+      "source": "真正的《番汉合时掌中珠》是西夏人骨勒茂才所编纂。因为需求旺盛，多次重版重印。目前现存好几种，在最开始由俄国的伊凤阁研究员长期把持，在1909年发表了论文研究这本书的一部分。随后，原件的照片逐渐流传出来，在中国被复制结集成书出版。就算这些部分也有两种以上的版本，经过住在爪哇的德国研究员之手，在日本公开等故事，全部的照片收集完整经历了几十年。现在，一般使用的是各处拼凑出来的复制本，原本的全部照片，仍然没有公开发表。目前全貌仍然不详。",
+      "translation": "",
+      "pageRange": "第二章 · 第二節"
+    },
+    {
+      "id": "nishida-p-88aae7a13f9c",
+      "index": 33,
+      "kind": "quote",
+      "source": "> 【译者注】伊凤阁（Иванов Алексей Иванович，阿列克谢·伊万诺维奇·伊万诺夫），俄国著名汉学家， 1878年生，1901年毕业于圣彼得堡大学东方语言系汉满语专业。1902年来华学习汉文，任译学馆俄文教习，1904年回国。1909年伊凤阁发现西夏人和汉人相互学习对照语言文字的工具书———西夏文、汉文双解词典《番汉合时掌中珠》（原件现藏苏联科学院东方学研究所列宁格勒分所）。他据此发表了《西夏语研究》",
+      "translation": "",
+      "pageRange": "第二章 · 第二節"
+    },
+    {
+      "id": "nishida-p-3e0c23e4b59a",
+      "index": 34,
+      "kind": "paragraph",
+      "source": "以前去访问圣彼得堡市，一名名叫克罗克洛夫的研究者自己拥有者所有的《掌中珠》的资料，说以后最终会发表自己的研究的，但是他现在已经去世，不知道这些研究成果后来会怎样。",
+      "translation": "",
+      "pageRange": "第二章 · 第二節"
+    },
+    {
+      "id": "nishida-p-fb3eb1d8ba82",
+      "index": 35,
+      "kind": "paragraph",
+      "source": "说起来也挺不可思议的，因为《掌中珠》一版再版，在随后的中国的考古挖掘中挖出一两页残卷倒也不奇怪，不过到现在为止，却连一页残片都没有发现。",
+      "translation": "",
+      "pageRange": "第二章 · 第二節"
+    },
+    {
+      "id": "nishida-p-feb4fef877a7",
+      "index": 36,
+      "kind": "heading",
+      "source": "3.西夏语的系统研究",
+      "translation": "",
+      "pageRange": "第二章 · 第三節",
+      "headingLevel": 2
+    },
+    {
+      "id": "nishida-p-09eccf99e04f",
+      "index": 37,
+      "kind": "paragraph",
+      "source": "伊凤阁的《掌中珠》研究，由博学多识的日本研究者Raufel（？）传播而受到瞩目，在特别早期就对西夏语系统研究提出了重要意见。Raufel认为西夏语是彝语或者和纳西语相同的语言，并提出该语群应该被称为“西磨落”（？）语群。",
+      "translation": "",
+      "pageRange": "第二章 · 第三節"
+    },
+    {
+      "id": "nishida-p-c5b8ac4fb6cd",
+      "index": 38,
+      "kind": "paragraph",
+      "source": "Raufel所基于的伊凤阁的西夏语拟构形态，顶多就是把汉字表音按照现代汉语念出来的程度，严格上说全部都是无效的。但是除此之外，Raufl对西夏文的看法基本上没有太大的偏差。",
+      "translation": "",
+      "pageRange": "第二章 · 第三節"
+    },
+    {
+      "id": "nishida-p-9c2f8a5c50ed",
+      "index": 39,
+      "kind": "paragraph",
+      "source": "但是，语言的系统理论，光是比较词汇是不够的，需要从鱼眼的构造全体触发探讨问题。在西夏语这里，除了上述的mi，nyaku语（？）为中心的西番语群登场依赖，还没有出现决定性的研究。",
+      "translation": "",
+      "pageRange": "第二章 · 第三節"
+    },
+    {
+      "id": "nishida-p-16bd18a57beb",
+      "index": 40,
+      "kind": "heading",
+      "source": "參考資料（References）",
+      "translation": "",
+      "pageRange": "參考資料",
+      "headingLevel": 2
+    },
+    {
+      "id": "nishida-p-3f580667cac2",
+      "index": 41,
+      "kind": "list",
+      "source": "- [百年西夏学（宁夏大学西夏学研究院）](https://xixia.nxu.edu.cn/info/1067/2600.htm)\n- [Obituary: Big Apple Founder Luc H.M. Kwanten 陆宽田](https://www.publishersweekly.com/pw/by-topic/industry-news/Obituary/article/88003-obituary-big-apple-founder-luc-h-m-kwanten.html)\n- 卜士礼，CMG，MD（英语：Stephen Wootton Bushell）\n- 原始專案出處：[`patrick-llgc/Learning-Tangut`](https://github.com/patrick-llgc/Learning-Tangut)",
+      "translation": "",
+      "pageRange": "參考資料"
+    }
+  ],
+  "folderId": "folder-tangut-studies"
+}

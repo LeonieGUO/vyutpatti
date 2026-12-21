@@ -8,6 +8,31 @@ const __dirname = path.dirname(__filename);
 
 export const SAMPLE_DOC_ID = 'sample-ma-2025-atisa';
 export const SAMPLE_OPEN_ACCESS_PDF_URL = 'https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf';
+export const NISHIDA_STARTER_DOC_ID = 'nishida-1989-seika-moji';
+
+export function createNishidaSampleDocument(): { doc: DocumentRecord; notes: NotesMap } | null {
+  const now = new Date().toISOString();
+  const candidates = [
+    path.resolve(__dirname, '../philology/starter-data/nishida_1989_seika_moji.json'),
+    path.resolve(__dirname, '../../server/philology/starter-data/nishida_1989_seika_moji.json'),
+  ];
+  for (const fp of candidates) {
+    if (!fs.existsSync(fp)) continue;
+    try {
+      const loaded = JSON.parse(fs.readFileSync(fp, 'utf-8')) as DocumentRecord;
+      const doc: DocumentRecord = {
+        ...loaded,
+        id: NISHIDA_STARTER_DOC_ID,
+        createdAt: loaded.createdAt || now,
+        updatedAt: loaded.updatedAt || now,
+      };
+      return { doc, notes: {} };
+    } catch {
+      // ignore corrupted starter json
+    }
+  }
+  return null;
+}
 
 export function createSampleDocument(): { doc: DocumentRecord; notes: NotesMap } {
   const now = new Date().toISOString();

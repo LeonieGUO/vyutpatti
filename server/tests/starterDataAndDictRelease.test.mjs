@@ -26,17 +26,23 @@ test('Fresh installation hides DW Blogs, seeds Ma 2025 open-access paper, and se
     'Default folders must not contain DW Blogs',
   );
 
-  // Sample document must be Ma 2025 open-access paper with OEAW PDF download link
+  // Sample documents must include Ma 2025 open-access paper and Nishida 1989 Story of Tangut Script
   const docs = listDocuments();
-  assert.equal(docs.length, 1);
-  assert.equal(docs[0].id, 'sample-ma-2025-atisa');
+  assert.equal(docs.length, 2);
+  const maDoc = docs.find((d) => d.id === 'sample-ma-2025-atisa');
+  assert.ok(maDoc, 'Ma 2025 sample paper should be seeded');
   assert.equal(
-    docs[0].title,
+    maDoc.title,
     'Ma_2025_Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources',
   );
-  assert.equal(docs[0].sourceUrl, 'https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf');
-  const fullDoc = getDocument(docs[0].id);
+  assert.equal(maDoc.sourceUrl, 'https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf');
+  const fullDoc = getDocument(maDoc.id);
   assert.ok(fullDoc && fullDoc.paragraphs.length >= 250, 'Full Ma 2025 bilingual paragraphs should be seeded');
+
+  const nishidaDoc = docs.find((d) => d.id === 'nishida-1989-seika-moji');
+  assert.ok(nishidaDoc, 'Nishida 1989 《西夏文字の話》 should be seeded');
+  const fullNishida = getDocument(nishidaDoc.id);
+  assert.ok(fullNishida && fullNishida.paragraphs.length >= 35, 'Full Nishida 1989 paragraphs should be seeded');
 
   const glossPath = path.join(tmpDir, 'gloss_cache.json');
   assert.ok(fs.existsSync(glossPath), 'gloss_cache.json should be auto-seeded on fresh install');
@@ -45,7 +51,11 @@ test('Fresh installation hides DW Blogs, seeds Ma 2025 open-access paper, and se
   const values = Object.values(seeded);
   const jygVerified = values.filter((e) => e.status === 'verified');
   assert.equal(jygVerified.length, 177, 'Should seed all 177 verified Juyongguan corpus entries');
-  assert.equal(keys.length, 362, 'Should seed 362 total starter corpus entries (177 Juyongguan + 116 Suijin + 69 Ezang 15)');
+  assert.equal(
+    keys.length,
+    2176,
+    'Should seed 2176 total starter corpus entries (177 Juyongguan + 116 Suijin + 69 Ezang 15 + 1814 tinbreaker/tangut-text)',
+  );
 
   // Parallel edition should be available even without a user parallel_editions.json
   const editions = listParallelEditions();
