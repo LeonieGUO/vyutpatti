@@ -1034,6 +1034,186 @@ select option {
   --ab-seal: #d97757;
 }
 
+.ancient-folio-red {
+  --ab-bg: #f8f1e4;
+  --ab-bg-inner: #fcf7ee;
+  --ab-ink: #1e1613;
+  --ab-ink-muted: #8a392b;
+  --ab-border: #a82c1d;
+  --ab-grid: rgba(168, 44, 29, 0.36);
+  --ab-banxin-bg: rgba(168, 44, 29, 0.06);
+  --ab-hover-bg: rgba(168, 44, 29, 0.08);
+  --ab-active-bg: rgba(168, 44, 29, 0.14);
+  --ab-active-ring: #a82c1d;
+  --ab-seal: #a82c1d;
+}
+
+.ancient-folio-bamboo {
+  --ab-bg: #edf2e8;
+  --ab-bg-inner: #f4f8f0;
+  --ab-ink: #18231c;
+  --ab-ink-muted: #4b6554;
+  --ab-border: #2e5d45;
+  --ab-grid: rgba(46, 93, 69, 0.30);
+  --ab-banxin-bg: rgba(46, 93, 69, 0.07);
+  --ab-hover-bg: rgba(46, 93, 69, 0.09);
+  --ab-active-bg: rgba(46, 93, 69, 0.15);
+  --ab-active-ring: #2e5d45;
+  --ab-seal: #9f2f1e;
+}
+
+.ancient-border-single {
+  border-width: 1.5px !important;
+  padding: 0 !important;
+}
+
+.ancient-border-lr-double {
+  border-top: 1.5px solid var(--ab-border) !important;
+  border-bottom: 1.5px solid var(--ab-border) !important;
+  border-left: 3.5px double var(--ab-border) !important;
+  border-right: 3.5px double var(--ab-border) !important;
+  padding: 3px !important;
+}
+
+.ancient-nogrid .ancient-col {
+  border-left-color: transparent !important;
+}
+
+/* vRain-inspired inline woodblock typesetting marks (雙行夾註／書名波浪線／方圓框／朱批圈點／不佔位標點) */
+.ab-warichu {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.06em;
+  vertical-align: middle;
+  margin: 0.08em 0;
+}
+
+.ab-warichu-track {
+  font-size: 0.52em;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  color: var(--ab-ink-muted);
+}
+
+.ab-vermilion,
+.ab-vermilion .ab-warichu-track {
+  color: var(--ab-seal) !important;
+}
+
+.ab-lacuna {
+  display: inline-block;
+  width: 0.88em;
+  height: 0.88em;
+  border: 1.25px dashed var(--ab-ink-muted);
+  border-radius: 2px;
+  background: rgba(160, 134, 96, 0.12);
+  vertical-align: middle;
+  margin: 0.06em 0;
+  box-shadow: inset 0 0 0 1px rgba(160, 134, 96, 0.14);
+}
+
+.ab-emend {
+  border: 1px dotted var(--ab-seal);
+  border-radius: 2px;
+  padding: 1px 0;
+  color: var(--ab-ink-muted);
+}
+
+.ab-del {
+  text-decoration: line-through var(--ab-seal) 1.4px;
+  opacity: 0.72;
+}
+
+.ab-collation-num {
+  display: inline-block;
+  font-size: 0.56em;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  color: var(--ab-seal);
+  transform: translate(0.58em, -0.35em);
+  font-weight: 600;
+}
+
+.ab-crit-mark {
+  color: var(--ab-seal);
+  font-weight: 600;
+}
+
+.ab-tibetan-anchor {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  vertical-align: top;
+}
+
+.ab-tibetan-gutter {
+  position: absolute;
+  top: 0;
+  left: 0.82em;
+  writing-mode: vertical-rl;
+  text-orientation: sideways;
+  font-family: "QomolangmaUme", "Kailasa", "Noto Serif Tibetan", serif;
+  font-size: 0.56em;
+  line-height: 1.1;
+  letter-spacing: 0;
+  color: var(--ab-ink-muted);
+  white-space: nowrap;
+  opacity: 0.94;
+  z-index: 2;
+}
+
+.ab-tibetan-inline,
+.ab-tibetan-run {
+  text-orientation: sideways;
+  font-family: "QomolangmaUme", "Kailasa", "Noto Serif Tibetan", serif;
+  letter-spacing: 0;
+}
+
+.ab-bookline {
+  text-decoration: underline wavy var(--ab-seal);
+  text-underline-offset: 0.2em;
+}
+
+.ab-rectframe {
+  border: 1px solid var(--ab-border);
+  border-radius: 3px;
+  padding: 2px 1px;
+}
+
+.ab-circleframe {
+  border: 1px solid var(--ab-seal);
+  border-radius: 999px;
+  padding: 2px 1px;
+}
+
+.ab-circlenote {
+  text-emphasis: open circle var(--ab-seal);
+  text-emphasis-position: over right;
+}
+
+.ab-pointnote {
+  text-emphasis: filled dot var(--ab-seal);
+  text-emphasis-position: over right;
+}
+
+.ab-linenote {
+  border-right: 1.5px solid var(--ab-seal);
+  padding-right: 2px;
+}
+
+.ab-float-punct {
+  display: inline-block;
+  font-size: 0.65em;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  color: var(--ab-seal);
+  transform: translate(0.45em, 0.25em);
+}
+
 .ancient-folio-outer {
   background: var(--ab-bg);
   color: var(--ab-ink);

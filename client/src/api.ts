@@ -1327,6 +1327,46 @@ export async function fetchAncientBookDetailApi(id: string): Promise<{
   return handleJson(res);
 }
 
+export async function extractAncientBookTextApi(file: File): Promise<{
+  text: string;
+  filename: string;
+  ext: string;
+  suggestedTitle: string;
+  charCount: number;
+  tangutCharCount: number;
+  lineCount: number;
+}> {
+  const fd = new FormData();
+  fd.append('file', file);
+  const res = await fetch('/api/ancient-books/extract-text', {
+    method: 'POST',
+    body: fd,
+  });
+  return handleJson(res);
+}
+
+export async function saveAncientBookApi(book: AncientBookEdition): Promise<{
+  book: AncientBookEdition;
+  books: AncientBookSummary[];
+}> {
+  const res = await fetch('/api/ancient-books', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ book }),
+  });
+  return handleJson(res);
+}
+
+export async function deleteAncientBookApi(id: string): Promise<{
+  ok: boolean;
+  books: AncientBookSummary[];
+}> {
+  const res = await fetch(`/api/ancient-books/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  return handleJson(res);
+}
+
 export async function fetchMorphemeConcordanceApi(params?: {
   lang?: string;
   q?: string;

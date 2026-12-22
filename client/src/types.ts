@@ -1496,6 +1496,25 @@ export interface AncientBookFolio {
   leftHalf: AncientBookColumn[];
 }
 
+export interface AncientBookLayoutConfig {
+  paperTheme: 'xuan_black' | 'xuan_red' | 'bamboo_green' | 'dark_gold';
+  borderStyle: 'double_outer' | 'single' | 'left_right_double';
+  fishtailStyle: 'double' | 'single' | 'white' | 'none';
+  showGridLines: boolean;
+  hasCenterSpine: boolean;
+  banxinWidthPx: number;
+  fontSizeRem: number;
+  letterSpacingEm: number;
+  colMinWidthPx: number;
+  marginTopPx: number;
+  marginBottomPx: number;
+  lineMode: 'preserve_lines' | 'flow_wrap';
+  punctuationMode: 'keep' | 'period_only' | 'strip' | 'floating';
+  enableVrainMarkup: boolean;
+  pageNumberStyle: 'chinese' | 'arabic';
+  headerNote?: string;
+}
+
 export interface AncientBookEdition {
   id: string;
   title: string;
@@ -1506,6 +1525,9 @@ export interface AncientBookEdition {
   sourceDoc: string;
   citation?: string;
   description?: string;
+  isCustom?: boolean;
+  rawSourceText?: string;
+  layoutConfig?: AncientBookLayoutConfig;
   coverImages?: {
     main: string;
     sub?: string;
