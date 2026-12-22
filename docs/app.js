@@ -70,6 +70,7 @@
       catalog: null,
       readerDoc: null,
       wenhai: null,
+      philExt: null,
     },
   };
 
@@ -163,7 +164,7 @@
     const text = btn.getAttribute('data-speak-text') || '';
     const reading = btn.getAttribute('data-speak-reading') || '';
     if (!STATE.cache.charMap) {
-      await loadChars();
+      await Promise.all([loadChars(), loadPhilologyExt()]);
     }
     try {
       await window.VyutpattiSynth.speak({ text, reading }, { button: btn });
@@ -799,6 +800,170 @@
   const ALL_LEX_MODES = ['general', 'draw', 'radical', 'similar', 'chinese', 'wenhai', 'chains', 'chart'];
   const SELF_CONTAINED_MODES = ['wenhai', 'draw', 'chains', 'chart'];
 
+  async function loadPhilologyExt() {
+    if (STATE.cache.philExt) return STATE.cache.philExt;
+    try {
+      const raw = await fetchGzJson('./webdata/tangut_philology_ext.json.gz?v=20261222a');
+      const byChar = new Map();
+      const byId = new Map();
+      const byCangjie = new Map();
+      const byTongyin = new Map();
+      const cMap = (raw && raw.c) || {};
+      for (const ch of Object.keys(cMap)) {
+        const arr = cMap[ch];
+        if (!Array.isArray(arr) || arr.length < 6) continue;
+        const [recons, ids, rhymes, syl, glyph, rads] = arr;
+        const rec = {
+          ch,
+          gx: recons[0] || '',
+          ghc: recons[1] || '',
+          kyc: recons[2] || '',
+          miyake: recons[3] || '',
+          nishida: recons[4] || '',
+          sof: recons[5] || '',
+          lfw: ids[0] || '',
+          kycId: ids[1] || '',
+          sofId: ids[2] || '',
+          nisId: ids[3] || '',
+          hanLoc: ids[4] || '',
+          tyGroup: rhymes[0] || '',
+          newTy: rhymes[1] || '',
+          oldTy: rhymes[2] || '',
+          wh: rhymes[3] || '',
+          whFq: rhymes[4] || '',
+          whby: rhymes[5] || '',
+          hb: rhymes[6] || '',
+          hbFq: rhymes[7] || '',
+          cp: syl[0] || '',
+          ci: syl[1] || '',
+          cm: syl[2] || '',
+          v1: syl[3] || '',
+          v2: syl[4] || '',
+          cf: syl[5] || '',
+          grade: syl[6] || '',
+          tense: syl[7] || '',
+          tone: syl[8] || '',
+          rhymeCls: syl[9] || '',
+          xiaoyun: syl[10] || '',
+          ids: glyph[0] || '',
+          comp: glyph[1] || '',
+          cangjie: glyph[2] || '',
+          n4522: glyph[3] || '',
+          strokes: glyph[4] || '',
+          four: glyph[5] || '',
+          radUnicode: rads[0] || '',
+          radXiaHan: rads[1] || '',
+          radKyc: rads[2] || '',
+          radHan: rads[3] || '',
+        };
+        byChar.set(ch, rec);
+        for (const idVal of [rec.kycId, rec.sofId, rec.nisId]) {
+          if (idVal) byId.set(idVal.toUpperCase(), ch);
+        }
+        if (rec.cangjie) {
+          for (const part of rec.cangjie.toLowerCase().split('/')) {
+            const p = part.trim();
+            if (!p) continue;
+            if (!byCangjie.has(p)) byCangjie.set(p, []);
+            byCangjie.get(p).push(ch);
+          }
+        }
+        if (rec.tyGroup) {
+          if (!byTongyin.has(rec.tyGroup)) byTongyin.set(rec.tyGroup, []);
+          byTongyin.get(rec.tyGroup).push(ch);
+        }
+      }
+      STATE.cache.philExt = { byChar, byId, byCangjie, byTongyin, totalChars: byChar.size };
+      return STATE.cache.philExt;
+    } catch {
+      return null;
+    }
+  }
+
+  function renderPhilologyExtCard(ch) {
+    const ext = STATE.cache.philExt;
+    if (!ext) return '';
+    const r = ext.byChar.get(ch);
+    if (!r) return '';
+
+    const reconItems = [
+      ['龔勳 GX', r.gx],
+      ['龔煌城 GHC', r.ghc],
+      ['克恰諾夫 2006', r.kyc],
+      ['三宅英雄 2019', r.miyake],
+      ['西田龍雄 1966', r.nishida],
+      ['索弗羅諾夫 1968', r.sof],
+    ].filter(([, v]) => v);
+
+    const idItems = [
+      ['LFW', r.lfw],
+      ['Kychanov 2006', r.kycId],
+      ['Sofronov 1968', r.sofId],
+      ['西田 1966', r.nisId],
+      ['韓小忙定位', r.hanLoc],
+    ].filter(([, v]) => v);
+
+    const sylParts = [
+      r.cp ? `Cₚ=${r.cp}` : '',
+      r.ci ? `Cᵢ=${r.ci}` : '',
+      r.cm ? `Cₘ=${r.cm}` : '',
+      r.v1 ? `V₁=${r.v1}` : '',
+      r.v2 ? `V₂=${r.v2}` : '',
+      r.cf ? `Cf=${r.cf}` : '',
+      r.grade ? `${r.grade}等` : '',
+      r.tense ? r.tense : '',
+      r.tone ? `${r.tone}聲` : '',
+      r.rhymeCls ? `韻類${r.rhymeCls}` : '',
+      r.xiaoyun ? `小韻${r.xiaoyun}` : '',
+    ].filter(Boolean);
+
+    const tyPeers = r.tyGroup && ext.byTongyin.get(r.tyGroup) ? ext.byTongyin.get(r.tyGroup) : [];
+    const rhymeItems = [
+      r.tyGroup
+        ? `<button type="button" class="quick-chip" style="padding:2px 8px;font-size:11.5px;border-color:rgba(231,201,138,0.4);color:var(--accent);" onclick="window.VyutpattiWeb.lookup('${esc(r.tyGroup)}')" title="${esc(t('點擊展開該《同音》小類全部同音字', 'Click to browse all homophones in this Tongyin group'))}">同音 ${esc(r.tyGroup)} (${tyPeers.length})</button>`
+        : '',
+      r.newTy ? `<span class="micro-badge">新版同音 ${esc(r.newTy)}</span>` : '',
+      r.oldTy ? `<span class="micro-badge">舊版同音 ${esc(r.oldTy)}</span>` : '',
+      r.wh ? `<span class="micro-badge">文海 ${esc(r.wh)}${r.whFq ? ' · ' + esc(r.whFq) : ''}</span>` : '',
+      r.whby ? `<span class="micro-badge">文海寶韻 ${esc(r.whby)}</span>` : '',
+      r.hb ? `<span class="micro-badge">合編 ${esc(r.hb)}${r.hbFq ? ' · ' + esc(r.hbFq) : ''}</span>` : '',
+    ].filter(Boolean);
+
+    const radItems = [
+      r.radUnicode ? `Unicode ${r.radUnicode}` : '',
+      r.radXiaHan ? `夏漢 ${r.radXiaHan}` : '',
+      r.radKyc ? `夏俄英漢 ${r.radKyc}` : '',
+      r.radHan ? `韓詞典 ${r.radHan}` : '',
+    ].filter(Boolean);
+
+    return `
+      <div class="glass-box" style="margin:12px 0;padding:14px 16px;border-color:rgba(231,201,138,0.22);background:rgba(231,201,138,0.03);">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--accent);">
+            <span class="txg" style="font-size:20px;color:var(--text-primary);">${esc(ch)}</span>
+            <span>${esc(t('六家擬音 · 多辭書編號 · 《同音》／《文海寶韻》與多維檢字碼', '6-Scholar Reconstructions · Cross-Dictionary IDs · Tongyin / Wenhai Baoyun & Glyph Codes'))}</span>
+          </div>
+          <a href="https://voue.cn" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--text-muted);text-decoration:none;">
+            ${esc(t('數據參考：Abinius/Tangut (voue.cn) ↗', 'Data: Abinius/Tangut (voue.cn) ↗'))}
+          </a>
+        </div>
+        ${reconItems.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:6px;margin-bottom:10px;">
+          ${reconItems.map(([lbl, val]) => `<div style="padding:6px 9px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);"><div style="font-size:10.5px;color:var(--text-muted);">${esc(lbl)}</div><div class="ipa" style="font-size:13px;color:var(--text-primary);font-weight:500;">${esc(val)}</div></div>`).join('')}
+        </div>` : ''}
+        ${sylParts.length ? `<div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:8px;"><strong style="color:var(--text-muted);font-weight:500;">${esc(t('音節結構：', 'Syllable: '))}</strong><span class="ipa">${esc(sylParts.join(' · '))}</span></div>` : ''}
+        ${rhymeItems.length ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;"><span style="font-size:11.5px;color:var(--text-muted);">${esc(t('古韻書定位：', 'Rhyme Books: '))}</span>${rhymeItems.join('')}</div>` : ''}
+        ${idItems.length ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;"><span style="font-size:11.5px;color:var(--text-muted);">${esc(t('權威編號：', 'Catalog IDs: '))}</span>${idItems.map(([k, v]) => `<span class="micro-badge">${esc(k)}: <strong>${esc(v)}</strong></span>`).join('')}</div>` : ''}
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11.5px;color:var(--text-secondary);">
+          ${r.ids ? `<span><strong style="color:var(--text-muted);font-weight:500;">IDS：</strong><span class="txg" style="font-size:14px;">${esc(r.ids)}</span></span>` : ''}
+          ${r.comp ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('部件：', 'Parts: '))}</strong><span class="txg" style="font-size:14px;">${esc(r.comp)}</span></span>` : ''}
+          ${r.cangjie ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('倉頡：', 'Cangjie: '))}</strong><code>${esc(r.cangjie)}</code></span>` : ''}
+          ${r.n4522 ? `<span><strong style="color:var(--text-muted);font-weight:500;">N4522：</strong><code>${esc(r.n4522)}</code></span>` : ''}
+          ${r.strokes ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('筆畫：', 'Strokes: '))}</strong>${esc(r.strokes)}</span>` : ''}
+          ${radItems.length ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('四體系部首：', 'Radicals: '))}</strong><span class="txg">${esc(radItems.join(' · '))}</span></span>` : ''}
+        </div>
+      </div>`;
+  }
+
   async function initLexicon(presetQuery, presetMode) {
     const statusEl = document.getElementById('lex-status');
     const inputEl = document.getElementById('lex-input');
@@ -817,7 +982,7 @@
         statusEl.textContent = t('正在載入韓小忙《西夏文詞典》（25,209 詞條）、李範文《簡明夏漢字典》、《文海》索引與 742 部件…', 'Loading Han Xiaomang (25,209), Li Fanwen, Wenhai (3,070) & 742-radical index…');
       }
       try {
-        await Promise.all([loadHanIndex(), loadRadicals(), loadChars(), loadWords(), loadCorpus(), loadWenhai()]);
+        await Promise.all([loadHanIndex(), loadRadicals(), loadChars(), loadWords(), loadCorpus(), loadWenhai(), loadPhilologyExt()]);
         lexReady = true;
         updateReadyStatusText();
       } catch (err) {
@@ -1404,6 +1569,52 @@
     const exactHan = [];
     const relatedHan = [];
     const matchedKwic = [];
+    const philExt = STATE.cache.philExt;
+
+    // 0. Direct Tongyin homophone group lookup (e.g. Ⅵ-101, Ⅸ-164)
+    if (philExt && philExt.byTongyin.has(qNoSpace)) {
+      const groupChars = philExt.byTongyin.get(qNoSpace) || [];
+      const cards = groupChars.map((ch) => {
+        const h = hanByHw.get(ch);
+        const c = charMap.get(ch);
+        const r = philExt.byChar.get(ch);
+        return {
+          ch,
+          lfw: (r && r.lfw) || (c ? c.lfw : ''),
+          four: (r && r.four) || (h ? h.fc : c ? c.four : ''),
+          gx: (r && r.gx) || (h ? h.gx || h.rd : c ? c.gx : ''),
+          ghc: (r && r.ghc) || (c ? c.ghc : ''),
+          sea: r && r.newTy ? `新版 ${r.newTy}` : '',
+          cn: (h && h.gs) || (c ? c.cn : ''),
+          en: c ? c.en : '',
+        };
+      });
+      setLexBadge('lsec-dict-cnt', cards.length);
+      setLexBadge('lsec-corpus-cnt', 0);
+      outEl.innerHTML =
+        `<div class="res-section-title">${esc(t('《同音》同音小類：' + qNoSpace, 'Tongyin Homophone Group: ' + qNoSpace))} <span class="count-pill">${cards.length} ${esc(t('字', 'glyphs'))}</span></div>` +
+        renderCharCardsHtml(cards, 120) +
+        `<p class="table-note" style="margin-top:10px;">${esc(t('點擊任一西夏字即可檢視完整辭書釋義與六家擬音。數據來源：Abinius/Tangut (voue.cn)。', 'Click any Tangut glyph to open its full dictionary & 6-scholar reconstruction entry. Source: Abinius/Tangut (voue.cn).'))}</p>`;
+      return;
+    }
+
+    // 0b. Cross-dictionary ID (K0069 / S0392 / 306-001) & Cangjie code lookup
+    if (tangutChars.length === 0 && philExt) {
+      const upperQ = qNoSpace.toUpperCase();
+      const idHitChar = philExt.byId.get(upperQ);
+      if (idHitChar) {
+        const h = hanByHw.get(idHitChar);
+        if (h) exactHan.push(h);
+      } else if (/^[a-z]{2,10}$/i.test(qNoSpace)) {
+        const cjHits = philExt.byCangjie.get(qNoSpace.toLowerCase());
+        if (cjHits && cjHits.length) {
+          for (const ch of cjHits) {
+            const h = hanByHw.get(ch);
+            if (h) exactHan.push(h);
+          }
+        }
+      }
+    }
 
     if (tangutChars.length > 0) {
       for (const h of hanIndex) {
@@ -1552,7 +1763,15 @@
           </div>`;
 
         if (hanCards.length) {
-          html += `<div style="display:flex;flex-direction:column;gap:14px;">${hanCards.join('')}</div>`;
+          const singleCharsToShow = Array.from(
+            new Set(
+              primaryList
+                .map((h) => h.hw)
+                .filter((hw) => Array.from(hw).length === 1),
+            ),
+          ).slice(0, 2);
+          const extCardsHtml = singleCharsToShow.map((ch) => renderPhilologyExtCard(ch)).filter(Boolean).join('');
+          html += extCardsHtml + `<div style="display:flex;flex-direction:column;gap:14px;">${hanCards.join('')}</div>`;
         }
         if (liCards.length) {
           html += `<div id="lex-li-section" class="res-section-title lex-anchor" style="margin-top:20px;color:#7dd3fc;">${esc(t('李範文《簡明夏漢字典》詞條與例句', 'Li Fanwen Concise Xia-Han Dictionary'))} <span class="count-pill">${liCards.length}</span></div>`;
@@ -2335,7 +2554,7 @@
     const statusEl = document.getElementById('ime-status');
     if (!imeReady) {
       if (statusEl) statusEl.textContent = t('正在載入 6,175 字碼表…', 'Loading 6,175-glyph IME table…');
-      await loadChars();
+      await Promise.all([loadChars(), loadPhilologyExt()]);
       imeReady = true;
       if (statusEl) {
         statusEl.textContent = t(
@@ -2372,8 +2591,12 @@
     } else {
       const exact = [];
       const partial = [];
+      const philExt = STATE.cache.philExt;
+      const cjExactSet = new Set(
+        philExt && /^[a-z]{2,10}$/i.test(q) ? philExt.byCangjie.get(q.toLowerCase()) || [] : [],
+      );
       for (const c of chars) {
-        if (c.cnLow === qLow || c.enLow === qLow || (qPhon && (c.gxNorm === qPhon || c.ghcNorm === qPhon))) {
+        if (cjExactSet.has(c.ch) || c.cnLow === qLow || c.enLow === qLow || (qPhon && (c.gxNorm === qPhon || c.ghcNorm === qPhon))) {
           exact.push(c);
         } else if (
           (c.cnLow && c.cnLow.includes(qLow)) ||

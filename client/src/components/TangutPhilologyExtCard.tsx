@@ -1,0 +1,298 @@
+import { useState } from 'react';
+import { ExternalLink } from 'lucide-react';
+import type {
+  TangutPhilologyExtEntry,
+  TangutPhilologyExtStore,
+} from '../utils/tangutPhilologyExt';
+
+interface TangutPhilologyExtCardProps {
+  entry: TangutPhilologyExtEntry;
+  store: TangutPhilologyExtStore;
+  onSelectChar: (ch: string) => void;
+}
+
+export function TangutPhilologyExtCard({
+  entry: r,
+  store,
+  onSelectChar,
+}: TangutPhilologyExtCardProps) {
+  const [showTongyinPeers, setShowTongyinPeers] = useState(false);
+
+  const recons = [
+    { label: '龔勳 GX', value: r.gx },
+    { label: '龔煌城 GHC', value: r.ghc },
+    { label: '克恰諾夫 2006', value: r.kyc },
+    { label: '三宅英雄 2019', value: r.miyake },
+    { label: '西田龍雄 1966', value: r.nishida },
+    { label: '索弗羅諾夫 1968', value: r.sof },
+  ].filter((x) => x.value);
+
+  const ids = [
+    { label: 'LFW', value: r.lfw },
+    { label: 'Kychanov 2006', value: r.kycId },
+    { label: 'Sofronov 1968', value: r.sofId },
+    { label: '西田 1966', value: r.nisId },
+    { label: '韓小忙定位', value: r.hanLoc },
+  ].filter((x) => x.value);
+
+  const sylParts = [
+    r.cp ? `Cₚ=${r.cp}` : '',
+    r.ci ? `Cᵢ=${r.ci}` : '',
+    r.cm ? `Cₘ=${r.cm}` : '',
+    r.v1 ? `V₁=${r.v1}` : '',
+    r.v2 ? `V₂=${r.v2}` : '',
+    r.cf ? `Cf=${r.cf}` : '',
+    r.grade ? `${r.grade}等` : '',
+    r.tense || '',
+    r.tone ? `${r.tone}聲` : '',
+    r.rhymeCls ? `韻類${r.rhymeCls}` : '',
+    r.xiaoyun ? `小韻${r.xiaoyun}` : '',
+  ].filter(Boolean);
+
+  const tyPeers = r.tyGroup ? store.byTongyin.get(r.tyGroup) || [] : [];
+
+  const rads = [
+    r.radUnicode ? `Unicode ${r.radUnicode}` : '',
+    r.radXiaHan ? `夏漢 ${r.radXiaHan}` : '',
+    r.radKyc ? `夏俄英漢 ${r.radKyc}` : '',
+    r.radHan ? `韓詞典 ${r.radHan}` : '',
+  ].filter(Boolean);
+
+  return (
+    <div
+      className="rounded-xl p-3.5 space-y-2.5"
+      style={{
+        backgroundColor: 'rgba(231, 201, 138, 0.04)',
+        border: '1px solid rgba(231, 201, 138, 0.22)',
+      }}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span
+            className="text-[19px] leading-none script-safe"
+            style={{ fontFamily: '"TangutN4694", serif', color: 'var(--text-primary)' }}
+          >
+            {r.ch}
+          </span>
+          <span className="text-[12.5px] font-semibold" style={{ color: 'var(--accent)' }}>
+            六家擬音 · 跨辭書編號 · 《同音》／《文海寶韻》與多維檢字碼
+          </span>
+        </div>
+        <a
+          href="https://voue.cn"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-[10.5px] hover:underline"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          <span>數據參考：Abinius/Tangut (voue.cn)</span>
+          <ExternalLink className="w-3 h-3" />
+        </a>
+      </div>
+
+      {/* 6-Scholar Reconstructions */}
+      {recons.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-1.5">
+          {recons.map((item) => (
+            <div
+              key={item.label}
+              className="rounded-lg px-2.5 py-1.5"
+              style={{
+                backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                border: '1px solid var(--border-hairline)',
+              }}
+            >
+              <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                {item.label}
+              </div>
+              <div
+                className="text-[12.5px] font-medium truncate"
+                style={{ color: 'var(--text-primary)', fontFamily: '"Charis SIL", serif' }}
+              >
+                {item.value}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Syllable Structure */}
+      {sylParts.length > 0 && (
+        <div className="text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
+          <span className="mr-1.5" style={{ color: 'var(--text-muted)' }}>
+            音節結構：
+          </span>
+          <span style={{ fontFamily: '"Charis SIL", serif' }}>{sylParts.join(' · ')}</span>
+        </div>
+      )}
+
+      {/* Classical Rhyme Books & Clickable Tongyin Homophone Group */}
+      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <span style={{ color: 'var(--text-muted)' }}>古韻書定位：</span>
+        {r.tyGroup && (
+          <button
+            type="button"
+            onClick={() => setShowTongyinPeers((v) => !v)}
+            className="px-2 py-0.5 rounded-md border cursor-pointer transition hover:opacity-90"
+            style={{
+              backgroundColor: showTongyinPeers
+                ? 'rgba(231, 201, 138, 0.2)'
+                : 'rgba(231, 201, 138, 0.08)',
+              borderColor: 'rgba(231, 201, 138, 0.35)',
+              color: 'var(--accent)',
+            }}
+            title="點擊展開／收合該《同音》同音小類全部西夏字"
+          >
+            同音 {r.tyGroup}（{tyPeers.length} 字）{showTongyinPeers ? ' ▴' : ' ▾'}
+          </button>
+        )}
+        {r.newTy && (
+          <span
+            className="px-2 py-0.5 rounded-md"
+            style={{ backgroundColor: 'rgba(255, 255, 255, 0.04)', color: 'var(--text-secondary)' }}
+          >
+            新版同音 {r.newTy}
+          </span>
+        )}
+        {r.oldTy && (
+          <span
+            className="px-2 py-0.5 rounded-md"
+            style={{ backgroundColor: 'rgba(255, 255, 255, 0.04)', color: 'var(--text-secondary)' }}
+          >
+            舊版同音 {r.oldTy}
+          </span>
+        )}
+        {r.wh && (
+          <span
+            className="px-2 py-0.5 rounded-md script-safe"
+            style={{ backgroundColor: 'rgba(255, 255, 255, 0.04)', color: 'var(--text-secondary)' }}
+          >
+            文海 {r.wh}
+            {r.whFq ? ` · ${r.whFq}` : ''}
+          </span>
+        )}
+        {r.whby && (
+          <span
+            className="px-2 py-0.5 rounded-md"
+            style={{ backgroundColor: 'rgba(255, 255, 255, 0.04)', color: 'var(--text-secondary)' }}
+          >
+            文海寶韻 {r.whby}
+          </span>
+        )}
+        {r.hb && (
+          <span
+            className="px-2 py-0.5 rounded-md script-safe"
+            style={{ backgroundColor: 'rgba(255, 255, 255, 0.04)', color: 'var(--text-secondary)' }}
+          >
+            合編 {r.hb}
+            {r.hbFq ? ` · ${r.hbFq}` : ''}
+          </span>
+        )}
+      </div>
+
+      {/* Expandable Tongyin Homophone Peers */}
+      {showTongyinPeers && tyPeers.length > 0 && (
+        <div
+          className="rounded-lg p-2.5 flex flex-wrap gap-1.5"
+          style={{
+            backgroundColor: 'rgba(255, 255, 255, 0.025)',
+            border: '1px solid var(--border-hairline)',
+          }}
+        >
+          {tyPeers.map((peerCh) => {
+            const peerMeta = store.byChar.get(peerCh);
+            const active = peerCh === r.ch;
+            return (
+              <button
+                key={peerCh}
+                type="button"
+                onClick={() => onSelectChar(peerCh)}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded border cursor-pointer transition hover:opacity-90"
+                style={{
+                  backgroundColor: active
+                    ? 'rgba(231, 201, 138, 0.18)'
+                    : 'rgba(255, 255, 255, 0.03)',
+                  borderColor: active ? 'var(--accent)' : 'var(--border-hairline)',
+                }}
+              >
+                <span
+                  className="text-[16px] script-safe"
+                  style={{ fontFamily: '"TangutN4694", serif', color: 'var(--text-primary)' }}
+                >
+                  {peerCh}
+                </span>
+                {peerMeta?.lfw && (
+                  <span className="text-[10px] font-mono" style={{ color: 'var(--text-muted)' }}>
+                    {peerMeta.lfw}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Cross-Dictionary IDs */}
+      {ids.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span style={{ color: 'var(--text-muted)' }}>權威編號：</span>
+          {ids.map((item) => (
+            <span
+              key={item.label}
+              className="px-2 py-0.5 rounded-md font-mono"
+              style={{ backgroundColor: 'rgba(255, 255, 255, 0.04)', color: 'var(--text-secondary)' }}
+            >
+              {item.label}: <strong style={{ color: 'var(--text-primary)' }}>{item.value}</strong>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Glyph & Input Codes + 4-System Radicals */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+        {r.ids && (
+          <span>
+            <span style={{ color: 'var(--text-muted)' }}>IDS：</span>
+            <span className="script-safe text-[13.5px]" style={{ fontFamily: '"TangutN4694", serif' }}>
+              {r.ids}
+            </span>
+          </span>
+        )}
+        {r.comp && (
+          <span>
+            <span style={{ color: 'var(--text-muted)' }}>部件：</span>
+            <span className="script-safe text-[13.5px]" style={{ fontFamily: '"TangutN4694", serif' }}>
+              {r.comp}
+            </span>
+          </span>
+        )}
+        {r.cangjie && (
+          <span>
+            <span style={{ color: 'var(--text-muted)' }}>倉頡：</span>
+            <code className="font-mono text-[11px]">{r.cangjie}</code>
+          </span>
+        )}
+        {r.n4522 && (
+          <span>
+            <span style={{ color: 'var(--text-muted)' }}>N4522：</span>
+            <code className="font-mono text-[11px]">{r.n4522}</code>
+          </span>
+        )}
+        {r.strokes && (
+          <span>
+            <span style={{ color: 'var(--text-muted)' }}>筆畫：</span>
+            {r.strokes}
+          </span>
+        )}
+        {rads.length > 0 && (
+          <span>
+            <span style={{ color: 'var(--text-muted)' }}>四體系部首：</span>
+            <span className="script-safe" style={{ fontFamily: '"TangutN4694", serif' }}>
+              {rads.join(' · ')}
+            </span>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}

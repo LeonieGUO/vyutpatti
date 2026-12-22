@@ -62,6 +62,11 @@ import { TangutHandwritingPanel } from './TangutHandwritingPanel';
 import { TangutFanqieChainsPanel } from './TangutFanqieChainsPanel';
 import { TangutRhymeChartPanel } from './TangutRhymeChartPanel';
 import { loadWenhaiStore, type WenhaiEntry, type WenhaiStore } from '../utils/wenhaiIndex';
+import {
+  loadTangutPhilologyExt,
+  type TangutPhilologyExtStore,
+} from '../utils/tangutPhilologyExt';
+import { TangutPhilologyExtCard } from './TangutPhilologyExtCard';
 
 const GRAMMAR_CATEGORY_LABELS: Record<string, string> = {
   directional_prefix: '趨向前綴',
@@ -1447,6 +1452,7 @@ export function TangutLexiconLookupView({
   const [lookupTool, setLookupTool] = useState<'general' | 'draw' | 'radical' | 'similar' | 'chinese' | 'wenhai' | 'chains' | 'chart'>('general');
   const [showInlineIme, setShowInlineIme] = useState(false);
   const [wenhaiStore, setWenhaiStore] = useState<WenhaiStore | null>(null);
+  const [philExtStore, setPhilExtStore] = useState<TangutPhilologyExtStore | null>(null);
   const [wenhaiJumpQuery, setWenhaiJumpQuery] = useState<string>('');
   const [wenhaiJumpNonce, setWenhaiJumpNonce] = useState(0);
   const [chainsJumpQuery, setChainsJumpQuery] = useState<string>('');
@@ -1643,7 +1649,18 @@ export function TangutLexiconLookupView({
     }
     let cancelled = false;
     setLoading(true);
-    void lookupTangutLexiconApi({ q: debouncedQuery, fuzzy, limit: 16 })
+    let effectiveQ = debouncedQuery;
+    if (philExtStore) {
+      const compact = debouncedQuery.replace(/\s+/g, '');
+      const idHit = philExtStore.byId.get(compact.toUpperCase());
+      if (idHit) {
+        effectiveQ = idHit;
+      } else if (/^[a-z]{2,10}$/i.test(compact)) {
+        const cjHits = philExtStore.byCangjie.get(compact.toLowerCase());
+        if (cjHits && cjHits.length > 0) effectiveQ = cjHits[0];
+      }
+    }
+    void lookupTangutLexiconApi({ q: effectiveQ, fuzzy, limit: 16 })
       .then((res) => {
         if (!cancelled) setResult(res);
       })
@@ -1762,12 +1779,17 @@ export function TangutLexiconLookupView({
     };
   }, [lookupTool, chineseQuery]);
 
-  // Preload lightweight Wenhai index (~113 KB) for inline badges & lookup tab
+  // Preload lightweight Wenhai index (~113 KB) & Abinius/Tangut 6-scholar philology pack (~617 KB gz)
   useEffect(() => {
     let cancelled = false;
     loadWenhaiStore()
       .then((s) => {
         if (!cancelled) setWenhaiStore(s);
+      })
+      .catch(() => {});
+    loadTangutPhilologyExt()
+      .then((s) => {
+        if (!cancelled) setPhilExtStore(s);
       })
       .catch(() => {});
     return () => {
@@ -2873,6 +2895,31 @@ export function TangutLexiconLookupView({
               </div>
             ) : (
                   <div className="space-y-4">
+                    {/* 0. Extended 6-Scholar Reconstructions, Cross-Dictionary IDs, Tongyin & Glyph Codes (Abinius/Tangut) */}
+                    {philExtStore &&
+                      (() => {
+                        const candidates = Array.from(
+                          new Set(
+                            primaryHanEntries
+                              .map((e) => e.headword)
+                              .filter((hw) => Array.from(hw).length === 1 && philExtStore.byChar.has(hw)),
+                          ),
+                        ).slice(0, 2);
+                        if (candidates.length === 0) return null;
+                        return (
+                          <div className="space-y-2.5">
+                            {candidates.map((ch) => (
+                              <TangutPhilologyExtCard
+                                key={ch}
+                                entry={philExtStore.byChar.get(ch)!}
+                                store={philExtStore}
+                                onSelectChar={(nextCh) => setQuery(nextCh)}
+                              />
+                            ))}
+                          </div>
+                        );
+                      })()}
+
                     {/* 1. Primary Han Xiaomang Entry */}
                     {primaryHanEntries.length > 0 && (
                       <div className="space-y-3">
