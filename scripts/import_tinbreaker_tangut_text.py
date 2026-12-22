@@ -31,10 +31,7 @@ TGT_DB = REPO / "server/philology/data/tangut/tgt_data.db"
 DATA_DIR_CFG = REPO / ".vyutpatti_data_dir.json"
 
 DEFAULT_SRC_DIR = Path(
-    os.environ.get(
-        "TINBREAKER_TANGUT_TEXT_DIR",
-        "/Users/guoxiajie/.gemini/antigravity/brain/d37d6bfb-066f-4cba-8baf-19ece7c8066a/scratch/repos/tangut-text",
-    )
+    os.environ.get("TINBREAKER_TANGUT_TEXT_DIR", str(REPO / "tmp" / "tangut-text"))
 )
 
 SRC_LEILIN = "《類林》（俄藏11 · 向柏霖 Leilin Database / tinbreaker 整理）"
