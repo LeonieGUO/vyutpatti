@@ -3918,12 +3918,12 @@
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
                 <p class="portal-tool-desc">
-                  <span class="zh-only">《碎金》（116 條）與《俄藏15》（69 條）GX2024.11 標註工作流成果展示。</span>
-                  <span class="en-only">Live GX2024.11 workflow showcase: Suijin (116) &amp; Ezang 15 (69) glosses.</span>
+                  <span class="zh-only">介紹內嵌開源西夏大模型 <code>Vyutpatti-Tangut-4B</code> 與本機 MLX 引擎，附《碎金》（116 條）與《俄藏15》（69 條）標註展示。</span>
+                  <span class="en-only">Powered by open-source <code>Vyutpatti-Tangut-4B</code> &amp; local MLX; live Suijin (116) &amp; Ezang 15 (69) showcase.</span>
                 </p>
                 <div class="portal-tool-meta">
-                  <span style="color:var(--status-verified-fg);">● <span class="zh-only">成果展示</span><span class="en-only">Live Demo</span></span>
-                  <span>GX2024.11 · MLX</span>
+                  <span style="color:var(--status-verified-fg);">● <span class="zh-only">大模型 · 展示</span><span class="en-only">LLM · Demo</span></span>
+                  <span>Vyutpatti-Tangut-4B · MLX</span>
                 </div>
               </div>
             </button>
@@ -4039,10 +4039,56 @@
         <section class="section-block" id="glosser">
           <div class="section-label">
             <h3>
-              <span class="zh-only">西夏語自動萊比錫標注法 · 成果展示與互動預覽</span><span class="en-only">Automated Tangut Glosser · Live Showcase &amp; Preview</span>
+              <span class="zh-only">西夏語自動萊比錫標注法 · 內嵌大模型與成果展示</span><span class="en-only">Automated Tangut Glosser · Embedded LLM &amp; Live Showcase</span>
               <span class="accent"><span class="zh-only">點擊任一西夏詞立即線上查詞</span><span class="en-only">Click any Tangut token to look up live</span></span>
             </h3>
-            <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md →</a>
+            <span style="display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap;">
+              <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener"><code>vyutpatti-tangut</code> ↗</a>
+              <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md →</a>
+            </span>
+          </div>
+
+          <!-- Embedded & Companion LLM Overview Card -->
+          <div class="glass-box" style="margin-bottom:14px;">
+            <div class="gloss-header">
+              <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong style="color:var(--text-primary);font-size:13.5px;">
+                  <span class="zh-only">網站內嵌與配套西夏語大模型：<code>Vyutpatti-Tangut-4B</code> ＋ <code>tangut-glosser</code></span>
+                  <span class="en-only">Embedded &amp; Companion Tangut LLMs: <code>Vyutpatti-Tangut-4B</code> + <code>tangut-glosser</code></span>
+                </strong>
+                <span class="gloss-pill">● Apache-2.0 Open-Source</span>
+              </span>
+              <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <a class="btn-glass primary" style="padding:5px 12px;font-size:12px;text-decoration:none;" href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener">
+                  <span class="zh-only">查看開源模型倉庫 →</span><span class="en-only">Open Model Repo →</span>
+                </a>
+                <a class="mini-act" style="padding:5px 10px;font-size:12px;text-decoration:none;" href="#quickstart">
+                  <span class="zh-only">查看評測基準 ↓</span><span class="en-only">Benchmarks ↓</span>
+                </a>
+              </span>
+            </div>
+            <div class="two-col" style="gap:14px;">
+              <div style="padding:12px 14px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border-hairline);">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                  <strong style="font-size:13px;color:var(--text-primary);"><code>Vyutpatti-Tangut-4B</code></strong>
+                  <span class="micro-badge"><span class="zh-only">西夏原生基座與推理模型</span><span class="en-only">Tangut-Native Base &amp; Reasoning LLM</span></span>
+                </div>
+                <p style="margin:0;font-size:12.5px;line-height:1.68;color:var(--text-secondary);">
+                  <span class="zh-only">面向西夏語文學的開源西夏原生基座與推理大模型管線（已獨立開源於 <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener" style="color:var(--accent);">LeonieGUO/vyutpatti-tangut</a>）。基於 <code>Qwen/Qwen3-4B</code> 新增 <strong>6,176 個原生 Unicode 西夏字 Token</strong>（編碼由 <code>3.975 → 1.000</code> token/字，壓縮 <code>-74.84%</code>，評測推論提速 <code>1.84×</code>），僅以公版古籍與開放授權語料完成四階段訓練（詞表擴充 → 繼續預訓練 → 七任務 SFT → 可驗證強化學習 GRPO）。在 <code>Tangut-Bench</code> 五大任務上，宏平均由原版 <code>1.98%</code> 提升至 <strong><code>43.90%</code></strong>，並可量化為 MLX 4-bit 供 Apple Silicon 本機部署。</span>
+                  <span class="en-only">An open-source Tangut-native base and reasoning LLM pipeline for Tangut philology (<a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener" style="color:var(--accent);">LeonieGUO/vyutpatti-tangut</a>). Built on <code>Qwen/Qwen3-4B</code> with <strong>+6,176 atomic Unicode Tangut tokens</strong> (<code>3.975 → 1.000</code> tok/char, <code>-74.84%</code> length, <code>1.84×</code> faster eval) and trained across four stages (tokenizer expansion → CPT → 7-task SFT → GRPO) using only public-domain historical texts and openly licensed resources. Lifts 5-task <code>Tangut-Bench</code> macro average from <code>1.98%</code> to <strong><code>43.90%</code></strong>, and converts cleanly to 4-bit MLX for local Apple Silicon inference.</span>
+                </p>
+              </div>
+              <div style="padding:12px 14px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border-hairline);">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                  <strong style="font-size:13px;color:var(--text-primary);"><code>tangut-glosser</code>（MLX QLoRA）</strong>
+                  <span class="micro-badge"><span class="zh-only">本機零 Token 自動標註</span><span class="en-only">Local Zero-Token Auto-Glosser</span></span>
+                </div>
+                <p style="margin:0;font-size:12.5px;line-height:1.68;color:var(--text-secondary);">
+                  <span class="zh-only">網站線上辭書內嵌之 <strong>38,769 條預標註例句</strong>，以及本機完整版之離線自動標註服務（<code>127.0.0.1:8765</code>，無需 API Token），由詞典增強之 MLX QLoRA 標註引擎驅動：推論時即時注入 <code>GX2024.11</code> 擬音、韓小忙／李範文詞典候選義項與使用者審定之 <code>grammar_kb.json</code> 規則，輸出嚴格 1 對 1 對齊之萊比錫標註（對齊率 <code>100%</code>、同域分詞 F1 <code>85.35%</code>、語法標籤 F1 <code>70.75%</code>、虛詞準確率 <code>75.54%</code>），未啟動本機服務時可自動回退至雲端模型。</span>
+                  <span class="en-only">Powers the <strong>38,769 pre-glossed dictionary examples</strong> embedded in this web app and the zero-API-token local glosser server (<code>127.0.0.1:8765</code>) in the desktop workbench. Injects offline <code>GX2024.11</code> readings, Han/Li dictionary candidates, and user-verified <code>grammar_kb.json</code> rules to generate strict 1-to-1 Leipzig glosses (<code>100%</code> alignment, <code>85.35%</code> In-Domain Seg F1, <code>70.75%</code> Tag F1, <code>75.54%</code> function-word accuracy), with automatic cloud fallback when offline.</span>
+                </p>
+              </div>
+            </div>
           </div>
 
           <!-- Featured Showcase: 《碎金》 Vertical Ancient Book + Leipzig Glossing -->
@@ -4332,13 +4378,13 @@
           <div class="two-col">
             <div class="glass-box">
               <div class="section-label">
-                <h3><a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;"><code>Vyutpatti-Tangut-4B</code></a> <span class="accent"><span class="zh-only">開源西夏原生基座 · A100 BF16</span><span class="en-only">Open Tangut-Native Base · A100 BF16</span></span></h3>
-                <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener"><span class="zh-only">開源專案 →</span><span class="en-only">Open-Source Repo →</span></a>
+                <h3><a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;"><code>Vyutpatti-Tangut-4B</code></a> <span class="accent"><span class="zh-only">開源西夏原生大模型 · A100 BF16</span><span class="en-only">Open Tangut-Native LLM · A100 BF16</span></span></h3>
+                <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener"><span class="zh-only">開源倉庫 →</span><span class="en-only">Open-Source Repo →</span></a>
               </div>
               <table>
                 <thead>
                   <tr>
-                    <th><span class="zh-only">Tangut-Bench（150 題留出）</span><span class="en-only">Tangut-Bench (150 Held-Out)</span></th>
+                    <th><span class="zh-only">Tangut-Bench（150 題平衡子集）</span><span class="en-only">Tangut-Bench (150-Item Subset)</span></th>
                     <th>Qwen3-4B <span class="zh-only">原版</span><span class="en-only">Stock</span></th>
                     <th>CPT + SFT</th>
                     <th>+ RLVR (GRPO)</th>
@@ -4346,16 +4392,16 @@
                 </thead>
                 <tbody>
                   <tr><td><span class="zh-only">GX2024.11 音韻與《文海》</span><span class="en-only">GX2024.11 &amp; Wenhai</span></td><td>0.00%</td><td><strong>84.67%</strong></td><td>82.33%</td></tr>
-                  <tr><td><span class="zh-only">佛經對勘翻譯（夏→漢／英）</span><span class="en-only">Buddhist Parallel Trans.</span></td><td>3.92%</td><td>55.38%</td><td><strong>55.68%</strong></td></tr>
-                  <tr><td><span class="zh-only">萊比錫標註（零詞典直出）</span><span class="en-only">Zero-Lexicon Leipzig Gloss</span></td><td>0.00%</td><td><strong>43.05%</strong></td><td><strong>43.05%</strong></td></tr>
+                  <tr><td><span class="zh-only">對勘翻譯（夏 → 漢／英）</span><span class="en-only">Parallel Trans. (Txg → Zh/En)</span></td><td>3.92%</td><td>55.38%</td><td><strong>55.68%</strong></td></tr>
+                  <tr><td><span class="zh-only">萊比錫標註（無詞典直出）</span><span class="en-only">Zero-Lexicon Leipzig Gloss</span></td><td>0.00%</td><td><strong>43.05%</strong></td><td><strong>43.05%</strong></td></tr>
                   <tr><td><span class="zh-only">UD 依存句法（CoNLL-U）</span><span class="en-only">UD Syntax (CoNLL-U)</span></td><td>0.00%</td><td>24.09%</td><td><strong>24.43%</strong></td></tr>
-                  <tr><td><span class="zh-only">古籍殘卷 <code>□</code> 缺字補全</span><span class="en-only">Manuscript Cloze <code>□</code></span></td><td>6.00%</td><td><strong>12.33%</strong></td><td><strong>12.33%</strong></td></tr>
+                  <tr><td><span class="zh-only">古籍殘卷缺字 <code>□</code> 補全</span><span class="en-only">Manuscript Cloze <code>□</code></span></td><td>6.00%</td><td><strong>12.33%</strong></td><td><strong>12.33%</strong></td></tr>
                   <tr><td><strong><span class="zh-only">五任務宏平均（Macro）</span><span class="en-only">5-Task Macro Avg</span></strong></td><td>1.98%</td><td><strong>43.90% (22.2×)</strong></td><td><strong>43.57%</strong></td></tr>
                 </tbody>
               </table>
               <p class="table-note">
-                <span class="zh-only">開源倉庫：<a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener"><code>LeonieGUO/vyutpatti-tangut</code></a>（Apache-2.0）。基於 <code>Qwen3-4B</code> 擴充 <strong>+6,176 原生西夏字詞表</strong>（<code>3.975 → 1.000</code> token/字，壓縮 <strong>-74.84%</strong>、推論提速 <strong>1.84×</strong>），採 100% Open-Safe 古籍／音韻語料完成四階段 <strong>CPT → SFT → RLVR</strong>（A100 40GB）。另附本機 <code>tangut-glosser</code> V3（Apple M4 16GB MLX，4,371 淨句全量評測：In-Domain 對齊 <strong>100%</strong>、分詞 F1 <strong>85.35%</strong>、標籤 F1 <strong>70.75%</strong>、虛詞 <strong>75.54%</strong>；OOD 詞綴連字號 <strong>91.33%</strong>），詳見 <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>。</span>
-                <span class="en-only">Open-source repo: <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener"><code>LeonieGUO/vyutpatti-tangut</code></a> (Apache-2.0). Built on <code>Qwen3-4B</code> with <strong>+6,176 native Unicode Tangut tokens</strong> (<code>3.975 → 1.000</code> tok/char, <strong>-74.84%</strong> length, <strong>1.84×</strong> speedup) via 4-stage 100% Open-Safe <strong>CPT → SFT → RLVR</strong> (A100 40GB). Companion local <code>tangut-glosser</code> V3 (Apple M4 MLX, 4,371 clean sents full-split: In-Domain Align <strong>100%</strong>, Seg F1 <strong>85.35%</strong>, Tag F1 <strong>70.75%</strong>, Func. Acc <strong>75.54%</strong>; OOD Affix <strong>91.33%</strong>) — see <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>.</span>
+                <span class="zh-only">獨立開源倉庫：<a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener"><code>LeonieGUO/vyutpatti-tangut</code></a>（Apache-2.0），面向西夏語文學的開源西夏原生基座與推理大模型管線。基於 <code>Qwen3-4B</code> 新增 <strong>6,176 個原生西夏字 Token</strong>（<code>3.975 → 1.000</code> token/字，壓縮 <strong>-74.84%</strong>，評測提速 <strong>1.84×</strong>），以公版古籍與開放授權語料完成四階段 <strong>CPT → SFT → GRPO</strong>（A100 40GB；表格為 675 題總基準中每類 30 題之平衡子集實測）。本機另附詞典增強 <code>tangut-glosser</code> V3/V4（MLX，4,371 淨句全量評測：對齊 <strong>100%</strong>、分詞 F1 <strong>85.35%</strong>、標籤 F1 <strong>70.75%</strong>、虛詞 <strong>75.54%</strong>），詳見 <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>。</span>
+                <span class="en-only">Open-source repo: <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener"><code>LeonieGUO/vyutpatti-tangut</code></a> (Apache-2.0) — open-source Tangut-native base and reasoning LLM pipeline for Tangut philology. Built on <code>Qwen3-4B</code> with <strong>+6,176 native Unicode Tangut tokens</strong> (<code>3.975 → 1.000</code> tok/char, <strong>-74.84%</strong> length, <strong>1.84×</strong> speedup) across 4 stages (<strong>CPT → SFT → GRPO</strong>, A100 40GB) using public-domain texts and open-licensed datasets (evaluated on a balanced 150-item subset of the 675-item benchmark). Companion local <code>tangut-glosser</code> V3/V4 (Apple M4 MLX, 4,371 clean sents: In-Domain Align <strong>100%</strong>, Seg F1 <strong>85.35%</strong>, Tag F1 <strong>70.75%</strong>, Func. Acc <strong>75.54%</strong>) — see <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>.</span>
               </p>
             </div>
 
@@ -4722,7 +4768,7 @@ npm start
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.show('home')">← <span class="zh-only">回首頁</span><span class="en-only">Portal</span></button>
             <div>
               <h2 id="corpus-view-title" class="ws-title"><span class="zh-only">西夏語自動萊比錫標注法</span><span class="en-only">Automated Tangut Glosser</span></h2>
-              <p id="corpus-view-sub" class="ws-sub"><span class="zh-only">《碎金》（12 葉 · 116 條）· 《俄藏15·大般若波羅蜜多經》（7 葉 · 69 條）— 機器識別與自動標註工作流效果展示</span><span class="en-only">Suijin (12 folios · 116) · Ezang 15 Mahāprajñāpāramitā (7 folios · 69) — Automated OCR &amp; Leipzig Glossing Workflow Showcase</span></p>
+              <p id="corpus-view-sub" class="ws-sub"><span class="zh-only">內嵌 <code>Vyutpatti-Tangut-4B</code> 開源西夏原生大模型與本機 MLX 標註引擎 · 《碎金》（12 葉 · 116 條）與《俄藏15》（7 葉 · 69 條）工作流展示</span><span class="en-only">Powered by open-source <code>Vyutpatti-Tangut-4B</code> &amp; local MLX auto-glosser · Suijin (12 folios · 116) &amp; Ezang 15 (7 folios · 69) showcase</span></p>
             </div>
           </div>
         </div>
@@ -4732,6 +4778,34 @@ npm start
           <button type="button" id="ctab-gloss" class="underline-tab is-active" onclick="window.VyutpattiWeb.setCorpusTab('gloss')"><span class="zh-only">居庸關萊比錫 (177)</span><span class="en-only">Juyongguan (177)</span></button>
           <button type="button" id="ctab-parallel" class="underline-tab" onclick="window.VyutpattiWeb.setCorpusTab('parallel')"><span class="zh-only">四語平行勘同 (264)</span><span class="en-only">Parallels (264)</span></button>
           <button type="button" id="ctab-tinbreaker" class="underline-tab" onclick="window.VyutpattiWeb.setCorpusTab('tinbreaker')"><span class="zh-only">tinbreaker 西夏語料 (1,814)</span><span class="en-only">tinbreaker Texts (1,814)</span></button>
+        </div>
+
+        <!-- Embedded Model Introduction Card (shown on Automated Tangut Glosser tab) -->
+        <div id="ancient-model-card" class="rubbing-card" style="display:none;">
+          <div class="rubbing-head">
+            <div class="rubbing-meta">
+              <div class="rubbing-title">
+                <svg class="ui-ico ui-ico-md" style="color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4Z"/><path d="M16 14a4 4 0 0 1 4 4v2H4v-2a4 4 0 0 1 4-4h8Z"/></svg>
+                <span>
+                  <span class="zh-only">自動標註模型架構：<code>Vyutpatti-Tangut-4B</code>（開源西夏原生大模型）＋ <code>tangut-glosser</code>（MLX）</span>
+                  <span class="en-only">Auto-Glossing Architecture: <code>Vyutpatti-Tangut-4B</code> (Open Tangut-Native LLM) + <code>tangut-glosser</code> (MLX)</span>
+                </span>
+                <span class="rubbing-badge">Apache-2.0</span>
+              </div>
+              <div class="rubbing-sub">
+                <span class="zh-only"><strong><code>Vyutpatti-Tangut-4B</code></strong> 已獨立上線於 <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener" style="color:var(--accent);">LeonieGUO/vyutpatti-tangut</a>：在 <code>Qwen3-4B</code> 基礎上擴充 <strong>6,176 個原生 Unicode 西夏字 Token</strong>（<code>3.975 → 1.000</code> token/字，壓縮 <code>-74.84%</code>），僅以公版古籍與開放授權語料完成四階段 <strong>CPT → 七任務 SFT → GRPO</strong>，<code>Tangut-Bench</code> 五任務宏平均由 <code>1.98%</code> 提升至 <strong><code>43.90%</code></strong>（音韻 <code>84.67%</code>、對勘翻譯 <code>55.68%</code>、零詞典萊比錫標註 <code>43.05%</code>）。本機完整版另整合 <code>tangut-glosser</code> MLX 引擎（<code>127.0.0.1:8765</code>，0 Token），結合 <code>GX2024.11</code> 擬音、韓／李辭書與 <code>grammar_kb.json</code> 審定規則輸出 1 對 1 萊比錫標註（本網站辭書中之 38,769 條預標註例句亦由其批次生成）。</span>
+                <span class="en-only"><strong><code>Vyutpatti-Tangut-4B</code></strong> is now open-sourced at <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener" style="color:var(--accent);">LeonieGUO/vyutpatti-tangut</a>: extends <code>Qwen3-4B</code> with <strong>+6,176 native Unicode Tangut tokens</strong> (<code>3.975 → 1.000</code> tok/char, <code>-74.84%</code>) and trains across 4 open-licensed stages (<strong>CPT → 7-task SFT → GRPO</strong>), raising the 5-task <code>Tangut-Bench</code> macro average from <code>1.98%</code> to <strong><code>43.90%</code></strong> (phonology <code>84.67%</code>, parallel translation <code>55.68%</code>, zero-lexicon Leipzig glossing <code>43.05%</code>). The local desktop workbench also integrates the <code>tangut-glosser</code> MLX engine (<code>127.0.0.1:8765</code>, zero API tokens), combining <code>GX2024.11</code>, Han/Li lexicons, and verified <code>grammar_kb.json</code> rules for 1-to-1 Leipzig glossing (also used to pre-gloss the 38,769 dictionary examples on this site).</span>
+              </div>
+            </div>
+            <div class="rubbing-actions">
+              <a class="btn-glass primary" style="padding:6px 12px;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;" href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener">
+                <span class="zh-only">造訪 vyutpatti-tangut ↗</span><span class="en-only">Open vyutpatti-tangut ↗</span>
+              </a>
+              <a class="mini-act" style="padding:6px 11px;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;gap:5px;" href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">
+                <span>MODEL_CARD.md</span>
+              </a>
+            </div>
+          </div>
         </div>
 
         <!-- Workflow Showcase Disclaimer (shown on Automated Tangut Glosser tab) -->

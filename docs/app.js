@@ -3329,7 +3329,9 @@
 
     const titleEl = document.getElementById('corpus-view-title');
     const subEl = document.getElementById('corpus-view-sub');
+    const modelCardEl = document.getElementById('ancient-model-card');
     const noticeEl = document.getElementById('ancient-workflow-notice');
+    if (modelCardEl) modelCardEl.style.display = isAncient ? '' : 'none';
     if (noticeEl) noticeEl.style.display = isAncient ? '' : 'none';
     if (titleEl) {
       titleEl.innerHTML = isAncient
@@ -3340,7 +3342,7 @@
     }
     if (subEl) {
       subEl.innerHTML = isAncient
-        ? '<span class="zh-only">《碎金》（12 葉 · 116 條）· 《俄藏15·大般若波羅蜜多經》（7 葉 · 69 條）— 機器識別與自動標註工作流效果展示</span><span class="en-only">Suijin (12 folios · 116) · Ezang 15 Mahāprajñāpāramitā (7 folios · 69) — Automated OCR &amp; Leipzig Glossing Workflow Showcase</span>'
+        ? '<span class="zh-only">內嵌 <code>Vyutpatti-Tangut-4B</code> 開源西夏原生大模型與本機 MLX 標註引擎 · 《碎金》（12 葉 · 116 條）與《俄藏15》（7 葉 · 69 條）工作流展示</span><span class="en-only">Powered by open-source <code>Vyutpatti-Tangut-4B</code> &amp; local MLX auto-glosser · Suijin (12 folios · 116) &amp; Ezang 15 (7 folios · 69) showcase</span>'
         : isTb
           ? '<span class="zh-only">收錄《類林》（1,629 行 · 向柏霖資料庫）、《佛為海龍王說法印經》T599、《妙法蓮華心經》三寫本、《萬病散》與《新集碎金置掌文》 · 致謝 <a href="https://github.com/tinbreaker/tangut-text" target="_blank" rel="noopener" style="color:var(--accent);">tinbreaker/tangut-text ↗</a></span><span class="en-only">Leilin (1,629 lines, Jacques DB), Sāgara-nāgarāja-paripṛcchā (T599), Lotus Heart Sūtra (3 witnesses), Wanbingsan &amp; Suijin · Thanks to <a href="https://github.com/tinbreaker/tangut-text" target="_blank" rel="noopener" style="color:var(--accent);">tinbreaker/tangut-text ↗</a></span>'
           : '《居庸關雲台東壁〈造塔功德記〉》· 177 Leipzig Clauses · 264 4-Language Parallel Units';

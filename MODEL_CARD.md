@@ -68,28 +68,28 @@ Evaluated on an **Apple M4 (16 GB Unified Memory)** using dual splits:
 
 ### 3B. Open-Source Tangut-Native Base & Reasoning LLM (`Vyutpatti-Tangut-4B` · A100 BF16)
 
-> **Standalone Open-Source Repository (Apache-2.0)**: **[`github.com/LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut)** — full training pipeline, Open-Safe datasets, Colab notebooks, and `Tangut-Bench` evaluation reports.
+> **Standalone Open-Source Repository (Apache-2.0)**: **[`github.com/LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut)** — open-source Tangut-native base and reasoning LLM pipeline for Tangut philology (training scripts, open-licensed datasets, Colab notebooks, and `Tangut-Bench` evaluation reports).
 
-To overcome UTF-8 byte fragmentation in stock LLMs and provide a **100% Open-Safe (Apache-2.0)** Tangut-native foundation model free of copyrighted modern monographs, `Vyutpatti-Tangut-4B` extends `Qwen/Qwen3-4B` through 4 stages on **NVIDIA A100-SXM4-40GB (BF16)**:
+To provide an open-source (Apache-2.0) Tangut-native model trained exclusively on public-domain historical texts and open-licensed resources (excluding copyrighted modern monographs), `Vyutpatti-Tangut-4B` extends `Qwen/Qwen3-4B` through four stages on a single **NVIDIA A100-SXM4-40GB (BF16)**:
 
 | Stage | Specification & Verified Metrics |
 |---|---|
-| **Stage 1 · Tokenizer Expansion** | Added **+6,176 atomic Unicode Tangut tokens** (`151,669 → 157,845`, padded `157,888`); **6,073** glyphs semantically initialized via `GX2024.11` & bilingual glosses; Tangut tokenization compressed **`3.975 → 1.000` tok/char (`-74.84%`)** |
-| **Stage 2 · Open-Safe CPT (`vyutpatti-tangut-4b-base`)** | **10,051 open documents** (`2,315` packed 1,024-token blocks × 3 epochs = `7.11M` tokens; *Leilin*, *Suijin*, *Ezang 15*, *Juyongguan* 1345 CE, *Wenhai* 97 rhymes + 11 mixed classes, `UD_Tangut-MiCA`, `semakosa` `GX2024.11`, 6,176 chars & 18,294 compounds); `embed_tokens` unfreezed + LoRA `r=64` (536.3M trainable params / 11.73%); **`cpt_train_loss = 0.9464`** (36.2 min) |
-| **Stage 3 · 7-Task Multi-Task SFT (`vyutpatti-tangut-4b-sft`)** | **13,756 train / 723 valid** open examples across 7 philological tasks; **`sft_train_loss = 0.2114`**, **`sft_eval_loss = 0.1989`** (zero overfitting; 2h 34m) |
-| **Stage 4 · Philological RLVR / GRPO (`vyutpatti-tangut-4b-rlvr`)** | **320 balanced verifiable prompts** × 4 deterministic pure-Python verifiers (1-to-1 Leipzig alignment, `GX2024.11` lookup, cloze `[□]`, CoNLL-U single-root syntax); **`grpo_loss = 0.0003`** (51.1 min) |
+| **Stage 1 · Tokenizer Expansion** | Added **6,176 atomic Unicode Tangut tokens** (`151,669 → 157,845`, padded `157,888`; total expanded parameters `4.574B`); `6,073` tokens initialized from `GX2024.11` & bilingual glosses; Tangut encoding compressed **`3.975 → 1.000` tok/char (`-74.84%`)** |
+| **Stage 2 · Continual Pretraining (`vyutpatti-tangut-4b-base`)** | **10,051 open documents** (`2,315` packed 1,024-token blocks × 3 epochs = `7.11M` tokens; `124,865` Tangut characters across *Leilin*, *Suijin*, *Ezang 15*, *Juyongguan* 1345 CE, *Wenhai* 97 rhymes + 11 mixed classes, `UD_Tangut-MiCA`, `semakosa` `GX2024.11`, and open lexicons); unfrozen `embed_tokens` + LoRA `r=64` (`536.3M` trainable params / `11.73%`); **`cpt_train_loss = 0.9464`** (`36.2 min`) |
+| **Stage 3 · 7-Task Multi-Task SFT (`vyutpatti-tangut-4b-sft`)** | **13,756 train / 723 valid** open examples across 7 philological tasks; **`sft_train_loss = 0.2114`**, **`sft_eval_loss = 0.1989`** (`2h 34m`) |
+| **Stage 4 · Verifiable RLVR / GRPO (`vyutpatti-tangut-4b-rlvr`)** | **320 balanced prompts** × 4 rollouts scored by 4 deterministic Python verifiers (1-to-1 Leipzig alignment, `GX2024.11` table lookup, manuscript `□` restoration, single-root CoNLL-U validity); **`grpo_loss = 0.0003`** (`51.1 min`) |
 
-**`Tangut-Bench` Zero-Leakage Evaluation (150 Held-Out Items across 5 Tasks, A100 40GB)**:
+**`Tangut-Bench` Evaluation (150-Item Balanced Subset from 675 Held-Out Items, 30 per Task, A100 40GB)**:
 
-| Task (`Tangut-Bench`) | Stock `Qwen/Qwen3-4B` | **`Vyutpatti-Tangut-4B` (CPT+SFT)** | **`Vyutpatti-Tangut-4B` (+RLVR)** |
+| Task (`Tangut-Bench`, 30 items each) | Stock `Qwen/Qwen3-4B` | `Vyutpatti-Tangut-4B` (CPT+SFT) | `Vyutpatti-Tangut-4B` (+RLVR) |
 |---|---:|---:|---:|
 | **`GX2024.11` & *Wenhai* Phonology** | 0.00% | **84.67%** | 82.33% |
-| **Buddhist Parallel Translation (Txg→Zh/En)** | 3.92% | 55.38% | **55.68%** |
+| **Parallel Translation (Txg → Zh/En)** | 3.92% | 55.38% | **55.68%** |
 | **Zero-Lexicon Leipzig Glossing** | 0.00% | **43.05%** | **43.05%** |
-| **Universal Dependencies Syntax (CoNLL-U)** | 0.00% | 24.09% | **24.43%** |
-| **Classical Manuscript Cloze Restoration (`□`)** | 6.00% | **12.33%** | **12.33%** |
-| **5-Task Macro Average** | **1.98%** | **43.90% (22.2×)** | **43.57% (22.0×)** |
-| **End-to-End Eval Runtime (150 items)** | 3,062.7 s | **1,663.6 s (1.84× faster)** | **1,665.8 s (1.84× faster)** |
+| **Universal Dependencies Parsing (CoNLL-U)** | 0.00% | 24.09% | **24.43%** |
+| **Manuscript Cloze Restoration (`□`)** | 6.00% | **12.33%** | **12.33%** |
+| **5-Task Macro Average** | **1.98%** | **43.90%** (`22.2×`) | **43.57%** (`22.0×`) |
+| **End-to-End Eval Runtime (150 items)** | 3,062.7 s | **1,663.6 s** (`1.84×`) | **1,665.8 s** (`1.84×`) |
 
 ---
 
@@ -163,30 +163,30 @@ To overcome UTF-8 byte fragmentation in stock LLMs and provide a **100% Open-Saf
 
 ---
 
-### 3B. 開源西夏語原生基座與語文學推理大模型（`Vyutpatti-Tangut-4B` · A100 BF16）
+### 3B. 開源西夏語原生基座與推理大模型（`Vyutpatti-Tangut-4B` · A100 BF16）
 
-> **獨立開源專案倉庫（Apache-2.0）**：**[`github.com/LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut)** — 完整訓練管線程式碼、100% Open-Safe 語料、Colab 筆記本與 `Tangut-Bench` 實測報告。
+> **獨立開源專案倉庫（Apache-2.0）**：**[`github.com/LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut)** — 面向西夏語文學的開源西夏原生基座與推理大模型管線（含訓練程式碼、開放授權語料、Colab 筆記本與 `Tangut-Bench` 評測報告）。
 
-為根治通用大模型將西夏字切碎為 3–4 個 UTF-8 位元組的架構瓶頸，並建構可合法以 **Apache-2.0 開源（100% Open-Safe、零收錄現代版權專著）** 的西夏語原生基座模型，`Vyutpatti-Tangut-4B` 於單張 **NVIDIA A100-SXM4-40GB（BF16）** 在 `Qwen/Qwen3-4B` 上完成四階段訓練：
+為提供可合規以 **Apache-2.0 開源（僅使用公版古籍與開放授權資源、排除受版權保護之現代專著）** 的西夏語原生模型，`Vyutpatti-Tangut-4B` 於單張 **NVIDIA A100-SXM4-40GB（BF16）** 在 `Qwen/Qwen3-4B` 上完成四階段訓練：
 
 | 訓練階段 | 規格與實測結果 |
 |---|---|
-| **Stage 1 · 西夏原生詞表擴充** | 新增 **+6,176 個原生 Unicode 西夏字 Token**（`151,669 → 157,845`，對齊至 `157,888`）；透過 `GX2024.11` 與雙語釋義為 **6,073 字**完成語義引導初始化；西夏字編碼壓縮 **`3.975 → 1.000` token/字（`-74.84%`）** |
-| **Stage 2 · Open-Safe 領域繼續預訓練（`vyutpatti-tangut-4b-base`）** | **10,051 篇開源／公版文獻**（2,315 塊 1,024-token 打包序列 × 3 輪＝711 萬 tokens；《類林》《碎金》《俄藏15》《居庸關》1345 CE、《文海》97 韻＋11 雜類、`UD_Tangut-MiCA`、`semakosa` `GX2024.11`、6,176 字表與 18,294 複合詞）；解凍 `embed_tokens`＋LoRA `r=64`（可訓練 5.36 億參數／11.73%）；**`cpt_train_loss = 0.9464`**（36.2 分鐘） |
-| **Stage 3 · 七任務語文學 SFT（`vyutpatti-tangut-4b-sft`）** | **13,756 訓練／723 驗證**跨 7 大語文學任務；**`sft_train_loss = 0.2114`**、**`sft_eval_loss = 0.1989`**（零過擬合；2 小時 34 分鐘） |
-| **Stage 4 · 語文學 RLVR / GRPO（`vyutpatti-tangut-4b-rlvr`）** | **320 題四類確定性驗證器**（1-to-1 萊比錫對齊、`GX2024.11` 查表、殘卷 `□` 補字、CoNLL-U 單根合法樹）；**`grpo_loss = 0.0003`**（51.1 分鐘） |
+| **第一階段 · 西夏原生詞表擴充** | 新增 **6,176 個原生 Unicode 西夏字 Token**（`151,669 → 157,845`，對齊至 `157,888`，擴充後總參數量 `4.574B`）；透過 `GX2024.11` 與雙語釋義為 **6,073 字**完成向量初始化；西夏字編碼壓縮 **`3.975 → 1.000` token/字（`-74.84%`）** |
+| **第二階段 · 領域繼續預訓練（`vyutpatti-tangut-4b-base`）** | **10,051 篇開放授權／公版文獻**（`2,315` 個 1,024-token 打包序列 × 3 輪＝`711 萬` tokens，含 `124,865` 個西夏字；收錄《類林》《碎金》《俄藏15》《居庸關》1345 年刻石、《文海》平聲 97 韻與雜類 11 韻、`UD_Tangut-MiCA`、`semakosa` `GX2024.11` 及開放字詞表）；解凍 `embed_tokens`＋LoRA `r=64`（可訓練約 5.36 億參數／`11.73%`）；**`cpt_train_loss = 0.9464`**（36.2 分鐘） |
+| **第三階段 · 七任務語文學 SFT（`vyutpatti-tangut-4b-sft`）** | **13,756 訓練／723 驗證**覆蓋七項西夏語文學任務；**`sft_train_loss = 0.2114`**、**`sft_eval_loss = 0.1989`**（2 小時 34 分鐘） |
+| **第四階段 · 可驗證強化學習 / GRPO（`vyutpatti-tangut-4b-rlvr`）** | **320 題平衡題目** × 4 次採樣，以四組純 Python 確定性驗證器計分（1 對 1 萊比錫對齊、`GX2024.11` 查表、殘卷 `□` 補字、CoNLL-U 單根合法樹）；**`grpo_loss = 0.0003`**（51.1 分鐘） |
 
-**`Tangut-Bench` 零洩漏基準對比（5 大任務共 150 題留出評測，A100 40GB）**：
+**`Tangut-Bench` 基準評測（自 675 題總集抽取 150 題平衡子集，每類 30 題，A100 40GB）**：
 
-| 任務項目（`Tangut-Bench`） | 原版 `Qwen/Qwen3-4B` | **`Vyutpatti-Tangut-4B` (CPT+SFT)** | **`Vyutpatti-Tangut-4B` (+RLVR)** |
+| 任務項目（`Tangut-Bench`，每類 30 題） | 原版 `Qwen/Qwen3-4B` | `Vyutpatti-Tangut-4B` (CPT+SFT) | `Vyutpatti-Tangut-4B` (+RLVR) |
 |---|---:|---:|---:|
 | **`GX2024.11` 音韻與《文海》韻類** | 0.00% | **84.67%** | 82.33% |
-| **佛經對勘翻譯（夏→漢／英）** | 3.92% | 55.38% | **55.68%** |
+| **對勘翻譯（夏 → 漢／英）** | 3.92% | 55.38% | **55.68%** |
 | **萊比錫四行標註（無詞典直出）** | 0.00% | **43.05%** | **43.05%** |
 | **UD 依存句法分析（CoNLL-U）** | 0.00% | 24.09% | **24.43%** |
-| **古籍殘卷 `□` 缺字補全** | 6.00% | **12.33%** | **12.33%** |
-| **五任務宏平均（Macro Average）** | **1.98%** | **43.90%（22.2×）** | **43.57%（22.0×）** |
-| **150 題端對端推論總耗時** | 3,062.7 秒 | **1,663.6 秒（提速 1.84×）** | **1,665.8 秒（提速 1.84×）** |
+| **古籍殘卷缺字 `□` 補全** | 6.00% | **12.33%** | **12.33%** |
+| **五任務宏平均（Macro Average）** | **1.98%** | **43.90%**（`22.2×`） | **43.57%**（`22.0×`） |
+| **150 題端對端評測耗時** | 3,062.7 秒 | **1,663.6 秒**（`1.84×`） | **1,665.8 秒**（`1.84×`） |
 
 ---
 

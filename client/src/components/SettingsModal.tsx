@@ -752,13 +752,24 @@ export function SettingsModal({
 
           {/* Local Fine-Tuned Tangut NLP Auto-Glosser */}
           <section className="space-y-3 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-            <h3
-              className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 m-0"
-              style={{ color: 'var(--accent)' }}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              本地微調西夏語自動萊比錫標註模型（Tangut Glosser · 0 Token）
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3
+                className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 m-0"
+                style={{ color: 'var(--accent)' }}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                西夏語自動萊比錫標註本機模型（Vyutpatti-Tangut-4B / tangut-glosser · 0 Token）
+              </h3>
+              <a
+                href="https://github.com/LeonieGUO/vyutpatti-tangut"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] font-mono underline"
+                style={{ color: 'var(--accent)' }}
+              >
+                vyutpatti-tangut ↗
+              </a>
+            </div>
 
             <label
               className="flex items-start gap-2.5 p-2.5 rounded-lg cursor-pointer"
@@ -772,10 +783,10 @@ export function SettingsModal({
               />
               <div className="min-w-0">
                 <div className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
-                  優先呼叫本機微調西夏語 NLP 模型進行自動標註（0 API Token）
+                  優先呼叫本機西夏語大模型服務進行自動標註（0 API Token）
                 </div>
                 <div className="text-[11px] mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                  開啟後，標註西夏文段落時會優先透過 Apple Silicon MLX 本地微調的 QLoRA 模型（整合 GX2024.11、UD_Tangut-MiCA 與個人語料庫）生成 1-to-1 萊比錫標註；若本地服務未啟動則自動回退至 Gemini。
+                  開啟後，標註西夏文段落時會優先透過 Apple Silicon MLX 本機引擎（支援開源西夏原生模型 Vyutpatti-Tangut-4B 4-bit MLX 與詞典增強 tangut-glosser V3/V4，整合 GX2024.11、韓／李辭書與個人 grammar_kb 規則）生成 1 對 1 萊比錫標註；若本機服務未啟動則自動回退至雲端模型。
                 </div>
               </div>
             </label>
