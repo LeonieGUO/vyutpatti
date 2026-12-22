@@ -931,11 +931,38 @@
     CONJ: 'CONJ 連詞',
   };
 
-  function renderPhilologyExtCard(ch) {
+  function getPhilologyExtTocMeta(ch, prefix) {
+    const ext = STATE.cache.philExt;
+    if (!ext) return null;
+    const r = ext.byChar.get(ch);
+    if (!r) return null;
+    const charRec = STATE.cache.charMap ? STATE.cache.charMap.get(ch) : null;
+    const enMain = r.enMeaning || (charRec && charRec.en) || '';
+    const reconCount = [r.gx, r.ghc, r.kyc, r.miyake, r.nishida, r.sof].filter(Boolean).length;
+    const idCount = [r.lfw, r.kycId, r.sofId, r.nisId, r.hanLoc].filter(Boolean).length;
+    const cjCodes = r.cangjie ? r.cangjie.split('/').map((x) => x.trim()).filter(Boolean) : [];
+    return {
+      ch,
+      prefix,
+      hasEn: Boolean(enMain || r.enPos || r.enKeyword),
+      enPreview: enMain || r.enKeyword || '',
+      reconCount,
+      idCount,
+      hasTongyin: Boolean(r.tyGroup || r.newTy || r.oldTy),
+      tyPreview: r.tyGroup || r.newTy || r.oldTy || '',
+      hasWenhai: Boolean(r.wh || r.whby || r.hb),
+      whPreview: r.whby || r.wh || r.hb || '',
+      hasCangjie: cjCodes.length > 0,
+      cjPreview: cjCodes[0] || '',
+    };
+  }
+
+  function renderPhilologyExtCard(ch, anchorPrefix) {
     const ext = STATE.cache.philExt;
     if (!ext) return '';
     const r = ext.byChar.get(ch);
     if (!r) return '';
+    const pfx = anchorPrefix || '';
 
     const charRec = STATE.cache.charMap ? STATE.cache.charMap.get(ch) : null;
     const enMain = r.enMeaning || (charRec && charRec.en) || '';
@@ -973,12 +1000,15 @@
     ].filter(Boolean);
 
     const tyPeers = r.tyGroup && ext.byTongyin.get(r.tyGroup) ? ext.byTongyin.get(r.tyGroup) : [];
-    const rhymeItems = [
+    const tongyinItems = [
       r.tyGroup
         ? `<button type="button" class="quick-chip" style="padding:2px 8px;font-size:11.5px;border-color:rgba(231,201,138,0.4);color:var(--accent);" onclick="window.VyutpattiWeb.lookup('${esc(r.tyGroup)}')" title="${esc(t('點擊展開該《同音》小類全部同音字', 'Click to browse all homophones in this Tongyin group'))}">同音 ${esc(r.tyGroup)} (${tyPeers.length})</button>`
         : '',
       r.newTy ? `<span class="micro-badge">新版同音 ${esc(r.newTy)}</span>` : '',
       r.oldTy ? `<span class="micro-badge">舊版同音 ${esc(r.oldTy)}</span>` : '',
+    ].filter(Boolean);
+
+    const wenhaiItems = [
       r.wh ? `<span class="micro-badge">文海 ${esc(r.wh)}${r.whFq ? ' · ' + esc(r.whFq) : ''}</span>` : '',
       r.whby ? `<span class="micro-badge">文海寶韻 ${esc(r.whby)}</span>` : '',
       r.hb ? `<span class="micro-badge">合編 ${esc(r.hb)}${r.hbFq ? ' · ' + esc(r.hbFq) : ''}</span>` : '',
@@ -992,18 +1022,18 @@
     ].filter(Boolean);
 
     const cjCodes = r.cangjie ? r.cangjie.split('/').map((x) => x.trim()).filter(Boolean) : [];
-    const cjHtml = cjCodes.length
-      ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('西夏倉頡：', 'Cangjie: '))}</strong>${cjCodes
+    const cjRowHtml = cjCodes.length
+      ? `<div${pfx ? ` id="${esc(pfx)}-cangjie"` : ''} class="lex-anchor" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;"><span style="font-size:11.5px;color:var(--text-muted);">${esc(t('西夏倉頡：', 'Tangut Cangjie: '))}</span>${cjCodes
           .map(
             (code) =>
-              `<button type="button" class="quick-chip" style="padding:1px 7px;margin-right:4px;font-size:11px;font-family:ui-monospace,SFMono-Regular,monospace;" onclick="window.VyutpattiWeb.openCangjie('${esc(code)}')" title="${esc(t('點擊在西夏倉頡輸入法中試打此碼', 'Open in Tangut Cangjie IME'))}">${esc(code)}</button>`,
+              `<button type="button" class="quick-chip" style="padding:1px 7px;font-size:11px;font-family:ui-monospace,SFMono-Regular,monospace;" onclick="window.VyutpattiWeb.openCangjie('${esc(code)}')" title="${esc(t('點擊在西夏倉頡輸入法中試打此碼', 'Open in Tangut Cangjie IME'))}">${esc(code)}</button>`,
           )
-          .join('')}</span>`
+          .join('')}</div>`
       : '';
 
     const enBannerHtml =
       enMain || r.enPos || r.enKeyword
-        ? `<div class="en-gloss-banner">
+        ? `<div${pfx ? ` id="${esc(pfx)}-en"` : ''} class="en-gloss-banner lex-anchor">
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;">
               <span style="font-size:11px;font-weight:600;color:#7dd3fc;">${esc(t('英文釋義 EN', 'English Gloss'))}</span>
               ${enMain ? `<span style="font-size:13.5px;font-weight:500;color:var(--text-primary);">${esc(enMain)}</span>` : ''}
@@ -1017,32 +1047,35 @@
           </div>`
         : '';
 
+    const otherGlyphMeta = [
+      r.ids ? `<span><strong style="color:var(--text-muted);font-weight:500;">IDS：</strong><span class="txg" style="font-size:14px;">${esc(r.ids)}</span></span>` : '',
+      r.comp ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('部件：', 'Parts: '))}</strong><span class="txg" style="font-size:14px;">${esc(r.comp)}</span></span>` : '',
+      r.n4522 ? `<span><strong style="color:var(--text-muted);font-weight:500;">N4522：</strong><code>${esc(r.n4522)}</code></span>` : '',
+      r.strokes ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('筆畫：', 'Strokes: '))}</strong>${esc(r.strokes)}</span>` : '',
+      radItems.length ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('四體系部首：', 'Radicals: '))}</strong><span class="txg">${esc(radItems.join(' · '))}</span></span>` : '',
+    ].filter(Boolean);
+
     return `
-      <div class="glass-box" style="margin:12px 0;padding:14px 16px;border-color:rgba(231,201,138,0.22);background:rgba(231,201,138,0.03);">
+      <div${pfx ? ` id="${esc(pfx)}"` : ''} class="glass-box lex-anchor" style="margin:14px 0 0;padding:14px 16px;border-color:rgba(231,201,138,0.22);background:rgba(231,201,138,0.03);">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
           <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--accent);">
             <span class="txg" style="font-size:20px;color:var(--text-primary);">${esc(ch)}</span>
-            <span>${esc(t('英文釋義 · 六家擬音 · 多辭書編號 · 《同音》／《文海寶韻》與西夏倉頡', 'English Gloss · 6-Scholar Reconstructions · Cross-Dictionary IDs · Rhyme Books & Cangjie'))}</span>
+            <span>${esc(t('英文釋義 · 六家擬音 · 多辭書編號 · 《同音》／《文海寶韻》與西夏倉頡', 'English Gloss · 6-Scholar Reconstructions · Dictionary IDs · Rhyme Books & Cangjie'))}</span>
           </div>
           <a href="https://voue.cn" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--text-muted);text-decoration:none;">
             ${esc(t('數據參考：Abinius/Tangut (voue.cn) ↗', 'Data: Abinius/Tangut (voue.cn) ↗'))}
           </a>
         </div>
         ${enBannerHtml}
-        ${reconItems.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:6px;margin-bottom:10px;">
+        ${reconItems.length ? `<div${pfx ? ` id="${esc(pfx)}-recon"` : ''} class="lex-anchor" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:6px;margin-bottom:10px;">
           ${reconItems.map(([lbl, val]) => `<div style="padding:6px 9px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);"><div style="font-size:10.5px;color:var(--text-muted);">${esc(lbl)}</div><div class="ipa" style="font-size:13px;color:var(--text-primary);font-weight:500;">${esc(val)}</div></div>`).join('')}
         </div>` : ''}
         ${sylParts.length ? `<div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:8px;"><strong style="color:var(--text-muted);font-weight:500;">${esc(t('音節結構：', 'Syllable: '))}</strong><span class="ipa">${esc(sylParts.join(' · '))}</span></div>` : ''}
-        ${rhymeItems.length ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;"><span style="font-size:11.5px;color:var(--text-muted);">${esc(t('古韻書定位：', 'Rhyme Books: '))}</span>${rhymeItems.join('')}</div>` : ''}
-        ${idItems.length ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;"><span style="font-size:11.5px;color:var(--text-muted);">${esc(t('權威編號：', 'Catalog IDs: '))}</span>${idItems.map(([k, v]) => `<span class="micro-badge">${esc(k)}: <strong>${esc(v)}</strong></span>`).join('')}</div>` : ''}
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11.5px;color:var(--text-secondary);">
-          ${r.ids ? `<span><strong style="color:var(--text-muted);font-weight:500;">IDS：</strong><span class="txg" style="font-size:14px;">${esc(r.ids)}</span></span>` : ''}
-          ${r.comp ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('部件：', 'Parts: '))}</strong><span class="txg" style="font-size:14px;">${esc(r.comp)}</span></span>` : ''}
-          ${cjHtml}
-          ${r.n4522 ? `<span><strong style="color:var(--text-muted);font-weight:500;">N4522：</strong><code>${esc(r.n4522)}</code></span>` : ''}
-          ${r.strokes ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('筆畫：', 'Strokes: '))}</strong>${esc(r.strokes)}</span>` : ''}
-          ${radItems.length ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('四體系部首：', 'Radicals: '))}</strong><span class="txg">${esc(radItems.join(' · '))}</span></span>` : ''}
-        </div>
+        ${idItems.length ? `<div${pfx ? ` id="${esc(pfx)}-ids"` : ''} class="lex-anchor" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;"><span style="font-size:11.5px;color:var(--text-muted);">${esc(t('編號：', 'IDs: '))}</span>${idItems.map(([k, v]) => `<span class="micro-badge">${esc(k)}: <strong>${esc(v)}</strong></span>`).join('')}</div>` : ''}
+        ${tongyinItems.length ? `<div${pfx ? ` id="${esc(pfx)}-tongyin"` : ''} class="lex-anchor" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;"><span style="font-size:11.5px;color:var(--text-muted);">${esc(t('《同音》：', 'Tongyin: '))}</span>${tongyinItems.join('')}</div>` : ''}
+        ${wenhaiItems.length ? `<div${pfx ? ` id="${esc(pfx)}-wenhai"` : ''} class="lex-anchor" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;"><span style="font-size:11.5px;color:var(--text-muted);">${esc(t('《文海寶韻》：', 'Wenhai Baoyun: '))}</span>${wenhaiItems.join('')}</div>` : ''}
+        ${cjRowHtml}
+        ${otherGlyphMeta.length ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11.5px;color:var(--text-secondary);">${otherGlyphMeta.join('')}</div>` : ''}
       </div>`;
   }
 
@@ -1791,6 +1824,7 @@
 
     let tocHanMeta = [];
     let tocLiMeta = [];
+    let tocExtMeta = [];
     let hasDictOutline = false;
 
     if (showDict) {
@@ -1845,15 +1879,7 @@
           </div>`;
 
         if (hanCards.length) {
-          const singleCharsToShow = Array.from(
-            new Set(
-              primaryList
-                .map((h) => h.hw)
-                .filter((hw) => Array.from(hw).length === 1),
-            ),
-          ).slice(0, 2);
-          const extCardsHtml = singleCharsToShow.map((ch) => renderPhilologyExtCard(ch)).filter(Boolean).join('');
-          html += extCardsHtml + `<div style="display:flex;flex-direction:column;gap:14px;">${hanCards.join('')}</div>`;
+          html += `<div style="display:flex;flex-direction:column;gap:14px;">${hanCards.join('')}</div>`;
         }
         if (liCards.length) {
           html += `<div id="lex-li-section" class="res-section-title lex-anchor" style="margin-top:20px;color:#7dd3fc;">${esc(t('李範文《簡明夏漢字典》詞條與例句', 'Li Fanwen Concise Xia-Han Dictionary'))} <span class="count-pill">${liCards.length}</span></div>`;
@@ -1875,6 +1901,27 @@
                 .join('')}
             </div>
           </div>`;
+        }
+        const singleCharsToShow = Array.from(
+          new Set(
+            primaryList
+              .map((h) => h.hw)
+              .filter((hw) => Array.from(hw).length === 1 && STATE.cache.philExt && STATE.cache.philExt.byChar.has(hw)),
+          ),
+        ).slice(0, 2);
+        if (singleCharsToShow.length) {
+          const extCardsHtml = singleCharsToShow
+            .map((ch, extIdx) => {
+              const pfx = 'lex-ext-' + extIdx;
+              const meta = getPhilologyExtTocMeta(ch, pfx);
+              if (meta) tocExtMeta.push(meta);
+              return renderPhilologyExtCard(ch, pfx);
+            })
+            .filter(Boolean)
+            .join('');
+          if (extCardsHtml) {
+            html += `<div style="margin-top:16px;">${extCardsHtml}</div>`;
+          }
         }
       } else {
         // Fallback to tgt_data.db words if query was an English gloss
@@ -1912,6 +1959,7 @@
         hanMeta: tocHanMeta,
         liMeta: tocLiMeta,
         compChipsCount: compChips.length,
+        extMeta: tocExtMeta,
         showAllSections: STATE.lexSection === 'all',
         kwicCount: matchedKwic.length,
       });
@@ -1930,7 +1978,7 @@
         <div class="lex-dict-layout">
           <div class="lex-toc-mobile-wrap">
             <button type="button" class="lex-toc-mobile-btn" onclick="window.VyutpattiWeb.toggleLexMobileToc()">
-              <span class="lex-toc-head-title">${ICONS.listTree}<span>${esc(t('條目快速導航（韓小忙 · 形音義詞 ／ 李範文）', 'Entry Outline (Han · Form/Phon/Gloss/Compounds · Li)'))}</span></span>
+              <span class="lex-toc-head-title">${ICONS.listTree}<span>${esc(t('條目快速導航（韓小忙 · 李範文 · 多維音韻字碼）', 'Entry Outline (Han · Li · Phonology & Codes)'))}</span></span>
               <span id="lex-toc-mob-chev">▾</span>
             </button>
             <div id="lex-toc-mob-body" class="lex-toc-mobile-body" style="display:none;">${tocInfo.treeHtml}</div>
@@ -2114,7 +2162,68 @@
       </div>`;
     }
 
-    // 4. Grammar & Corpus when viewing "All"
+    // 4. Extended 6-scholar phonology, IDs, Tongyin, Wenhai Baoyun & Tangut Cangjie
+    (opts.extMeta || []).forEach((item) => {
+      const p = item.prefix;
+      anchorIds.push(p);
+      tree += `<div class="lex-toc-group lex-toc-sep">`;
+      tree += `<button type="button" class="lex-toc-btn is-root" data-target="${esc(p)}" style="color:var(--accent);" onclick="window.VyutpattiWeb.lexJump('${esc(p)}')">
+        <span class="lex-toc-trunc">${esc(t('多維音韻與字碼', 'Phonology & Codes'))}</span>
+        <span class="txg" style="font-size:15px;line-height:1;flex-shrink:0;">${esc(item.ch)}</span>
+      </button>`;
+      tree += `<div class="lex-toc-branch">`;
+      if (item.hasEn) {
+        const id = p + '-en';
+        anchorIds.push(id);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" title="${esc(item.enPreview)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
+          <span class="lex-toc-key" style="color:inherit;">${esc(t('英文釋義', 'English Gloss'))}</span>
+          ${item.enPreview ? `<span class="lex-toc-trunc" style="font-size:10.5px;opacity:0.75;">${esc(trimLexPreview(item.enPreview, 10))}</span>` : ''}
+        </button>`;
+      }
+      if (item.reconCount > 0) {
+        const id = p + '-recon';
+        anchorIds.push(id);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
+          <span class="lex-toc-key" style="color:inherit;">${esc(t('六家擬音', '6-Scholar Recons.'))}</span>
+          <span class="lex-toc-cnt">${item.reconCount}</span>
+        </button>`;
+      }
+      if (item.idCount > 0) {
+        const id = p + '-ids';
+        anchorIds.push(id);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
+          <span class="lex-toc-key" style="color:inherit;">${esc(t('多辭書編號', 'Dictionary IDs'))}</span>
+          <span class="lex-toc-cnt">${item.idCount}</span>
+        </button>`;
+      }
+      if (item.hasTongyin) {
+        const id = p + '-tongyin';
+        anchorIds.push(id);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
+          <span class="lex-toc-key" style="color:inherit;">${esc(t('《同音》', 'Tongyin'))}</span>
+          ${item.tyPreview ? `<span class="lex-toc-cnt">${esc(item.tyPreview)}</span>` : ''}
+        </button>`;
+      }
+      if (item.hasWenhai) {
+        const id = p + '-wenhai';
+        anchorIds.push(id);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
+          <span class="lex-toc-key" style="color:inherit;">${esc(t('《文海寶韻》', 'Wenhai Baoyun'))}</span>
+          ${item.whPreview ? `<span class="lex-toc-cnt">${esc(item.whPreview)}</span>` : ''}
+        </button>`;
+      }
+      if (item.hasCangjie) {
+        const id = p + '-cangjie';
+        anchorIds.push(id);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
+          <span class="lex-toc-key" style="color:inherit;">${esc(t('西夏倉頡', 'Tangut Cangjie'))}</span>
+          ${item.cjPreview ? `<span class="lex-toc-cnt">${esc(item.cjPreview)}</span>` : ''}
+        </button>`;
+      }
+      tree += `</div></div>`;
+    });
+
+    // 5. Grammar & Corpus when viewing "All"
     if (opts.showAllSections) {
       anchorIds.push('lex-sec-grammar', 'lex-sec-corpus');
       tree += `<div class="lex-toc-group lex-toc-sep">
