@@ -15,10 +15,18 @@ import {
   Sparkles,
   Type,
 } from 'lucide-react';
-import { fetchHomeSummary, fetchStudyTimeSummary, resetStudyTimeApi } from '../api';
+import { fetchHomeSummary, fetchLibraryComposition, fetchStudyTimeSummary, resetStudyTimeApi } from '../api';
 import { useI18n } from '../i18n';
-import type { DocumentSummary, StudyBucketKey, StudyTimeSummary, UsageDashboardSummary } from '../types';
+import type {
+  DocumentSummary,
+  LibraryCompositionSummary,
+  LibraryMeterSegment,
+  StudyBucketKey,
+  StudyTimeSummary,
+  UsageDashboardSummary,
+} from '../types';
 import { getLocalYmd } from '../utils/useStudyTimeTracker';
+import { LibraryContextMeter } from './LibraryContextMeter';
 import { StudyTimeStackedCard } from './StudyTimeStackedCard';
 
 interface HomePortalViewProps {
@@ -72,6 +80,8 @@ export function HomePortalView({
   const [usage, setUsage] = useState<UsageDashboardSummary | null>(null);
   const [studyTime, setStudyTime] = useState<StudyTimeSummary | null>(null);
   const [studyTimeLoading, setStudyTimeLoading] = useState(true);
+  const [libComposition, setLibComposition] = useState<LibraryCompositionSummary | null>(null);
+  const [libCompositionLoading, setLibCompositionLoading] = useState(true);
 
   useEffect(() => {
     let alive = true;
@@ -95,10 +105,53 @@ export function HomePortalView({
       .finally(() => {
         if (alive) setStudyTimeLoading(false);
       });
+    void fetchLibraryComposition(false)
+      .then((comp) => {
+        if (alive) setLibComposition(comp);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setLibCompositionLoading(false);
+      });
     return () => {
       alive = false;
     };
   }, []);
+
+  const handleRefreshLibComposition = async () => {
+    setLibCompositionLoading(true);
+    try {
+      const comp = await fetchLibraryComposition(true);
+      setLibComposition(comp);
+    } catch {
+      // ignore
+    } finally {
+      setLibCompositionLoading(false);
+    }
+  };
+
+  const handleNavigateMeterTarget = (target: NonNullable<LibraryMeterSegment['navTarget']>) => {
+    switch (target) {
+      case 'reader':
+        onEnterReader();
+        break;
+      case 'lexicon':
+        onEnterTangutLexicon();
+        break;
+      case 'corpus':
+        onEnterTangutCorpus();
+        break;
+      case 'catalog':
+        onEnterTangutCatalog();
+        break;
+      case 'gloss':
+        onEnterTangutGloss();
+        break;
+      case 'ime':
+        onEnterTangutIme();
+        break;
+    }
+  };
 
   const handleNavigateStudyBucket = (bucket: StudyBucketKey) => {
     switch (bucket) {
@@ -625,6 +678,13 @@ export function HomePortalView({
           onOpenDocument={onOpenDocument}
           onNavigateModule={handleNavigateStudyBucket}
           onReset={() => void handleResetStudyTime()}
+        />
+
+        <LibraryContextMeter
+          summary={libComposition}
+          loading={libCompositionLoading}
+          onRefresh={() => void handleRefreshLibComposition()}
+          onNavigate={handleNavigateMeterTarget}
         />
       </section>
 
