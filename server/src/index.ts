@@ -40,6 +40,7 @@ import {
   recordStudyTimeHeartbeat,
   resetStudyTimeStore,
 } from './studyTimeService.js';
+import { getLibraryCompositionSummary } from './libraryMeterService.js';
 import {
   getCachedDwBlogs,
   htmlToAcademicMarkdown,
@@ -585,6 +586,16 @@ app.delete('/api/study-time/reset', (_req, res) => {
     res.json({ ok: true, summary: resetStudyTimeStore() });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '重置研讀統計失敗。' });
+  }
+});
+
+// --- Library Data Composition Meter (Bencho Context Meter) ---
+app.get('/api/library/composition', (req, res) => {
+  try {
+    const force = req.query.refresh === '1';
+    res.json(getLibraryCompositionSummary(force));
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '載入資料庫組成統計失敗。' });
   }
 });
 

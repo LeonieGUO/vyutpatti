@@ -38,6 +38,7 @@ import type {
   ReviewOrganizationMode,
   StandaloneNote,
   StorageInfo,
+  LibraryCompositionSummary,
   StyleGuideRecord,
   StudyTimeSummary,
   TagRecord,
@@ -1946,4 +1947,11 @@ export async function fetchStudyTimeSummary(date?: string): Promise<StudyTimeSum
 export async function resetStudyTimeApi(): Promise<{ ok: boolean; summary: StudyTimeSummary }> {
   const res = await fetch('/api/study-time/reset', { method: 'DELETE' });
   return handleJson(res);
+}
+
+// --- Library Data Composition Meter ---
+
+export async function fetchLibraryComposition(refresh = false): Promise<LibraryCompositionSummary> {
+  const res = await fetch(`/api/library/composition${refresh ? '?refresh=1' : ''}`);
+  return handleJson<LibraryCompositionSummary>(res);
 }

@@ -18,14 +18,21 @@ import {
   X,
 } from 'lucide-react';
 import {
+  fetchLibraryComposition,
   fetchStudyTimeSummary,
   fetchUsageSummary,
   resetStudyTimeApi,
   resetUsageLog,
   updateSettings,
 } from '../api';
-import type { StudyTimeSummary, UsageDashboardSummary, UsageFeature } from '../types';
+import type {
+  LibraryCompositionSummary,
+  StudyTimeSummary,
+  UsageDashboardSummary,
+  UsageFeature,
+} from '../types';
 import { getLocalYmd } from '../utils/useStudyTimeTracker';
+import { LibraryContextMeter } from './LibraryContextMeter';
 import { StudyTimeStackedCard } from './StudyTimeStackedCard';
 
 interface UsageModalProps {
@@ -61,6 +68,7 @@ function fmtBytes(bytes: number): string {
 export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
   const [summary, setSummary] = useState<UsageDashboardSummary | null>(null);
   const [studyTime, setStudyTime] = useState<StudyTimeSummary | null>(null);
+  const [libComposition, setLibComposition] = useState<LibraryCompositionSummary | null>(null);
   const [activeTab, setActiveTab] = useState<'study' | 'api'>('study');
   const [loading, setLoading] = useState(false);
   const [projectIdInput, setProjectIdInput] = useState('');
@@ -76,12 +84,14 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
   const load = async (forceDetect = false) => {
     setLoading(true);
     try {
-      const [data, st] = await Promise.all([
+      const [data, st, comp] = await Promise.all([
         fetchUsageSummary(forceDetect),
         fetchStudyTimeSummary(getLocalYmd()).catch(() => null),
+        fetchLibraryComposition(forceDetect).catch(() => null),
       ]);
       setSummary(data);
       if (st) setStudyTime(st);
+      if (comp) setLibComposition(comp);
       setProjectIdInput(data.cloud.gcpProjectId || '');
       setBillingIdInput(data.cloud.gcpBillingAccountId || '');
       setFreeCreditInput(String(data.quota?.freeCreditUsd ?? 0));
@@ -253,16 +263,23 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
           {activeTab === 'study' ? (
-            <StudyTimeStackedCard
-              summary={studyTime}
-              loading={loading && !studyTime}
-              onOpenDocument={onOpenDocument}
-              onReset={async () => {
-                if (!window.confirm('確定要清空所有板塊與文章的研讀時間紀錄嗎？')) return;
-                const res = await resetStudyTimeApi();
-                setStudyTime(res.summary);
-              }}
-            />
+            <div className="space-y-4">
+              <StudyTimeStackedCard
+                summary={studyTime}
+                loading={loading && !studyTime}
+                onOpenDocument={onOpenDocument}
+                onReset={async () => {
+                  if (!window.confirm('確定要清空所有板塊與文章的研讀時間紀錄嗎？')) return;
+                  const res = await resetStudyTimeApi();
+                  setStudyTime(res.summary);
+                }}
+              />
+              <LibraryContextMeter
+                summary={libComposition}
+                loading={loading && !libComposition}
+                onRefresh={() => void load(true)}
+              />
+            </div>
           ) : !summary ? (
             <div className="py-12 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
               正在載入用量統計…
