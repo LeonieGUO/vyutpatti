@@ -1,13 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Archive,
   ArrowRight,
   BookOpen,
+  BookOpenText,
+  Command,
+  Database,
   FileText,
   Folder,
+  GitBranch,
   Hash,
+  Keyboard,
+  Languages,
+  Library,
   Loader2,
+  Maximize2,
+  Network,
   Search,
   Sparkles,
+  StickyNote,
+  Sun,
+  Type,
   User,
   X,
 } from 'lucide-react';
@@ -28,6 +41,9 @@ interface ReaderSearchModalProps {
   folders: FolderRecord[];
   onClose: () => void;
   onJumpToDoc: (docId: string, paragraphId?: string) => void;
+  onNavigateView?: (viewId: string) => void;
+  onCycleTheme?: () => void;
+  onToggleFocusMode?: () => void;
 }
 
 const MATCH_FIELD_LABELS: Record<
@@ -100,6 +116,9 @@ export function ReaderSearchModal({
   folders,
   onClose,
   onJumpToDoc,
+  onNavigateView,
+  onCycleTheme,
+  onToggleFocusMode,
 }: ReaderSearchModalProps) {
   const { t } = useI18n();
   const [query, setQuery] = useState(initialQuery);
@@ -115,6 +134,143 @@ export function ReaderSearchModal({
     for (const f of folders) m.set(f.id, f.name);
     return m;
   }, [folders]);
+
+  const quickCommands = useMemo(() => {
+    const cmds: Array<{
+      id: string;
+      label: string;
+      hint: string;
+      keywords: string;
+      icon: typeof BookOpen;
+      run: () => void;
+    }> = [];
+    if (onNavigateView) {
+      cmds.push(
+        {
+          id: 'view-reader',
+          label: t('雙語學術閱讀器', 'Bilingual Academic Reader'),
+          hint: t('閱讀', 'Reader'),
+          keywords: 'reader 閱讀 論文 精讀 pdf',
+          icon: BookOpenText,
+          run: () => onNavigateView('reader'),
+        },
+        {
+          id: 'view-lexicon',
+          label: t('西夏語辭書查詢', 'Tangut Lexicon & Wenhai'),
+          hint: t('韓・李・文海・韻圖', 'Han · Li · Wenhai'),
+          keywords: 'lexicon dict dictionary 辭書 詞典 字典 文海 反切 韻圖 手寫 韓小忙 李範文 wenhai rhyme',
+          icon: BookOpen,
+          run: () => onNavigateView('lexicon'),
+        },
+        {
+          id: 'view-corpus',
+          label: t('西夏語語料庫', 'Tangut Corpus & Grammar KB'),
+          hint: t('語料・豎排・語法', 'Corpus · Classics'),
+          keywords: 'corpus 語料 語料庫 古籍 豎排 語法 勘同',
+          icon: Library,
+          run: () => onNavigateView('corpus'),
+        },
+        {
+          id: 'view-syntax',
+          label: t('UD 句法與依存樹', 'UD Syntax & Dependency Trees'),
+          hint: 'Grew-match · SVG',
+          keywords: 'syntax ud tree grew 句法 依存樹 統計',
+          icon: GitBranch,
+          run: () => onNavigateView('syntax'),
+        },
+        {
+          id: 'view-catalog',
+          label: t('存世西夏文獻總目', 'Extant Tangut Catalogs'),
+          hint: t('9 大目錄體系', '9 Catalogs'),
+          keywords: 'catalog catalogue 目錄 總目 黑水城 俄藏 babelstone tang inv',
+          icon: Archive,
+          run: () => onNavigateView('catalog'),
+        },
+        {
+          id: 'view-ime',
+          label: t('西夏文在線輸入法', 'Online Tangut IME'),
+          hint: t('四角・夏漢・擬音', 'Four-Corner · GHC'),
+          keywords: 'ime input 輸入法 四角號碼 夏漢序號',
+          icon: Keyboard,
+          run: () => onNavigateView('ime'),
+        },
+        {
+          id: 'view-converter',
+          label: t('西夏語字體轉換器', 'Tangut Font Converter'),
+          hint: 'JYS / TW ↔ Unicode',
+          keywords: 'converter font 轉換 轉碼 字體 景永時 jys unicode',
+          icon: Type,
+          run: () => onNavigateView('converter'),
+        },
+        {
+          id: 'view-gloss',
+          label: t('萊比錫標註工作室', 'OCR & Leipzig Gloss Studio'),
+          hint: 'Gloss · LaTeX',
+          keywords: 'gloss leipzig ocr 標註 萊比錫 梵語 藏語',
+          icon: Languages,
+          run: () => onNavigateView('gloss'),
+        },
+        {
+          id: 'view-notes',
+          label: t('筆記與書籤中心', 'Notes & Bookmarks Hub'),
+          hint: t('筆記', 'Notes'),
+          keywords: 'notes bookmarks 筆記 書籤',
+          icon: StickyNote,
+          run: () => onNavigateView('notes'),
+        },
+        {
+          id: 'view-kb',
+          label: t('跨文獻知識庫', 'Cross-Document Knowledge Base'),
+          hint: 'NotebookLM KB',
+          keywords: 'kb knowledge 知識庫 問答',
+          icon: Database,
+          run: () => onNavigateView('kb'),
+        },
+        {
+          id: 'view-review',
+          label: t('文獻綜述工作室', 'Literature Review Studio'),
+          hint: 'Forschungsgeschichte',
+          keywords: 'review 綜述 考釋史',
+          icon: Network,
+          run: () => onNavigateView('review'),
+        },
+      );
+    }
+    if (onToggleFocusMode) {
+      cmds.push({
+        id: 'action-focus',
+        label: t('切換專注精讀模式', 'Toggle Focus Reading Mode'),
+        hint: '⌘.',
+        keywords: 'focus zen 專注 沉浸 全屏',
+        icon: Maximize2,
+        run: onToggleFocusMode,
+      });
+    }
+    if (onCycleTheme) {
+      cmds.push({
+        id: 'action-theme',
+        label: t('切換閱讀主題（曜石 / 象牙 / 羊皮）', 'Switch Theme (Obsidian / Ivory / Sepia)'),
+        hint: t('主題', 'Theme'),
+        keywords: 'theme dark light obsidian ivory sepia 主題 深色 淺色 曜石 象牙 羊皮',
+        icon: Sun,
+        run: onCycleTheme,
+      });
+    }
+    return cmds;
+  }, [onNavigateView, onCycleTheme, onToggleFocusMode, t]);
+
+  const matchedCommands = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return quickCommands.slice(0, 8);
+    return quickCommands
+      .filter(
+        (c) =>
+          c.label.toLowerCase().includes(q) ||
+          c.hint.toLowerCase().includes(q) ||
+          c.keywords.toLowerCase().includes(q),
+      )
+      .slice(0, 5);
+  }, [query, quickCommands]);
 
   useEffect(() => {
     if (!open) return;
@@ -215,8 +371,8 @@ export function ReaderSearchModal({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t(
-              '檢索論文、專著（作者／題目／標題）或全庫全文關鍵詞（如：阿底峽、Atisa、十二國）…',
-              'Search papers, monographs (author/title/heading) or full-text keywords (e.g. Atisa, 阿底峽)…',
+              '檢索論文、作者、全文關鍵詞，或輸入工具名（如：文海、辭書、主題、專注）…',
+              'Search papers, authors, full text, or jump to tools (e.g. Wenhai, Lexicon, Theme, Focus)…',
             )}
             className="flex-1 bg-transparent text-sm focus:outline-none"
             style={{ color: 'var(--text-primary)' }}
@@ -331,46 +487,88 @@ export function ReaderSearchModal({
           )}
 
           {!query.trim() ? (
-            <div className="py-6 space-y-4">
-              <div className="text-center space-y-1.5">
-                <div
-                  className="text-sm font-medium"
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  {t('跨文獻學術檢索 · 支援作者、題目、章節標題與全文關鍵詞', 'Cross-Library Academic Search')}
-                </div>
-                <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                  {t(
-                    '自動支援繁簡互通（阿底峽 ↔ 阿底峡、十二國 ↔ 十二国）與梵藏拉丁變音符號容錯（Atisa ↔ Atiśa / Atīśa、Santideva ↔ Śāntideva）',
-                    'Automatic Traditional/Simplified folding & IAST/Wylie diacritic-insensitive matching (Atisa ↔ Atiśa, Santideva ↔ Śāntideva).',
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
-                <span className="text-[11px] mr-1" style={{ color: 'var(--text-muted)' }}>
-                  {t('快速試搜：', 'Try:')}
-                </span>
-                {QUICK_EXAMPLES.map((ex) => (
-                  <button
-                    key={ex}
-                    type="button"
-                    onClick={() => setQuery(ex)}
-                    className="px-2.5 py-1 rounded-full text-xs border transition hover:opacity-90 cursor-pointer"
-                    style={{
-                      borderColor: 'var(--border-subtle)',
-                      backgroundColor: 'var(--bg-subtle)',
-                      color: 'var(--text-secondary)',
-                    }}
+            <div className="py-4 space-y-5">
+              {matchedCommands.length > 0 && (
+                <section className="space-y-2">
+                  <div
+                    className="text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5"
+                    style={{ color: 'var(--text-muted)' }}
                   >
-                    {ex}
-                  </button>
-                ))}
+                    <Command className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+                    <span>{t('快速跳轉與指令', 'Quick Jump & Commands')}</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {matchedCommands.map((cmd) => {
+                      const Icon = cmd.icon;
+                      return (
+                        <button
+                          key={cmd.id}
+                          type="button"
+                          onClick={() => {
+                            cmd.run();
+                            onClose();
+                          }}
+                          className="nav-row flex items-center justify-between gap-2 px-3 py-2 text-left border cursor-pointer"
+                          style={{
+                            borderColor: 'var(--border-hairline)',
+                            backgroundColor: 'var(--bg-card)',
+                          }}
+                        >
+                          <span className="inline-flex items-center gap-2 min-w-0">
+                            <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                            <span
+                              className="text-[12.5px] font-medium truncate"
+                              style={{ color: 'var(--text-primary)' }}
+                            >
+                              {cmd.label}
+                            </span>
+                          </span>
+                          <span
+                            className="text-[10.5px] font-mono shrink-0"
+                            style={{ color: 'var(--text-muted)' }}
+                          >
+                            {cmd.hint}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              <div className="text-center space-y-1.5 pt-2 border-t" style={{ borderColor: 'var(--border-hairline)' }}>
+                <div
+                  className="text-xs font-medium"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  {t('跨文獻學術檢索 · 繁簡互通與梵藏變音符號容錯', 'Cross-Library Academic Search · Script & Diacritic Folding')}
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+                  <span className="text-[11px] mr-1" style={{ color: 'var(--text-muted)' }}>
+                    {t('快速試搜：', 'Try:')}
+                  </span>
+                  {QUICK_EXAMPLES.map((ex) => (
+                    <button
+                      key={ex}
+                      type="button"
+                      onClick={() => setQuery(ex)}
+                      className="px-2.5 py-1 rounded-full text-xs border transition hover:opacity-90 cursor-pointer"
+                      style={{
+                        borderColor: 'var(--border-subtle)',
+                        backgroundColor: 'var(--bg-subtle)',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      {ex}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           ) : result &&
             result.documents.length === 0 &&
             result.groupedPassages.length === 0 &&
+            matchedCommands.length === 0 &&
             !loading ? (
             <div className="py-12 text-center space-y-2">
               <div className="text-sm" style={{ color: 'var(--text-secondary)' }}>
@@ -385,6 +583,43 @@ export function ReaderSearchModal({
             </div>
           ) : (
             <>
+              {/* Section 0: Matching Quick Navigation Commands */}
+              {matchedCommands.length > 0 && (
+                <section className="space-y-1.5">
+                  <div
+                    className="text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    <Command className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+                    <span>{t('快速跳轉與指令', 'Quick Jump & Commands')}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {matchedCommands.map((cmd) => {
+                      const Icon = cmd.icon;
+                      return (
+                        <button
+                          key={cmd.id}
+                          type="button"
+                          onClick={() => {
+                            cmd.run();
+                            onClose();
+                          }}
+                          className="nav-row inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-[12px] font-medium cursor-pointer"
+                          style={{
+                            borderColor: 'var(--border-accent)',
+                            backgroundColor: 'var(--accent-soft)',
+                            color: 'var(--text-primary)',
+                          }}
+                        >
+                          <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                          <span>{cmd.label}</span>
+                          <span className="text-[10.5px] font-mono opacity-70">{cmd.hint}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
               {/* Section 1: Matching Papers & Monographs */}
               {(scope === 'all' || scope === 'metadata') &&
                 result &&

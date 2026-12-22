@@ -215,6 +215,18 @@
       --seg-track: rgba(255, 255, 255, 0.045);
       --seg-thumb: rgba(255, 255, 255, 0.12);
       --emerald: #34d399;
+      --status-verified-fg: #6ee7b7;
+      --status-verified-bg: rgba(52, 211, 153, 0.14);
+      --status-verified-border: rgba(52, 211, 153, 0.30);
+      --status-info-fg: #7dd3fc;
+      --status-info-bg: rgba(56, 189, 248, 0.13);
+      --status-info-border: rgba(56, 189, 248, 0.28);
+      --status-warn-fg: #fcd34d;
+      --status-warn-bg: rgba(245, 158, 11, 0.11);
+      --status-warn-border: rgba(245, 158, 11, 0.30);
+      --status-danger-fg: #fca5a5;
+      --status-danger-bg: rgba(239, 68, 68, 0.12);
+      --status-danger-border: rgba(248, 113, 113, 0.35);
       --shadow-card: 0 20px 52px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       --show-atmosphere: 1;
       --headline-1-from: #ffffff;
@@ -248,6 +260,18 @@
       --seg-track: rgba(46, 36, 24, 0.06);
       --seg-thumb: rgba(255, 254, 251, 0.95);
       --emerald: #047857;
+      --status-verified-fg: #047857;
+      --status-verified-bg: rgba(4, 120, 87, 0.10);
+      --status-verified-border: rgba(4, 120, 87, 0.28);
+      --status-info-fg: #0369a1;
+      --status-info-bg: rgba(3, 105, 161, 0.10);
+      --status-info-border: rgba(3, 105, 161, 0.28);
+      --status-warn-fg: #9a5b08;
+      --status-warn-bg: rgba(154, 91, 8, 0.10);
+      --status-warn-border: rgba(154, 91, 8, 0.28);
+      --status-danger-fg: #b91c1c;
+      --status-danger-bg: rgba(185, 28, 28, 0.09);
+      --status-danger-border: rgba(185, 28, 28, 0.28);
       --shadow-card: 0 12px 32px -14px rgba(46, 36, 24, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
       --show-atmosphere: 1;
       --headline-1-from: #1f1a14;
@@ -281,6 +305,18 @@
       --seg-track: rgba(62, 43, 24, 0.075);
       --seg-thumb: rgba(252, 246, 234, 0.95);
       --emerald: #065f46;
+      --status-verified-fg: #065f46;
+      --status-verified-bg: rgba(6, 95, 70, 0.12);
+      --status-verified-border: rgba(6, 95, 70, 0.28);
+      --status-info-fg: #075985;
+      --status-info-bg: rgba(7, 89, 133, 0.11);
+      --status-info-border: rgba(7, 89, 133, 0.28);
+      --status-warn-fg: #854d0e;
+      --status-warn-bg: rgba(133, 77, 14, 0.12);
+      --status-warn-border: rgba(133, 77, 14, 0.30);
+      --status-danger-fg: #991b1b;
+      --status-danger-bg: rgba(153, 27, 27, 0.11);
+      --status-danger-border: rgba(153, 27, 27, 0.30);
       --shadow-card: 0 14px 36px -14px rgba(62, 43, 24, 0.18), inset 0 1px 0 rgba(255, 250, 240, 0.72);
       --show-atmosphere: 1;
       --headline-1-from: #2a1e13;
@@ -387,8 +423,6 @@
     [data-theme="sepia"] .lex-search-card,
     [data-theme="ivory"] .rubbing-card,
     [data-theme="sepia"] .rubbing-card,
-    [data-theme="ivory"] .reader-card,
-    [data-theme="sepia"] .reader-card,
     [data-theme="ivory"] .reader-side,
     [data-theme="sepia"] .reader-side,
     [data-theme="ivory"] .reader-toolbar,
@@ -706,8 +740,246 @@
     .btn-glass.primary { background: var(--cta-bg); border-color: var(--border-accent); color: var(--cta-fg); }
     .btn-glass.primary:hover { background: var(--cta-bg-hover); }
 
-    /* 3×3 Portal Grid */
-    .portal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 48px; }
+    /* 2-Tier Portal Layout (Workspaces + Compact Philological Tools) */
+    .portal-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 0 0 12px 4px;
+    }
+    .portal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 32px; }
+    .portal-tools-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 48px; }
+    .portal-tool-card {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 13px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 160ms ease, border-color 160ms ease, transform 150ms ease;
+    }
+    .portal-tool-card:hover { background-color: var(--bg-card-hover); border-color: var(--border-accent); transform: translateY(-1px); text-decoration: none; }
+    .portal-tool-card .card-icon { width: 32px; height: 32px; border-radius: 9px; margin-top: 2px; }
+    .portal-tool-card .card-icon svg { width: 16px; height: 16px; }
+    .portal-tool-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .portal-tool-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .portal-tool-head h3 { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.35; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .portal-tool-desc { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .portal-tool-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 2px; font-size: 10.5px; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    @media (max-width: 960px) {
+      .portal-grid, .portal-tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .portal-grid, .portal-tools-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Clean Single-Row Underline Tabs (Lexicon & Corpus) */
+    .underline-tabs {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      border-bottom: 1px solid var(--border-hairline);
+      margin-bottom: 14px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .underline-tabs::-webkit-scrollbar { display: none; }
+    .underline-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      transition: color 140ms ease, background 140ms ease;
+    }
+    .underline-tab:hover:not(.is-active) { color: var(--text-primary); background: var(--bg-subtle); }
+    .underline-tab.is-active { color: var(--text-primary); font-weight: 600; }
+    .underline-tab.is-active svg { color: var(--accent); }
+    .underline-tab.is-active::after {
+      content: "";
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: -1px;
+      height: 2px;
+      border-radius: 2px 2px 0 0;
+      background: var(--accent);
+    }
+
+    /* Lexicon Lookup Assistant Chips */
+    .lex-assist-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .lex-assist-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-right: 2px;
+    }
+    .lex-assist-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .lex-assist-chip:hover { color: var(--text-primary); background: var(--bg-card-hover); }
+    .lex-assist-chip.is-active {
+      background: var(--accent-soft);
+      border-color: var(--border-accent);
+      color: var(--accent);
+    }
+
+    /* Quick Command Trigger & Modal (⌘K) */
+    .cmd-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      width: 100%;
+      max-width: 440px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: border-color 150ms ease, background 150ms ease;
+      margin: 0 auto 14px;
+    }
+    .cmd-trigger:hover { border-color: var(--border-accent); background: var(--bg-card-hover); color: var(--text-primary); }
+    .cmd-kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-hairline);
+    }
+    .cmd-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(0, 0, 0, 0.56);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 9vh 16px 16px;
+    }
+    .cmd-backdrop.is-open { display: flex; }
+    .cmd-modal {
+      width: 100%;
+      max-width: 560px;
+      max-height: 76vh;
+      border-radius: 16px;
+      background: var(--bg-chrome);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .cmd-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .cmd-head input {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 14px;
+    }
+    .cmd-list {
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .cmd-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 0;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 120ms ease;
+    }
+    .cmd-item:hover { background: var(--bg-card-hover); }
+    .cmd-item-sub { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    /* Focus Reading Mode (⌘.) */
+    body.reader-focus .topbar,
+    body.reader-focus .statusbar,
+    body.reader-focus #reader-outline-pane,
+    body.reader-focus #reader-notes-pane { display: none !important; }
+    body.reader-focus .container { max-width: 100%; padding-top: 16px; }
+    .focus-exit-pill {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 95;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-accent);
+      background: var(--bg-chrome);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    body.reader-focus .focus-exit-pill { display: inline-flex; }
     .portal-card {
       position: relative;
       display: flex;
@@ -2337,18 +2609,21 @@
       font-size: 12px;
       width: 100%;
     }
+    /* Airy Editorial Document Flow for Online Reader */
     .reader-card {
       border-radius: 14px;
-      padding: 18px 22px;
-      margin-bottom: 14px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      transition: border-color 140ms ease, background 140ms ease;
+      padding: 16px 20px;
+      margin-bottom: 8px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom-color: var(--border-hairline);
+      transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
     }
-    .reader-card:hover { border-color: var(--border-accent); }
+    .reader-card:hover { background: var(--bg-card); border-color: var(--border-hairline); }
     .reader-card.is-active {
+      background: var(--bg-surface);
       border-color: var(--border-accent);
-      box-shadow: 0 0 0 1px var(--accent-soft);
+      box-shadow: inset 3px 0 0 var(--accent);
     }
     .reader-meta-row {
       display: flex;
@@ -3344,6 +3619,10 @@
         </nav>
 
         <div class="top-actions">
+          <button type="button" class="mini-act" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;" onclick="window.VyutpattiCmd.open()" title="快速跳轉與指令 (⌘K / Ctrl+K)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span class="cmd-kbd" style="border:0;background:transparent;padding:0;">⌘K</span>
+          </button>
           <div class="lang-seg" role="group" aria-label="Language Switcher">
             <button type="button" id="btn-zh" class="is-active" onclick="setLang('zh')">中文</button>
             <button type="button" id="btn-en" onclick="setLang('en')">EN</button>
@@ -3381,6 +3660,17 @@
             <span class="en-only">Instant browser Tangut dictionary, Unicode IME, V1.5 font converter &amp; Leipzig corpus — plus a local full philological reader &amp; NotebookLM knowledge base.</span>
           </p>
 
+          <button type="button" class="cmd-trigger" onclick="window.VyutpattiCmd.open()">
+            <span style="display:inline-flex;align-items:center;gap:8px;overflow:hidden;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                <span class="zh-only">快速跳轉辭書、《文海》、語料庫、文獻總目或切換主題…</span>
+                <span class="en-only">Jump to Lexicon, Wenhai, Corpus, Catalogs, or switch theme…</span>
+              </span>
+            </span>
+            <span class="cmd-kbd">⌘K</span>
+          </button>
+
           <div class="hero-actions">
             <button type="button" class="btn-glass primary" onclick="window.VyutpattiWeb.show('lexicon')">
               <span class="nav-dot"></span>
@@ -3388,29 +3678,15 @@
             </button>
             <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.show('reader')">
               <span class="nav-dot"></span>
-              <span class="zh-only">文本閱讀器測試用頁（Ma 2025）</span><span class="en-only">Reader Test Page (Ma 2025)</span>
+              <span class="zh-only">閱讀器體驗（Ma 2025）</span><span class="en-only">Reader Demo (Ma 2025)</span>
             </button>
-            <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.show('catalog')">
-              <span class="nav-dot"></span>
-              <span class="zh-only">存世西夏文獻檢索 (27,058)</span><span class="en-only">Tangut Manuscripts (27,058)</span>
-            </button>
-            <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.show('ime')">
-              <span class="zh-only">線上西夏輸入法</span><span class="en-only">Online Tangut IME</span>
-            </button>
-            <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.show('corpus', { tab: 'ancient' })">
-              <span class="nav-dot"></span>
-              <span class="zh-only">古籍豎排 · 《碎金》 (116)</span><span class="en-only">Vertical Book · Suijin (116)</span>
-            </button>
-            <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.show('corpus')">
-              <span class="zh-only">語料庫測試用頁</span><span class="en-only">Corpus Test Page</span>
-            </button>
-            <a class="btn-glass" href="https://github.com/LeonieGUO/vyutpatti" target="_blank" rel="noopener">GitHub ↗</a>
             <a class="btn-glass" href="https://doi.org/10.5281/zenodo.25386035" target="_blank" rel="noopener">DOI · 25386035</a>
           </div>
         </section>
 
-        <!-- 3×3 Portal Grid -->
+        <!-- 2-Tier Portal Grid: Workspaces (3) + Philological Tools (6) -->
         <section id="modules" aria-label="Core Philological Modules">
+          <div class="portal-section-label"><span class="zh-only">工作台</span><span class="en-only">Workspaces</span></div>
           <div class="portal-grid">
             <!-- 1. Reader (LIVE DEMO — Ma 2025 Open Access!) -->
             <button type="button" class="portal-card" onclick="window.VyutpattiWeb.show('reader')">
@@ -3422,25 +3698,19 @@
                     </div>
                     <div class="card-titles">
                       <h2><span class="zh-only">文本閱讀器</span><span class="en-only">Bilingual Academic Reader</span></h2>
-                      <div class="card-sub"><span class="zh-only">多語文獻 · 筆記 · 知識庫 · 綜述</span><span class="en-only">Multilingual Papers · Notes · KB · Review</span></div>
+                      <div class="card-sub"><span class="zh-only">多語文獻 · 腳註同步 · 筆記 · 知識庫</span><span class="en-only">Multilingual Papers · Footnotes · Notes · KB</span></div>
                     </div>
                   </div>
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
                 <p class="card-desc">
-                  <span class="zh-only">多語言論文、專著精讀（內建萊比錫標注法）；個人讀書筆記；知識庫；文獻綜述</span>
-                  <span class="en-only">Close reading of multilingual papers &amp; monographs (with built-in Leipzig glossing); personal study notes; cross-document Knowledge Base; Forschungsgeschichte reviews</span>
+                  <span class="zh-only">多語言論文與專著精讀，內建萊比錫逐詞標註、同步腳註與 HMST 引著規範；線上附 Ma (2025) 完整雙語測試文獻。</span>
+                  <span class="en-only">Close reading of multilingual papers with built-in Leipzig glossing, synced footnotes &amp; HMST standards; includes full Ma (2025) demo.</span>
                 </p>
               </div>
-              <div class="card-foot" style="flex-direction:column;align-items:flex-start;gap:6px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;flex-wrap:wrap;">
-                  <span class="live-pill">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
-                  <span class="micro-badge">276 段 · 94 註 · 38 Gloss</span>
-                </div>
-                <div style="font-size:11px;line-height:1.45;color:var(--text-muted);text-align:left;">
-                  <span class="zh-only">測試用文章：Ma_2025_Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources</span>
-                  <span class="en-only">Test Article: Ma_2025_Two Early Biographical Accounts of Atiśa Preserved in Tangut Sources</span>
-                </div>
+              <div class="card-foot">
+                <span class="live-pill">● <span class="zh-only">點開即用 · Ma 2025</span><span class="en-only">Live · Ma 2025</span></span>
+                <span class="micro-badge">276 段 · 94 註 · 38 Gloss</span>
               </div>
             </button>
 
@@ -3460,8 +3730,8 @@
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
                 <p class="card-desc">
-                  <span class="zh-only">收錄《碎金》豎排筒子頁古籍原文（12 葉）與 116 條萊比錫標註，及《居庸關雲台東壁〈造塔功德記〉》177 條萊比錫語料與 264 條四語勘同，一鍵複製 LaTeX / Obsidian / Typst。</span>
-                  <span class="en-only">Includes the vertical woodblock edition of Suijin (12 folios, 116 Leipzig glosses) plus 177 Juyongguan Leipzig clauses &amp; 264 4-language parallels, with 1-click LaTeX / Obsidian / Typst export.</span>
+                  <span class="zh-only">收錄《碎金》豎排筒子頁古籍原典（12 葉）與 116 條標註，及居庸關 177 條萊比錫語料與 264 條四語勘同，一鍵複製 LaTeX / Typst。</span>
+                  <span class="en-only">Vertical woodblock edition of Suijin (12 folios, 116 glosses) plus 177 Juyongguan clauses &amp; 264 4-language parallels, 1-click LaTeX / Typst export.</span>
                 </p>
               </div>
               <div class="card-foot">
@@ -3486,8 +3756,8 @@
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
                 <p class="card-desc">
-                  <span class="zh-only">整合韓小忙《西夏文詞典》（25,209 條）、李範文《簡明夏漢字典》（4,505 條）、《文海》查字與平聲 97 韻原刻影印（BabelStone）、742 部件與形近字比對，並自動連結語料庫例句。</span>
-                  <span class="en-only">Integrates Han Xiaomang (25,209), Li Fanwen (4,505), Wenhai facsimile lookup &amp; 97 rhymes (BabelStone), 742-radical &amp; visual similarity search, and linked Tangut corpus examples.</span>
+                  <span class="zh-only">整合韓小忙《西夏文詞典》、李範文《簡明夏漢字典》、手寫查字、《文海》反切鏈與西夏韻圖，支援部首、形近字與語料例句聯查。</span>
+                  <span class="en-only">Integrates Han Xiaomang, Li Fanwen, handwriting lookup, Wenhai facsimile &amp; fanqie chains, Tangut rhyme chart, radicals &amp; linked corpus examples.</span>
                 </p>
               </div>
               <div class="card-foot">
@@ -3495,160 +3765,133 @@
                 <span class="micro-badge">29,714 entries</span>
               </div>
             </button>
+          </div>
 
+          <div class="portal-section-label"><span class="zh-only">語文學工具</span><span class="en-only">Philological Tools</span></div>
+          <div class="portal-tools-grid">
             <!-- 4. Automated Tangut Glosser (Live Showcase: 《碎金》 + Desktop MLX) -->
-            <button type="button" class="portal-card" onclick="window.VyutpattiWeb.show('corpus', { tab: 'ancient' })">
-              <div>
-                <div class="card-top">
-                  <div class="card-head">
-                    <div class="card-icon" style="color:#f59e0b">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/></svg>
-                    </div>
-                    <div class="card-titles">
-                      <h2><span class="zh-only">西夏語自動萊比錫標注法</span><span class="en-only">Automated Tangut Glosser</span></h2>
-                      <div class="card-sub">《碎金》116 條 · 《俄藏15》69 條成果展示</div>
-                    </div>
-                  </div>
+            <button type="button" class="portal-tool-card" onclick="window.VyutpattiWeb.show('corpus', { tab: 'ancient' })">
+              <div class="card-icon" style="color:#f59e0b">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/></svg>
+              </div>
+              <div class="portal-tool-body">
+                <div class="portal-tool-head">
+                  <h3><span class="zh-only">西夏語自動萊比錫標注法</span><span class="en-only">Automated Tangut Glosser</span></h3>
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
-                <p class="card-desc">
-                  <span class="zh-only">線上檢視《碎金》（12 葉豎排古籍・116 條）與《俄藏15·大般若波羅蜜多經》（精選卷首與彩版・69 條）GX2024.11 萊比錫標註成果；本機端支援離線全部功能。</span>
-                  <span class="en-only">Live showcase: complete Suijin (12 folios, 116 glosses) &amp; Ezang 15 Mahāprajñāpāramitā Sūtra (69 glosses) in GX2024.11; full offline capabilities supported in the local desktop app.</span>
+                <p class="portal-tool-desc">
+                  <span class="zh-only">《碎金》（116 條）與《俄藏15》（69 條）GX2024.11 標註工作流成果展示。</span>
+                  <span class="en-only">Live GX2024.11 workflow showcase: Suijin (116) &amp; Ezang 15 (69) glosses.</span>
                 </p>
-              </div>
-              <div class="card-foot">
-                <span class="live-pill">● <span class="zh-only">《碎金》／《俄藏15》展示</span><span class="en-only">Live · Suijin &amp; Ezang 15</span></span>
-                <span class="micro-badge">GX2024.11 · MLX V3</span>
+                <div class="portal-tool-meta">
+                  <span style="color:var(--status-verified-fg);">● <span class="zh-only">成果展示</span><span class="en-only">Live Demo</span></span>
+                  <span>GX2024.11 · MLX</span>
+                </div>
               </div>
             </button>
 
             <!-- 5. UD Syntax Workbench (Desktop) -->
-            <a class="portal-card" href="https://github.com/LeonieGUO/vyutpatti#5-universal-dependencies-syntax-search-statistics-tree-visualization--cross-linguistic-typology" target="_blank" rel="noopener">
-              <div>
-                <div class="card-top">
-                  <div class="card-head">
-                    <div class="card-icon" style="color:#a78bfa">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
-                    </div>
-                    <div class="card-titles">
-                      <h2><span class="zh-only">句法檢索、統計與依存樹視覺化</span><span class="en-only">UD Syntax &amp; Dependency Trees</span></h2>
-                      <div class="card-sub">UD_Tangut-MiCA · Grew-match · 5 Treebanks</div>
-                    </div>
-                  </div>
+            <a class="portal-tool-card" href="https://github.com/LeonieGUO/vyutpatti#5-universal-dependencies-syntax-search-statistics-tree-visualization--cross-linguistic-typology" target="_blank" rel="noopener">
+              <div class="card-icon" style="color:#a78bfa">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+              </div>
+              <div class="portal-tool-body">
+                <div class="portal-tool-head">
+                  <h3><span class="zh-only">UD 句法與依存樹</span><span class="en-only">UD Syntax &amp; Trees</span></h3>
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
-                <p class="card-desc">
-                  <span class="zh-only">Grew-match 句法模式檢索、兩部佛經統計對比、SVG／LaTeX 依存樹繪製，以及漢藏／梵巴 5 語系類型學比對。</span>
-                  <span class="en-only">Grew-match structural queries, dual-sūtra statistics, SVG/LaTeX dependency trees &amp; 5-treebank Sino-Tibetan / Indic typology.</span>
+                <p class="portal-tool-desc">
+                  <span class="zh-only">Grew-match 句法檢索、佛經統計對比與 SVG／LaTeX 依存樹視覺化。</span>
+                  <span class="en-only">Grew-match structural queries, dual-sūtra stats &amp; SVG/LaTeX dependency trees.</span>
                 </p>
-              </div>
-              <div class="card-foot">
-                <span class="card-metric"><span class="dot" style="background:#a78bfa"></span><span><span class="zh-only">本機完整版</span><span class="en-only">Desktop App</span></span></span>
-                <span class="micro-badge">Grew-match · SVG</span>
+                <div class="portal-tool-meta">
+                  <span><span class="zh-only">本機完整版</span><span class="en-only">Desktop App</span></span>
+                  <span>UD_Tangut-MiCA</span>
+                </div>
               </div>
             </a>
 
             <!-- 6. Extant Tangut Manuscripts Search (Unified 9 Catalogs!) -->
-            <button type="button" class="portal-card" onclick="window.VyutpattiWeb.show('catalog')">
-              <div>
-                <div class="card-top">
-                  <div class="card-head">
-                    <div class="card-icon" style="color:#f472b6">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="4" width="20" height="5" rx="2"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
-                    </div>
-                    <div class="card-titles">
-                      <h2><span class="zh-only">存世西夏文獻檢索</span><span class="en-only">Extant Tangut Manuscripts Search</span></h2>
-                      <div class="card-sub">27,058 Entries · Zhang 2024 + 1963/77/99/15 + BabelStone</div>
-                    </div>
-                  </div>
+            <button type="button" class="portal-tool-card" onclick="window.VyutpattiWeb.show('catalog')">
+              <div class="card-icon" style="color:#f472b6">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="4" width="20" height="5" rx="2"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
+              </div>
+              <div class="portal-tool-body">
+                <div class="portal-tool-head">
+                  <h3><span class="zh-only">存世西夏文獻檢索</span><span class="en-only">Extant Tangut Catalogs</span></h3>
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
-                <p class="card-desc">
-                  <span class="zh-only">統合張恩輔《存世西夏及黑水城文獻總目録（2024）》、戈・克 1963《西夏文寫本與刊本》、西田 1977、克氏 1999、2015《解題目錄》與魏安 BabelStone 特藏號（ТАНГ/Tang）／登記號／書題／EAP140 對照。</span>
-                  <span class="en-only">Unified search across Zhang Enfu (2024), Gorbacheva &amp; Kyčanov (1963), Nishida (1977), Kyčanov (1999), Hui &amp; Duan (2015), and Andrew West’s BabelStone Tang/Inv/Titles/EAP140 concordances.</span>
+                <p class="portal-tool-desc">
+                  <span class="zh-only">統合張恩輔 2024、俄藏目錄與 BabelStone 9 大特藏號／登記號跨目錄對照。</span>
+                  <span class="en-only">Unified 9-catalog search: Zhang 2024, 1963/77/99/15 &amp; BabelStone Tang/Inv.</span>
                 </p>
-              </div>
-              <div class="card-foot">
-                <span class="live-pill">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
-                <span class="micro-badge">27,058 · 9 Catalogs</span>
+                <div class="portal-tool-meta">
+                  <span style="color:var(--status-verified-fg);">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
+                  <span>27,058 · 9 Catalogs</span>
+                </div>
               </div>
             </button>
 
-            <!-- 7. Tangut Font Converter (LIVE WEB!) -->
-            <button type="button" class="portal-card" onclick="window.VyutpattiWeb.show('converter')">
-              <div>
-                <div class="card-top">
-                  <div class="card-head">
-                    <div class="card-icon" style="color:#38bdf8">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-                    </div>
-                    <div class="card-titles">
-                      <h2><span class="zh-only">西夏語字體轉換器</span><span class="en-only">Tangut Font Converter</span></h2>
-                      <div class="card-sub">V1.5 Engine · JYS / TW / XMXH / L08 ↔ Unicode</div>
-                    </div>
-                  </div>
+            <!-- 7. Online Tangut IME (LIVE WEB!) -->
+            <button type="button" class="portal-tool-card" onclick="window.VyutpattiWeb.show('ime')">
+              <div class="card-icon" style="color:#2dd4bf">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
+              </div>
+              <div class="portal-tool-body">
+                <div class="portal-tool-head">
+                  <h3><span class="zh-only">西夏文在線輸入法</span><span class="en-only">Online Tangut IME</span></h3>
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
-                <p class="card-desc">
-                  <span class="zh-only">瀏覽器即時無損互轉景永時（XXZT）、台灣 tangut、新明細黑（XMXH）、李範文 L08 與標準 Unicode（本機版另支援 .docx 保留排版轉換）。</span>
-                  <span class="en-only">Instant browser lossless conversion across JYS (XXZT), TW tangut, XMXH PUA, Li Fanwen L08 &amp; Unicode (desktop app adds .docx conversion).</span>
+                <p class="portal-tool-desc">
+                  <span class="zh-only">四角號碼（a–e 上屏）、夏漢序號、GX2024.11／GHC 擬音或釋義輸入。</span>
+                  <span class="en-only">Four-Corner (a–e commit), Xia-Han IDs, GX2024.11/GHC readings or gloss.</span>
                 </p>
-              </div>
-              <div class="card-foot">
-                <span class="live-pill">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
-                <span class="micro-badge">V1.5 · 0 Token</span>
+                <div class="portal-tool-meta">
+                  <span style="color:var(--status-verified-fg);">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
+                  <span>6,175 Glyphs</span>
+                </div>
               </div>
             </button>
 
-            <!-- 8. Online Tangut IME (LIVE WEB!) -->
-            <button type="button" class="portal-card" onclick="window.VyutpattiWeb.show('ime')">
-              <div>
-                <div class="card-top">
-                  <div class="card-head">
-                    <div class="card-icon" style="color:#2dd4bf">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
-                    </div>
-                    <div class="card-titles">
-                      <h2><span class="zh-only">西夏文在線輸入法</span><span class="en-only">Online Tangut Input Method</span></h2>
-                      <div class="card-sub">6,175 Glyphs · Four-Corner · XHZD · Phonetic</div>
-                    </div>
-                  </div>
+            <!-- 8. Tangut Font Converter (LIVE WEB!) -->
+            <button type="button" class="portal-tool-card" onclick="window.VyutpattiWeb.show('converter')">
+              <div class="card-icon" style="color:#38bdf8">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+              </div>
+              <div class="portal-tool-body">
+                <div class="portal-tool-head">
+                  <h3><span class="zh-only">西夏語字體轉換器</span><span class="en-only">Tangut Font Converter</span></h3>
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
-                <p class="card-desc">
-                  <span class="zh-only">免安裝 Rime，網頁直接以四角號碼（a–e 快捷上屏）、夏漢序號、GX2024.11／GHC 擬音或中英文義輸入 Unicode 西夏文並一鍵查詞。</span>
-                  <span class="en-only">Type Unicode Tangut directly via Four-Corner (a–e quick commit), Xia-Han IDs, GX2024.11/GHC readings or CN/EN gloss, with 1-click lookup.</span>
+                <p class="portal-tool-desc">
+                  <span class="zh-only">無損互轉景永時（XXZT）、台灣 tangut、新明細黑與標準 Unicode。</span>
+                  <span class="en-only">Lossless JYS, TW tangut, XMXH, L08 ↔ Unicode conversion in browser.</span>
                 </p>
-              </div>
-              <div class="card-foot">
-                <span class="live-pill">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
-                <span class="micro-badge">Four-Corner · a–e</span>
+                <div class="portal-tool-meta">
+                  <span style="color:var(--status-verified-fg);">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
+                  <span>V1.5 · 0 Token</span>
+                </div>
               </div>
             </button>
 
             <!-- 9. Sanskrit & Classical Tibetan (Desktop) -->
-            <a class="portal-card" href="https://github.com/LeonieGUO/vyutpatti#2-automated-leipzig-interlinear-glossing--local-fine-tuned-tangut-nlp-model" target="_blank" rel="noopener">
-              <div>
-                <div class="card-top">
-                  <div class="card-head">
-                    <div class="card-icon" style="color:#818cf8">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
-                    </div>
-                    <div class="card-titles">
-                      <h2><span class="zh-only">佛教語文學常用語言文字自動萊比錫標注法</span><span class="en-only">Sanskrit &amp; Classical Tibetan Glosser</span></h2>
-                      <div class="card-sub">Sanskrit · Classical Tibetan · Buddhist Philology</div>
-                    </div>
-                  </div>
+            <a class="portal-tool-card" href="https://github.com/LeonieGUO/vyutpatti#2-automated-leipzig-interlinear-glossing--local-fine-tuned-tangut-nlp-model" target="_blank" rel="noopener">
+              <div class="card-icon" style="color:#818cf8">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+              </div>
+              <div class="portal-tool-body">
+                <div class="portal-tool-head">
+                  <h3><span class="zh-only">梵藏語文學標注器</span><span class="en-only">Sanskrit &amp; Tibetan Glosser</span></h3>
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
-                <p class="card-desc">
-                  <span class="zh-only">內建古典藏文無空格 Unicode ↔ EWTS 威利、天城體 ↔ IAST、DharmaMitra OCR 與 Tiro Devanagari / Charis SIL 字體。</span>
-                  <span class="en-only">Classical Tibetan Unicode↔EWTS Wylie, Devanagari↔IAST, DharmaMitra OCR bridge &amp; bundled Tiro Devanagari / Charis SIL typography.</span>
+                <p class="portal-tool-desc">
+                  <span class="zh-only">古典藏文 Unicode↔Wylie、天城體↔IAST 與 DharmaMitra OCR 標註。</span>
+                  <span class="en-only">Tibetan Unicode↔Wylie, Devanagari↔IAST &amp; DharmaMitra OCR glossing.</span>
                 </p>
-              </div>
-              <div class="card-foot">
-                <span class="card-metric"><span class="dot" style="background:#818cf8"></span><span><span class="zh-only">本機完整版</span><span class="en-only">Desktop App</span></span></span>
-                <span class="micro-badge">DharmaMitra · IAST</span>
+                <div class="portal-tool-meta">
+                  <span><span class="zh-only">本機完整版</span><span class="en-only">Desktop App</span></span>
+                  <span>DharmaMitra · IAST</span>
+                </div>
               </div>
             </a>
           </div>
@@ -4086,47 +4329,52 @@ npm start
           <button type="button" class="mini-act" onclick="window.VyutpattiWeb.show('home')">← <span class="zh-only">回首頁</span><span class="en-only">Portal</span></button>
         </div>
 
-        <!-- Unified Obsidian-Glass Search Card (4 Mode Tabs + Inline IME + Input + Quick Chips) -->
+        <!-- Primary View Underline Tabs (4 Philological Views) -->
+        <div class="underline-tabs" role="tablist" aria-label="Lexicon Primary Views">
+          <button type="button" id="lmode-general" class="underline-tab is-active" onclick="window.VyutpattiWeb.setLexMode('general')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span class="zh-only">綜合辭書檢索</span><span class="en-only">Dictionary Lookup</span>
+          </button>
+          <button type="button" id="lmode-wenhai" class="underline-tab" onclick="window.VyutpattiWeb.setLexMode('wenhai')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/></svg>
+            <span class="zh-only">《文海》查字</span><span class="en-only">Wenhai Facsimile</span>
+          </button>
+          <button type="button" id="lmode-chains" class="underline-tab" onclick="window.VyutpattiWeb.setLexMode('chains')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span class="zh-only">反切鏈</span><span class="en-only">Fanqie Chains</span>
+          </button>
+          <button type="button" id="lmode-chart" class="underline-tab" onclick="window.VyutpattiWeb.setLexMode('chart')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+            <span class="zh-only">西夏韻圖</span><span class="en-only">Rhyme Chart</span>
+          </button>
+        </div>
+
+        <!-- Unified Obsidian-Glass Search Card (Lookup Assistants + Inline IME + Input + Quick Chips) -->
         <div class="lex-search-card">
           <div class="lex-mode-row">
-            <div class="apple-seg" role="tablist" aria-label="Discovery Modes">
-              <button type="button" id="lmode-general" class="is-active" onclick="window.VyutpattiWeb.setLexMode('general')">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <span class="zh-only">綜合查詢</span><span class="en-only">Lexicon Search</span>
-              </button>
-              <button type="button" id="lmode-draw" onclick="window.VyutpattiWeb.setLexMode('draw')">
+            <div class="lex-assist-group" role="tablist" aria-label="Lookup Assistants">
+              <span class="lex-assist-label"><span class="zh-only">查字輔助：</span><span class="en-only">Assist:</span></span>
+              <button type="button" id="lmode-draw" class="lex-assist-chip" onclick="window.VyutpattiWeb.setLexMode('draw')">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/></svg>
                 <span class="zh-only">手寫查字</span><span class="en-only">Handwriting</span>
               </button>
-              <button type="button" id="lmode-radical" onclick="window.VyutpattiWeb.setLexMode('radical')">
+              <button type="button" id="lmode-radical" class="lex-assist-chip" onclick="window.VyutpattiWeb.setLexMode('radical')">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                <span class="zh-only">部首／部件查字</span><span class="en-only">Radical Lookup</span>
+                <span class="zh-only">部首部件</span><span class="en-only">Radicals</span>
               </button>
-              <button type="button" id="lmode-similar" onclick="window.VyutpattiWeb.setLexMode('similar')">
+              <button type="button" id="lmode-similar" class="lex-assist-chip" onclick="window.VyutpattiWeb.setLexMode('similar')">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/></svg>
-                <span class="zh-only">形近字比對</span><span class="en-only">Similar Glyphs</span>
+                <span class="zh-only">形近字</span><span class="en-only">Similar</span>
               </button>
-              <button type="button" id="lmode-chinese" onclick="window.VyutpattiWeb.setLexMode('chinese')">
+              <button type="button" id="lmode-chinese" class="lex-assist-chip" onclick="window.VyutpattiWeb.setLexMode('chinese')">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
-                <span class="zh-only">漢字查近義西夏字</span><span class="en-only">Chinese Semantic</span>
-              </button>
-              <button type="button" id="lmode-wenhai" onclick="window.VyutpattiWeb.setLexMode('wenhai')">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/></svg>
-                <span class="zh-only">《文海》查字</span><span class="en-only">Wenhai Lookup</span>
-              </button>
-              <button type="button" id="lmode-chains" onclick="window.VyutpattiWeb.setLexMode('chains')">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-                <span class="zh-only">反切鏈</span><span class="en-only">Fanqie Chains</span>
-              </button>
-              <button type="button" id="lmode-chart" onclick="window.VyutpattiWeb.setLexMode('chart')">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
-                <span class="zh-only">西夏韻圖</span><span class="en-only">Rhyme Chart</span>
+                <span class="zh-only">漢字反查</span><span class="en-only">By Chinese</span>
               </button>
             </div>
 
             <button type="button" id="lex-inline-ime-btn" class="mini-act" style="padding:5px 11px;font-size:11.5px;display:inline-flex;align-items:center;gap:6px;" onclick="window.VyutpattiWeb.toggleInlineIme()">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M7 16h10"/></svg>
-              <span class="zh-only">在線西夏文輸入法</span><span class="en-only">Tangut IME</span>
+              <span class="zh-only">在線西夏輸入法</span><span class="en-only">Tangut IME</span>
             </button>
           </div>
 
@@ -4316,7 +4564,7 @@ npm start
            VIEW 4: LIVE JUYONGGUAN LEIPZIG CORPUS & 4-LANGUAGE PARALLELS
            =================================================================== -->
       <section id="view-corpus" style="display:none;" aria-label="Juyongguan Verified Tangut Corpus">
-        <div class="ws-head">
+        <div class="ws-head" style="margin-bottom:10px;">
           <div class="ws-head-left">
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.show('home')">← <span class="zh-only">回首頁</span><span class="en-only">Portal</span></button>
             <div>
@@ -4324,18 +4572,19 @@ npm start
               <p id="corpus-view-sub" class="ws-sub"><span class="zh-only">《碎金》（12 葉 · 116 條）· 《俄藏15·大般若波羅蜜多經》（7 葉 · 69 條）— 機器識別與自動標註工作流效果展示</span><span class="en-only">Suijin (12 folios · 116) · Ezang 15 Mahāprajñāpāramitā (7 folios · 69) — Automated OCR &amp; Leipzig Glossing Workflow Showcase</span></p>
             </div>
           </div>
-          <div class="lang-seg">
-            <button type="button" id="ctab-ancient" onclick="window.VyutpattiWeb.setCorpusTab('ancient')"><span class="zh-only">自動標註展示 · 《碎金》／《俄藏15》</span><span class="en-only">Glosser Demo · Suijin / Ezang 15</span></button>
-            <button type="button" id="ctab-gloss" class="is-active" onclick="window.VyutpattiWeb.setCorpusTab('gloss')"><span class="zh-only">居庸關萊比錫 (177)</span><span class="en-only">Juyongguan (177)</span></button>
-            <button type="button" id="ctab-parallel" onclick="window.VyutpattiWeb.setCorpusTab('parallel')"><span class="zh-only">四語平行勘同 (264)</span><span class="en-only">Parallels (264)</span></button>
-            <button type="button" id="ctab-tinbreaker" onclick="window.VyutpattiWeb.setCorpusTab('tinbreaker')"><span class="zh-only">tinbreaker 西夏語料 (1,814)</span><span class="en-only">tinbreaker Texts (1,814)</span></button>
-          </div>
+        </div>
+
+        <div class="underline-tabs" role="tablist" aria-label="Corpus Sections">
+          <button type="button" id="ctab-ancient" class="underline-tab" onclick="window.VyutpattiWeb.setCorpusTab('ancient')"><span class="zh-only">自動標註展示 · 《碎金》／《俄藏15》</span><span class="en-only">Glosser Demo · Suijin / Ezang 15</span></button>
+          <button type="button" id="ctab-gloss" class="underline-tab is-active" onclick="window.VyutpattiWeb.setCorpusTab('gloss')"><span class="zh-only">居庸關萊比錫 (177)</span><span class="en-only">Juyongguan (177)</span></button>
+          <button type="button" id="ctab-parallel" class="underline-tab" onclick="window.VyutpattiWeb.setCorpusTab('parallel')"><span class="zh-only">四語平行勘同 (264)</span><span class="en-only">Parallels (264)</span></button>
+          <button type="button" id="ctab-tinbreaker" class="underline-tab" onclick="window.VyutpattiWeb.setCorpusTab('tinbreaker')"><span class="zh-only">tinbreaker 西夏語料 (1,814)</span><span class="en-only">tinbreaker Texts (1,814)</span></button>
         </div>
 
         <!-- Workflow Showcase Disclaimer (shown on Automated Tangut Glosser tab) -->
-        <div id="ancient-workflow-notice" class="rubbing-card" style="display:none;border-color:rgba(245,158,11,0.35);background:rgba(245,158,11,0.06);">
+        <div id="ancient-workflow-notice" class="rubbing-card" style="display:none;border-color:var(--status-warn-border);background:var(--status-warn-bg);">
           <div style="display:flex;align-items:flex-start;gap:10px;font-size:12.5px;line-height:1.65;color:var(--text-secondary);">
-            <svg class="ui-ico ui-ico-md" style="color:#f59e0b;flex-shrink:0;margin-top:2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+            <svg class="ui-ico ui-ico-md" style="color:var(--status-warn-fg);flex-shrink:0;margin-top:2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
             <div>
               <span class="zh-only"><strong style="color:var(--text-primary);">工作流效果展示說明：</strong>本頁展示之語料皆 OCR 自《俄藏黑水城文獻》，所有 OCR 錄文與萊比錫標注法均為機器自動識別與生成，未經人工校對，僅作為對工作流的效果展示。</span>
               <span class="en-only"><strong style="color:var(--text-primary);">Workflow Demonstration Notice:</strong> The texts displayed on this page were OCR-extracted from the Russian Khara-Khoto Manuscripts (《俄藏黑水城文獻》). All OCR transcriptions and Leipzig interlinear glosses are machine-generated without manual proofreading and are presented solely as a demonstration of the workflow.</span>
@@ -4513,6 +4762,7 @@ npm start
                   <div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">
                     <button type="button" id="rtog-outline" class="mini-act is-active" onclick="window.VyutpattiWeb.toggleReaderPane('outline')"><span class="zh-only">導覽</span><span class="en-only">Outline</span></button>
                     <button type="button" id="rtog-notes" class="mini-act is-active" onclick="window.VyutpattiWeb.toggleReaderPane('notes')"><span class="zh-only">腳註 94</span><span class="en-only">Notes 94</span></button>
+                    <button type="button" id="rtog-focus" class="mini-act" onclick="window.VyutpattiCmd.toggleFocus()" title="專注精讀模式 (⌘.)"><span class="zh-only">專注</span><span class="en-only">Focus</span></button>
                   </div>
                 </div>
                 <div class="vr-doc-meta">
@@ -4616,6 +4866,24 @@ npm start
     </footer>
   </div>
 
+  <!-- Focus Mode Floating Exit Pill -->
+  <button type="button" class="focus-exit-pill" onclick="window.VyutpattiCmd.toggleFocus()">
+    <span class="zh-only">退出專注模式</span><span class="en-only">Exit Focus</span>
+    <span class="cmd-kbd">⌘.</span>
+  </button>
+
+  <!-- Quick Command Palette (⌘K) -->
+  <div id="cmd-backdrop" class="cmd-backdrop" onclick="if(event.target===this)window.VyutpattiCmd.close()">
+    <div class="cmd-modal" role="dialog" aria-modal="true" aria-label="Quick Command Palette">
+      <div class="cmd-head">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="cmd-input" type="text" placeholder="輸入模組或指令（如：辭書、文海、韻圖、碎金、文獻、輸入法、主題、專注）…" data-ph-zh="輸入模組或指令（如：辭書、文海、韻圖、碎金、文獻、輸入法、主題、專注）…" data-ph-en="Jump to Lexicon, Wenhai, Rhyme Chart, Suijin, Catalogs, IME, Theme, Focus…" oninput="window.VyutpattiCmd.render()" />
+        <button type="button" class="cmd-kbd" style="cursor:pointer;" onclick="window.VyutpattiCmd.close()">ESC</button>
+      </div>
+      <div id="cmd-list" class="cmd-list"></div>
+    </div>
+  </div>
+
   <div id="synth-live-toast" class="synth-live-toast" role="status" aria-live="polite">
     <span id="synth-live-dot" style="color:var(--accent);display:inline-flex;align-items:center;">
       <svg class="ui-ico ui-ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
@@ -4629,7 +4897,7 @@ npm start
 
   <script src="./tangut-synth.js?v=20261218f"></script>
   <script src="./mkpoli-tools.js?v=20261221a"></script>
-  <script src="./app.js?v=202612221245"></script>
+  <script src="./app.js?v=202612221400"></script>
   <script>
     function setLang(lang) {
       document.documentElement.setAttribute('data-lang', lang);
@@ -4656,6 +4924,90 @@ npm start
       var text = document.getElementById(id).innerText;
       if (window.VyutpattiWeb) window.VyutpattiWeb.copy(text, btn);
     }
+
+    /* Quick Command Palette (⌘K) & Focus Reading Mode (⌘.) for Online Web Edition */
+    window.VyutpattiCmd = (function () {
+      var themes = ['obsidian', 'ivory', 'sepia'];
+      var items = [
+        { zh: '西夏語辭書查詢（韓小忙 ＋ 李範文）', en: 'Tangut Lexicon (Han + Li)', sub: '29,714', kw: 'lexicon dict 辭書 詞典 字典 韓小忙 李範文', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('general'); } },
+        { zh: '《文海》查字與平聲 97 韻', en: 'Wenhai Facsimile Lookup', sub: 'Wenhai', kw: 'wenhai 文海 韻書 影印', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('wenhai'); } },
+        { zh: '西夏反切鏈分析', en: 'Tangut Fanqie Chains', sub: 'Fanqie', kw: 'fanqie chains 反切 反切鏈', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('chains'); } },
+        { zh: '西夏韻圖', en: 'Tangut Rhyme Chart', sub: 'Rhyme Chart', kw: 'rhyme chart 韻圖 音系', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('chart'); } },
+        { zh: '西夏文手寫查字', en: 'Tangut Handwriting Lookup', sub: 'Draw', kw: 'draw handwriting 手寫 畫字', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('draw'); } },
+        { zh: '文本閱讀器（Ma 2025 雙語精讀）', en: 'Bilingual Reader (Ma 2025)', sub: 'Reader', kw: 'reader 閱讀 閱讀器 論文 ma atisa 阿底峽', run: function () { window.VyutpattiWeb.show('reader'); } },
+        { zh: '西夏語語料庫（居庸關 ＋ 四語勘同）', en: 'Tangut Corpus & Parallels', sub: 'Corpus', kw: 'corpus 語料 語料庫 居庸關 勘同', run: function () { window.VyutpattiWeb.show('corpus'); } },
+        { zh: '古籍豎排 · 《碎金》／《俄藏15》', en: 'Vertical Classics · Suijin / Ezang 15', sub: 'Ancient', kw: 'suijin ezang ancient 碎金 俄藏 古籍 豎排', run: function () { window.VyutpattiWeb.show('corpus', { tab: 'ancient' }); } },
+        { zh: '存世西夏文獻檢索（9 大目錄）', en: 'Extant Tangut Manuscripts (9 Catalogs)', sub: '27,058', kw: 'catalog manuscripts 目錄 文獻 黑水城 babelstone', run: function () { window.VyutpattiWeb.show('catalog'); } },
+        { zh: '西夏文在線輸入法', en: 'Online Tangut IME', sub: 'Four-Corner', kw: 'ime input 輸入法 四角號碼 夏漢', run: function () { window.VyutpattiWeb.show('ime'); } },
+        { zh: '西夏語字體轉換器 V1.5', en: 'Tangut Font Converter V1.5', sub: 'JYS ↔ Uni', kw: 'converter font 轉碼 轉換 字體 景永時', run: function () { window.VyutpattiWeb.show('converter'); } },
+        { zh: '切換閱讀主題（曜石 / 象牙 / 羊皮）', en: 'Cycle Theme (Obsidian / Ivory / Sepia)', sub: 'Theme', kw: 'theme dark light obsidian ivory sepia 主題 深色 淺色 曜石 象牙 羊皮', run: function () { var cur = document.documentElement.getAttribute('data-theme') || 'obsidian'; setTheme(themes[(themes.indexOf(cur) + 1) % themes.length]); } },
+        { zh: '切換專注精讀模式', en: 'Toggle Focus Reading Mode', sub: '⌘.', kw: 'focus zen 專注 全屏 沉浸', run: function () { window.VyutpattiCmd.toggleFocus(); } },
+        { zh: '切換介面語言（中文 / EN）', en: 'Toggle Language (中文 / EN)', sub: 'Lang', kw: 'lang language english chinese 語言 中文 英文', run: function () { var cur = document.documentElement.getAttribute('data-lang') || 'zh'; setLang(cur === 'zh' ? 'en' : 'zh'); } }
+      ];
+      function render() {
+        var inp = document.getElementById('cmd-input');
+        var list = document.getElementById('cmd-list');
+        if (!inp || !list) return;
+        var q = (inp.value || '').trim().toLowerCase();
+        var isEn = document.documentElement.getAttribute('data-lang') === 'en';
+        var filtered = items.filter(function (it) {
+          if (!q) return true;
+          return (it.zh + ' ' + it.en + ' ' + it.sub + ' ' + it.kw).toLowerCase().indexOf(q) !== -1;
+        });
+        list.innerHTML = '';
+        if (filtered.length === 0) {
+          var empty = document.createElement('div');
+          empty.style.cssText = 'padding:18px;text-align:center;font-size:12.5px;color:var(--text-muted);';
+          empty.textContent = isEn ? 'No matching modules or commands.' : '找不到相符的模組或指令。';
+          list.appendChild(empty);
+          return;
+        }
+        filtered.forEach(function (it) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cmd-item';
+          btn.innerHTML = '<span>' + (isEn ? it.en : it.zh) + '</span><span class="cmd-item-sub">' + it.sub + '</span>';
+          btn.onclick = function () { close(); it.run(); };
+          list.appendChild(btn);
+        });
+      }
+      function open() {
+        var bd = document.getElementById('cmd-backdrop');
+        var inp = document.getElementById('cmd-input');
+        if (!bd || !inp) return;
+        bd.classList.add('is-open');
+        inp.value = '';
+        render();
+        setTimeout(function () { inp.focus(); }, 20);
+      }
+      function close() {
+        var bd = document.getElementById('cmd-backdrop');
+        if (bd) bd.classList.remove('is-open');
+      }
+      function toggleFocus() {
+        document.body.classList.toggle('reader-focus');
+        var btn = document.getElementById('rtog-focus');
+        if (btn) btn.classList.toggle('is-active', document.body.classList.contains('reader-focus'));
+      }
+      document.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          var bd = document.getElementById('cmd-backdrop');
+          if (bd && bd.classList.contains('is-open')) close(); else open();
+        } else if ((e.metaKey || e.ctrlKey) && e.key === '.') {
+          e.preventDefault();
+          toggleFocus();
+        } else if (e.key === 'Escape') {
+          var bd2 = document.getElementById('cmd-backdrop');
+          if (bd2 && bd2.classList.contains('is-open')) {
+            close();
+          } else if (document.body.classList.contains('reader-focus')) {
+            toggleFocus();
+          }
+        }
+      });
+      return { open: open, close: close, render: render, toggleFocus: toggleFocus };
+    })();
   </script>
 </body>
 </html>

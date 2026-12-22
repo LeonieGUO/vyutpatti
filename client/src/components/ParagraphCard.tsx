@@ -9,6 +9,7 @@ import {
   Languages,
   Loader2,
   MessageSquareText,
+  MoreHorizontal,
   RefreshCw,
   Sparkles,
   StickyNote,
@@ -162,6 +163,7 @@ export function ParagraphCard({
   const [saving, setSaving] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
   // Inline Leipzig Gloss editor (with live full-site Corpus sync)
   const [editingGloss, setEditingGloss] = useState(false);
@@ -360,41 +362,48 @@ export function ParagraphCard({
       id={`para-${paragraph.id}`}
       data-para-id={paragraph.id}
       data-para-index={paragraph.index}
+      data-active={isActive}
       onMouseUp={handleMouseUp}
-      onClick={() => onSelectParagraph(paragraph.id, false)}
-      className="glass-panel group relative rounded-2xl transition-all duration-150 border"
-      style={{
-        backgroundColor: isActive ? 'var(--bg-elevated)' : 'var(--bg-surface)',
-        borderColor: isActive ? 'var(--accent)' : 'var(--border-subtle)',
-        boxShadow: isActive ? '0 0 0 1px var(--accent), var(--shadow-card)' : 'var(--shadow-card)',
+      onClick={() => {
+        if (moreMenuOpen) setMoreMenuOpen(false);
+        onSelectParagraph(paragraph.id, false);
       }}
+      className="editorial-para group"
     >
       {/* Top Meta / Action Bar */}
       <div
-        className="flex items-center justify-between px-4 sm:px-5 pt-2.5 pb-1.5 text-xs"
+        className="flex items-center justify-between px-4 sm:px-5 pt-2.5 pb-1 text-xs"
         style={{ color: 'var(--text-muted)' }}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <span
             className="font-mono text-[11px] px-1.5 py-0.5 rounded font-medium"
             style={{
-              backgroundColor: isActive ? 'var(--accent-soft)' : 'var(--bg-subtle)',
+              backgroundColor: isActive ? 'var(--accent-soft)' : 'transparent',
               color: isActive ? 'var(--accent)' : 'var(--text-muted)',
             }}
           >
             §{paragraph.index + 1}
           </span>
+          {paragraph.bookmarked && (
+            <span
+              className="inline-flex items-center gap-1 text-[10.5px] font-medium"
+              style={{ color: 'var(--gold)' }}
+              title={t('已標記重點書籤', 'Bookmarked')}
+            >
+              <Bookmark className="w-3 h-3" fill="currentColor" />
+            </span>
+          )}
           {formattedPageBadge && (
             <span
-              className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border"
+              className="inline-flex items-center gap-1 text-[10.5px] font-medium px-2 py-0.5 rounded-md"
               style={{
                 backgroundColor: 'var(--bg-subtle)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-secondary)',
+                color: 'var(--text-muted)',
               }}
               title={t('此段落於原始 PDF／Word 文檔中的頁碼', 'Original page number in source PDF / Word document')}
             >
-              <BookOpen className="w-3 h-3 shrink-0" style={{ color: 'var(--accent)' }} />
+              <BookOpen className="w-2.5 h-2.5 shrink-0" style={{ color: 'var(--accent)' }} />
               <span>{formattedPageBadge}</span>
             </span>
           )}
@@ -412,7 +421,7 @@ export function ParagraphCard({
                       e.stopPropagation();
                       onFootnoteClick(nid);
                     }}
-                    className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border transition cursor-pointer"
+                    className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold border transition cursor-pointer"
                     style={
                       selected
                         ? {
@@ -422,7 +431,7 @@ export function ParagraphCard({
                           }
                         : {
                             backgroundColor: 'var(--accent-soft)',
-                            borderColor: 'rgba(231, 201, 138, 0.35)',
+                            borderColor: 'var(--border-accent)',
                             color: 'var(--accent)',
                           }
                     }
@@ -447,7 +456,7 @@ export function ParagraphCard({
                 e.stopPropagation();
                 onSelectParagraph(paragraph.id, true);
               }}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-medium transition cursor-pointer"
               style={{
                 backgroundColor: 'var(--gold-soft)',
                 color: 'var(--gold)',
@@ -460,10 +469,10 @@ export function ParagraphCard({
           )}
         </div>
 
-        {/* Hover / Active Controls */}
+        {/* Quiet Hover / Active Controls (Maintenance actions collapsed under ⋯) */}
         <div
-          className={`flex items-center gap-1 transition-opacity ${
-            isActive || paragraph.bookmarked || noteCount > 0 || hasUserNote || editingNote || hasSavedGloss || glossing
+          className={`flex items-center gap-0.5 transition-opacity ${
+            isActive || editingNote || glossing || moreMenuOpen
               ? 'opacity-100'
               : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
           }`}
@@ -474,29 +483,28 @@ export function ParagraphCard({
               e.stopPropagation();
               onToggleBookmark(paragraph.id, !paragraph.bookmarked);
             }}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] transition hover:opacity-85 cursor-pointer"
+            className="ghost-btn inline-flex items-center gap-1 px-2 py-1 text-[11px] cursor-pointer"
             style={{
               color: paragraph.bookmarked ? 'var(--gold)' : 'var(--text-muted)',
-              backgroundColor: paragraph.bookmarked ? 'var(--gold-soft)' : 'transparent',
+              backgroundColor: paragraph.bookmarked ? 'var(--gold-soft)' : undefined,
             }}
             title={paragraph.bookmarked ? t('取消書籤', 'Remove bookmark') : t('打上重點書籤', 'Bookmark paragraph')}
           >
             <Bookmark className="w-3.5 h-3.5" fill={paragraph.bookmarked ? 'currentColor' : 'none'} />
-            {paragraph.bookmarked && <span className="hidden sm:inline font-medium">{t('已書籤', 'Bookmarked')}</span>}
           </button>
 
           <button
             type="button"
             onClick={handleOpenNoteEditor}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium transition hover:opacity-85 cursor-pointer"
+            className="ghost-btn inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium cursor-pointer"
             style={{
               color: hasUserNote || editingNote ? 'var(--accent)' : 'var(--text-muted)',
-              backgroundColor: hasUserNote || editingNote ? 'var(--accent-soft)' : 'transparent',
+              backgroundColor: hasUserNote || editingNote ? 'var(--accent-soft)' : undefined,
             }}
             title={t('記手寫筆記（自動收錄至「我的筆記」資料夾與知識庫）', 'Write study note (saved to Notes Hub & Knowledge Base)')}
           >
             <StickyNote className="w-3.5 h-3.5" />
-            <span>{hasUserNote ? t('編輯筆記', 'Edit Note') : t('記筆記', 'Note')}</span>
+            <span className="hidden sm:inline">{hasUserNote ? t('筆記', 'Note') : t('記筆記', 'Note')}</span>
           </button>
 
           <button
@@ -506,10 +514,10 @@ export function ParagraphCard({
               e.stopPropagation();
               void onGenerateParagraphGloss(paragraph.id, undefined, true);
             }}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium transition hover:opacity-85 cursor-pointer disabled:opacity-50"
+            className="ghost-btn inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium cursor-pointer disabled:opacity-50"
             style={{
               color: hasSavedGloss || hasAncientScript ? 'var(--accent)' : 'var(--text-muted)',
-              backgroundColor: hasSavedGloss ? 'var(--accent-soft)' : 'transparent',
+              backgroundColor: hasSavedGloss ? 'var(--accent-soft)' : undefined,
             }}
             title={t('省 Token 萊比錫逐詞語法標註（支援梵語／藏語／西夏語，結果自動儲存於本段）', 'Generate Leipzig interlinear gloss (Sanskrit / Classical Tibetan / Tangut)')}
           >
@@ -518,33 +526,8 @@ export function ParagraphCard({
             ) : (
               <Languages className="w-3.5 h-3.5" />
             )}
-            <span className="hidden sm:inline">{glossing ? t('標註中…', 'Glossing...') : t('萊比錫 Gloss', 'Leipzig Gloss')}</span>
+            <span className="hidden sm:inline">{glossing ? t('標註中…', 'Glossing…') : 'Gloss'}</span>
           </button>
-
-          <button
-            type="button"
-            onClick={handleOpenEdit}
-            className="p-1.5 rounded-lg transition hover:opacity-80 cursor-pointer"
-            style={{ color: 'var(--text-muted)' }}
-            title={t('編輯此段原文、譯文或頁碼', 'Edit source, translation, or page number')}
-          >
-            <Edit3 className="w-3.5 h-3.5" />
-          </button>
-
-          {onDeleteParagraph && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setConfirmingDelete((v) => !v);
-              }}
-              className="p-1.5 rounded-lg transition hover:bg-red-500/15 hover:text-red-400 cursor-pointer"
-              style={{ color: confirmingDelete ? '#f87171' : 'var(--text-muted)' }}
-              title={t('刪除此段（移除無關期刊封面、廣告或誤切段落）', 'Delete this paragraph')}
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          )}
 
           <button
             type="button"
@@ -552,32 +535,85 @@ export function ParagraphCard({
               e.stopPropagation();
               onSelectParagraph(paragraph.id, true);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer border"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer ml-0.5"
             style={{
               backgroundColor: 'var(--accent-soft)',
-              borderColor: 'rgba(231, 201, 138, 0.28)',
               color: 'var(--accent)',
             }}
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{t('問 Gemini', 'Ask Gemini')}</span>
+            <Sparkles className="w-3 h-3" />
+            <span>{t('問 Gemini', 'Ask')}</span>
           </button>
+
+          {/* Overflow Menu for Edit / Delete */}
+          <div className="relative" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setMoreMenuOpen((v) => !v)}
+              data-active={moreMenuOpen}
+              className="ghost-btn p-1.5 cursor-pointer"
+              title={t('更多段落操作（編輯／刪除）', 'More paragraph actions (Edit / Delete)')}
+            >
+              <MoreHorizontal className="w-3.5 h-3.5" />
+            </button>
+
+            {moreMenuOpen && (
+              <div
+                className="chrome-surface absolute right-0 mt-1 w-40 rounded-xl border p-1 z-30 space-y-0.5 text-left"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  boxShadow: 'var(--shadow-float)',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    setMoreMenuOpen(false);
+                    handleOpenEdit(e);
+                  }}
+                  className="nav-row w-full flex items-center gap-2 px-2.5 py-1.5 text-[11.5px] cursor-pointer"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  <Edit3 className="w-3.5 h-3.5 opacity-75" />
+                  <span>{t('編輯原文與譯文', 'Edit Paragraph')}</span>
+                </button>
+                {onDeleteParagraph && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setMoreMenuOpen(false);
+                      setConfirmingDelete(true);
+                    }}
+                    className="nav-row w-full flex items-center gap-2 px-2.5 py-1.5 text-[11.5px] cursor-pointer"
+                    style={{ color: 'var(--status-danger-fg)' }}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{t('刪除此段', 'Delete Paragraph')}</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Inline Delete Confirmation Bar */}
+      {/* Inline Delete Confirmation Bar (Theme-safe high contrast) */}
       {confirmingDelete && onDeleteParagraph && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="mx-4 sm:mx-6 mb-2 px-3 py-2 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs"
+          className="mx-4 sm:mx-5 mb-2 px-3 py-2 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs"
           style={{
-            backgroundColor: 'rgba(239, 68, 68, 0.08)',
-            borderColor: 'rgba(248, 113, 113, 0.35)',
-            color: 'var(--text-primary)',
+            backgroundColor: 'var(--status-danger-bg)',
+            borderColor: 'var(--status-danger-border)',
+            color: 'var(--status-danger-fg)',
           }}
         >
-          <span className="text-[12px] text-red-200/95">
-            確定刪除 <strong>§{paragraph.index + 1}</strong>？（刪除後段落編號將自動重排並同步雲端）
+          <span className="text-[12px]">
+            {t(
+              `確定刪除 §${paragraph.index + 1}？（刪除後段落編號將自動重排並同步雲端）`,
+              `Delete §${paragraph.index + 1}? Paragraph numbers will re-index automatically.`,
+            )}
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -586,19 +622,23 @@ export function ParagraphCard({
                 e.stopPropagation();
                 setConfirmingDelete(false);
               }}
-              className="px-2.5 py-1 rounded-lg text-[11px] border cursor-pointer hover:bg-white/[0.06]"
-              style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
+              className="px-2.5 py-1 rounded-lg text-[11px] border cursor-pointer"
+              style={{
+                borderColor: 'var(--border-strong)',
+                backgroundColor: 'var(--bg-elevated)',
+                color: 'var(--text-secondary)',
+              }}
             >
-              取消
+              {t('取消', 'Cancel')}
             </button>
             <button
               type="button"
               disabled={deleting}
               onClick={(e) => void handleConfirmDelete(e)}
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-[11px] font-semibold bg-red-500/90 hover:bg-red-500 text-white cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-[11px] font-semibold bg-red-600 hover:bg-red-500 text-white cursor-pointer disabled:opacity-50"
             >
               {deleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
-              {deleting ? '刪除中…' : '確認刪除'}
+              {deleting ? t('刪除中…', 'Deleting…') : t('確認刪除', 'Confirm Delete')}
             </button>
           </div>
         </div>
@@ -863,8 +903,8 @@ export function ParagraphCard({
           <div
             className="mt-2.5 px-3 py-2 rounded-xl border flex flex-wrap items-center gap-1.5 text-[11px]"
             style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.025)',
-              borderColor: 'rgba(255, 255, 255, 0.07)',
+              backgroundColor: 'var(--bg-subtle)',
+              borderColor: 'var(--border-hairline)',
               color: 'var(--text-secondary)',
             }}
             onClick={(e) => e.stopPropagation()}
@@ -875,7 +915,7 @@ export function ParagraphCard({
               title="依本文附錄音寫對照表即時還原 HMST 藏文威利轉寫（點擊任一詞條可複製 Markdown）"
             >
               <Languages className="w-3 h-3" />
-              <span>音寫還原 (HMST)：</span>
+              <span>{t('音寫還原 (HMST)：', 'Phonetic → HMST:')}</span>
             </span>
             {phoneticHits.map(({ entry, hmstMarkdown, isItalic }) => {
               const copied = copiedHmstKey === entry.id;
@@ -888,8 +928,8 @@ export function ParagraphCard({
                     setCopiedHmstKey(entry.id);
                     setTimeout(() => setCopiedHmstKey((k) => (k === entry.id ? null : k)), 1400);
                   }}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md transition hover:bg-white/10 cursor-pointer"
-                  style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)' }}
+                  className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-md cursor-pointer"
+                  style={{ backgroundColor: 'var(--bg-elevated)' }}
                   title={`點擊複製 HMST 格式：${hmstMarkdown}${entry.note ? `（${entry.note}）` : ''}`}
                 >
                   <span style={{ color: 'var(--text-muted)' }}>{entry.phonetic}</span>
@@ -901,7 +941,7 @@ export function ParagraphCard({
                     {entry.wylie}
                   </span>
                   {copied ? (
-                    <Check className="w-2.5 h-2.5 text-emerald-400" />
+                    <Check className="w-2.5 h-2.5" style={{ color: 'var(--status-verified-fg)' }} />
                   ) : (
                     <Copy className="w-2.5 h-2.5 opacity-40" />
                   )}
@@ -915,7 +955,10 @@ export function ParagraphCard({
         {corpusSyncToast && (
           <div
             className="mt-2.5 px-3 py-1.5 rounded-lg text-[11px] flex items-center gap-1.5"
-            style={{ backgroundColor: 'rgba(52, 211, 153, 0.14)', color: '#6ee7b7' }}
+            style={{
+              backgroundColor: 'var(--status-verified-bg)',
+              color: 'var(--status-verified-fg)',
+            }}
           >
             <Check className="w-3.5 h-3.5 shrink-0" />
             <span>{corpusSyncToast}</span>
@@ -935,8 +978,8 @@ export function ParagraphCard({
                   <span
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-medium"
                     style={{
-                      backgroundColor: 'rgba(52, 211, 153, 0.14)',
-                      color: '#6ee7b7',
+                      backgroundColor: 'var(--status-verified-bg)',
+                      color: 'var(--status-verified-fg)',
                     }}
                     title="此段標註已人工審定並寫入全站黃金語料庫與術語知識庫，往後自動標註會優先套用"
                   >
@@ -951,7 +994,7 @@ export function ParagraphCard({
                     type="button"
                     onClick={handleOpenGlossEdit}
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full hover:opacity-85 cursor-pointer"
-                    style={{ backgroundColor: 'rgba(231, 201, 138, 0.14)', color: 'var(--accent)' }}
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
                     title="直接修改本段萊比錫標註（儲存後自動同步更新全站語料庫、詞素索引與術語知識庫，並升為已審定 Verified）"
                   >
                     <Edit3 className="w-2.5 h-2.5" />
@@ -965,8 +1008,8 @@ export function ParagraphCard({
                     onClick={() => void handleQuickVerifyGloss()}
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full hover:opacity-85 cursor-pointer disabled:opacity-40"
                     style={{
-                      backgroundColor: 'rgba(52, 211, 153, 0.14)',
-                      color: '#6ee7b7',
+                      backgroundColor: 'var(--status-verified-bg)',
+                      color: 'var(--status-verified-fg)',
                     }}
                     title="確認無誤並直接標記為「已審定 Verified」，同步寫入黃金語料庫與術語知識庫"
                   >

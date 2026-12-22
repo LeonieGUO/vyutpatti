@@ -1079,14 +1079,20 @@
       </div>`;
   }
 
+  const DICT_ASSIST_MODES = ['general', 'draw', 'radical', 'similar', 'chinese'];
+  function syncLexModeButtons(mode) {
+    ALL_LEX_MODES.forEach((m) => {
+      const active = m === mode || (m === 'general' && DICT_ASSIST_MODES.includes(mode));
+      document.getElementById('lmode-' + m)?.classList.toggle('is-active', active);
+    });
+  }
+
   async function initLexicon(presetQuery, presetMode) {
     const statusEl = document.getElementById('lex-status');
     const inputEl = document.getElementById('lex-input');
     if (presetMode && ALL_LEX_MODES.includes(presetMode)) {
       STATE.lexMode = presetMode;
-      ALL_LEX_MODES.forEach((m) => {
-        document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === presetMode);
-      });
+      syncLexModeButtons(presetMode);
     }
     if (presetQuery !== undefined && inputEl && !SELF_CONTAINED_MODES.includes(STATE.lexMode)) {
       inputEl.value = presetQuery;
@@ -4563,16 +4569,12 @@
     show: showView,
     lookup: function (q) {
       STATE.lexMode = 'general';
-      ALL_LEX_MODES.forEach((m) => {
-        document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === 'general');
-      });
+      syncLexModeButtons('general');
       showView('lexicon', { q: q });
     },
     setLexMode: function (mode) {
       STATE.lexMode = mode;
-      ALL_LEX_MODES.forEach((m) => {
-        document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === mode);
-      });
+      syncLexModeButtons(mode);
       runLexiconSearch();
     },
     setLexSection: function (sec) {
@@ -4633,18 +4635,14 @@
     },
     findSimilar: function (ch) {
       STATE.lexMode = 'similar';
-      ['general', 'radical', 'similar', 'chinese', 'wenhai'].forEach((m) => {
-        document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === 'similar');
-      });
+      syncLexModeButtons('similar');
       const el = document.getElementById('lex-input');
       if (el) el.value = ch;
       runLexiconSearch();
     },
     openWenhai: function (target) {
       STATE.lexMode = 'wenhai';
-      ['general', 'radical', 'similar', 'chinese', 'wenhai'].forEach((m) => {
-        document.getElementById('lmode-' + m)?.classList.toggle('is-active', m === 'wenhai');
-      });
+      syncLexModeButtons('wenhai');
       if (STATE.view !== 'lexicon') {
         showView('lexicon');
       }

@@ -143,21 +143,21 @@ const STATUS_META: Record<
 > = {
   verified: {
     label: '已審定 Verified',
-    dot: '#34d399',
-    bg: 'rgba(52, 211, 153, 0.12)',
-    fg: '#6ee7b7',
+    dot: 'var(--status-verified-fg)',
+    bg: 'var(--status-verified-bg)',
+    fg: 'var(--status-verified-fg)',
   },
   imported: {
     label: '文獻摘錄 Imported',
-    dot: '#38bdf8',
-    bg: 'rgba(56, 189, 248, 0.12)',
-    fg: '#7dd3fc',
+    dot: 'var(--status-info-fg)',
+    bg: 'var(--status-info-bg)',
+    fg: 'var(--status-info-fg)',
   },
   draft: {
     label: '未校對 Draft',
-    dot: '#f59e0b',
-    bg: 'rgba(245, 158, 11, 0.12)',
-    fg: '#fcd34d',
+    dot: 'var(--status-warn-fg)',
+    bg: 'var(--status-warn-bg)',
+    fg: 'var(--status-warn-fg)',
   },
 };
 
@@ -165,10 +165,10 @@ const STANCE_META: Record<
   InterpretationStance,
   { label: string; color: string; bg: string }
 > = {
-  consensus: { label: '學界通說', color: '#6ee7b7', bg: 'rgba(52, 211, 153, 0.12)' },
-  alternative: { label: '異說並陳', color: '#7dd3fc', bg: 'rgba(56, 189, 248, 0.12)' },
-  critique: { label: '批判存疑', color: '#fca5a5', bg: 'rgba(248, 113, 113, 0.12)' },
-  personal: { label: '個人按語', color: '#fcd34d', bg: 'rgba(245, 158, 11, 0.12)' },
+  consensus: { label: '學界通說', color: 'var(--status-verified-fg)', bg: 'var(--status-verified-bg)' },
+  alternative: { label: '異說並陳', color: 'var(--status-info-fg)', bg: 'var(--status-info-bg)' },
+  critique: { label: '批判存疑', color: 'var(--status-danger-fg)', bg: 'var(--status-danger-bg)' },
+  personal: { label: '個人按語', color: 'var(--status-warn-fg)', bg: 'var(--status-warn-bg)' },
 };
 
 export function TangutCorpusView({
@@ -506,95 +506,80 @@ export function TangutCorpusView({
         </div>
       </div>
 
-      {/* Sub-navigation Segmented Control + Search Input */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="apple-segmented inline-flex items-center text-[12px] shrink-0">
-          <button
-            type="button"
-            data-active={subTab === 'corpus'}
-            onClick={() => setSubTab('corpus')}
-            className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
-          >
-            <Languages className="w-3.5 h-3.5" />
-            <span>{t(`對齊例句 (${corpus?.totalSentences || 0})`, `Aligned Corpus (${corpus?.totalSentences || 0})`)}</span>
-          </button>
-          <button
-            type="button"
-            data-active={subTab === 'ancient'}
-            onClick={() => setSubTab('ancient')}
-            className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
-          >
-            <ScrollText className="w-3.5 h-3.5" />
-            <span>
-              {t(
-                `古籍豎排${ancientBooks.length > 0 ? ` (${ancientBooks.length})` : ''}`,
-                `Vertical Classics${ancientBooks.length > 0 ? ` (${ancientBooks.length})` : ''}`,
-              )}
-            </span>
-          </button>
-          <button
-            type="button"
-            data-active={subTab === 'review'}
-            onClick={() => setSubTab('review')}
-            className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>{t('主動審校', 'Active Review')}</span>
-          </button>
-          <button
-            type="button"
-            data-active={subTab === 'parallel'}
-            onClick={() => setSubTab('parallel')}
-            className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
-          >
-            <Columns className="w-3.5 h-3.5" />
-            <span>{t('多語勘同對照', 'Parallel Witnesses')}</span>
-          </button>
-          <button
-            type="button"
-            data-active={subTab === 'concordance'}
-            onClick={() => setSubTab('concordance')}
-            className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
-          >
-            <BookMarked className="w-3.5 h-3.5" />
-            <span>{t('語素考釋索引', 'Concordance')}</span>
-          </button>
-          <button
-            type="button"
-            data-active={subTab === 'dictionary'}
-            onClick={() => setSubTab('dictionary')}
-            className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
-          >
-            <BookText className="w-3.5 h-3.5" />
-            <span>詞典例句庫</span>
-          </button>
-          <button
-            type="button"
-            data-active={subTab === 'grammar'}
-            onClick={() => setSubTab('grammar')}
-            className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1.5 font-medium cursor-pointer"
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>語法知識庫 ({categoryCounts.all})</span>
-          </button>
+      {/* Sub-navigation Underline Tabs (single-row scrollable, never wraps) + Dedicated Search Bar */}
+      <div className="space-y-3">
+        <div className="underline-tabs">
+          {(
+            [
+              {
+                id: 'corpus' as const,
+                icon: Languages,
+                label: t(`對齊例句 (${corpus?.totalSentences || 0})`, `Aligned Corpus (${corpus?.totalSentences || 0})`),
+              },
+              {
+                id: 'ancient' as const,
+                icon: ScrollText,
+                label: t(
+                  `古籍豎排${ancientBooks.length > 0 ? ` (${ancientBooks.length})` : ''}`,
+                  `Vertical Classics${ancientBooks.length > 0 ? ` (${ancientBooks.length})` : ''}`,
+                ),
+              },
+              { id: 'review' as const, icon: ShieldCheck, label: t('主動審校', 'Active Review') },
+              { id: 'parallel' as const, icon: Columns, label: t('多語勘同對照', 'Parallel Witnesses') },
+              { id: 'concordance' as const, icon: BookMarked, label: t('語素考釋索引', 'Concordance') },
+              { id: 'dictionary' as const, icon: BookText, label: t('詞典例句庫', 'Dict Examples') },
+              { id: 'grammar' as const, icon: BookOpen, label: t(`語法知識庫 (${categoryCounts.all})`, `Grammar KB (${categoryCounts.all})`) },
+            ]
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = subTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-active={active}
+                onClick={() => setSubTab(item.id)}
+                className="underline-tab"
+              >
+                <Icon
+                  className="w-3.5 h-3.5"
+                  style={{ color: active ? 'var(--accent)' : 'currentColor', opacity: active ? 1 : 0.72 }}
+                />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div
-          className="flex-1 min-w-[220px] flex items-center gap-2 rounded-lg px-3 py-1.5"
+          className="flex items-center gap-2 rounded-xl px-3.5 py-2"
           style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.035)',
-            border: '1px solid var(--border-hairline)',
+            backgroundColor: 'var(--bg-card)',
+            border: '1px solid var(--border-subtle)',
           }}
         >
-          <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
+          <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="輸入西夏字（如 𗫂 𘂆）、擬音（如 nio̱w¹ ŋwu²）、標籤（PFV / ERG / CVB）或中文關鍵字…"
+            placeholder={t(
+              '輸入西夏字（如 𗫂 𘂆）、擬音（如 nio̱w¹ ŋwu²）、標籤（PFV / ERG / CVB）或中文關鍵字…',
+              'Search Tangut glyphs, GHC readings, gloss tags (PFV / ERG / CVB), or Chinese keywords…',
+            )}
             className="w-full bg-transparent text-[12.5px] outline-none script-safe"
             style={{ color: 'var(--text-primary)' }}
           />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              className="ghost-btn p-0.5 cursor-pointer"
+              title={t('清除', 'Clear')}
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 

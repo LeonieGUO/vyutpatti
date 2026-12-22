@@ -25,6 +25,7 @@ interface FootnoteSidePanelProps {
   onAskGeminiOnFootnote: (paragraphId: string) => void;
   onSwitchToGemini: () => void;
   onClose: () => void;
+  widthPx?: number;
 }
 
 function stripLeadingNoteMarker(text: string): string {
@@ -61,6 +62,7 @@ export function FootnoteSidePanel({
   onAskGeminiOnFootnote,
   onSwitchToGemini,
   onClose,
+  widthPx,
 }: FootnoteSidePanelProps) {
   const { t } = useI18n();
   const [typeFilter, setTypeFilter] = useState<'all' | 'footnote' | 'endnote'>('all');
@@ -147,8 +149,9 @@ export function FootnoteSidePanel({
 
   return (
     <aside
-      className="glass-panel flex flex-col h-full border-l w-[345px] xl:w-[385px] shrink-0"
+      className="glass-panel flex flex-col h-full border-l shrink-0"
       style={{
+        width: widthPx ? `${widthPx}px` : '340px',
         backgroundColor: 'var(--bg-surface)',
         borderColor: 'var(--border-subtle)',
       }}

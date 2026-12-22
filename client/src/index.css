@@ -285,6 +285,18 @@
   --gold: #e7c98a;
   --gold-soft: rgba(231, 201, 138, 0.10);
   --emerald: #34d399;
+  --status-verified-fg: #6ee7b7;
+  --status-verified-bg: rgba(52, 211, 153, 0.14);
+  --status-verified-border: rgba(52, 211, 153, 0.30);
+  --status-info-fg: #7dd3fc;
+  --status-info-bg: rgba(56, 189, 248, 0.13);
+  --status-info-border: rgba(56, 189, 248, 0.28);
+  --status-warn-fg: #fcd34d;
+  --status-warn-bg: rgba(245, 158, 11, 0.13);
+  --status-warn-border: rgba(245, 158, 11, 0.28);
+  --status-danger-fg: #fca5a5;
+  --status-danger-bg: rgba(239, 68, 68, 0.12);
+  --status-danger-border: rgba(248, 113, 113, 0.35);
   --shadow-card: 0 20px 52px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --shadow-float: 0 24px 64px -12px rgba(0, 0, 0, 0.86), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --glass-blur: 16px;
@@ -326,6 +338,18 @@
   --gold: #9a6b24;
   --gold-soft: rgba(154, 107, 36, 0.12);
   --emerald: #047857;
+  --status-verified-fg: #047857;
+  --status-verified-bg: rgba(4, 120, 87, 0.10);
+  --status-verified-border: rgba(4, 120, 87, 0.26);
+  --status-info-fg: #0369a1;
+  --status-info-bg: rgba(3, 105, 161, 0.10);
+  --status-info-border: rgba(3, 105, 161, 0.26);
+  --status-warn-fg: #9a5b08;
+  --status-warn-bg: rgba(154, 91, 8, 0.11);
+  --status-warn-border: rgba(154, 91, 8, 0.28);
+  --status-danger-fg: #b91c1c;
+  --status-danger-bg: rgba(185, 28, 28, 0.09);
+  --status-danger-border: rgba(185, 28, 28, 0.28);
   --shadow-card: 0 12px 32px -14px rgba(46, 36, 24, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   --shadow-float: 0 20px 48px -12px rgba(46, 36, 24, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --glass-blur: 16px;
@@ -367,6 +391,18 @@
   --gold: #8b5a14;
   --gold-soft: rgba(139, 90, 20, 0.14);
   --emerald: #065f46;
+  --status-verified-fg: #065f46;
+  --status-verified-bg: rgba(6, 95, 70, 0.12);
+  --status-verified-border: rgba(6, 95, 70, 0.28);
+  --status-info-fg: #075985;
+  --status-info-bg: rgba(7, 89, 133, 0.11);
+  --status-info-border: rgba(7, 89, 133, 0.28);
+  --status-warn-fg: #854d0e;
+  --status-warn-bg: rgba(133, 77, 14, 0.13);
+  --status-warn-border: rgba(133, 77, 14, 0.30);
+  --status-danger-fg: #991b1b;
+  --status-danger-bg: rgba(153, 27, 27, 0.11);
+  --status-danger-border: rgba(153, 27, 27, 0.30);
   --shadow-card: 0 14px 36px -14px rgba(62, 43, 24, 0.18), inset 0 1px 0 rgba(255, 250, 240, 0.72);
   --shadow-float: 0 22px 50px -12px rgba(62, 43, 24, 0.24), inset 0 1px 0 rgba(255, 250, 240, 0.82);
   --glass-blur: 16px;
@@ -647,6 +683,95 @@ body,
   background-color: var(--seg-thumb);
   color: var(--text-primary);
   box-shadow: var(--seg-shadow);
+}
+
+/* Clean Underline Tabs for multi-tab research modules (prevents wrapped segmented controls) */
+.underline-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--border-hairline);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.underline-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.underline-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text-muted);
+  border-radius: 8px 8px 0 0;
+  transition: color 140ms ease, background-color 140ms ease;
+  cursor: pointer;
+}
+
+.underline-tab:hover:not([data-active="true"]) {
+  color: var(--text-primary);
+  background-color: var(--bg-subtle);
+}
+
+.underline-tab[data-active="true"] {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.underline-tab[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background-color: var(--accent);
+}
+
+/* Editorial Flow Paragraph (replaces heavy shadowed glass cards for long-form reading comfort) */
+.editorial-para {
+  position: relative;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  border-bottom-color: var(--border-hairline);
+  background-color: transparent;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.editorial-para:hover {
+  background-color: var(--bg-card);
+  border-color: var(--border-hairline);
+}
+
+.editorial-para[data-active="true"] {
+  background-color: var(--bg-surface);
+  border-color: var(--border-accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Quiet Resizable Pane Splitter */
+.pane-resizer {
+  width: 5px;
+  margin-left: -2px;
+  margin-right: -3px;
+  cursor: col-resize;
+  position: relative;
+  z-index: 15;
+  flex-shrink: 0;
+  background: transparent;
+  transition: background-color 150ms ease;
+}
+
+.pane-resizer:hover,
+.pane-resizer[data-dragging="true"] {
+  background-color: var(--border-accent);
 }
 
 .dot-tag {
