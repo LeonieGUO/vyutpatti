@@ -93,7 +93,7 @@ export function HomePortalView({
   const primaryWorkspaces = [
     {
       id: 'reader',
-      title: t('雙語學術閱讀器', 'Bilingual Academic Reader'),
+      title: t('文本閱讀器', 'Bilingual Academic Reader'),
       subtitle: t('論文精讀 · 腳註同步 · 筆記 · 知識庫', 'Close Reading · Footnotes · Notes · KB'),
       description: t(
         '多語言論文與專著精讀，內建萊比錫逐詞標註、同步腳註與 HMST 引著規範。',

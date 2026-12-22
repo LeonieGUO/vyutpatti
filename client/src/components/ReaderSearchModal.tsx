@@ -148,7 +148,7 @@ export function ReaderSearchModal({
       cmds.push(
         {
           id: 'view-reader',
-          label: t('雙語學術閱讀器', 'Bilingual Academic Reader'),
+          label: t('文本閱讀器', 'Bilingual Academic Reader'),
           hint: t('閱讀', 'Reader'),
           keywords: 'reader 閱讀 論文 精讀 pdf',
           icon: BookOpenText,
