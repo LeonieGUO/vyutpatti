@@ -156,6 +156,7 @@ export function ParagraphCard({
 }: ParagraphCardProps) {
   const { t, isEn } = useI18n();
   const [editing, setEditing] = useState(false);
+  const [editBilingual, setEditBilingual] = useState(false);
   const [draftSource, setDraftSource] = useState(paragraph.source);
   const [draftTranslation, setDraftTranslation] = useState(paragraph.translation);
   const [draftPageRange, setDraftPageRange] = useState(paragraph.pageRange || '');
@@ -200,6 +201,11 @@ export function ParagraphCard({
 
   const handleOpenEdit = (e: MouseEvent) => {
     e.stopPropagation();
+    const initiallyBilingual = Boolean(
+      paragraph.translation?.trim() &&
+        paragraph.source?.replace(/\s+/g, '') !== paragraph.translation.replace(/\s+/g, ''),
+    );
+    setEditBilingual(initiallyBilingual);
     setDraftSource(paragraph.source);
     setDraftTranslation(paragraph.translation);
     setDraftPageRange(paragraph.pageRange || '');
@@ -210,10 +216,11 @@ export function ParagraphCard({
   const handleSave = async () => {
     setSaving(true);
     try {
+      const nextTranslation = editBilingual ? draftTranslation : draftSource;
       const res = await onSaveEdit(
         paragraph.id,
         draftSource,
-        draftTranslation,
+        nextTranslation,
         syncCorpusOnEdit,
         draftPageRange.trim(),
       );
@@ -671,13 +678,28 @@ export function ParagraphCard({
               </span>
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--text-muted)' }}>
-                原文 (Source)
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="block text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                  {editBilingual ? t('原文 (Source)', 'Source') : t('段落正文（單語原文，儲存時不會自動產生重複譯文）', 'Paragraph Text (Monolingual)')}
+                </label>
+                {!editBilingual && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftTranslation('');
+                      setEditBilingual(true);
+                    }}
+                    className="text-[11px] hover:underline cursor-pointer"
+                    style={{ color: 'var(--accent)' }}
+                  >
+                    {t('＋ 新增對照譯文', '+ Add Translation')}
+                  </button>
+                )}
+              </div>
               <textarea
                 value={draftSource}
                 onChange={(e) => setDraftSource(e.target.value)}
-                rows={5}
+                rows={editBilingual ? 5 : 8}
                 className="w-full rounded-xl border p-3 text-sm leading-relaxed focus:outline-none"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
@@ -687,23 +709,39 @@ export function ParagraphCard({
                 }}
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium mb-1" style={{ color: 'var(--text-muted)' }}>
-                繁體中文譯文 (Translation)
-              </label>
-              <textarea
-                value={draftTranslation}
-                onChange={(e) => setDraftTranslation(e.target.value)}
-                rows={5}
-                className="w-full rounded-xl border p-3 text-sm leading-relaxed focus:outline-none"
-                style={{
-                  backgroundColor: 'var(--bg-elevated)',
-                  borderColor: 'var(--border-strong)',
-                  color: 'var(--text-primary)',
-                  fontFamily: 'var(--font-zh-stack)',
-                }}
-              />
-            </div>
+            {editBilingual && (
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                    {t('繁體中文譯文 (Translation)', 'Translation')}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftTranslation(draftSource);
+                      setEditBilingual(false);
+                    }}
+                    className="text-[11px] hover:underline cursor-pointer"
+                    style={{ color: 'var(--text-muted)' }}
+                    title={t('移除獨立譯文框，恢復為單語中文顯示', 'Remove separate translation box and return to monolingual mode')}
+                  >
+                    {t('合併為單語（移除譯文框）', 'Merge to Monolingual')}
+                  </button>
+                </div>
+                <textarea
+                  value={draftTranslation}
+                  onChange={(e) => setDraftTranslation(e.target.value)}
+                  rows={5}
+                  className="w-full rounded-xl border p-3 text-sm leading-relaxed focus:outline-none"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-primary)',
+                    fontFamily: 'var(--font-zh-stack)',
+                  }}
+                />
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-3">
                 <label

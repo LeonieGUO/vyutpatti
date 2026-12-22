@@ -71,6 +71,7 @@ export function FootnoteSidePanel({
 
   // Inline editing of a footnote
   const [editingParaId, setEditingParaId] = useState<string | null>(null);
+  const [editBilingual, setEditBilingual] = useState(false);
   const [draftSource, setDraftSource] = useState('');
   const [draftTranslation, setDraftTranslation] = useState('');
   const [saving, setSaving] = useState(false);
@@ -132,6 +133,11 @@ export function FootnoteSidePanel({
   }, [autoSync, syncedNoteIds, currentVisiblePageRange, footnotes, searchQuery, editingParaId]);
 
   const startEdit = (entry: FootnoteEntry) => {
+    const initiallyBilingual = Boolean(
+      entry.translation?.trim() &&
+        entry.source?.replace(/\s+/g, '') !== entry.translation.replace(/\s+/g, ''),
+    );
+    setEditBilingual(initiallyBilingual);
     setEditingParaId(entry.paragraphId);
     setDraftSource(entry.source);
     setDraftTranslation(entry.translation);
@@ -140,7 +146,9 @@ export function FootnoteSidePanel({
   const handleSave = async (entry: FootnoteEntry) => {
     setSaving(true);
     try {
-      await onSaveFootnoteEdit(entry.paragraphId, draftSource.trim(), draftTranslation.trim());
+      const nextSource = draftSource.trim();
+      const nextTranslation = editBilingual ? draftTranslation.trim() : nextSource;
+      await onSaveFootnoteEdit(entry.paragraphId, nextSource, nextTranslation);
       setEditingParaId(null);
     } finally {
       setSaving(false);
@@ -430,10 +438,10 @@ export function FootnoteSidePanel({
                 {isEditing ? (
                   <div className="space-y-2 pt-1" onClick={(e) => e.stopPropagation()}>
                     <textarea
-                      rows={3}
+                      rows={editBilingual ? 3 : 4}
                       value={draftSource}
                       onChange={(e) => setDraftSource(e.target.value)}
-                      placeholder="註釋原文"
+                      placeholder={editBilingual ? '註釋原文' : '註釋正文（單語）'}
                       className="w-full rounded-xl border p-2 text-xs leading-relaxed focus:outline-none script-safe"
                       style={{
                         backgroundColor: 'var(--bg-surface)',
@@ -441,19 +449,38 @@ export function FootnoteSidePanel({
                         color: 'var(--text-primary)',
                       }}
                     />
-                    <textarea
-                      rows={3}
-                      value={draftTranslation}
-                      onChange={(e) => setDraftTranslation(e.target.value)}
-                      placeholder="註釋繁體中文翻譯"
-                      className="w-full rounded-xl border p-2 text-xs leading-relaxed focus:outline-none script-safe"
-                      style={{
-                        backgroundColor: 'var(--bg-surface)',
-                        borderColor: 'var(--border-strong)',
-                        color: 'var(--text-primary)',
-                      }}
-                    />
-                    <div className="flex justify-end gap-1.5">
+                    {editBilingual ? (
+                      <textarea
+                        rows={3}
+                        value={draftTranslation}
+                        onChange={(e) => setDraftTranslation(e.target.value)}
+                        placeholder="註釋繁體中文翻譯"
+                        className="w-full rounded-xl border p-2 text-xs leading-relaxed focus:outline-none script-safe"
+                        style={{
+                          backgroundColor: 'var(--bg-surface)',
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--text-primary)',
+                        }}
+                      />
+                    ) : null}
+                    <div className="flex items-center justify-between gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (editBilingual) {
+                            setDraftTranslation(draftSource);
+                            setEditBilingual(false);
+                          } else {
+                            setDraftTranslation('');
+                            setEditBilingual(true);
+                          }
+                        }}
+                        className="text-[10.5px] hover:underline cursor-pointer"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        {editBilingual ? '合併為單語' : '＋ 新增譯文'}
+                      </button>
+                      <div className="flex justify-end gap-1.5">
                       <button
                         type="button"
                         onClick={() => setEditingParaId(null)}
@@ -472,6 +499,7 @@ export function FootnoteSidePanel({
                         <Check className="w-3 h-3" />
                         <span>{saving ? '儲存中…' : '儲存'}</span>
                       </button>
+                      </div>
                     </div>
                   </div>
                 ) : (
