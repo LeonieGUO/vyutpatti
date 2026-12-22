@@ -162,19 +162,19 @@ function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: DictExam
 
   const statusBadge =
     effectiveStatus === 'verified'
-      ? { label: '已審定 Verified', bg: 'rgba(52, 211, 153, 0.16)', color: '#6ee7b7' }
+      ? { label: '已審定 Verified', bg: 'var(--status-verified-bg)', color: 'var(--status-verified-fg)' }
       : effectiveStatus === 'imported'
-        ? { label: '文獻摘錄 Imported', bg: 'rgba(56, 189, 248, 0.14)', color: '#7dd3fc' }
+        ? { label: '文獻摘錄 Imported', bg: 'var(--status-info-bg)', color: 'var(--status-info-fg)' }
         : effectiveMarkdown
-          ? { label: '詞典預標註 Draft', bg: 'rgba(245, 158, 11, 0.14)', color: '#fcd34d' }
+          ? { label: '詞典預標註 Draft', bg: 'var(--status-warn-bg)', color: 'var(--status-warn-fg)' }
           : null;
 
   return (
     <div
       className="rounded-lg p-3 space-y-1.5"
       style={{
-        backgroundColor: 'rgba(0, 0, 0, 0.22)',
-        border: '1px solid rgba(255, 255, 255, 0.06)',
+        backgroundColor: 'var(--bg-inset)',
+        border: '1px solid var(--border-hairline)',
       }}
     >
       {effectiveMarkdown ? (
@@ -820,9 +820,9 @@ function HanDictEntryCard({
               id={anchorPrefix ? `${anchorPrefix}-notes` : undefined}
               className="rounded-lg px-3 py-2 text-[11.5px] leading-relaxed space-y-1 script-safe scroll-mt-6"
               style={{
-                backgroundColor: 'rgba(245, 158, 11, 0.06)',
-                border: '1px solid rgba(245, 158, 11, 0.18)',
-                color: '#fde68a',
+                backgroundColor: 'var(--status-warn-bg)',
+                border: '1px solid var(--status-warn-border)',
+                color: 'var(--status-warn-fg)',
               }}
             >
               {rd!.editorNotes!.map((note, idx) => (
@@ -2024,37 +2024,81 @@ export function TangutLexiconLookupView({
         </div>
       </div>
 
-      {/* Search Box + Discovery Tool Switcher + Inline IME */}
+      {/* Primary View Tabs (4 Philological Views) */}
+      <div className="underline-tabs">
+          {(
+            [
+              {
+                id: 'general' as const,
+                label: t('綜合辭書檢索', 'Dictionary Lookup'),
+                icon: Search,
+                active:
+                  lookupTool === 'general' ||
+                  lookupTool === 'draw' ||
+                  lookupTool === 'radical' ||
+                  lookupTool === 'similar' ||
+                  lookupTool === 'chinese',
+              },
+              { id: 'wenhai' as const, label: t('《文海》查字', 'Wenhai Facsimile'), icon: ScrollText, active: lookupTool === 'wenhai' },
+              { id: 'chains' as const, label: t('反切鏈', 'Fanqie Chains'), icon: Link2, active: lookupTool === 'chains' },
+              { id: 'chart' as const, label: t('西夏韻圖', 'Rhyme Chart'), icon: Table2, active: lookupTool === 'chart' },
+            ]
+          ).map((tabItem) => {
+            const Icon = tabItem.icon;
+            return (
+              <button
+                key={tabItem.id}
+                type="button"
+                data-active={tabItem.active}
+                onClick={() => setLookupTool(tabItem.id)}
+                className="underline-tab"
+              >
+                <Icon
+                  className="w-3.5 h-3.5"
+                  style={{ color: tabItem.active ? 'var(--accent)' : 'currentColor', opacity: tabItem.active ? 1 : 0.72 }}
+                />
+                <span>{tabItem.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
       <div
         className="rounded-2xl p-4 space-y-3"
         style={{
-          backgroundColor: 'rgba(255, 255, 255, 0.028)',
+          backgroundColor: 'var(--bg-card)',
           border: '1px solid var(--border-hairline)',
         }}
       >
-        {/* Discovery Tool Mode Tabs */}
+        {/* Lookup Input Assistants (Auxiliary character discovery modes + Inline IME) */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="apple-segmented inline-flex flex-wrap items-center text-[11.5px]">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+            <span className="text-[11px] mr-0.5" style={{ color: 'var(--text-muted)' }}>
+              {t('查字輔助：', 'Assist:')}
+            </span>
             {(
               [
-                { id: 'general' as const, label: t('綜合查詢', 'Lexicon Search'), icon: Search },
+                { id: 'general' as const, label: t('字音詞義', 'Standard'), icon: Search },
                 { id: 'draw' as const, label: t('手寫查字', 'Handwriting'), icon: PenTool },
-                { id: 'radical' as const, label: t('部首／部件查字', 'Radical Lookup'), icon: Grid2x2 },
-                { id: 'similar' as const, label: t('形近字比對', 'Similar Glyphs'), icon: Shapes },
-                { id: 'chinese' as const, label: t('漢字查近義西夏字', 'Chinese Semantic'), icon: Languages },
-                { id: 'wenhai' as const, label: t('《文海》查字', 'Wenhai Lookup'), icon: ScrollText },
-                { id: 'chains' as const, label: t('反切鏈', 'Fanqie Chains'), icon: Link2 },
-                { id: 'chart' as const, label: t('西夏韻圖', 'Rhyme Chart'), icon: Table2 },
+                { id: 'radical' as const, label: t('部首部件', 'Radicals'), icon: Grid2x2 },
+                { id: 'similar' as const, label: t('形近字', 'Similar'), icon: Shapes },
+                { id: 'chinese' as const, label: t('漢字反查', 'By Chinese'), icon: Languages },
               ]
             ).map((toolItem) => {
               const Icon = toolItem.icon;
+              const isActive = lookupTool === toolItem.id;
               return (
                 <button
                   key={toolItem.id}
                   type="button"
-                  data-active={lookupTool === toolItem.id}
+                  data-active={isActive}
                   onClick={() => setLookupTool(toolItem.id)}
-                  className="apple-segmented-item inline-flex items-center gap-1.5 px-3 py-1 font-medium cursor-pointer"
+                  className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1 font-medium cursor-pointer border"
+                  style={{
+                    backgroundColor: isActive ? 'var(--accent-soft)' : 'var(--bg-subtle)',
+                    borderColor: isActive ? 'var(--border-accent)' : 'var(--border-hairline)',
+                    color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
+                  }}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{toolItem.label}</span>
@@ -2066,18 +2110,18 @@ export function TangutLexiconLookupView({
           <button
             type="button"
             onClick={() => setShowInlineIme((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-medium cursor-pointer transition"
+            className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-medium cursor-pointer border"
             style={
               showInlineIme
                 ? {
-                    backgroundColor: 'rgba(231, 201, 138, 0.16)',
+                    backgroundColor: 'var(--accent-soft)',
                     color: 'var(--accent)',
-                    border: '1px solid rgba(231, 201, 138, 0.3)',
+                    borderColor: 'var(--border-accent)',
                   }
                 : {
-                    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                    backgroundColor: 'var(--bg-subtle)',
                     color: 'var(--text-secondary)',
-                    border: '1px solid var(--border-hairline)',
+                    borderColor: 'var(--border-hairline)',
                   }
             }
             title={t(
@@ -2086,7 +2130,7 @@ export function TangutLexiconLookupView({
             )}
           >
             <Keyboard className="w-3.5 h-3.5" />
-            <span>{showInlineIme ? t('收合在線輸入法', 'Hide Tangut IME') : t('在線西夏文輸入法', 'Tangut IME')}</span>
+            <span>{showInlineIme ? t('收合在線輸入法', 'Hide Tangut IME') : t('在線西夏輸入法', 'Tangut IME')}</span>
           </button>
         </div>
 
@@ -2143,7 +2187,7 @@ export function TangutLexiconLookupView({
                         : '…'}
                     </span>
                   ) : bootstrapStatus.phase === 'error' ? (
-                    <span className="text-red-200">
+                    <span style={{ color: 'var(--status-danger-fg)' }}>
                       自動下載辭書數據中斷（{bootstrapStatus.error || '網路連線逾時'}），可點擊右側重試或在終端機執行{' '}
                       <code className="font-mono text-[11px]">npm run download-dicts</code>。
                     </span>

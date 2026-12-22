@@ -42,6 +42,8 @@ interface ReaderOutlineSidebarProps {
   onRemoveBookmark: (paragraphId: string) => Promise<void>;
   onClose: () => void;
   onOpenSettings: () => void;
+  onSwitchToLibrary?: () => void;
+  widthPx?: number;
 }
 
 const LEVEL_LABELS: Record<1 | 2 | 3 | 4, string> = {
@@ -166,6 +168,8 @@ export function ReaderOutlineSidebar({
   onRemoveBookmark,
   onClose,
   onOpenSettings,
+  onSwitchToLibrary,
+  widthPx,
 }: ReaderOutlineSidebarProps) {
   const [tab, setTab] = useState<'toc' | 'bookmarks'>('toc');
   const [bookmarkFilter, setBookmarkFilter] = useState<'bookmarks' | 'all_marked'>('bookmarks');
@@ -702,8 +706,9 @@ export function ReaderOutlineSidebar({
 
   return (
     <aside
-      className="chrome-surface flex flex-col h-full border-r w-[268px] shrink-0"
+      className="chrome-surface flex flex-col h-full border-r shrink-0"
       style={{
+        width: widthPx ? `${widthPx}px` : '268px',
         borderColor: 'var(--border-hairline)',
       }}
     >
@@ -722,14 +727,26 @@ export function ReaderOutlineSidebar({
               本文導覽與書籤
             </span>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="ghost-btn p-1 cursor-pointer"
-            title="收合本文側邊欄"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-0.5 shrink-0">
+            {onSwitchToLibrary && (
+              <button
+                type="button"
+                onClick={onSwitchToLibrary}
+                className="ghost-btn px-1.5 py-0.5 text-[11px] font-medium cursor-pointer"
+                title="切換回左側書庫欄"
+              >
+                書庫
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="ghost-btn p-1 cursor-pointer"
+              title="收合本文側邊欄"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
         {/* Apple Segmented Control */}

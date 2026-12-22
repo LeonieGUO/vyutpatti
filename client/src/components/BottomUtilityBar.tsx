@@ -5,6 +5,8 @@ import {
   Columns2,
   ListTree,
   LogOut,
+  Maximize2,
+  Minimize2,
   Moon,
   Quote,
   RefreshCw,
@@ -12,7 +14,6 @@ import {
   ScrollText,
   Settings,
   Sun,
-  Tag,
   Zap,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
@@ -24,6 +25,7 @@ interface BottomUtilityBarProps {
   outlineSidebarOpen: boolean;
   footnotePanelOpen: boolean;
   panelOpen: boolean;
+  focusMode: boolean;
   footnoteCount: number;
   settings: AppSettings;
   syncState: 'connected' | 'syncing' | 'reconnecting';
@@ -31,13 +33,13 @@ interface BottomUtilityBarProps {
   authRequired: boolean;
   onToggleOutline: () => void;
   onToggleFootnotes: () => void;
+  onToggleFocusMode: () => void;
   onLayoutChange: (layout: AppSettings['layout']) => void;
   onCycleTheme: () => void;
   onManualSyncNow: () => void;
   onOpenStyleGuide: () => void;
   onOpenBridge: () => void;
   onOpenUsage: () => void;
-  onOpenTagManager: () => void;
   onOpenSettings: () => void;
   onLogout: () => void;
 }
@@ -48,6 +50,7 @@ export function BottomUtilityBar({
   outlineSidebarOpen,
   footnotePanelOpen,
   panelOpen,
+  focusMode,
   footnoteCount,
   settings,
   syncState,
@@ -55,13 +58,13 @@ export function BottomUtilityBar({
   authRequired,
   onToggleOutline,
   onToggleFootnotes,
+  onToggleFocusMode,
   onLayoutChange,
   onCycleTheme,
   onManualSyncNow,
   onOpenStyleGuide,
   onOpenBridge,
   onOpenUsage,
-  onOpenTagManager,
   onOpenSettings,
   onLogout,
 }: BottomUtilityBarProps) {
@@ -113,6 +116,21 @@ export function BottomUtilityBar({
               {footnoteCount > 0 && (
                 <span className="font-mono text-[10.5px] opacity-65">{footnoteCount}</span>
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleFocusMode}
+              data-active={focusMode}
+              className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1 font-medium cursor-pointer"
+              title={t('切換專注精讀模式（隱藏側欄與工具列，快捷鍵 ⌘. / Ctrl+.）', 'Toggle Focus Reading Mode (⌘. / Ctrl+.)')}
+            >
+              {focusMode ? (
+                <Minimize2 className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5 opacity-80" />
+              )}
+              <span className="hidden lg:inline">{t('專注', 'Focus')}</span>
             </button>
           </>
         ) : (
@@ -242,16 +260,6 @@ export function BottomUtilityBar({
         >
           <Activity className="w-3.5 h-3.5 opacity-75" />
           <span className="hidden lg:inline">{t('用量', 'Usage')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenTagManager}
-          className="ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer"
-          title={t('管理與收藏我的自訂標籤庫', 'Manage custom tags')}
-        >
-          <Tag className="w-3.5 h-3.5 opacity-75" />
-          <span className="hidden xl:inline">{t('標籤', 'Tags')}</span>
         </button>
 
         <button

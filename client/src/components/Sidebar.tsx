@@ -91,6 +91,7 @@ interface SidebarProps {
   notesHubTotalCount: number;
   onOpenTagManager: () => void;
   onOpenGlobalSearch: (initialQuery?: string, scope?: 'all' | 'metadata' | 'fulltext') => void;
+  widthPx?: number;
 }
 
 export function Sidebar({
@@ -123,6 +124,7 @@ export function Sidebar({
   notesHubTotalCount,
   onOpenTagManager,
   onOpenGlobalSearch,
+  widthPx,
 }: SidebarProps) {
   const { t } = useI18n();
   const [tab, setTab] = useState<'library' | 'outline'>('library');
@@ -415,8 +417,9 @@ export function Sidebar({
 
   return (
     <aside
-      className="chrome-surface flex flex-col h-full border-r w-[276px] shrink-0 select-none"
+      className="chrome-surface flex flex-col h-full border-r shrink-0 select-none"
       style={{
+        width: widthPx ? `${widthPx}px` : '276px',
         borderColor: 'var(--border-hairline)',
       }}
     >
