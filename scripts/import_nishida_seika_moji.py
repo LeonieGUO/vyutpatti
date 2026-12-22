@@ -25,10 +25,7 @@ SOURCE_URL = "https://github.com/patrick-llgc/Learning-Tangut"
 RAW_ASSET_BASE = "https://raw.githubusercontent.com/patrick-llgc/Learning-Tangut/main/"
 
 DEFAULT_SRC_DIR = Path(
-    os.environ.get(
-        "LEARNING_TANGUT_DIR",
-        "/Users/guoxiajie/.gemini/antigravity/brain/d37d6bfb-066f-4cba-8baf-19ece7c8066a/scratch/repos/Learning-Tangut",
-    )
+    os.environ.get("LEARNING_TANGUT_DIR", str(REPO / "tmp" / "Learning-Tangut"))
 )
 
 
