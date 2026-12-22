@@ -529,8 +529,13 @@ int main(int argc, char **argv) {
                                                    attributes:nil
                                                         error:nil];
 
-        NSString *n4694 = @"/Users/guoxiajie/Library/Fonts/Tangut N4694 V3.10.ttf";
-        NSString *noto  = @"/Users/guoxiajie/Library/Fonts/NotoSerifTangut-Regular_hinted.otf";
+        NSString *homeFonts = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Fonts"];
+        NSString *envN4694 = NSProcessInfo.processInfo.environment[@"VYUTPATTI_FONT_N4694"];
+        NSString *envNoto  = NSProcessInfo.processInfo.environment[@"VYUTPATTI_FONT_NOTO"];
+        NSString *n4694 = (argc >= 3) ? [NSString stringWithUTF8String:argv[2]]
+                        : (envN4694.length ? envN4694 : [homeFonts stringByAppendingPathComponent:@"Tangut N4694 V3.10.ttf"]);
+        NSString *noto  = (argc >= 4) ? [NSString stringWithUTF8String:argv[3]]
+                        : (envNoto.length ? envNoto : [homeFonts stringByAppendingPathComponent:@"NotoSerifTangut-Regular_hinted.otf"]);
 
         if (generateFace(n4694, @"n4694-skel", @"Tangut N4694 (Vyutpatti Skeleton)", MODE_SKELETON,
                          [outDir stringByAppendingPathComponent:@"vyutpatti-shapes-n4694-skel.bin.gz"]) != 0) return 1;
