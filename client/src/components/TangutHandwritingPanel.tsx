@@ -1202,8 +1202,8 @@ export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHa
       >
         <span>
           {t(
-            '手寫辨識引擎採用 Web Worker 異步運算、RRF 四字體融合與局部殘字模式（32×32 輪廓模板移植自 mkpoli/tangut-input，MIT 授權）。',
-            'Powered by Web Worker async matching, 4-face RRF fusion & partial-fragment mode (32×32 templates adapted from mkpoli/tangut-input, MIT).',
+            '手寫辨識引擎採用 Web Worker 異步運算、RRF 四字體融合與局部殘字模式（基於 mkpoli/tangut-input 之 32×32 輪廓模板改進，MIT 授權）。',
+            'Powered by Web Worker async matching, 4-face RRF fusion & partial-fragment mode (enhanced on 32×32 templates from mkpoli/tangut-input, MIT).',
           )}
         </span>
         <a

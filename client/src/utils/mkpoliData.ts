@@ -1,5 +1,5 @@
 // Tangut Handwriting Shape Engine, Digital Wenhai Fanqie Chains & Rhyme Chart data loaders.
-// Shape matching & Wenhai chain indexing ported from mkpoli/tangut-input (MIT License, Copyright (c) 2026 mkpoli).
+// Shape matching & Wenhai chain indexing based on mkpoli/tangut-input (MIT License, Copyright (c) 2026 mkpoli) with Vyutpatti enhancements.
 
 export const SHAPE_SIZE = 32;
 const FIT = 30;

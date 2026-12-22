@@ -1000,7 +1000,7 @@
           </div>
         </div>
         <div class="mk-foot">
-          <span>${esc(t('手寫辨識引擎採用 RRF 四字體融合、筆畫容差與殘字局部模式（32×32 輪廓模板移植自 mkpoli/tangut-input，MIT 授權）。', '4-face RRF fusion, stroke tolerance & partial mode (32×32 templates adapted from mkpoli/tangut-input, MIT).'))}</span>
+          <span>${esc(t('手寫辨識引擎採用 RRF 四字體融合、筆畫容差與殘字局部模式（基於 mkpoli/tangut-input 之 32×32 輪廓模板改進，MIT 授權）。', '4-face RRF fusion, stroke tolerance & partial mode (enhanced on 32×32 templates from mkpoli/tangut-input, MIT).'))}</span>
           <a href="https://tangut.mkpo.li/draw" target="_blank" rel="noopener">tangut.mkpo.li/draw ↗</a>
         </div>
       </div>`;
