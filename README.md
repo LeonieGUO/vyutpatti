@@ -15,9 +15,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-4c1" alt="License: MIT" /></a>
 </p>
 
-</div>
-
-<p align="left">
+<p align="center">
   <a href="#overview"><strong>English</strong></a> ·
   <a href="#online-web-app">Online Suite</a> ·
   <a href="#core-modules">Modules</a> ·
@@ -31,6 +29,8 @@
   <a href="#模型訓練與評測">訓練與評測</a> ·
   <a href="#致謝">致謝</a>
 </p>
+
+</div>
 
 ---
 
