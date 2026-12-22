@@ -42,7 +42,7 @@
       selectedColId: null,
       showRawKeys: new Set(),
     },
-    imeMode: 'cangjie', // 'cangjie' | 'auto' | 'four' | 'gloss'
+    imeMode: 'auto', // 'auto' | 'four' | 'gloss' | 'cangjie'
     imePage: 0,
     imeCandidates: [],
     imeNearMatch: false,
@@ -2740,7 +2740,7 @@
   }
 
   function updateImeModeUI() {
-    ['cangjie', 'auto', 'four', 'gloss'].forEach((m) => {
+    ['auto', 'four', 'gloss', 'cangjie'].forEach((m) => {
       const btn = document.getElementById('imemode-' + m);
       if (btn) btn.classList.toggle('is-active', STATE.imeMode === m);
     });

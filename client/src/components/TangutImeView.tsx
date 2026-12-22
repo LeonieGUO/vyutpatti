@@ -51,7 +51,7 @@ export function InlineTangutImeBar({
   placeholder,
   compact = false,
 }: InlineTangutImeBarProps) {
-  const [mode, setMode] = useState<Exclude<TangutImeMode, 'auto'>>('cangjie');
+  const [mode, setMode] = useState<Exclude<TangutImeMode, 'auto'>>('four_corner');
   const [codeInput, setCodeInput] = useState('');
   const [page, setPage] = useState(1);
   const [res, setRes] = useState<TangutImeQueryResult | null>(null);
@@ -168,11 +168,11 @@ export function InlineTangutImeBar({
         <div className="apple-segmented inline-flex items-center text-[11px] shrink-0">
           {(
             [
-              { id: 'cangjie' as const, label: '西夏倉頡' },
               { id: 'four_corner' as const, label: '四角號碼' },
               { id: 'xhzd_no' as const, label: '夏漢序號' },
               { id: 'phonetic' as const, label: '擬音' },
               { id: 'chinese' as const, label: '中英詞義' },
+              { id: 'cangjie' as const, label: '西夏倉頡' },
             ]
           ).map((m) => (
             <button
@@ -503,8 +503,8 @@ export function TangutImeView({
             <Keyboard className="w-5 h-5" style={{ color: 'var(--accent)' }} />
             <h1 className="text-lg font-semibold tracking-tight m-0" style={{ color: 'var(--text-primary)' }}>
               {t(
-                '西夏文在線輸入法（Unicode · 西夏倉頡／四角號碼／夏漢序號／擬音／中英詞義）',
-                'Online Unicode Tangut IME (Tangut Cangjie / Four-Corner / XHZD ID / GHC / CN-EN)',
+                '西夏文在線輸入法（Unicode · 四角號碼／夏漢序號／擬音／中英詞義／西夏倉頡）',
+                'Online Unicode Tangut IME (Four-Corner / XHZD ID / GHC / CN-EN / Tangut Cangjie)',
               )}
             </h1>
             <span
