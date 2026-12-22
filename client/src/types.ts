@@ -1557,3 +1557,87 @@ export type AncientBookSummary = Omit<AncientBookEdition, 'folios'> & {
   columnCount: number;
   entryCount: number;
 };
+
+// =============================================================================
+// Study & Reading Time Statistics (Bencho Stacked Bars)
+// =============================================================================
+
+export type StudyBucketKey =
+  | 'reader'
+  | 'lexicon'
+  | 'corpus'
+  | 'gloss_syntax'
+  | 'kb_notes'
+  | 'tools';
+
+export interface StackedSeriesBar {
+  id: string;
+  label: string;
+  shortLabel: string;
+  totalSeconds: number;
+  segments: Record<string, number>;
+  belowSeconds: number;
+  belowLabel?: string;
+}
+
+export interface StudyModuleSummaryRow {
+  key: StudyBucketKey;
+  totalSeconds: number;
+  periodDaySeconds: number;
+  periodWeekSeconds: number;
+  sharePct: number;
+  belowBaseline?: boolean;
+}
+
+export interface StudyDocSummaryRow {
+  docId: string;
+  title: string;
+  author?: string;
+  totalSeconds: number;
+  periodDaySeconds: number;
+  periodWeekSeconds: number;
+  lastReadAt: string;
+  sharePct: number;
+}
+
+export interface StudyTimeSummary {
+  updatedAt: string;
+  todayDate: string;
+  todaySeconds: number;
+  thisWeekSeconds: number;
+  allTimeSeconds: number;
+  streakDays: number;
+  activeDaysTotal: number;
+  moduleSeries: {
+    day: {
+      totalSeconds: number;
+      startLabel: string;
+      endLabel: string;
+      bars: StackedSeriesBar[];
+    };
+    week: {
+      totalSeconds: number;
+      startLabel: string;
+      endLabel: string;
+      bars: StackedSeriesBar[];
+    };
+  };
+  docSeries: {
+    topDocIds: string[];
+    topDocLabels: Record<string, string>;
+    day: {
+      totalSeconds: number;
+      startLabel: string;
+      endLabel: string;
+      bars: StackedSeriesBar[];
+    };
+    week: {
+      totalSeconds: number;
+      startLabel: string;
+      endLabel: string;
+      bars: StackedSeriesBar[];
+    };
+  };
+  modules: StudyModuleSummaryRow[];
+  documents: StudyDocSummaryRow[];
+}

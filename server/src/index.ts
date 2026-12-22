@@ -35,6 +35,12 @@ import {
   listBridgeTasks,
 } from './bridgeService.js';
 import {
+  flushStudyTimeStore,
+  getStudyTimeSummary,
+  recordStudyTimeHeartbeat,
+  resetStudyTimeStore,
+} from './studyTimeService.js';
+import {
   getCachedDwBlogs,
   htmlToAcademicMarkdown,
   syncDwBlogs,
@@ -545,6 +551,49 @@ app.get('/api/home/summary', async (_req, res) => {
 app.delete('/api/usage/reset', async (_req, res) => {
   clearUsageLog();
   res.json({ ok: true, summary: await getUsageDashboardSummary(false) });
+});
+
+// --- Study & Reading Time Statistics (Stacked Bars) ---
+app.post('/api/study-time/heartbeat', (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const result = recordStudyTimeHeartbeat({
+      date: typeof body.date === 'string' ? body.date : undefined,
+      module: typeof body.module === 'string' ? body.module : 'reader',
+      seconds: Number(body.seconds) || 0,
+      docId: typeof body.docId === 'string' ? body.docId : undefined,
+      docTitle: typeof body.docTitle === 'string' ? body.docTitle : undefined,
+      docAuthor: typeof body.docAuthor === 'string' ? body.docAuthor : undefined,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '記錄研讀時間失敗。' });
+  }
+});
+
+app.get('/api/study-time/summary', (req, res) => {
+  try {
+    const date = typeof req.query.date === 'string' ? req.query.date : undefined;
+    res.json(getStudyTimeSummary(date));
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '載入研讀時間統計失敗。' });
+  }
+});
+
+app.delete('/api/study-time/reset', (_req, res) => {
+  try {
+    res.json({ ok: true, summary: resetStudyTimeStore() });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '重置研讀統計失敗。' });
+  }
+});
+
+process.once('beforeExit', () => {
+  try {
+    flushStudyTimeStore();
+  } catch {
+    // ignore
+  }
 });
 
 app.get('/api/auth/status', (req, res) => {

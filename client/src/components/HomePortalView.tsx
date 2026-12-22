@@ -15,9 +15,11 @@ import {
   Sparkles,
   Type,
 } from 'lucide-react';
-import { fetchHomeSummary } from '../api';
+import { fetchHomeSummary, fetchStudyTimeSummary, resetStudyTimeApi } from '../api';
 import { useI18n } from '../i18n';
-import type { DocumentSummary, UsageDashboardSummary } from '../types';
+import type { DocumentSummary, StudyBucketKey, StudyTimeSummary, UsageDashboardSummary } from '../types';
+import { getLocalYmd } from '../utils/useStudyTimeTracker';
+import { StudyTimeStackedCard } from './StudyTimeStackedCard';
 
 interface HomePortalViewProps {
   documentCount: number;
@@ -57,6 +59,7 @@ export function HomePortalView({
   onEnterOtherGloss,
   onEnterTangutConverter,
   onEnterTangutIme,
+  onEnterKnowledgeBase,
   onOpenUsage,
 }: HomePortalViewProps) {
   const { t, isEn } = useI18n();
@@ -67,6 +70,8 @@ export function HomePortalView({
     catalogEntries: number;
   }>({ entries: 0, sentences: 0, tangutRules: 0, catalogEntries: 0 });
   const [usage, setUsage] = useState<UsageDashboardSummary | null>(null);
+  const [studyTime, setStudyTime] = useState<StudyTimeSummary | null>(null);
+  const [studyTimeLoading, setStudyTimeLoading] = useState(true);
 
   useEffect(() => {
     let alive = true;
@@ -82,10 +87,57 @@ export function HomePortalView({
         if (summary.usage) setUsage(summary.usage);
       })
       .catch(() => {});
+    void fetchStudyTimeSummary(getLocalYmd())
+      .then((st) => {
+        if (alive) setStudyTime(st);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setStudyTimeLoading(false);
+      });
     return () => {
       alive = false;
     };
   }, []);
+
+  const handleNavigateStudyBucket = (bucket: StudyBucketKey) => {
+    switch (bucket) {
+      case 'reader':
+        onEnterReader();
+        break;
+      case 'lexicon':
+        onEnterTangutLexicon();
+        break;
+      case 'corpus':
+        onEnterTangutCorpus();
+        break;
+      case 'gloss_syntax':
+        onEnterTangutGloss();
+        break;
+      case 'kb_notes':
+        onEnterKnowledgeBase();
+        break;
+      case 'tools':
+        onEnterTangutIme();
+        break;
+    }
+  };
+
+  const handleResetStudyTime = async () => {
+    if (
+      !window.confirm(
+        t('確定要清空所有板塊與文章的研讀時間紀錄嗎？', 'Reset all workspace and paper reading time logs?'),
+      )
+    ) {
+      return;
+    }
+    try {
+      const res = await resetStudyTimeApi();
+      setStudyTime(res.summary);
+    } catch {
+      // ignore
+    }
+  };
 
   const sub = usage?.subscription;
 
@@ -550,6 +602,30 @@ export function HomePortalView({
             );
           })}
         </div>
+      </section>
+
+      {/* Tier 3: Bencho-Style Reading & Workspace Time Statistics */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <div
+            className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            <Clock className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+            <span>{t('研讀時間統計', 'Study & Reading Time')}</span>
+          </div>
+          <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            {t('懸停柱狀圖檢視各日／各週細目', 'Scrub bars to inspect daily / weekly breakdown')}
+          </span>
+        </div>
+
+        <StudyTimeStackedCard
+          summary={studyTime}
+          loading={studyTimeLoading}
+          onOpenDocument={onOpenDocument}
+          onNavigateModule={handleNavigateStudyBucket}
+          onReset={() => void handleResetStudyTime()}
+        />
       </section>
 
       {/* Quiet Footer Strip: Keyboard Hint + Live AI Quota */}
