@@ -1,9 +1,24 @@
 import { useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Globe } from 'lucide-react';
 import type {
   TangutPhilologyExtEntry,
   TangutPhilologyExtStore,
 } from '../utils/tangutPhilologyExt';
+
+const POS_LABELS: Record<string, string> = {
+  N: 'N 名詞',
+  V: 'V 動詞',
+  ADJ: 'ADJ 形容詞',
+  ADV: 'ADV 副詞',
+  T: 'T 音譯字',
+  NUM: 'NUM 數詞',
+  PRO: 'PRO 代詞',
+  AUX: 'AUX 虛詞／助詞',
+  MEAS: 'MEAS 量詞',
+  P: 'P 介詞／格助詞',
+  GEN: 'GEN 屬格助詞',
+  CONJ: 'CONJ 連詞',
+};
 
 interface TangutPhilologyExtCardProps {
   entry: TangutPhilologyExtEntry;
@@ -89,6 +104,71 @@ export function TangutPhilologyExtCard({
           <ExternalLink className="w-3 h-3" />
         </a>
       </div>
+
+      {/* English Translation (C27Ezx/TangutTranslator · Alan Downes / tangut.info) */}
+      {(r.enMeaning || r.enKeyword || r.enPos) && (
+        <div
+          className="rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+          style={{
+            backgroundColor: 'rgba(125, 211, 252, 0.06)',
+            border: '1px solid rgba(125, 211, 252, 0.22)',
+          }}
+        >
+          <div className="flex flex-wrap items-center gap-2 text-[12px]">
+            <span
+              className="inline-flex items-center gap-1 font-semibold text-[11px]"
+              style={{ color: '#7dd3fc' }}
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span>英文釋義 EN</span>
+            </span>
+            {r.enMeaning && (
+              <span className="font-medium text-[13px]" style={{ color: 'var(--text-primary)' }}>
+                {r.enMeaning}
+              </span>
+            )}
+            {r.enPos && (
+              <span
+                className="px-1.5 py-0.5 rounded font-mono text-[10px]"
+                style={{
+                  backgroundColor: 'rgba(125, 211, 252, 0.14)',
+                  color: '#7dd3fc',
+                }}
+                title="Part of Speech (詞性)"
+              >
+                {POS_LABELS[r.enPos] || r.enPos}
+              </span>
+            )}
+            {r.enKeyword && r.enKeyword.toLowerCase() !== r.enMeaning.toLowerCase() && (
+              <span
+                className="px-1.5 py-0.5 rounded text-[10.5px]"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                  color: 'var(--text-secondary)',
+                }}
+                title="Short Keyword"
+              >
+                key: {r.enKeyword}
+              </span>
+            )}
+            {r.enPhonClass && (
+              <span className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                · {r.enPhonClass}
+              </span>
+            )}
+          </div>
+          <a
+            href="https://github.com/C27Ezx/TangutTranslator"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[10px] hover:underline"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            <span>TangutTranslator (tangut.info)</span>
+            <ExternalLink className="w-2.5 h-2.5" />
+          </a>
+        </div>
+      )}
 
       {/* 6-Scholar Reconstructions */}
       {recons.length > 0 && (

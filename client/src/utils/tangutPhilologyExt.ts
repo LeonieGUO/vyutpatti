@@ -40,6 +40,10 @@ export interface TangutPhilologyExtEntry {
   radXiaHan: string;
   radKyc: string;
   radHan: string;
+  enMeaning: string;
+  enKeyword: string;
+  enPos: string;
+  enPhonClass: string;
 }
 
 export interface TangutPhilologyExtStore {
@@ -81,7 +85,7 @@ export function loadTangutPhilologyExt(): Promise<TangutPhilologyExtStore | null
       for (const ch of Object.keys(cMap)) {
         const arr = cMap[ch];
         if (!Array.isArray(arr) || arr.length < 6) continue;
-        const [recons, ids, rhymes, syl, glyph, rads] = arr;
+        const [recons, ids, rhymes, syl, glyph, rads, enMeta = []] = arr;
         const rec: TangutPhilologyExtEntry = {
           ch,
           gx: recons[0] || '',
@@ -124,6 +128,10 @@ export function loadTangutPhilologyExt(): Promise<TangutPhilologyExtStore | null
           radXiaHan: rads[1] || '',
           radKyc: rads[2] || '',
           radHan: rads[3] || '',
+          enMeaning: enMeta[0] || '',
+          enKeyword: enMeta[1] || '',
+          enPos: enMeta[2] || '',
+          enPhonClass: enMeta[3] || '',
         };
         byChar.set(ch, rec);
         for (const idVal of [rec.kycId, rec.sofId, rec.nisId]) {

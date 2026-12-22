@@ -789,7 +789,7 @@ export interface FlagrainModelStatus {
   cursiveModel?: CursiveOcrModelStatus;
 }
 
-export type TangutImeMode = 'four_corner' | 'xhzd_no' | 'phonetic' | 'chinese' | 'auto';
+export type TangutImeMode = 'cangjie' | 'four_corner' | 'xhzd_no' | 'phonetic' | 'chinese' | 'auto';
 
 export interface TangutImeCandidate {
   tangut: string;
@@ -797,10 +797,13 @@ export interface TangutImeCandidate {
   fourCorner: string;
   matchedPrefix?: string;
   remainingCode?: string;
+  cangjieCode?: string;
+  nearMatch?: boolean;
   gongReading: string;
   gxReading: string;
   rhyme: string;
   glossSummary: string;
+  englishGloss?: string;
   strokes: string;
   radical: string;
 }
@@ -813,7 +816,17 @@ export interface TangutImeQueryResult {
   pageSize: number;
   total: number;
   totalPages: number;
+  nearMatch?: boolean;
+  nextKeys?: Record<string, number>;
   candidates: TangutImeCandidate[];
+}
+
+export interface TangutCangjieRootsResponse {
+  version: string;
+  source: string;
+  count: number;
+  chars: number;
+  roots: Record<string, string[]>;
 }
 
 export interface TangutRadicalInfo {

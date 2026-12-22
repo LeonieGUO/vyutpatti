@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import * as zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { getTangutDictReadOnlyDb } from './tangutDictService.js';
 
@@ -9,7 +10,7 @@ const __dirname = path.dirname(__filename);
 const TANGUT_CHAR_RE = /[\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}]/gu;
 const POS_COMP_RE = /(左|右|上|下|中|内|外|围|全|边|角)([\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}])/gu;
 
-export type TangutImeMode = 'four_corner' | 'xhzd_no' | 'phonetic' | 'chinese' | 'auto';
+export type TangutImeMode = 'cangjie' | 'four_corner' | 'xhzd_no' | 'phonetic' | 'chinese' | 'auto';
 
 interface RawImeEntry {
   t: string; // Tangut glyph
@@ -33,12 +34,24 @@ export interface TangutImeCandidate {
   fourCorner: string;
   matchedPrefix?: string;
   remainingCode?: string;
+  cangjieCode?: string;
+  nearMatch?: boolean;
   gongReading: string;
   gxReading: string;
   rhyme: string;
   glossSummary: string;
+  englishGloss?: string;
   strokes: string;
   radical: string;
+}
+
+interface RawCangjieFile {
+  version: string;
+  source: string;
+  count: number;
+  chars: number;
+  roots: Record<string, string[]>;
+  pairs: Array<[string, string]>;
 }
 
 export interface TangutRadicalInfo {
@@ -96,6 +109,9 @@ export interface ChineseMeaningMatch {
 }
 
 let cachedImeFile: RawImeFile | null | undefined;
+let cachedCangjieFile: RawCangjieFile | null | undefined;
+let cachedCangjieByChar: Map<string, string[]> | null = null;
+let cachedWebCharsGloss: Map<string, { en: string; cn: string }> | null | undefined;
 
 function loadImeTable(): RawImeFile {
   if (cachedImeFile !== undefined && cachedImeFile !== null) return cachedImeFile;
@@ -113,6 +129,118 @@ function loadImeTable(): RawImeFile {
   }
   cachedImeFile = { version: '0', source: '', count: 0, entries: [] };
   return cachedImeFile;
+}
+
+function loadCangjieTable(): RawCangjieFile {
+  if (cachedCangjieFile !== undefined && cachedCangjieFile !== null) return cachedCangjieFile;
+  const candidates = [
+    path.resolve(__dirname, '../philology/tangut_cangjie.json.gz'),
+    path.resolve(__dirname, '../../server/philology/tangut_cangjie.json.gz'),
+    path.resolve(process.cwd(), 'server/philology/tangut_cangjie.json.gz'),
+    path.resolve(process.cwd(), 'philology/tangut_cangjie.json.gz'),
+    path.resolve(__dirname, '../../docs/webdata/tangut_cangjie.json.gz'),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      const raw = zlib.gunzipSync(fs.readFileSync(p)).toString('utf-8');
+      cachedCangjieFile = JSON.parse(raw) as RawCangjieFile;
+      return cachedCangjieFile;
+    }
+  }
+  cachedCangjieFile = { version: '0', source: '', count: 0, chars: 0, roots: {}, pairs: [] };
+  return cachedCangjieFile;
+}
+
+function getCangjieByChar(): Map<string, string[]> {
+  if (cachedCangjieByChar) return cachedCangjieByChar;
+  const cj = loadCangjieTable();
+  const map = new Map<string, string[]>();
+  for (const [code, ch] of cj.pairs) {
+    let list = map.get(ch);
+    if (!list) {
+      list = [];
+      map.set(ch, list);
+    }
+    list.push(code);
+  }
+  for (const list of map.values()) {
+    list.sort((a, b) => a.length - b.length || a.localeCompare(b));
+  }
+  cachedCangjieByChar = map;
+  return map;
+}
+
+function loadWebCharsGloss(): Map<string, { en: string; cn: string }> {
+  if (cachedWebCharsGloss !== undefined && cachedWebCharsGloss !== null) return cachedWebCharsGloss;
+  const map = new Map<string, { en: string; cn: string }>();
+  const candidates = [
+    path.resolve(__dirname, '../../client/public/webdata/tangut_chars.json'),
+    path.resolve(__dirname, '../../docs/webdata/tangut_chars.json'),
+    path.resolve(process.cwd(), 'client/public/webdata/tangut_chars.json'),
+    path.resolve(process.cwd(), 'docs/webdata/tangut_chars.json'),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      try {
+        const rows = JSON.parse(fs.readFileSync(p, 'utf-8')) as unknown[];
+        for (const r of rows) {
+          if (Array.isArray(r) && typeof r[0] === 'string') {
+            map.set(r[0], {
+              en: typeof r[7] === 'string' ? r[7] : '',
+              cn: typeof r[8] === 'string' ? r[8] : '',
+            });
+          }
+        }
+        break;
+      } catch {
+        // ignore malformed fallback
+      }
+    }
+  }
+  cachedWebCharsGloss = map;
+  return map;
+}
+
+function withinOneEdit(a: string, b: string): boolean {
+  if (a === b) return false;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  if (long.length - short.length > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < short.length && j < long.length) {
+    if (short[i] === long[j]) {
+      i += 1;
+      j += 1;
+      continue;
+    }
+    edits += 1;
+    if (edits > 1) return false;
+    if (short.length === long.length) {
+      i += 1;
+      j += 1;
+    } else {
+      j += 1;
+    }
+  }
+  return edits + (long.length - j) + (short.length - i) <= 1;
+}
+
+export function getTangutCangjieRoots(): {
+  version: string;
+  source: string;
+  count: number;
+  chars: number;
+  roots: Record<string, string[]>;
+} {
+  const cj = loadCangjieTable();
+  return {
+    version: cj.version,
+    source: cj.source,
+    count: cj.count,
+    chars: cj.chars,
+    roots: cj.roots,
+  };
 }
 
 function normalizePhonFuzzy(raw: string): string {
@@ -198,11 +326,13 @@ function getCharacterIndex(): BuiltIndex {
   const imeFile = loadImeTable();
   const profilesByChar = new Map<string, TangutCharProfile>();
 
-  // 1. Seed from open bundled IME table (6,090 chars)
+  // 1. Seed from open bundled IME table (6,090 chars) + enriched English/Chinese glosses
+  const webGlossMap = loadWebCharsGloss();
   for (const e of imeFile.entries) {
     if (!profilesByChar.has(e.t)) {
       const digits = (e.c || '').replace(/\D/g, '');
       const fcFmt = digits.length === 6 ? `${digits.slice(0, 4)}/${digits.slice(4)}` : e.c || '';
+      const wg = webGlossMap.get(e.t);
       profilesByChar.set(e.t, {
         headword: e.t,
         xhzdNo: e.n || '',
@@ -217,10 +347,10 @@ function getCharacterIndex(): BuiltIndex {
         radical: '',
         components: [],
         positionedComponents: [],
-        glossSummary: '',
+        glossSummary: wg?.cn || '',
         senses: [],
-        liChineseGloss: '',
-        liEnglishGloss: '',
+        liChineseGloss: wg?.cn || '',
+        liEnglishGloss: wg?.en || '',
         exampleCount: 0,
         paleoRefs: new Set<string>(),
       });
@@ -362,6 +492,15 @@ function getCharacterIndex(): BuiltIndex {
     }
   }
 
+  // 2b. Backfill enriched TangutTranslator / tangut_chars English & Chinese glosses for any char missing them
+  for (const [ch, wg] of webGlossMap.entries()) {
+    const prof = profilesByChar.get(ch);
+    if (!prof) continue;
+    if (!prof.liEnglishGloss && wg.en) prof.liEnglishGloss = wg.en;
+    if (!prof.glossSummary && wg.cn) prof.glossSummary = wg.cn;
+    if (!prof.liChineseGloss && wg.cn) prof.liChineseGloss = wg.cn;
+  }
+
   // 3. Build radical frequency & inverted component index
   const radMap = new Map<string, { count: number; positions: Record<string, number> }>();
   const compToChars = new Map<string, Set<string>>();
@@ -412,6 +551,8 @@ export function queryTangutIme(params: {
   pageSize: number;
   total: number;
   totalPages: number;
+  nearMatch?: boolean;
+  nextKeys?: Record<string, number>;
   candidates: TangutImeCandidate[];
 } {
   const q = (params.q || '').trim();
@@ -431,40 +572,137 @@ export function queryTangutIme(params: {
   }
 
   if (!q) {
-    return { mode, resolvedMode, query: '', page: 1, pageSize, total: 0, totalPages: 0, candidates: [] };
+    let nextKeys: Record<string, number> | undefined;
+    if (resolvedMode === 'cangjie') {
+      const cj = loadCangjieTable();
+      nextKeys = {};
+      for (const [code] of cj.pairs) {
+        const letter = code[0];
+        if (letter) nextKeys[letter] = (nextKeys[letter] || 0) + 1;
+      }
+    }
+    return { mode, resolvedMode, query: '', page: 1, pageSize, total: 0, totalPages: 0, nextKeys, candidates: [] };
   }
 
   const imeFile = loadImeTable();
   const idx = getCharacterIndex();
+  const cjByChar = getCangjieByChar();
   const candidates: TangutImeCandidate[] = [];
   const seen = new Set<string>();
+  let nearMatch = false;
+  let nextKeys: Record<string, number> | undefined;
 
   const toCandidate = (
     t: string,
     matchedPrefix?: string,
     remainingCode?: string,
     rawEntry?: RawImeEntry,
+    extra?: { cangjieCode?: string; nearMatch?: boolean },
   ): TangutImeCandidate => {
     const prof = idx.profilesByChar.get(t);
     const digits = rawEntry?.c || prof?.fourCornerDigits || '';
     const fcDisplay =
       prof?.fourCorner || (digits.length === 6 ? `${digits.slice(0, 4)}/${digits.slice(4)}` : digits);
+    const defaultCj = cjByChar.get(t)?.[0];
     return {
       tangut: t,
       xhzdNo: rawEntry?.n || prof?.xhzdNo || '',
       fourCorner: fcDisplay,
       matchedPrefix,
       remainingCode,
+      cangjieCode: extra?.cangjieCode || defaultCj || undefined,
+      nearMatch: extra?.nearMatch || undefined,
       gongReading: prof?.gongReading || rawEntry?.g || '',
       gxReading: prof?.gxReading || rawEntry?.x || rawEntry?.g || '',
       rhyme: prof?.rhyme || rawEntry?.r || '',
       glossSummary: prof?.glossSummary || prof?.liChineseGloss || '',
+      englishGloss: prof?.liEnglishGloss || '',
       strokes: prof?.strokes || '',
       radical: prof?.radical || '',
     };
   };
 
-  if (resolvedMode === 'four_corner') {
+  if (resolvedMode === 'cangjie') {
+    const typed = q.toLowerCase().replace(/[^a-z]/g, '');
+    const cj = loadCangjieTable();
+    const pairs = cj.pairs;
+    nextKeys = {};
+
+    if (typed && pairs.length > 0) {
+      // Binary search for lower bound of prefix `typed`
+      let low = 0;
+      let high = pairs.length;
+      while (low < high) {
+        const mid = (low + high) >> 1;
+        if (pairs[mid][0] < typed) low = mid + 1;
+        else high = mid;
+      }
+
+      const rankCode = (code: string) => (code === typed ? 0 : 1000) + code.length;
+      const bestByChar = new Map<string, string>();
+      for (let i = low; i < pairs.length && pairs[i][0].startsWith(typed); i += 1) {
+        const [code, ch] = pairs[i];
+        if (code.length > typed.length) {
+          const nextLetter = code[typed.length];
+          nextKeys[nextLetter] = (nextKeys[nextLetter] || 0) + 1;
+        }
+        const prev = bestByChar.get(ch);
+        if (prev === undefined || rankCode(code) < rankCode(prev)) {
+          bestByChar.set(ch, code);
+        }
+      }
+
+      if (bestByChar.size > 0) {
+        const hits = Array.from(bestByChar.entries()).sort(([chA, codeA], [chB, codeB]) => {
+          const rDiff = rankCode(codeA) - rankCode(codeB);
+          if (rDiff !== 0) return rDiff;
+          const fA = idx.profilesByChar.get(chA)?.exampleCount || 0;
+          const fB = idx.profilesByChar.get(chB)?.exampleCount || 0;
+          if (fA !== fB) return fB - fA;
+          const cDiff = codeA.localeCompare(codeB);
+          if (cDiff !== 0) return cDiff;
+          return (chA.codePointAt(0) || 0) - (chB.codePointAt(0) || 0);
+        });
+        for (const [ch, code] of hits) {
+          candidates.push(
+            toCandidate(ch, typed, code.slice(typed.length), undefined, {
+              cangjieCode: code,
+              nearMatch: false,
+            }),
+          );
+        }
+      } else if (typed.length >= 2) {
+        // 1-edit fuzzy fallback inspired by mkpoli/tangut-input
+        const nearByChar = new Map<string, string>();
+        for (const [code, ch] of pairs) {
+          if (Math.abs(code.length - typed.length) > 1) continue;
+          if (!withinOneEdit(code, typed)) continue;
+          const prev = nearByChar.get(ch);
+          if (prev === undefined || code.length < prev.length) {
+            nearByChar.set(ch, code);
+          }
+        }
+        if (nearByChar.size > 0) {
+          nearMatch = true;
+          const hits = Array.from(nearByChar.entries()).sort(([chA, codeA], [chB, codeB]) => {
+            if (codeA.length !== codeB.length) return codeA.length - codeB.length;
+            const fA = idx.profilesByChar.get(chA)?.exampleCount || 0;
+            const fB = idx.profilesByChar.get(chB)?.exampleCount || 0;
+            if (fA !== fB) return fB - fA;
+            return codeA.localeCompare(codeB);
+          });
+          for (const [ch, code] of hits.slice(0, 60)) {
+            candidates.push(
+              toCandidate(ch, '', code, undefined, {
+                cangjieCode: code,
+                nearMatch: true,
+              }),
+            );
+          }
+        }
+      }
+    }
+  } else if (resolvedMode === 'four_corner') {
     const cleanDigits = q.replace(/\D/g, '');
     if (cleanDigits) {
       for (const e of imeFile.entries) {
@@ -546,6 +784,8 @@ export function queryTangutIme(params: {
     pageSize,
     total,
     totalPages,
+    ...(nearMatch ? { nearMatch: true } : {}),
+    ...(nextKeys ? { nextKeys } : {}),
     candidates: candidates.slice(start, start + pageSize),
   };
 }

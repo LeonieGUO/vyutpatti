@@ -9,6 +9,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-ime-test-'));
 process.env.VYUTPATTI_DATA_DIR = tmpDir;
 
 const {
+  getTangutCangjieRoots,
   queryTangutIme,
   listTangutRadicals,
   searchTangutByRadicals,
@@ -98,6 +99,35 @@ test('Tangut Online IME, radical search, similar-glyph scoring, and Chinese sema
 
   const tradRes = searchTangutByChineseMeaning({ q: '淚' });
   assert.ok(tradRes.matches.some((m) => m.headword === '𗊽'));
+
+  // 5. Tangut Cangjie IME (Hulenkius/rime_tangutcjkk + mkpoli/tangut-input)
+  const rootsInfo = getTangutCangjieRoots();
+  assert.ok(rootsInfo.count >= 11000, `Expected >= 11,000 Cangjie pairs, got ${rootsInfo.count}`);
+  assert.equal(Object.keys(rootsInfo.roots).length, 26);
+  assert.ok((rootsInfo.roots.m || []).length >= 1);
+
+  const cjExact = queryTangutIme({ mode: 'cangjie', q: 'msbu', page: 1, pageSize: 5 });
+  assert.equal(cjExact.resolvedMode, 'cangjie');
+  assert.equal(cjExact.candidates[0]?.tangut, '𗀀');
+  assert.equal(cjExact.candidates[0]?.cangjieCode, 'msbu');
+  assert.ok(cjExact.candidates[0]?.englishGloss && cjExact.candidates[0].englishGloss.length > 0);
+
+  const cjPrefix = queryTangutIme({ mode: 'cangjie', q: 'msb', page: 1, pageSize: 10 });
+  assert.ok(cjPrefix.total >= 1);
+  assert.ok((cjPrefix.nextKeys?.u || 0) >= 1, 'Expected u to be a valid continuation after msb');
+
+  // Tangut component input via p-prefix
+  const cjComp = queryTangutIme({ mode: 'cangjie', q: 'pa', page: 1, pageSize: 10 });
+  assert.ok(cjComp.candidates.some((c) => c.tangut === '𘢋'));
+
+  // 1-edit fuzzy near-match fallback
+  const cjNear = queryTangutIme({ mode: 'cangjie', q: 'msbz', page: 1, pageSize: 10 });
+  assert.equal(cjNear.nearMatch, true);
+  assert.ok(cjNear.candidates.some((c) => c.tangut === '𗀀'));
+
+  // 6. Enriched English gloss lookup (C27Ezx/TangutTranslator)
+  const enRes = searchTangutByChineseMeaning({ q: 'transliteration', limit: 20 });
+  assert.ok(enRes.total > 0, 'Expected English gloss search to match enriched TangutTranslator entries');
 
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
