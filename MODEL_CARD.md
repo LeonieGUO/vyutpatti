@@ -68,6 +68,8 @@ Evaluated on an **Apple M4 (16 GB Unified Memory)** using dual splits:
 
 ### 3B. Open-Source Tangut-Native Base & Reasoning LLM (`Vyutpatti-Tangut-4B` · A100 BF16)
 
+> **Standalone Open-Source Repository (Apache-2.0)**: **[`github.com/LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut)** — full training pipeline, Open-Safe datasets, Colab notebooks, and `Tangut-Bench` evaluation reports.
+
 To overcome UTF-8 byte fragmentation in stock LLMs and provide a **100% Open-Safe (Apache-2.0)** Tangut-native foundation model free of copyrighted modern monographs, `Vyutpatti-Tangut-4B` extends `Qwen/Qwen3-4B` through 4 stages on **NVIDIA A100-SXM4-40GB (BF16)**:
 
 | Stage | Specification & Verified Metrics |
@@ -162,6 +164,8 @@ To overcome UTF-8 byte fragmentation in stock LLMs and provide a **100% Open-Saf
 ---
 
 ### 3B. 開源西夏語原生基座與語文學推理大模型（`Vyutpatti-Tangut-4B` · A100 BF16）
+
+> **獨立開源專案倉庫（Apache-2.0）**：**[`github.com/LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut)** — 完整訓練管線程式碼、100% Open-Safe 語料、Colab 筆記本與 `Tangut-Bench` 實測報告。
 
 為根治通用大模型將西夏字切碎為 3–4 個 UTF-8 位元組的架構瓶頸，並建構可合法以 **Apache-2.0 開源（100% Open-Safe、零收錄現代版權專著）** 的西夏語原生基座模型，`Vyutpatti-Tangut-4B` 於單張 **NVIDIA A100-SXM4-40GB（BF16）** 在 `Qwen/Qwen3-4B` 上完成四階段訓練：
 
