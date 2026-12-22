@@ -134,8 +134,8 @@ export function BottomUtilityBar({
             </button>
           </>
         ) : (
-          <span className="text-[11px] opacity-55 px-1" style={{ color: 'var(--text-muted)' }}>
-            {t('Vyutpatti · ཚིག་དོན་རིག་པ།', 'Vyutpatti · Philological Suite')}
+          <span className="text-[11px] opacity-55 px-1 script-safe" style={{ color: 'var(--text-muted)' }}>
+            {t('Vyutpatti · 𗼇𘝞', 'Vyutpatti · Tangut Philology')}
           </span>
         )}
       </div>

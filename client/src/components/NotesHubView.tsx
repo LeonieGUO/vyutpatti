@@ -223,7 +223,7 @@ export function NotesHubView({
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 text-xs font-medium" style={{ color: 'var(--accent)' }}>
               <StickyNote className="w-4 h-4" />
-              <span>{t('我的筆記與書籤資料夾 · 同步納入 NotebookLM 知識庫', 'Personal Notes & Bookmarks Hub · Indexed in Knowledge Base')}</span>
+              <span>{t('我的筆記與書籤資料夾 · 同步納入可溯源知識庫', 'Personal Notes & Bookmarks Hub · Indexed in Knowledge Base')}</span>
             </div>
             <h1
               className="text-2xl sm:text-3xl font-semibold m-0 vyutpatti-hero-title"
@@ -233,7 +233,7 @@ export function NotesHubView({
             </h1>
             <p className="text-xs sm:text-sm leading-relaxed m-0 max-w-2xl" style={{ color: 'var(--text-secondary)' }}>
               {t(
-                '集中存放您在各篇論文中打下的重點書籤、手寫段落筆記與獨立研究心得。所有筆記會自動參與全書庫全文檢索、NotebookLM 跨文獻問答與 Google 雲端語義索引。',
+                '集中存放您在各篇論文中打下的重點書籤、手寫段落筆記與獨立研究心得。所有筆記會自動參與全書庫全文檢索、跨文獻溯源問答與 Google 雲端語義索引。',
                 'Centralized folder for paragraph bookmarks, handwritten annotations, and standalone research notes—automatically indexed for library search and cross-document Knowledge Base synthesis.',
               )}
             </p>

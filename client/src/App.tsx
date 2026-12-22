@@ -2229,7 +2229,7 @@ function AppWorkspace({
               { id: 'reader', label: t('閱讀', 'Reader'), icon: BookOpenText, title: t('雙語精讀閱讀器', 'Bilingual Academic Reader') },
               { id: 'gloss', label: 'Gloss', icon: Languages, title: t('內建純 OCR 與萊比錫標註工作台', 'OCR & Leipzig Gloss Studio') },
               { id: 'notes', label: t('筆記', 'Notes'), icon: StickyNote, title: t('我的筆記與書籤資料夾', 'Notes & Bookmarks Hub') },
-              { id: 'kb', label: t('知識庫', 'KB'), icon: Database, title: t('NotebookLM 級跨文獻知識庫', 'Cross-Document Knowledge Base') },
+              { id: 'kb', label: t('知識庫', 'KB'), icon: Database, title: t('可溯源跨文獻知識庫', 'Citation-Grounded Knowledge Base') },
               { id: 'review', label: t('綜述', 'Review'), icon: Network, title: t('考釋史與學術譜系綜述工作室', 'Forschungsgeschichte Literature Review') },
             ] as const
           ).map((item) => {
@@ -2589,7 +2589,7 @@ function AppWorkspace({
           </>
         )}
 
-        {/* Center Reading Canvas, Notes Hub, DW's Blogs Hub, or NotebookLM Knowledge Base */}
+        {/* Center Reading Canvas, Notes Hub, DW's Blogs Hub, or Citation-Grounded Knowledge Base */}
         <main
           ref={readerMainRef}
           onScroll={handleReaderScroll}
