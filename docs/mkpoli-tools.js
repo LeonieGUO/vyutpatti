@@ -1,5 +1,5 @@
-/* Vyutpatti Online — Tangut Handwriting Lookup, Digital Wenhai Fanqie Chains & Tangut Rhyme Chart
- * Shape matcher, Wenhai fanqie chain indexer & rhyme chart data adapted from mkpoli/tangut-input (MIT License, Copyright (c) 2026 mkpoli).
+/* Vyutpatti Online — Tangut Handwriting Lookup (Vyutpatti Inverse-NLN + Zhang-Suen v2), Digital Wenhai Fanqie Chains & Tangut Rhyme Chart
+ * Wenhai fanqie chain & rhyme datasets incorporate mkpoli/tangut-input (MIT License, Copyright (c) 2026 mkpoli).
  */
 (function () {
   'use strict';
@@ -17,10 +17,10 @@
   const OPEN_PITCH = 4;
 
   const SHAPE_FACES = [
-    { key: 'noto', file: 'tangut-shapes.bin.gz' },
-    { key: 'n4694', file: 'tangut-shapes-n4694.bin.gz' },
-    { key: 'yinchuan', file: 'tangut-shapes-yinchuan.bin.gz' },
-    { key: 'std', file: 'tangut-shapes-std.bin.gz' },
+    { key: 'n4694-skel', file: 'vyutpatti-shapes-n4694-skel.bin.gz' },
+    { key: 'noto-skel', file: 'vyutpatti-shapes-noto-skel.bin.gz' },
+    { key: 'n4694-ink', file: 'vyutpatti-shapes-n4694-ink.bin.gz' },
+    { key: 'noto-ink', file: 'vyutpatti-shapes-noto-ink.bin.gz' },
   ];
 
   const TONGYIN_CLASSES = [
@@ -78,8 +78,8 @@
     return JSON.parse(new TextDecoder().decode(bytes));
   }
 
-  // IndexedDB cache for decompressed shape face binaries (instant repeat loads online)
-  const IDB_NAME = 'vyutpatti-mkpoli-web-v1';
+  // IndexedDB cache for decompressed Vyutpatti v2 shape face binaries (instant repeat loads online)
+  const IDB_NAME = 'vyutpatti-shapes-web-v2';
   const IDB_STORE = 'blobs';
   function openIdb() {
     if (typeof indexedDB === 'undefined') return Promise.resolve(null);
@@ -122,10 +122,10 @@
   }
 
   const loadShapeBytes = (file) =>
-    once('shape:' + file, async () => {
+    once('vyutpatti-shape:' + file, async () => {
       const cached = await idbGet(file);
       if (cached && cached.byteLength > 1000) return cached;
-      const fresh = await readGzBytes('./webdata/mkpoli/' + file);
+      const fresh = await readGzBytes('./webdata/vyutpatti-shapes/' + file);
       idbPut(file, fresh);
       return fresh;
     });
@@ -1000,7 +1000,7 @@
           </div>
         </div>
         <div class="mk-foot">
-          <span>${esc(t('手寫辨識引擎採用 RRF 四字體融合、筆畫容差與殘字局部模式（基於 mkpoli/tangut-input 之 32×32 輪廓模板改進，MIT 授權）。', '4-face RRF fusion, stroke tolerance & partial mode (enhanced on 32×32 templates from mkpoli/tangut-input, MIT).'))}</span>
+          <span>${esc(t('手寫辨識引擎採用 Vyutpatti 自研 64×64 逆向非線性密度歸一化（Inverse-NLN）＋ Zhang-Suen 中軸骨架四模態模板、RRF 融合排名、筆畫容差與殘字局部模式（字形源自開源字體 Noto Serif Tangut & Tangut N4694）。', 'Vyutpatti 64×64 Inverse-NLN + Zhang-Suen 4-mode templates, RRF fusion, stroke tolerance & partial mode (open-source fonts: Noto Serif Tangut & Tangut N4694).'))}</span>
           <a href="https://tangut.mkpo.li/draw" target="_blank" rel="noopener">tangut.mkpo.li/draw ↗</a>
         </div>
       </div>`;

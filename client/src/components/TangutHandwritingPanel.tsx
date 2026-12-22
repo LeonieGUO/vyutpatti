@@ -1202,8 +1202,8 @@ export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHa
       >
         <span>
           {t(
-            '手寫辨識引擎採用 Web Worker 異步運算、RRF 四字體融合與局部殘字模式（基於 mkpoli/tangut-input 之 32×32 輪廓模板改進，MIT 授權）。',
-            'Powered by Web Worker async matching, 4-face RRF fusion & partial-fragment mode (enhanced on 32×32 templates from mkpoli/tangut-input, MIT).',
+            '手寫辨識引擎採用 Vyutpatti 自研 64×64 逆向非線性密度歸一化（Inverse-NLN）＋ Zhang-Suen 中軸骨架四模態模板、Web Worker 異步運算、RRF 融合排名與局部殘字模式（字形源自開源字體 Noto Serif Tangut & Tangut N4694）。',
+            'Powered by Vyutpatti 64×64 Inverse-NLN + Zhang-Suen medial-axis 4-mode templates, Web Worker async matching, RRF fusion & partial-fragment mode (open-source fonts: Noto Serif Tangut & Tangut N4694).',
           )}
         </span>
         <a
