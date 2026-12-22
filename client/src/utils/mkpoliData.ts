@@ -1,5 +1,5 @@
-// Tangut Handwriting Shape Engine, Digital Wenhai Fanqie Chains & Rhyme Chart data loaders.
-// Shape matching & Wenhai chain indexing based on mkpoli/tangut-input (MIT License, Copyright (c) 2026 mkpoli) with Vyutpatti enhancements.
+// Tangut Handwriting Shape Engine (Vyutpatti Inverse-NLN + Zhang-Suen v2), Digital Wenhai Fanqie Chains & Rhyme Chart data loaders.
+// Wenhai chain indexing & rhyme datasets incorporate mkpoli/tangut-input (MIT License, Copyright (c) 2026 mkpoli).
 
 export const SHAPE_SIZE = 32;
 const FIT = 30;
@@ -21,10 +21,10 @@ export interface ShapeFaceSpec {
 }
 
 export const SHAPE_FACES: readonly ShapeFaceSpec[] = [
-  { key: 'noto', labelZh: 'Noto Serif Tangut', labelEn: 'Noto Serif Tangut', file: 'tangut-shapes.bin.gz' },
-  { key: 'n4694', labelZh: 'Tangut N4694', labelEn: 'Tangut N4694', file: 'tangut-shapes-n4694.bin.gz' },
-  { key: 'yinchuan', labelZh: 'Tangut Yinchuan', labelEn: 'Tangut Yinchuan', file: 'tangut-shapes-yinchuan.bin.gz' },
-  { key: 'std', labelZh: 'Standard', labelEn: 'Standard', file: 'tangut-shapes-std.bin.gz' },
+  { key: 'n4694-skel', labelZh: 'N4694 骨架', labelEn: 'N4694 Skeleton', file: 'vyutpatti-shapes-n4694-skel.bin.gz' },
+  { key: 'noto-skel', labelZh: 'Noto 骨架', labelEn: 'Noto Skeleton', file: 'vyutpatti-shapes-noto-skel.bin.gz' },
+  { key: 'n4694-ink', labelZh: 'N4694 輪廓', labelEn: 'N4694 Contour', file: 'vyutpatti-shapes-n4694-ink.bin.gz' },
+  { key: 'noto-ink', labelZh: 'Noto 輪廓', labelEn: 'Noto Contour', file: 'vyutpatti-shapes-noto-ink.bin.gz' },
 ];
 
 export type Stroke = [number, number][];
@@ -221,8 +221,8 @@ export async function readGzJson<T>(url: string): Promise<T> {
   return JSON.parse(new TextDecoder().decode(bytes)) as T;
 }
 
-// Optional IndexedDB cache for decompressed shape face binaries (instant repeat loads)
-const IDB_NAME = 'vyutpatti-mkpoli-cache-v1';
+// Optional IndexedDB cache for decompressed Vyutpatti v2 shape face binaries (instant repeat loads)
+const IDB_NAME = 'vyutpatti-shapes-cache-v2';
 const IDB_STORE = 'blobs';
 
 function openShapeCacheDb(): Promise<IDBDatabase | null> {
@@ -279,10 +279,10 @@ async function idbPutBytes(key: string, bytes: Uint8Array): Promise<void> {
 }
 
 export const loadShapeFaceBytes = (file: string): Promise<Uint8Array> =>
-  once(`mkpoli:shape:${file}`, async () => {
+  once(`vyutpatti:shape:${file}`, async () => {
     const cached = await idbGetBytes(file);
     if (cached && cached.byteLength > 1000) return cached;
-    const fresh = await readGzBytes(`/webdata/mkpoli/${file}`);
+    const fresh = await readGzBytes(`/webdata/vyutpatti-shapes/${file}`);
     void idbPutBytes(file, fresh);
     return fresh;
   });
