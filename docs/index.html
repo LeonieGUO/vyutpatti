@@ -4035,18 +4035,6 @@
           </div>
         </section>
 
-        <!-- Study & Reading Time Statistics (Bencho Stacked Bars) -->
-        <section class="section-block" id="study-time">
-          <div class="section-label">
-            <h3>
-              <span class="zh-only">研讀時間統計</span><span class="en-only">Study &amp; Reading Time</span>
-              <span class="accent"><span class="zh-only">懸停柱狀圖檢視各日／各週細目</span><span class="en-only">Scrub bars to inspect daily / weekly breakdown</span></span>
-            </h3>
-          </div>
-          <div id="vy-study-time-mount"></div>
-          <div id="vy-context-meter-mount" style="margin-top:14px;"></div>
-        </section>
-
         <!-- Clickable Leipzig Gloss Preview & 《碎金》 Showcase -->
         <section class="section-block" id="glosser">
           <div class="section-label">
@@ -4344,8 +4332,8 @@
           <div class="two-col">
             <div class="glass-box">
               <div class="section-label">
-                <h3><code>Vyutpatti-Tangut-4B</code> <span class="accent"><span class="zh-only">開源西夏原生基座 · A100 BF16</span><span class="en-only">Open Tangut-Native Base · A100 BF16</span></span></h3>
-                <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener"><span class="zh-only">完整評測 →</span><span class="en-only">Benchmarks →</span></a>
+                <h3><a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;"><code>Vyutpatti-Tangut-4B</code></a> <span class="accent"><span class="zh-only">開源西夏原生基座 · A100 BF16</span><span class="en-only">Open Tangut-Native Base · A100 BF16</span></span></h3>
+                <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener"><span class="zh-only">開源專案 →</span><span class="en-only">Open-Source Repo →</span></a>
               </div>
               <table>
                 <thead>
@@ -4366,8 +4354,8 @@
                 </tbody>
               </table>
               <p class="table-note">
-                <span class="zh-only">基於 Apache-2.0 <code>Qwen3-4B</code> 擴充 <strong>+6,176 原生西夏字詞表</strong>（<code>3.975 → 1.000</code> token/字，壓縮 <strong>-74.84%</strong>、推論提速 <strong>1.84×</strong>），採 100% Open-Safe 古籍／音韻語料完成四階段 <strong>CPT → SFT → RLVR</strong>（A100 40GB）。另附本機 <code>tangut-glosser</code> V3（Apple M4 16GB MLX，4,371 淨句全量評測：In-Domain 對齊 <strong>100%</strong>、分詞 F1 <strong>85.35%</strong>、標籤 F1 <strong>70.75%</strong>、虛詞 <strong>75.54%</strong>；OOD 詞綴連字號 <strong>91.33%</strong>），詳見 <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>。</span>
-                <span class="en-only">Built on Apache-2.0 <code>Qwen3-4B</code> with <strong>+6,176 native Unicode Tangut tokens</strong> (<code>3.975 → 1.000</code> tok/char, <strong>-74.84%</strong> length, <strong>1.84×</strong> speedup) via 4-stage 100% Open-Safe <strong>CPT → SFT → RLVR</strong> (A100 40GB). Companion local <code>tangut-glosser</code> V3 (Apple M4 MLX, 4,371 clean sents full-split: In-Domain Align <strong>100%</strong>, Seg F1 <strong>85.35%</strong>, Tag F1 <strong>70.75%</strong>, Func. Acc <strong>75.54%</strong>; OOD Affix <strong>91.33%</strong>) — see <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>.</span>
+                <span class="zh-only">開源倉庫：<a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener"><code>LeonieGUO/vyutpatti-tangut</code></a>（Apache-2.0）。基於 <code>Qwen3-4B</code> 擴充 <strong>+6,176 原生西夏字詞表</strong>（<code>3.975 → 1.000</code> token/字，壓縮 <strong>-74.84%</strong>、推論提速 <strong>1.84×</strong>），採 100% Open-Safe 古籍／音韻語料完成四階段 <strong>CPT → SFT → RLVR</strong>（A100 40GB）。另附本機 <code>tangut-glosser</code> V3（Apple M4 16GB MLX，4,371 淨句全量評測：In-Domain 對齊 <strong>100%</strong>、分詞 F1 <strong>85.35%</strong>、標籤 F1 <strong>70.75%</strong>、虛詞 <strong>75.54%</strong>；OOD 詞綴連字號 <strong>91.33%</strong>），詳見 <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>。</span>
+                <span class="en-only">Open-source repo: <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener"><code>LeonieGUO/vyutpatti-tangut</code></a> (Apache-2.0). Built on <code>Qwen3-4B</code> with <strong>+6,176 native Unicode Tangut tokens</strong> (<code>3.975 → 1.000</code> tok/char, <strong>-74.84%</strong> length, <strong>1.84×</strong> speedup) via 4-stage 100% Open-Safe <strong>CPT → SFT → RLVR</strong> (A100 40GB). Companion local <code>tangut-glosser</code> V3 (Apple M4 MLX, 4,371 clean sents full-split: In-Domain Align <strong>100%</strong>, Seg F1 <strong>85.35%</strong>, Tag F1 <strong>70.75%</strong>, Func. Acc <strong>75.54%</strong>; OOD Affix <strong>91.33%</strong>) — see <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>.</span>
               </p>
             </div>
 
@@ -4459,6 +4447,18 @@ npm start
               <span style="opacity:.75;font-size:12px;">github.com ↗</span>
             </a>
           </div>
+        </section>
+
+        <!-- Study & Reading Time + Library Composition (Bencho Stacked Bars & Context Meter) -->
+        <section class="section-block" id="study-time">
+          <div class="section-label">
+            <h3>
+              <span class="zh-only">研讀時間與資料庫統計</span><span class="en-only">Study Time &amp; Library Composition</span>
+              <span class="accent"><span class="zh-only">懸停檢視各板塊時長與數據組成</span><span class="en-only">Scrub bars &amp; segments to inspect breakdown</span></span>
+            </h3>
+          </div>
+          <div id="vy-study-time-mount"></div>
+          <div id="vy-context-meter-mount" style="margin-top:14px;"></div>
         </section>
       </div>
 
