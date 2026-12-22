@@ -64,6 +64,7 @@ import { TangutRhymeChartPanel } from './TangutRhymeChartPanel';
 import { loadWenhaiStore, type WenhaiEntry, type WenhaiStore } from '../utils/wenhaiIndex';
 import {
   loadTangutPhilologyExt,
+  type TangutPhilologyExtEntry,
   type TangutPhilologyExtStore,
 } from '../utils/tangutPhilologyExt';
 import { TangutPhilologyExtCard } from './TangutPhilologyExtCard';
@@ -1062,6 +1063,7 @@ interface LexiconOutlineSidebarProps {
   liEntries: LiFanwenOcrEntry[];
   secondaryHanEntries: TangutDictEntry[];
   relatedCompoundsCount: number;
+  extEntries: TangutPhilologyExtEntry[];
   activeSection: 'dict' | 'grammar' | 'corpus' | 'all';
   grammarRulesCount: number;
   corpusTotalCount: number;
@@ -1082,6 +1084,7 @@ function LexiconOutlineSidebar({
   liEntries,
   secondaryHanEntries,
   relatedCompoundsCount,
+  extEntries,
   activeSection,
   grammarRulesCount,
   corpusTotalCount,
@@ -1411,7 +1414,120 @@ function LexiconOutlineSidebar({
           </div>
         )}
 
-        {/* 5. Grammar & Corpus quick anchors when "All" tab is active */}
+        {/* 5. Extended Phonology, Cross-Dictionary IDs, Rhyme Books & Tangut Cangjie */}
+        {extEntries.map((r, extIdx) => {
+          const p = `lex-ext-${extIdx}`;
+          const hasEn = Boolean(r.enMeaning || r.enKeyword || r.enPos);
+          const reconCount = [r.gx, r.ghc, r.kyc, r.miyake, r.nishida, r.sof].filter(Boolean).length;
+          const idCount = [r.lfw, r.kycId, r.sofId, r.nisId, r.hanLoc].filter(Boolean).length;
+          const hasTongyin = Boolean(r.tyGroup || r.newTy || r.oldTy);
+          const hasWenhai = Boolean(r.wh || r.whby || r.hb);
+          const hasCangjie = Boolean(r.cangjie && r.cangjie.trim());
+          const whPreview = r.whby || r.wh || r.hb || '';
+
+          return (
+            <div key={`toc-ext-${r.ch}`} className="space-y-1 pt-1.5 border-t" style={{ borderColor: 'var(--border-hairline)' }}>
+              <button
+                type="button"
+                onClick={() => onJump(p)}
+                className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg text-left cursor-pointer transition hover:bg-white/5"
+                style={
+                  activeAnchorId === p
+                    ? { backgroundColor: 'rgba(231, 201, 138, 0.16)', color: 'var(--accent)', fontWeight: 600 }
+                    : { color: 'var(--accent)', fontWeight: 600 }
+                }
+              >
+                <span className="truncate">{t('多維音韻與字碼', 'Phonology & Codes')}</span>
+                <span
+                  className="shrink-0 text-[15px] leading-none script-safe"
+                  style={{ fontFamily: "'TangutN4694', 'BabelStone Tangut', serif" }}
+                >
+                  {r.ch}
+                </span>
+              </button>
+              <div
+                className="ml-2 pl-2.5 space-y-0.5 border-l"
+                style={{ borderColor: 'rgba(231, 201, 138, 0.25)' }}
+              >
+                {hasEn && (
+                  <button
+                    type="button"
+                    onClick={() => onJump(`${p}-en`)}
+                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
+                    style={itemStyle(`${p}-en`)}
+                    title={r.enMeaning || r.enKeyword || ''}
+                  >
+                    <span className="font-semibold shrink-0">{t('英文釋義', 'English Gloss')}</span>
+                    {r.enMeaning && (
+                      <span className="truncate text-[10.5px] opacity-75">{trimTocPreview(r.enMeaning, 10)}</span>
+                    )}
+                  </button>
+                )}
+                {reconCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onJump(`${p}-recon`)}
+                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
+                    style={itemStyle(`${p}-recon`)}
+                  >
+                    <span className="font-semibold shrink-0">{t('六家擬音', '6-Scholar Recons.')}</span>
+                    <span className="text-[10px] font-mono opacity-75 shrink-0">{reconCount}</span>
+                  </button>
+                )}
+                {idCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onJump(`${p}-ids`)}
+                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
+                    style={itemStyle(`${p}-ids`)}
+                  >
+                    <span className="font-semibold shrink-0">{t('多辭書編號', 'Dictionary IDs')}</span>
+                    <span className="text-[10px] font-mono opacity-75 shrink-0">{idCount}</span>
+                  </button>
+                )}
+                {hasTongyin && (
+                  <button
+                    type="button"
+                    onClick={() => onJump(`${p}-tongyin`)}
+                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
+                    style={itemStyle(`${p}-tongyin`)}
+                  >
+                    <span className="font-semibold shrink-0">{t('《同音》', 'Tongyin')}</span>
+                    {r.tyGroup && (
+                      <span className="truncate text-[10px] font-mono opacity-75">{r.tyGroup}</span>
+                    )}
+                  </button>
+                )}
+                {hasWenhai && (
+                  <button
+                    type="button"
+                    onClick={() => onJump(`${p}-wenhai`)}
+                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
+                    style={itemStyle(`${p}-wenhai`)}
+                  >
+                    <span className="font-semibold shrink-0">{t('《文海寶韻》', 'Wenhai Baoyun')}</span>
+                    {whPreview && (
+                      <span className="truncate text-[10px] font-mono opacity-75">{whPreview}</span>
+                    )}
+                  </button>
+                )}
+                {hasCangjie && (
+                  <button
+                    type="button"
+                    onClick={() => onJump(`${p}-cangjie`)}
+                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
+                    style={itemStyle(`${p}-cangjie`)}
+                  >
+                    <span className="font-semibold shrink-0">{t('西夏倉頡', 'Tangut Cangjie')}</span>
+                    <span className="truncate text-[10px] font-mono opacity-75">{r.cangjie.split('/')[0]?.trim()}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+
+        {/* 6. Grammar & Corpus quick anchors when "All" tab is active */}
         {activeSection === 'all' && (
           <div className="space-y-0.5 pt-1.5 border-t" style={{ borderColor: 'var(--border-hairline)' }}>
             <button
@@ -1519,6 +1635,19 @@ export function TangutLexiconLookupView({
     };
   }, [result]);
 
+  const extEntries = useMemo(() => {
+    if (!philExtStore || !result) return [] as TangutPhilologyExtEntry[];
+    const candidateChars = Array.from(
+      new Set(
+        [
+          ...primaryHanEntries.map((e) => e.headword),
+          ...(result.liEntries || []).map((l) => l.headword),
+        ].filter((hw) => Array.from(hw).length === 1 && philExtStore.byChar.has(hw)),
+      ),
+    ).slice(0, 2);
+    return candidateChars.map((ch) => philExtStore.byChar.get(ch)!);
+  }, [philExtStore, result, primaryHanEntries]);
+
   const handleTocJump = useCallback(
     (anchorId: string, opts?: { expandHanIdx?: number; expandCompoundsHanIdx?: number }) => {
       setActiveAnchorId(anchorId);
@@ -1571,6 +1700,16 @@ export function TangutLexiconLookupView({
     }
     if (secondaryHanEntries.length > 0) ids.push('lex-han-secondary');
     if (result.relatedCompounds.length > 0) ids.push('lex-related-compounds');
+    extEntries.forEach((r, extIdx) => {
+      const p = `lex-ext-${extIdx}`;
+      ids.push(p);
+      if (r.enMeaning || r.enKeyword || r.enPos) ids.push(`${p}-en`);
+      if (r.gx || r.ghc || r.kyc || r.miyake || r.nishida || r.sof) ids.push(`${p}-recon`);
+      if (r.lfw || r.kycId || r.sofId || r.nisId || r.hanLoc) ids.push(`${p}-ids`);
+      if (r.tyGroup || r.newTy || r.oldTy) ids.push(`${p}-tongyin`);
+      if (r.wh || r.whby || r.hb) ids.push(`${p}-wenhai`);
+      if (r.cangjie && r.cangjie.trim()) ids.push(`${p}-cangjie`);
+    });
     if (activeSection === 'all') {
       ids.push('lex-sec-grammar', 'lex-sec-corpus');
     }
@@ -1593,7 +1732,7 @@ export function TangutLexiconLookupView({
     );
     targets.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [lookupTool, result, activeSection, primaryHanEntries, secondaryHanEntries, forceExpandHanMap, forceExpandCompsMap]);
+  }, [lookupTool, result, activeSection, primaryHanEntries, secondaryHanEntries, extEntries, forceExpandHanMap, forceExpandCompsMap]);
 
   useEffect(() => {
     let cancelled = false;
@@ -2743,7 +2882,7 @@ export function TangutLexiconLookupView({
       {lookupTool === 'general' && !loading && result && (() => {
         const showDictOutline =
           (activeSection === 'dict' || activeSection === 'all') &&
-          (primaryHanEntries.length > 0 || (result.liEntries || []).length > 0);
+          (primaryHanEntries.length > 0 || (result.liEntries || []).length > 0 || extEntries.length > 0);
         const corpusTotalCount = result.corpusTrustedTotal + result.corpusDraftTotal;
         return (
         <div className={showDictOutline ? 'flex flex-col lg:flex-row items-start gap-5' : 'space-y-6'}>
@@ -2762,7 +2901,7 @@ export function TangutLexiconLookupView({
               >
                 <span className="inline-flex items-center gap-1.5">
                   <ListTree className="w-3.5 h-3.5" />
-                  <span>{t('條目快速導航（韓小忙 · 形音義詞 ／ 李範文）', 'Entry Outline (Han · Form/Phon/Gloss/Compounds · Li)')}</span>
+                  <span>{t('條目快速導航（韓小忙 · 李範文 · 多維音韻字碼）', 'Entry Outline (Han · Li · Phonology & Codes)')}</span>
                 </span>
                 {mobileTocOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </button>
@@ -2772,6 +2911,7 @@ export function TangutLexiconLookupView({
                   liEntries={result.liEntries || []}
                   secondaryHanEntries={secondaryHanEntries}
                   relatedCompoundsCount={result.relatedCompounds.length}
+                  extEntries={extEntries}
                   activeSection={activeSection}
                   grammarRulesCount={result.grammarRules.length}
                   corpusTotalCount={corpusTotalCount}
@@ -2792,6 +2932,7 @@ export function TangutLexiconLookupView({
                   liEntries={result.liEntries || []}
                   secondaryHanEntries={secondaryHanEntries}
                   relatedCompoundsCount={result.relatedCompounds.length}
+                  extEntries={extEntries}
                   activeSection={activeSection}
                   grammarRulesCount={result.grammarRules.length}
                   corpusTotalCount={corpusTotalCount}
@@ -2895,31 +3036,6 @@ export function TangutLexiconLookupView({
               </div>
             ) : (
                   <div className="space-y-4">
-                    {/* 0. Extended 6-Scholar Reconstructions, Cross-Dictionary IDs, Tongyin & Glyph Codes (Abinius/Tangut) */}
-                    {philExtStore &&
-                      (() => {
-                        const candidates = Array.from(
-                          new Set(
-                            primaryHanEntries
-                              .map((e) => e.headword)
-                              .filter((hw) => Array.from(hw).length === 1 && philExtStore.byChar.has(hw)),
-                          ),
-                        ).slice(0, 2);
-                        if (candidates.length === 0) return null;
-                        return (
-                          <div className="space-y-2.5">
-                            {candidates.map((ch) => (
-                              <TangutPhilologyExtCard
-                                key={ch}
-                                entry={philExtStore.byChar.get(ch)!}
-                                store={philExtStore}
-                                onSelectChar={(nextCh) => setQuery(nextCh)}
-                              />
-                            ))}
-                          </div>
-                        );
-                      })()}
-
                     {/* 1. Primary Han Xiaomang Entry */}
                     {primaryHanEntries.length > 0 && (
                       <div className="space-y-3">
@@ -3028,6 +3144,21 @@ export function TangutLexiconLookupView({
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {/* Extended 6-Scholar Reconstructions, Cross-Dictionary IDs, Tongyin, Wenhai Baoyun & Tangut Cangjie (at end) */}
+            {philExtStore && extEntries.length > 0 && (
+              <div className="space-y-2.5 pt-2">
+                {extEntries.map((extEntry, extIdx) => (
+                  <TangutPhilologyExtCard
+                    key={extEntry.ch}
+                    entry={extEntry}
+                    store={philExtStore}
+                    anchorPrefix={`lex-ext-${extIdx}`}
+                    onSelectChar={(nextCh) => setQuery(nextCh)}
+                  />
+                ))}
               </div>
             )}
           </section>
