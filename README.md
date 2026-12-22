@@ -267,7 +267,7 @@ The continuous refinement of Vyutpatti owes a deep debt of gratitude to the open
 - **Zhang Enfu (張恩輔) — *General Catalog of Extant Tangut and Khara-Khoto Manuscripts* (2024 Edition, [Academia.edu](https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_))**: For compiling the comprehensive 815-page international shelfmark catalog of extant Tangut and Khara-Khoto collections.
 - **`vRain` ([github.com/shanleiguang/vRain](https://github.com/shanleiguang/vRain))**: Warmest gratitude to **shanleiguang** (兀雨書屋) for creating and open-sourcing **vRain** (MIT License), whose two-level classical Chinese woodblock layout design (canvas/paper geometry + book/typography parameters) and inline markup conventions (double-column warichu `【】`, folio/half-leaf breaks `%`/`$`, end-of-folio colophons `&`, wavy booklines `《》`, decorative frames `〔〕`/`〈〉`, side annotations, and non-occupying punctuation) directly inspired Vyutpatti's local interactive Tangut Ancient Book Vertical Typesetter & Live Layout Studio.
 - **SIL International & Tiro Typeworks**: For the open-licensed **Charis SIL**, **Gentium Plus**, and **Tiro Devanagari Sanskrit** typefaces.
-- **Google AI Ultra**: Grateful thanks to Google AI Ultra for coding assistance throughout the development of Vyutpatti.
+- **Google AI Ultra**: Grateful thanks to Google AI Ultra for coding assistance throughout the development of Vyutpatti, as well as for drafting the README documentation—both the Chinese and English introductions to this website were written by it.
 
 ---
 
@@ -542,7 +542,7 @@ Vyutpatti 程序得以不斷完善，需感謝學術界與開源社群所打造�
 - **張恩輔《存世西夏及黑水城文獻總目錄（2024）》（[Academia.edu](https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_)）**：編纂涵蓋全球 21 大館藏的 815 頁國際黑水城文獻總目與館藏編號索引。
 - **`vRain` 兀雨古籍刻本直排電子書製作工具（[github.com/shanleiguang/vRain](https://github.com/shanleiguang/vRain)）**：誠摯感謝 **shanleiguang（兀雨書屋）** 開發並以 MIT 協議開源 **vRain**，其「畫布級＋書籍級」兩級古籍刻本版式設計與文本排版標記體系（雙行夾註 `【】`、換葉／換半葉 `%`/`$`、居葉末 `&`、書名波浪線 `《》`、圓角方框 `〔〕`、朱批圈點與不佔字位標點等），直接啟發了 Vyutpatti 本機版「自訂西夏文古籍豎排印坊」之即時排版與調試模組。
 - **SIL International 與 Tiro Typeworks**：提供開源授權的 **Charis SIL**、**Gentium Plus** 與 **Tiro Devanagari Sanskrit** 字體。
-- **Google AI Ultra**：感謝 Google AI Ultra 提供的代碼幫助。
+- **Google AI Ultra**：感謝 Google AI Ultra 提供的代碼幫助，也感謝它協助撰寫本專案的 README 說明——本網站的中英文介紹均由它撰寫完成。
 
 ---
 
