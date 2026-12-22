@@ -15,22 +15,22 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-4c1" alt="License: MIT" /></a>
 </p>
 
-<p>
+</div>
+
+<p align="left">
   <a href="#overview"><strong>English</strong></a> ·
   <a href="#online-web-app">Online Suite</a> ·
   <a href="#core-modules">Modules</a> ·
   <a href="#quick-start">Quick Start</a> ·
   <a href="#training--benchmarks">Benchmarks</a> ·
-  <a href="#acknowledgments">Acknowledgments</a>
-  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="#acknowledgments">Acknowledgments</a><br />
   <a href="#概述"><strong>繁體中文</strong></a> ·
   <a href="#免安裝線上版">線上體驗</a> ·
   <a href="#核心功能模組">功能模組</a> ·
   <a href="#快速開始">快速開始</a> ·
+  <a href="#模型訓練與評測">訓練與評測</a> ·
   <a href="#致謝">致謝</a>
 </p>
-
-</div>
 
 ---
 
