@@ -78,7 +78,57 @@
     return JSON.parse(new TextDecoder().decode(bytes));
   }
 
-  const loadShapeBytes = (file) => once('shape:' + file, () => readGzBytes('./webdata/mkpoli/' + file));
+  // IndexedDB cache for decompressed shape face binaries (instant repeat loads online)
+  const IDB_NAME = 'vyutpatti-mkpoli-web-v1';
+  const IDB_STORE = 'blobs';
+  function openIdb() {
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch { resolve(null); }
+    });
+  }
+  async function idbGet(key) {
+    const db = await openIdb();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => {
+          const v = req.result;
+          resolve(v instanceof Uint8Array ? v : v instanceof ArrayBuffer ? new Uint8Array(v) : null);
+        };
+        req.onerror = () => resolve(null);
+      } catch { resolve(null); }
+    });
+  }
+  async function idbPut(key, bytes) {
+    const db = await openIdb();
+    if (!db) return;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(bytes, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch { resolve(); }
+    });
+  }
+
+  const loadShapeBytes = (file) =>
+    once('shape:' + file, async () => {
+      const cached = await idbGet(file);
+      if (cached && cached.byteLength > 1000) return cached;
+      const fresh = await readGzBytes('./webdata/mkpoli/' + file);
+      idbPut(file, fresh);
+      return fresh;
+    });
   const loadStrokes = () =>
     once('strokes', async () => {
       const d = await readGzJson('./webdata/mkpoli/tangut-strokes.json.gz');
@@ -228,9 +278,36 @@
     return { chars: shapes.chars, fields, inks, bins, blocks };
   }
 
-  function placeStrokes(strokes, width = PEN) {
-    const pts = strokes.flat();
+  function smoothStrokes(strokes) {
+    return strokes.map((s) => {
+      if (s.length < 3) return s;
+      const out = [s[0]];
+      for (let i = 1; i < s.length - 1; i++) {
+        out.push([
+          s[i - 1][0] * 0.2 + s[i][0] * 0.6 + s[i + 1][0] * 0.2,
+          s[i - 1][1] * 0.2 + s[i][1] * 0.6 + s[i + 1][1] * 0.2,
+        ]);
+      }
+      out.push(s[s.length - 1]);
+      return out;
+    });
+  }
+
+  function placeStrokes(strokes, width = PEN, opts) {
+    const sm = smoothStrokes(strokes);
+    const pts = sm.flat();
     if (!pts.length) return [];
+    if (opts && opts.partial && opts.canvasSize > 0) {
+      const pad = 1 + width / 2;
+      const span = SIZE - pad * 2;
+      const sc = span / opts.canvasSize;
+      return sm.map((s) =>
+        s.map(([x, y]) => [
+          Math.max(0, Math.min(SIZE - 1, x * sc + pad)),
+          Math.max(0, Math.min(SIZE - 1, y * sc + pad)),
+        ]),
+      );
+    }
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const [x, y] of pts) {
       if (x < minX) minX = x;
@@ -243,7 +320,7 @@
     const scale = (FIT - width) / Math.max(spanX, spanY);
     const ox = (SIZE - spanX * scale) / 2;
     const oy = (SIZE - spanY * scale) / 2;
-    return strokes.map((s) => s.map(([x, y]) => [(x - minX) * scale + ox, (y - minY) * scale + oy]));
+    return sm.map((s) => s.map(([x, y]) => [(x - minX) * scale + ox, (y - minY) * scale + oy]));
   }
 
   function pitchDensity(line) {
@@ -351,13 +428,18 @@
     }
   }
 
-  function rasterize(strokes, width = PEN) {
-    const placed = placeStrokes(strokes, width);
+  function rasterize(strokes, width = PEN, opts) {
+    const placed = placeStrokes(strokes, width, opts);
     const line = new Uint8Array(CELLS);
     walk(placed, 1, (c) => { line[c] = 1; });
     let ink = 0;
     for (let c = 0; c < CELLS; c++) ink += line[c];
     if (!ink) return line;
+    if (opts && opts.partial) {
+      const out = new Uint8Array(CELLS);
+      walk(placed, width, (c) => { out[c] = 1; });
+      return out;
+    }
     const [mx, my] = densityMaps(line);
     const warped = placed.map((s) => s.map(([x, y]) => [mapAt(x, mx), mapAt(y, my)]));
     const out = new Uint8Array(CELLS);
@@ -366,7 +448,7 @@
   }
 
   function rankShapes(index, drawn, opts) {
-    const { limit = 60, strokes = 0, strokeCounts, strokeWeight = 0.35, only, rerankDepth = 150, rerankWeight = 0.5 } = opts || {};
+    const { limit = 60, strokes = 0, strokeCounts, strokeWeight = 0.30, only, rerankDepth = 150, rerankWeight = 0.5, partial = false } = opts || {};
     const ink = [];
     for (let c = 0; c < CELLS; c++) if (drawn[c]) ink.push(c);
     if (!ink.length) return [];
@@ -378,6 +460,10 @@
       for (let k = 0; k < ink.length; k++) if (drawnBins[k] === b) g[ink[k]] = 1;
       dirFields.push(distanceField(g));
     }
+    const fwdW = partial ? 1.65 : 1.0;
+    const bwdW = partial ? 0.14 : 1.0;
+    const dirW = partial ? 0.65 : DIRECTION_WEIGHT;
+    const useStroke = !partial && strokes >= 4 && Boolean(strokeCounts);
     const scored = [];
     for (let i = 0; i < index.chars.length; i++) {
       const ch = index.chars[i];
@@ -397,12 +483,13 @@
       const f = fwd / ink.length;
       const b = bwd / Math.max(1, glyph.length);
       const d = dir / Math.max(1, directed);
-      const rec = strokes && strokeCounts ? strokeCounts.get(ch) : 0;
-      const s = strokes && rec ? Math.abs(rec - strokes) : 0;
-      scored.push({ char: ch, at: i, score: f + b + DIRECTION_WEIGHT * d + strokeWeight * s });
+      const rec = useStroke ? strokeCounts.get(ch) : 0;
+      const diff = rec ? Math.abs(rec - strokes) : 0;
+      const s = diff <= 2 ? 0 : diff - 2;
+      scored.push({ char: ch, at: i, score: fwdW * f + bwdW * b + dirW * d + strokeWeight * s });
     }
     scored.sort((a, b) => a.score - b.score);
-    if (rerankDepth > 0 && index.blocks) {
+    if (!partial && rerankDepth > 0 && index.blocks) {
       const head = scored.slice(0, rerankDepth);
       const own = blockHistogram(drawnBins, ink);
       const scale = head[0]?.score || 1;
@@ -422,38 +509,197 @@
   };
 
   function rankEveryFace(indexes, mask, opts) {
-    const { limit = 60, strokes = 0, strokeCounts, includeComponents = false } = opts || {};
-    const best = new Map();
+    const { limit = 60, strokes = 0, strokeCounts, includeComponents = false, partial = false } = opts || {};
+    const agg = new Map();
     const only = includeComponents ? null : (ch) => !isComponent(ch);
+    const RRF_K = 18;
     for (const face of indexes) {
-      rankShapes(face, mask, { limit: 150, strokes, strokeCounts, only }).forEach((hit, at) => {
-        const known = best.get(hit.char);
-        if (!known) best.set(hit.char, { hit, at, votes: at < 3 ? 1 : 0 });
+      rankShapes(face, mask, { limit: 150, strokes, strokeCounts, only, partial }).forEach((hit, rank) => {
+        const contrib = 1 / (RRF_K + rank);
+        const known = agg.get(hit.char);
+        if (!known) agg.set(hit.char, { hit, bestRank: rank, rrf: contrib });
         else {
-          if (at < known.at) { known.at = at; known.hit = hit; }
-          if (at < 3) known.votes++;
+          known.rrf += contrib;
+          if (rank < known.bestRank) { known.bestRank = rank; known.hit = hit; }
         }
       });
     }
-    return [...best.values()]
-      .sort((a, b) => a.at - b.at || b.votes - a.votes || a.hit.score - b.hit.score)
+    return [...agg.values()]
+      .sort((a, b) => b.rrf - a.rrf || a.bestRank - b.bestRank || a.hit.score - b.hit.score)
       .slice(0, limit)
       .map((e) => e.hit);
   }
 
-  /* ==================== 2. Handwriting Panel ==================== */
+  /* ==================== 2. Handwriting Panel (Upgraded) ==================== */
+  const HW_HIST_KEY = 'vyutpatti:web-hw-hist-v1';
+  function loadHwHist() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(HW_HIST_KEY) || '[]');
+      return Array.isArray(arr) ? arr.slice(0, 12) : [];
+    } catch { return []; }
+  }
+  function pushHwHist(ch) {
+    DRAW.history = [ch, ...DRAW.history.filter((x) => x !== ch)].slice(0, 12);
+    try { localStorage.setItem(HW_HIST_KEY, JSON.stringify(DRAW.history)); } catch {}
+  }
+
   const DRAW = {
     strokes: [],
+    redo: [],
+    clearedBackup: null,
     current: null,
     useCount: true,
     includeComponents: false,
+    partial: false,
+    guide: 'nine', // nine | cross | none
+    strokeFilter: 'all', // all | tight | loose
+    compoundMode: false,
+    buffer: '',
+    traceUrl: null,
+    traceOpacity: 0.38,
+    showOverlay: true,
+    lastMask: null,
+    lastHits: [],
+    inspectedChar: null,
+    canvasCssSize: 300,
+    history: loadHwHist(),
     indexes: [],
     strokeMap: new Map(),
     status: 'idle', // idle | loading | ready | failed
     loadedFaces: 0,
     charMap: null,
     container: null,
+    keyBound: false,
   };
+
+  function bindDrawGlobalKeys() {
+    if (DRAW.keyBound) return;
+    DRAW.keyBound = true;
+    document.addEventListener('keydown', (e) => {
+      if (!document.getElementById('mk-draw-canvas')) return;
+      const tg = e.target;
+      if (tg && tg.closest && tg.closest('input, textarea, select, [contenteditable]')) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        if (e.shiftKey && DRAW.redo.length) { e.preventDefault(); window.VyutpattiMkpoli.drawRedo(); }
+        else if (!e.shiftKey && DRAW.strokes.length) { e.preventDefault(); window.VyutpattiMkpoli.drawUndo(); }
+      } else if (e.key === 'Escape' && DRAW.strokes.length) {
+        e.preventDefault();
+        window.VyutpattiMkpoli.drawClear();
+      } else if (!e.metaKey && !e.ctrlKey && !e.altKey && /^[1-9]$/.test(e.key) && DRAW.lastHits.length) {
+        const hit = DRAW.lastHits[Number(e.key) - 1];
+        if (hit) {
+          e.preventDefault();
+          window.VyutpattiMkpoli.drawPick(hit.char);
+        }
+      }
+    });
+    document.addEventListener('paste', (e) => {
+      if (!document.getElementById('mk-draw-canvas')) return;
+      const tg = e.target;
+      if (tg && tg.closest && tg.closest('input, textarea, [contenteditable]')) return;
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const it of items) {
+        if (it.type && it.type.startsWith('image/')) {
+          const f = it.getAsFile();
+          if (f) {
+            e.preventDefault();
+            applyDrawTraceFile(f);
+            break;
+          }
+        }
+      }
+    });
+  }
+
+  function applyDrawTraceFile(file) {
+    if (!file || !file.type || !file.type.startsWith('image/')) return;
+    if (DRAW.traceUrl) URL.revokeObjectURL(DRAW.traceUrl);
+    DRAW.traceUrl = URL.createObjectURL(file);
+    syncTraceUi();
+  }
+
+  function syncTraceUi() {
+    const img = document.getElementById('mk-trace-img');
+    const bar = document.getElementById('mk-trace-bar');
+    if (img) {
+      if (DRAW.traceUrl) {
+        img.src = DRAW.traceUrl;
+        img.style.display = 'block';
+        img.style.opacity = String(DRAW.traceOpacity);
+      } else {
+        img.style.display = 'none';
+        img.removeAttribute('src');
+      }
+    }
+    if (bar) bar.style.display = DRAW.traceUrl ? 'flex' : 'none';
+    const pct = document.getElementById('mk-trace-pct');
+    if (pct) pct.textContent = Math.round(DRAW.traceOpacity * 100) + '%';
+    const hint = document.getElementById('mk-draw-hint');
+    if (hint) hint.style.display = DRAW.strokes.length || DRAW.current || DRAW.traceUrl ? 'none' : 'flex';
+  }
+
+  function syncCompoundUi() {
+    const bar = document.getElementById('mk-compound-bar');
+    if (!bar) return;
+    bar.style.display = DRAW.compoundMode || DRAW.buffer.length ? 'flex' : 'none';
+    const txt = document.getElementById('mk-compound-text');
+    if (txt) {
+      txt.innerHTML = DRAW.buffer
+        ? `<span class="txg" style="font-size:20px;color:var(--text-primary);letter-spacing:0.06em;">${esc(DRAW.buffer)}</span>`
+        : `<span style="font-size:11.5px;color:var(--text-muted);">${esc(t('點擊右側候選字可連續組詞並自動清板寫下一字', 'Click candidates to build a compound word'))}</span>`;
+    }
+  }
+
+  function paintDrawInspector() {
+    const box = document.getElementById('mk-draw-inspector');
+    if (!box) return;
+    const ch = DRAW.inspectedChar && DRAW.lastHits.some((h) => h.char === DRAW.inspectedChar)
+      ? DRAW.inspectedChar
+      : (DRAW.lastHits[0] ? DRAW.lastHits[0].char : null);
+    if (!ch) {
+      box.style.display = 'none';
+      return;
+    }
+    box.style.display = 'flex';
+    const m = DRAW.charMap?.get(ch);
+    const rd = m ? m.gx || m.ghc || '' : '';
+    const gl = m ? m.cn || m.en || '' : '';
+    const st = DRAW.strokeMap.get(ch);
+    const lfw = m && m.lfw ? `L${m.lfw}` : '';
+    const fc = m && m.fc ? t(`四角 ${m.fc}`, `FC ${m.fc}`) : '';
+    box.innerHTML = `
+      <div class="mk-insp-glyph-box">
+        <span class="txg" style="font-size:44px;line-height:1;color:var(--text-primary);">${esc(ch)}</span>
+        <canvas id="mk-insp-ghost" width="32" height="32" class="mk-insp-ghost" style="display:${DRAW.showOverlay ? 'block' : 'none'};"></canvas>
+      </div>
+      <div style="min-width:0;flex:1;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+          ${rd ? `<span class="ipa" style="color:var(--accent);font-weight:600;font-size:13px;">${esc(rd)}</span>` : ''}
+          ${lfw ? `<span class="micro-badge">${esc(lfw)}</span>` : ''}
+          ${fc ? `<span style="font-size:10.5px;color:var(--text-muted);font-family:monospace;">${esc(fc)}</span>` : ''}
+          ${st ? `<span style="font-size:10.5px;color:var(--text-muted);font-family:monospace;">${esc(t(st + ' 畫', st + ' str.'))}</span>` : ''}
+        </div>
+        <div style="font-size:12px;color:var(--text-primary);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(gl || 'U+' + ch.codePointAt(0).toString(16).toUpperCase())}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex-shrink:0;">
+        <button type="button" class="cta-pill" style="padding:3px 9px;font-size:11px;cursor:pointer;" onclick="window.VyutpattiMkpoli.drawPick('${esc(ch)}')">${esc(DRAW.compoundMode ? t('＋ 加入', '+ Add') : t('查詞 →', 'Lookup →'))}</button>
+        <button type="button" class="mini-act" style="padding:2px 6px;font-size:10px;" onclick="window.VyutpattiMkpoli.drawToggleOverlay()">${esc(DRAW.showOverlay ? t('疊圖：開', 'Overlay: On') : t('疊圖：關', 'Overlay: Off'))}</button>
+      </div>`;
+    if (DRAW.showOverlay && DRAW.lastMask) {
+      const gc = document.getElementById('mk-insp-ghost');
+      if (gc) {
+        const gctx = gc.getContext('2d');
+        gctx.clearRect(0, 0, SIZE, SIZE);
+        gctx.fillStyle = 'rgba(231, 201, 138, 0.42)';
+        for (let y = 0; y < SIZE; y++) {
+          for (let x = 0; x < SIZE; x++) {
+            if (DRAW.lastMask[y * SIZE + x]) gctx.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+    }
+  }
 
   function startLoadingFaces() {
     if (DRAW.status !== 'idle') return;
@@ -497,7 +743,7 @@
       el.textContent = t('載入失敗', 'Failed');
       el.className = 'mk-badge is-warn';
     } else {
-      el.textContent = t(`${DRAW.loadedFaces}/${SHAPE_FACES.length} 字體模板`, `${DRAW.loadedFaces}/${SHAPE_FACES.length} faces`);
+      el.textContent = `${DRAW.loadedFaces}/${SHAPE_FACES.length}`;
       el.className = 'mk-badge is-ok';
     }
   }
@@ -509,6 +755,7 @@
     if (!ctx) return;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
+    DRAW.canvasCssSize = rect.width;
     const dpr = window.devicePixelRatio || 1;
     if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
       canvas.width = Math.round(rect.width * dpr);
@@ -517,64 +764,147 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, rect.width, rect.height);
 
-    ctx.save();
-    ctx.strokeStyle = 'rgba(216, 179, 106, 0.18)';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(rect.width / 2, 12);
-    ctx.lineTo(rect.width / 2, rect.height - 12);
-    ctx.moveTo(12, rect.height / 2);
-    ctx.lineTo(rect.width - 12, rect.height / 2);
-    ctx.stroke();
-    ctx.restore();
+    const w = rect.width, h = rect.height, pad = 10;
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#e7c98a';
 
-    ctx.strokeStyle = getComputedStyle(canvas).color || '#f4efe6';
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(4.5, rect.width / 44);
-
-    const all = DRAW.current ? [...DRAW.strokes, DRAW.current] : DRAW.strokes;
-    for (const s of all) {
-      if (!s.length) continue;
+    // 9-Palace + Rice diagonals | Cross | None
+    if (DRAW.guide !== 'none') {
+      ctx.save();
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = 0.16;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
       ctx.beginPath();
-      ctx.moveTo(s[0][0], s[0][1]);
-      for (let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]);
-      if (s.length === 1) ctx.lineTo(s[0][0] + 0.1, s[0][1]);
+      if (DRAW.guide === 'nine') {
+        ctx.moveTo(w / 3, pad); ctx.lineTo(w / 3, h - pad);
+        ctx.moveTo((w * 2) / 3, pad); ctx.lineTo((w * 2) / 3, h - pad);
+        ctx.moveTo(pad, h / 3); ctx.lineTo(w - pad, h / 3);
+        ctx.moveTo(pad, (h * 2) / 3); ctx.lineTo(w - pad, (h * 2) / 3);
+      } else {
+        ctx.moveTo(w / 2, pad); ctx.lineTo(w / 2, h - pad);
+        ctx.moveTo(pad, h / 2); ctx.lineTo(w - pad, h / 2);
+      }
       ctx.stroke();
+      if (DRAW.guide === 'nine') {
+        ctx.globalAlpha = 0.09;
+        ctx.setLineDash([3, 6]);
+        ctx.beginPath();
+        ctx.moveTo(pad, pad); ctx.lineTo(w - pad, h - pad);
+        ctx.moveTo(w - pad, pad); ctx.lineTo(pad, h - pad);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
+    const inkColor = getComputedStyle(canvas).color || '#f4efe6';
+    const all = DRAW.current ? [...DRAW.strokes, DRAW.current] : DRAW.strokes;
+    const lw = Math.max(4.2, w / 48);
+
+    all.forEach((s, idx) => {
+      if (!s.length) return;
+      const isLastCommitted = !DRAW.current && idx === DRAW.strokes.length - 1 && DRAW.strokes.length > 1;
+      ctx.save();
+      ctx.strokeStyle = isLastCommitted ? accent : inkColor;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      if (s.length === 1) {
+        ctx.moveTo(s[0][0], s[0][1]);
+        ctx.lineTo(s[0][0] + 0.15, s[0][1]);
+      } else if (s.length === 2) {
+        ctx.moveTo(s[0][0], s[0][1]);
+        ctx.lineTo(s[1][0], s[1][1]);
+      } else {
+        ctx.moveTo(s[0][0], s[0][1]);
+        for (let i = 1; i < s.length - 1; i++) {
+          ctx.quadraticCurveTo(s[i][0], s[i][1], (s[i][0] + s[i + 1][0]) / 2, (s[i][1] + s[i + 1][1]) / 2);
+        }
+        ctx.lineTo(s[s.length - 1][0], s[s.length - 1][1]);
+      }
+      ctx.stroke();
+      ctx.restore();
+    });
+
     const hint = document.getElementById('mk-draw-hint');
-    if (hint) hint.style.display = DRAW.strokes.length || DRAW.current ? 'none' : 'flex';
+    if (hint) hint.style.display = DRAW.strokes.length || DRAW.current || DRAW.traceUrl ? 'none' : 'flex';
     const cnt = document.getElementById('mk-draw-count');
-    if (cnt) cnt.textContent = t(`${DRAW.strokes.length} 畫`, `${DRAW.strokes.length} strokes`);
+    if (cnt) cnt.textContent = t(`${DRAW.strokes.length} 畫`, `${DRAW.strokes.length} str.`);
     const undoBtn = document.getElementById('mk-draw-undo');
+    const redoBtn = document.getElementById('mk-draw-redo');
     const clearBtn = document.getElementById('mk-draw-clear');
+    const restBtn = document.getElementById('mk-draw-restore');
     if (undoBtn) undoBtn.disabled = !DRAW.strokes.length;
+    if (redoBtn) redoBtn.disabled = !DRAW.redo.length;
     if (clearBtn) clearBtn.disabled = !DRAW.strokes.length;
+    if (restBtn) restBtn.style.display = !DRAW.strokes.length && DRAW.clearedBackup && DRAW.clearedBackup.length ? 'inline-flex' : 'none';
   }
 
   function updateDrawResults() {
     const out = document.getElementById('mk-draw-results');
-    const topLbl = document.getElementById('mk-draw-top');
+    const filterEl = document.getElementById('mk-draw-filters');
+    const histEl = document.getElementById('mk-draw-hist');
+    if (histEl) {
+      if (DRAW.history.length) {
+        histEl.style.display = 'flex';
+        histEl.innerHTML =
+          `<span style="color:var(--text-muted);font-size:11px;">${esc(t('最近手寫：', 'Recent:'))}</span>` +
+          DRAW.history
+            .map((ch) => `<button type="button" class="mini-act txg" style="font-size:16px;padding:1px 7px;" onclick="window.VyutpattiMkpoli.drawPick('${esc(ch)}')">${esc(ch)}</button>`)
+            .join('');
+      } else {
+        histEl.style.display = 'none';
+      }
+    }
     if (!out) return;
     if (!DRAW.strokes.length || DRAW.status !== 'ready' || !DRAW.indexes.length) {
-      if (topLbl) topLbl.textContent = '';
+      DRAW.lastHits = [];
+      DRAW.lastMask = null;
+      DRAW.inspectedChar = null;
+      if (filterEl) filterEl.innerHTML = '';
+      paintDrawInspector();
       out.innerHTML = `<div class="mk-empty">${esc(
         DRAW.status === 'loading'
-          ? t('正在離線載入並索引 32×32 西夏字形距離場模板…', 'Loading & indexing 32×32 Tangut shape templates…')
-          : t('在左側畫板寫下筆畫，此處將即時呈現最接近的西夏字候選（純瀏覽器端運算 · 0 Token）。', 'Draw strokes on the pad to see ranked Tangut matches (100% client-side · 0 Token).'),
+          ? t('正在離線載入並索引 4 套西夏字形距離場模板…', 'Loading & indexing 4 Tangut shape faces…')
+          : t('在左側畫板寫下筆畫，或按 ⌘V 貼上寫本字圖臨摹，此處將即時呈現 RRF 四字體融合候選（0 Token）。', 'Draw strokes or press ⌘V to paste a manuscript crop for RRF 4-face matching (0 Token).'),
       )}</div>`;
       return;
     }
-    const mask = rasterize(DRAW.strokes);
-    const hits = rankEveryFace(DRAW.indexes, mask, {
+    const mask = rasterize(DRAW.strokes, PEN, { partial: DRAW.partial, canvasSize: DRAW.canvasCssSize });
+    DRAW.lastMask = mask;
+    const raw = rankEveryFace(DRAW.indexes, mask, {
       limit: 60,
       strokes: DRAW.useCount ? DRAW.strokes.length : 0,
       strokeCounts: DRAW.strokeMap,
       includeComponents: DRAW.includeComponents,
+      partial: DRAW.partial,
     });
-    if (topLbl) topLbl.textContent = 'Top ' + hits.length;
+    const hits =
+      DRAW.strokeFilter === 'all' || DRAW.partial || DRAW.strokes.length < 3
+        ? raw
+        : raw.filter((h) => {
+            const rec = DRAW.strokeMap.get(h.char);
+            const tol = DRAW.strokeFilter === 'tight' ? 1 : 3;
+            return !rec || Math.abs(rec - DRAW.strokes.length) <= tol;
+          });
+    DRAW.lastHits = hits;
+    if (filterEl) {
+      if (!DRAW.partial && DRAW.strokes.length >= 3) {
+        filterEl.innerHTML = ['all', 'tight', 'loose']
+          .map((f) => {
+            const lbl = f === 'all' ? t(`全部 (${raw.length})`, `All (${raw.length})`) : f === 'tight' ? t('±1 畫', '±1 str.') : t('±3 畫', '±3 str.');
+            return `<button type="button" class="mini-act ${DRAW.strokeFilter === f ? 'is-active' : ''}" style="padding:2px 7px;font-size:10.5px;" onclick="window.VyutpattiMkpoli.drawSetFilter('${f}')">${esc(lbl)}</button>`;
+          })
+          .join('');
+      } else {
+        filterEl.innerHTML = `<span class="mk-mono">Top ${hits.length}</span>`;
+      }
+    }
+    paintDrawInspector();
+    if (!hits.length) {
+      out.innerHTML = `<div class="mk-empty">${esc(t('目前筆畫篩選下無候選，請切回「全部」。', 'No candidates in stroke filter — switch back to All.'))}</div>`;
+      return;
+    }
     out.innerHTML =
       `<div class="mk-cand-grid">` +
       hits
@@ -584,7 +914,8 @@
           const gl = m ? m.cn || m.en || '' : '';
           const st = DRAW.strokeMap.get(hit.char);
           const tip = [hit.char, rd ? `[${rd}]` : '', gl, st ? `${st}畫` : ''].filter(Boolean).join(' · ');
-          return `<button type="button" class="mk-cand ${idx === 0 ? 'is-top' : ''}" title="${esc(tip)}" onclick="window.VyutpattiWeb.lookup('${esc(hit.char)}')">
+          return `<button type="button" class="mk-cand ${idx === 0 ? 'is-top' : ''}" title="${esc(tip)}" onmouseenter="window.VyutpattiMkpoli.drawInspect('${esc(hit.char)}')" onclick="window.VyutpattiMkpoli.drawPick('${esc(hit.char)}')">
+            ${idx < 9 ? `<span class="mk-cand-num">${idx + 1}</span>` : ''}
             <span class="mk-cand-glyph txg">${esc(hit.char)}</span>
             ${rd ? `<span class="mk-cand-rd ipa">${esc(rd)}</span>` : ''}
             <span class="mk-cand-gl">${esc(gl || (st ? t(st + '畫', st + ' str.') : ''))}</span>
@@ -597,45 +928,92 @@
   function renderDraw(outEl, charMap) {
     DRAW.charMap = charMap || DRAW.charMap;
     DRAW.container = outEl;
+    bindDrawGlobalKeys();
     startLoadingFaces();
+    const guideLbl = DRAW.guide === 'nine' ? t('九宮格', '9-Grid') : DRAW.guide === 'cross' ? t('田字格', 'Cross') : t('無格', 'Blank');
     outEl.innerHTML = `
       <div class="mk-panel">
+        <div id="mk-compound-bar" class="mk-compound-bar" style="display:none;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+            <span style="font-size:11px;font-weight:600;color:var(--accent);flex-shrink:0;">${esc(t('組詞暫存：', 'Compound:'))}</span>
+            <span id="mk-compound-text" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <button type="button" class="cta-pill" style="padding:3px 10px;font-size:11.5px;cursor:pointer;" onclick="window.VyutpattiMkpoli.drawLookupBuffer()">${esc(t('查複詞', 'Lookup'))}</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiMkpoli.drawCopyBuffer(this)">${esc(t('複製', 'Copy'))}</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiMkpoli.drawBackspace()">⌫</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiMkpoli.drawClearBuffer()">✕</button>
+          </div>
+        </div>
         <div class="mk-draw-grid">
           <div class="mk-pad-col">
             <div class="mk-row-between">
-              <span class="mk-label">${esc(t('手寫畫板（滑鼠／觸控板／觸控筆）', 'Drawing Pad (Mouse / Trackpad / Touch)'))}</span>
-              <span id="mk-draw-count" class="mk-mono">${esc(t(DRAW.strokes.length + ' 畫', DRAW.strokes.length + ' strokes'))}</span>
+              <span class="mk-label">${esc(t('手寫畫板', 'Drawing Pad'))}</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;">
+                <button type="button" id="mk-draw-guide-btn" class="mini-act" style="padding:1px 6px;font-size:10.5px;" onclick="window.VyutpattiMkpoli.drawCycleGuide()">${esc(guideLbl)}</button>
+                <span id="mk-draw-count" class="mk-mono">${esc(t(DRAW.strokes.length + ' 畫', DRAW.strokes.length + ' str.'))}</span>
+              </span>
             </div>
-            <div class="mk-pad-wrap">
+            <div id="mk-pad-drop" class="mk-pad-wrap">
+              <img id="mk-trace-img" class="mk-trace-img" alt="" style="display:none;" />
               <canvas id="mk-draw-canvas" class="mk-pad-canvas"></canvas>
               <div id="mk-draw-hint" class="mk-pad-hint">
                 <div>${esc(t('在此手寫西夏字', 'Draw a Tangut character here'))}</div>
-                <small>${esc(t('支援多字體 Chamfer 輪廓＋方向場即時辨識', 'Multi-font Chamfer & 8-direction matching'))}</small>
+                <small>${esc(t('支援滑鼠／觸控筆，或按 ⌘V 貼上寫本截圖臨摹', 'Mouse / stylus, or press ⌘V to paste a manuscript crop'))}</small>
               </div>
             </div>
+            <div id="mk-trace-bar" class="mk-trace-bar" style="display:none;">
+              <span>${esc(t('臨摹底圖', 'Underlay'))}</span>
+              <input type="range" min="15" max="80" value="${Math.round(DRAW.traceOpacity * 100)}" oninput="window.VyutpattiMkpoli.drawSetTraceOpacity(this.value)" style="flex:1;" />
+              <span id="mk-trace-pct" class="mk-mono">${Math.round(DRAW.traceOpacity * 100)}%</span>
+              <button type="button" class="mini-act" style="padding:1px 6px;" onclick="window.VyutpattiMkpoli.drawClearTrace()">✕</button>
+            </div>
             <div class="mk-toolbar">
-              <button type="button" id="mk-draw-undo" class="mini-act" onclick="window.VyutpattiMkpoli.drawUndo()">↶ ${esc(t('復原一筆', 'Undo'))}</button>
-              <button type="button" id="mk-draw-clear" class="mini-act" onclick="window.VyutpattiMkpoli.drawClear()">✕ ${esc(t('清空畫板', 'Clear'))}</button>
+              <button type="button" id="mk-draw-undo" class="mini-act" onclick="window.VyutpattiMkpoli.drawUndo()" title="⌘Z">↶ ${esc(t('復原', 'Undo'))}</button>
+              <button type="button" id="mk-draw-redo" class="mini-act" onclick="window.VyutpattiMkpoli.drawRedo()" title="⌘⇧Z">↷</button>
+              <button type="button" id="mk-draw-clear" class="mini-act" onclick="window.VyutpattiMkpoli.drawClear()" title="Esc">✕ ${esc(t('清空', 'Clear'))}</button>
+              <button type="button" id="mk-draw-restore" class="mini-act" style="display:none;color:var(--accent);border-color:var(--border-accent);" onclick="window.VyutpattiMkpoli.drawRestore()">↺ ${esc(t('恢復畫稿', 'Restore'))}</button>
+              <label class="mini-act" style="cursor:pointer;" title="${esc(t('上傳或按 ⌘V 貼上寫本字圖墊底臨摹', 'Upload or ⌘V paste tracing underlay'))}">
+                ${esc(t('臨摹圖', 'Trace'))}
+                <input type="file" accept="image/*" style="display:none;" onchange="window.VyutpattiMkpoli.drawLoadTrace(this)" />
+              </label>
               <span id="mk-draw-status" class="mk-badge"></span>
             </div>
+            <div class="lang-seg" style="display:grid;grid-template-columns:1fr 1fr;">
+              <button type="button" id="mk-mode-full" class="${!DRAW.partial ? 'is-active' : ''}" onclick="window.VyutpattiMkpoli.drawSetPartial(false)">${esc(t('整字辨識', 'Full Char'))}</button>
+              <button type="button" id="mk-mode-part" class="${DRAW.partial ? 'is-active' : ''}" onclick="window.VyutpattiMkpoli.drawSetPartial(true)">${esc(t('殘字／局部', 'Partial'))}</button>
+            </div>
             <div class="mk-checks">
-              <label><input type="checkbox" ${DRAW.useCount ? 'checked' : ''} onchange="window.VyutpattiMkpoli.drawOpt('useCount', this.checked)"> <span>${esc(t('筆畫數軟加權（僅調整排序不排除候選）', 'Soft stroke-count weighting'))}</span></label>
-              <label><input type="checkbox" ${DRAW.includeComponents ? 'checked' : ''} onchange="window.VyutpattiMkpoli.drawOpt('includeComponents', this.checked)"> <span>${esc(t('包含西夏部件（U+18800–18AFF）', 'Include Tangut components (U+18800–18AFF)'))}</span></label>
+              <label><input type="checkbox" ${DRAW.compoundMode ? 'checked' : ''} onchange="window.VyutpattiMkpoli.drawOpt('compoundMode', this.checked)"> <span>${esc(t('連續組詞模式（點字自動清板寫下一字）', 'Multi-char compound mode'))}</span></label>
+              <label><input type="checkbox" ${DRAW.useCount ? 'checked' : ''} onchange="window.VyutpattiMkpoli.drawOpt('useCount', this.checked)"> <span>${esc(t('筆畫容差加權（±2 畫內免罰，4 畫起生效）', 'Forgiving stroke weighting (±2 free)'))}</span></label>
+              <label><input type="checkbox" ${DRAW.includeComponents ? 'checked' : ''} onchange="window.VyutpattiMkpoli.drawOpt('includeComponents', this.checked)"> <span>${esc(t('包含西夏部件（U+18800–18AFF）', 'Include Tangut components'))}</span></label>
             </div>
           </div>
           <div class="mk-res-col">
             <div class="mk-row-between">
-              <span class="mk-label">${esc(t('候選西夏字（點擊即刻進入辭書查詢）', 'Candidate Characters (Click to lookup)'))}</span>
-              <span id="mk-draw-top" class="mk-mono"></span>
+              <span class="mk-label">${esc(t('候選西夏字（點擊或按 1–9 查詞）', 'Candidates (Click or press 1–9)'))}</span>
+              <span id="mk-draw-filters" style="display:inline-flex;align-items:center;gap:4px;"></span>
             </div>
+            <div id="mk-draw-inspector" class="mk-draw-inspector" style="display:none;"></div>
             <div id="mk-draw-results"></div>
+            <div id="mk-draw-hist" class="mk-draw-hist" style="display:none;"></div>
           </div>
         </div>
         <div class="mk-foot">
-          <span>${esc(t('手寫辨識演算法與多字體 32×32 輪廓模板移植自 mkpoli/tangut-input（MIT 授權）。', 'Handwriting matcher & 32×32 multi-font shape templates adapted from mkpoli/tangut-input (MIT).'))}</span>
+          <span>${esc(t('手寫辨識引擎採用 RRF 四字體融合、筆畫容差與殘字局部模式（32×32 輪廓模板移植自 mkpoli/tangut-input，MIT 授權）。', '4-face RRF fusion, stroke tolerance & partial mode (32×32 templates adapted from mkpoli/tangut-input, MIT).'))}</span>
           <a href="https://tangut.mkpo.li/draw" target="_blank" rel="noopener">tangut.mkpo.li/draw ↗</a>
         </div>
       </div>`;
+
+    const padDrop = document.getElementById('mk-pad-drop');
+    if (padDrop) {
+      padDrop.addEventListener('dragover', (e) => e.preventDefault());
+      padDrop.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) applyDrawTraceFile(f);
+      });
+    }
 
     const canvas = document.getElementById('mk-draw-canvas');
     const getPt = (e) => {
@@ -652,7 +1030,7 @@
       if (!DRAW.current) return;
       const pt = getPt(e);
       const last = DRAW.current[DRAW.current.length - 1];
-      if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) < 2) return;
+      if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) < 2.2) return;
       DRAW.current.push(pt);
       paintDrawCanvas();
     });
@@ -660,6 +1038,8 @@
       if (!DRAW.current) return;
       DRAW.strokes.push(DRAW.current);
       DRAW.current = null;
+      DRAW.redo = [];
+      DRAW.clearedBackup = null;
       paintDrawCanvas();
       updateDrawResults();
     };
@@ -667,6 +1047,8 @@
     canvas.addEventListener('pointercancel', endStroke);
     canvas.addEventListener('lostpointercapture', endStroke);
 
+    syncTraceUi();
+    syncCompoundUi();
     updateDrawStatus();
     paintDrawCanvas();
     updateDrawResults();
@@ -1193,18 +1575,100 @@
     },
     drawUndo: function () {
       if (!DRAW.strokes.length) return;
-      DRAW.strokes.pop();
+      DRAW.redo.push(DRAW.strokes.pop());
+      paintDrawCanvas();
+      updateDrawResults();
+    },
+    drawRedo: function () {
+      if (!DRAW.redo.length) return;
+      DRAW.strokes.push(DRAW.redo.pop());
       paintDrawCanvas();
       updateDrawResults();
     },
     drawClear: function () {
+      if (DRAW.strokes.length) DRAW.clearedBackup = DRAW.strokes.slice();
       DRAW.current = null;
       DRAW.strokes = [];
+      DRAW.redo = [];
+      DRAW.strokeFilter = 'all';
       paintDrawCanvas();
       updateDrawResults();
     },
+    drawRestore: function () {
+      if (!DRAW.clearedBackup || !DRAW.clearedBackup.length) return;
+      DRAW.strokes = DRAW.clearedBackup.slice();
+      DRAW.clearedBackup = null;
+      DRAW.redo = [];
+      paintDrawCanvas();
+      updateDrawResults();
+    },
+    drawCycleGuide: function () {
+      DRAW.guide = DRAW.guide === 'nine' ? 'cross' : DRAW.guide === 'cross' ? 'none' : 'nine';
+      const btn = document.getElementById('mk-draw-guide-btn');
+      if (btn) btn.textContent = DRAW.guide === 'nine' ? t('九宮格', '9-Grid') : DRAW.guide === 'cross' ? t('田字格', 'Cross') : t('無格', 'Blank');
+      paintDrawCanvas();
+    },
+    drawSetPartial: function (val) {
+      DRAW.partial = Boolean(val);
+      const b1 = document.getElementById('mk-mode-full');
+      const b2 = document.getElementById('mk-mode-part');
+      if (b1) b1.classList.toggle('is-active', !DRAW.partial);
+      if (b2) b2.classList.toggle('is-active', DRAW.partial);
+      updateDrawResults();
+    },
+    drawSetFilter: function (f) {
+      DRAW.strokeFilter = f;
+      updateDrawResults();
+    },
+    drawInspect: function (ch) {
+      DRAW.inspectedChar = ch;
+      paintDrawInspector();
+    },
+    drawToggleOverlay: function () {
+      DRAW.showOverlay = !DRAW.showOverlay;
+      paintDrawInspector();
+    },
+    drawPick: function (ch) {
+      pushHwHist(ch);
+      if (DRAW.compoundMode) {
+        DRAW.buffer += ch;
+        syncCompoundUi();
+        window.VyutpattiMkpoli.drawClear();
+      } else {
+        window.VyutpattiWeb.lookup(ch);
+      }
+    },
+    drawLookupBuffer: function () {
+      if (DRAW.buffer) window.VyutpattiWeb.lookup(DRAW.buffer);
+    },
+    drawCopyBuffer: function (btn) {
+      if (DRAW.buffer && window.VyutpattiWeb) window.VyutpattiWeb.copy(DRAW.buffer, btn);
+    },
+    drawBackspace: function () {
+      DRAW.buffer = [...DRAW.buffer].slice(0, -1).join('');
+      syncCompoundUi();
+    },
+    drawClearBuffer: function () {
+      DRAW.buffer = '';
+      syncCompoundUi();
+    },
+    drawLoadTrace: function (input) {
+      const f = input && input.files && input.files[0];
+      if (f) applyDrawTraceFile(f);
+      if (input) input.value = '';
+    },
+    drawSetTraceOpacity: function (val) {
+      DRAW.traceOpacity = Math.max(0.1, Math.min(0.9, Number(val) / 100));
+      syncTraceUi();
+    },
+    drawClearTrace: function () {
+      if (DRAW.traceUrl) URL.revokeObjectURL(DRAW.traceUrl);
+      DRAW.traceUrl = null;
+      syncTraceUi();
+    },
     drawOpt: function (key, val) {
       DRAW[key] = Boolean(val);
+      if (key === 'compoundMode') syncCompoundUi();
       updateDrawResults();
     },
     setChainGraph: function (g) { CHAINS.graph = g; CHAINS.openId = null; paintChains(); },

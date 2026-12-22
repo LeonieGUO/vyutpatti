@@ -2777,9 +2777,12 @@ export function TangutLexiconLookupView({
           />
         )}
 
-        {/* Tool 6: Tangut Handwriting Lookup (mkpoli/tangut-input) */}
+        {/* Tool 6: Tangut Handwriting Lookup (Web Worker + RRF + Tracing + Partial Mode) */}
         {lookupTool === 'draw' && (
-          <TangutHandwritingPanel onSelectChar={jumpToTangutEntry} />
+          <TangutHandwritingPanel
+            onSelectChar={jumpToTangutEntry}
+            onSendToGloss={onSendToGloss}
+          />
         )}
 
         {/* Tool 7: Digital Wenhai Fanqie Chains */}
