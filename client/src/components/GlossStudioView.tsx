@@ -319,11 +319,42 @@ export function GlossStudioView({
               </h1>
             </div>
             <p className="text-xs leading-relaxed m-0" style={{ color: 'var(--text-secondary)' }}>
-              {t(
-                '內建 Vyutpatti 語文學引擎：支援純 OCR 擷取（梵／藏 DharmaMitra OCR、西夏 FlagRain OCR，不呼叫 DharmaMitra 查詢 API）與本機零 Token 轉寫／西夏擬音庫，再由 Gemini 或本地模型完成標準萊比錫語法標註。',
-                'Built-in Vyutpatti Philology Engine: pure OCR (DharmaMitra for Sanskrit/Tibetan, FlagRain ONNX for Tangut) + offline transliteration & GX2024.11 phonology, generating strict Leipzig glosses exportable to LaTeX, Obsidian & Typst.',
-              )}
+              {presetMode === 'tangut' || lang === 'tangut'
+                ? t(
+                    '整合開源西夏原生大模型 Vyutpatti-Tangut-4B（+6,176 原生西夏字詞表）與本機零 Token MLX 引擎（tangut-glosser，注入 GX2024.11 擬音、韓／李辭書與 grammar_kb 規則），並支援 FlagRain 西夏文 OCR 與自動回退雲端模型。',
+                    'Powered by open-source Vyutpatti-Tangut-4B (+6,176 native Tangut tokens) and the local zero-token MLX engine (tangut-glosser with offline GX2024.11, Han/Li lexicons & grammar_kb rules), plus FlagRain Tangut OCR and automatic cloud fallback.',
+                  )
+                : t(
+                    '內建 Vyutpatti 語文學引擎：支援純 OCR 擷取（梵／藏 DharmaMitra OCR、西夏 FlagRain OCR，不呼叫 DharmaMitra 查詢 API）與本機零 Token 轉寫／西夏擬音庫，再由本機模型或雲端模型完成標準萊比錫語法標註。',
+                    'Built-in Vyutpatti Philology Engine: pure OCR (DharmaMitra for Sanskrit/Tibetan, FlagRain ONNX for Tangut) + offline transliteration & GX2024.11 phonology, generating strict Leipzig glosses exportable to LaTeX, Obsidian & Typst.',
+                  )}
             </p>
+            {(presetMode === 'tangut' || lang === 'tangut') && (
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 mt-2 px-3 py-2 rounded-xl border text-[11px]"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <span>
+                  {t(
+                    '開源西夏原生基座與推理管線 Vyutpatti-Tangut-4B（Apache-2.0 · Qwen3-4B 擴充 6,176 西夏字 · Tangut-Bench 1.98% → 43.90%）已上線，可量化為 MLX 4-bit 於本機推論。',
+                    'Open-source Tangut-native LLM Vyutpatti-Tangut-4B (Apache-2.0 · Qwen3-4B + 6,176 Tangut tokens · Tangut-Bench 1.98% → 43.90%) is live and convertible to 4-bit MLX for local inference.',
+                  )}
+                </span>
+                <a
+                  href="https://github.com/LeonieGUO/vyutpatti-tangut"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono font-medium shrink-0 underline"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  LeonieGUO/vyutpatti-tangut ↗
+                </a>
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
             <span

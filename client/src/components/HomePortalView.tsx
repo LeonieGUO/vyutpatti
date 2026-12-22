@@ -258,10 +258,10 @@ export function HomePortalView({
       id: 'tangut-gloss',
       title: t('西夏語萊比錫標註器', 'Tangut Leipzig Glosser'),
       description: t(
-        '輸出 LaTeX / Obsidian / Typst 嚴格對齊標註',
-        '1:1 Leipzig glosses for LaTeX, Obsidian & Typst',
+        '整合 Vyutpatti-Tangut-4B 開源大模型與本機 MLX，輸出 LaTeX / Obsidian / Typst 標註',
+        'Vyutpatti-Tangut-4B & local MLX 1:1 Leipzig glosses for LaTeX, Obsidian & Typst',
       ),
-      meta: t(`${corpusStats.tangutRules || 236} 條規則 · MLX`, `${corpusStats.tangutRules || 236} rules · MLX`),
+      meta: t(`Vyutpatti-Tangut-4B · ${corpusStats.tangutRules || 236} 條規則`, `Vyutpatti-Tangut-4B · ${corpusStats.tangutRules || 236} rules`),
       icon: ScrollText,
       accentDot: '#f59e0b',
       onClick: onEnterTangutGloss,
