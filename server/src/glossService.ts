@@ -622,6 +622,8 @@ function parseGlcLineServer(raw: string): string[] {
 
 /**
  * Parses direct ```gloss blocks (or raw \ex / \gla / \glb / \glc / \ft lines) into LeipzigSentence[].
+ * Supports BOTH separate ```gloss blocks per sentence AND multiple sentences stacked inside a single
+ * ```gloss block (or unfenced output), flushing whenever a new \num / \ex / \gla starts after prior tokens.
  */
 export function parseGlossBlocksFromOutput(rawOutput: string): {
   sentences: LeipzigSentence[];
@@ -661,45 +663,102 @@ export function parseGlossBlocksFromOutput(rawOutput: string): {
     let glc = '';
     let ft = '';
 
+    const flushSentence = () => {
+      const glaTokens = gla ? gla.split(/\s+/).filter(Boolean) : [];
+      const glbTokens = glb ? glb.split(/\s+/).filter(Boolean) : [];
+      const glcTokens = glc ? parseGlcLineServer(glc) : [];
+      const len = Math.max(glaTokens.length, glbTokens.length, glcTokens.length);
+      if (len > 0) {
+        const tokens = Array.from({ length: len }, (_, idx) => ({
+          gla: glaTokens[idx] || '—',
+          glb: glbTokens[idx] || '—',
+          glc: glcTokens[idx] || '—',
+        }));
+
+        const cleanEx =
+          ex ||
+          (/[\u0F00-\u0FFF]/.test(gla)
+            ? normalizeTibetanUnicodeSpacing(gla)
+            : gla);
+
+        sentences.push({
+          num: num || undefined,
+          ex: /[\u0F00-\u0FFF]/.test(cleanEx) ? normalizeTibetanUnicodeSpacing(cleanEx) : cleanEx,
+          tokens,
+          ft: ft.replace(/\*\*/g, '').trim(),
+        });
+      }
+      num = '';
+      ex = '';
+      gla = '';
+      glb = '';
+      glc = '';
+      ft = '';
+    };
+
     for (const line of lines) {
-      if (line.startsWith('\\num')) num = line.replace(/^\\num\s*/, '').trim();
-      else if (line.startsWith('\\ex')) ex = line.replace(/^\\ex\s*/, '').trim();
-      else if (line.startsWith('\\gla')) gla = line.replace(/^\\gla\s*/, '').trim();
-      else if (line.startsWith('\\glb')) glb = line.replace(/^\\glb\s*/, '').trim();
-      else if (line.startsWith('\\glc')) glc = line.replace(/^\\glc\s*/, '').trim();
-      else if (line.startsWith('\\ft')) ft = line.replace(/^\\ft\s*/, '').trim();
+      if (/^\\num(?:\s|$)/.test(line)) {
+        if (gla || glb || glc || ex || num) flushSentence();
+        num = line.replace(/^\\num\s*/, '').trim();
+      } else if (/^\\ex(?:\s|$)/.test(line)) {
+        if (ex || gla || glb || glc) flushSentence();
+        ex = line.replace(/^\\ex\s*/, '').trim();
+      } else if (/^\\gla(?:\s|$)/.test(line)) {
+        if (gla) flushSentence();
+        gla = line.replace(/^\\gla\s*/, '').trim();
+      } else if (/^\\glb(?:\s|$)/.test(line)) {
+        glb = line.replace(/^\\glb\s*/, '').trim();
+      } else if (/^\\glc(?:\s|$)/.test(line)) {
+        glc = line.replace(/^\\glc\s*/, '').trim();
+      } else if (/^\\ft(?:\s|$)/.test(line)) {
+        ft = line.replace(/^\\ft\s*/, '').trim();
+      }
     }
-
-    const glaTokens = gla ? gla.split(/\s+/).filter(Boolean) : [];
-    const glbTokens = glb ? glb.split(/\s+/).filter(Boolean) : [];
-    const glcTokens = glc ? parseGlcLineServer(glc) : [];
-    const len = Math.max(glaTokens.length, glbTokens.length, glcTokens.length);
-    if (len === 0) continue;
-
-    const tokens = Array.from({ length: len }, (_, idx) => ({
-      gla: glaTokens[idx] || '—',
-      glb: glbTokens[idx] || '—',
-      glc: glcTokens[idx] || '—',
-    }));
-
-    const cleanEx =
-      ex ||
-      (/[\u0F00-\u0FFF]/.test(gla)
-        ? normalizeTibetanUnicodeSpacing(gla)
-        : gla);
-
-    sentences.push({
-      num: num || undefined,
-      ex: /[\u0F00-\u0FFF]/.test(cleanEx) ? normalizeTibetanUnicodeSpacing(cleanEx) : cleanEx,
-      tokens,
-      ft: ft.replace(/\*\*/g, '').trim(),
-    });
+    flushSentence();
   }
 
   return {
     sentences,
     syntaxNote: trailing && !trailing.startsWith('\\') ? trailing : undefined,
   };
+}
+
+/**
+ * Verifies that parsed Leipzig sentences reasonably cover the input script characters
+ * so severely truncated/corrupted drafts are never served from or saved into runtime cache.
+ */
+export function hasSufficientScriptCoverage(
+  sourceText: string,
+  sentences: LeipzigSentence[],
+  script: string,
+): boolean {
+  if (!sentences || sentences.length === 0) return false;
+  const outputCombined = sentences
+    .map((s) => `${s.ex || ''} ${(s.tokens || []).map((t) => t.gla || '').join('')}`)
+    .join(' ');
+
+  if (script === 'tangut') {
+    const srcChars = sourceText.match(/[\u{17000}-\u{187FF}\u{18800}-\u{18AFF}\u{18D00}-\u{18D7F}]/gu) || [];
+    if (srcChars.length < 4) return true;
+    const outGlaChars = sentences
+      .flatMap((s) => (s.tokens || []).map((t) => t.gla || ''))
+      .join('')
+      .match(/[\u{17000}-\u{187FF}\u{18800}-\u{18AFF}\u{18D00}-\u{18D7F}]/gu) || [];
+    return outGlaChars.length / srcChars.length >= 0.6;
+  }
+  if (script.startsWith('tibetan')) {
+    const srcChars = sourceText.match(/[\u0F40-\u0FBC]/g) || [];
+    if (srcChars.length < 8) return true;
+    const outChars = outputCombined.match(/[\u0F40-\u0FBC]/g) || [];
+    return outChars.length / srcChars.length >= 0.55;
+  }
+  if (script.startsWith('sanskrit')) {
+    const srcChars = sourceText.match(/[\u0900-\u097F]/g) || [];
+    if (srcChars.length < 8) return true;
+    const outChars = outputCombined.match(/[\u0900-\u097F]/g) || [];
+    return outChars.length / srcChars.length >= 0.55;
+  }
+  return true;
 }
 
 function formatGlcTokenOut(raw: string): string {
@@ -774,7 +833,7 @@ function buildCompactGlossPrompts(params: {
   }
 
   const systemInstruction = isEn
-    ? `You are a Sanskrit, Classical Tibetan, and Tangut philologist. Strictly output Leipzig-compliant \`\`\`gloss blocks (numbered from \\num Sentence ${startNum}, split by clause; ignore leading page prefixes such as P.151:).
+    ? `You are a Sanskrit, Classical Tibetan, and Tangut philologist. Strictly output Leipzig-compliant \`\`\`gloss blocks (numbered from \\num Sentence ${startNum}; wrap EACH input line or clause in its OWN separate \`\`\`gloss ... \`\`\` block and cover 100% of the input text without omitting any line or character; ignore leading page prefixes such as P.151:).
 Spec:
 1. ${scriptRule}
 2. \\gla / \\glb / \\glc MUST have 100% identical token counts; write \\glc in concise English lexical glosses + pure standard Leipzig abbreviations (e.g., -ERG/-GEN/-DAT/-LOC/-ABL/-ALL/-TOP/-NP/-CONV/-PFV/-CAUS/-AUX/-SFP/-NEG, honorific .HON). NEVER attach redundant lexical words to pure functional tags (write GEN / -GEN, LOC / -LOC, INS / -INS, 1SG — NEVER hybrid forms like of.GEN or at.LOC).
@@ -785,7 +844,7 @@ Spec:
           ? 'Append a concise 2-sentence English syntactic note after the final block.'
           : 'Output ONLY ```gloss blocks with zero extra commentary.'
       }`
-    : `你是梵藏西夏語文學家，嚴格依萊比錫規則輸出 \`\`\`gloss 區塊（從 \\num 第 ${startNum} 句 起按分句拆分；忽略開頭頁碼如 P.151:）。
+    : `你是梵藏西夏語文學家，嚴格依萊比錫規則輸出 \`\`\`gloss 區塊（從 \\num 第 ${startNum} 句 起按原句／分行拆成多個獨立的 \`\`\`gloss ... \`\`\` 區塊，每句獨立成塊，完整覆蓋全部原文不可遺漏任何一行或任一字；忽略開頭頁碼如 P.151:）。
 規格：
 1. ${scriptRule}
 2. \\gla / \\glb / \\glc 詞數須 100% 一一對應；\\glc 用簡明現代繁體中文語義＋純粹標準萊比錫縮寫（如 -ERG/-GEN/-DAT/-LOC/-ABL/-ALL/-TOP/-NP/-CONV/-PFV/-CAUS/-AUX/-SFP/-NEG，敬語註 .HON）。嚴禁「偽古文混合標籤」（禁止「之.GEN」「於.LOC」「以.INS」「者.NMLZ」「我.1SG」等，虛詞一律直接標純標籤 GEN / LOC / INS / NMLZ / 1SG）。
@@ -880,7 +939,12 @@ export async function streamGenerateLeipzigGloss(params: {
   });
   if (!params.forceRefresh) {
     const cached = lookupGlossCache(cacheKey);
-    if (cached && cached.sentences.length > 0) {
+    const cacheValid =
+      cached &&
+      cached.sentences.length > 0 &&
+      (cached.status !== 'draft' ||
+        hasSufficientScriptCoverage(pre.normalized || raw, cached.sentences, pre.script));
+    if (cacheValid && cached) {
       const hitLabel =
         cached.status === 'verified'
           ? '已審定個人語料庫'
@@ -939,18 +1003,20 @@ export async function streamGenerateLeipzigGloss(params: {
             verifiedOverrides,
           );
           const md = compileLeipzigSentencesToMarkdown(applied.sentences, parsedLocal.syntaxNote);
-          storeGlossCache({
-            key: cacheKey,
-            lang: 'tangut',
-            status: 'draft',
-            engine: data.engine || 'local-tangut-glosser',
-            textSnippet: targetText.slice(0, 120),
-            markdown: md,
-            sentences: applied.sentences,
-            syntaxNote: parsedLocal.syntaxNote,
-            detectedScript: 'tangut',
-            updatedAt: new Date().toISOString(),
-          });
+          if (hasSufficientScriptCoverage(targetText, applied.sentences, 'tangut')) {
+            storeGlossCache({
+              key: cacheKey,
+              lang: 'tangut',
+              status: 'draft',
+              engine: data.engine || 'local-tangut-glosser',
+              textSnippet: targetText.slice(0, 120),
+              markdown: md,
+              sentences: applied.sentences,
+              syntaxNote: parsedLocal.syntaxNote,
+              detectedScript: 'tangut',
+              updatedAt: new Date().toISOString(),
+            });
+          }
           const overrideSuffix =
             applied.appliedCount > 0 ? ` · 已套用 ${applied.appliedCount} 處個人審定詞彙` : '';
           params.onStatus?.(
@@ -1005,18 +1071,20 @@ export async function streamGenerateLeipzigGloss(params: {
     }
     const syntaxNote = params.includeSyntaxNote && parsed.syntaxNote ? parsed.syntaxNote : undefined;
     const markdown = compileLeipzigSentencesToMarkdown(parsed.sentences, syntaxNote);
-    storeGlossCache({
-      key: cacheKey,
-      lang: pre.script,
-      status: 'draft',
-      engine: `${res.provider}:${res.modelUsed}`,
-      textSnippet: (pre.normalized || raw).slice(0, 120),
-      markdown,
-      sentences: parsed.sentences,
-      syntaxNote,
-      detectedScript: pre.script,
-      updatedAt: new Date().toISOString(),
-    });
+    if (hasSufficientScriptCoverage(pre.normalized || raw, parsed.sentences, pre.script)) {
+      storeGlossCache({
+        key: cacheKey,
+        lang: pre.script,
+        status: 'draft',
+        engine: `${res.provider}:${res.modelUsed}`,
+        textSnippet: (pre.normalized || raw).slice(0, 120),
+        markdown,
+        sentences: parsed.sentences,
+        syntaxNote,
+        detectedScript: pre.script,
+        updatedAt: new Date().toISOString(),
+      });
+    }
     return {
       markdown,
       sentences: parsed.sentences,
@@ -1066,18 +1134,20 @@ export async function streamGenerateLeipzigGloss(params: {
       if (parsed.sentences.length > 0) {
         const syntaxNote = params.includeSyntaxNote && parsed.syntaxNote ? parsed.syntaxNote : undefined;
         const markdown = compileLeipzigSentencesToMarkdown(parsed.sentences, syntaxNote);
-        storeGlossCache({
-          key: cacheKey,
-          lang: pre.script,
-          status: 'draft',
-          engine: `${cliRes.engine}:${requestedAgyModel}`,
-          textSnippet: (pre.normalized || raw).slice(0, 120),
-          markdown,
-          sentences: parsed.sentences,
-          syntaxNote,
-          detectedScript: pre.script,
-          updatedAt: new Date().toISOString(),
-        });
+        if (hasSufficientScriptCoverage(pre.normalized || raw, parsed.sentences, pre.script)) {
+          storeGlossCache({
+            key: cacheKey,
+            lang: pre.script,
+            status: 'draft',
+            engine: `${cliRes.engine}:${requestedAgyModel}`,
+            textSnippet: (pre.normalized || raw).slice(0, 120),
+            markdown,
+            sentences: parsed.sentences,
+            syntaxNote,
+            detectedScript: pre.script,
+            updatedAt: new Date().toISOString(),
+          });
+        }
         return {
           markdown,
           sentences: parsed.sentences,
@@ -1168,18 +1238,20 @@ export async function streamGenerateLeipzigGloss(params: {
   const syntaxNote = params.includeSyntaxNote && parsed.syntaxNote ? parsed.syntaxNote : undefined;
   const markdown = compileLeipzigSentencesToMarkdown(parsed.sentences, syntaxNote);
 
-  storeGlossCache({
-    key: cacheKey,
-    lang: pre.script,
-    status: 'draft',
-    engine: `gemini-api:${model}`,
-    textSnippet: (pre.normalized || raw).slice(0, 120),
-    markdown,
-    sentences: parsed.sentences,
-    syntaxNote,
-    detectedScript: pre.script,
-    updatedAt: new Date().toISOString(),
-  });
+  if (hasSufficientScriptCoverage(pre.normalized || raw, parsed.sentences, pre.script)) {
+    storeGlossCache({
+      key: cacheKey,
+      lang: pre.script,
+      status: 'draft',
+      engine: `gemini-api:${model}`,
+      textSnippet: (pre.normalized || raw).slice(0, 120),
+      markdown,
+      sentences: parsed.sentences,
+      syntaxNote,
+      detectedScript: pre.script,
+      updatedAt: new Date().toISOString(),
+    });
+  }
 
   return {
     markdown,

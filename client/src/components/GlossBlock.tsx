@@ -176,7 +176,7 @@ export function toTypstLeipzig(parsed: ParsedGloss, includeImport = true): strin
   return lines.join('\n');
 }
 
-export function parseGlossContent(raw: string): ParsedGloss {
+export function parseGlossContentAll(raw: string): ParsedGloss[] {
   const lines = raw
     .replace(/\r\n/g, '\n')
     .replace(/\u00a0/g, ' ')
@@ -184,6 +184,7 @@ export function parseGlossContent(raw: string): ParsedGloss {
     .map((l) => l.trim())
     .filter(Boolean);
 
+  const items: ParsedGloss[] = [];
   let num = '';
   let ex = '';
   let gla = '';
@@ -191,34 +192,90 @@ export function parseGlossContent(raw: string): ParsedGloss {
   let glc = '';
   let ft = '';
 
-  for (const line of lines) {
-    if (line.startsWith('\\num')) num = line.replace(/^\\num\s*/, '');
-    else if (line.startsWith('\\ex')) ex = line.replace(/^\\ex\s*/, '');
-    else if (line.startsWith('\\gla')) gla = line.replace(/^\\gla\s*/, '');
-    else if (line.startsWith('\\glb')) glb = line.replace(/^\\glb\s*/, '');
-    else if (line.startsWith('\\glc')) glc = line.replace(/^\\glc\s*/, '');
-    else if (line.startsWith('\\ft')) ft = line.replace(/^\\ft\s*/, '');
-  }
+  const flush = () => {
+    if (!num && !ex && !gla && !glb && !glc && !ft) return;
+    let curNum = num;
+    let curEx = ex;
+    if (!curNum && curEx) {
+      const numMatch = curEx.match(/^(\(\d+[a-z]?\))\s+([\s\S]+)$/);
+      if (numMatch) {
+        curNum = numMatch[1];
+        curEx = numMatch[2];
+      }
+    }
+    const glaTokens = gla ? gla.trim().split(/\s+/).filter(Boolean) : [];
+    const glbTokens = glb ? glb.trim().split(/\s+/).filter(Boolean) : [];
+    const glcTokens = glc ? parseGlcTokens(glc) : [];
+    const aligned =
+      glaTokens.length > 0 &&
+      glaTokens.length === glbTokens.length &&
+      glaTokens.length === glcTokens.length;
+    items.push({
+      num: formatExampleNum(curNum),
+      ex: curEx,
+      glaTokens,
+      glbTokens,
+      glcTokens,
+      ft,
+      aligned,
+    });
+    num = '';
+    ex = '';
+    gla = '';
+    glb = '';
+    glc = '';
+    ft = '';
+  };
 
-  // Auto-extract leading example number like "(2) ..." from \ex if \num wasn't set
-  if (!num && ex) {
-    const numMatch = ex.match(/^(\(\d+[a-z]?\))\s+([\s\S]+)$/);
-    if (numMatch) {
-      num = numMatch[1];
-      ex = numMatch[2];
+  for (const line of lines) {
+    if (/^\\num(?:\s|$)/.test(line)) {
+      if (gla || glb || glc || ex || num) flush();
+      num = line.replace(/^\\num\s*/, '');
+    } else if (/^\\ex(?:\s|$)/.test(line)) {
+      if (ex || gla || glb || glc) flush();
+      ex = line.replace(/^\\ex\s*/, '');
+    } else if (/^\\gla(?:\s|$)/.test(line)) {
+      if (gla) flush();
+      gla = line.replace(/^\\gla\s*/, '');
+    } else if (/^\\glb(?:\s|$)/.test(line)) {
+      glb = line.replace(/^\\glb\s*/, '');
+    } else if (/^\\glc(?:\s|$)/.test(line)) {
+      glc = line.replace(/^\\glc\s*/, '');
+    } else if (/^\\ft(?:\s|$)/.test(line)) {
+      ft = line.replace(/^\\ft\s*/, '');
     }
   }
+  flush();
 
-  const glaTokens = gla ? gla.trim().split(/\s+/).filter(Boolean) : [];
-  const glbTokens = glb ? glb.trim().split(/\s+/).filter(Boolean) : [];
-  const glcTokens = glc ? parseGlcTokens(glc) : [];
+  if (items.length === 0) {
+    items.push({
+      num: '',
+      ex: '',
+      glaTokens: [],
+      glbTokens: [],
+      glcTokens: [],
+      ft: '',
+      aligned: false,
+    });
+  }
+  return items;
+}
 
-  const aligned =
-    glaTokens.length > 0 &&
-    glaTokens.length === glbTokens.length &&
-    glaTokens.length === glcTokens.length;
+export function parseGlossContent(raw: string): ParsedGloss {
+  return parseGlossContentAll(raw)[0];
+}
 
-  return { num: formatExampleNum(num), ex, glaTokens, glbTokens, glcTokens, ft, aligned };
+function serializeParsedGlossRaw(p: ParsedGloss): string {
+  const out: string[] = [];
+  if (p.num) out.push(`\\num ${p.num}`);
+  if (p.ex) out.push(`\\ex ${p.ex}`);
+  if (p.glaTokens.length) out.push(`\\gla ${p.glaTokens.join(' ')}`);
+  if (p.glbTokens.length) out.push(`\\glb ${p.glbTokens.join(' ')}`);
+  if (p.glcTokens.length) {
+    out.push(`\\glc ${p.glcTokens.map((t) => (/\s/.test(t) ? `[${t}]` : t)).join(' ')}`);
+  }
+  if (p.ft) out.push(`\\ft ${p.ft}`);
+  return out.join('\n');
 }
 
 export function GlossBlock({
@@ -230,12 +287,48 @@ export function GlossBlock({
   exampleNumber?: string;
   compactHeader?: boolean;
 }) {
+  const allParsed = parseGlossContentAll(code);
+  if (allParsed.length > 1) {
+    return (
+      <>
+        {allParsed.map((item, idx) => (
+          <SingleGlossBlock
+            key={`${item.num || idx}-${item.ex.slice(0, 12)}`}
+            code={serializeParsedGlossRaw(item)}
+            parsed={item}
+            exampleNumber={idx === 0 ? exampleNumber : undefined}
+            compactHeader={compactHeader}
+          />
+        ))}
+      </>
+    );
+  }
+  return (
+    <SingleGlossBlock
+      code={code}
+      parsed={allParsed[0]}
+      exampleNumber={exampleNumber}
+      compactHeader={compactHeader}
+    />
+  );
+}
+
+function SingleGlossBlock({
+  code,
+  parsed,
+  exampleNumber,
+  compactHeader = false,
+}: {
+  code: string;
+  parsed: ParsedGloss;
+  exampleNumber?: string;
+  compactHeader?: boolean;
+}) {
   const [showRaw, setShowRaw] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copiedTex, setCopiedTex] = useState(false);
   const [copiedTypst, setCopiedTypst] = useState(false);
 
-  const parsed = parseGlossContent(code);
   const displayNum = exampleNumber ? formatExampleNum(exampleNumber) : parsed.num;
   const maxCols = Math.max(
     parsed.glaTokens.length,
