@@ -68,7 +68,8 @@ Evaluated on an **Apple M4 (16 GB Unified Memory)** using dual splits:
 
 ### 3B. Open-Source Tangut-Native Base & Reasoning LLM (`Vyutpatti-Tangut-4B` · A100 BF16)
 
-> **Standalone Open-Source Repository (Apache-2.0)**: **[`github.com/LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut)** — open-source Tangut-native base and reasoning LLM pipeline for Tangut philology (training scripts, open-licensed datasets, Colab notebooks, and `Tangut-Bench` evaluation reports).
+> **Standalone Open-Source Repository (Apache-2.0)**: **[`github.com/LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut)** — open-source Tangut-native base and reasoning LLM pipeline for Tangut philology (training scripts, open-licensed datasets, Colab notebooks, and `Tangut-Bench` evaluation reports).  
+> **Hugging Face Model Weights**: [`XiajieGuo/vyutpatti-tangut-4b-base`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-base) · [`XiajieGuo/vyutpatti-tangut-4b-sft`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft) · [`XiajieGuo/vyutpatti-tangut-4b-rlvr`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr)
 
 To provide an open-source (Apache-2.0) Tangut-native model trained exclusively on public-domain historical texts and open-licensed resources (excluding copyrighted modern monographs), `Vyutpatti-Tangut-4B` extends `Qwen/Qwen3-4B` through four stages on a single **NVIDIA A100-SXM4-40GB (BF16)**:
 
@@ -165,7 +166,8 @@ To provide an open-source (Apache-2.0) Tangut-native model trained exclusively o
 
 ### 3B. 開源西夏語原生基座與推理大模型（`Vyutpatti-Tangut-4B` · A100 BF16）
 
-> **獨立開源專案倉庫（Apache-2.0）**：**[`github.com/LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut)** — 面向西夏語文學的開源西夏原生基座與推理大模型管線（含訓練程式碼、開放授權語料、Colab 筆記本與 `Tangut-Bench` 評測報告）。
+> **獨立開源專案倉庫（Apache-2.0）**：**[`github.com/LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut)** — 面向西夏語文學的開源西夏原生基座與推理大模型管線（含訓練程式碼、開放授權語料、Colab 筆記本與 `Tangut-Bench` 評測報告）。  
+> **Hugging Face 公開權重**：[`XiajieGuo/vyutpatti-tangut-4b-base`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-base) · [`XiajieGuo/vyutpatti-tangut-4b-sft`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft) · [`XiajieGuo/vyutpatti-tangut-4b-rlvr`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr)
 
 為提供可合規以 **Apache-2.0 開源（僅使用公版古籍與開放授權資源、排除受版權保護之現代專著）** 的西夏語原生模型，`Vyutpatti-Tangut-4B` 於單張 **NVIDIA A100-SXM4-40GB（BF16）** 在 `Qwen/Qwen3-4B` 上完成四階段訓練：
 
