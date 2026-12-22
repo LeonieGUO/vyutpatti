@@ -349,7 +349,7 @@ export function HomePortalView({
             व्युत्पत्ति · བོད་ཡིག · 𗼇𗟲
           </span>
           <span className="opacity-30">|</span>
-          <span>Vyutpatti · Philological Suite (HMST)</span>
+          <span>Vyutpatti · Tangut Digital Philology Workbench · Philological Suite (HMST)</span>
         </div>
 
         <p lang="bo" title="tshig don rig pa" className="vakbod-hero-eyebrow">
