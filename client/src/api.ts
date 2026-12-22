@@ -826,6 +826,7 @@ export async function streamLeipzigGlossApi(
     model?: string;
     includeSyntaxNote?: boolean;
     exampleStartNum?: number;
+    forceRefresh?: boolean;
   },
   onEvent: (eventName: string, data: unknown) => void,
   signal?: AbortSignal,

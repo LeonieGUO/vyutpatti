@@ -166,11 +166,11 @@ export function GlossStudioView({
     }
   };
 
-  const handleRunGloss = async () => {
+  const handleRunGloss = async (forceRefresh = false) => {
     if (!inputText.trim() || glossing) return;
     setError('');
     setGlossing(true);
-    setGlossStatus('正在啟動萊比錫串流標註…');
+    setGlossStatus(forceRefresh ? '正在略過快取重新生成萊比錫標註…' : '正在啟動萊比錫串流標註…');
     setStreamPreview('');
 
     const controller = new AbortController();
@@ -188,6 +188,7 @@ export function GlossStudioView({
           model,
           includeSyntaxNote,
           exampleStartNum: startNum,
+          forceRefresh,
         },
         (eventName, data) => {
           const payload = data as Record<string, unknown>;
@@ -704,6 +705,22 @@ export function GlossStudioView({
                         ? '0 API Token · @Gemini 帳號直連'
                         : '0 Token · 本機直接渲染'}
                 </span>
+              )}
+              {result.engineUsed === 'cache' && (
+                <button
+                  type="button"
+                  disabled={glossing}
+                  onClick={() => void handleRunGloss(true)}
+                  className="px-2.5 py-0.5 rounded-full border text-[11px] font-medium cursor-pointer hover:opacity-85 disabled:opacity-50"
+                  style={{
+                    borderColor: 'var(--border-strong)',
+                    backgroundColor: 'var(--bg-subtle)',
+                    color: 'var(--text-secondary)',
+                  }}
+                  title="略過本機快取並重新呼叫模型生成"
+                >
+                  重新生成
+                </button>
               )}
               {result.tokenUsage.totalTokens > 0 && (
                 <span

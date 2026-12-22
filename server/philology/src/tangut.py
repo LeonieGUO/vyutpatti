@@ -251,7 +251,15 @@ class TangutDatabase:
                 )
                 i = j
 
-        ex_line = re.sub(r"\s+", "", clean) if contains_tangut(clean) else clean
+        if contains_tangut(clean):
+            ex_lines = [
+                re.sub(r"[ \t]+", "", ln.strip())
+                for ln in clean.splitlines()
+                if ln.strip()
+            ]
+            ex_line = "\n".join(ex_lines) if ex_lines else re.sub(r"[ \t]+", "", clean)
+        else:
+            ex_line = clean
         gla_line = " ".join(t["token"] for t in tokens)
         glb_line = " ".join(t["pron"] for t in tokens)
         glc_parts = []
