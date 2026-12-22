@@ -1,10 +1,10 @@
 <div align="center">
 
-# Model Card — `tangut-glosser` (V3 · Unified Leipzig Standard)
+# Model Card — `Vyutpatti-Tangut-4B` & `tangut-glosser` V3
 
 <p>
-  <strong>Lexicon-Augmented Local QLoRA Model for Automated Tangut Leipzig Interlinear Glossing</strong><br />
-  <strong>面向西夏語自動化萊比錫逐詞標註之詞典增強本機 QLoRA 模型說明書</strong>
+  <strong>Open-Source Tangut-Native Base/Reasoning LLM (<code>Vyutpatti-Tangut-4B</code>) &amp; Lexicon-Augmented Local QLoRA Auto-Glosser (<code>tangut-glosser</code> V3)</strong><br />
+  <strong>開源西夏語原生基座／推理大模型（<code>Vyutpatti-Tangut-4B</code>）與詞典增強本機 QLoRA 自動標註模型（<code>tangut-glosser</code> V3）說明書</strong>
 </p>
 
 <p>
@@ -60,7 +60,34 @@ Evaluated on an **Apple M4 (16 GB Unified Memory)** using dual splits:
 
 > **Interpretation**: Because the offline lexicon prompt already supplies strong dictionary candidates for single-sense characters, the QLoRA adapter delivers its largest gains on **contextual word segmentation (+4.0 to +5.6 F1 over dictionary baseline, especially OOD 0.7968)** and **contextual lexical gloss recall (+5.0 to +5.6 pts on both In-Domain and OOD)**, while maintaining **100.0%** strict alignment.
 >
+> **V3 Full-Split Refresh (`qwen25-3b-tangut-v3`, 2026-12-21, 500 iters on 4,371 clean unique sentences)**: Retrained on 3,848 upsampled training rows (`val_loss = 0.748`) and evaluated on the **complete** held-out splits (**416 In-Domain / 205 OOD**): **100.0% / 100.0%** strict 1-to-1 alignment, **85.35% / 75.63%** word segmentation F1 (+6.34 pts In-Domain), **70.75% / 57.48%** canonical grammatical tag F1, **75.54% / 76.67%** function-word exact accuracy, and **86.67% / 91.33%** affix-hyphen convention accuracy.
+>
 > **V4 Refresh (`qwen25-3b-tangut-v4`, 550 iters)**: Retrained cleanly on 4,353 unique authoritative sentences (3,834 upsampled training rows, incorporating the full 177 verified Juyongguan gold clauses while strictly excluding machine-generated workflow demo corpora such as *Suijin* & *Ezang 15* and all `draft` records). Validation loss converged smoothly from **1.594 → 0.701** (`train_loss 0.569`), achieving **100.0%** strict 1-to-1 alignment, **0.7033** In-Domain canonical grammatical tag F1 (+1.1 pts vs. V3), **71.05% / 74.21%** exact function-word disambiguation accuracy (In-Domain / OOD), and **73.33% / 85.53%** affix-hyphen convention accuracy.
+
+---
+
+### 3B. Open-Source Tangut-Native Base & Reasoning LLM (`Vyutpatti-Tangut-4B` · A100 BF16)
+
+To overcome UTF-8 byte fragmentation in stock LLMs and provide a **100% Open-Safe (Apache-2.0)** Tangut-native foundation model free of copyrighted modern monographs, `Vyutpatti-Tangut-4B` extends `Qwen/Qwen3-4B` through 4 stages on **NVIDIA A100-SXM4-40GB (BF16)**:
+
+| Stage | Specification & Verified Metrics |
+|---|---|
+| **Stage 1 · Tokenizer Expansion** | Added **+6,176 atomic Unicode Tangut tokens** (`151,669 → 157,845`, padded `157,888`); **6,073** glyphs semantically initialized via `GX2024.11` & bilingual glosses; Tangut tokenization compressed **`3.975 → 1.000` tok/char (`-74.84%`)** |
+| **Stage 2 · Open-Safe CPT (`vyutpatti-tangut-4b-base`)** | **10,051 open documents** (`2,315` packed 1,024-token blocks × 3 epochs = `7.11M` tokens; *Leilin*, *Suijin*, *Ezang 15*, *Juyongguan* 1345 CE, *Wenhai* 97 rhymes + 11 mixed classes, `UD_Tangut-MiCA`, `semakosa` `GX2024.11`, 6,176 chars & 18,294 compounds); `embed_tokens` unfreezed + LoRA `r=64` (536.3M trainable params / 11.73%); **`cpt_train_loss = 0.9464`** (36.2 min) |
+| **Stage 3 · 7-Task Multi-Task SFT (`vyutpatti-tangut-4b-sft`)** | **13,756 train / 723 valid** open examples across 7 philological tasks; **`sft_train_loss = 0.2114`**, **`sft_eval_loss = 0.1989`** (zero overfitting; 2h 34m) |
+| **Stage 4 · Philological RLVR / GRPO (`vyutpatti-tangut-4b-rlvr`)** | **320 balanced verifiable prompts** × 4 deterministic pure-Python verifiers (1-to-1 Leipzig alignment, `GX2024.11` lookup, cloze `[□]`, CoNLL-U single-root syntax); **`grpo_loss = 0.0003`** (51.1 min) |
+
+**`Tangut-Bench` Zero-Leakage Evaluation (150 Held-Out Items across 5 Tasks, A100 40GB)**:
+
+| Task (`Tangut-Bench`) | Stock `Qwen/Qwen3-4B` | **`Vyutpatti-Tangut-4B` (CPT+SFT)** | **`Vyutpatti-Tangut-4B` (+RLVR)** |
+|---|---:|---:|---:|
+| **`GX2024.11` & *Wenhai* Phonology** | 0.00% | **84.67%** | 82.33% |
+| **Buddhist Parallel Translation (Txg→Zh/En)** | 3.92% | 55.38% | **55.68%** |
+| **Zero-Lexicon Leipzig Glossing** | 0.00% | **43.05%** | **43.05%** |
+| **Universal Dependencies Syntax (CoNLL-U)** | 0.00% | 24.09% | **24.43%** |
+| **Classical Manuscript Cloze Restoration (`□`)** | 6.00% | **12.33%** | **12.33%** |
+| **5-Task Macro Average** | **1.98%** | **43.90% (22.2×)** | **43.57% (22.0×)** |
+| **End-to-End Eval Runtime (150 items)** | 3,062.7 s | **1,663.6 s (1.84× faster)** | **1,665.8 s (1.84× faster)** |
 
 ---
 
@@ -128,7 +155,34 @@ Evaluated on an **Apple M4 (16 GB Unified Memory)** using dual splits:
 
 > **結果判讀**：在詞典增強提示已為單義字提供高準確候選的前提下，QLoRA 微調模型的最大增益體現在**語境分詞（跨域 OOD 達 0.7968，超越基準 +5.6 個百分點）**與**語境實詞消歧召回率（同域與跨域均提升 5 個百分點以上）**，同時維持 **100.0%** 嚴格對齊率。
 >
+> **V3 全量重訓更新（`qwen25-3b-tangut-v3` · 2026-12-21 · 4,371 淨句）**：於 3,848 條過採樣訓練句完成 500 步重訓（`val_loss = 0.748`），並在**完整**保留測試集（**416 句同域 / 205 句跨域 OOD**）實測：嚴格 1 對 1 對齊 **100.0% / 100.0%**、分詞 F1 **85.35% / 75.63%**（同域 +6.34 個百分點）、統一語法標籤 F1 **70.75% / 57.48%**、虛詞準確率 **75.54% / 76.67%**、詞綴連字號規範準確率 **86.67% / 91.33%**。
+>
 > **V4 重訓更新（`qwen25-3b-tangut-v4` · 550 步）**：採用 4,353 條乾淨權威語料重新訓練（含完整 177 條居庸關人工審定黃金語料 2× 過採樣，訓練樣本 3,834 條，嚴格排除《碎金》與《俄藏15》等未校對機器展示語料及全部 `draft`）。驗證集損失平滑收斂 **1.594 → 0.701**（`train_loss 0.569`），達成 **100.0%** 嚴格 1 對 1 對齊、同域統一語法標籤 F1 **0.7033**（較 V3 提升 +1.1 個百分點）、虛詞精確消歧準確率 **71.05% / 74.21%**（同域 / 跨域 OOD），以及詞綴連字號規範準確率 **73.33% / 85.53%**。
+
+---
+
+### 3B. 開源西夏語原生基座與語文學推理大模型（`Vyutpatti-Tangut-4B` · A100 BF16）
+
+為根治通用大模型將西夏字切碎為 3–4 個 UTF-8 位元組的架構瓶頸，並建構可合法以 **Apache-2.0 開源（100% Open-Safe、零收錄現代版權專著）** 的西夏語原生基座模型，`Vyutpatti-Tangut-4B` 於單張 **NVIDIA A100-SXM4-40GB（BF16）** 在 `Qwen/Qwen3-4B` 上完成四階段訓練：
+
+| 訓練階段 | 規格與實測結果 |
+|---|---|
+| **Stage 1 · 西夏原生詞表擴充** | 新增 **+6,176 個原生 Unicode 西夏字 Token**（`151,669 → 157,845`，對齊至 `157,888`）；透過 `GX2024.11` 與雙語釋義為 **6,073 字**完成語義引導初始化；西夏字編碼壓縮 **`3.975 → 1.000` token/字（`-74.84%`）** |
+| **Stage 2 · Open-Safe 領域繼續預訓練（`vyutpatti-tangut-4b-base`）** | **10,051 篇開源／公版文獻**（2,315 塊 1,024-token 打包序列 × 3 輪＝711 萬 tokens；《類林》《碎金》《俄藏15》《居庸關》1345 CE、《文海》97 韻＋11 雜類、`UD_Tangut-MiCA`、`semakosa` `GX2024.11`、6,176 字表與 18,294 複合詞）；解凍 `embed_tokens`＋LoRA `r=64`（可訓練 5.36 億參數／11.73%）；**`cpt_train_loss = 0.9464`**（36.2 分鐘） |
+| **Stage 3 · 七任務語文學 SFT（`vyutpatti-tangut-4b-sft`）** | **13,756 訓練／723 驗證**跨 7 大語文學任務；**`sft_train_loss = 0.2114`**、**`sft_eval_loss = 0.1989`**（零過擬合；2 小時 34 分鐘） |
+| **Stage 4 · 語文學 RLVR / GRPO（`vyutpatti-tangut-4b-rlvr`）** | **320 題四類確定性驗證器**（1-to-1 萊比錫對齊、`GX2024.11` 查表、殘卷 `□` 補字、CoNLL-U 單根合法樹）；**`grpo_loss = 0.0003`**（51.1 分鐘） |
+
+**`Tangut-Bench` 零洩漏基準對比（5 大任務共 150 題留出評測，A100 40GB）**：
+
+| 任務項目（`Tangut-Bench`） | 原版 `Qwen/Qwen3-4B` | **`Vyutpatti-Tangut-4B` (CPT+SFT)** | **`Vyutpatti-Tangut-4B` (+RLVR)** |
+|---|---:|---:|---:|
+| **`GX2024.11` 音韻與《文海》韻類** | 0.00% | **84.67%** | 82.33% |
+| **佛經對勘翻譯（夏→漢／英）** | 3.92% | 55.38% | **55.68%** |
+| **萊比錫四行標註（無詞典直出）** | 0.00% | **43.05%** | **43.05%** |
+| **UD 依存句法分析（CoNLL-U）** | 0.00% | 24.09% | **24.43%** |
+| **古籍殘卷 `□` 缺字補全** | 6.00% | **12.33%** | **12.33%** |
+| **五任務宏平均（Macro Average）** | **1.98%** | **43.90%（22.2×）** | **43.57%（22.0×）** |
+| **150 題端對端推論總耗時** | 3,062.7 秒 | **1,663.6 秒（提速 1.84×）** | **1,665.8 秒（提速 1.84×）** |
 
 ---
 

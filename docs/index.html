@@ -4344,27 +4344,30 @@
           <div class="two-col">
             <div class="glass-box">
               <div class="section-label">
-                <h3><code>tangut-glosser</code> V3 <span class="accent">Apple M4 16 GB · MLX</span></h3>
+                <h3><code>Vyutpatti-Tangut-4B</code> <span class="accent"><span class="zh-only">開源西夏原生基座 · A100 BF16</span><span class="en-only">Open Tangut-Native Base · A100 BF16</span></span></h3>
                 <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener"><span class="zh-only">完整評測 →</span><span class="en-only">Benchmarks →</span></a>
               </div>
               <table>
                 <thead>
                   <tr>
-                    <th><span class="zh-only">評測集</span><span class="en-only">Split</span></th>
-                    <th><span class="zh-only">格式有效</span><span class="en-only">Valid</span></th>
-                    <th><span class="zh-only">詞元對齊</span><span class="en-only">Align</span></th>
-                    <th>Gloss F1</th>
-                    <th><span class="zh-only">虛詞準確率</span><span class="en-only">Func. Acc</span></th>
+                    <th><span class="zh-only">Tangut-Bench（150 題留出）</span><span class="en-only">Tangut-Bench (150 Held-Out)</span></th>
+                    <th>Qwen3-4B <span class="zh-only">原版</span><span class="en-only">Stock</span></th>
+                    <th>CPT + SFT</th>
+                    <th>+ RLVR (GRPO)</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td>In-Domain Test</td><td>100.0%</td><td>100.0%</td><td>78.67%</td><td>77.67%</td></tr>
-                  <tr><td>Out-of-Domain Cross-Genre</td><td>100.0%</td><td>97.5%</td><td>47.00%</td><td>51.23%</td></tr>
+                  <tr><td><span class="zh-only">GX2024.11 音韻與《文海》</span><span class="en-only">GX2024.11 &amp; Wenhai</span></td><td>0.00%</td><td><strong>84.67%</strong></td><td>82.33%</td></tr>
+                  <tr><td><span class="zh-only">佛經對勘翻譯（夏→漢／英）</span><span class="en-only">Buddhist Parallel Trans.</span></td><td>3.92%</td><td>55.38%</td><td><strong>55.68%</strong></td></tr>
+                  <tr><td><span class="zh-only">萊比錫標註（零詞典直出）</span><span class="en-only">Zero-Lexicon Leipzig Gloss</span></td><td>0.00%</td><td><strong>43.05%</strong></td><td><strong>43.05%</strong></td></tr>
+                  <tr><td><span class="zh-only">UD 依存句法（CoNLL-U）</span><span class="en-only">UD Syntax (CoNLL-U)</span></td><td>0.00%</td><td>24.09%</td><td><strong>24.43%</strong></td></tr>
+                  <tr><td><span class="zh-only">古籍殘卷 <code>□</code> 缺字補全</span><span class="en-only">Manuscript Cloze <code>□</code></span></td><td>6.00%</td><td><strong>12.33%</strong></td><td><strong>12.33%</strong></td></tr>
+                  <tr><td><strong><span class="zh-only">五任務宏平均（Macro）</span><span class="en-only">5-Task Macro Avg</span></strong></td><td>1.98%</td><td><strong>43.90% (22.2×)</strong></td><td><strong>43.57%</strong></td></tr>
                 </tbody>
               </table>
               <p class="table-note">
-                <span class="zh-only">基於 <code>Qwen2.5-3B-Instruct-4bit</code> QLoRA（rank 24，500 步約 20 分鐘），嚴格隔離未校對 AI 初稿。完整說明見 <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>。</span>
-                <span class="en-only">Fine-tuned on <code>Qwen2.5-3B-Instruct-4bit</code> QLoRA (rank 24, 500 steps, ~20 min) with strict draft quarantine. See <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>.</span>
+                <span class="zh-only">基於 Apache-2.0 <code>Qwen3-4B</code> 擴充 <strong>+6,176 原生西夏字詞表</strong>（<code>3.975 → 1.000</code> token/字，壓縮 <strong>-74.84%</strong>、推論提速 <strong>1.84×</strong>），採 100% Open-Safe 古籍／音韻語料完成四階段 <strong>CPT → SFT → RLVR</strong>（A100 40GB）。另附本機 <code>tangut-glosser</code> V3（Apple M4 16GB MLX，4,371 淨句全量評測：In-Domain 對齊 <strong>100%</strong>、分詞 F1 <strong>85.35%</strong>、標籤 F1 <strong>70.75%</strong>、虛詞 <strong>75.54%</strong>；OOD 詞綴連字號 <strong>91.33%</strong>），詳見 <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>。</span>
+                <span class="en-only">Built on Apache-2.0 <code>Qwen3-4B</code> with <strong>+6,176 native Unicode Tangut tokens</strong> (<code>3.975 → 1.000</code> tok/char, <strong>-74.84%</strong> length, <strong>1.84×</strong> speedup) via 4-stage 100% Open-Safe <strong>CPT → SFT → RLVR</strong> (A100 40GB). Companion local <code>tangut-glosser</code> V3 (Apple M4 MLX, 4,371 clean sents full-split: In-Domain Align <strong>100%</strong>, Seg F1 <strong>85.35%</strong>, Tag F1 <strong>70.75%</strong>, Func. Acc <strong>75.54%</strong>; OOD Affix <strong>91.33%</strong>) — see <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/MODEL_CARD.md" target="_blank" rel="noopener">MODEL_CARD.md</a>.</span>
               </p>
             </div>
 
