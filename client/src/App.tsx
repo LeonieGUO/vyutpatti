@@ -87,6 +87,7 @@ import { ReaderSearchModal } from './components/ReaderSearchModal';
 import { Sidebar, type ParagraphFilter } from './components/Sidebar';
 import { normalizeForSearch, tokenizeSearchQuery } from './utils/searchNormalize';
 import { I18nProvider, LanguageSwitcher, useI18n } from './i18n';
+import { useStudyTimeTracker } from './utils/useStudyTimeTracker';
 import {
   FALLBACK_SETTINGS,
   findReferencedNoteIdsInText,
@@ -287,6 +288,14 @@ function AppWorkspace({
 
   const [mainView, setMainView] = useState<MainViewId>('home');
   const [lexiconPrefillQuery, setLexiconPrefillQuery] = useState('');
+
+  // Track active reading & workspace study time (idle-aware, persisted in Vyutpatti-Library/study_time.json)
+  useStudyTimeTracker({
+    view: mainView,
+    docId: activeDoc?.id,
+    docTitle: activeDoc?.title,
+    docAuthor: activeDoc?.authors,
+  });
   const [navHistory, setNavHistory] = useState<Array<{ view: MainViewId; docId: string | null }>>([
     { view: 'home', docId: null },
   ]);
@@ -3670,7 +3679,16 @@ function AppWorkspace({
           />
         )}
 
-        {usageOpen && <UsageModal open={usageOpen} onClose={() => setUsageOpen(false)} />}
+        {usageOpen && (
+          <UsageModal
+            open={usageOpen}
+            onClose={() => setUsageOpen(false)}
+            onOpenDocument={(docId) => {
+              setUsageOpen(false);
+              void handleSelectDocument(docId);
+            }}
+          />
+        )}
 
         {styleGuideOpen && (
           <StyleGuideModal

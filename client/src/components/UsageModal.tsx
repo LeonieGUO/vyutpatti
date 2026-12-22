@@ -17,12 +17,21 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { fetchUsageSummary, resetUsageLog, updateSettings } from '../api';
-import type { UsageDashboardSummary, UsageFeature } from '../types';
+import {
+  fetchStudyTimeSummary,
+  fetchUsageSummary,
+  resetStudyTimeApi,
+  resetUsageLog,
+  updateSettings,
+} from '../api';
+import type { StudyTimeSummary, UsageDashboardSummary, UsageFeature } from '../types';
+import { getLocalYmd } from '../utils/useStudyTimeTracker';
+import { StudyTimeStackedCard } from './StudyTimeStackedCard';
 
 interface UsageModalProps {
   open: boolean;
   onClose: () => void;
+  onOpenDocument?: (docId: string) => void;
 }
 
 const FEATURE_LABELS: Record<UsageFeature, string> = {
@@ -49,8 +58,10 @@ function fmtBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
-export function UsageModal({ open, onClose }: UsageModalProps) {
+export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
   const [summary, setSummary] = useState<UsageDashboardSummary | null>(null);
+  const [studyTime, setStudyTime] = useState<StudyTimeSummary | null>(null);
+  const [activeTab, setActiveTab] = useState<'study' | 'api'>('study');
   const [loading, setLoading] = useState(false);
   const [projectIdInput, setProjectIdInput] = useState('');
   const [billingIdInput, setBillingIdInput] = useState('');
@@ -65,8 +76,12 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
   const load = async (forceDetect = false) => {
     setLoading(true);
     try {
-      const data = await fetchUsageSummary(forceDetect);
+      const [data, st] = await Promise.all([
+        fetchUsageSummary(forceDetect),
+        fetchStudyTimeSummary(getLocalYmd()).catch(() => null),
+      ]);
       setSummary(data);
+      if (st) setStudyTime(st);
       setProjectIdInput(data.cloud.gcpProjectId || '');
       setBillingIdInput(data.cloud.gcpBillingAccountId || '');
       setFreeCreditInput(String(data.quota?.freeCreditUsd ?? 0));
@@ -180,14 +195,40 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
             </div>
             <div>
               <h2 className="text-base font-bold m-0" style={{ color: 'var(--text-primary)' }}>
-                AI API 用量與雲端帳單監控
+                研讀時間統計與 AI 用量監控
               </h2>
               <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                即時追蹤 Gemini / DeepSeek / 通義千問 / 智譜 GLM / Kimi / 豆包之 Token 消耗、人民幣／美元估算與官方帳單直達
+                各板塊與論文閱讀時長分佈，以及各通道 API Token 消耗與官方帳單直達
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
+            <div className="stb-seg-ctl" role="tablist" aria-label="Usage modal view">
+              <div
+                className="stb-thumb"
+                style={{
+                  transform: activeTab === 'api' ? 'translateX(100%)' : 'translateX(0%)',
+                }}
+              />
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'study'}
+                className="stb-tab"
+                onClick={() => setActiveTab('study')}
+              >
+                研讀統計
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'api'}
+                className="stb-tab"
+                onClick={() => setActiveTab('api')}
+              >
+                AI 用量
+              </button>
+            </div>
             <button
               type="button"
               disabled={loading}
@@ -211,7 +252,18 @@ export function UsageModal({ open, onClose }: UsageModalProps) {
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-          {!summary ? (
+          {activeTab === 'study' ? (
+            <StudyTimeStackedCard
+              summary={studyTime}
+              loading={loading && !studyTime}
+              onOpenDocument={onOpenDocument}
+              onReset={async () => {
+                if (!window.confirm('確定要清空所有板塊與文章的研讀時間紀錄嗎？')) return;
+                const res = await resetStudyTimeApi();
+                setStudyTime(res.summary);
+              }}
+            />
+          ) : !summary ? (
             <div className="py-12 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
               正在載入用量統計…
             </div>

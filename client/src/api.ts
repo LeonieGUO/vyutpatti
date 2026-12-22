@@ -39,6 +39,7 @@ import type {
   StandaloneNote,
   StorageInfo,
   StyleGuideRecord,
+  StudyTimeSummary,
   TagRecord,
   TangutCatalogEntry,
   TangutCatalogMeta,
@@ -1910,4 +1911,39 @@ export async function triggerTangutDictBootstrapApi(options?: {
     body: JSON.stringify(options || {}),
   });
   return handleJson<TangutDictBootstrapStatus>(res);
+}
+
+// --- Study & Reading Time Statistics ---
+
+export interface StudyTimeHeartbeatPayload {
+  date: string;
+  module: string;
+  seconds: number;
+  docId?: string;
+  docTitle?: string;
+  docAuthor?: string;
+}
+
+export async function postStudyTimeHeartbeat(
+  payload: StudyTimeHeartbeatPayload,
+  useKeepalive = false,
+): Promise<{ ok: boolean; date: string; recordedSeconds: number }> {
+  const res = await fetch('/api/study-time/heartbeat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    ...(useKeepalive ? { keepalive: true } : {}),
+  });
+  return handleJson(res);
+}
+
+export async function fetchStudyTimeSummary(date?: string): Promise<StudyTimeSummary> {
+  const qs = date ? `?date=${encodeURIComponent(date)}` : '';
+  const res = await fetch(`/api/study-time/summary${qs}`);
+  return handleJson<StudyTimeSummary>(res);
+}
+
+export async function resetStudyTimeApi(): Promise<{ ok: boolean; summary: StudyTimeSummary }> {
+  const res = await fetch('/api/study-time/reset', { method: 'DELETE' });
+  return handleJson(res);
 }
