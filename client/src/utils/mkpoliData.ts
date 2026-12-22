@@ -221,8 +221,71 @@ export async function readGzJson<T>(url: string): Promise<T> {
   return JSON.parse(new TextDecoder().decode(bytes)) as T;
 }
 
+// Optional IndexedDB cache for decompressed shape face binaries (instant repeat loads)
+const IDB_NAME = 'vyutpatti-mkpoli-cache-v1';
+const IDB_STORE = 'blobs';
+
+function openShapeCacheDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+          req.result.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbGetBytes(key: string): Promise<Uint8Array | null> {
+  const db = await openShapeCacheDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => {
+        const val = req.result;
+        if (val instanceof Uint8Array) resolve(val);
+        else if (val instanceof ArrayBuffer) resolve(new Uint8Array(val));
+        else resolve(null);
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbPutBytes(key: string, bytes: Uint8Array): Promise<void> {
+  const db = await openShapeCacheDb();
+  if (!db) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(bytes, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
 export const loadShapeFaceBytes = (file: string): Promise<Uint8Array> =>
-  once(`mkpoli:shape:${file}`, () => readGzBytes(`/webdata/mkpoli/${file}`));
+  once(`mkpoli:shape:${file}`, async () => {
+    const cached = await idbGetBytes(file);
+    if (cached && cached.byteLength > 1000) return cached;
+    const fresh = await readGzBytes(`/webdata/mkpoli/${file}`);
+    void idbPutBytes(file, fresh);
+    return fresh;
+  });
 
 export const loadStrokeCounts = (): Promise<Map<string, number>> =>
   once('mkpoli:strokes', async () => {
@@ -414,9 +477,47 @@ export function indexShapes(shapes: ShapesBinary): ShapeIndex {
   return { chars: shapes.chars, fields, inks, bins, blocks };
 }
 
-function placeStrokes(strokes: Stroke[], width = PEN): Stroke[] {
-  const points = strokes.flat();
+/** Light Chaikin midpoint smoothing to reduce mouse/trackpad jitter before direction-field extraction. */
+export function smoothStrokes(strokes: Stroke[]): Stroke[] {
+  return strokes.map((stroke) => {
+    if (stroke.length < 3) return stroke;
+    const out: Stroke = [stroke[0]];
+    for (let i = 1; i < stroke.length - 1; i++) {
+      const prev = stroke[i - 1];
+      const cur = stroke[i];
+      const next = stroke[i + 1];
+      out.push([
+        prev[0] * 0.2 + cur[0] * 0.6 + next[0] * 0.2,
+        prev[1] * 0.2 + cur[1] * 0.6 + next[1] * 0.2,
+      ]);
+    }
+    out.push(stroke[stroke.length - 1]);
+    return out;
+  });
+}
+
+function placeStrokes(
+  strokes: Stroke[],
+  width = PEN,
+  options?: { partial?: boolean; canvasSize?: number },
+): Stroke[] {
+  const smoothed = smoothStrokes(strokes);
+  const points = smoothed.flat();
   if (!points.length) return [];
+
+  // Partial / fragment mode: preserve relative spatial coordinates on the pad instead of stretching a single radical across 32x32
+  if (options?.partial && options.canvasSize && options.canvasSize > 0) {
+    const pad = 1 + width / 2;
+    const span = SHAPE_SIZE - pad * 2;
+    const scale = span / options.canvasSize;
+    return smoothed.map((stroke) =>
+      stroke.map(([x, y]): [number, number] => [
+        Math.max(0, Math.min(SHAPE_SIZE - 1, x * scale + pad)),
+        Math.max(0, Math.min(SHAPE_SIZE - 1, y * scale + pad)),
+      ]),
+    );
+  }
+
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -432,7 +533,7 @@ function placeStrokes(strokes: Stroke[], width = PEN): Stroke[] {
   const scale = (FIT - width) / Math.max(spanX, spanY);
   const offsetX = (SHAPE_SIZE - spanX * scale) / 2;
   const offsetY = (SHAPE_SIZE - spanY * scale) / 2;
-  return strokes.map((stroke) =>
+  return smoothed.map((stroke) =>
     stroke.map(([x, y]): [number, number] => [(x - minX) * scale + offsetX, (y - minY) * scale + offsetY]),
   );
 }
@@ -552,8 +653,12 @@ function walk(strokes: Stroke[], width: number, visit: (cell: number) => void) {
   }
 }
 
-export function rasterizeStrokes(strokes: Stroke[], width = PEN): Uint8Array {
-  const placed = placeStrokes(strokes, width);
+export function rasterizeStrokes(
+  strokes: Stroke[],
+  width = PEN,
+  options?: { partial?: boolean; canvasSize?: number },
+): Uint8Array {
+  const placed = placeStrokes(strokes, width, options);
   const line = new Uint8Array(CELLS);
   walk(placed, 1, (cell) => {
     line[cell] = 1;
@@ -561,6 +666,14 @@ export function rasterizeStrokes(strokes: Stroke[], width = PEN): Uint8Array {
   let ink = 0;
   for (let c = 0; c < CELLS; c++) ink += line[c];
   if (!ink) return line;
+  // In partial mode, skip density equalization warp so spatial position stays faithful to the manuscript fragment
+  if (options?.partial) {
+    const out = new Uint8Array(CELLS);
+    walk(placed, width, (cell) => {
+      out[cell] = 1;
+    });
+    return out;
+  }
   const [mx, my] = densityMaps(line);
   const warped = placed.map((stroke) =>
     stroke.map(([x, y]): [number, number] => [mapAt(x, mx), mapAt(y, my)]),
@@ -584,17 +697,19 @@ export function rankShapes(
     only?: (char: string) => boolean;
     rerankDepth?: number;
     rerankWeight?: number;
+    partial?: boolean;
   } = {},
 ): ShapeHit[] {
   const {
     limit = 60,
     strokes = 0,
     strokeCounts,
-    strokeWeight = 0.35,
+    strokeWeight = 0.30,
     directionWeight = DIRECTION_WEIGHT,
     only,
     rerankDepth = 150,
     rerankWeight = 0.5,
+    partial = false,
   } = options;
   const ink: number[] = [];
   for (let c = 0; c < CELLS; c++) if (drawn[c]) ink.push(c);
@@ -608,6 +723,12 @@ export function rankShapes(
     for (let k = 0; k < ink.length; k++) if (drawnBins[k] === b) grid[ink[k]] = 1;
     directionFields.push(distanceField(grid));
   }
+
+  const fwdWeight = partial ? 1.65 : 1.0;
+  const bwdWeight = partial ? 0.14 : 1.0;
+  const dirWeight = partial ? 0.65 : directionWeight;
+  // Forgiving ±2 stroke tolerance curve; disabled for partial mode or early <4 strokes
+  const applyStrokePenalty = !partial && strokes >= 4 && Boolean(strokeCounts);
 
   const scored: ShapeHit[] = [];
   for (let i = 0; i < index.chars.length; i++) {
@@ -633,14 +754,15 @@ export function rankShapes(
     const f = forward / ink.length;
     const b = backward / Math.max(1, glyph.length);
     const d = direction / Math.max(1, directed);
-    const recordedStrokes = strokes ? strokeCounts?.get(char) : undefined;
-    const s = strokes && recordedStrokes ? Math.abs(recordedStrokes - strokes) : 0;
-    const score = f + b + directionWeight * d + strokeWeight * s;
+    const recordedStrokes = applyStrokePenalty ? strokeCounts?.get(char) : undefined;
+    const rawDiff = recordedStrokes ? Math.abs(recordedStrokes - strokes) : 0;
+    const s = rawDiff <= 2 ? 0 : rawDiff - 2;
+    const score = fwdWeight * f + bwdWeight * b + dirWeight * d + strokeWeight * s;
     scored.push({ char, at: i, score, forward: f, backward: b, direction: d, stroke: s });
   }
 
   scored.sort((a, b) => a.score - b.score);
-  if (rerankDepth > 0 && index.blocks) {
+  if (!partial && rerankDepth > 0 && index.blocks) {
     const head = scored.slice(0, rerankDepth);
     const own = blockHistogram(drawnBins, ink);
     const scale = head[0]?.score || 1;
@@ -667,30 +789,38 @@ export function rankEveryFace(
     strokes?: number;
     strokeCounts?: Map<string, number>;
     includeComponents?: boolean;
+    partial?: boolean;
   } = {},
 ): ShapeHit[] {
-  const { limit = 60, strokes = 0, strokeCounts, includeComponents = false } = options;
-  const best = new Map<string, { hit: ShapeHit; at: number; votes: number }>();
-  const only = includeComponents ? undefined : (ch: string) => !isTangutComponent(ch);
+  const { limit = 60, strokes = 0, strokeCounts, includeComponents = false, partial = false } = options;
+  const agg = new Map<string, { hit: ShapeHit; bestRank: number; rrf: number; votes: number }>();
+  const only = includeComponents ? undefined : (ch: string) => !isComponentOrNull(ch);
+  const RRF_K = 18;
   for (const face of indexes) {
-    const hits = rankShapes(face, mask, { limit: 150, strokes, strokeCounts, only });
-    hits.forEach((hit, at) => {
-      const known = best.get(hit.char);
+    const hits = rankShapes(face, mask, { limit: 150, strokes, strokeCounts, only, partial });
+    hits.forEach((hit, rank) => {
+      const contrib = 1 / (RRF_K + rank);
+      const known = agg.get(hit.char);
       if (!known) {
-        best.set(hit.char, { hit, at, votes: at < 3 ? 1 : 0 });
+        agg.set(hit.char, { hit, bestRank: rank, rrf: contrib, votes: rank < 5 ? 1 : 0 });
       } else {
-        if (at < known.at) {
-          known.at = at;
+        known.rrf += contrib;
+        if (rank < known.bestRank) {
+          known.bestRank = rank;
           known.hit = hit;
         }
-        if (at < 3) known.votes++;
+        if (rank < 5) known.votes++;
       }
     });
   }
-  return [...best.values()]
-    .sort((a, b) => a.at - b.at || b.votes - a.votes || a.hit.score - b.hit.score)
+  return [...agg.values()]
+    .sort((a, b) => b.rrf - a.rrf || a.bestRank - b.bestRank || a.hit.score - b.hit.score)
     .slice(0, limit)
     .map((e) => e.hit);
+}
+
+function isComponentOrNull(ch: string): boolean {
+  return isTangutComponent(ch);
 }
 
 // ---------------------------------------------------------------------------

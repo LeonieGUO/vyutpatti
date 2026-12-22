@@ -1679,10 +1679,38 @@
     @media (max-width: 860px) { .mk-draw-grid { grid-template-columns: 1fr; } }
     .mk-pad-col, .mk-res-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
     .mk-pad-wrap {
-      position: relative; aspect-ratio: 1; width: 100%; max-width: 310px; border-radius: 12px; overflow: hidden;
-      background: var(--bg-subtle); border: 1px solid var(--border-subtle); user-select: none;
+      position: relative; aspect-ratio: 1; width: 100%; max-width: 316px; border-radius: 12px; overflow: hidden;
+      background: var(--bg-input); border: 1px solid var(--border-subtle); user-select: none;
     }
-    .mk-pad-canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; color: var(--text-primary); }
+    .mk-trace-img {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 8px; pointer-events: none; z-index: 1;
+    }
+    .mk-pad-canvas { position: relative; z-index: 2; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; color: var(--text-primary); }
+    .mk-trace-bar {
+      display: flex; align-items: center; gap: 8px; padding: 5px 9px; border-radius: 9px;
+      background: var(--bg-subtle); border: 1px solid var(--border-hairline); font-size: 11px; color: var(--text-secondary);
+    }
+    .mk-compound-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 12px; border-radius: 11px; margin-bottom: 10px;
+      background: var(--bg-subtle); border: 1px solid var(--border-accent);
+    }
+    .mk-draw-inspector {
+      display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 11px; margin-bottom: 10px;
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+    }
+    .mk-insp-glyph-box {
+      position: relative; width: 54px; height: 54px; border-radius: 9px; flex-shrink: 0; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg-input); border: 1px solid var(--border-accent);
+    }
+    .mk-insp-ghost { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+    .mk-draw-hist {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; margin-top: 8px;
+      border-top: 1px solid var(--border-hairline);
+    }
+    .mk-cand { position: relative; }
+    .mk-cand-num { position: absolute; top: 3px; left: 5px; font-size: 9.5px; font-family: ui-monospace, monospace; color: var(--text-muted); opacity: 0.5; }
     .mk-pad-hint {
       position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
       text-align: center; padding: 14px; pointer-events: none; color: var(--text-muted); font-size: 12.5px;
@@ -4896,7 +4924,7 @@ npm start
   </div>
 
   <script src="./tangut-synth.js?v=20261218f"></script>
-  <script src="./mkpoli-tools.js?v=20261221a"></script>
+  <script src="./mkpoli-tools.js?v=20261222b"></script>
   <script src="./app.js?v=202612221400"></script>
   <script>
     function setLang(lang) {
