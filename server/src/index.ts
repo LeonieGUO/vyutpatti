@@ -113,7 +113,14 @@ import {
 } from './webdavSyncService.js';
 import { getParallelEdition, listParallelEditions } from './parallelEditionService.js';
 import { warmupCorpusStoreAsync } from './corpusStore.js';
-import { getAncientBookById, listAncientBooks } from './ancientBookService.js';
+import {
+  deleteCustomAncientBook,
+  extractTextForAncientBook,
+  getAncientBookById,
+  listAncientBooks,
+  saveCustomAncientBook,
+  type AncientBookEdition,
+} from './ancientBookService.js';
 import {
   applyPhoneticGlossaryToDocument,
   extractPhoneticGlossaryHeuristic,
@@ -3321,6 +3328,62 @@ app.get('/api/ancient-books', (_req, res) => {
     res.json({ books: listAncientBooks() });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取古籍豎排典籍列表。' });
+  }
+});
+
+app.post('/api/ancient-books/extract-text', upload.single('file'), async (req, res) => {
+  try {
+    if (!req.file) {
+      res.status(400).json({ error: '請選擇要匯入的檔案（支援 .txt、.md、.docx、.doc、.pdf、.csv、.json）。' });
+      return;
+    }
+    const decodedName = Buffer.from(req.file.originalname || 'transcription.txt', 'latin1').toString('utf8');
+    const finalName = /[\u4e00-\u9fff\u{17000}-\u{18DFF}]/u.test(decodedName)
+      ? decodedName
+      : req.file.originalname || 'transcription.txt';
+    const extracted = await extractTextForAncientBook(req.file.buffer, finalName);
+    if (!extracted.text) {
+      res.status(422).json({
+        error:
+          extracted.ext === '.pdf'
+            ? '此 PDF 未包含可提取的文字層（可能為純掃描圖版），請先使用 OCR 辨識後再匯入錄文。'
+            : '檔案中未偵測到可用文字內容。',
+      });
+      return;
+    }
+    res.json(extracted);
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '檔案文字提取失敗，請確認檔案格式是否完整。',
+    });
+  }
+});
+
+app.post('/api/ancient-books', (req, res) => {
+  try {
+    const payload = req.body as AncientBookEdition | { book?: AncientBookEdition };
+    const book = (payload && 'book' in payload && payload.book ? payload.book : payload) as AncientBookEdition;
+    if (!book || !Array.isArray(book.folios) || book.folios.length === 0) {
+      res.status(400).json({ error: '排印內容不能為空，請至少輸入一行錄文再儲存。' });
+      return;
+    }
+    const saved = saveCustomAncientBook(book);
+    res.json({ book: saved, books: listAncientBooks() });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '儲存自訂古籍豎排本失敗。' });
+  }
+});
+
+app.delete('/api/ancient-books/:id', (req, res) => {
+  try {
+    const result = deleteCustomAncientBook(req.params.id);
+    if (!result.deleted) {
+      res.status(404).json({ error: '找不到指定的自訂古籍排印本（內建典籍不可刪除）。' });
+      return;
+    }
+    res.json({ ok: true, books: listAncientBooks() });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '刪除自訂古籍排印本失敗。' });
   }
 });
 

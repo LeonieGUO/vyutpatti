@@ -1,14 +1,25 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
   Layers,
   Moon,
+  Printer,
   ScrollText,
   Sun,
 } from 'lucide-react';
-import type { AncientBookColumn, AncientBookEdition, AncientBookFolio } from '../types';
+import type {
+  AncientBookColumn,
+  AncientBookEdition,
+  AncientBookFolio,
+  AncientBookLayoutConfig,
+} from '../types';
+import {
+  buildPrintableAncientBookHtml,
+  hasTibetanChars,
+  parseVrainInlineSegments,
+} from '../utils/ancientBookTypesetter';
 
 interface AncientBookVerticalViewerProps {
   book: AncientBookEdition;
@@ -18,7 +29,13 @@ interface AncientBookVerticalViewerProps {
   onSelectColumn?: (col: AncientBookColumn, folio: AncientBookFolio) => void;
 }
 
-function FishtailMark({ inverted = false }: { inverted?: boolean }) {
+function FishtailMark({
+  inverted = false,
+  hollow = false,
+}: {
+  inverted?: boolean;
+  hollow?: boolean;
+}) {
   return (
     <svg
       width="22"
@@ -31,9 +48,123 @@ function FishtailMark({ inverted = false }: { inverted?: boolean }) {
       }}
       aria-hidden="true"
     >
-      <path d="M1 1 H21 V11 L11 6.5 L1 11 Z" fill="currentColor" opacity="0.88" />
+      <path
+        d="M1 1 H21 V11 L11 6.5 L1 11 Z"
+        fill={hollow ? 'none' : 'currentColor'}
+        stroke={hollow ? 'currentColor' : undefined}
+        strokeWidth={hollow ? 1.6 : undefined}
+        opacity="0.88"
+      />
     </svg>
   );
+}
+
+function renderColumnTextNodes(
+  text: string,
+  layout?: AncientBookLayoutConfig,
+): ReactNode {
+  const enableMarkup = layout ? layout.enableVrainMarkup : false;
+  const punctMode = layout ? layout.punctuationMode : 'keep';
+  const hasSpecialChars = /[□▢▫\u2460-\u2473\u0F00-\u0FFF]/.test(text);
+  if (!enableMarkup && punctMode !== 'floating' && !hasSpecialChars) {
+    return text;
+  }
+  const segs = parseVrainInlineSegments(text, enableMarkup, punctMode);
+  if (segs.length === 1 && segs[0].type === 'text') return text;
+  return segs.map((seg, idx) => {
+    if (seg.type === 'lacuna') {
+      return (
+        <span
+          key={idx}
+          className="ab-lacuna"
+          title="殘缺字框（原件漫漶／缺字）"
+          aria-label="殘缺字框"
+        />
+      );
+    }
+    if (seg.type === 'warichu' || seg.type === 'warichu_red') {
+      const arr = Array.from(seg.text);
+      const half = Math.ceil(arr.length / 2);
+      const rightTrack = arr.slice(0, half).join('');
+      const leftTrack = arr.slice(half).join('');
+      const isRed = seg.type === 'warichu_red';
+      const boCls = hasTibetanChars(seg.text) ? ' ab-tibetan-run' : '';
+      return (
+        <span
+          key={idx}
+          className={`ab-warichu${isRed ? ' ab-vermilion' : ''}`}
+          title={`${isRed ? '硃批雙行小注' : '雙行小注'}：${seg.text}`}
+        >
+          <span className={`ab-warichu-track${boCls}`}>{rightTrack}</span>
+          <span className={`ab-warichu-track${boCls}`}>{leftTrack}</span>
+        </span>
+      );
+    }
+    if (seg.type === 'vermilion') {
+      return (
+        <span key={idx} className="ab-vermilion" title={`硃批／紅筆正文：${seg.text}`}>
+          {renderColumnTextNodes(seg.text, layout)}
+        </span>
+      );
+    }
+    if (seg.type === 'emend') {
+      return (
+        <span key={idx} className="ab-emend" title={`校勘擬補字：${seg.text}`}>
+          {seg.text}
+        </span>
+      );
+    }
+    if (seg.type === 'deletion') {
+      return (
+        <span key={idx} className="ab-del" title={`衍文／塗乙刪削：${seg.text}`}>
+          {seg.text}
+        </span>
+      );
+    }
+    if (seg.type === 'collation_num') {
+      return (
+        <span key={idx} className="ab-collation-num" title={`校勘記編號 ${seg.text}`}>
+          {seg.text}
+        </span>
+      );
+    }
+    if (seg.type === 'crit_mark') {
+      return (
+        <span key={idx} className="ab-crit-mark" title={`校記符號 ${seg.text}`}>
+          {seg.text}
+        </span>
+      );
+    }
+    if (seg.type === 'tibetan_gutter' || seg.type === 'tibetan_gutter_red') {
+      const isRed = seg.type === 'tibetan_gutter_red';
+      return (
+        <span key={idx} className="ab-tibetan-anchor">
+          <span
+            className={`ab-tibetan-gutter${isRed ? ' ab-vermilion' : ''}`}
+            lang="bo"
+            title={`${isRed ? '硃筆夾縫藏語批注' : '夾縫藏語批注'}：${seg.text}`}
+          >
+            {seg.text}
+          </span>
+        </span>
+      );
+    }
+    if (seg.type === 'tibetan_inline') {
+      return (
+        <span key={idx} className="ab-tibetan-inline" lang="bo" title={`藏文：${seg.text}`}>
+          {seg.text}
+        </span>
+      );
+    }
+    if (seg.type === 'bookline') return <span key={idx} className="ab-bookline">{seg.text}</span>;
+    if (seg.type === 'rectframe') return <span key={idx} className="ab-rectframe">{seg.text}</span>;
+    if (seg.type === 'circleframe') return <span key={idx} className="ab-circleframe">{seg.text}</span>;
+    if (seg.type === 'circlenote') return <span key={idx} className="ab-circlenote">{seg.text}</span>;
+    if (seg.type === 'pointnote') return <span key={idx} className="ab-pointnote">{seg.text}</span>;
+    if (seg.type === 'linenote') return <span key={idx} className="ab-linenote">{seg.text}</span>;
+    if (seg.type === 'float_punct') return <span key={idx} className="ab-float-punct">{seg.text}</span>;
+    return <span key={idx}>{seg.text}</span>;
+  });
 }
 
 function WoodblockFolioSpread({
@@ -48,6 +179,7 @@ function WoodblockFolioSpread({
   onSelectColumn?: (col: AncientBookColumn, folio: AncientBookFolio) => void;
 }) {
   const colsPerHalf = book.columnsPerHalfPage || 5;
+  const layout = book.layoutConfig;
 
   const padHalf = (cols: AncientBookColumn[]): Array<AncientBookColumn | null> => {
     const out: Array<AncientBookColumn | null> = [...cols];
@@ -58,9 +190,17 @@ function WoodblockFolioSpread({
   const rightCols = padHalf(folio.rightHalf);
   const leftCols = padHalf(folio.leftHalf);
 
+  const colPaddingStyle = layout
+    ? {
+        paddingTop: `${layout.marginTopPx}px`,
+        paddingBottom: `${layout.marginBottomPx}px`,
+        minWidth: `${layout.colMinWidthPx}px`,
+      }
+    : undefined;
+
   const renderColumn = (col: AncientBookColumn | null, slotKey: string) => {
-    if (!col) {
-      return <div key={slotKey} className="ancient-col" aria-hidden="true" />;
+    if (!col || !col.text) {
+      return <div key={slotKey} className="ancient-col" style={colPaddingStyle} aria-hidden="true" />;
     }
     const isActive = selectedColumnId === col.id;
     const interactive = Boolean(onSelectColumn && col.entryKeys.length > 0);
@@ -79,6 +219,7 @@ function WoodblockFolioSpread({
         className={`ancient-col ${interactive ? 'ancient-col-interactive' : ''} ${
           isActive ? 'ancient-col-active' : ''
         }`}
+        style={colPaddingStyle}
         title={
           [col.label, col.folioRef, interactive ? '點擊檢視下方萊比錫標註' : '']
             .filter(Boolean)
@@ -89,10 +230,17 @@ function WoodblockFolioSpread({
           className="ancient-vertical-text"
           style={{
             ...(col.kind === 'preface_title' || col.kind === 'main_title' ? { fontWeight: 500 } : {}),
-            ...((book.charsPerColumn || 11) > 14 ? { fontSize: '1.22rem', letterSpacing: '0.1em' } : {}),
+            ...(layout
+              ? {
+                  fontSize: `${layout.fontSizeRem}rem`,
+                  letterSpacing: `${layout.letterSpacingEm}em`,
+                }
+              : (book.charsPerColumn || 11) > 14
+                ? { fontSize: '1.22rem', letterSpacing: '0.1em' }
+                : {}),
           }}
         >
-          {col.text}
+          {renderColumnTextNodes(col.text, layout)}
         </div>
         {col.subText && <div className="ancient-vertical-subtext">{col.subText}</div>}
         {col.label && <span className="ancient-col-badge">{col.label}</span>}
@@ -101,15 +249,25 @@ function WoodblockFolioSpread({
   };
 
   const showBanxin =
-    book.hasCenterSpine !== undefined
-      ? Boolean(book.hasCenterSpine)
-      : Boolean(book.runningTitle && book.runningTitle.trim().length > 0);
+    layout !== undefined
+      ? Boolean(layout.hasCenterSpine)
+      : book.hasCenterSpine !== undefined
+        ? Boolean(book.hasCenterSpine)
+        : Boolean(book.runningTitle && book.runningTitle.trim().length > 0);
   const hasRight = (folio.rightHalf || []).length > 0;
   const hasLeft = (folio.leftHalf || []).length > 0;
   const singleHalfOnly = !showBanxin && (hasRight !== hasLeft);
+  const fishtailStyle = layout?.fishtailStyle || 'double';
+  const outerBorderCls =
+    layout?.borderStyle === 'single'
+      ? ' ancient-border-single'
+      : layout?.borderStyle === 'left_right_double'
+        ? ' ancient-border-lr-double'
+        : '';
+  const gridCls = layout && !layout.showGridLines ? ' ancient-nogrid' : '';
 
   return (
-    <div className="ancient-folio-outer rounded-sm">
+    <div className={`ancient-folio-outer rounded-sm${outerBorderCls}${gridCls}`}>
       <div
         className={`ancient-folio-inner${
           showBanxin
@@ -118,6 +276,11 @@ function WoodblockFolioSpread({
               ? ' ancient-folio-inner-single'
               : ' ancient-folio-inner-nobanxin'
         }`}
+        style={
+          showBanxin && layout?.banxinWidthPx
+            ? { gridTemplateColumns: `1fr ${layout.banxinWidthPx}px 1fr` }
+            : undefined
+        }
       >
         {/* Left half-leaf (左半葉 b面 — visually on the left, read right-to-left) */}
         {(showBanxin || hasLeft || !hasRight) && (
@@ -130,12 +293,14 @@ function WoodblockFolioSpread({
         {showBanxin && (
           <div className="ancient-banxin">
             <div className="flex flex-col items-center gap-3">
-              <FishtailMark />
+              {fishtailStyle !== 'none' && <FishtailMark hollow={fishtailStyle === 'white'} />}
               <div className="ancient-banxin-title">{book.runningTitle}</div>
             </div>
             <div className="flex flex-col items-center gap-3">
               <div className="ancient-banxin-num">{folio.folioLabel}</div>
-              <FishtailMark inverted />
+              {(fishtailStyle === 'double' || fishtailStyle === 'white') && (
+                <FishtailMark inverted hollow={fishtailStyle === 'white'} />
+              )}
             </div>
           </div>
         )}
@@ -210,8 +375,37 @@ export function AncientBookVerticalViewer({
   selectedColumnId,
   onSelectColumn,
 }: AncientBookVerticalViewerProps) {
-  const [paperMode, setPaperMode] = useState<'paper' | 'dark'>('paper');
+  const [paperModeOverride, setPaperModeOverride] = useState<'paper' | 'dark' | null>(null);
   const [viewMode, setViewMode] = useState<'paged' | 'all'>('paged');
+
+  const resolvedThemeClass = (() => {
+    if (paperModeOverride === 'dark') return 'ancient-folio-dark';
+    if (paperModeOverride === 'paper') {
+      if (book.layoutConfig?.paperTheme === 'xuan_red') return 'ancient-folio-red';
+      if (book.layoutConfig?.paperTheme === 'bamboo_green') return 'ancient-folio-bamboo';
+      return 'ancient-folio-paper';
+    }
+    switch (book.layoutConfig?.paperTheme) {
+      case 'xuan_red':
+        return 'ancient-folio-red';
+      case 'bamboo_green':
+        return 'ancient-folio-bamboo';
+      case 'dark_gold':
+        return 'ancient-folio-dark';
+      default:
+        return 'ancient-folio-paper';
+    }
+  })();
+  const isDarkTheme = resolvedThemeClass === 'ancient-folio-dark';
+
+  const handlePrintPdf = () => {
+    const html = buildPrintableAncientBookHtml(book);
+    const win = window.open('', '_blank', 'width=1180,height=820');
+    if (!win) return;
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+  };
 
   const hasCover = Boolean(book.coverImages?.main);
   const minIdx = hasCover ? -1 : 0;
@@ -284,12 +478,22 @@ export function AncientBookVerticalViewer({
 
           <button
             type="button"
-            onClick={() => setPaperMode((m) => (m === 'paper' ? 'dark' : 'paper'))}
+            onClick={handlePrintPdf}
+            className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-[11.5px] cursor-pointer"
+            title="開啟橫向古籍列印視窗，可直接另存向量 PDF"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>列印 / PDF</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPaperModeOverride(isDarkTheme ? 'paper' : 'dark')}
             className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-[11.5px] cursor-pointer"
             title="切換宣紙古刻配色或暗色墨箋配色"
           >
-            {paperMode === 'paper' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-            <span>{paperMode === 'paper' ? '墨箋暗色' : '宣紙古刻'}</span>
+            {!isDarkTheme ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+            <span>{!isDarkTheme ? '墨箋暗色' : '宣紙古刻'}</span>
           </button>
         </div>
       </div>
@@ -364,15 +568,11 @@ export function AncientBookVerticalViewer({
       )}
 
       {/* Woodblock Book Canvas */}
-      <div
-        className={`overflow-x-auto pb-1 ${
-          paperMode === 'paper' ? 'ancient-folio-paper' : 'ancient-folio-dark'
-        }`}
-      >
+      <div className={`overflow-x-auto pb-1 ${resolvedThemeClass}`}>
         {viewMode === 'paged' ? (
           <div className="min-w-[680px]">
             {clampedIdx === -1 ? (
-              <WoodblockCoverLeaf book={book} paperMode={paperMode} />
+              <WoodblockCoverLeaf book={book} paperMode={isDarkTheme ? 'dark' : 'paper'} />
             ) : currentFolio ? (
               <WoodblockFolioSpread
                 book={book}
@@ -384,7 +584,7 @@ export function AncientBookVerticalViewer({
           </div>
         ) : (
           <div className="space-y-6 min-w-[680px]">
-            {hasCover && <WoodblockCoverLeaf book={book} paperMode={paperMode} />}
+            {hasCover && <WoodblockCoverLeaf book={book} paperMode={isDarkTheme ? 'dark' : 'paper'} />}
             {book.folios.map((folio) => (
               <div key={folio.folioNumber} className="space-y-1.5">
                 <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--text-muted)' }}>

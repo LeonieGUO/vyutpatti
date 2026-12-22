@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Layers, Loader2, ScrollText, X } from 'lucide-react';
+import { BookOpen, Edit3, Layers, Loader2, ScrollText, Sparkles, Trash2, X } from 'lucide-react';
 import {
+  deleteAncientBookApi,
   fetchAncientBookDetailApi,
   fetchAncientBooksApi,
   fetchGlossCorpus,
@@ -12,6 +13,7 @@ import type {
   AncientBookSummary,
   GlossCorpusEntry,
 } from '../types';
+import { AncientBookTypesetterStudio } from './AncientBookTypesetterStudio';
 import { AncientBookVerticalViewer } from './AncientBookVerticalViewer';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
@@ -31,6 +33,9 @@ export function AncientBookCorpusPanel({ query = '' }: AncientBookCorpusPanelPro
     col: AncientBookColumn;
     folio: AncientBookFolio;
   } | null>(null);
+  const [studioOpen, setStudioOpen] = useState(false);
+  const [studioEditBook, setStudioEditBook] = useState<AncientBookEdition | null>(null);
+  const [deletingBookId, setDeletingBookId] = useState<string | null>(null);
 
   const glossListRef = useRef<HTMLDivElement | null>(null);
 
@@ -171,6 +176,49 @@ export function AncientBookCorpusPanel({ query = '' }: AncientBookCorpusPanelPro
     }, 60);
   };
 
+  const handleOpenNewTypesetter = () => {
+    setStudioEditBook(null);
+    setStudioOpen(true);
+  };
+
+  const handleEditCurrentBook = () => {
+    if (!book) return;
+    setStudioEditBook(book);
+    setStudioOpen(true);
+  };
+
+  const handleDeleteCurrentBook = async () => {
+    if (!book?.isCustom || deletingBookId) return;
+    if (!window.confirm(`確定要刪除自訂古籍排印本「${book.title}」嗎？`)) return;
+    setDeletingBookId(book.id);
+    try {
+      const res = await deleteAncientBookApi(book.id);
+      const nextList = res.books || [];
+      setBooks(nextList);
+      setSelectedBookId(nextList[0]?.id || '');
+      if (nextList.length === 0) setBook(null);
+    } finally {
+      setDeletingBookId(null);
+    }
+  };
+
+  if (studioOpen) {
+    return (
+      <AncientBookTypesetterStudio
+        initialBook={studioEditBook}
+        onSaved={(saved, updatedBooks) => {
+          setBooks(updatedBooks);
+          setBook(saved);
+          setSelectedBookId(saved.id);
+          setActiveFolioIndex(0);
+          setSelectedColumn(null);
+          setStudioOpen(false);
+        }}
+        onClose={() => setStudioOpen(false)}
+      />
+    );
+  }
+
   if (loading && !book) {
     return (
       <div className="py-16 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -183,22 +231,30 @@ export function AncientBookCorpusPanel({ query = '' }: AncientBookCorpusPanelPro
   if (!book) {
     return (
       <div
-        className="rounded-xl p-10 text-center text-xs"
+        className="rounded-xl p-10 text-center space-y-3 text-xs"
         style={{
           backgroundColor: 'rgba(255, 255, 255, 0.02)',
           border: '1px solid var(--border-hairline)',
           color: 'var(--text-muted)',
         }}
       >
-        尚未匯入古籍豎排典籍。
+        <div>尚未匯入古籍豎排典籍。</div>
+        <button
+          type="button"
+          onClick={handleOpenNewTypesetter}
+          className="soft-cta inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold cursor-pointer"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>自訂錄文排印（古籍豎排調試）</span>
+        </button>
       </div>
     );
   }
 
   return (
     <div className="space-y-5">
-      {/* Book Selector if multiple ancient books exist */}
-      {books.length > 1 && (
+      {/* Book Selector + Custom Typesetter Studio Trigger */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {books.map((b) => {
             const active = b.id === selectedBookId;
@@ -216,11 +272,55 @@ export function AncientBookCorpusPanel({ query = '' }: AncientBookCorpusPanelPro
               >
                 <ScrollText className="w-3.5 h-3.5" />
                 <span>{b.title}</span>
+                {b.isCustom && (
+                  <span
+                    className="text-[9.5px] px-1.5 py-0.2 rounded"
+                    style={{ backgroundColor: 'rgba(52, 211, 153, 0.14)', color: '#6ee7b7' }}
+                  >
+                    自訂
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
-      )}
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {book.isCustom && (
+            <>
+              <button
+                type="button"
+                onClick={handleEditCurrentBook}
+                className="ghost-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-[11.5px] cursor-pointer"
+                title="重新開啟排印工作台調整版式或修改錄文"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>編輯排版</span>
+              </button>
+              <button
+                type="button"
+                disabled={deletingBookId === book.id}
+                onClick={() => void handleDeleteCurrentBook()}
+                className="ghost-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-[11.5px] cursor-pointer"
+                style={{ color: '#fca5a5' }}
+                title="刪除此自訂古籍排印本"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>刪除</span>
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={handleOpenNewTypesetter}
+            className="soft-cta inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[11.5px] font-semibold cursor-pointer"
+            title="無須命令列或 Python 腳本：匯入 .md/.docx/.pdf/.txt 或貼上錄文，即時豎排調試"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>自訂錄文排印</span>
+          </button>
+        </div>
+      </div>
 
       {/* 1. Original Text in Traditional Vertical Ancient-Book Format (先展示豎排古籍原文) */}
       <AncientBookVerticalViewer
