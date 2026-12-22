@@ -291,7 +291,7 @@ export function KnowledgeBaseView({
 
   return (
     <div className="max-w-7xl mx-auto h-full flex flex-col lg:flex-row gap-5 pb-6 min-h-[calc(100vh-7.5rem)]">
-      {/* Left Column: NotebookLM Source Checkboxes & Google Cloud Sync */}
+      {/* Left Column: Citation-Grounded Source Checkboxes & Google Cloud Sync */}
       <section
         className="glass-panel rounded-2xl border p-4 flex flex-col w-full lg:w-[310px] shrink-0 max-h-[420px] lg:max-h-[calc(100vh-7rem)]"
         style={{
@@ -460,7 +460,7 @@ export function KnowledgeBaseView({
         </div>
       </section>
 
-      {/* Right Column: NotebookLM Chat OR Instant Multi-Doc Search */}
+      {/* Right Column: Cross-Document Q&A OR Instant Multi-Doc Search */}
       <section
         className="glass-panel flex-1 rounded-2xl border flex flex-col min-w-0 max-h-[calc(100vh-7rem)] overflow-hidden"
         style={{
@@ -489,7 +489,7 @@ export function KnowledgeBaseView({
                 }}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>NotebookLM 跨文獻問答</span>
+                <span>跨文獻溯源問答</span>
               </button>
               <button
                 type="button"
@@ -600,7 +600,7 @@ export function KnowledgeBaseView({
               color: 'var(--accent)',
             }}
           >
-            <span>請先設定 Gemini API Key 以啟用 NotebookLM 跨文獻問答與 Google 雲端索引。</span>
+            <span>請先設定 Gemini API Key 以啟用跨文獻溯源問答與 Google 雲端索引。</span>
             <button
               type="button"
               onClick={onOpenSettings}
@@ -720,7 +720,7 @@ export function KnowledgeBaseView({
             </div>
           </div>
         ) : (
-          /* NotebookLM Multi-Document Synthesis Chat */
+          /* Citation-Grounded Multi-Document Synthesis Chat */
           <div className="flex-1 flex flex-col min-h-0">
             {/* Saved Sessions Strip */}
             {sessions.length > 0 && (
@@ -779,7 +779,7 @@ export function KnowledgeBaseView({
                       Vyutpatti Knowledge Base · 跨文獻研究工作台
                     </h3>
                     <p className="text-xs leading-relaxed m-0" style={{ color: 'var(--text-secondary)' }}>
-                      已選取 <strong>{selectedDocIds.length} 篇文獻</strong>。您可以像 NotebookLM 一樣跨論文與 DW&apos;s Blogs 綜合提問，所有論點皆會附註來源編號（如 <code>[S1 §4]</code>）方便一鍵跳轉核對。
+                      已選取 <strong>{selectedDocIds.length} 篇文獻</strong>。您可以跨論文、筆記與 DW&apos;s Blogs 綜合提問，所有論點皆附段落來源編號（如 <code>[S1 §4]</code>）方便一鍵跳轉核對。
                     </p>
                   </div>
 

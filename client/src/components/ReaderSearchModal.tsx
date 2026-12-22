@@ -221,7 +221,7 @@ export function ReaderSearchModal({
         {
           id: 'view-kb',
           label: t('跨文獻知識庫', 'Cross-Document Knowledge Base'),
-          hint: 'NotebookLM KB',
+          hint: 'Citation-Grounded KB',
           keywords: 'kb knowledge 知識庫 問答',
           icon: Database,
           run: () => onNavigateView('kb'),

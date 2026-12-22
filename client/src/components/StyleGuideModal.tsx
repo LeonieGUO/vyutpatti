@@ -345,7 +345,7 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
                     '論文匯入 HMST 引著自動命名',
                     '全文雙語翻譯與格式排版',
                     'Gemini 學術助教問答',
-                    'NotebookLM 知識庫回答',
+                    '可溯源知識庫回答',
                   ].map((item) => (
                     <span
                       key={item}

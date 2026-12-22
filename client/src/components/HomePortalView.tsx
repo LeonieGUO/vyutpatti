@@ -241,14 +241,14 @@ export function HomePortalView({
           }}
         >
           <span className="script-safe tracking-normal text-[14px]" style={{ color: 'var(--accent)' }}>
-            व्युत्पत्ति · བོད་ཡིག · 𗼇𗟲
+            𗼇𘝞 · व्युत्पत्ति
           </span>
           <span className="opacity-30">|</span>
-          <span>Vyutpatti · Philological Suite (HMST)</span>
+          <span>Vyutpatti · Tangut Digital Philology Workbench</span>
         </div>
 
-        <p lang="bo" title="tshig don rig pa" className="vakbod-hero-eyebrow">
-          ཚིག་དོན་རིག་པ།
+        <p lang="txg" title="mi².rywər² (Tangut script)" className="vakbod-hero-eyebrow script-safe">
+          𗼇𘝞
         </p>
 
         <h1 className="vakbod-hero-headline">
