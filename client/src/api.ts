@@ -1578,6 +1578,11 @@ export async function lookupTangutLexiconApi(params: {
   return handleJson<TangutLexiconLookupResult>(res);
 }
 
+export async function getTangutCangjieRootsApi(): Promise<import('./types').TangutCangjieRootsResponse> {
+  const res = await fetch('/api/tangut-ime/cangjie-roots');
+  return handleJson<import('./types').TangutCangjieRootsResponse>(res);
+}
+
 // --- Tangut Online IME, Radicals, Similar Glyphs & Chinese-Semantic Lookup ---
 export async function queryTangutImeApi(params: {
   mode?: import('./types').TangutImeMode;

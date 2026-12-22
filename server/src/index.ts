@@ -153,6 +153,7 @@ import {
 } from './tangutDictService.js';
 import {
   findSimilarTangutGlyphs,
+  getTangutCangjieRoots,
   listTangutRadicals,
   queryTangutIme,
   searchTangutByChineseMeaning,
@@ -3449,11 +3450,20 @@ app.get('/api/tangut-lexicon/lookup', (req, res) => {
   }
 });
 
-// --- Tangut Online IME (Four-Corner / XHZD Serial / Phonetic / Chinese) ---
+// --- Tangut Online IME (Cangjie / Four-Corner / XHZD Serial / Phonetic / Chinese & English) ---
+app.get('/api/tangut-ime/cangjie-roots', (_req, res) => {
+  try {
+    res.json(getTangutCangjieRoots());
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取西夏倉頡字根表。' });
+  }
+});
+
 app.get('/api/tangut-ime/query', (req, res) => {
   try {
     const rawMode = typeof req.query.mode === 'string' ? req.query.mode : 'auto';
     const mode: TangutImeMode =
+      rawMode === 'cangjie' ||
       rawMode === 'four_corner' ||
       rawMode === 'xhzd_no' ||
       rawMode === 'phonetic' ||

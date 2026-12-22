@@ -1021,7 +1021,49 @@
     .ime-info { display: flex; flex-direction: column; min-width: 0; font-size: 11.5px; }
     .ime-sub { color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, monospace; font-size: 10.5px; }
     .ime-gl { color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ime-en { color: #7dd3fc; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.9; }
     .ime-pager { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted); }
+    .cj-notice { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; font-size: 12px; color: #fbbf24; background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.25); }
+    .cj-keyboard { margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--bg-card); border: 1px solid var(--border-hairline); }
+    .cj-kb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 11.5px; color: var(--text-muted); }
+    .cj-key-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-bottom: 5px; }
+    .cj-key {
+      min-width: 62px;
+      padding: 6px 7px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(231, 201, 138, 0.24);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: transform 0.08s ease, opacity 0.12s ease, border-color 0.12s ease;
+    }
+    .cj-key:hover:not(.is-dead) { border-color: var(--accent); background: rgba(231, 201, 138, 0.12); transform: translateY(-1px); }
+    .cj-key.is-dead { opacity: 0.32; border-color: rgba(255, 255, 255, 0.06); }
+    .cj-key-top { width: 100%; display: flex; justify-content: space-between; align-items: center; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; line-height: 1; }
+    .cj-key-letter { color: var(--accent); font-weight: 700; }
+    .cj-key.is-dead .cj-key-letter { color: var(--text-muted); }
+    .cj-key-cnt { font-size: 9.5px; color: var(--text-muted); }
+    .cj-key-glyphs { font-size: 15px; line-height: 1.15; letter-spacing: -0.02em; color: var(--text-primary); }
+    .en-gloss-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      background: rgba(125, 211, 252, 0.07);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+    }
+    @media (max-width: 640px) {
+      .cj-key { min-width: 44px; padding: 5px 4px; }
+      .cj-key-glyphs { font-size: 13px; }
+    }
 
     /* Converter Controls */
     .conv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
@@ -4008,6 +4050,18 @@ npm start
               <span class="zh-only">番漢合時掌中珠 · voue.cn（Abinius/Tangut 六家擬音與檢字庫）</span><span class="en-only">Tangut Dictionary · voue.cn (Abinius/Tangut)</span>
               <span style="opacity:.75;font-size:12px;">voue.cn ↗</span>
             </a>
+            <a class="btn-glass" href="https://github.com/C27Ezx/TangutTranslator" target="_blank" rel="noopener noreferrer">
+              <span class="zh-only">TangutTranslator（西夏字英文釋義 · 據 tangut.info）</span><span class="en-only">TangutTranslator (English Glosses via tangut.info)</span>
+              <span style="opacity:.75;font-size:12px;">github.com ↗</span>
+            </a>
+            <a class="btn-glass" href="https://github.com/Hulenkius/rime_tangutcjkk" target="_blank" rel="noopener noreferrer">
+              <span class="zh-only">rime_tangutcjkk（河崎啓剛西夏文倉頡碼表）</span><span class="en-only">rime_tangutcjkk (KAWASAKI Keigo Tangut Cangjie)</span>
+              <span style="opacity:.75;font-size:12px;">github.com ↗</span>
+            </a>
+            <a class="btn-glass" href="https://github.com/mkpoli/tangut-input" target="_blank" rel="noopener noreferrer">
+              <span class="zh-only">mkpoli/tangut-input（倉頡鍵盤／手寫／反切鏈／韻圖）</span><span class="en-only">mkpoli/tangut-input (Cangjie / Draw / Chains / Chart)</span>
+              <span style="opacity:.75;font-size:12px;">github.com ↗</span>
+            </a>
           </div>
         </section>
       </div>
@@ -4172,9 +4226,15 @@ npm start
           <div class="ws-head-left">
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.show('home')">← <span class="zh-only">回首頁</span><span class="en-only">Portal</span></button>
             <div>
-              <h2 class="ws-title"><span class="zh-only">西夏文在線輸入法</span><span class="en-only">Online Unicode Tangut IME</span></h2>
-              <p class="ws-sub">Four-Corner (a–e quick commit) · Xia-Han IDs (0001–6090) · GX2024.11 / GHC · CN/EN</p>
+              <h2 class="ws-title"><span class="zh-only">西夏文在線輸入法（含西夏倉頡）</span><span class="en-only">Online Unicode Tangut IME (with Tangut Cangjie)</span></h2>
+              <p class="ws-sub">Tangut Cangjie (11,792 codes · 768 components) · Four-Corner · Xia-Han IDs · GX/GHC · CN/EN</p>
             </div>
+          </div>
+          <div class="lang-seg" role="tablist" aria-label="IME Mode">
+            <button type="button" id="imemode-cangjie" class="is-active" onclick="window.VyutpattiWeb.setImeMode('cangjie')"><span class="zh-only">西夏倉頡</span><span class="en-only">Cangjie</span></button>
+            <button type="button" id="imemode-auto" onclick="window.VyutpattiWeb.setImeMode('auto')"><span class="zh-only">綜合自動</span><span class="en-only">Auto</span></button>
+            <button type="button" id="imemode-four" onclick="window.VyutpattiWeb.setImeMode('four')"><span class="zh-only">四角／序號</span><span class="en-only">4-Corner / LFW</span></button>
+            <button type="button" id="imemode-gloss" onclick="window.VyutpattiWeb.setImeMode('gloss')"><span class="zh-only">擬音／中英</span><span class="en-only">Reading / CN-EN</span></button>
           </div>
         </div>
 
@@ -4189,11 +4249,13 @@ npm start
         </div>
 
         <div class="search-bar">
-          <input id="ime-query" class="glass-input" type="text" placeholder="輸入四角號碼（如 101000，按 a–e 選字）、李範文序號、擬音或中英文義…" data-ph-zh="輸入四角號碼（如 101000，按 a–e 選字）、李範文序號、擬音或中英文義…" data-ph-en="Type Four-Corner (e.g. 101000, press a–e to commit), LFW ID, phonetic reading, or CN/EN gloss…" oninput="window.VyutpattiWeb.runIme()" onkeydown="window.VyutpattiWeb.imeKeydown(event)" />
+          <input id="ime-query" class="glass-input" type="text" placeholder="輸入西夏倉頡碼（如 msbu、pa 輸部件；1–5 / 空白鍵選字，[ / ] 翻頁）…" data-ph-zh="輸入西夏倉頡碼（如 msbu、pa 輸部件；1–5 / 空白鍵選字，[ / ] 翻頁）…" data-ph-en="Type Tangut Cangjie code (e.g. msbu, or pa for components; 1–5 / Space to commit, [ / ] to page)…" oninput="window.VyutpattiWeb.runIme()" onkeydown="window.VyutpattiWeb.imeKeydown(event)" />
         </div>
         <div id="ime-status" class="ws-status"></div>
+        <div id="ime-cj-notice" class="cj-notice" style="display:none;"></div>
         <div id="ime-candidates" class="ime-grid"></div>
         <div id="ime-pager" class="ime-pager"></div>
+        <div id="ime-cj-keyboard" class="cj-keyboard" style="display:none;"></div>
       </section>
 
       <!-- ===================================================================
@@ -4565,7 +4627,7 @@ npm start
 
   <script src="./tangut-synth.js?v=20261218f"></script>
   <script src="./mkpoli-tools.js?v=20261221a"></script>
-  <script src="./app.js?v=202612220717"></script>
+  <script src="./app.js?v=202612221055"></script>
   <script>
     function setLang(lang) {
       document.documentElement.setAttribute('data-lang', lang);

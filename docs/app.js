@@ -42,8 +42,11 @@
       selectedColId: null,
       showRawKeys: new Set(),
     },
+    imeMode: 'cangjie', // 'cangjie' | 'auto' | 'four' | 'gloss'
     imePage: 0,
     imeCandidates: [],
+    imeNearMatch: false,
+    imeNextKeys: null,
     catalogSource: 'all',
     catalogCol: -1,
     catalogLimit: 50,
@@ -63,6 +66,7 @@
       shards: new Map(),
       preglossShards: new Map(),
       fontMaps: null,
+      cangjie: null,
       corpus: null,
       tinbreaker: null,
       suijin: null,
@@ -274,7 +278,7 @@
   /* -------------------- Lazy Data Loaders -------------------- */
   async function loadChars() {
     if (STATE.cache.chars) return STATE.cache.chars;
-    const res = await fetch('./webdata/tangut_chars.json');
+    const res = await fetch('./webdata/tangut_chars.json?v=20261222b');
     if (!res.ok) throw new Error('Failed to load tangut_chars.json');
     const raw = await res.json();
     // [ch, lfw, four, gx, ghc, sea, hom, en, cn]
@@ -752,7 +756,7 @@
     } else if (view === 'lexicon') {
       initLexicon(opts && opts.q, opts && opts.tab);
     } else if (view === 'ime') {
-      initIme();
+      initIme(opts && opts.tab, opts && opts.q);
     } else if (view === 'converter') {
       initConverter(opts && opts.text);
     } else if (view === 'corpus') {
@@ -803,7 +807,7 @@
   async function loadPhilologyExt() {
     if (STATE.cache.philExt) return STATE.cache.philExt;
     try {
-      const raw = await fetchGzJson('./webdata/tangut_philology_ext.json.gz?v=20261222a');
+      const raw = await fetchGzJson('./webdata/tangut_philology_ext.json.gz?v=20261222b');
       const byChar = new Map();
       const byId = new Map();
       const byCangjie = new Map();
@@ -812,7 +816,7 @@
       for (const ch of Object.keys(cMap)) {
         const arr = cMap[ch];
         if (!Array.isArray(arr) || arr.length < 6) continue;
-        const [recons, ids, rhymes, syl, glyph, rads] = arr;
+        const [recons, ids, rhymes, syl, glyph, rads, enMeta = []] = arr;
         const rec = {
           ch,
           gx: recons[0] || '',
@@ -855,6 +859,10 @@
           radXiaHan: rads[1] || '',
           radKyc: rads[2] || '',
           radHan: rads[3] || '',
+          enMeaning: enMeta[0] || '',
+          enKeyword: enMeta[1] || '',
+          enPos: enMeta[2] || '',
+          enPhonClass: enMeta[3] || '',
         };
         byChar.set(ch, rec);
         for (const idVal of [rec.kycId, rec.sofId, rec.nisId]) {
@@ -880,11 +888,58 @@
     }
   }
 
+  async function loadCangjieTable() {
+    if (STATE.cache.cangjie) return STATE.cache.cangjie;
+    try {
+      const raw = await fetchGzJson('./webdata/tangut_cangjie.json.gz?v=20261222b');
+      const pairs = Array.isArray(raw && raw.pairs) ? raw.pairs : [];
+      const roots = (raw && raw.roots) || {};
+      const byChar = new Map();
+      for (const [code, ch] of pairs) {
+        if (!byChar.has(ch)) byChar.set(ch, []);
+        byChar.get(ch).push(code);
+      }
+      for (const list of byChar.values()) {
+        list.sort((a, b) => a.length - b.length || a.localeCompare(b));
+      }
+      STATE.cache.cangjie = {
+        version: (raw && raw.version) || '',
+        count: pairs.length,
+        chars: (raw && raw.chars) || byChar.size,
+        roots,
+        pairs,
+        byChar,
+      };
+      return STATE.cache.cangjie;
+    } catch {
+      return null;
+    }
+  }
+
+  const EN_POS_LABELS = {
+    N: 'N 名詞',
+    V: 'V 動詞',
+    ADJ: 'ADJ 形容詞',
+    ADV: 'ADV 副詞',
+    T: 'T 音譯字',
+    NUM: 'NUM 數詞',
+    PRO: 'PRO 代詞',
+    AUX: 'AUX 虛詞',
+    MEAS: 'MEAS 量詞',
+    P: 'P 介詞',
+    GEN: 'GEN 屬格',
+    CONJ: 'CONJ 連詞',
+  };
+
   function renderPhilologyExtCard(ch) {
     const ext = STATE.cache.philExt;
     if (!ext) return '';
     const r = ext.byChar.get(ch);
     if (!r) return '';
+
+    const charRec = STATE.cache.charMap ? STATE.cache.charMap.get(ch) : null;
+    const enMain = r.enMeaning || (charRec && charRec.en) || '';
+    const posText = r.enPos ? (STATE.lang === 'en' ? r.enPos : EN_POS_LABELS[r.enPos] || r.enPos) : '';
 
     const reconItems = [
       ['龔勳 GX', r.gx],
@@ -936,17 +991,44 @@
       r.radHan ? `韓詞典 ${r.radHan}` : '',
     ].filter(Boolean);
 
+    const cjCodes = r.cangjie ? r.cangjie.split('/').map((x) => x.trim()).filter(Boolean) : [];
+    const cjHtml = cjCodes.length
+      ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('西夏倉頡：', 'Cangjie: '))}</strong>${cjCodes
+          .map(
+            (code) =>
+              `<button type="button" class="quick-chip" style="padding:1px 7px;margin-right:4px;font-size:11px;font-family:ui-monospace,SFMono-Regular,monospace;" onclick="window.VyutpattiWeb.openCangjie('${esc(code)}')" title="${esc(t('點擊在西夏倉頡輸入法中試打此碼', 'Open in Tangut Cangjie IME'))}">${esc(code)}</button>`,
+          )
+          .join('')}</span>`
+      : '';
+
+    const enBannerHtml =
+      enMain || r.enPos || r.enKeyword
+        ? `<div class="en-gloss-banner">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;">
+              <span style="font-size:11px;font-weight:600;color:#7dd3fc;">${esc(t('英文釋義 EN', 'English Gloss'))}</span>
+              ${enMain ? `<span style="font-size:13.5px;font-weight:500;color:var(--text-primary);">${esc(enMain)}</span>` : ''}
+              ${posText ? `<span class="micro-badge" style="background:rgba(125,211,252,0.14);color:#7dd3fc;border-color:rgba(125,211,252,0.28);">${esc(posText)}</span>` : ''}
+              ${r.enKeyword && r.enKeyword.toLowerCase() !== enMain.toLowerCase() ? `<span class="micro-badge">key: ${esc(r.enKeyword)}</span>` : ''}
+              ${r.enPhonClass ? `<span style="font-size:11px;color:var(--text-muted);">· ${esc(r.enPhonClass)}</span>` : ''}
+            </div>
+            <a href="https://github.com/C27Ezx/TangutTranslator" target="_blank" rel="noopener noreferrer" style="font-size:10.5px;color:var(--text-muted);text-decoration:none;">
+              TangutTranslator (tangut.info) ↗
+            </a>
+          </div>`
+        : '';
+
     return `
       <div class="glass-box" style="margin:12px 0;padding:14px 16px;border-color:rgba(231,201,138,0.22);background:rgba(231,201,138,0.03);">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
           <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--accent);">
             <span class="txg" style="font-size:20px;color:var(--text-primary);">${esc(ch)}</span>
-            <span>${esc(t('六家擬音 · 多辭書編號 · 《同音》／《文海寶韻》與多維檢字碼', '6-Scholar Reconstructions · Cross-Dictionary IDs · Tongyin / Wenhai Baoyun & Glyph Codes'))}</span>
+            <span>${esc(t('英文釋義 · 六家擬音 · 多辭書編號 · 《同音》／《文海寶韻》與西夏倉頡', 'English Gloss · 6-Scholar Reconstructions · Cross-Dictionary IDs · Rhyme Books & Cangjie'))}</span>
           </div>
           <a href="https://voue.cn" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--text-muted);text-decoration:none;">
             ${esc(t('數據參考：Abinius/Tangut (voue.cn) ↗', 'Data: Abinius/Tangut (voue.cn) ↗'))}
           </a>
         </div>
+        ${enBannerHtml}
         ${reconItems.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:6px;margin-bottom:10px;">
           ${reconItems.map(([lbl, val]) => `<div style="padding:6px 9px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);"><div style="font-size:10.5px;color:var(--text-muted);">${esc(lbl)}</div><div class="ipa" style="font-size:13px;color:var(--text-primary);font-weight:500;">${esc(val)}</div></div>`).join('')}
         </div>` : ''}
@@ -956,7 +1038,7 @@
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11.5px;color:var(--text-secondary);">
           ${r.ids ? `<span><strong style="color:var(--text-muted);font-weight:500;">IDS：</strong><span class="txg" style="font-size:14px;">${esc(r.ids)}</span></span>` : ''}
           ${r.comp ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('部件：', 'Parts: '))}</strong><span class="txg" style="font-size:14px;">${esc(r.comp)}</span></span>` : ''}
-          ${r.cangjie ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('倉頡：', 'Cangjie: '))}</strong><code>${esc(r.cangjie)}</code></span>` : ''}
+          ${cjHtml}
           ${r.n4522 ? `<span><strong style="color:var(--text-muted);font-weight:500;">N4522：</strong><code>${esc(r.n4522)}</code></span>` : ''}
           ${r.strokes ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('筆畫：', 'Strokes: '))}</strong>${esc(r.strokes)}</span>` : ''}
           ${radItems.length ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('四體系部首：', 'Radicals: '))}</strong><span class="txg">${esc(radItems.join(' · '))}</span></span>` : ''}
@@ -2548,23 +2630,247 @@
       </div>`;
   }
 
-  /* -------------------- 2. Online Tangut IME -------------------- */
+  /* -------------------- 2. Online Tangut IME (with Tangut Cangjie) -------------------- */
   let imeReady = false;
-  async function initIme() {
+  const CJ_QWERTY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+
+  function cjWithinOneEdit(a, b) {
+    if (a === b) return false;
+    const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+    if (long.length - short.length > 1) return false;
+    let i = 0;
+    let j = 0;
+    let edits = 0;
+    while (i < short.length && j < long.length) {
+      if (short[i] === long[j]) {
+        i += 1;
+        j += 1;
+        continue;
+      }
+      edits += 1;
+      if (edits > 1) return false;
+      if (short.length === long.length) {
+        i += 1;
+        j += 1;
+      } else {
+        j += 1;
+      }
+    }
+    return edits + (long.length - j) + (short.length - i) <= 1;
+  }
+
+  function searchCangjieCodes(typedRaw) {
+    const cj = STATE.cache.cangjie;
+    const charMap = STATE.cache.charMap;
+    const typed = (typedRaw || '').toLowerCase().replace(/[^a-z]/g, '');
+    const nextKeys = {};
+    if (!cj || !cj.pairs.length) return { items: [], near: false, nextKeys };
+    const pairs = cj.pairs;
+
+    if (!typed) {
+      for (const [code] of pairs) {
+        const k = code[0];
+        if (k) nextKeys[k] = (nextKeys[k] || 0) + 1;
+      }
+      return { items: [], near: false, nextKeys };
+    }
+
+    let low = 0;
+    let high = pairs.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (pairs[mid][0] < typed) low = mid + 1;
+      else high = mid;
+    }
+
+    const rankCode = (code) => (code === typed ? 0 : 1000) + code.length;
+    const best = new Map();
+    for (let i = low; i < pairs.length && pairs[i][0].startsWith(typed); i += 1) {
+      const [code, ch] = pairs[i];
+      if (code.length > typed.length) {
+        const nk = code[typed.length];
+        nextKeys[nk] = (nextKeys[nk] || 0) + 1;
+      }
+      const prev = best.get(ch);
+      if (prev === undefined || rankCode(code) < rankCode(prev)) best.set(ch, code);
+    }
+
+    const toItem = (ch, code, isNear) => {
+      const base = charMap && charMap.get(ch);
+      return {
+        ch,
+        lfw: base ? base.lfw : '',
+        four: base ? base.four : '',
+        gx: base ? base.gx : '',
+        cn: base ? base.cn : code.startsWith('p') ? t('西夏文部件', 'Tangut Component') : '',
+        en: base ? base.en : '',
+        _cjCode: code,
+        _cjPrefix: isNear ? '' : typed,
+        _cjRest: isNear ? code : code.slice(typed.length),
+        _cjNear: isNear,
+      };
+    };
+
+    if (best.size > 0) {
+      const sorted = Array.from(best.entries()).sort(([chA, codeA], [chB, codeB]) => {
+        const rDiff = rankCode(codeA) - rankCode(codeB);
+        if (rDiff !== 0) return rDiff;
+        const cDiff = codeA.localeCompare(codeB);
+        if (cDiff !== 0) return cDiff;
+        return (chA.codePointAt(0) || 0) - (chB.codePointAt(0) || 0);
+      });
+      return { items: sorted.map(([ch, code]) => toItem(ch, code, false)), near: false, nextKeys };
+    }
+
+    if (typed.length >= 2) {
+      const nearMap = new Map();
+      for (const [code, ch] of pairs) {
+        if (Math.abs(code.length - typed.length) > 1) continue;
+        if (!cjWithinOneEdit(code, typed)) continue;
+        const prev = nearMap.get(ch);
+        if (prev === undefined || code.length < prev.length) nearMap.set(ch, code);
+      }
+      if (nearMap.size > 0) {
+        const sorted = Array.from(nearMap.entries()).sort(([, a], [, b]) => a.length - b.length || a.localeCompare(b));
+        return { items: sorted.slice(0, 60).map(([ch, code]) => toItem(ch, code, true)), near: true, nextKeys };
+      }
+    }
+
+    return { items: [], near: false, nextKeys };
+  }
+
+  function updateImeModeUI() {
+    ['cangjie', 'auto', 'four', 'gloss'].forEach((m) => {
+      const btn = document.getElementById('imemode-' + m);
+      if (btn) btn.classList.toggle('is-active', STATE.imeMode === m);
+    });
+    const qEl = document.getElementById('ime-query');
     const statusEl = document.getElementById('ime-status');
-    if (!imeReady) {
-      if (statusEl) statusEl.textContent = t('正在載入 6,175 字碼表…', 'Loading 6,175-glyph IME table…');
-      await Promise.all([loadChars(), loadPhilologyExt()]);
-      imeReady = true;
-      if (statusEl) {
+    const placeholders = {
+      cangjie: [
+        '輸入西夏倉頡碼（如 msbu、pa 輸部件；1–5 / 空白鍵選字，[ / ] 翻頁）…',
+        'Type Tangut Cangjie code (e.g. msbu, or pa for components; 1–5 / Space to commit, [ / ] to page)…',
+      ],
+      auto: [
+        '自動識別：倉頡碼、四角號碼（a–e 選字）、夏漢序號、擬音或中英文義…',
+        'Auto-detect: Cangjie, Four-Corner (a–e to commit), LFW ID, phonetic reading, or CN/EN gloss…',
+      ],
+      four: [
+        '輸入四角號碼（1–6 位數，如 101000，按 a–e 快捷上屏）或夏漢序號…',
+        'Type Four-Corner digits (1–6 digits, press a–e to commit) or Xia-Han ID…',
+      ],
+      gloss: [
+        '輸入龔勳／龔煌城擬音（如 tshji）或中英文詞義（如 水、佛、sky、water）…',
+        'Type GX/GHC reading (e.g. tshji) or Chinese/English gloss (e.g. 水, sky, water)…',
+      ],
+    };
+    const ph = placeholders[STATE.imeMode] || placeholders.cangjie;
+    if (qEl) qEl.placeholder = t(ph[0], ph[1]);
+    if (statusEl && imeReady) {
+      if (STATE.imeMode === 'cangjie') {
+        const cj = STATE.cache.cangjie;
         statusEl.textContent = t(
-          '就緒：輸入四角號碼（1–6 位數，按 a–e 快捷上屏）、夏漢序號、擬音或中英文義；按 [ / ] 翻頁',
-          'Ready: Type Four-Corner digits (press a–e to commit), LFW ID, phonetic reading, or meaning; [ / ] to page'
+          `西夏倉頡就緒（${cj ? cj.count.toLocaleString() : '11,792'} 碼 · 含 768 部件）：點選下方字根鍵盤或直接鍵入 a–z；1–5 / 空白鍵上屏，[ / ] 翻頁，p + 字母輸部件`,
+          `Tangut Cangjie ready (${cj ? cj.count.toLocaleString() : '11,792'} codes · 768 components): type a–z or click the key chart below; 1–5 / Space to commit, [ / ] to page, p + letter for components`,
+        );
+      } else {
+        statusEl.textContent = t(
+          '就緒：支援西夏倉頡、四角號碼（按 a–e 快捷上屏）、夏漢序號、擬音與中英文詞義；按 [ / ] 翻頁',
+          'Ready: Tangut Cangjie, Four-Corner (a–e commit), LFW ID, phonetic reading, or CN/EN gloss; [ / ] to page',
         );
       }
     }
-    runImeSearch();
+  }
+
+  function setImeMode(mode, presetQuery) {
+    if (!['cangjie', 'auto', 'four', 'gloss'].includes(mode)) return;
+    STATE.imeMode = mode;
     const qEl = document.getElementById('ime-query');
+    if (qEl) {
+      if (presetQuery !== undefined) qEl.value = presetQuery;
+      else qEl.value = '';
+    }
+    updateImeModeUI();
+    runImeSearch();
+    if (qEl) qEl.focus();
+  }
+
+  function renderCangjieKeyboard() {
+    const kbEl = document.getElementById('ime-cj-keyboard');
+    if (!kbEl) return;
+    const cj = STATE.cache.cangjie;
+    if (STATE.imeMode !== 'cangjie' || !cj || !cj.roots) {
+      kbEl.style.display = 'none';
+      return;
+    }
+    kbEl.style.display = 'block';
+    const qEl = document.getElementById('ime-query');
+    const typed = (qEl ? qEl.value : '').trim().toLowerCase().replace(/[^a-z]/g, '');
+    const nextKeys = STATE.imeNextKeys || {};
+    const topCand = STATE.imeCandidates[0];
+
+    const rowsHtml = CJ_QWERTY_ROWS.map((row, rowIdx) => {
+      const padStyle = rowIdx === 1 ? 'padding-left:14px;' : rowIdx === 2 ? 'padding-left:28px;' : '';
+      const keysHtml = Array.from(row)
+        .map((letter) => {
+          const glyphs = (cj.roots[letter] || []).slice(0, 3).join('');
+          const cnt = nextKeys[letter] || 0;
+          const isDead = typed.length > 0 && cnt === 0;
+          const title = isDead
+            ? t(`${letter.toUpperCase()}（當前前綴無續碼）`, `${letter.toUpperCase()} (no continuation)`)
+            : t(`${letter.toUpperCase()}：${(cj.roots[letter] || []).join(' ')}（可續 ${cnt} 碼）`, `${letter.toUpperCase()}: ${(cj.roots[letter] || []).join(' ')} (${cnt} continuations)`);
+          return `<button type="button" class="cj-key${isDead ? ' is-dead' : ''}" onclick="window.VyutpattiWeb.imePressKey('${letter}')" title="${esc(title)}">
+            <span class="cj-key-top"><span class="cj-key-letter">${letter}</span>${cnt ? `<span class="cj-key-cnt">${cnt}</span>` : ''}</span>
+            <span class="cj-key-glyphs txg">${esc(glyphs || '·')}</span>
+          </button>`;
+        })
+        .join('');
+      return `<div class="cj-key-row" style="${padStyle}">${keysHtml}</div>`;
+    }).join('');
+
+    kbEl.innerHTML = `
+      <div class="cj-kb-head">
+        <span>${esc(t('西夏倉頡字根鍵盤（河崎啓剛方案 · 參考 Hulenkius/rime_tangutcjkk & mkpoli/tangut-input）：亮鍵可續拼，灰鍵無續碼', 'Tangut Cangjie Key Chart (KAWASAKI Keigo · via Hulenkius/rime_tangutcjkk & mkpoli/tangut-input): dimmed keys have no continuation'))}</span>
+        <span style="display:inline-flex;flex-wrap:wrap;gap:6px;">
+          <button type="button" class="mini-act" style="${typed.startsWith('p') ? 'color:var(--accent);border-color:var(--border-accent);' : ''}" onclick="window.VyutpattiWeb.imePressKey('p_prefix')">${esc(t('p 部件直輸', 'p Components'))}</button>
+          <button type="button" class="mini-act" onclick="window.VyutpattiWeb.imePressKey('back')">⌫ ${esc(t('退格', 'Back'))}</button>
+          <button type="button" class="mini-act" onclick="window.VyutpattiWeb.imePressKey('clear')">${esc(t('清除碼', 'Clear'))}</button>
+          ${topCand && typed ? `<button type="button" class="mini-act" style="color:var(--accent);" onclick="window.VyutpattiWeb.imePick(0)">Space → <span class="txg">${esc(topCand.ch)}</span></button>` : ''}
+        </span>
+      </div>
+      ${rowsHtml}`;
+  }
+
+  function imePressKey(key) {
+    const qEl = document.getElementById('ime-query');
+    if (!qEl) return;
+    if (key === 'clear') {
+      qEl.value = '';
+    } else if (key === 'back') {
+      qEl.value = qEl.value.slice(0, -1);
+    } else if (key === 'p_prefix') {
+      qEl.value = 'p';
+    } else {
+      qEl.value = (qEl.value + key).toLowerCase().replace(/[^a-z]/g, '').slice(0, 12);
+    }
+    runImeSearch();
+    qEl.focus();
+  }
+
+  async function initIme(presetMode, presetQuery) {
+    const statusEl = document.getElementById('ime-status');
+    if (presetMode && ['cangjie', 'auto', 'four', 'gloss'].includes(presetMode)) {
+      STATE.imeMode = presetMode;
+    }
+    if (!imeReady) {
+      if (statusEl) statusEl.textContent = t('正在載入西夏倉頡（11,792 碼）與 6,175 字碼表…', 'Loading Tangut Cangjie (11,792 codes) & 6,175-glyph table…');
+      await Promise.all([loadChars(), loadPhilologyExt(), loadCangjieTable()]);
+      imeReady = true;
+    }
+    const qEl = document.getElementById('ime-query');
+    if (presetQuery !== undefined && qEl) qEl.value = presetQuery;
+    updateImeModeUI();
+    runImeSearch();
     if (qEl) qEl.focus();
   }
 
@@ -2572,46 +2878,87 @@
     if (!imeReady) return;
     const qEl = document.getElementById('ime-query');
     const q = (qEl ? qEl.value : '').trim();
-    const chars = STATE.cache.chars;
+    const chars = STATE.cache.chars || [];
     const digitsOnly = /^\d{1,6}$/.test(q);
     const qLow = foldZh(q);
     const qPhon = normPhon(q);
+    const noticeEl = document.getElementById('ime-cj-notice');
+
+    STATE.imeNearMatch = false;
+    STATE.imeNextKeys = null;
 
     let res = [];
-    if (!q) {
-      res = chars.slice(0, 60);
-    } else if (digitsOnly) {
-      const exact = [];
-      const prefix = [];
-      for (const c of chars) {
-        if (c.four === q || c.lfw === q) exact.push(c);
-        else if (c.four.startsWith(q) || c.lfw.startsWith(q)) prefix.push(c);
+    if (STATE.imeMode === 'cangjie') {
+      const cjRes = searchCangjieCodes(q);
+      STATE.imeNearMatch = cjRes.near;
+      STATE.imeNextKeys = cjRes.nextKeys;
+      res = q ? cjRes.items : chars.slice(0, 40).map((c) => {
+        const codes = STATE.cache.cangjie && STATE.cache.cangjie.byChar.get(c.ch);
+        return Object.assign({}, c, { _cjCode: codes ? codes[0] : '' });
+      });
+    } else if (STATE.imeMode === 'four' || (STATE.imeMode === 'auto' && digitsOnly)) {
+      const cleanD = q.replace(/\D/g, '');
+      if (!cleanD) {
+        res = chars.slice(0, 60);
+      } else {
+        const exact = [];
+        const prefix = [];
+        for (const c of chars) {
+          if (c.four === cleanD || c.lfw === cleanD) exact.push(c);
+          else if (c.four.startsWith(cleanD) || c.lfw.startsWith(cleanD)) prefix.push(c);
+        }
+        res = exact.concat(prefix);
       }
-      res = exact.concat(prefix);
+    } else if (!q) {
+      res = chars.slice(0, 60);
     } else {
       const exact = [];
       const partial = [];
-      const philExt = STATE.cache.philExt;
-      const cjExactSet = new Set(
-        philExt && /^[a-z]{2,10}$/i.test(q) ? philExt.byCangjie.get(q.toLowerCase()) || [] : [],
-      );
+      const seenCh = new Set();
+      // In auto mode, prioritize Cangjie matches for pure Latin queries
+      if (STATE.imeMode === 'auto' && /^[a-z]{1,10}$/i.test(q)) {
+        const cjRes = searchCangjieCodes(q);
+        for (const item of cjRes.items.slice(0, 30)) {
+          if (!seenCh.has(item.ch)) {
+            seenCh.add(item.ch);
+            if (!item._cjNear && item._cjRest === '') exact.push(item);
+            else partial.push(item);
+          }
+        }
+      }
       for (const c of chars) {
-        if (cjExactSet.has(c.ch) || c.cnLow === qLow || c.enLow === qLow || (qPhon && (c.gxNorm === qPhon || c.ghcNorm === qPhon))) {
+        if (seenCh.has(c.ch)) continue;
+        if (c.cnLow === qLow || c.enLow === qLow || (qPhon && (c.gxNorm === qPhon || c.ghcNorm === qPhon))) {
+          seenCh.add(c.ch);
           exact.push(c);
         } else if (
           (c.cnLow && c.cnLow.includes(qLow)) ||
           (c.enLow && c.enLow.includes(qLow)) ||
           (qPhon.length >= 2 && (c.gxNorm.startsWith(qPhon) || c.ghcNorm.startsWith(qPhon)))
         ) {
+          seenCh.add(c.ch);
           partial.push(c);
         }
       }
       res = exact.concat(partial);
     }
 
+    if (noticeEl) {
+      if (STATE.imeNearMatch && q) {
+        noticeEl.style.display = 'block';
+        noticeEl.textContent = t(
+          `未找到以「${q}」開頭的精確倉頡碼，以下顯示相差 1 鍵之近似候選（參考 mkpoli/tangut-input 容錯演算法）：`,
+          `No exact Cangjie code starts with "${q}" — showing near matches within 1 key edit (mkpoli/tangut-input):`,
+        );
+      } else {
+        noticeEl.style.display = 'none';
+      }
+    }
+
     STATE.imeCandidates = res;
     STATE.imePage = 0;
     renderImeCandidates();
+    renderCangjieKeyboard();
   }
 
   function renderImeCandidates() {
@@ -2626,7 +2973,10 @@
     if (STATE.imePage < 0) STATE.imePage = 0;
 
     const slice = STATE.imeCandidates.slice(STATE.imePage * perPage, (STATE.imePage + 1) * perPage);
-    const keys = ['a', 'b', 'c', 'd', 'e', '1', '2', '3', '4', '5'];
+    const qEl = document.getElementById('ime-query');
+    const q = (qEl ? qEl.value : '').trim();
+    const useAlphaKeys = STATE.imeMode === 'four' || (STATE.imeMode === 'auto' && /^\d{1,6}$/.test(q));
+    const keys = useAlphaKeys ? ['a', 'b', 'c', 'd', 'e', '1', '2', '3', '4', '5'] : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 
     if (!slice.length) {
       grid.innerHTML = `<div class="empty-state">${esc(t('無符合候選字', 'No matching candidates'))}</div>`;
@@ -2634,14 +2984,21 @@
       grid.innerHTML = slice
         .map((c, idx) => {
           const k = keys[idx] || '';
+          const cjBadge = c._cjCode
+            ? `<span class="ime-sub" style="color:var(--accent);">${c._cjPrefix ? `<span style="color:var(--text-primary);font-weight:600;">${esc(c._cjPrefix)}</span><span style="color:#f87171;">${esc(c._cjRest || '')}</span>` : esc(c._cjCode)}</span>`
+            : '';
           return `
             <button type="button" class="ime-cand" onclick="window.VyutpattiWeb.imePick(${idx})">
               <span class="ime-key">${esc(k)}</span>
               <span class="ime-glyph txg">${esc(c.ch)}</span>
               <span class="ime-info">
-                <span class="ipa" style="color:var(--accent)">${esc(c.gx || '—')}</span>
+                <span style="display:flex;align-items:baseline;gap:6px;">
+                  ${cjBadge}
+                  <span class="ipa" style="color:var(--accent);font-size:11.5px;">${esc(c.gx || '')}</span>
+                </span>
                 <span class="ime-sub">${esc(c.four || '')}${c.lfw ? ' · L' + esc(c.lfw) : ''}</span>
-                <span class="ime-gl">${esc(c.cn || c.en || '')}</span>
+                ${c.cn ? `<span class="ime-gl">${esc(c.cn)}</span>` : ''}
+                ${c.en ? `<span class="ime-en">${esc(c.en)}</span>` : ''}
               </span>
             </button>`;
         })
@@ -2670,27 +3027,48 @@
       buf.selectionStart = buf.selectionEnd = start + item.ch.length;
     }
     const qEl = document.getElementById('ime-query');
-    if (qEl && /^\d+$/.test(qEl.value.trim())) {
+    if (qEl && (STATE.imeMode === 'cangjie' || /^\d+$/.test(qEl.value.trim()))) {
       qEl.value = '';
       runImeSearch();
     }
   }
 
   function handleImeKeydown(e) {
-    if (e.key === '[') {
+    if (e.key === '[' || (e.key === '-' && STATE.imeMode === 'cangjie')) {
       e.preventDefault();
       STATE.imePage = Math.max(0, STATE.imePage - 1);
       renderImeCandidates();
       return;
     }
-    if (e.key === ']') {
+    if (e.key === ']' || (e.key === '=' && STATE.imeMode === 'cangjie')) {
       e.preventDefault();
       STATE.imePage += 1;
       renderImeCandidates();
       return;
     }
     const q = (e.target.value || '').trim();
-    if (/^\d{1,6}$/.test(q)) {
+    if (e.key === 'Escape' && q) {
+      e.preventDefault();
+      e.target.value = '';
+      runImeSearch();
+      return;
+    }
+    if (STATE.imeMode === 'cangjie') {
+      if ((e.key === ' ' || e.key === 'Enter') && q && STATE.imeCandidates.length > 0) {
+        e.preventDefault();
+        imePick(0);
+        return;
+      }
+      if (/^[1-9]$/.test(e.key) && STATE.imeCandidates.length > 0) {
+        const idx = Number(e.key) - 1;
+        if (idx < STATE.imeCandidates.length) {
+          e.preventDefault();
+          imePick(idx);
+        }
+        return;
+      }
+    }
+    if (STATE.imeMode === 'four' || (STATE.imeMode === 'auto' && /^\d{1,6}$/.test(q))) {
       const idx = ['a', 'b', 'c', 'd', 'e'].indexOf(e.key.toLowerCase());
       if (idx >= 0) {
         e.preventDefault();
@@ -4250,6 +4628,11 @@
     },
     runLexicon: runLexiconSearch,
     runIme: runImeSearch,
+    setImeMode: setImeMode,
+    imePressKey: imePressKey,
+    openCangjie: function (code) {
+      showView('ime', { tab: 'cangjie', q: code || '' });
+    },
     imePick: imePick,
     imePage: function (delta) {
       STATE.imePage += delta;
@@ -4594,7 +4977,11 @@
         renderReader();
       }
       if (STATE.view === 'lexicon' && lexReady) runLexiconSearch();
-      if (STATE.view === 'ime' && imeReady) renderImeCandidates();
+      if (STATE.view === 'ime' && imeReady) {
+        updateImeModeUI();
+        renderImeCandidates();
+        renderCangjieKeyboard();
+      }
       if (STATE.view === 'converter' && convReady) runConvert();
       if (STATE.view === 'corpus' && (corpusReady || suijinReady)) renderCorpus();
       if (STATE.view === 'catalog' && catalogReady) {
