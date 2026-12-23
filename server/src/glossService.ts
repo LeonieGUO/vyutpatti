@@ -710,6 +710,9 @@ export function parseGlossBlocksFromOutput(rawOutput: string): {
         glc = line.replace(/^\\glc\s*/, '').trim();
       } else if (/^\\ft(?:\s|$)/.test(line)) {
         ft = line.replace(/^\\ft\s*/, '').trim();
+      } else if (ex && !gla && !glb && !glc && !ft && !line.startsWith('\\')) {
+        // Preserve multi-line \ex continuations instead of silently dropping lines 2..N
+        ex = `${ex} ${line}`.trim();
       }
     }
     flushSentence();
@@ -970,70 +973,92 @@ export async function streamGenerateLeipzigGloss(params: {
   const settings = getSettings();
 
   // 2.5 Optional Local Fine-Tuned Tangut NLP Engine (tangut-glosser MLX QLoRA · 0 Token!)
-  if (pre.script === 'tangut' && settings.localTangutGlosserEnabled) {
+  // Honor explicit cloud/Antigravity model choices; only route to local MLX when explicitly chosen
+  // (`local:tangut-mlx`) or when no explicit model was specified while localTangutGlosserEnabled is on.
+  const requestedModel = (params.model || '').trim();
+  const shouldUseLocalTangutMlx =
+    pre.script === 'tangut' &&
+    (requestedModel === 'local:tangut-mlx' || (!requestedModel && settings.localTangutGlosserEnabled));
+
+  if (shouldUseLocalTangutMlx) {
     const baseUrl = (settings.localTangutGlosserUrl || 'http://127.0.0.1:8765').replace(/\/+$/, '');
     const targetText = pre.normalized || raw;
+    const targetLines = targetText
+      .split(/\r?\n/)
+      .map((ln) => ln.trim())
+      .filter(Boolean);
     const verifiedOverrides = getVerifiedTermOverridesForText('tangut', targetText, 24);
     params.onStatus?.(
       verifiedOverrides.length > 0
-        ? `正在呼叫本地微調西夏語 NLP 模型（${baseUrl} · 帶入 ${verifiedOverrides.length} 條個人審定詞彙 · 0 Token）…`
-        : `正在呼叫本地微調西夏語 NLP 模型（${baseUrl} · 0 Token）…`,
+        ? `正在呼叫本地微調西夏語 NLP 模型（${baseUrl} · 共 ${targetLines.length} 句 · 帶入 ${verifiedOverrides.length} 條個人審定詞彙 · 0 Token）…`
+        : `正在呼叫本地微調西夏語 NLP 模型（${baseUrl} · 共 ${targetLines.length} 句 · 0 Token）…`,
     );
     try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 45000);
-      const resp = await fetch(`${baseUrl}/gloss`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: targetText,
-          verifiedTerms: verifiedOverrides.map((v) => ({
-            form: v.form,
-            glb: v.glb,
-            glc: v.glc,
-          })),
-        }),
-        signal: ctrl.signal,
-      });
-      clearTimeout(timer);
-      if (resp.ok) {
+      const allSentences: LeipzigSentence[] = [];
+      let detectedEngine = 'local-tangut-glosser';
+      const startNum = params.exampleStartNum || 1;
+      for (let lineIdx = 0; lineIdx < targetLines.length; lineIdx += 1) {
+        const lineText = targetLines[lineIdx];
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 45000);
+        const resp = await fetch(`${baseUrl}/gloss`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: lineText,
+            startNum: targetLines.length > 1 ? startNum + lineIdx : undefined,
+            verifiedTerms: verifiedOverrides.map((v) => ({
+              form: v.form,
+              glb: v.glb,
+              glc: v.glc,
+            })),
+          }),
+          signal: ctrl.signal,
+        });
+        clearTimeout(timer);
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
         const data = (await resp.json()) as { markdown?: string; engine?: string };
-        const parsedLocal = parseGlossBlocksFromOutput(data.markdown || '');
-        if (parsedLocal.sentences.length > 0) {
-          const applied = applyVerifiedTermOverridesToSentences(
-            parsedLocal.sentences,
-            verifiedOverrides,
-          );
-          const md = compileLeipzigSentencesToMarkdown(applied.sentences, parsedLocal.syntaxNote);
-          if (hasSufficientScriptCoverage(targetText, applied.sentences, 'tangut')) {
-            storeGlossCache({
-              key: cacheKey,
-              lang: 'tangut',
-              status: 'draft',
-              engine: data.engine || 'local-tangut-glosser',
-              textSnippet: targetText.slice(0, 120),
-              markdown: md,
-              sentences: applied.sentences,
-              syntaxNote: parsedLocal.syntaxNote,
-              detectedScript: 'tangut',
-              updatedAt: new Date().toISOString(),
-            });
-          }
-          const overrideSuffix =
-            applied.appliedCount > 0 ? ` · 已套用 ${applied.appliedCount} 處個人審定詞彙` : '';
-          params.onStatus?.(
-            `✓ 本地西夏語 NLP 模型完成（${data.engine || 'tangut-glosser'}${overrideSuffix} · 0 Token）`,
-          );
-          params.onTextDelta?.(md);
-          return {
+        if (data.engine) detectedEngine = data.engine;
+        const parsedLine = parseGlossBlocksFromOutput(data.markdown || '');
+        for (const s of parsedLine.sentences) {
+          allSentences.push({
+            ...s,
+            num: s.num || (targetLines.length > 1 ? String(startNum + lineIdx) : undefined),
+          });
+        }
+      }
+
+      if (allSentences.length > 0) {
+        const applied = applyVerifiedTermOverridesToSentences(allSentences, verifiedOverrides);
+        const md = compileLeipzigSentencesToMarkdown(applied.sentences);
+        if (hasSufficientScriptCoverage(targetText, applied.sentences, 'tangut')) {
+          storeGlossCache({
+            key: cacheKey,
+            lang: 'tangut',
+            status: 'draft',
+            engine: detectedEngine,
+            textSnippet: targetText.slice(0, 120),
             markdown: md,
             sentences: applied.sentences,
-            syntaxNote: parsedLocal.syntaxNote,
             detectedScript: 'tangut',
-            engineUsed: 'local-tangut-glosser',
-            tokenUsage: { inputTokens: 0, outputTokens: 0, thoughtTokens: 0, totalTokens: 0 },
-          };
+            updatedAt: new Date().toISOString(),
+          });
         }
+        const overrideSuffix =
+          applied.appliedCount > 0 ? ` · 已套用 ${applied.appliedCount} 處個人審定詞彙` : '';
+        params.onStatus?.(
+          `✓ 本地西夏語 NLP 模型完成（${detectedEngine}${overrideSuffix} · 0 Token）`,
+        );
+        params.onTextDelta?.(md);
+        return {
+          markdown: md,
+          sentences: applied.sentences,
+          detectedScript: 'tangut',
+          engineUsed: 'local-tangut-glosser',
+          tokenUsage: { inputTokens: 0, outputTokens: 0, thoughtTokens: 0, totalTokens: 0 },
+        };
       }
     } catch {
       params.onStatus?.('本地西夏語模型未回應，自動切換至 Gemini 通道…');
