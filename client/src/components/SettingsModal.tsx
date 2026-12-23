@@ -786,7 +786,7 @@ export function SettingsModal({
                   優先呼叫本機西夏語大模型服務進行自動標註（0 API Token）
                 </div>
                 <div className="text-[11px] mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                  開啟後，標註西夏文段落時會優先透過 Apple Silicon MLX 本機引擎（支援開源西夏原生模型 Vyutpatti-Tangut-4B 4-bit MLX 與詞典增強 tangut-glosser V3/V4，整合 GX2024.11、韓／李辭書與個人 grammar_kb 規則）生成 1 對 1 萊比錫標註；若本機服務未啟動則自動回退至雲端模型。
+                  開啟後，標註西夏文段落時會優先透過 Apple Silicon MLX 本機引擎（支援開源西夏原生模型 Vyutpatti-Tangut-4B 4-bit MLX 與詞典增強 tangut-glosser V5-Distill／V4／V3，整合 GX2024.11、韓／李辭書與個人 grammar_kb 規則）生成 1 對 1 萊比錫標註；若本機服務未啟動則自動回退至雲端模型。
                 </div>
               </div>
             </label>

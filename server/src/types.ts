@@ -442,7 +442,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   fontSize: 17,
   lineHeight: 1.85,
   autoHmstTitle: true,
-  localTangutGlosserEnabled: false,
+  localTangutGlosserEnabled: true,
   localTangutGlosserUrl: 'http://127.0.0.1:8765',
   customFonts: {
     latin: "'Gentium Plus', 'Cormorant Garamond', Georgia, serif",
