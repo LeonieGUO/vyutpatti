@@ -41,6 +41,7 @@ import {
   resetStudyTimeStore,
 } from './studyTimeService.js';
 import { getLibraryCompositionSummary } from './libraryMeterService.js';
+import { applyAppUpdate, checkAppUpdate } from './appUpdateService.js';
 import {
   getCachedDwBlogs,
   htmlToAcademicMarkdown,
@@ -349,6 +350,34 @@ app.post('/api/sync/now', async (_req, res) => {
     res.json({ ok: true, status });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '同步失敗。' });
+  }
+});
+
+// --- Local Desktop Auto-Update Check & One-Click GitHub Update ---
+app.get('/api/app-update/status', async (req, res) => {
+  try {
+    const force = req.query.force === '1' || req.query.force === 'true';
+    const status = await checkAppUpdate(force);
+    res.json(status);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : '無法檢查 GitHub 更新。' });
+  }
+});
+
+app.post('/api/app-update/apply', async (_req, res) => {
+  try {
+    const result = await applyAppUpdate();
+    if (!result.ok) {
+      res.status(400).json(result);
+      return;
+    }
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({
+      ok: false,
+      willRestart: false,
+      error: err instanceof Error ? err.message : '更新失敗，請稍後再試。',
+    });
   }
 });
 

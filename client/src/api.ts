@@ -4,6 +4,8 @@ import type {
   AncientBookEdition,
   AncientBookSummary,
   AppSettings,
+  AppUpdateStatus,
+  ApplyAppUpdateResult,
   BridgeCapabilities,
   BridgeTaskAction,
   BridgeTaskRecord,
@@ -1955,4 +1957,19 @@ export async function resetStudyTimeApi(): Promise<{ ok: boolean; summary: Study
 export async function fetchLibraryComposition(refresh = false): Promise<LibraryCompositionSummary> {
   const res = await fetch(`/api/library/composition${refresh ? '?refresh=1' : ''}`);
   return handleJson<LibraryCompositionSummary>(res);
+}
+
+// --- Local Desktop Auto-Update (GitHub) ---
+
+export async function fetchAppUpdateStatus(force = false): Promise<AppUpdateStatus> {
+  const res = await fetch(`/api/app-update/status${force ? '?force=1' : ''}`);
+  return handleJson<AppUpdateStatus>(res);
+}
+
+export async function applyAppUpdateApi(): Promise<ApplyAppUpdateResult> {
+  const res = await fetch('/api/app-update/apply', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  return handleJson<ApplyAppUpdateResult>(res);
 }

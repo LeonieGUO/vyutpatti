@@ -1,5 +1,6 @@
 import {
   Activity,
+  ArrowUpCircle,
   BookCheck,
   BookOpenText,
   Columns2,
@@ -17,7 +18,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
-import type { AppSettings, StyleGuideRecord } from '../types';
+import type { AppSettings, AppUpdateStatus, StyleGuideRecord } from '../types';
 
 interface BottomUtilityBarProps {
   isReaderWithDoc: boolean;
@@ -31,6 +32,7 @@ interface BottomUtilityBarProps {
   syncState: 'connected' | 'syncing' | 'reconnecting';
   styleGuide: StyleGuideRecord | null;
   authRequired: boolean;
+  appUpdateStatus?: AppUpdateStatus | null;
   onToggleOutline: () => void;
   onToggleFootnotes: () => void;
   onToggleFocusMode: () => void;
@@ -40,6 +42,7 @@ interface BottomUtilityBarProps {
   onOpenStyleGuide: () => void;
   onOpenBridge: () => void;
   onOpenUsage: () => void;
+  onOpenUpdate?: () => void;
   onOpenSettings: () => void;
   onLogout: () => void;
 }
@@ -56,6 +59,7 @@ export function BottomUtilityBar({
   syncState,
   styleGuide,
   authRequired,
+  appUpdateStatus,
   onToggleOutline,
   onToggleFootnotes,
   onToggleFocusMode,
@@ -65,6 +69,7 @@ export function BottomUtilityBar({
   onOpenStyleGuide,
   onOpenBridge,
   onOpenUsage,
+  onOpenUpdate,
   onOpenSettings,
   onLogout,
 }: BottomUtilityBarProps) {
@@ -261,6 +266,50 @@ export function BottomUtilityBar({
           <Activity className="w-3.5 h-3.5 opacity-75" />
           <span className="hidden lg:inline">{t('用量', 'Usage')}</span>
         </button>
+
+        {appUpdateStatus?.supported && onOpenUpdate && (
+          <button
+            type="button"
+            onClick={onOpenUpdate}
+            className={
+              appUpdateStatus.hasUpdate
+                ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-opacity hover:opacity-90'
+                : 'ghost-btn inline-flex items-center gap-1.5 px-2 py-1 cursor-pointer'
+            }
+            style={
+              appUpdateStatus.hasUpdate
+                ? {
+                    backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                    color: 'var(--emerald)',
+                    border: '1px solid rgba(16, 185, 129, 0.42)',
+                  }
+                : undefined
+            }
+            title={
+              appUpdateStatus.hasUpdate
+                ? t(
+                    `GitHub 有 ${appUpdateStatus.behindCount} 項新更新，點擊立即更新並重啟`,
+                    `${appUpdateStatus.behindCount} new update(s) on GitHub — click to update & restart`,
+                  )
+                : t(
+                    `檢查 GitHub 最新版本（目前：v${appUpdateStatus.currentVersion}）`,
+                    `Check GitHub for updates (Current: v${appUpdateStatus.currentVersion})`,
+                  )
+            }
+          >
+            <ArrowUpCircle
+              className={`w-3.5 h-3.5 ${appUpdateStatus.hasUpdate ? '' : 'opacity-70'}`}
+              style={appUpdateStatus.hasUpdate ? { color: 'var(--emerald)' } : undefined}
+            />
+            {appUpdateStatus.hasUpdate ? (
+              <span>
+                {t(`有新版 +${appUpdateStatus.behindCount}`, `Update +${appUpdateStatus.behindCount}`)}
+              </span>
+            ) : (
+              <span className="hidden xl:inline">{t('更新', 'Updates')}</span>
+            )}
+          </button>
+        )}
 
         <button
           type="button"
