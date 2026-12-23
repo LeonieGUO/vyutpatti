@@ -1187,7 +1187,7 @@
     el.style.display = 'block';
     el.innerHTML = `
       <div class="scan-toast">
-        <span>${esc(t('「' + actionLabel + '」為本機完整版專屬功能：下載並安裝本機版 Vyutpatti，即可自行審校修訂「詞典預標註 Draft」、重新標註並一鍵寫入您的個人西夏語語料庫與 grammar_kb.json 知識庫。', '"' + actionLabel + '" requires the local Vyutpatti desktop app: install locally to proofread Draft glosses, re-gloss, and save Verified gold entries into your own corpus & grammar KB.'))}</span>
+        <span>${esc(t('「' + actionLabel + '」為本機完整版專屬功能：下載並安裝本機版 Vyutpatti，即可自行審校修訂「詞典預標註 Draft」、重新標註並一鍵寫入您的個人西夏語語料庫與 grammar_kb.json 知識庫。', '"' + actionLabel + '" requires the local Vyutpatti desktop app: install locally to proofread Draft glosses, re-gloss, and save human-verified entries into your own corpus & grammar KB.'))}</span>
         <span style="display:inline-flex;gap:8px;align-items:center;">
           <a class="mini-act" style="color:var(--accent);" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener">${esc(t('下載本機版 →', 'Install Local App →'))}</a>
           <button type="button" class="mini-act" onclick="document.getElementById('lex-scan-toast').style.display='none'">✕</button>
@@ -1223,7 +1223,7 @@
         <div class="han-ex-card">
           <div class="han-ex-top">
             <span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:7px;">
-              <span class="draft-badge" title="${esc(t('自動規則／詞典對齊預標註初稿，尚未經人工語文學審定', 'Automated rule-based dictionary pre-gloss draft (not human-verified gold)'))}">${esc(t('詞典預標註 Draft', 'Auto-Pre-Gloss Draft'))}</span>
+              <span class="draft-badge" title="${esc(t('自動規則／詞典對齊預標註初稿，尚未經人工語文學審定', 'Automated rule-based dictionary pre-gloss draft (not human-verified)'))}">${esc(t('詞典預標註 Draft', 'Auto-Pre-Gloss Draft'))}</span>
               <span style="font-size:11px;color:var(--text-muted);">${esc(t('自動規則初稿，尚未經人工語文學審定；下載本機版可自行校訂入庫', 'Auto rule-based draft, not human-verified; install desktop app to proofread & commit'))}</span>
               ${cit ? `<span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(cit)}</span>` : ''}
             </span>
@@ -1917,7 +1917,7 @@
         hasDictOutline = true;
         html += `
           <div class="draft-tip-bar">
-            <span><span class="draft-badge" style="margin-right:6px;">${esc(t('詞典預標註 Draft', 'Auto-Pre-Gloss Draft'))}</span>${esc(t('下方例句萊比錫標註為自動規則／詞典對齊初稿（Draft），尚未經人工語文學審定（有別於「居庸關西夏語語料庫」的人工審定 Verified 黃金語料）。線上支援一鍵複製 Obsidian / LaTeX / Typst；如需自行審校修訂並寫入個人語料庫，請下載本機版 Vyutpatti。', 'Dictionary example glosses below are automated rule-based Drafts (not human-verified gold; compare Verified clauses in the Juyongguan Tangut Corpus). Copy Obsidian / LaTeX / Typst online, or install the local desktop app to proofread and save Verified entries into your own corpus.'))}</span>
+            <span><span class="draft-badge" style="margin-right:6px;">${esc(t('詞典預標註 Draft', 'Auto-Pre-Gloss Draft'))}</span>${esc(t('下方例句萊比錫標註為自動規則／詞典對齊初稿（Draft），尚未經人工語文學審定（有別於「居庸關西夏語語料庫」的人工審定的語料）。線上支援一鍵複製 Obsidian / LaTeX / Typst；如需自行審校修訂並寫入個人語料庫，請下載本機版 Vyutpatti。', 'Dictionary example glosses below are automated rule-based Drafts (not human-verified; compare human-verified clauses in the Juyongguan Tangut Corpus). Copy Obsidian / LaTeX / Typst online, or install the local desktop app to proofread and save verified entries into your own corpus.'))}</span>
             <a class="mini-act" style="color:var(--accent);" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener">${esc(t('下載本機版 →', 'Desktop App →'))}</a>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
