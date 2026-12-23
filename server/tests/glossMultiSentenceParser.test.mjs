@@ -86,3 +86,24 @@ test('hasSufficientScriptCoverage rejects severely truncated Tangut gloss output
     false,
   );
 });
+
+test('parseGlossBlocksFromOutput preserves multi-line \\ex continuations instead of dropping lines 2..N', () => {
+  const multilineEx = [
+    '```gloss',
+    '\\ex 𗿻𘜾𗲠𘇂𗿼𗋚𗍊',
+    '𗀘𗤋𘓁𗅉𗰖𗨨𗤋',
+    '𘐩𗳆𗅋𗆼𘎟𗦇𗤋',
+    '\\gla 𗿻𘜾 𗲠𘇂',
+    '\\glb qu̱¹-qae̱¹ ŋa̱¹-ġu̱²',
+    '\\glc 鳳凰 空中',
+    '\\ft "測試"',
+    '```',
+  ].join('\n');
+
+  const parsed = parseGlossBlocksFromOutput(multilineEx);
+  assert.equal(parsed.sentences.length, 1);
+  assert.equal(
+    parsed.sentences[0].ex,
+    '𗿻𘜾𗲠𘇂𗿼𗋚𗍊 𗀘𗤋𘓁𗅉𗰖𗨨𗤋 𘐩𗳆𗅋𗆼𘎟𗦇𗤋',
+  );
+});

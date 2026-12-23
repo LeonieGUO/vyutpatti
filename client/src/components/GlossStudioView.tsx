@@ -69,7 +69,13 @@ export function GlossStudioView({
   const [lang, setLang] = useState<GlossLang>(
     initialLang || (presetMode === 'tangut' ? 'tangut' : 'auto'),
   );
-  const modelConfig = resolveViewModelOptions(settings, GLOSS_MODELS, 'agy:gemini-4-neon-low');
+  const baseModels = settings.localTangutGlosserEnabled
+    ? [
+        ...GLOSS_MODELS,
+        { id: 'local:tangut-mlx', label: '本地西夏語 MLX 模型（$0 · 離線）' },
+      ]
+    : GLOSS_MODELS;
+  const modelConfig = resolveViewModelOptions(settings, baseModels, 'agy:gemini-4-neon-low');
   const [model, setModel] = useState<string>(modelConfig.defaultModel);
 
   useEffect(() => {
