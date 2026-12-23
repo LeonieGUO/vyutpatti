@@ -63,10 +63,12 @@ import {
 } from './flagrainOcrService.js';
 import {
   inspectPdfBuffer,
+  polishDictatedText,
   slicePdfToBase64,
   streamParagraphTutor,
   streamTranslatePdfBatch,
   streamTranslateTextSection,
+  transcribeAndPolishAudio,
 } from './geminiService.js';
 import {
   generateLeipzigGloss,
@@ -1190,6 +1192,68 @@ app.post('/api/kb/ask', async (req, res) => {
     });
   } finally {
     res.end();
+  }
+});
+
+// --- Voice Dictation & Typeless-Style Academic Polishing ---
+app.post('/api/voice/transcribe', upload.single('audio'), async (req, res) => {
+  try {
+    let audioBase64 = '';
+    let mimeType = '';
+    if (req.file?.buffer) {
+      audioBase64 = req.file.buffer.toString('base64');
+      mimeType = req.file.mimetype || String(req.body?.mimeType || 'audio/webm');
+    } else if (typeof req.body?.audioBase64 === 'string' && req.body.audioBase64.trim()) {
+      audioBase64 = req.body.audioBase64.trim();
+      mimeType = String(req.body?.mimeType || 'audio/webm');
+    }
+
+    if (!audioBase64) {
+      res.status(400).json({ error: '未收到錄音檔，請重新錄製後再試。' });
+      return;
+    }
+
+    const mode = req.body?.mode === 'dictate' ? 'dictate' : 'ask';
+    const contextHint = typeof req.body?.contextHint === 'string' ? req.body.contextHint : undefined;
+    const model = typeof req.body?.model === 'string' ? req.body.model : undefined;
+
+    const result = await transcribeAndPolishAudio({
+      audioBase64,
+      mimeType,
+      mode,
+      contextHint,
+      model,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '語音辨識與潤飾失敗。',
+    });
+  }
+});
+
+app.post('/api/voice/polish', async (req, res) => {
+  try {
+    const rawText = typeof req.body?.text === 'string' ? req.body.text : '';
+    if (!rawText.trim()) {
+      res.status(400).json({ error: '請提供欲潤飾的口述文字。' });
+      return;
+    }
+    const mode = req.body?.mode === 'dictate' ? 'dictate' : 'ask';
+    const contextHint = typeof req.body?.contextHint === 'string' ? req.body.contextHint : undefined;
+    const model = typeof req.body?.model === 'string' ? req.body.model : undefined;
+
+    const result = await polishDictatedText({
+      rawText,
+      mode,
+      contextHint,
+      model,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '語音文字潤飾失敗。',
+    });
   }
 });
 

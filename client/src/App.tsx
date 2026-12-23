@@ -78,6 +78,7 @@ import {
   updateTagApi,
 } from './api';
 import { BottomUtilityBar } from './components/BottomUtilityBar';
+import { FloatingKbAssistant } from './components/FloatingKbAssistant';
 import { FootnoteSidePanel } from './components/FootnoteSidePanel';
 import { GeminiPanel } from './components/GeminiPanel';
 import { HomePortalView } from './components/HomePortalView';
@@ -3812,6 +3813,17 @@ function AppWorkspace({
         }}
         onCycleTheme={() => void handleCycleTheme()}
         onToggleFocusMode={() => setFocusMode((v) => !v)}
+      />
+
+      <FloatingKbAssistant
+        documents={documents}
+        activeDoc={activeDoc}
+        settings={settings}
+        standaloneNotesCount={notesHubCounts.standalone}
+        onJumpToDoc={(docId, paragraphId) => void handleJumpToDocAndParagraph(docId, paragraphId)}
+        onOpenNotesHub={() => setMainView('notes')}
+        onOpenKnowledgeBase={() => setMainView('kb')}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
 
       </Suspense>

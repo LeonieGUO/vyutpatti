@@ -314,6 +314,50 @@ export async function askKnowledgeBase(
   return streamSsePost('/api/kb/ask', payload, { onEvent, signal });
 }
 
+export async function transcribeVoiceAudioApi(
+  audioBlob: Blob,
+  options?: {
+    mode?: 'ask' | 'dictate';
+    contextHint?: string;
+    model?: string;
+  },
+): Promise<{ text: string; modelUsed: string }> {
+  const formData = new FormData();
+  const mime = audioBlob.type || 'audio/webm';
+  const ext = mime.includes('mp4') || mime.includes('m4a')
+    ? 'm4a'
+    : mime.includes('ogg')
+      ? 'ogg'
+      : mime.includes('wav')
+        ? 'wav'
+        : 'webm';
+  formData.append('audio', audioBlob, `recording.${ext}`);
+  formData.append('mimeType', mime);
+  formData.append('mode', options?.mode || 'ask');
+  if (options?.contextHint) formData.append('contextHint', options.contextHint);
+  if (options?.model) formData.append('model', options.model);
+
+  const res = await fetch('/api/voice/transcribe', {
+    method: 'POST',
+    body: formData,
+  });
+  return handleJson(res);
+}
+
+export async function polishVoiceTextApi(payload: {
+  text: string;
+  mode?: 'ask' | 'dictate';
+  contextHint?: string;
+  model?: string;
+}): Promise<{ text: string; modelUsed: string }> {
+  const res = await fetch('/api/voice/polish', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson(res);
+}
+
 export async function fetchDwBlogs(refresh = false): Promise<DwBlogsResponse> {
   const res = await fetch(`/api/dw-blogs${refresh ? '?refresh=1' : ''}`);
   return handleJson<DwBlogsResponse>(res);

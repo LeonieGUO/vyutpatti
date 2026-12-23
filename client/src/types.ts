@@ -483,7 +483,8 @@ export type UsageFeature =
   | 'hmst_citation'
   | 'outline_extract'
   | 'leipzig_gloss'
-  | 'literature_review';
+  | 'literature_review'
+  | 'voice_dictation';
 
 export interface UsageEntry {
   id: string;

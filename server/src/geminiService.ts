@@ -2,6 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import { PDFDocument } from 'pdf-lib';
 import { extractText } from 'unpdf';
 import {
+  completeOpenAiCompatChat,
   isOpenAiCompatActive,
   resolveOpenAiTranslationModel,
   streamOpenAiCompatChat,
@@ -540,4 +541,167 @@ export async function streamParagraphTutor(params: {
     label: `${params.mode} · §${params.paragraphIndex + 1}`,
   });
   return result;
+}
+
+export type VoiceDictationMode = 'ask' | 'dictate';
+
+function normalizeAudioMimeType(rawMime?: string): string {
+  const base = (rawMime || 'audio/webm').split(';')[0].trim().toLowerCase();
+  if (base === 'audio/mp4' || base === 'audio/x-m4a' || base === 'video/mp4') return 'audio/m4a';
+  if (base === 'video/webm') return 'audio/webm';
+  if (base === 'audio/x-wav') return 'audio/wav';
+  const supported = new Set([
+    'audio/webm',
+    'audio/ogg',
+    'audio/wav',
+    'audio/mp3',
+    'audio/mpeg',
+    'audio/m4a',
+    'audio/aac',
+    'audio/flac',
+    'audio/opus',
+  ]);
+  return supported.has(base) ? base : 'audio/webm';
+}
+
+function buildVoiceSystemInstruction(mode: VoiceDictationMode, contextHint?: string): string {
+  const ctxBlock = contextHint?.trim()
+    ? `\n\n【目前工作區參考脈絡（用於校正專有名詞拼寫與術語，勿擅自增刪語意）】\n${contextHint.trim().slice(0, 1200)}`
+    : '';
+
+  if (mode === 'ask') {
+    return `你是 Vyutpatti 學術知識庫的 AI 語音轉寫與提問整理助手（類似 Typeless）。
+任務：將使用者的語音精準轉寫，並整理成清晰、精煉、可直接向學術知識庫提問的文字。
+規則：
+1. 去除口頭禪、猶豫詞與重複（如「嗯」「啊」「那個」「就是說」「um」「uh」「like」），若說話者中途改口，只保留最終修正後的意圖。
+2. 保留原本語言（繁體中文、英文或中英混用）；中文一律輸出標準繁體中文與全形標點。
+3. 精準還原佛教學、藏學、印度學、西夏學與語言學專有名詞（如梵文 IAST 轉寫、藏文威利／Unicode、西夏文、文獻書名與學者姓名）。
+4. 只輸出整理後的純文字結果，不要加引號、前綴說明或回答該問題。若錄音幾乎無語音內容，回傳空字串。${ctxBlock}`;
+  }
+
+  return `你是 Vyutpatti 的學術 AI 語音輸入與潤飾引擎（類似 Typeless）。
+任務：將使用者的口述語音轉寫並潤飾為自然流暢、標點規範、可直接貼入論文、筆記或通訊軟體的成品文字。
+規則：
+1. 自動移除口癖、停頓詞與贅字（如「嗯」「然後」「那個」「就是」「對吧」「um」「uh」）；遇到口誤或自我修正時，無縫保留最終說法。
+2. 依語氣自然加上標點、分段或清單排版（若口述提到「第一、第二」或列舉項目，可自然排版）。
+3. 忠實保留原意與原語種（中文輸出繁體中文，中英夾雜保持自然學術風格），不擅自擴寫未說過的論點。
+4. 優先還原佛教學、語言學、藏學、梵文 IAST 與西夏學等專業術語拼寫。
+5. 只輸出最終潤飾後的文字本體，不要加任何前言、結語或引號。若錄音無有效語音，回傳空字串。${ctxBlock}`;
+}
+
+/**
+ * Transcribes spoken audio and applies Typeless-style academic cleanup via Gemini multimodal audio input.
+ */
+export async function transcribeAndPolishAudio(params: {
+  audioBase64: string;
+  mimeType?: string;
+  mode?: VoiceDictationMode;
+  contextHint?: string;
+  model?: string;
+}): Promise<{ text: string; modelUsed: string }> {
+  const ai = getClient();
+  const mode: VoiceDictationMode = params.mode === 'dictate' ? 'dictate' : 'ask';
+  const settings = getSettings();
+  const preferredModel =
+    params.model?.trim() ||
+    (settings.translationModel && settings.translationModel.startsWith('gemini')
+      ? settings.translationModel
+      : 'gemini-4-hydrogen');
+  const model = preferredModel.startsWith('gemini') ? preferredModel : 'gemini-4-hydrogen';
+  const mimeType = normalizeAudioMimeType(params.mimeType);
+  const systemInstruction = buildVoiceSystemInstruction(mode, params.contextHint);
+
+  const interaction = await ai.interactions.create({
+    model,
+    system_instruction: systemInstruction,
+    input: [
+      {
+        type: 'audio',
+        data: params.audioBase64,
+        mime_type: mimeType,
+      },
+      {
+        type: 'text',
+        text:
+          mode === 'ask'
+            ? '請將這段語音轉寫並整理成清晰、精煉的知識庫提問文字（只輸出最終提問文字）。'
+            : '請將這段語音轉寫並以 Typeless 風格去口癖、加標點與潤飾（只輸出最終成品文字）。',
+      },
+    ],
+    generation_config: {
+      thinking_level: sanitizeThinkingLevelForModel(model, 'minimal'),
+    },
+  });
+
+  recordUsage({
+    feature: 'voice_dictation',
+    model,
+    usage: interaction.usage,
+    label: mode === 'ask' ? '懸浮窗語音提問' : 'Typeless 語音聽寫潤飾',
+  });
+
+  const cleaned = (interaction.output_text || '').trim();
+  return { text: cleaned, modelUsed: model };
+}
+
+/**
+ * Cleans up a raw speech-to-text transcript (e.g., from free Web Speech API)
+ * using whichever AI provider is currently active (Gemini or OpenAI-compatible).
+ */
+export async function polishDictatedText(params: {
+  rawText: string;
+  mode?: VoiceDictationMode;
+  contextHint?: string;
+  model?: string;
+}): Promise<{ text: string; modelUsed: string }> {
+  const raw = params.rawText.trim();
+  if (!raw) {
+    return { text: '', modelUsed: 'none' };
+  }
+  const mode: VoiceDictationMode = params.mode === 'ask' ? 'ask' : 'dictate';
+  const systemInstruction = buildVoiceSystemInstruction(mode, params.contextHint);
+  const userPrompt = `【原始口述逐字稿】\n${raw}\n\n請直接輸出整理與潤飾後的最終文字：`;
+
+  if (isOpenAiCompatActive()) {
+    const res = await completeOpenAiCompatChat({
+      systemInstruction,
+      userPrompt,
+      model: params.model,
+    });
+    recordUsage({
+      feature: 'voice_dictation',
+      provider: res.provider,
+      model: res.modelUsed,
+      usage: res.usage,
+      label: mode === 'ask' ? '語音提問潤飾' : '語音聽寫潤飾',
+    });
+    return { text: res.fullText.trim() || raw, modelUsed: res.modelUsed };
+  }
+
+  const ai = getClient();
+  const settings = getSettings();
+  const preferredModel =
+    params.model?.trim() ||
+    (settings.translationModel && settings.translationModel.startsWith('gemini')
+      ? settings.translationModel
+      : 'gemini-4-hydrogen');
+  const model = preferredModel.startsWith('gemini') ? preferredModel : 'gemini-4-hydrogen';
+
+  const interaction = await ai.interactions.create({
+    model,
+    system_instruction: systemInstruction,
+    input: userPrompt,
+    generation_config: {
+      thinking_level: sanitizeThinkingLevelForModel(model, 'minimal'),
+    },
+  });
+
+  recordUsage({
+    feature: 'voice_dictation',
+    model,
+    usage: interaction.usage,
+    label: mode === 'ask' ? '語音提問潤飾' : '語音聽寫潤飾',
+  });
+
+  return { text: (interaction.output_text || '').trim() || raw, modelUsed: model };
 }

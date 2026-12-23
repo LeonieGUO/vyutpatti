@@ -50,6 +50,7 @@ const FEATURE_LABELS: Record<UsageFeature, string> = {
   outline_extract: 'AI 章節結構識別',
   leipzig_gloss: '萊比錫逐詞標註',
   literature_review: '文獻綜述與考釋史',
+  voice_dictation: '語音聽寫與潤飾',
 };
 
 function fmtNum(n: number): string {
