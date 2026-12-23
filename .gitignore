@@ -27,3 +27,10 @@ client/public/fonts/XXZT_JYS.ttf
 .DS_Store
 *.log
 npm-debug.log*
+
+# Extra secret & Python cache protection
+*.pem
+*.key
+*credentials*
+*secret*
+__pycache__/
