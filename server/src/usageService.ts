@@ -18,7 +18,8 @@ export type UsageFeature =
   | 'leipzig_gloss'
   | 'literature_review'
   | 'style_guide_refresh'
-  | 'phonetic_glossary_extract';
+  | 'phonetic_glossary_extract'
+  | 'voice_dictation';
 
 export interface UsageEntry {
   id: string;
