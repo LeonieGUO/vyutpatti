@@ -3315,7 +3315,7 @@ export function TangutLexiconLookupView({
               <div className="flex items-center gap-2">
                 <Languages className="w-4 h-4" style={{ color: 'var(--emerald)' }} />
                 <h2 className="text-[14px] font-semibold m-0" style={{ color: 'var(--text-primary)' }}>
-                  全語料庫對齊例句（黃金／專著 {result.corpusTrustedTotal} 條 · 詞典預標註草稿 {result.corpusDraftTotal} 條）
+                  全語料庫對齊例句（人工審定／專著 {result.corpusTrustedTotal} 條 · 詞典預標註草稿 {result.corpusDraftTotal} 條）
                 </h2>
               </div>
             </div>

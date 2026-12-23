@@ -224,7 +224,7 @@ export function TangutDictionaryPanel({
             </button>
           )}
           <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            與黃金語料物理隔離；預標註結果強制寫入「未校對 Draft」
+            與人工審定的語料物理隔離；預標註結果強制寫入「未校對 Draft」
           </span>
         </div>
       </div>

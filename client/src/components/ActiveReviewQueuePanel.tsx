@@ -65,7 +65,7 @@ export function ActiveReviewQueuePanel({
         markdown: useYueJiNorm ? item.yuejiNormalizedMarkdown : item.entry.markdown,
         reviewerNote: useYueJiNorm
           ? `${item.entry.reviewerNote ? `${item.entry.reviewerNote} · ` : ''}依統一萊比錫標準審定`
-          : item.entry.reviewerNote || '人工審定為黃金訓練語料',
+          : item.entry.reviewerNote || '人工審定的語料',
       });
       await loadQueue();
       onVerifiedChange?.();
@@ -116,7 +116,7 @@ export function ActiveReviewQueuePanel({
               <ShieldCheck className="w-4 h-4" style={{ color: '#34d399' }} />
               <span className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>
                 {t(
-                  '主動學習黃金語料審校佇列（統一萊比錫標準）',
+                  '主動學習人工審定語料佇列（統一萊比錫標準）',
                   'Active-Learning Gold Review Queue (Unified Leipzig Standard)',
                 )}
               </span>
@@ -132,7 +132,7 @@ export function ActiveReviewQueuePanel({
           <div className="flex items-center gap-3">
             <div className="text-right">
               <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                {t('黃金審定進度', 'Gold Verified Progress')}
+                {t('人工審定進度', 'Human-Verified Progress')}
               </div>
               <div className="font-mono text-[13px] font-semibold" style={{ color: '#6ee7b7' }}>
                 {data?.verifiedCount ?? '—'} / {data?.nextMilestone ?? 250}
@@ -304,7 +304,7 @@ export function ActiveReviewQueuePanel({
                           color: '#6ee7b7',
                         }}
                         title={t(
-                          '自動將舊標籤轉為統一標準並標記為黃金語料 (Verified)',
+                          '自動將舊標籤轉為統一標準並標記為人工審定的語料',
                           'Apply canonical tag normalization and mark Verified',
                         )}
                       >
@@ -401,7 +401,7 @@ export function ActiveReviewQueuePanel({
                         className="px-3 py-1.5 rounded-lg text-[12px] font-medium cursor-pointer"
                         style={{ backgroundColor: 'rgba(52, 211, 153, 0.2)', color: '#6ee7b7' }}
                       >
-                        {t('儲存並審定為黃金語料', 'Save & Verify')}
+                        {t('儲存並標記為人工審定', 'Save & Verify')}
                       </button>
                       <button
                         type="button"
@@ -425,7 +425,7 @@ export function ActiveReviewQueuePanel({
                         }}
                       >
                         <div className="text-[11px] font-medium" style={{ color: '#6ee7b7' }}>
-                          {t('統一標準自動預正規化建議（點擊上方「套用統一標準並審定」即一鍵入黃金庫）：', 'Canonical Auto-Normalization Preview:')}
+                          {t('統一標準自動預正規化建議（點擊上方「套用統一標準並審定」即一鍵寫入人工審定語料庫）：', 'Canonical Auto-Normalization Preview:')}
                         </div>
                         <MarkdownRenderer content={item.yuejiNormalizedMarkdown} />
                       </div>

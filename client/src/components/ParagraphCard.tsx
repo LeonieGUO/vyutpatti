@@ -1019,7 +1019,7 @@ export function ParagraphCard({
                       backgroundColor: 'var(--status-verified-bg)',
                       color: 'var(--status-verified-fg)',
                     }}
-                    title="此段標註已人工審定並寫入全站黃金語料庫與術語知識庫，往後自動標註會優先套用"
+                    title="此段標註已人工審定並寫入全站人工審定語料庫與術語知識庫，往後自動標註會優先套用"
                   >
                     <Check className="w-2.5 h-2.5" />
                     <span>已審定 Verified</span>
@@ -1049,7 +1049,7 @@ export function ParagraphCard({
                       backgroundColor: 'var(--status-verified-bg)',
                       color: 'var(--status-verified-fg)',
                     }}
-                    title="確認無誤並直接標記為「已審定 Verified」，同步寫入黃金語料庫與術語知識庫"
+                    title="確認無誤並直接標記為「已審定」，同步寫入人工審定語料庫與術語知識庫"
                   >
                     <Check className="w-2.5 h-2.5" />
                     <span>{verifyingGloss ? '審定中…' : '標記為已審定'}</span>
