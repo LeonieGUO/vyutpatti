@@ -58,6 +58,7 @@ class TangutDatabase:
         lexicon_db: Path = LEXICON_DB_PATH,
     ) -> None:
         self.chars: Dict[str, List[Dict[str, str]]] = {}
+        self.char_lex: Dict[str, List[Dict[str, str]]] = {}
         self.words: Dict[str, List[Dict[str, str]]] = {}
         self.max_word_len: int = 1
         self._load_pron_tsv(pron_tsv)
@@ -109,6 +110,23 @@ class TangutDatabase:
                         "cn": (cn or "").strip(),
                     }
                 )
+            for ch, gx, ghc, en, cn in cur.execute(
+                'SELECT "character", "GX", "GHC", "explanationEN", "explanationCN" FROM "CHARACTER_DATA"'
+            ):
+                if not ch:
+                    continue
+                c = ch.strip()
+                if not c:
+                    continue
+                self.char_lex.setdefault(c, []).append(
+                    {
+                        "word": c,
+                        "GX": (gx or "").strip(),
+                        "GHC": (ghc or "").strip(),
+                        "en": (en or "").strip(),
+                        "cn": (cn or "").strip(),
+                    }
+                )
         finally:
             con.close()
 
@@ -127,6 +145,8 @@ class TangutDatabase:
 
     def get_word_entry(self, word: str, system: str = "GX") -> Dict[str, Any]:
         wrecs = self.words.get(word, [])
+        if not wrecs and len(word) == 1:
+            wrecs = self.char_lex.get(word, [])
         if wrecs:
             primary = wrecs[0]
             # Prefer semakosa GX202411 / GHC per character when available for latest consistency
@@ -213,7 +233,7 @@ class TangutDatabase:
                 tokens.append(self.get_word_entry(word, system=system))
                 for c in word:
                     c_recs = self.chars.get(c, [])
-                    w_recs = self.words.get(c, [])
+                    w_recs = self.words.get(c, []) or self.char_lex.get(c, [])
                     c_info = c_recs[0] if c_recs else {}
                     w_info = w_recs[0] if w_recs else {}
                     char_details.append(
@@ -314,12 +334,13 @@ class TangutDatabase:
                         results.append(self._format_lookup_row(r["word"], r))
             for ch in q:
                 if is_tangut_char(ch):
-                    for r in self.words.get(ch, []):
+                    char_rows = self.words.get(ch, []) or self.char_lex.get(ch, [])
+                    for r in char_rows:
                         key = (r["word"], r["GX"], r["cn"])
                         if key not in seen:
                             seen.add(key)
                             results.append(self._format_lookup_row(ch, r))
-                    if ch in self.chars and ch not in self.words:
+                    if ch in self.chars and not char_rows:
                         for c_info in self.chars[ch]:
                             key = (ch, c_info["GX202411"], "")
                             if key not in seen:
