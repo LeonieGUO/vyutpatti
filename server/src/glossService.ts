@@ -355,15 +355,13 @@ if lang == "tangut" or script == "tangut":
         toks = ann.get("tokens") or []
         hint_parts = []
         for t in toks[:60]:
-            form = t.get("form", "")
-            gx = t.get("gx", "")
-            ghc = t.get("ghc", "")
-            zh = t.get("zh", "")
-            en = t.get("en", "")
+            form = t.get("token") or t.get("form") or ""
+            pron = t.get("pron") or t.get("gx") or t.get("ghc") or ""
+            zh = t.get("cn") or t.get("zh") or ""
+            en = t.get("en") or ""
             meaning = zh or en
-            pron = gx or ghc
-            if form:
-                hint_parts.append(f"{form}={pron}({meaning[:24]})" if meaning else f"{form}={pron}")
+            if form and t.get("is_tangut", True):
+                hint_parts.append(f"{form}={pron}({meaning[:28]})" if meaning else f"{form}={pron}")
         tangut_hints = " | ".join(hint_parts)
     except Exception:
         normalized = cleaned_text
@@ -869,7 +867,11 @@ Spec:
     blocks.push(`【轉寫參考】\n${params.pre.transliteration.trim()}`);
   }
   if (params.pre.tangutHints) {
-    blocks.push(`【西夏 GX2024.11 詞典】\n${params.pre.tangutHints}`);
+    blocks.push(
+      isEn
+        ? `【Tangut GX2024.11 Lexicon (Authoritative; ground lexical glosses here and do NOT fabricate unrelated meanings)】\n${params.pre.tangutHints}`
+        : `【西夏 GX2024.11 詞典（權威參考：實詞與專名請嚴格依據詞典釋義，切勿脫離字義臆測）】\n${params.pre.tangutHints}`,
+    );
   }
 
   const grammarBlock = getRelevantGrammarPromptBlock(script, canonicalText, 12);
