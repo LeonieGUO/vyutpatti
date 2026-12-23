@@ -47,6 +47,7 @@ import {
   deleteFolderLink,
   deleteParagraphApi,
   deleteTagApi,
+  fetchAppUpdateStatus,
   fetchDocument,
   fetchDocuments,
   fetchFolders,
@@ -151,6 +152,9 @@ const TagManagerModal = lazy(() =>
 const UsageModal = lazy(() =>
   import('./components/UsageModal').then((m) => ({ default: m.UsageModal })),
 );
+const AppUpdateModal = lazy(() =>
+  import('./components/AppUpdateModal').then((m) => ({ default: m.AppUpdateModal })),
+);
 const ZeroTokenBridgeModal = lazy(() =>
   import('./components/ZeroTokenBridgeModal').then((m) => ({ default: m.ZeroTokenBridgeModal })),
 );
@@ -170,6 +174,7 @@ import {
   getTagStyle,
   type AppLanguage,
   type AppSettings,
+  type AppUpdateStatus,
   type BridgeTaskRecord,
   type DocumentRecord,
   type DocumentSummary,
@@ -197,7 +202,29 @@ function AppWorkspace({
   const [authenticated, setAuthenticated] = useState(true);
 
   const [settings, setSettings] = useState<AppSettings>(FALLBACK_SETTINGS);
+  const [appUpdateStatus, setAppUpdateStatus] = useState<AppUpdateStatus | null>(null);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
   const serverLangSyncedRef = useRef(false);
+
+  // Background check for GitHub updates on local desktop installs (4s after mount + every 30 min)
+  useEffect(() => {
+    if (!authenticated || authChecking) return;
+    let cancelled = false;
+    const runCheck = () => {
+      void fetchAppUpdateStatus(false)
+        .then((st) => {
+          if (!cancelled) setAppUpdateStatus(st);
+        })
+        .catch(() => {});
+    };
+    const initialTimer = window.setTimeout(runCheck, 4000);
+    const interval = window.setInterval(runCheck, 30 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(initialTimer);
+      window.clearInterval(interval);
+    };
+  }, [authenticated, authChecking]);
 
   useEffect(() => {
     if (!serverLangSyncedRef.current && (settings.appLanguage === 'en' || settings.appLanguage === 'zh')) {
@@ -3519,6 +3546,7 @@ function AppWorkspace({
         syncState={syncState}
         styleGuide={styleGuide}
         authRequired={authRequired}
+        appUpdateStatus={appUpdateStatus}
         onToggleOutline={handleToggleOutlineSidebar}
         onToggleFootnotes={() => {
           if (footnotePanelOpen && !panelOpen) {
@@ -3540,6 +3568,7 @@ function AppWorkspace({
           setBridgeOpen(true);
         }}
         onOpenUsage={() => setUsageOpen(true)}
+        onOpenUpdate={() => setUpdateModalOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
         onLogout={() => void handleLogout()}
       />
@@ -3736,6 +3765,15 @@ function AppWorkspace({
             defaultModel={settings.translationModel || 'gemini-4-hydrogen'}
             onClose={() => setPhoneticModalOpen(false)}
             onDocumentUpdated={(updatedDoc) => setActiveDoc(updatedDoc)}
+          />
+        )}
+
+        {updateModalOpen && (
+          <AppUpdateModal
+            open={updateModalOpen}
+            status={appUpdateStatus}
+            onStatusChange={setAppUpdateStatus}
+            onClose={() => setUpdateModalOpen(false)}
           />
         )}
 

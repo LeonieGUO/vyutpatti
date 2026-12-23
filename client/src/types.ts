@@ -1669,3 +1669,50 @@ export interface LibraryCompositionSummary {
     segments: LibraryMeterSegment[];
   };
 }
+
+// =============================================================================
+// Local Desktop Auto-Update (GitHub)
+// =============================================================================
+
+export interface AppUpdateCommit {
+  sha: string;
+  message: string;
+  date?: string;
+}
+
+export type AppUpdateStage =
+  | 'idle'
+  | 'pulling'
+  | 'installing'
+  | 'building'
+  | 'restarting'
+  | 'done'
+  | 'error';
+
+export interface AppUpdateStatus {
+  supported: boolean;
+  isGitRepo: boolean;
+  canOneClickUpdate: boolean;
+  currentVersion: string;
+  localSha: string;
+  remoteSha: string;
+  branch: string;
+  behindCount: number;
+  hasUpdate: boolean;
+  dirtyTrackedFiles: number;
+  commits: AppUpdateCommit[];
+  repoUrl: string;
+  checkedAt: string;
+  error?: string;
+  updating: boolean;
+  updateState: AppUpdateStage;
+  updateMessage?: string;
+}
+
+export interface ApplyAppUpdateResult {
+  ok: boolean;
+  status: AppUpdateStatus;
+  log: string;
+  willRestart: boolean;
+  error?: string;
+}
