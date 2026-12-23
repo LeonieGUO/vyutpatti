@@ -52,9 +52,10 @@
     catalogLimit: 50,
     readerMode: 'vertical', // 'vertical' | 'split' | 'source' | 'translation'
     readerOnlyGloss: false,
-    readerOutlineOpen: true,
-    readerNotesOpen: true,
+    readerOutlineOpen: typeof window !== 'undefined' ? window.innerWidth > 1120 : true,
+    readerNotesOpen: typeof window !== 'undefined' ? window.innerWidth > 1120 : true,
     readerActiveNote: null,
+    voiceBarOpen: false,
     parallelLangs: { tangut: true, tibetan: true, chinese: true, uyghur: true },
     cache: {
       chars: null,
@@ -85,6 +86,12 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function sliceChars(s, maxLen, addEllipsis) {
+    const arr = Array.from(String(s == null ? '' : s));
+    if (arr.length <= maxLen) return arr.join('');
+    return arr.slice(0, maxLen).join('') + (addEllipsis ? '…' : '');
   }
 
   /* -------------------- Vyutpatti Lucide SVG Icon Library -------------------- */
@@ -125,6 +132,13 @@
     document.getElementById('syn-r-slow')?.classList.toggle('is-active', Math.abs(p.rate - 0.72) < 0.05);
     document.getElementById('syn-r-norm')?.classList.toggle('is-active', Math.abs(p.rate - 0.92) < 0.05);
     document.getElementById('syn-r-fast')?.classList.toggle('is-active', Math.abs(p.rate - 1.08) < 0.05);
+    const sumEl = document.getElementById('lex-voice-summary');
+    if (sumEl) {
+      const sys = p.system === 'ghc' ? 'GHC' : 'GX';
+      const vZh = p.voice === 'female' ? '女聲' : '男聲';
+      const vEn = p.voice === 'female' ? 'F' : 'M';
+      sumEl.innerHTML = `<span class="zh-only">朗讀 · ${sys} ${vZh}</span><span class="en-only">Audio · ${sys} ${vEn}</span>`;
+    }
   }
 
   function initSynthUi() {
@@ -143,12 +157,12 @@
       if (st.status === 'loading') {
         toast.classList.add('is-open');
         if (dotEl) dotEl.innerHTML = ICONS.loader;
-        titleEl.textContent = (st.text || '').slice(0, 24);
+        titleEl.textContent = sliceChars(st.text || '', 24, true);
         ipaEl.textContent = t('正在物理聲道合成西夏語擬音…', 'Synthesizing Tangut vocal tract…');
       } else if (st.status === 'playing') {
         toast.classList.add('is-open');
         if (dotEl) dotEl.innerHTML = ICONS.volume;
-        titleEl.textContent = (st.text || '').slice(0, 24) + (st.text && st.text.length > 24 ? '…' : '');
+        titleEl.textContent = sliceChars(st.text || '', 24, true);
         const sysLbl = st.system === 'ghc' ? 'GHC' : 'GX202411';
         ipaEl.textContent = `${st.ipa || ''} · ${sysLbl}`;
       } else if (st.status === 'error') {
@@ -441,11 +455,41 @@
     return Array.from(sids);
   }
 
+  function repairSplitBracketGloss(g) {
+    if (!g || !Array.isArray(g.t) || !g.t.length) return g;
+    const rawGlb = g.t.map((tk) => String(tk[1] == null ? '' : tk[1]));
+    const hasSplit = rawGlb.some((v, i) => v === '[' && (rawGlb[i + 1] === ']' || (rawGlb[i + 1] || '').startsWith(']')));
+    if (!hasSplit) return g;
+    const fixedGlb = [];
+    for (let i = 0; i < rawGlb.length; i++) {
+      const cur = rawGlb[i];
+      const nxt = rawGlb[i + 1];
+      if (cur === '[' && nxt === ']') {
+        fixedGlb.push('[ ]');
+        i += 1;
+      } else if (cur === '[' && typeof nxt === 'string' && nxt.startsWith(']') && nxt.length > 1) {
+        fixedGlb.push('[ ]');
+        rawGlb[i + 1] = nxt.slice(1);
+      } else {
+        fixedGlb.push(cur);
+      }
+    }
+    let rows = g.t.map((tk, i) => [tk[0], fixedGlb[i] != null ? fixedGlb[i] : (String(tk[0]).includes('□') ? '[ ]' : '—'), tk[2]]);
+    while (rows.length > 1 && rows[rows.length - 1][0] === '—' && rows[rows.length - 1][2] === '—' && (rows[rows.length - 1][1] === '—' || rows[rows.length - 1][1] === '')) {
+      rows.pop();
+    }
+    return Object.assign({}, g, { t: rows });
+  }
+
   async function loadCorpus() {
     if (STATE.cache.corpus) return STATE.cache.corpus;
     const res = await fetch('./webdata/juyongguan_corpus.json?v=20261220b');
     if (!res.ok) throw new Error('Failed to load juyongguan_corpus.json');
-    STATE.cache.corpus = await res.json();
+    const data = await res.json();
+    if (data && Array.isArray(data.gloss)) {
+      data.gloss = data.gloss.map(repairSplitBracketGloss);
+    }
+    STATE.cache.corpus = data;
     return STATE.cache.corpus;
   }
 
@@ -1246,7 +1290,7 @@
     if (rec.st) metaItems.push({ k: t('笔画', 'Strokes'), v: rec.st, mono: true });
     if (rec.fc) metaItems.push({ k: t('四角号码', 'Four-Corner'), v: rec.fc, mono: true });
     if (rec.kls && rec.kls !== '— / — / —') metaItems.push({ k: 'K / L / S', v: rec.kls, mono: true });
-    if (d.rad) metaItems.push({ k: t('偏旁', 'Radicals'), v: d.rad, txg: true });
+    if (d.rad) metaItems.push({ k: t('偏旁', 'Radicals'), v: String(d.rad).replace(/\?(?=[左右上下中全])/g, ' · '), txg: true });
 
     const metaGridHtml = metaItems.length
       ? `<div class="han-meta-grid">${metaItems
@@ -1461,9 +1505,12 @@
     const corpus = STATE.cache.corpus;
 
     if (secBar) secBar.style.display = STATE.lexMode === 'general' ? 'flex' : 'none';
+    const searchCard = document.querySelector('#view-lexicon .lex-search-card');
     const inputShell = document.querySelector('#view-lexicon .lex-input-shell');
     const quickRow = document.querySelector('#view-lexicon .quick-row');
+    const hideWholeCard = ['wenhai', 'chains', 'chart'].includes(STATE.lexMode);
     const hideSearch = SELF_CONTAINED_MODES.includes(STATE.lexMode);
+    if (searchCard) searchCard.style.display = hideWholeCard ? 'none' : '';
     if (inputShell) inputShell.style.display = hideSearch ? 'none' : '';
     if (quickRow) quickRow.style.display = hideSearch ? 'none' : '';
 
@@ -1870,7 +1917,7 @@
         hasDictOutline = true;
         html += `
           <div class="draft-tip-bar">
-            <span><span class="draft-badge" style="margin-right:6px;">${esc(t('詞典預標註 Draft', 'Auto-Pre-Gloss Draft'))}</span>${esc(t('下方例句萊比錫標註為自動規則／詞典對齊初稿（Draft），尚未經人工語文學審定（有別於「語料庫測試用頁」的人工審定 Verified 黃金語料）。線上支援一鍵複製 Obsidian / LaTeX / Typst；如需自行審校修訂並寫入個人語料庫，請下載本機版 Vyutpatti。', 'Dictionary example glosses below are automated rule-based Drafts (not human-verified gold; compare Verified clauses in the Corpus Test Page). Copy Obsidian / LaTeX / Typst online, or install the local desktop app to proofread and save Verified entries into your own corpus.'))}</span>
+            <span><span class="draft-badge" style="margin-right:6px;">${esc(t('詞典預標註 Draft', 'Auto-Pre-Gloss Draft'))}</span>${esc(t('下方例句萊比錫標註為自動規則／詞典對齊初稿（Draft），尚未經人工語文學審定（有別於「居庸關西夏語語料庫」的人工審定 Verified 黃金語料）。線上支援一鍵複製 Obsidian / LaTeX / Typst；如需自行審校修訂並寫入個人語料庫，請下載本機版 Vyutpatti。', 'Dictionary example glosses below are automated rule-based Drafts (not human-verified gold; compare Verified clauses in the Juyongguan Tangut Corpus). Copy Obsidian / LaTeX / Typst online, or install the local desktop app to proofread and save Verified entries into your own corpus.'))}</span>
             <a class="mini-act" style="color:var(--accent);" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener">${esc(t('下載本機版 →', 'Desktop App →'))}</a>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
@@ -1902,7 +1949,7 @@
             <div style="display:flex;flex-wrap:wrap;gap:7px;">
               ${compChips
                 .map(
-                  (c) => `<button type="button" class="quick-chip" style="padding:5px 11px;display:inline-flex;align-items:center;gap:6px;" onclick="window.VyutpattiWeb.lookup('${esc(c.hw)}')"><span class="txg" style="font-size:16px;color:var(--text-primary);">${esc(c.hw)}</span>${c.gs ? `<span style="color:var(--text-muted);font-size:11px;">${esc(c.gs.slice(0, 14))}</span>` : ''}</button>`
+                  (c) => `<button type="button" class="quick-chip" style="padding:5px 11px;display:inline-flex;align-items:center;gap:6px;" onclick="window.VyutpattiWeb.lookup('${esc(c.hw)}')"><span class="txg" style="font-size:16px;color:var(--text-primary);">${esc(c.hw)}</span>${c.gs ? `<span style="color:var(--text-muted);font-size:11px;">${esc(sliceChars(c.gs, 14, true))}</span>` : ''}</button>`
                 )
                 .join('')}
             </div>
@@ -1955,7 +2002,7 @@
     if (showCorp) {
       html += `<div id="lex-sec-corpus" class="lex-anchor" style="${html ? 'margin-top:24px;' : ''}">${renderLocalInstallCard('corpus')}</div>`;
       if (matchedKwic.length) {
-        html += `<div class="res-section-title">${esc(t('《居庸關》語料庫測試用頁命中（KWIC）', 'Juyongguan Test Corpus Matches (KWIC)'))} <span class="count-pill">${matchedKwic.length}</span></div>`;
+        html += `<div class="res-section-title">${esc(t('《居庸關》西夏語語料庫命中（KWIC）', 'Juyongguan Tangut Corpus Matches (KWIC)'))} <span class="count-pill">${matchedKwic.length}</span></div>`;
         html += '<div class="corpus-list">' + matchedKwic.map(renderGlossCard).join('') + '</div>';
       }
     }
@@ -2012,7 +2059,7 @@
   function trimLexPreview(text, maxLen) {
     const s = String(text || '').replace(/\s+/g, ' ').trim();
     if (!s) return '';
-    return s.length > maxLen ? s.slice(0, maxLen) + '…' : s;
+    return sliceChars(s, maxLen, true);
   }
 
   function setLexTocActive(anchorId) {
@@ -3338,7 +3385,7 @@
         ? '<span class="zh-only">西夏語自動萊比錫標注法</span><span class="en-only">Automated Tangut Glosser</span>'
         : isTb
           ? '<span class="zh-only">tinbreaker/tangut-text 西夏文開源語料</span><span class="en-only">tinbreaker/tangut-text Open Tangut Corpus</span>'
-          : '<span class="zh-only">語料庫測試用頁</span><span class="en-only">Corpus Test Page</span>';
+          : '<span class="zh-only">居庸關西夏語語料庫</span><span class="en-only">Juyongguan Tangut Corpus</span>';
     }
     if (subEl) {
       subEl.innerHTML = isAncient
@@ -3400,7 +3447,7 @@
     }
 
     if (!corpusReady) {
-      if (statusEl) statusEl.textContent = t('正在載入語料庫測試用頁…', 'Loading corpus test page…');
+      if (statusEl) statusEl.textContent = t('正在載入居庸關西夏語語料庫…', 'Loading Juyongguan Tangut corpus…');
       await loadCorpus();
       corpusReady = true;
     }
@@ -4373,9 +4420,14 @@
   function syncReaderPaneClasses() {
     const oPane = document.getElementById('reader-outline-pane');
     const nPane = document.getElementById('reader-notes-pane');
+    const backdrop = document.getElementById('vr-pane-backdrop');
     const centerInner = document.getElementById('reader-center-inner');
     if (oPane) oPane.style.display = STATE.readerOutlineOpen ? '' : 'none';
     if (nPane) nPane.style.display = STATE.readerNotesOpen ? '' : 'none';
+    if (backdrop) {
+      const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 1120;
+      backdrop.classList.toggle('is-open', isNarrow && (STATE.readerOutlineOpen || STATE.readerNotesOpen));
+    }
     if (centerInner) centerInner.classList.toggle('is-split', STATE.readerMode === 'split');
     document.getElementById('rtog-outline')?.classList.toggle('is-active', STATE.readerOutlineOpen);
     document.getElementById('rtog-notes')?.classList.toggle('is-active', STATE.readerNotesOpen);
@@ -4406,13 +4458,14 @@
       .map((item, idx) => {
         const primary = isEn ? item.title : (item.titleZh || item.title);
         const secondary = isEn ? (item.titleZh || '') : item.title;
+        const cleanTip = String(item.title || '').replace(/\*/g, '');
         const lvl = item.level <= 1 ? 'lvl-1' : item.level >= 3 ? 'lvl-3' : 'lvl-2';
         const isActive = STATE.readerActiveOutlineId ? STATE.readerActiveOutlineId === item.id : idx === 0;
         return `
-          <button type="button" class="reader-outline-btn ${lvl}${isActive ? ' is-active' : ''}" title="${esc(item.title)}" onclick="window.VyutpattiWeb.jumpReaderPara('${esc(item.id)}', ${item.secNum || 1})">
+          <button type="button" class="reader-outline-btn ${lvl}${isActive ? ' is-active' : ''}" title="${esc(cleanTip)}" onclick="window.VyutpattiWeb.jumpReaderPara('${esc(item.id)}', ${item.secNum || 1})">
             <span style="min-width:0;flex:1;">
-              <span class="reader-outline-zh">${esc(primary)}</span>
-              ${secondary && secondary !== primary ? `<span class="reader-outline-en">${esc(secondary)}</span>` : ''}
+              <span class="reader-outline-zh">${renderReaderInlineMd(primary)}</span>
+              ${secondary && secondary !== primary ? `<span class="reader-outline-en">${renderReaderInlineMd(secondary)}</span>` : ''}
             </span>
             <span class="reader-outline-sec">§${item.secNum || ''}</span>
           </button>`;
@@ -4598,6 +4651,13 @@
       }
       runLexiconSearch();
     },
+    toggleVoiceBar: function () {
+      STATE.voiceBarOpen = !STATE.voiceBarOpen;
+      const bar = document.getElementById('lex-voice-bar');
+      const btn = document.getElementById('lex-voice-toggle');
+      if (bar) bar.style.display = STATE.voiceBarOpen ? '' : 'none';
+      if (btn) btn.classList.toggle('is-active', STATE.voiceBarOpen);
+    },
     toggleInlineIme: function () {
       STATE.inlineImeOpen = !STATE.inlineImeOpen;
       const box = document.getElementById('lex-inline-ime');
@@ -4631,7 +4691,9 @@
     backspaceLex: function () {
       const el = document.getElementById('lex-input');
       if (el) {
-        el.value = (el.value || '').slice(0, -1);
+        const arr = Array.from(el.value || '');
+        arr.pop();
+        el.value = arr.join('');
         runLexiconSearch();
       }
     },
@@ -4905,8 +4967,20 @@
       renderReader();
     },
     toggleReaderPane: function (which) {
-      if (which === 'outline') STATE.readerOutlineOpen = !STATE.readerOutlineOpen;
-      if (which === 'notes') STATE.readerNotesOpen = !STATE.readerNotesOpen;
+      const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 1120;
+      if (which === 'outline') {
+        STATE.readerOutlineOpen = !STATE.readerOutlineOpen;
+        if (isNarrow && STATE.readerOutlineOpen) STATE.readerNotesOpen = false;
+      }
+      if (which === 'notes') {
+        STATE.readerNotesOpen = !STATE.readerNotesOpen;
+        if (isNarrow && STATE.readerNotesOpen) STATE.readerOutlineOpen = false;
+      }
+      syncReaderPaneClasses();
+    },
+    closeMobileReaderPanes: function () {
+      STATE.readerOutlineOpen = false;
+      STATE.readerNotesOpen = false;
       syncReaderPaneClasses();
     },
     renderReader: renderReader,
@@ -4930,6 +5004,10 @@
       }
       STATE.readerActiveOutlineId = paraId;
       if (secNum) updateReaderProgress(secNum);
+      if (typeof window !== 'undefined' && window.innerWidth <= 1120 && STATE.readerOutlineOpen) {
+        STATE.readerOutlineOpen = false;
+        syncReaderPaneClasses();
+      }
       if (STATE.cache.readerDoc) renderReaderOutline(STATE.cache.readerDoc);
       const el = document.getElementById('rpara-' + paraId);
       if (el) {

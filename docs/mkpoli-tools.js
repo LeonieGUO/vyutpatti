@@ -1279,7 +1279,7 @@
               ? t(`僅看跨聲類 (${idx.doc.stats.initialCross})`, `Cross-class (${idx.doc.stats.initialCross})`)
               : t(`僅看跨韻目 (${idx.doc.stats.rhymeCross})`, `Cross-rhyme (${idx.doc.stats.rhymeCross})`),
           )}</button>
-          <select class="glass-input" style="padding:5px 8px;font-size:11.5px;margin-left:auto;" onchange="window.VyutpattiMkpoli.setChainReading(this.value)">
+          <select class="glass-select" style="padding:5px 8px;font-size:11.5px;margin-left:auto;" onchange="window.VyutpattiMkpoli.setChainReading(this.value)">
             <option value="gx" ${CHAINS.reading === 'gx' ? 'selected' : ''}>GX2024.11 (龔勳)</option>
             <option value="ghc" ${CHAINS.reading === 'ghc' ? 'selected' : ''}>GHC (龔煌城)</option>
             <option value="mb" ${CHAINS.reading === 'mb' ? 'selected' : ''}>MB (Beaudouin)</option>
@@ -1422,8 +1422,8 @@
       });
 
       extraControls = `
-        <input id="mk-chart-filter" class="glass-input txg" style="min-width:170px;max-width:240px;padding:5px 9px;font-size:12px;" type="search" value="${esc(CHART.filter)}" placeholder="${esc(t('篩選韻號(11)、西夏字或韻母…', 'Rhyme #, char, or final…'))}" oninput="window.VyutpattiMkpoli.setChartFilter(this.value)" />
-        <select class="glass-input" style="padding:5px 8px;font-size:11.5px;" onchange="window.VyutpattiMkpoli.setChartTone(this.value)">
+        <input id="mk-chart-filter" class="glass-input txg" style="flex:1 1 170px;min-width:160px;max-width:240px;padding:5px 9px;font-size:12px;" type="search" value="${esc(CHART.filter)}" placeholder="${esc(t('篩選韻號(11)、西夏字或韻母…', 'Rhyme #, char, or final…'))}" oninput="window.VyutpattiMkpoli.setChartFilter(this.value)" />
+        <select class="glass-select" style="padding:5px 8px;font-size:11.5px;" onchange="window.VyutpattiMkpoli.setChartTone(this.value)">
           <option value="all" ${CHART.toneFilter === 'all' ? 'selected' : ''}>${esc(t('全部聲調', 'All Tones'))}</option>
           <option value="1" ${CHART.toneFilter === '1' ? 'selected' : ''}>${esc(t('平聲 (1)', 'Level (1)'))}</option>
           <option value="2" ${CHART.toneFilter === '2' ? 'selected' : ''}>${esc(t('上聲 (2)', 'Rising (2)'))}</option>
@@ -1431,7 +1431,7 @@
         </select>
         <button type="button" class="mini-act ${CHART.adjacent ? 'is-active' : ''}" onclick="window.VyutpattiMkpoli.toggleChartAdj()">${esc(CHART.adjacent ? t('排序：平上相鄰', 'Paired Tones') : t('排序：依聲調分卷', 'By Tone'))}</button>
         <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--text-secondary);cursor:pointer;"><input type="checkbox" ${CHART.showTibetan ? 'checked' : ''} onchange="window.VyutpattiMkpoli.setChartTib(this.checked)"> ${esc(t('藏文對音', 'Tibetan'))}</label>
-        <select class="glass-input" style="padding:5px 8px;font-size:11.5px;margin-left:auto;" onchange="window.VyutpattiMkpoli.setChartReading(this.value)">
+        <select class="glass-select" style="padding:5px 8px;font-size:11.5px;" onchange="window.VyutpattiMkpoli.setChartReading(this.value)">
           <option value="gx" ${CHART.reading === 'gx' ? 'selected' : ''}>GX2024.11 (龔勳)</option>
           <option value="ghc" ${CHART.reading === 'ghc' ? 'selected' : ''}>GHC (龔煌城)</option>
         </select>`;
