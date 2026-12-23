@@ -14,11 +14,11 @@
   const IDLE_MS = 120000;
 
   const MODULES = [
-    { key: 'reader', zh: '文本閱讀器', en: 'Reader', color: '#3d7bff', mono: 100 },
-    { key: 'lexicon', zh: '西夏辭書', en: 'Lexicon', color: '#d77bf2', mono: 78 },
-    { key: 'corpus', zh: '語料與古籍', en: 'Corpus', color: '#ff7a1a', mono: 60 },
-    { key: 'catalog', zh: '存世文獻', en: 'Catalog', color: '#ffbe1a', mono: 44 },
-    { key: 'tools', zh: '輸入法與轉碼', en: 'IME & Conv', color: '#e5484d', mono: 100, below: true },
+    { key: 'reader', zh: '文本閱讀器', en: 'Reader', color: '#6b8eb8', mono: 100 },
+    { key: 'lexicon', zh: '西夏辭書', en: 'Lexicon', color: '#a584b8', mono: 78 },
+    { key: 'corpus', zh: '語料與古籍', en: 'Corpus', color: '#c98055', mono: 60 },
+    { key: 'catalog', zh: '存世文獻', en: 'Catalog', color: '#d4a857', mono: 44 },
+    { key: 'tools', zh: '輸入法與轉碼', en: 'IME & Conv', color: '#b85c58', mono: 100, below: true },
   ];
   const ABOVE_KEYS = ['reader', 'lexicon', 'corpus', 'catalog'];
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -365,7 +365,7 @@
           : `<div class="stb-idle-tick" style="bottom:${BH + 1 + LIFT}px;height:2.5px;"></div>`;
         const escHtml =
           col.belowH > 0
-            ? `<div class="stb-esc" style="top:${CH + 1 + LIFT}px;height:${col.belowH.toFixed(1)}px;--c:#e5484d;"></div>`
+            ? `<div class="stb-esc" style="top:${CH + 1 + LIFT}px;height:${col.belowH.toFixed(1)}px;--c:#b85c58;"></div>`
             : '';
         return `<div class="stb-col" style="left:${col.left.toFixed(1)}px;width:${bw.toFixed(1)}px;height:${CH + 1 + BH}px;--i:${col.idx};">${idleHtml}${segsHtml}${escHtml}</div>`;
       })
@@ -391,7 +391,7 @@
           <span class="stb-swatch ${m.below && colourMode === 'off' ? 'is-hatch' : ''}" style="--c:${m.color};--mono:${m.mono}%;"></span>
           <div class="stb-bd-main">
             <div class="stb-bd-top">
-              <span>${esc(isEn() ? m.en : m.zh)}${m.below ? ' <span style="opacity:.5;font-size:10px;">↓</span>' : ''}</span>
+              <span>${esc(isEn() ? m.en : m.zh)}</span>
               <b>${esc(fmtDur(sec))}</b>
             </div>
             <div class="stb-bd-track"><div class="stb-bd-fill" style="width:${pct.toFixed(1)}%;background:${fill};"></div></div>
@@ -516,7 +516,7 @@
   // =========================================================================
   // Bencho-Style Context Meter — Vyutpatti Online Library Composition
   // =========================================================================
-  const CTX_COLORS = ['#3d7bff', '#d77bf2', '#ff7a1a', '#ffbe1a', '#34c759'];
+  const CTX_COLORS = ['#6b8eb8', '#a584b8', '#c98055', '#d4a857', '#6da688'];
   const CTX_MONO = [36, 54, 76, 100, 22];
   const ONLINE_LIBRARY_DATA = {
     records: {
@@ -704,7 +704,9 @@
     const chipsHtml = segs
       .map((seg, i) => {
         const on = ctxHot === seg.id ? ' data-on="true"' : '';
-        return `<button type="button" class="ctx-chip" data-seg="${seg.id}" data-nav="${seg.nav}"${on}><span class="ctx-swatch" style="--c:${CTX_COLORS[i % CTX_COLORS.length]};--mono:${CTX_MONO[i % CTX_MONO.length]}%;"></span><span>${esc(isEn() ? seg.en : seg.zh)}</span><span class="ctx-chip-pct">${((seg.value / total) * 100).toFixed(0)}%</span></button>`;
+        const rawPct = (seg.value / total) * 100;
+        const pctLabel = rawPct > 0 && rawPct < 1 ? '<1%' : `${rawPct.toFixed(0)}%`;
+        return `<button type="button" class="ctx-chip" data-seg="${seg.id}" data-nav="${seg.nav}"${on}><span class="ctx-swatch" style="--c:${CTX_COLORS[i % CTX_COLORS.length]};--mono:${CTX_MONO[i % CTX_MONO.length]}%;"></span><span>${esc(isEn() ? seg.en : seg.zh)}</span><span class="ctx-chip-pct">${pctLabel}</span></button>`;
       })
       .join('');
 
