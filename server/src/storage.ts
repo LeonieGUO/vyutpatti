@@ -582,9 +582,16 @@ export function getFolders(): FolderRecord[] {
     const st = safeFileStamp(fp);
     foldersCache = { value: normalized, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
     return normalized;
-  } catch {
+  } catch (err) {
+    console.warn('[storage] Transient error reading folders.json; preserving existing file:', err);
+    if (foldersCache) return foldersCache.value;
+    if (fs.existsSync(fp)) return defaultFolders();
     const seeded = defaultFolders();
-    saveFolders(seeded);
+    try {
+      saveFolders(seeded);
+    } catch {
+      // ignore transient cloud FS write failure
+    }
     return seeded;
   }
 }
@@ -646,9 +653,16 @@ export function getTags(): TagRecord[] {
     const st = safeFileStamp(tp);
     tagsCache = { value: sorted, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
     return sorted;
-  } catch {
+  } catch (err) {
+    console.warn('[storage] Transient error reading tags.json; preserving existing file:', err);
+    if (tagsCache) return tagsCache.value;
+    if (fs.existsSync(tp)) return defaultTags();
     const seeded = defaultTags();
-    saveTags(seeded);
+    try {
+      saveTags(seeded);
+    } catch {
+      // ignore transient cloud FS write failure
+    }
     return seeded;
   }
 }
@@ -924,8 +938,13 @@ export function listDocuments(): DocumentSummary[] {
         notesSize: nStamp.size,
       };
       indexDirty = true;
-    } catch {
-      // Skip corrupted doc directory
+    } catch (err) {
+      // Preserve cached index entry on transient cloud/FileProvider read errors (e.g. Google Drive EDEADLK/-11)
+      if (cached && cached.summary) {
+        nextEntries[cached.summary.id] = cached;
+      } else {
+        console.warn(`[storage] Failed to read ${dPath}:`, err);
+      }
     }
   }
 
@@ -1184,7 +1203,8 @@ export function getKbSessions(): KbSession[] {
   try {
     const parsed = JSON.parse(fs.readFileSync(kp, 'utf-8')) as KbSession[];
     return Array.isArray(parsed) ? parsed : [];
-  } catch {
+  } catch (err) {
+    console.warn('[storage] Transient error reading kb_sessions.json:', err);
     return [];
   }
 }
@@ -1226,8 +1246,9 @@ export function getStandaloneNotes(): StandaloneNote[] {
       : [];
     standaloneNotesCache = { value: sorted, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
     return sorted;
-  } catch {
-    return [];
+  } catch (err) {
+    console.warn('[storage] Transient error reading standalone_notes.json:', err);
+    return standaloneNotesCache ? standaloneNotesCache.value : [];
   }
 }
 
@@ -1252,7 +1273,8 @@ export function getLiteratureReviews(): LiteratureReviewRecord[] {
     return Array.isArray(parsed)
       ? parsed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       : [];
-  } catch {
+  } catch (err) {
+    console.warn('[storage] Transient error reading literature_reviews.json:', err);
     return [];
   }
 }

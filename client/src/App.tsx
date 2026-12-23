@@ -526,12 +526,12 @@ function AppWorkspace({
     async (selectDocId?: string, options?: { deferActiveDoc?: boolean }) => {
       const [list, folderList, tagList] = await Promise.all([
         fetchDocuments(),
-        fetchFolders(),
-        fetchTags(),
+        fetchFolders().catch(() => null),
+        fetchTags().catch(() => null),
       ]);
       setDocuments(list);
-      setFolders(folderList);
-      setTags(tagList);
+      if (folderList) setFolders(folderList);
+      if (tagList) setTags(tagList);
       void fetchStyleGuide().then(setStyleGuide).catch(() => {});
       void refreshNotesCounts();
 
@@ -1099,12 +1099,12 @@ function AppWorkspace({
         setSyncState('syncing');
         const [list, folderList, tagList] = await Promise.all([
           fetchDocuments(),
-          fetchFolders(),
-          fetchTags(),
+          fetchFolders().catch(() => null),
+          fetchTags().catch(() => null),
         ]);
         setDocuments(list);
-        setFolders(folderList);
-        setTags(tagList);
+        if (folderList) setFolders(folderList);
+        if (tagList) setTags(tagList);
         void refreshNotesCounts();
 
         const currentId = activeDocIdRef.current;
