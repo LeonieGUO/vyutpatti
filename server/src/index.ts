@@ -274,6 +274,7 @@ function readAppVersion(): string {
 }
 
 const APP_VERSION = readAppVersion();
+const SERVER_STARTED_AT_MS = Date.now();
 
 ensureDataDirs();
 seedSampleIfEmpty();
@@ -330,6 +331,7 @@ app.get('/api/health', (_req, res) => {
     ok: true,
     app: 'vyutpatti',
     version: APP_VERSION,
+    startedAtMs: SERVER_STARTED_AT_MS,
     isCloud: IS_CLOUD_RUN,
     authRequired: isAuthEnabled(),
     hasApiKey: Boolean(resolveApiKey() || hasOpenAiCompatKey()),
@@ -4605,6 +4607,11 @@ if (fs.existsSync(clientDist)) {
       },
     }),
   );
+  app.all('/api/*', (req, res) => {
+    res.status(404).json({
+      error: `API 路由不存在 (${req.method} ${req.path})，若剛更新程式請重啟 Vyutpatti 伺服器。`,
+    });
+  });
   app.get('*', (_req, res) => {
     res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(clientDist, 'index.html'));

@@ -262,11 +262,14 @@ export function FloatingKbAssistant({
   // Local Ollama auto-detection (free 0-Token backend)
   const [ollamaStatus, setOllamaStatus] = useState<LocalOllamaStatus | null>(null);
   const [checkingOllama, setCheckingOllama] = useState(false);
+  const [backendNeedsRestart, setBackendNeedsRestart] = useState(false);
+  const lastQuestionRef = useRef<string>('');
 
   const refreshOllamaStatus = useCallback(async () => {
     setCheckingOllama(true);
     try {
       const st = await fetchLocalOllamaStatusApi();
+      setBackendNeedsRestart(false);
       setOllamaStatus(st);
       setPrefs((prev) => {
         const next = { ...prev };
@@ -288,6 +291,7 @@ export function FloatingKbAssistant({
         return next;
       });
     } catch {
+      setBackendNeedsRestart(true);
       setOllamaStatus({
         running: false,
         baseUrl: 'http://127.0.0.1:11434',
@@ -516,9 +520,11 @@ export function FloatingKbAssistant({
 
   // Knowledge Base Ask (supports Free Local Ollama OR Cloud API)
   const handleSendChat = useCallback(
-    async (rawQuestion: string) => {
+    async (rawQuestion: string, forceLocalOverride?: boolean) => {
       const q = rawQuestion.trim();
       if (!q || streaming) return;
+      lastQuestionRef.current = q;
+      const runLocal = forceLocalOverride !== undefined ? forceLocalOverride : useLocalOllama;
       if (effectiveDocIds.length === 0 && !useCloudStore) {
         setChatError(
           t(
@@ -549,10 +555,10 @@ export function FloatingKbAssistant({
             selectedDocIds: effectiveDocIds,
             model,
             thinkingLevel: settings.defaultThinkingLevel || 'medium',
-            useCloudStore: useLocalOllama ? false : useCloudStore,
-            useGoogleSearch: useLocalOllama ? false : useGoogleSearch,
-            useLocalOllama,
-            localOllamaModel: useLocalOllama ? activeOllamaModel : undefined,
+            useCloudStore: runLocal ? false : useCloudStore,
+            useGoogleSearch: runLocal ? false : useGoogleSearch,
+            useLocalOllama: runLocal,
+            localOllamaModel: runLocal ? activeOllamaModel : undefined,
           },
           (event, data) => {
             const payload = data as Record<string, unknown>;
@@ -1379,19 +1385,28 @@ export function FloatingKbAssistant({
       )}
 
       {/* Toast / Error Banner */}
-      {(voiceStatusToast || voiceError) && (
+      {(backendNeedsRestart || voiceStatusToast || voiceError) && (
         <div
           className="px-3 py-1.5 text-[11px] border-b flex items-center justify-between gap-2 shrink-0"
           style={{
             borderColor: 'var(--border-subtle)',
-            backgroundColor: voiceError ? 'rgba(220, 38, 38, 0.10)' : 'var(--accent-soft)',
-            color: voiceError ? '#dc2626' : 'var(--accent)',
+            backgroundColor:
+              backendNeedsRestart || voiceError ? 'rgba(220, 38, 38, 0.10)' : 'var(--accent-soft)',
+            color: backendNeedsRestart || voiceError ? '#dc2626' : 'var(--accent)',
           }}
         >
-          <span className="truncate">{voiceError || voiceStatusToast}</span>
+          <span className="truncate">
+            {backendNeedsRestart
+              ? t(
+                  '偵測到 Vyutpatti 後端仍為舊進程，請重啟 Vyutpatti 後再刷新即可啟用免費本地模型。',
+                  'Vyutpatti backend needs restart to enable free local Ollama mode.',
+                )
+              : voiceError || voiceStatusToast}
+          </span>
           <button
             type="button"
             onClick={() => {
+              setBackendNeedsRestart(false);
               setVoiceError('');
               setVoiceStatusToast('');
             }}
@@ -1945,24 +1960,47 @@ export function FloatingKbAssistant({
 
             {chatError && (
               <div
-                className="rounded-xl border px-3 py-2 text-[11.5px] flex items-center justify-between gap-2"
+                className="rounded-xl border px-3 py-2 text-[11.5px] space-y-2"
                 style={{
                   backgroundColor: 'var(--accent-soft)',
                   borderColor: 'var(--accent)',
                   color: 'var(--accent)',
                 }}
               >
-                <span>{chatError}</span>
-                {chatError.includes('API Key') && (
+                <div className="flex items-start justify-between gap-2">
+                  <span className="leading-relaxed">{chatError}</span>
+                  {chatError.includes('API Key') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (pipWindow) window.focus();
+                        onOpenSettings();
+                      }}
+                      className="underline shrink-0 cursor-pointer"
+                    >
+                      {t('前往設定', 'Settings')}
+                    </button>
+                  )}
+                </div>
+                {ollamaReady && !useLocalOllama && /429|rate limit|quota/i.test(chatError) && (
                   <button
                     type="button"
                     onClick={() => {
-                      if (pipWindow) window.focus();
-                      onOpenSettings();
+                      updatePrefs({ aiBackend: 'local_ollama', userExplicitBackend: true });
+                      if (lastQuestionRef.current) {
+                        void handleSendChat(lastQuestionRef.current, true);
+                      }
                     }}
-                    className="underline shrink-0 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                    style={{ backgroundColor: '#10b981', color: '#ffffff' }}
                   >
-                    {t('前往設定', 'Settings')}
+                    <Cpu className="w-3 h-3" />
+                    <span>
+                      {t(
+                        `改用免費本地 Ollama (${activeOllamaModel}) 立即重試`,
+                        `Retry with Free Local Ollama (${activeOllamaModel})`,
+                      )}
+                    </span>
                   </button>
                 )}
               </div>
