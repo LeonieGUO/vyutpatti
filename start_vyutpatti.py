@@ -81,9 +81,14 @@ def find_free_port(preferred: int) -> int:
 
 
 def main() -> None:
+    server_entry_path = PROJECT_ROOT / "server" / "dist" / "index.js"
+    dist_mtime_ms = int(server_entry_path.stat().st_mtime * 1000) if server_entry_path.exists() else 0
+
     st = get_health(PREFERRED_PORT)
     if st and st.get("app") == "vyutpatti":
-        if st.get("version") == REQUIRED_VERSION:
+        started_at_ms = int(st.get("startedAtMs") or 0)
+        is_fresh = st.get("version") == REQUIRED_VERSION and started_at_ms >= dist_mtime_ms
+        if is_fresh:
             webbrowser.open(f"http://127.0.0.1:{PREFERRED_PORT}")
             return
         shutdown_server(PREFERRED_PORT)
