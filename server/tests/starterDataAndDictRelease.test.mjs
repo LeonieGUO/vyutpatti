@@ -53,8 +53,8 @@ test('Fresh installation hides DW Blogs, seeds Ma 2025 open-access paper, and se
   assert.equal(jygVerified.length, 177, 'Should seed all 177 verified Juyongguan corpus entries');
   assert.equal(
     keys.length,
-    2176,
-    'Should seed 2176 total starter corpus entries (177 Juyongguan + 116 Suijin + 69 Ezang 15 + 1814 tinbreaker/tangut-text)',
+    3532,
+    'Should seed 3532 total starter corpus entries (177 Juyongguan + 116 Suijin + 69 Ezang 15 + 3170 Leilin & tinbreaker/tangut-text)',
   );
 
   // Parallel edition should be available even without a user parallel_editions.json
