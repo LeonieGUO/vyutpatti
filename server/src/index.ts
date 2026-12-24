@@ -43,6 +43,10 @@ import {
 import { getLibraryCompositionSummary } from './libraryMeterService.js';
 import { applyAppUpdate, checkAppUpdate } from './appUpdateService.js';
 import {
+  checkVoxFiguraStatus,
+  synthesizeWithVoxFigura,
+} from './voxfiguraBridgeService.js';
+import {
   getCachedDwBlogs,
   htmlToAcademicMarkdown,
   syncDwBlogs,
@@ -1293,11 +1297,13 @@ app.get('/api/settings', (_req, res) => {
     apiKey: undefined,
     openaiApiKey: undefined,
     webdavPassword: undefined,
+    voxfiguraToken: undefined,
     hasStoredApiKey: Boolean(settings.apiKey),
     hasEnvApiKey: hasEnvKey,
     hasStoredOpenAiKey: Boolean(settings.openaiApiKey),
     maskedOpenAiKey,
     hasWebDavPassword: Boolean(settings.webdavPassword),
+    hasVoxFiguraToken: Boolean(settings.voxfiguraToken),
     hasApiKey: Boolean(resolveApiKey() || hasOpenAiCompatKey()),
     activeProvider: getActiveAiProvider(),
     maskedApiKey: maskedKey,
@@ -1319,6 +1325,9 @@ app.put('/api/settings', (req, res) => {
   if (update.webdavPassword === undefined) {
     delete update.webdavPassword;
   }
+  if (update.voxfiguraToken === undefined) {
+    delete update.voxfiguraToken;
+  }
   const saved = saveSettings(update);
   const hasEnvKey = Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
   const maskedKey = saved.apiKey
@@ -1332,11 +1341,13 @@ app.put('/api/settings', (req, res) => {
     apiKey: undefined,
     openaiApiKey: undefined,
     webdavPassword: undefined,
+    voxfiguraToken: undefined,
     hasStoredApiKey: Boolean(saved.apiKey),
     hasEnvApiKey: hasEnvKey,
     hasStoredOpenAiKey: Boolean(saved.openaiApiKey),
     maskedOpenAiKey,
     hasWebDavPassword: Boolean(saved.webdavPassword),
+    hasVoxFiguraToken: Boolean(saved.voxfiguraToken),
     hasApiKey: Boolean(resolveApiKey() || hasOpenAiCompatKey()),
     activeProvider: getActiveAiProvider(),
     maskedApiKey: maskedKey,
@@ -4584,6 +4595,62 @@ app.delete('/api/ud/treebanks/:id', (req, res) => {
     res.json({ ok: true, treebanks: listUdTreebanks() });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '刪除樹庫失敗。' });
+  }
+});
+
+// --- Tangut Speech: Optional Local VoxFigura Neural Engine Bridge ---
+app.get('/api/tangut-voice/voxfigura/status', async (req, res) => {
+  try {
+    const url = typeof req.query.url === 'string' && req.query.url.trim() ? req.query.url.trim() : undefined;
+    const status = await checkVoxFiguraStatus(url);
+    res.json(status);
+  } catch (err) {
+    res.status(400).json({
+      reachable: false,
+      enabled: false,
+      url: String(req.query.url || ''),
+      synthMode: 'neural',
+      neuralReady: false,
+      physicalReady: false,
+      latencyMs: 0,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+});
+
+app.post('/api/tangut-voice/voxfigura/test', async (req, res) => {
+  try {
+    const url = typeof req.body?.url === 'string' && req.body.url.trim() ? req.body.url.trim() : undefined;
+    const token = typeof req.body?.token === 'string' ? req.body.token : undefined;
+    const status = await checkVoxFiguraStatus(url, token);
+    res.json(status);
+  } catch (err) {
+    res.status(400).json({
+      reachable: false,
+      enabled: false,
+      url: String(req.body?.url || ''),
+      synthMode: 'neural',
+      neuralReady: false,
+      physicalReady: false,
+      latencyMs: 0,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+});
+
+app.post('/api/tangut-voice/voxfigura/synthesize', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const result = await synthesizeWithVoxFigura({
+      feet: body.feet,
+      voice: body.voice === 'female' ? 'female' : 'male',
+      rate: Number(body.rate) || 0.92,
+      synthMode: body.synthMode === 'physical' ? 'physical' : (body.synthMode === 'neural' ? 'neural' : undefined),
+    });
+    res.json(result);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'VoxFigura 本機合成失敗。';
+    res.status(502).json({ ok: false, error: message });
   }
 });
 

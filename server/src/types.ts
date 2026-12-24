@@ -402,6 +402,11 @@ export interface AppSettings {
   autoHmstTitle?: boolean;
   localTangutGlosserEnabled?: boolean;
   localTangutGlosserUrl?: string;
+  /** Optional local VoxFigura neural vocal-tract sidecar engine (user-installed, default http://127.0.0.1:8765) */
+  voxfiguraEnabled?: boolean;
+  voxfiguraUrl?: string;
+  voxfiguraToken?: string;
+  voxfiguraSynthMode?: 'neural' | 'physical';
   cloudFileSearchStoreName?: string;
   gcpProjectId?: string;
   gcpBillingAccountId?: string;

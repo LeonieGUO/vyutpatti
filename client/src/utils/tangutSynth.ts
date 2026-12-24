@@ -13,11 +13,13 @@
 
 export type TangutPhonSystem = 'gx202411' | 'ghc';
 export type TangutVoiceGender = 'male' | 'female';
+export type TangutSpeechEngineMode = 'auto' | 'chimera' | 'voxfigura';
 
 export interface TangutSynthPrefs {
   system: TangutPhonSystem;
   voice: TangutVoiceGender;
   rate: number;
+  engine: TangutSpeechEngineMode;
 }
 
 export interface TangutSynthState {
@@ -27,6 +29,9 @@ export interface TangutSynthState {
   ipa: string;
   system: TangutPhonSystem;
   voice: TangutVoiceGender;
+  activeEngine?: 'chimera' | 'voxfigura';
+  engineBadge?: string;
+  fallbackNotice?: string;
   error?: string;
   prefs: TangutSynthPrefs;
 }
@@ -128,6 +133,7 @@ const DEFAULT_PREFS: TangutSynthPrefs = {
   system: 'gx202411',
   voice: 'male',
   rate: 0.92,
+  engine: 'auto',
 };
 
 function loadPrefs(): TangutSynthPrefs {
@@ -135,10 +141,13 @@ function loadPrefs(): TangutSynthPrefs {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_PREFS };
     const p = JSON.parse(raw);
+    const engine: TangutSpeechEngineMode =
+      p.engine === 'chimera' || p.engine === 'voxfigura' || p.engine === 'auto' ? p.engine : 'auto';
     return {
       system: p.system === 'ghc' ? 'ghc' : 'gx202411',
       voice: p.voice === 'female' ? 'female' : 'male',
       rate: [0.72, 0.92, 1.08].includes(Number(p.rate)) ? Number(p.rate) : 0.92,
+      engine,
     };
   } catch {
     return { ...DEFAULT_PREFS };
@@ -852,6 +861,13 @@ function writeGesturesToMem(memBuf: ArrayBuffer, byteOffset: number, gestures: r
   return n;
 }
 
+function base64ToArrayBuffer(b64: string): ArrayBuffer {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
 class TangutSpeechEngine {
   private prefs: TangutSynthPrefs = loadPrefs();
   private wasmExports: ChimeraExports | null = null;
@@ -862,7 +878,8 @@ class TangutSpeechEngine {
   private activeSource: AudioBufferSourceNode | null = null;
   private activeKey: string | null = null;
   private playSeq = 0;
-  private cache = new Map<string, { buffer: AudioBuffer; ipa: string }>();
+  private cache = new Map<string, { buffer: AudioBuffer; ipa: string; activeEngine: 'chimera' | 'voxfigura'; engineBadge: string }>();
+  private voxProbeCache: { checkedAt: number; usable: boolean; enabled: boolean } | null = null;
   private listeners = new Set<(state: TangutSynthState) => void>();
   private state: TangutSynthState = {
     status: 'idle',
@@ -882,12 +899,24 @@ class TangutSpeechEngine {
     return { ...this.prefs };
   }
 
+  invalidateVoxFiguraCache() {
+    this.voxProbeCache = null;
+  }
+
   setPrefs(patch: Partial<TangutSynthPrefs>): TangutSynthPrefs {
+    const nextEngine: TangutSpeechEngineMode =
+      patch.engine === 'chimera' || patch.engine === 'voxfigura' || patch.engine === 'auto'
+        ? patch.engine
+        : this.prefs.engine;
     this.prefs = {
       system: patch.system === 'ghc' ? 'ghc' : (patch.system === 'gx202411' ? 'gx202411' : this.prefs.system),
       voice: patch.voice === 'female' ? 'female' : (patch.voice === 'male' ? 'male' : this.prefs.voice),
       rate: patch.rate != null ? Number(patch.rate) : this.prefs.rate,
+      engine: nextEngine,
     };
+    if (patch.engine) {
+      this.voxProbeCache = null;
+    }
     savePrefs(this.prefs);
     this.emit({ ...this.state, system: this.prefs.system, voice: this.prefs.voice, prefs: { ...this.prefs } });
     return { ...this.prefs };
@@ -982,13 +1011,95 @@ class TangutSpeechEngine {
   }
 
   makeKey(text: string, reading?: string): string {
-    return `${this.prefs.system}|${this.prefs.voice}|${this.prefs.rate}|${text}|${reading || ''}`;
+    return `${this.prefs.engine}|${this.prefs.system}|${this.prefs.voice}|${this.prefs.rate}|${text}|${reading || ''}`;
+  }
+
+  private async canUseVoxFiguraAuto(): Promise<boolean> {
+    const now = Date.now();
+    if (this.voxProbeCache && now - this.voxProbeCache.checkedAt < 15_000) {
+      return this.voxProbeCache.usable;
+    }
+    try {
+      const res = await fetch('/api/tangut-voice/voxfigura/status');
+      if (!res.ok) {
+        this.voxProbeCache = { checkedAt: now, usable: false, enabled: false };
+        return false;
+      }
+      const data = await res.json();
+      const usable = Boolean(data?.enabled && data?.reachable && (data?.neuralReady || data?.physicalReady));
+      this.voxProbeCache = { checkedAt: now, usable, enabled: Boolean(data?.enabled) };
+      return usable;
+    } catch {
+      this.voxProbeCache = { checkedAt: now, usable: false, enabled: false };
+      return false;
+    }
+  }
+
+  private buildIpaDisplay(feet: ParsedSyllable[][]): string {
+    const ipaParts: string[] = [];
+    for (let fIdx = 0; fIdx < feet.length; fIdx++) {
+      const foot = feet[fIdx];
+      if (!foot.length) continue;
+      const toneSpecs = assignProsodicTones(foot, fIdx, feet.length);
+      ipaParts.push(foot.map((syl, sIdx) => syl.ipaDisplay + toneSpecs[sIdx].mark).join('.'));
+    }
+    return `[${ipaParts.join('  ')}]`;
+  }
+
+  private async synthesizeViaVoxFigura(
+    feet: ParsedSyllable[][],
+    voice: TangutVoiceGender,
+    rate: number,
+    ctx: AudioContext,
+  ): Promise<{ buffer: AudioBuffer; ipa: string; engineBadge: string }> {
+    const payloadFeet = feet.map((foot, fIdx) => {
+      const toneSpecs = assignProsodicTones(foot, fIdx, feet.length);
+      return foot.map((syl, sIdx) => ({
+        toneStart: toneSpecs[sIdx].start,
+        toneMid: toneSpecs[sIdx].mid,
+        toneEnd: toneSpecs[sIdx].end,
+        onsetVoicing: syl.onsetVoicing,
+        tense: syl.tense,
+        enclitic: Boolean(toneSpecs[sIdx].enclitic),
+        segments: syl.segments.map((seg) => ({
+          ipa: seg.ipa,
+          durSec: seg.dur ?? 0,
+          role: seg.role,
+          aspirated: seg.aspirated,
+          vot: seg.vot,
+          uvularized: seg.uvularized,
+          pharyngeal: seg.pharyngeal,
+          retro: seg.retro,
+          tense: seg.tense,
+          nasalized: seg.nasalized,
+          breathy: seg.breathy,
+          palatalized: seg.palatalized,
+          nasalCoda: seg.nasalCoda,
+        })),
+      }));
+    });
+
+    const res = await fetch('/api/tangut-voice/voxfigura/synthesize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ feet: payloadFeet, voice, rate }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.ok || typeof data?.wavBase64 !== 'string') {
+      throw new Error(data?.error || `VoxFigura 本機引擎不可用 (HTTP ${res.status})`);
+    }
+    const wavBuf = base64ToArrayBuffer(data.wavBase64);
+    const audioBuf = await ctx.decodeAudioData(wavBuf.slice(0));
+    const msTag = data.modelMs ? ` · ${data.modelMs} ms` : '';
+    const badge = `${data.sourceBadge || 'VoxFigura 神經人聲'}${msTag}`;
+    return { buffer: audioBuf, ipa: this.buildIpaDisplay(feet), engineBadge: badge };
   }
 
   async speak(text: string, reading?: string): Promise<void> {
     const system = this.prefs.system;
     const voice = this.prefs.voice;
     const rate = this.prefs.rate;
+    const engineMode = this.prefs.engine;
     const key = this.makeKey(text, reading);
 
     if (this.activeKey === key && (this.state.status === 'playing' || this.state.status === 'loading')) {
@@ -1013,27 +1124,68 @@ class TangutSpeechEngine {
 
     try {
       let cached = this.cache.get(key);
+      let fallbackNotice: string | undefined;
+
       if (!cached) {
-        const [e, pmap] = await Promise.all([this.ensureWasm(), this.ensurePronMap()]);
+        const pmap = await this.ensurePronMap();
         if (mySeq !== this.playSeq) return;
 
         const feet = this.resolveFeet(text, reading || '', pmap, system);
         if (!feet.length) throw new Error('找不到對應的西夏文擬音資料');
 
-        const plan = this.buildPlan(e, feet, voice, rate);
-        const sr = ctx.sampleRate >= 44100 ? ctx.sampleRate : TARGET_SR;
-        const pcm = await this.renderPCM(e, plan, sr);
-        if (mySeq !== this.playSeq) return;
+        let shouldTryVox = false;
+        if (engineMode === 'voxfigura') {
+          shouldTryVox = true;
+        } else if (engineMode === 'auto') {
+          shouldTryVox = await this.canUseVoxFiguraAuto();
+          if (mySeq !== this.playSeq) return;
+        }
 
-        const audioBuf = ctx.createBuffer(1, pcm.length, sr);
-        audioBuf.getChannelData(0).set(pcm);
+        if (shouldTryVox) {
+          try {
+            const voxRes = await this.synthesizeViaVoxFigura(feet, voice, rate, ctx);
+            if (mySeq !== this.playSeq) return;
+            cached = {
+              buffer: voxRes.buffer,
+              ipa: voxRes.ipa,
+              activeEngine: 'voxfigura',
+              engineBadge: voxRes.engineBadge,
+            };
+          } catch (voxErr) {
+            this.voxProbeCache = { checkedAt: Date.now(), usable: false, enabled: true };
+            fallbackNotice =
+              engineMode === 'voxfigura'
+                ? `本機 VoxFigura 未連線（${voxErr instanceof Error ? voxErr.message : '無法連線'}），已自動回退 CHIMERA WASM`
+                : '本機 VoxFigura 暫時離線，已自動回退 CHIMERA WASM';
+          }
+        }
 
-        cached = { buffer: audioBuf, ipa: plan.ipa };
+        if (!cached) {
+          const e = await this.ensureWasm();
+          if (mySeq !== this.playSeq) return;
+
+          const plan = this.buildPlan(e, feet, voice, rate);
+          const sr = ctx.sampleRate >= 44100 ? ctx.sampleRate : TARGET_SR;
+          const pcm = await this.renderPCM(e, plan, sr);
+          if (mySeq !== this.playSeq) return;
+
+          const audioBuf = ctx.createBuffer(1, pcm.length, sr);
+          audioBuf.getChannelData(0).set(pcm);
+          cached = {
+            buffer: audioBuf,
+            ipa: plan.ipa,
+            activeEngine: 'chimera',
+            engineBadge: 'CHIMERA WASM',
+          };
+        }
+
         if (this.cache.size >= 64) {
           const oldest = this.cache.keys().next().value;
           if (oldest) this.cache.delete(oldest);
         }
-        this.cache.set(key, cached);
+        if (!fallbackNotice) {
+          this.cache.set(key, cached);
+        }
       }
 
       if (mySeq !== this.playSeq) return;
@@ -1049,6 +1201,9 @@ class TangutSpeechEngine {
         ipa: cached.ipa,
         system,
         voice,
+        activeEngine: cached.activeEngine,
+        engineBadge: cached.engineBadge,
+        fallbackNotice,
         prefs: { ...this.prefs },
       });
 
@@ -1063,6 +1218,7 @@ class TangutSpeechEngine {
             ipa: '',
             system: this.prefs.system,
             voice: this.prefs.voice,
+            fallbackNotice,
             prefs: { ...this.prefs },
           });
         }

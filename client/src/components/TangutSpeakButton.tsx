@@ -75,7 +75,7 @@ export function TangutSpeakButton({
 
 export function TangutVoiceControls() {
   const st = useTangutSynthState();
-  const { system, voice, rate } = st.prefs;
+  const { system, voice, rate, engine } = st.prefs;
 
   return (
     <div
@@ -85,7 +85,7 @@ export function TangutVoiceControls() {
       <div className="flex flex-wrap items-center gap-2 min-w-0">
         <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
           <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-          <span>西夏語物理聲道朗讀（Chimera WASM · 龔勳 2025「首平最高」調型 · 0 Token）</span>
+          <span>西夏語發音（龔勳 2025「首平最高」調型 · CHIMERA / VoxFigura 雙引擎）</span>
         </span>
         {(st.status === 'playing' || st.status === 'loading') && (
           <span
@@ -97,6 +97,9 @@ export function TangutVoiceControls() {
             }}
           >
             <span>{st.status === 'loading' ? '合成中…' : st.ipa}</span>
+            {st.status === 'playing' && st.engineBadge && (
+              <span className="text-[10px] opacity-85 font-sans">[{st.engineBadge}]</span>
+            )}
             <button
               type="button"
               onClick={() => tangutSynth.stop()}
@@ -104,6 +107,11 @@ export function TangutVoiceControls() {
             >
               停止
             </button>
+          </span>
+        )}
+        {st.fallbackNotice && st.status !== 'error' && (
+          <span className="text-[10.5px]" style={{ color: '#fcd34d' }}>
+            {st.fallbackNotice}
           </span>
         )}
         {st.status === 'error' && st.error && (
@@ -114,6 +122,41 @@ export function TangutVoiceControls() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div
+          className="inline-flex items-center gap-0.5 p-0.5 rounded-lg"
+          style={{ backgroundColor: 'rgba(0,0,0,0.22)', border: '1px solid var(--border-hairline)' }}
+          title="選擇西夏語語音引擎：自動（偵測到本機 VoxFigura 即用神經人聲，否則秒回退 CHIMERA）"
+        >
+          {(
+            [
+              { id: 'auto' as const, label: '自動' },
+              { id: 'chimera' as const, label: 'CHIMERA' },
+              { id: 'voxfigura' as const, label: 'VoxFigura' },
+            ]
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => tangutSynth.setPrefs({ engine: item.id })}
+              className="px-2 py-0.5 rounded-md text-[11px] cursor-pointer transition"
+              style={
+                engine === item.id
+                  ? {
+                      backgroundColor:
+                        item.id === 'voxfigura'
+                          ? 'rgba(52, 211, 153, 0.18)'
+                          : 'rgba(231, 201, 138, 0.18)',
+                      color: item.id === 'voxfigura' ? '#6ee7b7' : 'var(--accent)',
+                      fontWeight: 500,
+                    }
+                  : { color: 'var(--text-muted)' }
+              }
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
         <div
           className="inline-flex items-center gap-0.5 p-0.5 rounded-lg"
           style={{ backgroundColor: 'rgba(0,0,0,0.22)', border: '1px solid var(--border-hairline)' }}
