@@ -69,7 +69,7 @@ Evaluated on an **Apple M4 (16 GB Unified Memory)** using dual splits:
 ### 3B. Open-Source Tangut-Native Base & Reasoning LLM (`Vyutpatti-Tangut-4B` · A100 BF16)
 
 > **Standalone Open-Source Repository (Apache-2.0)**: **[`github.com/LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut)** — open-source Tangut-native base and reasoning LLM pipeline for Tangut philology (training scripts, open-licensed datasets, Colab notebooks, and `Tangut-Bench` evaluation reports).  
-> **Hugging Face Model Weights**: [`XiajieGuo/vyutpatti-tangut-4b-base`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-base) · [`XiajieGuo/vyutpatti-tangut-4b-sft`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft) · [`XiajieGuo/vyutpatti-tangut-4b-rlvr`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr) · [`XiajieGuo/vyutpatti-tangut-4b-sft-v1.3`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v1.3)
+> **Hugging Face Model Weights**: [`XiajieGuo/vyutpatti-tangut-4b-base`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-base) · [`XiajieGuo/vyutpatti-tangut-4b-sft`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft) · [`XiajieGuo/vyutpatti-tangut-4b-rlvr`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr) · [`XiajieGuo/vyutpatti-tangut-4b-sft-v1.4`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v1.4)
 
 To provide an open-source (Apache-2.0) Tangut-native model trained exclusively on public-domain historical texts and open-licensed resources (excluding copyrighted modern monographs), `Vyutpatti-Tangut-4B` extends `Qwen/Qwen3-4B` through four stages on a single **NVIDIA A100-SXM4-40GB (BF16)**:
 
@@ -79,19 +79,19 @@ To provide an open-source (Apache-2.0) Tangut-native model trained exclusively o
 | **Stage 2 · Continual Pretraining (`vyutpatti-tangut-4b-base`)** | **10,051 open documents** (`2,315` packed 1,024-token blocks × 3 epochs = `7.11M` tokens; `124,865` Tangut characters across *Leilin*, *Suijin*, *Ezang 15*, *Juyongguan* 1345 CE, *Wenhai* 97 rhymes + 11 mixed classes, `UD_Tangut-MiCA`, `semakosa` `GX2024.11`, and open lexicons); unfrozen `embed_tokens` + LoRA `r=64` (`536.3M` trainable params / `11.73%`); **`cpt_train_loss = 0.9464`** (`36.2 min`) |
 | **Stage 3 · 7-Task Multi-Task SFT (`vyutpatti-tangut-4b-sft`)** | **13,756 train / 723 valid** open examples across 7 philological tasks; **`sft_train_loss = 0.2114`**, **`sft_eval_loss = 0.1989`** (`2h 34m`) |
 | **Stage 4 · Verifiable RLVR / GRPO (`vyutpatti-tangut-4b-rlvr`)** | **320 balanced prompts** × 4 rollouts scored by 4 deterministic Python verifiers (1-to-1 Leipzig alignment, `GX2024.11` table lookup, manuscript `□` restoration, single-root CoNLL-U validity); **`grpo_loss = 0.0003`** (`51.1 min`) |
-| **v1.3 Continual SFT · Clean *Leilin* (`vyutpatti-tangut-4b-sft-v1.3`)** | Replaced all legacy mechanical-gloss *Leilin* samples in `open_sft_train/valid` & `tangut_bench` with the Vols. 2–10 *Leilin* corpus OCR’d from woodblock plates published in Shi Jinbo, Huang Zhenhua & Nie Hongyin, *Leilin yanjiu* (《類林研究》, Ningxia People’s Publishing House, 1993; compiled by Yu Lizheng) (**2,835 train / 80 valid** + **1,400 open replay**, NVIDIA L4 BF16, LoRA `r=32`, 2 epochs); **`sft_train_loss = 0.2724`**, **`sft_eval_loss = 0.2518`** (`54.6 min`); held-out 30-item *Leilin* boilerplate rate **`84.1% → 0.0%`**, valid gloss **`100%`**, exact 1:1 alignment **`93.33%`** |
+| **v1.4 Continual SFT · Modern-Chinese Tangut-Syntax Edition (`vyutpatti-tangut-4b-sft-v1.4`)** | Retrained cleanly from `v1.2` on **NVIDIA A100-SXM4-80GB (BF16)** (`5,193` train / `206` valid, LoRA `r=32`, 2 epochs) using clear, fluent, Tangut-syntax-faithful **Modern Chinese** translations across *Leilin* (Vols. 2–10 OCR’d from Shi Jinbo, Huang Zhenhua & Nie Hongyin, *Leilin yanjiu*, 1993), Buddhist sutras (preserving Buddhist terminology), and *Suijin*, eliminating both legacy `逐字釋讀` boilerplate and pseudo-classical/archaic Chinese prose; **`sft_train_loss = 0.3176`**, **`sft_eval_loss = 0.3259`** (`26.9 min`); held-out 30-item *Leilin* boilerplate **`0.0%`**, archaic style **`0.0%`**, valid gloss **`100%`**, exact 1:1 alignment **`93.33%`**; `Tangut-Bench` Macro **`42.36%`** (`+0.32 pts` over v1.3, Translation **`54.54%`**) |
 
 **`Tangut-Bench` Evaluation (150-Item Balanced Subset from 675 Held-Out Items, 30 per Task)**:
 
-| Task (`Tangut-Bench`, 30 items each) | Stock `Qwen/Qwen3-4B` | `v1.0` (CPT+SFT) | `v1.0` (+RLVR) | `v1.3` (Clean *Leilin* SFT) |
+| Task (`Tangut-Bench`, 30 items each) | Stock `Qwen/Qwen3-4B` | `v1.0` (CPT+SFT) | `v1.0` (+RLVR) | `v1.4` (Modern-ZH SFT) |
 |---|---:|---:|---:|---:|
 | **`GX2024.11` & *Wenhai* Phonology** | 0.00% | **84.67%** | 82.33% | 72.00% |
-| **Parallel Translation (Txg → Zh/En)** | 3.92% | 55.38% | **55.68%** | 50.84% |
-| **Zero-Lexicon Leipzig Glossing** | 0.00% | **43.05%** | **43.05%** | 42.70% |
-| **Universal Dependencies Parsing (CoNLL-U)** | 0.00% | 24.09% | **24.43%** | 23.84% |
-| **Manuscript Cloze Restoration (`□`)** | 6.00% | 12.33% | 12.33% | **20.83%** |
-| **5-Task Macro Average** | **1.98%** | **43.90%** (`22.2×`) | **43.57%** (`22.0×`) | **42.04%** (`21.2×`) |
-| **Held-Out *Leilin* (30 items · Boilerplate / Valid / 1:1 Align)** | — | — | — | **0.0% / 100% / 93.33%** |
+| **Parallel Translation (Txg → Zh/En)** | 3.92% | 55.38% | **55.68%** | 54.54% |
+| **Zero-Lexicon Leipzig Glossing** | 0.00% | 43.05% | 43.05% | **43.34%** |
+| **Universal Dependencies Parsing (CoNLL-U)** | 0.00% | 24.09% | **24.43%** | 23.24% |
+| **Manuscript Cloze Restoration (`□`)** | 6.00% | 12.33% | 12.33% | **18.67%** |
+| **5-Task Macro Average** | **1.98%** | **43.90%** (`22.2×`) | **43.57%** (`22.0×`) | **42.36%** (`21.4×`) |
+| **Held-Out *Leilin* (30 · Boilerplate / Archaic / 1:1 Align)** | — | — | — | **0.0% / 0.0% / 93.33%** |
 
 ---
 
@@ -168,7 +168,7 @@ To provide an open-source (Apache-2.0) Tangut-native model trained exclusively o
 ### 3B. 開源西夏語原生基座與推理大模型（`Vyutpatti-Tangut-4B` · A100 BF16）
 
 > **獨立開源專案倉庫（Apache-2.0）**：**[`github.com/LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut)** — 面向西夏語文學的開源西夏原生基座與推理大模型管線（含訓練程式碼、開放授權語料、Colab 筆記本與 `Tangut-Bench` 評測報告）。  
-> **Hugging Face 公開權重**：[`XiajieGuo/vyutpatti-tangut-4b-base`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-base) · [`XiajieGuo/vyutpatti-tangut-4b-sft`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft) · [`XiajieGuo/vyutpatti-tangut-4b-rlvr`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr) · [`XiajieGuo/vyutpatti-tangut-4b-sft-v1.3`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v1.3)
+> **Hugging Face 公開權重**：[`XiajieGuo/vyutpatti-tangut-4b-base`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-base) · [`XiajieGuo/vyutpatti-tangut-4b-sft`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft) · [`XiajieGuo/vyutpatti-tangut-4b-rlvr`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr) · [`XiajieGuo/vyutpatti-tangut-4b-sft-v1.4`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v1.4)
 
 為提供可合規以 **Apache-2.0 開源（僅使用公版古籍與開放授權資源、排除受版權保護之現代專著）** 的西夏語原生模型，`Vyutpatti-Tangut-4B` 於單張 **NVIDIA A100-SXM4-40GB（BF16）** 在 `Qwen/Qwen3-4B` 上完成四階段訓練：
 
@@ -178,19 +178,19 @@ To provide an open-source (Apache-2.0) Tangut-native model trained exclusively o
 | **第二階段 · 領域繼續預訓練（`vyutpatti-tangut-4b-base`）** | **10,051 篇開放授權／公版文獻**（`2,315` 個 1,024-token 打包序列 × 3 輪＝`711 萬` tokens，含 `124,865` 個西夏字；收錄《類林》《碎金》《俄藏15》《居庸關》1345 年刻石、《文海》平聲 97 韻與雜類 11 韻、`UD_Tangut-MiCA`、`semakosa` `GX2024.11` 及開放字詞表）；解凍 `embed_tokens`＋LoRA `r=64`（可訓練約 5.36 億參數／`11.73%`）；**`cpt_train_loss = 0.9464`**（36.2 分鐘） |
 | **第三階段 · 七任務語文學 SFT（`vyutpatti-tangut-4b-sft`）** | **13,756 訓練／723 驗證**覆蓋七項西夏語文學任務；**`sft_train_loss = 0.2114`**、**`sft_eval_loss = 0.1989`**（2 小時 34 分鐘） |
 | **第四階段 · 可驗證強化學習 / GRPO（`vyutpatti-tangut-4b-rlvr`）** | **320 題平衡題目** × 4 次採樣，以四組純 Python 確定性驗證器計分（1 對 1 萊比錫對齊、`GX2024.11` 查表、殘卷 `□` 補字、CoNLL-U 單根合法樹）；**`grpo_loss = 0.0003`**（51.1 分鐘） |
-| **v1.3 淨化《類林》續訓（`vyutpatti-tangut-4b-sft-v1.3`）** | 全面移除 `open_sft_train/valid` 與 `tangut_bench` 中舊版「逐字釋讀」《類林》樣本，改用 OCR 自〔唐〕于立政編纂、史金波・黃振華・聶鴻音著《類林研究》（寧夏人民出版社，1993）所公佈刻本圖片之卷二至卷十全本語料（**2,835 訓練／80 驗證**＋**1,400 條多任務防遺忘重放**，NVIDIA L4 BF16，LoRA `r=32`，2 epochs）；**`sft_train_loss = 0.2724`**、**`sft_eval_loss = 0.2518`**（54.6 分鐘）；《類林》留出 30 題實測套話率由 **`84.1%` 歸零至 `0.0%`**、四行格式合法率 **`100%`**、1 對 1 對齊率 **`93.33%`** |
+| **v1.4 現代漢語句法忠實版續訓（`vyutpatti-tangut-4b-sft-v1.4`）** | 自乾淨的 `v1.2` 檢查點起步，於 **NVIDIA A100-SXM4-80GB（BF16）** 以 **5,193 訓練／206 驗證**（LoRA `r=32`，2 epochs）全面重構為**曉暢明白、遵循西夏語句法的現代漢語**翻譯風格（涵蓋《類林》卷二至卷十、佛經與《碎金》；保留佛教術語與專有名詞，徹底消除偽文言「造古董」腔與舊版「逐字釋讀」套話）；**`sft_train_loss = 0.3176`**、**`sft_eval_loss = 0.3259`**（26.9 分鐘）；《類林》留出 30 題實測**套話率 `0.0%`、偽文言率 `0.0%`、四行格式合法率 `100%`、1 對 1 對齊率 `93.33%`**；`Tangut-Bench` 宏平均升至 **`42.36%`**（翻譯任務達 **`54.54%`**） |
 
 **`Tangut-Bench` 基準評測（自 675 題總集抽取 150 題平衡子集，每類 30 題）**：
 
-| 任務項目（`Tangut-Bench`，每類 30 題） | 原版 `Qwen/Qwen3-4B` | `v1.0` (CPT+SFT) | `v1.0` (+RLVR) | `v1.3`（淨化《類林》SFT） |
+| 任務項目（`Tangut-Bench`，每類 30 題） | 原版 `Qwen/Qwen3-4B` | `v1.0` (CPT+SFT) | `v1.0` (+RLVR) | `v1.4`（現代漢語 SFT） |
 |---|---:|---:|---:|---:|
 | **`GX2024.11` 音韻與《文海》韻類** | 0.00% | **84.67%** | 82.33% | 72.00% |
-| **對勘翻譯（夏 → 漢／英）** | 3.92% | 55.38% | **55.68%** | 50.84% |
-| **萊比錫四行標註（無詞典直出）** | 0.00% | **43.05%** | **43.05%** | 42.70% |
-| **UD 依存句法分析（CoNLL-U）** | 0.00% | 24.09% | **24.43%** | 23.84% |
-| **古籍殘卷缺字 `□` 補全** | 6.00% | 12.33% | 12.33% | **20.83%** |
-| **五任務宏平均（Macro Average）** | **1.98%** | **43.90%**（`22.2×`） | **43.57%**（`22.0×`） | **42.04%**（`21.2×`） |
-| **《類林》留出驗證（30 題 · 套話率 / 合法率 / 1對1對齊）** | — | — | — | **0.0% / 100% / 93.33%** |
+| **對勘翻譯（夏 → 漢／英）** | 3.92% | 55.38% | **55.68%** | 54.54% |
+| **萊比錫四行標註（無詞典直出）** | 0.00% | 43.05% | 43.05% | **43.34%** |
+| **UD 依存句法分析（CoNLL-U）** | 0.00% | 24.09% | **24.43%** | 23.24% |
+| **古籍殘卷缺字 `□` 補全** | 6.00% | 12.33% | 12.33% | **18.67%** |
+| **五任務宏平均（Macro Average）** | **1.98%** | **43.90%**（`22.2×`） | **43.57%**（`22.0×`） | **42.36%**（`21.4×`） |
+| **《類林》留出驗證（30 題 · 套話率 / 偽文言率 / 1對1對齊）** | — | — | — | **0.0% / 0.0% / 93.33%** |
 
 ---
 
