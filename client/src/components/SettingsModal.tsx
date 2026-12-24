@@ -15,6 +15,7 @@ import {
   Sparkles,
   Trash2,
   Type,
+  Volume2,
   X,
 } from 'lucide-react';
 import {
@@ -26,12 +27,14 @@ import {
   pushWebDavApi,
   switchStorageDirectory,
   testAiProviderApi,
+  testVoxFiguraApi,
   testWebDavApi,
   updateFlagrainModelApi,
   updateSettings,
 } from '../api';
 import { useI18n } from '../i18n';
-import type { AiProviderId, AppLanguage, AppSettings, FlagrainModelStatus, StorageInfo } from '../types';
+import { tangutSynth } from '../utils/tangutSynth';
+import type { AiProviderId, AppLanguage, AppSettings, FlagrainModelStatus, StorageInfo, VoxFiguraStatus } from '../types';
 
 interface SettingsModalProps {
   open: boolean;
@@ -83,6 +86,16 @@ export function SettingsModal({
     model?: string;
     error?: string;
   } | null>(null);
+  const [voxfiguraEnabled, setVoxfiguraEnabled] = useState(Boolean(settings.voxfiguraEnabled));
+  const [voxfiguraUrl, setVoxfiguraUrl] = useState(
+    settings.voxfiguraUrl || 'http://127.0.0.1:8765',
+  );
+  const [voxfiguraTokenInput, setVoxfiguraTokenInput] = useState('');
+  const [voxfiguraSynthMode, setVoxfiguraSynthMode] = useState<'neural' | 'physical'>(
+    settings.voxfiguraSynthMode === 'physical' ? 'physical' : 'neural',
+  );
+  const [testingVoxfigura, setTestingVoxfigura] = useState(false);
+  const [voxfiguraStatus, setVoxfiguraStatus] = useState<VoxFiguraStatus | null>(null);
   const [flagrainStatus, setFlagrainStatus] = useState<FlagrainModelStatus | null>(null);
   const [updatingFlagrain, setUpdatingFlagrain] = useState(false);
   const [flagrainMsg, setFlagrainMsg] = useState('');
@@ -138,6 +151,11 @@ export function SettingsModal({
     setEcoTokenMode(settings.ecoTokenMode !== false);
     setLocalTangutEnabled(Boolean(settings.localTangutGlosserEnabled));
     setLocalTangutUrl(settings.localTangutGlosserUrl || 'http://127.0.0.1:8765');
+    setVoxfiguraEnabled(Boolean(settings.voxfiguraEnabled));
+    setVoxfiguraUrl(settings.voxfiguraUrl || 'http://127.0.0.1:8765');
+    setVoxfiguraTokenInput('');
+    setVoxfiguraSynthMode(settings.voxfiguraSynthMode === 'physical' ? 'physical' : 'neural');
+    setVoxfiguraStatus(null);
     setLocalGlosserStatus(null);
     setFlagrainMsg('');
     if (open) {
@@ -208,6 +226,7 @@ export function SettingsModal({
         apiKey?: string;
         openaiApiKey?: string;
         webdavPassword?: string;
+        voxfiguraToken?: string;
       } = {
         appLanguage,
         aiProvider,
@@ -225,6 +244,9 @@ export function SettingsModal({
         ecoTokenMode,
         localTangutGlosserEnabled: localTangutEnabled,
         localTangutGlosserUrl: localTangutUrl.trim() || 'http://127.0.0.1:8765',
+        voxfiguraEnabled,
+        voxfiguraUrl: voxfiguraUrl.trim() || 'http://127.0.0.1:8765',
+        voxfiguraSynthMode,
         theme,
         fontSize,
         lineHeight,
@@ -239,11 +261,16 @@ export function SettingsModal({
       if (webdavPasswordInput.trim()) {
         patch.webdavPassword = webdavPasswordInput.trim();
       }
+      if (voxfiguraTokenInput.trim()) {
+        patch.voxfiguraToken = voxfiguraTokenInput.trim();
+      }
       const next = await updateSettings(patch);
+      tangutSynth.invalidateVoxFiguraCache();
       onSaved(next);
       setApiKeyInput('');
       setOpenaiApiKeyInput('');
       setWebdavPasswordInput('');
+      setVoxfiguraTokenInput('');
       setSavedToast(true);
       setTimeout(() => setSavedToast(false), 1800);
     } finally {
@@ -945,6 +972,196 @@ export function SettingsModal({
                   {flagrainMsg}
                 </div>
               )}
+            </div>
+          </section>
+
+          {/* Local VoxFigura Neural Speech Engine Bridge (Optional External Sidecar) */}
+          <section className="space-y-2.5 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+            <h3
+              className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 m-0"
+              style={{ color: 'var(--accent)' }}
+            >
+              <Volume2 className="w-3.5 h-3.5" />
+              西夏語高音質本機發音引擎（VoxFigura 外部橋接 · 選用）
+            </h3>
+
+            <div
+              className="rounded-xl border p-3 space-y-2.5 text-xs"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+              }}
+            >
+              <p className="m-0 leading-relaxed text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
+                透過本機 HTTP 介面串接您自行安裝的官方{' '}
+                <a
+                  href="https://github.com/Nephelium/VoxFigura"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  VoxFigura
+                </a>{' '}
+                引擎（<code>IPA2Tract-Lite + Tract2Vox-Lite</code> 24 kHz 神經聲碼器）。Vyutpatti 保留自有{' '}
+                <code>GX202411 / GHC</code> 與龔勳 (2025)「首平最高」調型前端；未啟動 VoxFigura 時將自動秒回退至內建 CHIMERA WASM。
+              </p>
+
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={voxfiguraEnabled}
+                  onChange={(e) => setVoxfiguraEnabled(e.target.checked)}
+                  className="accent-[var(--accent)]"
+                />
+                <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                  在「自動」模式下優先使用本機 VoxFigura 神經人聲引擎
+                </span>
+              </label>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] mb-1" style={{ color: 'var(--text-muted)' }}>
+                    VoxFigura 本機引擎位址（預設 <code>http://127.0.0.1:8765</code>）
+                  </label>
+                  <input
+                    type="text"
+                    value={voxfiguraUrl}
+                    onChange={(e) => setVoxfiguraUrl(e.target.value)}
+                    placeholder="http://127.0.0.1:8765"
+                    className="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono focus:outline-none"
+                    style={{
+                      backgroundColor: 'var(--bg-elevated)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--text-primary)',
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] mb-1" style={{ color: 'var(--text-muted)' }}>
+                    選用引擎令牌（<code>X-VoxFigura-Engine-Token</code>，若未啟用可留空）
+                  </label>
+                  <input
+                    type="password"
+                    value={voxfiguraTokenInput}
+                    onChange={(e) => setVoxfiguraTokenInput(e.target.value)}
+                    placeholder={settings.hasVoxFiguraToken ? '已儲存令牌（留空維持不變）' : '留空或貼上 .cache/local-engine.token'}
+                    className="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono focus:outline-none"
+                    style={{
+                      backgroundColor: 'var(--bg-elevated)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--text-primary)',
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="inline-flex items-center gap-1">
+                  {(
+                    [
+                      { id: 'neural' as const, label: 'Tract2Vox-Lite 神經人聲' },
+                      { id: 'physical' as const, label: 'VTL 2.4 物理聲道' },
+                    ]
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setVoxfiguraSynthMode(m.id)}
+                      className="px-2.5 py-1 rounded-lg border text-[11px] cursor-pointer transition"
+                      style={
+                        voxfiguraSynthMode === m.id
+                          ? {
+                              backgroundColor: 'rgba(231, 201, 138, 0.16)',
+                              borderColor: 'var(--accent)',
+                              color: 'var(--accent)',
+                              fontWeight: 500,
+                            }
+                          : {
+                              backgroundColor: 'transparent',
+                              borderColor: 'var(--border-strong)',
+                              color: 'var(--text-muted)',
+                            }
+                      }
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={testingVoxfigura}
+                  onClick={async () => {
+                    setTestingVoxfigura(true);
+                    setVoxfiguraStatus(null);
+                    try {
+                      const st = await testVoxFiguraApi({
+                        url: voxfiguraUrl.trim() || 'http://127.0.0.1:8765',
+                        token: voxfiguraTokenInput.trim() || undefined,
+                      });
+                      setVoxfiguraStatus(st);
+                    } catch (err) {
+                      setVoxfiguraStatus({
+                        reachable: false,
+                        enabled: voxfiguraEnabled,
+                        url: voxfiguraUrl.trim() || 'http://127.0.0.1:8765',
+                        synthMode: voxfiguraSynthMode,
+                        neuralReady: false,
+                        physicalReady: false,
+                        latencyMs: 0,
+                        error: err instanceof Error ? err.message : '連線測試失敗',
+                      });
+                    } finally {
+                      setTestingVoxfigura(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs cursor-pointer transition"
+                  style={{
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--accent)',
+                    backgroundColor: 'rgba(231, 201, 138, 0.08)',
+                  }}
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${testingVoxfigura ? 'animate-spin' : ''}`} />
+                  {testingVoxfigura ? '偵測中…' : '測試本機連線'}
+                </button>
+              </div>
+
+              {voxfiguraStatus && (
+                <div
+                  className="rounded-lg px-2.5 py-2 text-[11.5px] leading-relaxed"
+                  style={{
+                    backgroundColor: voxfiguraStatus.reachable
+                      ? 'rgba(52, 211, 153, 0.12)'
+                      : 'rgba(245, 158, 11, 0.10)',
+                    color: voxfiguraStatus.reachable ? '#6ee7b7' : '#fcd34d',
+                    border: `1px solid ${
+                      voxfiguraStatus.reachable
+                        ? 'rgba(52, 211, 153, 0.30)'
+                        : 'rgba(245, 158, 11, 0.28)'
+                    }`,
+                  }}
+                >
+                  {voxfiguraStatus.reachable ? (
+                    <>
+                      ✓ 已連線至本機 VoxFigura（{voxfiguraStatus.service || 'vocalcut-engine'} ·{' '}
+                      {voxfiguraStatus.latencyMs} ms）｜神經人聲：
+                      {voxfiguraStatus.neuralReady ? '就緒' : '未載入'} · VTL 物理：
+                      {voxfiguraStatus.physicalReady ? '就緒' : '未載入'}
+                    </>
+                  ) : (
+                    <>
+                      尚未偵測到本機 VoxFigura（{voxfiguraStatus.error || '未啟動'}）。
+                      {voxfiguraStatus.hint || '請先於本機啟動 VoxFigura 引擎（npm run engine 或桌面版），未啟動時朗讀會自動使用內建 CHIMERA WASM。'}
+                    </>
+                  )}
+                </div>
+              )}
+
+              <p className="m-0 text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                提示：若您同時啟用本機 MLX 西夏語解讀伺服器（同為 8765 埠），可在啟動 VoxFigura 時改用其他埠號（如 8766）並填入上方欄位。
+              </p>
             </div>
           </section>
 

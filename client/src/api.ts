@@ -56,6 +56,7 @@ import type {
   UdCrossLinguisticResponse,
   UdTreebankMeta,
   UsageDashboardSummary,
+  VoxFiguraStatus,
   ConlluSentence,
   GrewSearchResponse,
 } from './types';
@@ -84,6 +85,7 @@ export async function updateSettings(
     apiKey?: string;
     openaiApiKey?: string;
     webdavPassword?: string;
+    voxfiguraToken?: string;
   },
 ): Promise<AppSettings> {
   const res = await fetch('/api/settings', {
@@ -119,6 +121,24 @@ export async function testWebDavApi(payload: {
     body: JSON.stringify(payload),
   });
   return handleJson(res);
+}
+
+export async function fetchVoxFiguraStatusApi(url?: string): Promise<VoxFiguraStatus> {
+  const qs = url ? `?url=${encodeURIComponent(url)}` : '';
+  const res = await fetch(`/api/tangut-voice/voxfigura/status${qs}`);
+  return handleJson<VoxFiguraStatus>(res);
+}
+
+export async function testVoxFiguraApi(payload: {
+  url?: string;
+  token?: string;
+}): Promise<VoxFiguraStatus> {
+  const res = await fetch('/api/tangut-voice/voxfigura/test', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<VoxFiguraStatus>(res);
 }
 
 export async function pushWebDavApi(payload?: {

@@ -770,6 +770,21 @@ export interface CursiveOcrModelStatus {
   attribution?: string;
 }
 
+export interface VoxFiguraStatus {
+  reachable: boolean;
+  enabled: boolean;
+  url: string;
+  synthMode: 'neural' | 'physical';
+  service?: string;
+  neuralReady: boolean;
+  physicalReady: boolean;
+  ipa2TractLoaded?: boolean;
+  tract2VoxLoaded?: boolean;
+  latencyMs: number;
+  error?: string;
+  hint?: string;
+}
+
 export interface FlagrainModelStatus {
   installed: boolean;
   repoDir: string;
@@ -1140,6 +1155,10 @@ export interface AppSettings {
   autoHmstTitle?: boolean;
   localTangutGlosserEnabled?: boolean;
   localTangutGlosserUrl?: string;
+  voxfiguraEnabled?: boolean;
+  voxfiguraUrl?: string;
+  hasVoxFiguraToken?: boolean;
+  voxfiguraSynthMode?: 'neural' | 'physical';
   cloudFileSearchStoreName?: string;
   gcpProjectId?: string;
   gcpBillingAccountId?: string;
