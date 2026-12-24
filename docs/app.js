@@ -34,11 +34,11 @@
     corpusTab: 'gloss', // 'ancient' | 'gloss' | 'parallel' | 'tinbreaker'
     tinbreakerSource: 'all',
     suijin: {
-      bookId: 'suijin', // 'suijin' | 'ezang15'
+      bookId: 'leilin', // 'leilin' | 'suijin' | 'ezang15'
       folioIndex: 0,
       paperMode: 'paper', // 'paper' | 'dark'
       viewMode: 'paged', // 'paged' | 'all'
-      glossScope: 'all', // 'folio' | 'all'
+      glossScope: 'folio', // 'folio' | 'all'
       selectedColId: null,
       showRawKeys: new Set(),
     },
@@ -601,14 +601,15 @@
   }
 
   const ANCIENT_BOOK_CATALOG = [
+    { id: 'leilin', labelZh: '《類林》（卷二至卷十 · 刻本豎排）(2,985)', labelEn: 'Leilin · Woodblock (Vols. 2–10 · 2,985)', url: './webdata/leilin_ancient_book.json?v=20261224a' },
     { id: 'suijin', labelZh: '《碎金》（新集碎金置掌文）(116)', labelEn: 'Suijin · Woodblock (116)', url: './webdata/suijin_ancient_book.json?v=20261221a' },
     { id: 'ezang15', labelZh: '《俄藏15·大般若波羅蜜多經》（精選卷首與彩版）(69)', labelEn: 'Ezang 15 · Mahāprajñāpāramitā (69)', url: './webdata/ezang15_ancient_book.json?v=20261220b' },
   ];
 
   async function loadAncientBook(bookId) {
-    const id = bookId === 'ezang15' ? 'ezang15' : 'suijin';
+    const meta = ANCIENT_BOOK_CATALOG.find((b) => b.id === bookId) || ANCIENT_BOOK_CATALOG[0];
+    const id = meta.id;
     if (STATE.cache[id]) return STATE.cache[id];
-    const meta = ANCIENT_BOOK_CATALOG.find((b) => b.id === id) || ANCIENT_BOOK_CATALOG[0];
     const res = await fetch(meta.url);
     if (!res.ok) throw new Error('Failed to load ' + meta.url);
     STATE.cache[id] = await res.json();
@@ -3403,7 +3404,7 @@
     if (presetTab && ['ancient', 'gloss', 'parallel', 'tinbreaker'].includes(presetTab)) {
       STATE.corpusTab = presetTab;
     }
-    if (presetBook && (presetBook === 'suijin' || presetBook === 'ezang15')) {
+    if (presetBook && ANCIENT_BOOK_CATALOG.some((b) => b.id === presetBook)) {
       if (STATE.suijin.bookId !== presetBook) {
         STATE.suijin.bookId = presetBook;
         STATE.suijin.folioIndex = 0;
@@ -3414,14 +3415,14 @@
 
     if (STATE.corpusTab === 'tinbreaker') {
       if (!STATE.cache.tinbreaker) {
-        if (statusEl) statusEl.textContent = t('正在載入 tinbreaker/tangut-text 開源西夏語料（1,814 條）…', 'Loading tinbreaker/tangut-text open Tangut corpus (1,814 entries)…');
+        if (statusEl) statusEl.textContent = t('正在載入西夏開源與審校古籍語料（3,170 條）…', 'Loading open & proofread Tangut corpus (3,170 entries)…');
         await loadTinbreakerCorpus();
       }
       const tb = STATE.cache.tinbreaker;
       if (statusEl && tb) {
         statusEl.textContent = t(
-          '已載入：tinbreaker/tangut-text 共 ' + tb.items.length.toLocaleString() + ' 條語料（含《類林》1,629 行、《佛為海龍王說法印經》26 句、《妙法蓮華心經》三寫本、《萬病散》、《新集碎金置掌文》）',
-          'Loaded: tinbreaker/tangut-text · ' + tb.items.length.toLocaleString() + ' entries (Leilin, Dragon King Sūtra, Lotus Heart Sūtra, Wanbingsan, Suijin)'
+          '已載入：共 ' + tb.items.length.toLocaleString() + ' 條語料（含審校本《類林》卷二至卷十 2,985 行［OCR 自史金波等《類林研究》刻本圖版］、《佛為海龍王說法印經》26 句、《妙法蓮華心經》三寫本、《萬病散》、《新集碎金置掌文》）',
+          'Loaded: ' + tb.items.length.toLocaleString() + ' entries (Proofread Leilin Vols. 2–10 [2,985 lines, OCR’d from Shi Jinbo et al. 1993 woodblock plates], Dragon King Sūtra, Lotus Heart Sūtra, Wanbingsan, Suijin)'
         );
       }
       renderCorpus();
@@ -3518,8 +3519,9 @@
             </div>
           </div>`
       : '';
+    const denseCls = colsPerHalf >= 7 ? ' ancient-folio-dense' : '';
     return `
-      <div class="ancient-folio-outer">
+      <div class="ancient-folio-outer${denseCls}">
         <div class="${innerCls}">
           ${showBanxin || hasLeft || !hasRight ? `<div class="ancient-half-leaf">${leftHtml}</div>` : ''}
           ${banxinHtml}
@@ -3654,26 +3656,52 @@
     const bCit = isEn ? (book.citationEn || book.citation || '') : (book.citation || '');
     const folioLabelStr = (f) => (isEn ? 'Folio ' + f.folioNumber : '第 ' + f.folioLabel + ' 葉');
     const folioSecStr = (f) => (isEn ? (f.sectionEn || f.section) : f.section);
+    // Volume quick-jump bar for multi-volume woodblock books (e.g. Leilin Vols. 2–10)
+    const volumes = [];
+    for (let i = 0; i < book.folios.length; i++) {
+      const f = book.folios[i];
+      if (f.volume && (!volumes.length || volumes[volumes.length - 1].zh !== f.volume)) {
+        volumes.push({ zh: f.volume, en: f.volumeEn || f.volume, startIdx: i, endIdx: i });
+      } else if (volumes.length && f.volume === volumes[volumes.length - 1].zh) {
+        volumes[volumes.length - 1].endIdx = i;
+      }
+    }
+    const activeVol = volumes.length > 1
+      ? (volumes.find((v) => curIdx >= v.startIdx && curIdx <= v.endIdx) || volumes[0])
+      : null;
+    const volJumpHtml = volumes.length > 1
+      ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;">
+           ${volumes.map((v) => {
+             const act = activeVol && activeVol.zh === v.zh;
+             const count = v.endIdx - v.startIdx + 1;
+             return `<button type="button" class="ab-folio-pill${act ? ' is-active' : ''}" onclick="window.VyutpattiWeb.setSuijinFolio(${v.startIdx})">${esc(isEn ? v.en : v.zh.replace('類林', ''))} (${count})</button>`;
+           }).join('')}
+         </div>`
+      : '';
+    const visibleFolios = activeVol
+      ? book.folios.map((f, idx) => ({ f, idx })).slice(activeVol.startIdx, activeVol.endIdx + 1)
+      : book.folios.map((f, idx) => ({ f, idx }));
     const pillsHtml =
       (hasCover
         ? `<button type="button" class="ab-folio-pill${curIdx === -1 ? ' is-active' : ''}" onclick="window.VyutpattiWeb.setSuijinFolio(-1)">${esc(t('封面題頁', 'Cover'))}</button>`
         : '') +
-      book.folios
+      visibleFolios
         .map(
-          (f, idx) =>
+          ({ f, idx }) =>
             `<button type="button" class="ab-folio-pill${curIdx === idx ? ' is-active' : ''}" title="${esc(folioLabelStr(f) + ' · ' + folioSecStr(f))}" onclick="window.VyutpattiWeb.setSuijinFolio(${idx})">${esc(isEn ? 'F.' + f.folioNumber : '葉' + f.folioLabel)}</button>`
         )
         .join('');
 
-    // Canvas HTML (paged vs all)
+    // Canvas HTML (paged vs all — for multi-volume books, 'all' expands the active volume cleanly)
     let canvasInner = '';
     if (st.viewMode === 'paged') {
       canvasInner = `<div class="ab-canvas-min">${curIdx === -1 ? renderWoodblockCoverHtml(book) : curFolio ? renderWoodblockFolioHtml(book, curFolio) : ''}</div>`;
     } else {
+      const expandList = activeVol ? book.folios.slice(activeVol.startIdx, activeVol.endIdx + 1) : book.folios;
       canvasInner =
         `<div class="ab-canvas-min" style="display:flex;flex-direction:column;gap:24px;">` +
-        (hasCover ? renderWoodblockCoverHtml(book) : '') +
-        book.folios
+        (hasCover && !activeVol ? renderWoodblockCoverHtml(book) : '') +
+        expandList
           .map(
             (f) => `
               <div>
@@ -3701,10 +3729,11 @@
             <p class="ab-sub">${esc(bSub)}${isEn ? ' (' : '（'}${esc(t('點擊任一豎欄即可定位下方對應之萊比錫標註', 'Click any vertical column to focus its Leipzig gloss below'))}${isEn ? ')' : '）'}</p>
           </div>
           <div class="ab-actions">
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleSuijinViewMode()">${esc(st.viewMode === 'paged' ? t('展開全書', 'Full Book') : t('逐葉翻閱', 'Paged'))}</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleSuijinViewMode()">${esc(st.viewMode === 'paged' ? t(activeVol ? '展開本卷' : '展開全書', activeVol ? 'Full Vol.' : 'Full Book') : t('逐葉翻閱', 'Paged'))}</button>
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleSuijinPaperMode()">${esc(st.paperMode === 'paper' ? t('墨箋暗色', 'Dark Ink') : t('宣紙古刻', 'Xuan Paper'))}</button>
           </div>
         </div>
+        ${volJumpHtml}
         ${
           st.viewMode === 'paged'
             ? `<div class="ab-nav-row">
@@ -3757,6 +3786,13 @@
       });
     }
 
+    const maxCards = 120;
+    const renderList = displayed.length > maxCards ? displayed.slice(0, maxCards) : displayed;
+    const truncHintHtml =
+      displayed.length > maxCards
+        ? `<div style="margin-top:12px;font-size:12px;color:var(--text-muted);text-align:center;">${esc(t('已顯示前 ' + maxCards + ' 條（共 ' + displayed.length + ' 條），請使用上方檢索欄篩選或切換「當前葉標註」精準檢視。', 'Showing first ' + maxCards + ' of ' + displayed.length + ' entries. Use search above or switch to "Current Folio" to browse precisely.'))}</div>`
+        : '';
+
     const glossSectionHtml = `
       <div id="suijin-gloss-anchor">
         <div class="ab-gloss-bar">
@@ -3781,7 +3817,7 @@
         ${
           displayed.length === 0
             ? `<div class="empty-state">${esc(t('此條件下尚無對應之萊比錫標註條目。', 'No matching Leipzig gloss entries.'))}</div>`
-            : `<div class="corpus-list">${displayed.map(renderSuijinGlossCard).join('')}</div>`
+            : `<div class="corpus-list">${renderList.map(renderSuijinGlossCard).join('')}</div>${truncHintHtml}`
         }
       </div>`;
 
@@ -4866,9 +4902,11 @@
       void initCorpus(undefined, tab);
     },
     selectAncientBook: function (bookId) {
-      STATE.suijin.bookId = bookId === 'ezang15' ? 'ezang15' : 'suijin';
+      const meta = ANCIENT_BOOK_CATALOG.find((b) => b.id === bookId) || ANCIENT_BOOK_CATALOG[0];
+      STATE.suijin.bookId = meta.id;
       STATE.suijin.folioIndex = 0;
       STATE.suijin.selectedColId = null;
+      if (meta.id === 'leilin') STATE.suijin.glossScope = 'folio';
       void initCorpus(undefined, 'ancient', STATE.suijin.bookId);
     },
     setSuijinFolio: function (idx) {
