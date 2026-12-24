@@ -419,6 +419,159 @@ export async function completeOpenAiCompatChat(params: {
   return streamOpenAiCompatChat(params);
 }
 
+const DEFAULT_OLLAMA_BASE = 'http://127.0.0.1:11434';
+
+function pickPreferredOllamaModel(models: string[]): string | null {
+  if (models.length === 0) return null;
+  const preferredPatterns = [
+    /^qwen2\.5:7b/i,
+    /^qwen2\.5:14b/i,
+    /^qwen3/i,
+    /^qwen2\.5/i,
+    /^gemma3/i,
+    /^deepseek-r1/i,
+    /^llama3/i,
+  ];
+  for (const pat of preferredPatterns) {
+    const found = models.find((m) => pat.test(m));
+    if (found) return found;
+  }
+  return models[0];
+}
+
+export async function getLocalOllamaStatus(
+  baseUrl = DEFAULT_OLLAMA_BASE,
+): Promise<{
+  running: boolean;
+  baseUrl: string;
+  models: string[];
+  recommendedModel: string | null;
+}> {
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 1500);
+    const resp = await fetch(`${cleanBase}/api/tags`, { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!resp.ok) {
+      return { running: false, baseUrl: cleanBase, models: [], recommendedModel: null };
+    }
+    const json = (await resp.json()) as { models?: Array<{ name?: string; model?: string }> };
+    const models = (json.models || [])
+      .map((m) => String(m.name || m.model || '').trim())
+      .filter(Boolean);
+    return {
+      running: true,
+      baseUrl: cleanBase,
+      models,
+      recommendedModel: pickPreferredOllamaModel(models),
+    };
+  } catch {
+    return { running: false, baseUrl: cleanBase, models: [], recommendedModel: null };
+  }
+}
+
+export async function streamLocalOllamaChat(params: {
+  systemInstruction: string;
+  userPrompt: string;
+  model?: string;
+  baseUrl?: string;
+  temperature?: number;
+  onTextDelta?: (text: string) => void;
+  onThoughtDelta?: (thought: string) => void;
+}): Promise<{
+  fullText: string;
+  thoughtSummary: string;
+  modelUsed: string;
+}> {
+  const status = await getLocalOllamaStatus(params.baseUrl || DEFAULT_OLLAMA_BASE);
+  if (!status.running) {
+    throw new Error(
+      '本機 Ollama 服務未啟動。請先執行 `ollama serve`（或 `brew services start ollama`）。',
+    );
+  }
+  const chosenModel =
+    (params.model?.trim() && status.models.includes(params.model.trim())
+      ? params.model.trim()
+      : null) ||
+    status.recommendedModel ||
+    params.model?.trim();
+
+  if (!chosenModel) {
+    throw new Error('本機 Ollama 尚未下載任何模型，請先執行 `ollama pull qwen2.5:7b`。');
+  }
+
+  const resp = await fetch(`${status.baseUrl}/v1/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ollama-local',
+    },
+    body: JSON.stringify({
+      model: chosenModel,
+      stream: true,
+      temperature: typeof params.temperature === 'number' ? params.temperature : 0.3,
+      messages: [
+        ...(params.systemInstruction
+          ? [{ role: 'system', content: params.systemInstruction }]
+          : []),
+        { role: 'user', content: params.userPrompt },
+      ],
+    }),
+  });
+
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => '');
+    throw new Error(
+      `本機 Ollama (${chosenModel}) 請求失敗 (HTTP ${resp.status})：${errText.slice(0, 260) || resp.statusText}`,
+    );
+  }
+  if (!resp.body) {
+    throw new Error(`本機 Ollama (${chosenModel}) 未回傳串流內容。`);
+  }
+
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  let fullText = '';
+  let thoughtSummary = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let nlIdx = buffer.indexOf('\n');
+    while (nlIdx !== -1) {
+      const line = buffer.slice(0, nlIdx).trim();
+      buffer = buffer.slice(nlIdx + 1);
+      nlIdx = buffer.indexOf('\n');
+      if (!line || !line.startsWith('data:')) continue;
+      const payload = line.slice(5).trim();
+      if (payload === '[DONE]') continue;
+      try {
+        const parsed = JSON.parse(payload) as {
+          choices?: Array<{
+            delta?: { content?: string | null; reasoning_content?: string | null };
+          }>;
+        };
+        const delta = parsed.choices?.[0]?.delta;
+        if (delta?.reasoning_content) {
+          thoughtSummary += delta.reasoning_content;
+          params.onThoughtDelta?.(delta.reasoning_content);
+        }
+        if (delta?.content) {
+          fullText += delta.content;
+          params.onTextDelta?.(delta.content);
+        }
+      } catch {
+        // ignore keepalive chunks
+      }
+    }
+  }
+
+  return { fullText, thoughtSummary, modelUsed: chosenModel };
+}
+
 export async function testOpenAiCompatConnection(params: {
   provider: AiProviderId;
   baseUrl?: string;

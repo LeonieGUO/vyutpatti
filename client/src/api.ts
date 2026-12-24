@@ -307,11 +307,23 @@ export async function askKnowledgeBase(
     thinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
     useCloudStore: boolean;
     useGoogleSearch: boolean;
+    useLocalOllama?: boolean;
+    localOllamaModel?: string;
   },
   onEvent: (eventName: string, data: unknown) => void,
   signal?: AbortSignal,
 ): Promise<void> {
   return streamSsePost('/api/kb/ask', payload, { onEvent, signal });
+}
+
+export async function fetchLocalOllamaStatusApi(): Promise<{
+  running: boolean;
+  baseUrl: string;
+  models: string[];
+  recommendedModel: string | null;
+}> {
+  const res = await fetch('/api/voice/local-status');
+  return handleJson(res);
 }
 
 export async function transcribeVoiceAudioApi(
@@ -349,6 +361,8 @@ export async function polishVoiceTextApi(payload: {
   mode?: 'ask' | 'dictate';
   contextHint?: string;
   model?: string;
+  useLocalOllama?: boolean;
+  localOllamaModel?: string;
 }): Promise<{ text: string; modelUsed: string }> {
   const res = await fetch('/api/voice/polish', {
     method: 'POST',

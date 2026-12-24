@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Cloud,
   Copy,
+  Cpu,
   Database,
   ExternalLink,
   Globe,
@@ -19,6 +20,8 @@ import {
   Minimize2,
   PictureInPicture2,
   Plus,
+  RefreshCw,
+  Search,
   Send,
   Sparkles,
   Square,
@@ -31,7 +34,9 @@ import {
   askKnowledgeBase,
   deleteKbSession,
   fetchKbSessions,
+  fetchLocalOllamaStatusApi,
   polishVoiceTextApi,
+  searchKnowledgeBaseApi,
   transcribeVoiceAudioApi,
 } from '../api';
 import { useI18n } from '../i18n';
@@ -41,6 +46,7 @@ import type {
   DocumentRecord,
   DocumentSummary,
   KbSession,
+  LibrarySearchHit,
 } from '../types';
 import { resolveViewModelOptions } from '../utils/aiProviderModels';
 import { MarkdownRenderer } from './MarkdownRenderer';
@@ -56,16 +62,23 @@ interface FloatingKbAssistantProps {
   onOpenSettings: () => void;
 }
 
-type AssistantTab = 'chat' | 'dictate';
-type VoiceEngine = 'gemini' | 'browser';
+type AssistantTab = 'chat' | 'dictate' | 'search';
+type VoiceEngine = 'browser' | 'gemini';
+type AiBackendMode = 'local_ollama' | 'cloud';
 type ScopePreset = 'all' | 'current' | 'custom';
 
 interface DictationEntry {
   id: string;
   text: string;
-  engine: VoiceEngine;
-  modelUsed?: string;
+  engine: string;
   createdAt: string;
+}
+
+interface LocalOllamaStatus {
+  running: boolean;
+  baseUrl: string;
+  models: string[];
+  recommendedModel: string | null;
 }
 
 interface SpeechRecognitionEventLike {
@@ -166,35 +179,48 @@ function syncRootThemeToPip(targetDoc: Document) {
   targetDoc.body.style.color = 'var(--text-primary)';
 }
 
-const VOICE_PREFS_KEY = 'vyutpatti.floating_kb_prefs.v1';
+const VOICE_PREFS_KEY = 'vyutpatti.floating_kb_prefs.v2';
 
 interface SavedPrefs {
   voiceEngine: VoiceEngine;
+  aiBackend: AiBackendMode;
+  localOllamaModel: string;
   speechLang: string;
+  autoPolishBrowserVoice: boolean;
   autoSendVoice: boolean;
   autoCopyDictation: boolean;
+  userExplicitBackend?: boolean;
 }
 
-function loadPrefs(): SavedPrefs {
+function loadPrefs(speechSupported: boolean): SavedPrefs {
   try {
     const raw = localStorage.getItem(VOICE_PREFS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<SavedPrefs>;
       return {
-        voiceEngine: parsed.voiceEngine === 'browser' ? 'browser' : 'gemini',
+        voiceEngine:
+          parsed.voiceEngine === 'gemini' || !speechSupported ? 'gemini' : 'browser',
+        aiBackend: parsed.aiBackend === 'cloud' ? 'cloud' : 'local_ollama',
+        localOllamaModel: typeof parsed.localOllamaModel === 'string' ? parsed.localOllamaModel : '',
         speechLang: typeof parsed.speechLang === 'string' ? parsed.speechLang : 'zh-TW',
+        autoPolishBrowserVoice: parsed.autoPolishBrowserVoice !== false,
         autoSendVoice: Boolean(parsed.autoSendVoice),
         autoCopyDictation: parsed.autoCopyDictation !== false,
+        userExplicitBackend: Boolean(parsed.userExplicitBackend),
       };
     }
   } catch {
     // ignore
   }
   return {
-    voiceEngine: 'gemini',
+    voiceEngine: speechSupported ? 'browser' : 'gemini',
+    aiBackend: 'local_ollama',
+    localOllamaModel: '',
     speechLang: 'zh-TW',
+    autoPolishBrowserVoice: true,
     autoSendVoice: false,
     autoCopyDictation: true,
+    userExplicitBackend: false,
   };
 }
 
@@ -219,8 +245,8 @@ export function FloatingKbAssistant({
   const pipSupported = useMemo(() => Boolean(getDocumentPiP()), []);
   const speechSupported = useMemo(() => Boolean(getSpeechRecognitionCtor()), []);
 
-  // Voice preferences
-  const [prefs, setPrefs] = useState<SavedPrefs>(() => loadPrefs());
+  // Voice & Backend preferences
+  const [prefs, setPrefs] = useState<SavedPrefs>(() => loadPrefs(speechSupported));
   const updatePrefs = useCallback((patch: Partial<SavedPrefs>) => {
     setPrefs((prev) => {
       const next = { ...prev, ...patch };
@@ -232,6 +258,59 @@ export function FloatingKbAssistant({
       return next;
     });
   }, []);
+
+  // Local Ollama auto-detection (free 0-Token backend)
+  const [ollamaStatus, setOllamaStatus] = useState<LocalOllamaStatus | null>(null);
+  const [checkingOllama, setCheckingOllama] = useState(false);
+
+  const refreshOllamaStatus = useCallback(async () => {
+    setCheckingOllama(true);
+    try {
+      const st = await fetchLocalOllamaStatusApi();
+      setOllamaStatus(st);
+      setPrefs((prev) => {
+        const next = { ...prev };
+        if (st.running && st.recommendedModel) {
+          if (!next.localOllamaModel || !st.models.includes(next.localOllamaModel)) {
+            next.localOllamaModel = st.recommendedModel;
+          }
+          if (!next.userExplicitBackend) {
+            next.aiBackend = 'local_ollama';
+          }
+        } else if (!next.userExplicitBackend && !st.running) {
+          next.aiBackend = 'cloud';
+        }
+        try {
+          localStorage.setItem(VOICE_PREFS_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    } catch {
+      setOllamaStatus({
+        running: false,
+        baseUrl: 'http://127.0.0.1:11434',
+        models: [],
+        recommendedModel: null,
+      });
+    } finally {
+      setCheckingOllama(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (open || pipWindow) {
+      void refreshOllamaStatus();
+    }
+  }, [open, pipWindow, refreshOllamaStatus]);
+
+  const ollamaReady = Boolean(ollamaStatus?.running && (ollamaStatus.models?.length ?? 0) > 0);
+  const useLocalOllama = prefs.aiBackend === 'local_ollama' && ollamaReady;
+  const activeOllamaModel =
+    (prefs.localOllamaModel && ollamaStatus?.models.includes(prefs.localOllamaModel)
+      ? prefs.localOllamaModel
+      : ollamaStatus?.recommendedModel) || '';
 
   // Knowledge Base scope & sessions
   const [scopePreset, setScopePreset] = useState<ScopePreset>('all');
@@ -276,6 +355,11 @@ export function FloatingKbAssistant({
   const [dictationHistory, setDictationHistory] = useState<DictationEntry[]>([]);
   const [polishing, setPolishing] = useState(false);
 
+  // 0-Token Instant Local Search state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchHits, setSearchHits] = useState<LibrarySearchHit[]>([]);
+  const [searching, setSearching] = useState(false);
+
   // Shared Voice Recording state
   const [recording, setRecording] = useState(false);
   const [recordingTarget, setRecordingTarget] = useState<AssistantTab>('chat');
@@ -306,7 +390,6 @@ export function FloatingKbAssistant({
     [documents, standaloneNotesCount],
   );
 
-  // Keep custom selection valid if library changes
   useEffect(() => {
     const valid = new Set(['__standalone_notes__', ...documents.map((d) => d.id)]);
     setCustomDocIds((prev) => {
@@ -315,7 +398,6 @@ export function FloatingKbAssistant({
     });
   }, [documents, allQueryableDocIds]);
 
-  // If user closes activeDoc while on 'current' scope, fall back to 'all'
   useEffect(() => {
     if (scopePreset === 'current' && !activeDoc) {
       setScopePreset('all');
@@ -332,6 +414,24 @@ export function FloatingKbAssistant({
     return allQueryableDocIds;
   }, [scopePreset, activeDoc, customDocIds, allQueryableDocIds]);
 
+  // Debounced live 0-Token instant KB search
+  useEffect(() => {
+    if (tab !== 'search') return;
+    const q = searchQuery.trim();
+    if (!q) {
+      setSearchHits([]);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setSearching(true);
+      void searchKnowledgeBaseApi(q, effectiveDocIds.length > 0 ? effectiveDocIds : undefined)
+        .then((res) => setSearchHits(res.hits))
+        .catch(() => {})
+        .finally(() => setSearching(false));
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery, effectiveDocIds, tab]);
+
   const contextHint = useMemo(() => {
     const parts: string[] = [];
     if (activeDoc?.title) parts.push(`目前閱讀文獻：${activeDoc.title}`);
@@ -345,7 +445,7 @@ export function FloatingKbAssistant({
     return parts.join('\n');
   }, [activeDoc?.title, activeDoc?.authors, open]);
 
-  // Load KB sessions when opened for the first time
+  // Load KB sessions when opened
   useEffect(() => {
     if ((!open && !pipWindow) || sessionsLoaded) return;
     setSessionsLoaded(true);
@@ -357,13 +457,12 @@ export function FloatingKbAssistant({
       .catch(() => {});
   }, [open, pipWindow, sessionsLoaded]);
 
-  // Auto-scroll chat to bottom
   useEffect(() => {
     if (tab !== 'chat') return;
     chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [streamText, streamThought, activeSessionId, sessions.length, tab, open, pipWindow]);
 
-  // Global Alt+Space shortcut to toggle floating assistant (and Esc to collapse)
+  // Global Alt+Space shortcut
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'Space') {
@@ -392,7 +491,7 @@ export function FloatingKbAssistant({
     setVoiceStatusToast(msg);
     window.setTimeout(() => {
       setVoiceStatusToast((curr) => (curr === msg ? '' : curr));
-    }, 2600);
+    }, 2800);
   }, []);
 
   const writeClipboard = useCallback(
@@ -415,7 +514,7 @@ export function FloatingKbAssistant({
     [pipWindow],
   );
 
-  // Knowledge Base Ask
+  // Knowledge Base Ask (supports Free Local Ollama OR Cloud API)
   const handleSendChat = useCallback(
     async (rawQuestion: string) => {
       const q = rawQuestion.trim();
@@ -450,8 +549,10 @@ export function FloatingKbAssistant({
             selectedDocIds: effectiveDocIds,
             model,
             thinkingLevel: settings.defaultThinkingLevel || 'medium',
-            useCloudStore,
-            useGoogleSearch,
+            useCloudStore: useLocalOllama ? false : useCloudStore,
+            useGoogleSearch: useLocalOllama ? false : useGoogleSearch,
+            useLocalOllama,
+            localOllamaModel: useLocalOllama ? activeOllamaModel : undefined,
           },
           (event, data) => {
             const payload = data as Record<string, unknown>;
@@ -493,6 +594,8 @@ export function FloatingKbAssistant({
       model,
       settings.defaultThinkingLevel,
       useGoogleSearch,
+      useLocalOllama,
+      activeOllamaModel,
       t,
     ],
   );
@@ -520,7 +623,6 @@ export function FloatingKbAssistant({
     setAudioLevel(0);
   }, []);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       cleanupAudioHardware();
@@ -532,38 +634,94 @@ export function FloatingKbAssistant({
     };
   }, [cleanupAudioHardware]);
 
-  const handleTranscribedResult = useCallback(
-    async (text: string, target: AssistantTab, engine: VoiceEngine, modelUsed?: string) => {
-      const cleaned = text.trim();
-      if (!cleaned) {
-        showToast(t('未偵測到有效語音內容', 'No speech detected'));
+  const polishAndFinalizeText = useCallback(
+    async (raw: string, target: AssistantTab, sourceEngineLabel: string) => {
+      const cleanedRaw = raw.trim();
+      if (!cleanedRaw) return;
+
+      if (target === 'search') {
+        setSearchQuery(cleanedRaw);
         return;
       }
+
+      const shouldAutoPolish =
+        sourceEngineLabel === 'browser' &&
+        prefs.autoPolishBrowserVoice &&
+        (useLocalOllama || settings.hasApiKey || settings.hasStoredOpenAiKey);
+
+      let finalText = cleanedRaw;
+      let engineTag = sourceEngineLabel === 'browser' ? t('瀏覽器免費聽寫', 'Browser STT') : sourceEngineLabel;
+
+      if (shouldAutoPolish) {
+        setPolishing(true);
+        try {
+          const res = await polishVoiceTextApi({
+            text: cleanedRaw,
+            mode: target === 'dictate' ? 'dictate' : 'ask',
+            contextHint,
+            useLocalOllama,
+            localOllamaModel: useLocalOllama ? activeOllamaModel : undefined,
+          });
+          if (res.text.trim()) {
+            finalText = res.text.trim();
+            engineTag = res.modelUsed.startsWith('ollama:')
+              ? `免費本地 ${res.modelUsed.replace(/^ollama:/, '')}`
+              : res.modelUsed;
+          }
+        } catch (err) {
+          // Graceful fallback: keep raw browser transcript without blocking user
+          setVoiceError(
+            err instanceof Error
+              ? t(`已保留聽寫原稿（潤飾略過：${err.message}）`, `Kept transcript (polish skipped: ${err.message})`)
+              : '',
+          );
+        } finally {
+          setPolishing(false);
+        }
+      }
+
       if (target === 'dictate') {
-        setDictationDraft(cleaned);
+        setDictationDraft(finalText);
         const entry: DictationEntry = {
           id: `dict-${Date.now()}`,
-          text: cleaned,
-          engine,
-          modelUsed,
+          text: finalText,
+          engine: engineTag,
           createdAt: new Date().toISOString(),
         };
         setDictationHistory((prev) => [entry, ...prev].slice(0, 12));
         if (prefs.autoCopyDictation) {
-          const ok = await writeClipboard(cleaned, entry.id);
-          if (ok) showToast(t('已潤飾並自動複製到剪貼簿', 'Polished & copied to clipboard'));
+          const ok = await writeClipboard(finalText, entry.id);
+          if (ok) {
+            showToast(
+              shouldAutoPolish
+                ? t('已免費潤飾並自動複製到剪貼簿', 'Polished & copied to clipboard')
+                : t('已自動複製到剪貼簿', 'Copied to clipboard'),
+            );
+          }
         }
       } else {
-        const merged = chatInput.trim() ? `${chatInput.trim()} ${cleaned}` : cleaned;
         if (prefs.autoSendVoice) {
-          void handleSendChat(merged);
+          void handleSendChat(finalText);
         } else {
-          setChatInput(merged);
+          setChatInput(finalText);
           setTimeout(() => chatTextareaRef.current?.focus(), 40);
         }
       }
     },
-    [chatInput, handleSendChat, prefs.autoCopyDictation, prefs.autoSendVoice, showToast, t, writeClipboard],
+    [
+      prefs.autoPolishBrowserVoice,
+      prefs.autoCopyDictation,
+      prefs.autoSendVoice,
+      useLocalOllama,
+      activeOllamaModel,
+      settings.hasApiKey,
+      settings.hasStoredOpenAiKey,
+      contextHint,
+      handleSendChat,
+      showToast,
+      t,
+      writeClipboard,
+    ],
   );
 
   const stopRecording = useCallback(() => {
@@ -594,14 +752,14 @@ export function FloatingKbAssistant({
       setRecordingTarget(target);
       setRecordingSeconds(0);
 
-      // Engine 1: Free Browser SpeechRecognition
-      if (prefs.voiceEngine === 'browser') {
+      // Engine 1: Free Browser SpeechRecognition (0 API, 0 Token!)
+      if (prefs.voiceEngine === 'browser' || target === 'search') {
         const Ctor = getSpeechRecognitionCtor();
         if (!Ctor) {
           setVoiceError(
             t(
-              '目前瀏覽器不支援 Web Speech 聽寫，請切換為「Gemini 語音」模式。',
-              'Web Speech API is not supported in this browser. Switch to Gemini Voice.',
+              '目前瀏覽器不支援 Web Speech 免費聽寫，請使用 Chrome / Edge / Arc 或切換 Gemini 語音。',
+              'Web Speech API is not supported in this browser.',
             ),
           );
           return;
@@ -611,7 +769,12 @@ export function FloatingKbAssistant({
           rec.continuous = true;
           rec.interimResults = true;
           rec.lang = prefs.speechLang || 'zh-TW';
-          speechPrefixRef.current = target === 'dictate' ? dictationDraft.trim() : chatInput.trim();
+          speechPrefixRef.current =
+            target === 'dictate'
+              ? dictationDraft.trim()
+              : target === 'search'
+                ? ''
+                : chatInput.trim();
           speechFinalRef.current = '';
 
           rec.onresult = (ev) => {
@@ -629,6 +792,8 @@ export function FloatingKbAssistant({
               .join(' ');
             if (target === 'dictate') {
               setDictationDraft(combined);
+            } else if (target === 'search') {
+              setSearchQuery(combined);
             } else {
               setChatInput(combined);
             }
@@ -647,21 +812,9 @@ export function FloatingKbAssistant({
             setRecording(false);
             cleanupAudioHardware();
             const spoken = speechFinalRef.current.trim();
-            if (spoken && target === 'dictate') {
+            if (spoken) {
               const full = [speechPrefixRef.current, spoken].filter(Boolean).join(' ');
-              const entry: DictationEntry = {
-                id: `dict-${Date.now()}`,
-                text: full,
-                engine: 'browser',
-                createdAt: new Date().toISOString(),
-              };
-              setDictationHistory((prev) => [entry, ...prev].slice(0, 12));
-              if (prefs.autoCopyDictation) {
-                void writeClipboard(full, entry.id);
-              }
-            } else if (spoken && target === 'chat' && prefs.autoSendVoice) {
-              const full = [speechPrefixRef.current, spoken].filter(Boolean).join(' ');
-              void handleSendChat(full);
+              void polishAndFinalizeText(full, target, 'browser');
             }
           };
 
@@ -691,10 +844,10 @@ export function FloatingKbAssistant({
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         mediaStreamRef.current = stream;
 
-        // Live audio level visual feedback
         try {
           const AudioCtx =
-            window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
           const ctx = new AudioCtx();
           const source = ctx.createMediaStreamSource(stream);
           const analyser = ctx.createAnalyser();
@@ -715,7 +868,7 @@ export function FloatingKbAssistant({
           };
           tick();
         } catch {
-          // AudioContext meter is optional
+          // optional meter
         }
 
         const mime = pickSupportedAudioMime();
@@ -746,12 +899,18 @@ export function FloatingKbAssistant({
             mode: target === 'dictate' ? 'dictate' : 'ask',
             contextHint,
           })
-            .then((res) => handleTranscribedResult(res.text, target, 'gemini', res.modelUsed))
+            .then((res) => {
+              const merged =
+                target === 'chat' && chatInput.trim()
+                  ? `${chatInput.trim()} ${res.text.trim()}`
+                  : res.text.trim();
+              return polishAndFinalizeText(merged, target, res.modelUsed || 'Gemini');
+            })
             .catch((err) => {
               setVoiceError(
                 err instanceof Error
                   ? err.message
-                  : t('Gemini 語音辨識失敗，請確認已設定 Gemini API Key。', 'Gemini voice transcription failed.'),
+                  : t('Gemini 語音辨識失敗，可切換為「瀏覽器免費聽寫」模式。', 'Gemini voice failed.'),
               );
             })
             .finally(() => setTranscribing(false));
@@ -777,17 +936,13 @@ export function FloatingKbAssistant({
       transcribing,
       prefs.voiceEngine,
       prefs.speechLang,
-      prefs.autoCopyDictation,
-      prefs.autoSendVoice,
       dictationDraft,
       chatInput,
       cleanupAudioHardware,
       contextHint,
-      handleTranscribedResult,
-      handleSendChat,
+      polishAndFinalizeText,
       showToast,
       t,
-      writeClipboard,
     ],
   );
 
@@ -802,7 +957,7 @@ export function FloatingKbAssistant({
     [recording, stopRecording, startRecording],
   );
 
-  const handlePolishText = useCallback(
+  const handleManualPolishText = useCallback(
     async (target: AssistantTab) => {
       const raw = target === 'dictate' ? dictationDraft.trim() : chatInput.trim();
       if (!raw || polishing) return;
@@ -813,14 +968,17 @@ export function FloatingKbAssistant({
           text: raw,
           mode: target === 'dictate' ? 'dictate' : 'ask',
           contextHint,
+          useLocalOllama,
+          localOllamaModel: useLocalOllama ? activeOllamaModel : undefined,
         });
         if (target === 'dictate') {
           setDictationDraft(res.text);
           const entry: DictationEntry = {
             id: `dict-${Date.now()}`,
             text: res.text,
-            engine: 'gemini',
-            modelUsed: res.modelUsed,
+            engine: res.modelUsed.startsWith('ollama:')
+              ? `免費本地 ${res.modelUsed.replace(/^ollama:/, '')}`
+              : res.modelUsed,
             createdAt: new Date().toISOString(),
           };
           setDictationHistory((prev) => [entry, ...prev].slice(0, 12));
@@ -842,7 +1000,18 @@ export function FloatingKbAssistant({
         setPolishing(false);
       }
     },
-    [dictationDraft, chatInput, polishing, contextHint, prefs.autoCopyDictation, showToast, t, writeClipboard],
+    [
+      dictationDraft,
+      chatInput,
+      polishing,
+      contextHint,
+      useLocalOllama,
+      activeOllamaModel,
+      prefs.autoCopyDictation,
+      showToast,
+      t,
+      writeClipboard,
+    ],
   );
 
   // Document Picture-in-Picture pop-out / dock-back
@@ -865,7 +1034,7 @@ export function FloatingKbAssistant({
       return;
     }
     try {
-      const win = await pip.requestWindow({ width: 430, height: 640 });
+      const win = await pip.requestWindow({ width: 440, height: 650 });
       copyStylesToPipDocument(win.document);
       syncRootThemeToPip(win.document);
       win.document.title = 'Vyutpatti · AI 知識庫懸浮窗';
@@ -904,14 +1073,14 @@ export function FloatingKbAssistant({
   }, [pipWindow, showToast, t]);
 
   const handleJumpSource = useCallback(
-    (docId: string) => {
+    (docId: string, paragraphId?: string) => {
       if (pipWindow) {
         window.focus();
       }
       if (docId === '__standalone_notes__') {
         onOpenNotesHub();
       } else {
-        onJumpToDoc(docId);
+        onJumpToDoc(docId, paragraphId);
       }
     },
     [pipWindow, onJumpToDoc, onOpenNotesHub],
@@ -953,7 +1122,7 @@ export function FloatingKbAssistant({
           : `fixed right-4 bottom-14 z-50 flex flex-col overflow-hidden rounded-2xl border shadow-2xl transition-all duration-200 ${
               expanded
                 ? 'w-[min(92vw,580px)] h-[min(82vh,760px)]'
-                : 'w-[min(92vw,420px)] h-[min(76vh,610px)]'
+                : 'w-[min(92vw,430px)] h-[min(78vh,630px)]'
             }`
       }
       style={{
@@ -981,6 +1150,14 @@ export function FloatingKbAssistant({
           <div className="min-w-0">
             <div className="text-xs font-semibold truncate flex items-center gap-1.5">
               <span>{t('Vyutpatti 知識庫助手', 'Vyutpatti KB Assistant')}</span>
+              {useLocalOllama && (
+                <span
+                  className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
+                  style={{ backgroundColor: 'rgba(16, 185, 129, 0.14)', color: '#10b981' }}
+                >
+                  {t('免費 0 Token', 'Free Local')}
+                </span>
+              )}
               {isPoppedOut && (
                 <span
                   className="text-[10px] px-1.5 py-0.5 rounded-full font-normal"
@@ -991,17 +1168,16 @@ export function FloatingKbAssistant({
               )}
             </div>
             <div className="text-[10.5px] truncate" style={{ color: 'var(--text-muted)' }}>
-              {tab === 'chat'
-                ? `${scopeLabel} · ${model}`
-                : prefs.voiceEngine === 'gemini'
-                  ? t('Typeless 學術語音潤飾 · Gemini', 'Typeless Voice Polish · Gemini')
-                  : t('免費即時語音聽寫 · 瀏覽器', 'Free Live Dictation · Browser')}
+              {tab === 'search'
+                ? t('本機全文秒搜 · 0 API · 即時跳轉段落', 'Local Instant Search · 0 API')
+                : useLocalOllama
+                  ? `${scopeLabel} · 本地 ${activeOllamaModel}`
+                  : `${scopeLabel} · 雲端 ${model}`}
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          {/* Pop-out always-on-top PiP button */}
           <button
             type="button"
             onClick={() => void handleTogglePiP()}
@@ -1057,62 +1233,150 @@ export function FloatingKbAssistant({
         </div>
       </div>
 
-      {/* Mode Switcher Tabs + Quick Engine Toggle */}
+      {/* Mode Switcher Tabs */}
       <div
-        className="px-3 py-2 border-b flex items-center justify-between gap-2 shrink-0"
+        className="px-3 py-1.5 border-b flex items-center justify-between gap-1.5 shrink-0"
         style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
       >
         <div
-          className="inline-flex rounded-xl p-0.5 border text-[11.5px]"
+          className="inline-flex rounded-xl p-0.5 border text-[11px]"
           style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-subtle)' }}
         >
           <button
             type="button"
             onClick={() => setTab('chat')}
-            className="px-2.5 py-1 rounded-lg font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="px-2 py-1 rounded-lg font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
             style={{
               backgroundColor: tab === 'chat' ? 'var(--bg-elevated)' : 'transparent',
               color: tab === 'chat' ? 'var(--accent)' : 'var(--text-secondary)',
             }}
           >
-            <Database className="w-3.5 h-3.5" />
+            <Database className="w-3 h-3" />
             <span>{t('知識庫對話', 'KB Chat')}</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('dictate')}
-            className="px-2.5 py-1 rounded-lg font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="px-2 py-1 rounded-lg font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
             style={{
               backgroundColor: tab === 'dictate' ? 'var(--bg-elevated)' : 'transparent',
               color: tab === 'dictate' ? 'var(--accent)' : 'var(--text-secondary)',
             }}
           >
-            <Mic className="w-3.5 h-3.5" />
-            <span>{t('Typeless 聽寫', 'Voice Dictate')}</span>
+            <Mic className="w-3 h-3" />
+            <span>{t('Typeless 聽寫', 'Dictate')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('search')}
+            className="px-2 py-1 rounded-lg font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
+            style={{
+              backgroundColor: tab === 'search' ? 'var(--bg-elevated)' : 'transparent',
+              color: tab === 'search' ? 'var(--accent)' : 'var(--text-secondary)',
+            }}
+          >
+            <Search className="w-3 h-3" />
+            <span>{t('0 Token 秒搜', 'Search')}</span>
           </button>
         </div>
 
-        {/* Voice engine switcher pill */}
-        <div className="flex items-center gap-1">
-          <select
-            value={prefs.voiceEngine}
-            onChange={(e) => updatePrefs({ voiceEngine: e.target.value as VoiceEngine })}
-            className="text-[11px] rounded-lg px-2 py-1 border bg-transparent cursor-pointer focus:outline-none"
-            style={{
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-secondary)',
+        {/* Free Local Ollama vs Cloud API switcher */}
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              if (!ollamaReady) {
+                void refreshOllamaStatus();
+                showToast(
+                  t(
+                    '未偵測到本機 Ollama 模型，請確認已執行 ollama serve 並下載模型',
+                    'Local Ollama not detected yet.',
+                  ),
+                );
+                return;
+              }
+              updatePrefs({
+                aiBackend: useLocalOllama ? 'cloud' : 'local_ollama',
+                userExplicitBackend: true,
+              });
             }}
-            title={t('選擇語音識別引擎', 'Choose voice recognition engine')}
+            className="px-2 py-1 rounded-lg border text-[10.5px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
+            style={{
+              borderColor: useLocalOllama ? 'rgba(16, 185, 129, 0.45)' : 'var(--border-subtle)',
+              backgroundColor: useLocalOllama ? 'rgba(16, 185, 129, 0.12)' : 'transparent',
+              color: useLocalOllama ? '#10b981' : 'var(--text-secondary)',
+            }}
+            title={
+              ollamaReady
+                ? t(
+                    `點擊切換「免費本地 Ollama (${activeOllamaModel})」或「雲端 API (${model})」`,
+                    'Toggle between Free Local Ollama and Cloud API',
+                  )
+                : t('點擊重新偵測本機 Ollama 免費模型', 'Click to re-check local Ollama')
+            }
           >
-            <option value="gemini">{t('Gemini 語音（推薦）', 'Gemini Voice')}</option>
-            <option value="browser" disabled={!speechSupported}>
-              {speechSupported
-                ? t('瀏覽器免費聽寫', 'Browser Free STT')
-                : t('瀏覽器不支援聽寫', 'Browser STT N/A')}
-            </option>
-          </select>
+            <Cpu className="w-3 h-3" />
+            <span>
+              {useLocalOllama
+                ? t('本地免費', 'Local Free')
+                : ollamaReady
+                  ? t('雲端 API', 'Cloud API')
+                  : t('偵測本地', 'Check Local')}
+            </span>
+          </button>
         </div>
       </div>
+
+      {/* Voice & Local Model Sub-bar (compact) */}
+      {tab !== 'search' && (
+        <div
+          className="px-3 py-1 border-b flex items-center justify-between gap-2 text-[10.5px] shrink-0"
+          style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-subtle)' }}
+        >
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span style={{ color: 'var(--text-muted)' }}>{t('聽寫：', 'Voice:')}</span>
+            <select
+              value={prefs.voiceEngine}
+              onChange={(e) => updatePrefs({ voiceEngine: e.target.value as VoiceEngine })}
+              className="rounded-md px-1.5 py-0.5 border bg-transparent cursor-pointer focus:outline-none"
+              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+            >
+              <option value="browser" disabled={!speechSupported}>
+                {speechSupported
+                  ? t('瀏覽器免費聽寫 (0 Token)', 'Browser Free STT (0 Token)')
+                  : t('瀏覽器不支援聽寫', 'Browser STT N/A')}
+              </option>
+              <option value="gemini">{t('Gemini 原生語音 (API)', 'Gemini Audio (API)')}</option>
+            </select>
+          </div>
+
+          {useLocalOllama && ollamaStatus && ollamaStatus.models.length > 0 && (
+            <div className="flex items-center gap-1 min-w-0">
+              <select
+                value={activeOllamaModel}
+                onChange={(e) => updatePrefs({ localOllamaModel: e.target.value })}
+                className="rounded-md px-1.5 py-0.5 border bg-transparent cursor-pointer focus:outline-none max-w-[130px] truncate"
+                style={{ borderColor: 'var(--border-subtle)', color: '#10b981' }}
+                title={t('選擇本機免費 Ollama 模型', 'Select local Ollama model')}
+              >
+                {ollamaStatus.models.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => void refreshOllamaStatus()}
+                className="p-0.5 opacity-65 hover:opacity-100 cursor-pointer"
+                title={t('重新掃描本機模型', 'Refresh local Ollama models')}
+              >
+                <RefreshCw className={`w-3 h-3 ${checkingOllama ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Toast / Error Banner */}
       {(voiceStatusToast || voiceError) && (
@@ -1144,7 +1408,7 @@ export function FloatingKbAssistant({
           {/* Scope & Session Mini Bar */}
           <div
             className="px-3 py-1.5 border-b flex items-center justify-between gap-1.5 text-[11px] shrink-0 relative"
-            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-subtle)' }}
+            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
           >
             <div className="flex items-center gap-1 flex-wrap min-w-0">
               <button
@@ -1201,21 +1465,23 @@ export function FloatingKbAssistant({
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={() => setUseGoogleSearch((v) => !v)}
-                className="p-1 rounded-md border cursor-pointer"
-                style={{
-                  borderColor: useGoogleSearch ? 'var(--gold)' : 'transparent',
-                  backgroundColor: useGoogleSearch ? 'rgba(212, 175, 55, 0.14)' : 'transparent',
-                  color: useGoogleSearch ? 'var(--gold)' : 'var(--text-muted)',
-                }}
-                title={t('切換聯網學術檢索 (Google Search)', 'Toggle Google Search Grounding')}
-              >
-                <Globe className="w-3.5 h-3.5" />
-              </button>
+              {!useLocalOllama && (
+                <button
+                  type="button"
+                  onClick={() => setUseGoogleSearch((v) => !v)}
+                  className="p-1 rounded-md border cursor-pointer"
+                  style={{
+                    borderColor: useGoogleSearch ? 'var(--gold)' : 'transparent',
+                    backgroundColor: useGoogleSearch ? 'rgba(212, 175, 55, 0.14)' : 'transparent',
+                    color: useGoogleSearch ? 'var(--gold)' : 'var(--text-muted)',
+                  }}
+                  title={t('切換聯網學術檢索 (Google Search)', 'Toggle Google Search Grounding')}
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                </button>
+              )}
 
-              {settings.cloudFileSearchStoreName && (
+              {!useLocalOllama && settings.cloudFileSearchStoreName && (
                 <button
                   type="button"
                   onClick={() => setUseCloudStore((v) => !v)}
@@ -1268,7 +1534,10 @@ export function FloatingKbAssistant({
                   borderColor: 'var(--border-strong)',
                 }}
               >
-                <div className="flex items-center justify-between px-1 pb-1 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div
+                  className="flex items-center justify-between px-1 pb-1 border-b"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
                   <span className="font-medium text-[11px]" style={{ color: 'var(--text-primary)' }}>
                     {t('勾選欲檢索的知識庫文獻', 'Select KB Sources')}
                   </span>
@@ -1310,7 +1579,10 @@ export function FloatingKbAssistant({
                     />
                     <StickyNote className="w-3 h-3 shrink-0" style={{ color: 'var(--gold)' }} />
                     <span className="truncate">
-                      {t(`獨立研究筆記 (${standaloneNotesCount})`, `Standalone Notes (${standaloneNotesCount})`)}
+                      {t(
+                        `獨立研究筆記 (${standaloneNotesCount})`,
+                        `Standalone Notes (${standaloneNotesCount})`,
+                      )}
                     </span>
                   </label>
                 )}
@@ -1349,7 +1621,10 @@ export function FloatingKbAssistant({
                   borderColor: 'var(--border-strong)',
                 }}
               >
-                <div className="flex items-center justify-between px-1 pb-1 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div
+                  className="flex items-center justify-between px-1 pb-1 border-b"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
                   <span className="font-medium text-[11px]">{t('歷史知識庫對話', 'KB Chat Sessions')}</span>
                   <button
                     type="button"
@@ -1422,13 +1697,22 @@ export function FloatingKbAssistant({
                 >
                   <div className="font-medium flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
                     <Mic className="w-3.5 h-3.5" />
-                    <span>{t('直接開口問你的知識庫', 'Talk Directly to Your Knowledge Base')}</span>
+                    <span>
+                      {useLocalOllama
+                        ? t(`免費本地 AI 已就緒 (${activeOllamaModel})`, `Free Local AI Ready (${activeOllamaModel})`)
+                        : t('直接開口問你的知識庫', 'Talk Directly to Your Knowledge Base')}
+                    </span>
                   </div>
                   <p className="text-[11.5px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                    {t(
-                      '按下下方麥克風說話或打字，即可跨文獻檢索解答並一鍵跳轉出處；點右上角小窗圖示可彈出為系統永遠置頂懸浮窗。',
-                      'Speak or type below to search across your library with clickable citations. Pop out via the top-right PiP button to keep it floating over other apps.',
-                    )}
+                    {useLocalOllama
+                      ? t(
+                          '目前使用「瀏覽器免費聽寫 + 本機 Ollama 模型」，全程 0 Token 免費、無限次使用，並保留知識庫出處一鍵跳轉。',
+                          'Running fully free with Browser STT + local Ollama (0 Token, unlimited) with clickable source citations.',
+                        )
+                      : t(
+                          '按下下方麥克風說話或打字，即可跨文獻檢索解答並一鍵跳轉出處；點右上角小窗圖示可彈出為系統永遠置頂懸浮窗。',
+                          'Speak or type below to search across your library with clickable citations. Pop out via the top-right PiP button.',
+                        )}
                   </p>
                 </div>
 
@@ -1492,7 +1776,10 @@ export function FloatingKbAssistant({
                         borderColor: 'var(--border-subtle)',
                       }}
                     >
-                      <div className="flex items-center justify-between gap-2 text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                      <div
+                        className="flex items-center justify-between gap-2 text-[10.5px]"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
                         <span className="truncate">{msg.model || model}</span>
                         <button
                           type="button"
@@ -1578,7 +1865,10 @@ export function FloatingKbAssistant({
                       )}
 
                       {msg.citations && msg.citations.length > 0 && (
-                        <div className="pt-1.5 border-t flex flex-wrap gap-1" style={{ borderColor: 'var(--border-subtle)' }}>
+                        <div
+                          className="pt-1.5 border-t flex flex-wrap gap-1"
+                          style={{ borderColor: 'var(--border-subtle)' }}
+                        >
                           {msg.citations.map((c, idx) => (
                             <a
                               key={idx}
@@ -1625,7 +1915,11 @@ export function FloatingKbAssistant({
                 >
                   <div className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--accent)' }}>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>{t('正在檢索知識庫並整合解答…', 'Searching knowledge base…')}</span>
+                    <span>
+                      {useLocalOllama
+                        ? t(`本機免費模型 (${activeOllamaModel}) 正在整合解答…`, 'Local Ollama answering…')
+                        : t('正在檢索知識庫並整合解答…', 'Searching knowledge base…')}
+                    </span>
                   </div>
                   {streamThought && (
                     <div
@@ -1681,8 +1975,7 @@ export function FloatingKbAssistant({
             className="p-2.5 border-t space-y-1.5 shrink-0"
             style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
           >
-            {/* Recording / Transcribing Live Strip */}
-            {((recording && recordingTarget === 'chat') || transcribing) && (
+            {((recording && recordingTarget === 'chat') || transcribing || polishing) && (
               <div
                 className="px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 text-[11px]"
                 style={{
@@ -1704,7 +1997,11 @@ export function FloatingKbAssistant({
                   ) : (
                     <>
                       <Loader2 className="w-3 h-3 animate-spin" />
-                      <span>{t('Gemini 正在轉寫並去口癖潤飾…', 'Transcribing & polishing…')}</span>
+                      <span>
+                        {useLocalOllama
+                          ? t('本機免費模型正在去口癖整理…', 'Polishing locally…')
+                          : t('AI 正在轉寫與去口癖整理…', 'Transcribing & polishing…')}
+                      </span>
                     </>
                   )}
                 </div>
@@ -1725,7 +2022,8 @@ export function FloatingKbAssistant({
               className="flex items-end gap-1.5 rounded-2xl border px-2.5 py-1.5"
               style={{
                 backgroundColor: 'var(--bg-surface)',
-                borderColor: recording && recordingTarget === 'chat' ? '#dc2626' : 'var(--border-strong)',
+                borderColor:
+                  recording && recordingTarget === 'chat' ? '#dc2626' : 'var(--border-strong)',
               }}
             >
               <button
@@ -1741,7 +2039,7 @@ export function FloatingKbAssistant({
                 }}
                 title={
                   recording && recordingTarget === 'chat'
-                    ? t('停止錄音並轉寫', 'Stop & transcribe')
+                    ? t('停止錄音並整理', 'Stop & finish')
                     : t('點擊開始語音提問（再點一次完成）', 'Click to speak question')
                 }
               >
@@ -1775,12 +2073,16 @@ export function FloatingKbAssistant({
                 <button
                   type="button"
                   disabled={polishing}
-                  onClick={() => void handlePolishText('chat')}
+                  onClick={() => void handleManualPolishText('chat')}
                   className="p-2 rounded-full shrink-0 cursor-pointer hover:opacity-85 disabled:opacity-50"
                   style={{ color: 'var(--accent)' }}
-                  title={t('Typeless AI 潤飾提問（去口癖、補標點）', 'Polish question')}
+                  title={t('Typeless AI 去口癖潤飾提問', 'Polish question')}
                 >
-                  {polishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
+                  {polishing ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Wand2 className="w-3.5 h-3.5" />
+                  )}
                 </button>
               )}
 
@@ -1808,7 +2110,10 @@ export function FloatingKbAssistant({
               )}
             </div>
 
-            <div className="flex items-center justify-between px-1 text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+            <div
+              className="flex items-center justify-between px-1 text-[10.5px]"
+              style={{ color: 'var(--text-muted)' }}
+            >
               <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
                 <input
                   type="checkbox"
@@ -1816,8 +2121,19 @@ export function FloatingKbAssistant({
                   onChange={(e) => updatePrefs({ autoSendVoice: e.target.checked })}
                   className="rounded"
                 />
-                <span>{t('說完自動送出提問', 'Auto-send after speaking')}</span>
+                <span>{t('說完自動送出', 'Auto-send')}</span>
               </label>
+              {prefs.voiceEngine === 'browser' && (
+                <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={prefs.autoPolishBrowserVoice}
+                    onChange={(e) => updatePrefs({ autoPolishBrowserVoice: e.target.checked })}
+                    className="rounded"
+                  />
+                  <span>{t('說完自動去口癖', 'Auto-polish')}</span>
+                </label>
+              )}
               <span className="font-mono opacity-75">⌥Space</span>
             </div>
           </div>
@@ -1827,7 +2143,6 @@ export function FloatingKbAssistant({
       {/* ==================== TAB 2: TYPELESS DICTATION & POLISH ==================== */}
       {tab === 'dictate' && (
         <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3">
-          {/* Big Typeless Mic Trigger Card */}
           <div
             className="rounded-2xl border p-4 flex flex-col items-center gap-2.5 text-center"
             style={{
@@ -1838,7 +2153,7 @@ export function FloatingKbAssistant({
           >
             <button
               type="button"
-              disabled={transcribing}
+              disabled={transcribing || polishing}
               onClick={() => handleToggleRecord('dictate')}
               className="w-16 h-16 rounded-full flex items-center justify-center cursor-pointer transition-transform active:scale-95 shadow-lg disabled:opacity-50"
               style={{
@@ -1852,11 +2167,11 @@ export function FloatingKbAssistant({
               }}
               title={
                 recording && recordingTarget === 'dictate'
-                  ? t('點擊停止並進行 AI 去口癖潤飾', 'Stop & polish')
+                  ? t('點擊停止並進行去口癖潤飾', 'Stop & polish')
                   : t('點擊開始口述', 'Click to start dictating')
               }
             >
-              {transcribing ? (
+              {transcribing || polishing ? (
                 <Loader2 className="w-7 h-7 animate-spin" />
               ) : recording && recordingTarget === 'dictate' ? (
                 <Square className="w-6 h-6" />
@@ -1867,40 +2182,60 @@ export function FloatingKbAssistant({
 
             <div className="space-y-0.5">
               <div className="text-xs font-semibold">
-                {transcribing
-                  ? t('Gemini 正在轉寫與學術潤飾…', 'Transcribing & polishing…')
+                {transcribing || polishing
+                  ? useLocalOllama
+                    ? t(`本機免費模型 (${activeOllamaModel}) 正在去口癖潤飾…`, 'Polishing locally…')
+                    : t('AI 正在轉寫與學術潤飾…', 'Transcribing & polishing…')
                   : recording && recordingTarget === 'dictate'
                     ? `${t('正在聆聽中…', 'Listening…')} ${formatDuration(recordingSeconds)}`
                     : t('點擊開始語音輸入（去口癖・自動標點）', 'Click to Dictate (Auto-Clean & Punctuate)')}
               </div>
               <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                {t(
-                  '支援中英混說、梵文 IAST／藏文／西夏學術詞彙；彈出置頂小窗即可邊寫 Word / Obsidian 邊用。',
-                  'Supports bilingual speech & philological terms. Pop out PiP to dictate while writing in any app.',
-                )}
+                {useLocalOllama && prefs.voiceEngine === 'browser'
+                  ? t(
+                      '全程 0 Token 免費：瀏覽器免費聽寫 → 本機 Ollama 自動去口癖潤飾並複製。',
+                      '100% Free: Browser STT → Local Ollama Typeless polish & auto-copy.',
+                    )
+                  : t(
+                      '支援中英混說、梵文 IAST／藏文／西夏學術詞彙；彈出置頂小窗即可邊寫 Word / Obsidian 邊用。',
+                      'Supports bilingual speech & philological terms. Pop out PiP to dictate over any app.',
+                    )}
               </div>
             </div>
 
-            <div className="flex items-center gap-3 text-[11px] pt-0.5" style={{ color: 'var(--text-secondary)' }}>
+            <div
+              className="flex items-center flex-wrap justify-center gap-3 text-[11px] pt-0.5"
+              style={{ color: 'var(--text-secondary)' }}
+            >
               <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={prefs.autoCopyDictation}
                   onChange={(e) => updatePrefs({ autoCopyDictation: e.target.checked })}
                 />
-                <span>{t('完成後自動複製', 'Auto-copy result')}</span>
+                <span>{t('自動複製', 'Auto-copy')}</span>
               </label>
               {prefs.voiceEngine === 'browser' && (
-                <select
-                  value={prefs.speechLang}
-                  onChange={(e) => updatePrefs({ speechLang: e.target.value })}
-                  className="text-[11px] rounded-md px-1.5 py-0.5 border bg-transparent"
-                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-                >
-                  <option value="zh-TW">繁體中文 (zh-TW)</option>
-                  <option value="zh-CN">簡體中文 (zh-CN)</option>
-                  <option value="en-US">English (en-US)</option>
-                </select>
+                <>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={prefs.autoPolishBrowserVoice}
+                      onChange={(e) => updatePrefs({ autoPolishBrowserVoice: e.target.checked })}
+                    />
+                    <span>{t('自動 AI 去口癖', 'Auto AI polish')}</span>
+                  </label>
+                  <select
+                    value={prefs.speechLang}
+                    onChange={(e) => updatePrefs({ speechLang: e.target.value })}
+                    className="text-[11px] rounded-md px-1.5 py-0.5 border bg-transparent"
+                    style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                  >
+                    <option value="zh-TW">繁體中文</option>
+                    <option value="zh-CN">简体中文</option>
+                    <option value="en-US">English</option>
+                  </select>
+                </>
               )}
             </div>
           </div>
@@ -1924,12 +2259,15 @@ export function FloatingKbAssistant({
               className="w-full resize-none bg-transparent text-xs leading-relaxed focus:outline-none"
               style={{ color: 'var(--text-primary)' }}
             />
-            <div className="flex items-center justify-between gap-1.5 pt-1.5 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div
+              className="flex items-center justify-between gap-1.5 pt-1.5 border-t"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   disabled={!dictationDraft.trim() || polishing}
-                  onClick={() => void handlePolishText('dictate')}
+                  onClick={() => void handleManualPolishText('dictate')}
                   className="px-2.5 py-1 rounded-lg border text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
                   style={{
                     borderColor: 'var(--border-strong)',
@@ -1942,7 +2280,7 @@ export function FloatingKbAssistant({
                   ) : (
                     <Wand2 className="w-3 h-3" />
                   )}
-                  <span>{t('AI 去口癖潤飾', 'AI Polish')}</span>
+                  <span>{useLocalOllama ? t('免費本地潤飾', 'Free Polish') : t('AI 潤飾', 'AI Polish')}</span>
                 </button>
                 <button
                   type="button"
@@ -1989,7 +2327,6 @@ export function FloatingKbAssistant({
             </div>
           </div>
 
-          {/* Recent Dictations */}
           {dictationHistory.length > 0 && (
             <div className="space-y-1.5">
               <div className="text-[11px] font-medium px-0.5" style={{ color: 'var(--text-muted)' }}>
@@ -2005,15 +2342,18 @@ export function FloatingKbAssistant({
                   }}
                 >
                   <div className="leading-relaxed whitespace-pre-wrap">{item.text}</div>
-                  <div className="flex items-center justify-between text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
-                    <span>
-                      {item.engine === 'gemini' ? 'Gemini' : t('瀏覽器', 'Browser')} ·{' '}
+                  <div
+                    className="flex items-center justify-between text-[10.5px]"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    <span className="truncate max-w-[180px]">
+                      {item.engine} ·{' '}
                       {new Date(item.createdAt).toLocaleTimeString([], {
                         hour: '2-digit',
                         minute: '2-digit',
                       })}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() => {
@@ -2030,7 +2370,11 @@ export function FloatingKbAssistant({
                         onClick={() => void writeClipboard(item.text, item.id)}
                         className="inline-flex items-center gap-1 hover:opacity-85 cursor-pointer"
                       >
-                        {copiedId === item.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                        {copiedId === item.id ? (
+                          <Check className="w-3 h-3" />
+                        ) : (
+                          <Copy className="w-3 h-3" />
+                        )}
                         <span>{copiedId === item.id ? t('已複製', 'Copied') : t('複製', 'Copy')}</span>
                       </button>
                     </div>
@@ -2041,12 +2385,182 @@ export function FloatingKbAssistant({
           )}
         </div>
       )}
+
+      {/* ==================== TAB 3: 0-TOKEN INSTANT LOCAL KB SEARCH ==================== */}
+      {tab === 'search' && (
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <div
+            className="p-2.5 border-b shrink-0"
+            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
+          >
+            <div
+              className="flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor:
+                  recording && recordingTarget === 'search' ? '#dc2626' : 'var(--border-strong)',
+              }}
+            >
+              <Search className="w-3.5 h-3.5 shrink-0 opacity-60" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t(
+                  '語音或輸入關鍵字秒搜全知識庫（0 API / 支援繁簡與梵文變音符）…',
+                  'Speak or type keywords for instant 0-API library search…',
+                )}
+                className="flex-1 bg-transparent text-xs focus:outline-none"
+                style={{ color: 'var(--text-primary)' }}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="p-1 opacity-60 hover:opacity-100 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              {speechSupported && (
+                <button
+                  type="button"
+                  onClick={() => handleToggleRecord('search')}
+                  className="p-1.5 rounded-full cursor-pointer"
+                  style={{
+                    backgroundColor:
+                      recording && recordingTarget === 'search' ? '#dc2626' : 'var(--bg-subtle)',
+                    color:
+                      recording && recordingTarget === 'search' ? '#ffffff' : 'var(--text-primary)',
+                  }}
+                  title={t('語音輸入搜尋詞（免費 0 Token）', 'Voice search (0 Token)')}
+                >
+                  {recording && recordingTarget === 'search' ? (
+                    <MicOff className="w-3.5 h-3.5" />
+                  ) : (
+                    <Mic className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-3 space-y-2">
+            {!searchQuery.trim() ? (
+              <div
+                className="rounded-xl border p-3.5 text-xs space-y-1.5"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <div className="font-medium flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
+                  <Search className="w-3.5 h-3.5" />
+                  <span>{t('完全離線 · 0 API 毫秒檢索', '100% Local · 0 API Instant Search')}</span>
+                </div>
+                <p className="text-[11.5px] leading-relaxed">
+                  {t(
+                    '跨所有原文、譯文、手寫筆記、獨立筆記與研讀記錄即時檢索；點擊任一命中條目直接跳轉至精確段落。',
+                    'Searches across all source texts, translations, user notes, and standalone notes; click any hit to jump to the exact paragraph.',
+                  )}
+                </p>
+              </div>
+            ) : searching ? (
+              <div
+                className="py-8 flex items-center justify-center gap-2 text-xs"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>{t('正在檢索書庫…', 'Searching…')}</span>
+              </div>
+            ) : searchHits.length === 0 ? (
+              <div className="py-8 text-center text-xs space-y-2" style={{ color: 'var(--text-muted)' }}>
+                <div>{t('未找到完全符合的段落。', 'No direct matches found.')}</div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const q = searchQuery.trim();
+                    if (!q) return;
+                    setTab('chat');
+                    void handleSendChat(`請幫我在知識庫中查找並解釋關於「${q}」的相關內容與出處。`);
+                  }}
+                  className="px-3 py-1.5 rounded-xl border text-[11px] cursor-pointer"
+                  style={{
+                    borderColor: 'var(--accent)',
+                    backgroundColor: 'var(--accent-soft)',
+                    color: 'var(--accent)',
+                  }}
+                >
+                  {t('改請 AI 語義問答查找', 'Ask AI semantically instead')}
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="text-[11px] px-0.5 flex items-center justify-between" style={{ color: 'var(--text-muted)' }}>
+                  <span>{t(`找到 ${searchHits.length} 筆精確命中`, `${searchHits.length} hits found`)}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const q = searchQuery.trim();
+                      setTab('chat');
+                      void handleSendChat(`請綜合知識庫中關於「${q}」的所有論述與出處 [S# §#]。`);
+                    }}
+                    className="cursor-pointer"
+                    style={{ color: 'var(--accent)' }}
+                  >
+                    {t('交給 AI 綜合總結 →', 'Summarize with AI →')}
+                  </button>
+                </div>
+                {searchHits.map((hit, idx) => (
+                  <button
+                    key={`${hit.docId}-${hit.paragraphId}-${idx}`}
+                    type="button"
+                    onClick={() =>
+                      handleJumpSource(
+                        hit.docId,
+                        hit.docId === '__standalone_notes__' ? undefined : hit.paragraphId,
+                      )
+                    }
+                    className="w-full text-left rounded-xl border p-2.5 space-y-1 hover:opacity-90 cursor-pointer transition-opacity"
+                    style={{
+                      backgroundColor: 'var(--bg-elevated)',
+                      borderColor: 'var(--border-subtle)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="font-medium truncate flex items-center gap-1" style={{ color: 'var(--accent)' }}>
+                        {hit.docId === '__standalone_notes__' ? (
+                          <StickyNote className="w-3 h-3 shrink-0" />
+                        ) : (
+                          <BookOpen className="w-3 h-3 shrink-0" />
+                        )}
+                        <span className="truncate">{hit.docTitle}</span>
+                      </span>
+                      {hit.docId !== '__standalone_notes__' && (
+                        <span className="font-mono text-[10px] shrink-0" style={{ color: 'var(--text-muted)' }}>
+                          §{hit.paragraphIndex + 1}
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      className="text-[11.5px] leading-relaxed line-clamp-3"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      {hit.snippet}
+                    </div>
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 
   return (
     <>
-      {/* Collapsed Floating Launcher Pill (hidden while panel is open in-page) */}
       {!open && (
         <button
           type="button"
@@ -2099,10 +2613,8 @@ export function FloatingKbAssistant({
         </button>
       )}
 
-      {/* In-Page Floating Panel */}
       {open && !isPoppedOut && panelBody}
 
-      {/* Popped-Out System Always-on-Top PiP Portal */}
       {isPoppedOut && pipContainer && createPortal(panelBody, pipContainer)}
     </>
   );

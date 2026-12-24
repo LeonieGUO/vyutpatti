@@ -5,6 +5,7 @@ import {
   completeOpenAiCompatChat,
   isOpenAiCompatActive,
   resolveOpenAiTranslationModel,
+  streamLocalOllamaChat,
   streamOpenAiCompatChat,
 } from './openaiCompatService.js';
 import { buildParagraphContextPrompt, buildTranslationSystemPrompt, buildTutorSystemPrompt } from './prompts.js';
@@ -653,6 +654,8 @@ export async function polishDictatedText(params: {
   mode?: VoiceDictationMode;
   contextHint?: string;
   model?: string;
+  useLocalOllama?: boolean;
+  localOllamaModel?: string;
 }): Promise<{ text: string; modelUsed: string }> {
   const raw = params.rawText.trim();
   if (!raw) {
@@ -661,6 +664,19 @@ export async function polishDictatedText(params: {
   const mode: VoiceDictationMode = params.mode === 'ask' ? 'ask' : 'dictate';
   const systemInstruction = buildVoiceSystemInstruction(mode, params.contextHint);
   const userPrompt = `【原始口述逐字稿】\n${raw}\n\n請直接輸出整理與潤飾後的最終文字：`;
+
+  if (params.useLocalOllama) {
+    const res = await streamLocalOllamaChat({
+      systemInstruction,
+      userPrompt,
+      model: params.localOllamaModel,
+      temperature: 0.2,
+    });
+    return {
+      text: res.fullText.trim() || raw,
+      modelUsed: `ollama:${res.modelUsed}`,
+    };
+  }
 
   if (isOpenAiCompatActive()) {
     const res = await completeOpenAiCompatChat({
