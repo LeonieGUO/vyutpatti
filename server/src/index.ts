@@ -114,6 +114,7 @@ import {
   AI_PROVIDER_PRESETS,
   getActiveAiProvider,
   hasOpenAiCompatKey,
+  getLocalOllamaStatus,
   testOpenAiCompatConnection,
 } from './openaiCompatService.js';
 import {
@@ -1106,6 +1107,8 @@ app.post('/api/kb/ask', async (req, res) => {
     thinkingLevel = settings.defaultThinkingLevel || 'medium',
     useCloudStore = false,
     useGoogleSearch = false,
+    useLocalOllama = false,
+    localOllamaModel,
   } = req.body || {};
 
   if (!question || typeof question !== 'string' || !question.trim()) {
@@ -1157,6 +1160,8 @@ app.post('/api/kb/ask', async (req, res) => {
       thinkingLevel,
       useCloudStore: Boolean(useCloudStore),
       useGoogleSearch: Boolean(useGoogleSearch),
+      useLocalOllama: Boolean(useLocalOllama),
+      localOllamaModel: typeof localOllamaModel === 'string' ? localOllamaModel : undefined,
       previousInteractionId,
       onTextDelta: (delta) => sendSse(res, 'delta', { text: delta }),
       onThoughtDelta: (thought) => sendSse(res, 'thought', { text: thought }),
@@ -1167,7 +1172,7 @@ app.post('/api/kb/ask', async (req, res) => {
       id: `kbm-${uuidv4().slice(0, 8)}`,
       role: 'assistant',
       content: result.fullText,
-      model: String(model),
+      model: result.modelUsed || String(model),
       thoughtSummary: result.thoughtSummary || undefined,
       sources: result.sources,
       citations: result.citations.length > 0 ? result.citations : undefined,
@@ -1196,6 +1201,15 @@ app.post('/api/kb/ask', async (req, res) => {
 });
 
 // --- Voice Dictation & Typeless-Style Academic Polishing ---
+app.get('/api/voice/local-status', async (_req, res) => {
+  try {
+    const status = await getLocalOllamaStatus();
+    res.json(status);
+  } catch {
+    res.json({ running: false, baseUrl: 'http://127.0.0.1:11434', models: [], recommendedModel: null });
+  }
+});
+
 app.post('/api/voice/transcribe', upload.single('audio'), async (req, res) => {
   try {
     let audioBase64 = '';
@@ -1242,12 +1256,17 @@ app.post('/api/voice/polish', async (req, res) => {
     const mode = req.body?.mode === 'dictate' ? 'dictate' : 'ask';
     const contextHint = typeof req.body?.contextHint === 'string' ? req.body.contextHint : undefined;
     const model = typeof req.body?.model === 'string' ? req.body.model : undefined;
+    const useLocalOllama = Boolean(req.body?.useLocalOllama);
+    const localOllamaModel =
+      typeof req.body?.localOllamaModel === 'string' ? req.body.localOllamaModel : undefined;
 
     const result = await polishDictatedText({
       rawText,
       mode,
       contextHint,
       model,
+      useLocalOllama,
+      localOllamaModel,
     });
     res.json(result);
   } catch (err) {
