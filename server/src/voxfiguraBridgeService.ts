@@ -13,7 +13,7 @@
 
 import { getSettings } from './storage.js';
 
-export const DEFAULT_VOXFIGURA_URL = 'http://127.0.0.1:8765';
+export const DEFAULT_VOXFIGURA_URL = 'http://127.0.0.1:8766';
 const STEP_HZ = 200;
 const SAMPLES_PER_FRAME_48K = 240; // 48000 / 200
 const MAX_FRAMES = 60 * STEP_HZ;
@@ -428,8 +428,28 @@ export async function checkVoxFiguraStatus(
     }
 
     const health = (await res.json()) as Record<string, any>;
-    const vtlReady = Boolean(health?.vtl?.ready ?? health?.vtl?.available ?? health?.ok);
-    let neuralReady = Boolean(health?.m27?.ready ?? health?.m27?.tract2vox_ready ?? health?.ok);
+    const isVoxFiguraService =
+      health?.service === 'vocalcut-engine' ||
+      (health?.vtl !== undefined && health?.m27 !== undefined);
+    if (!isVoxFiguraService) {
+      const otherService =
+        typeof health?.engine === 'string'
+          ? `tangut-glosser (${health.engine})`
+          : (typeof health?.service === 'string' ? health.service : '其他本機服務');
+      return {
+        reachable: false,
+        enabled: conn.enabled,
+        url: conn.url,
+        synthMode: conn.synthMode,
+        neuralReady: false,
+        physicalReady: false,
+        latencyMs,
+        error: `埠號衝突（目前為 ${otherService}）`,
+        hint: `${conn.url} 目前執行的是 ${otherService}，並非 VoxFigura 引擎；請將 VoxFigura 啟動於獨立埠號（建議 8766）後填入設定。`,
+      };
+    }
+    const vtlReady = Boolean(health?.vtl?.ready ?? health?.vtl?.available ?? false);
+    let neuralReady = Boolean(health?.m27?.ready ?? health?.m27?.tract2vox_ready ?? false);
     let ipa2TractLoaded: boolean | undefined;
     let tract2VoxLoaded: boolean | undefined;
 
@@ -514,7 +534,10 @@ export async function synthesizeWithVoxFigura(
     });
     const data = (await res.json().catch(() => ({}))) as Record<string, any>;
     if (!res.ok || !data?.ok || typeof data?.wav_base64 !== 'string') {
-      const hint = data?.error?.hint || data?.hint || `VoxFigura 合成失敗 (HTTP ${res.status})`;
+      const hint =
+        res.status === 404
+          ? `${conn.url} 未提供 /vtl/synthesize（該埠可能被 tangut-glosser 等其他本機服務佔用，或 VoxFigura 尚未啟動）`
+          : (data?.error?.hint || data?.hint || `VoxFigura 合成失敗 (HTTP ${res.status})`);
       throw new Error(hint);
     }
     return {
