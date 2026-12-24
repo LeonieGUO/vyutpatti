@@ -180,6 +180,20 @@
     'w':         { ipa: 'w',  disp: 'ɦw', breathy: true },
   };
 
+  const VOICELESS_OBSTRUENT_IPA = new Set([
+    'p', 't', 'k', 'q', 'ts', 'tɕ', 'tʂ', 'f', 's', 'ɕ', 'ʂ', 'x', 'h', 'ɬ',
+  ]);
+  const VOICED_OBSTRUENT_IPA = new Set([
+    'b', 'd', 'g', 'ɢ', 'dz', 'dʑ', 'dʐ', 'v', 'z', 'ʑ', 'ʐ', 'ɣ', 'ʁ', 'ɮ', 'ɦ',
+  ]);
+
+  function classifyOnsetVoicing(ipa) {
+    if (!ipa) return 'sonorant';
+    if (VOICELESS_OBSTRUENT_IPA.has(ipa)) return 'voiceless';
+    if (VOICED_OBSTRUENT_IPA.has(ipa)) return 'voiced';
+    return 'sonorant';
+  }
+
   function parseGX202411(rawReading, isPhraseStart) {
     let s = String(rawReading || '').normalize('NFD').trim();
     if (!s) return null;
@@ -238,20 +252,25 @@
       if (preNasal === 'ŋ' && (initKey === 'q' || initKey === 'qh' || initKey === 'g\u0307' || initKey === 'g\u0307h')) {
         pnIpa = 'ɴ';
       }
-      segs.push({ ipa: pnIpa, dur: 0.044, role: 'prenasal' });
+      segs.push({ ipa: pnIpa, dur: 0.042, shortRamp: true, role: 'prenasal' });
       disp += pnIpa;
     }
 
     // 2. Initial consonant
+    let onsetVoicing = 'sonorant';
     if (initKey) {
       const def = GX_INITIAL_TABLE[initKey];
       if (def) {
         let ipa = def.ipa;
         if (ipa === 'l' && uvularized) ipa = 'ɫ';
+        onsetVoicing = classifyOnsetVoicing(ipa);
         const seg = { ipa, role: 'initial' };
         if (def.aspirated !== undefined) seg.aspirated = def.aspirated;
         if (def.vot) seg.vot = def.vot;
         if (def.breathy) seg.breathy = true;
+        if (medY && ipa !== 'j' && ipa !== 'tɕ' && ipa !== 'dʑ' && ipa !== 'ɕ' && ipa !== 'ʑ') {
+          seg.palatalized = true;
+        }
         if (isGeminateNasal) {
           seg.dur = 0.115;
           disp += def.disp;
@@ -259,22 +278,22 @@
         segs.push(seg);
         disp += def.disp;
         if (def.extraGlide) {
-          segs.push({ ipa: def.extraGlide, dur: 0.048, role: 'medial' });
+          segs.push({ ipa: def.extraGlide, dur: 0.044, glide: 0.036, role: 'medial' });
         }
       }
     } else if (isPhraseStart) {
       // Zero initial at phrase onset: gentle glottal onset [ʔ]
-      segs.push({ ipa: 'ʔ', dur: 0.028, role: 'initial' });
+      segs.push({ ipa: 'ʔ', dur: 0.026, shortRamp: true, role: 'initial' });
       disp += 'ʔ';
     }
 
     // 3. Medials (-w-, -y-, Grade-II -a- ʕayn medial)
     if (medW) {
-      segs.push({ ipa: 'w', dur: 0.052, role: 'medial' });
+      segs.push({ ipa: 'w', dur: 0.048, glide: 0.038, role: 'medial' });
       disp += 'w';
     }
     if (medY) {
-      segs.push({ ipa: 'j', dur: 0.046, role: 'medial' });
+      segs.push({ ipa: 'j', dur: initKey ? 0.038 : 0.046, glide: 0.034, role: 'medial' });
       disp += 'j';
     }
     if (medA) {
@@ -353,10 +372,10 @@
     }
     if (retro && !velarCoda && !nasalCoda) {
       // Subtle retroflex resonant off-glide reinforcing true apical rhotic vowel quality
-      segs.push({ ipa: 'ɻ', dur: 0.036, role: 'coda', retro: true });
+      segs.push({ ipa: 'ɻ', dur: 0.030, shortRamp: true, role: 'coda', retro: true });
     }
     if (tense) {
-      segs.push({ ipa: 'ʔ', dur: 0.030, role: 'tense_stop' });
+      segs.push({ ipa: 'ʔ', dur: 0.025, shortRamp: true, role: 'tense_stop' });
       disp += 'ˀ';
     }
 
@@ -368,6 +387,7 @@
       tense,
       retro,
       uvularized,
+      onsetVoicing,
       ipaDisplay: disp,
       segments: segs,
     };
@@ -462,25 +482,30 @@
     const segs = [];
     let disp = '';
 
+    let onsetVoicing = 'sonorant';
     if (initKey) {
       const def = GHC_INITIAL_TABLE[initKey];
       if (def) {
+        onsetVoicing = classifyOnsetVoicing(def.ipa);
         const seg = { ipa: def.ipa, role: 'initial' };
         if (def.aspirated !== undefined) seg.aspirated = def.aspirated;
         if (def.vot) seg.vot = def.vot;
         if (def.dur) seg.dur = def.dur;
+        if ((medJ || medI1) && def.ipa !== 'j' && def.ipa !== 'tɕ' && def.ipa !== 'dʑ' && def.ipa !== 'ɕ' && def.ipa !== 'ʑ') {
+          seg.palatalized = true;
+        }
         segs.push(seg);
         disp += def.disp;
       }
     } else if (isPhraseStart) {
-      segs.push({ ipa: 'ʔ', dur: 0.028, role: 'initial' });
+      segs.push({ ipa: 'ʔ', dur: 0.026, shortRamp: true, role: 'initial' });
       disp += 'ʔ';
     }
 
-    if (medJ) { segs.push({ ipa: 'j', dur: 0.044, role: 'medial' }); disp += 'j'; }
-    if (medI1) { segs.push({ ipa: 'ɪ', dur: 0.045, glide: 0.042, role: 'medial' }); disp += 'i̯'; }
-    if (medW) { segs.push({ ipa: 'w', dur: 0.050, role: 'medial' }); disp += 'w'; }
-    if (medI2) { segs.push({ ipa: 'ɪ', dur: 0.045, glide: 0.042, role: 'medial' }); disp += 'i̯'; }
+    if (medJ) { segs.push({ ipa: 'j', dur: initKey ? 0.038 : 0.044, glide: 0.034, role: 'medial' }); disp += 'j'; }
+    if (medI1) { segs.push({ ipa: 'ɪ', dur: 0.042, glide: 0.038, role: 'medial' }); disp += 'i̯'; }
+    if (medW) { segs.push({ ipa: 'w', dur: 0.048, glide: 0.038, role: 'medial' }); disp += 'w'; }
+    if (medI2) { segs.push({ ipa: 'ɪ', dur: 0.042, glide: 0.038, role: 'medial' }); disp += 'i̯'; }
 
     // Deduplicate doubled vowel (length is already captured by longV)
     const uniqueV = [];
@@ -512,10 +537,10 @@
       disp += 'w';
     }
     if (retro) {
-      segs.push({ ipa: 'ɻ', dur: 0.036, role: 'coda', retro: true });
+      segs.push({ ipa: 'ɻ', dur: 0.030, shortRamp: true, role: 'coda', retro: true });
     }
     if (tense) {
-      segs.push({ ipa: 'ʔ', dur: 0.028, role: 'tense_stop' });
+      segs.push({ ipa: 'ʔ', dur: 0.025, shortRamp: true, role: 'tense_stop' });
       disp += 'ˀ';
     }
 
@@ -527,6 +552,7 @@
       tense,
       retro,
       uvularized: false,
+      onsetVoicing,
       ipaDisplay: disp,
       segments: segs,
     };
@@ -702,6 +728,149 @@
     return parsed;
   }
 
+  // -------------------- Studio Vocal DSP Mastering Chain --------------------
+
+  function makeHighPassBiquad(sr, freq, q) {
+    const Q = q || 0.7071;
+    const w0 = (2 * Math.PI * freq) / sr;
+    const c = Math.cos(w0);
+    const alpha = Math.sin(w0) / (2 * Q);
+    const a0 = 1 + alpha;
+    return {
+      b0: ((1 + c) / 2) / a0,
+      b1: -(1 + c) / a0,
+      b2: ((1 + c) / 2) / a0,
+      a1: (-2 * c) / a0,
+      a2: (1 - alpha) / a0,
+    };
+  }
+
+  function makePeakingBiquad(sr, freq, gainDb, q) {
+    const A = Math.pow(10, gainDb / 40);
+    const w0 = (2 * Math.PI * freq) / sr;
+    const c = Math.cos(w0);
+    const alpha = Math.sin(w0) / (2 * q);
+    const a0 = 1 + alpha / A;
+    return {
+      b0: (1 + alpha * A) / a0,
+      b1: (-2 * c) / a0,
+      b2: (1 - alpha * A) / a0,
+      a1: (-2 * c) / a0,
+      a2: (1 - alpha / A) / a0,
+    };
+  }
+
+  function makeHighShelfBiquad(sr, freq, gainDb, q) {
+    const Q = q || 0.7071;
+    const A = Math.pow(10, gainDb / 40);
+    const w0 = (2 * Math.PI * freq) / sr;
+    const c = Math.cos(w0);
+    const alpha = Math.sin(w0) / (2 * Q);
+    const twoSqrtAAlpha = 2 * Math.sqrt(A) * alpha;
+    const a0 = (A + 1) - (A - 1) * c + twoSqrtAAlpha;
+    return {
+      b0: (A * ((A + 1) + (A - 1) * c + twoSqrtAAlpha)) / a0,
+      b1: (-2 * A * ((A - 1) + (A + 1) * c)) / a0,
+      b2: (A * ((A + 1) + (A - 1) * c - twoSqrtAAlpha)) / a0,
+      a1: (2 * ((A - 1) - (A + 1) * c)) / a0,
+      a2: ((A + 1) - (A - 1) * c - twoSqrtAAlpha) / a0,
+    };
+  }
+
+  function applyBiquadInPlace(pcm, c) {
+    let z1 = 0;
+    let z2 = 0;
+    const { b0, b1, b2, a1, a2 } = c;
+    for (let i = 0; i < pcm.length; i++) {
+      const x = pcm[i];
+      const y = b0 * x + z1;
+      z1 = b1 * x - a1 * y + z2;
+      z2 = b2 * x - a2 * y;
+      pcm[i] = y;
+    }
+  }
+
+  function masterVocalPCM(pcm, sr, voice) {
+    const isFemale = voice === 'female';
+    const eqStages = [
+      makeHighPassBiquad(sr, isFemale ? 108 : 72, 0.7071),
+      makePeakingBiquad(sr, isFemale ? 250 : 175, 2.0, 0.85),
+      makePeakingBiquad(sr, 920, -1.8, 1.35),
+      makePeakingBiquad(sr, 2750, 1.6, 1.10),
+      makeHighShelfBiquad(sr, 5000, -4.8, 0.7071),
+    ];
+    for (const stage of eqStages) {
+      applyBiquadInPlace(pcm, stage);
+    }
+
+    // Close-mic early reflections (~9.4 to 36.8 ms, low-pass damped, 9.5% wet mix)
+    const tapMs = [9.4, 14.7, 20.3, 25.9, 31.1, 36.8];
+    const tapGains = [0.27, -0.22, 0.18, -0.15, 0.11, -0.08];
+    const tapSamples = tapMs.map((ms) => Math.max(1, Math.round((ms * sr) / 1000)));
+    const out = new Float32Array(pcm.length + Math.round(sr * 0.045));
+    const lpAlpha = Math.exp((-2 * Math.PI * 3400) / sr);
+    let lpState = 0;
+    const wetMix = 0.095;
+
+    for (let i = 0; i < out.length; i++) {
+      const dry = i < pcm.length ? pcm[i] : 0;
+      let refl = 0;
+      for (let t = 0; t < tapSamples.length; t++) {
+        const idx = i - tapSamples[t];
+        if (idx >= 0 && idx < pcm.length) {
+          refl += pcm[idx] * tapGains[t];
+        }
+      }
+      lpState = (1 - lpAlpha) * refl + lpAlpha * lpState;
+      out[i] = dry + wetMix * lpState;
+    }
+
+    let peak = 0;
+    for (let i = 0; i < out.length; i++) {
+      const a = Math.abs(out[i]);
+      if (a > peak) peak = a;
+    }
+
+    if (peak > 1e-5) {
+      const gate = peak * 0.016;
+      let sumSq = 0;
+      let activeCount = 0;
+      for (let i = 0; i < out.length; i++) {
+        const v = out[i];
+        if (Math.abs(v) >= gate) {
+          sumSq += v * v;
+          activeCount++;
+        }
+      }
+      const activeRms = Math.sqrt(sumSq / Math.max(1, activeCount));
+      const targetRms = 0.175;
+      let gain = activeRms > 1e-5 ? targetRms / activeRms : 0.84 / peak;
+      gain = Math.max(0.55, Math.min(3.2, gain));
+      const knee = 0.78;
+      const headroom = 0.15;
+      for (let i = 0; i < out.length; i++) {
+        const v = out[i] * gain;
+        const a = Math.abs(v);
+        if (a <= knee) {
+          out[i] = v;
+        } else {
+          const over = (a - knee) / headroom;
+          out[i] = Math.sign(v) * (knee + headroom * Math.tanh(over));
+        }
+      }
+    }
+
+    const fadeIn = Math.min(Math.floor(sr * 0.008), Math.floor(out.length / 4));
+    const fadeOut = Math.min(Math.floor(sr * 0.014), Math.floor(out.length / 4));
+    for (let i = 0; i < fadeIn; i++) {
+      out[i] *= 0.5 * (1 - Math.cos((Math.PI * i) / fadeIn));
+    }
+    for (let i = 0; i < fadeOut; i++) {
+      out[out.length - 1 - i] *= 0.5 * (1 - Math.cos((Math.PI * i) / fadeOut));
+    }
+    return out;
+  }
+
   // -------------------- Tangut Utterance → Sculpted Chimera Plan --------------------
 
   /**
@@ -710,8 +879,11 @@
    */
   function buildTangutPlan(e, feet, options) {
     const voice = options.voice === 'female' ? 'female' : 'male';
-    const body = voice === 'female' ? { female: 1, child: 0 } : { female: 0, child: 0 };
-    const baseF0 = voice === 'female' ? 215 : 124;
+    const isFemale = voice === 'female';
+    const body = isFemale ? { female: 1, child: 0 } : { female: 0, child: 0 };
+    const baseF0 = isFemale ? 212 : 122;
+    const retroTtX = isFemale ? 5.71 : 5.64;
+    const retroTtY = isFemale ? 8.90 : 8.63;
     const rate = options.rate || 0.92;
 
     const allGestures = [];
@@ -721,24 +893,37 @@
     for (let fIdx = 0; fIdx < feet.length; fIdx++) {
       const foot = feet[fIdx];
       if (!foot.length) continue;
+      const isLastFoot = fIdx === feet.length - 1;
 
       const toneSpecs = assignProsodicTones(foot, fIdx, feet.length);
       const flatSegs = [];
-      const segMeta = []; // parallel to flatSegs: { sylIdx, meta }
+      const segMeta = []; // parallel to flatSegs: { sylIdx, seg }
       const footIpaTokens = [];
 
       foot.forEach((syl, sIdx) => {
         const ts = toneSpecs[sIdx];
+        const isLastSylInFoot = sIdx === foot.length - 1;
+        const nextSyl = !isLastSylInFoot ? foot[sIdx + 1] : null;
+        const nextStartsWithVowel = Boolean(nextSyl && nextSyl.segments[0] && nextSyl.segments[0].role === 'nucleus');
         const enclScale = ts.enclitic ? 0.80 : 1.0;
+        const finalLenScale = isLastSylInFoot && !ts.enclitic ? (isLastFoot ? 1.13 : 1.06) : 1.0;
         footIpaTokens.push(syl.ipaDisplay + ts.mark);
 
         syl.segments.forEach((seg, k) => {
+          if (seg.role === 'tense_stop' && !isLastSylInFoot && !nextStartsWithVowel) {
+            return;
+          }
           const isLastInSyl = k === syl.segments.length - 1;
-          const isLastInFoot = sIdx === foot.length - 1 && isLastInSyl;
+          const isLastInFoot = isLastSylInFoot && isLastInSyl;
           const chimeraSeg = { ipa: seg.ipa };
-          if (seg.dur) chimeraSeg.dur = seg.dur * enclScale;
+          if (seg.dur) {
+            const lenMul = seg.role === 'nucleus' ? enclScale * finalLenScale : enclScale;
+            chimeraSeg.dur = seg.dur * lenMul;
+          }
           if (seg.aspirated !== undefined) chimeraSeg.aspirated = seg.aspirated;
           if (seg.vot) chimeraSeg.vot = seg.vot;
+          if (seg.shortRamp) chimeraSeg.shortRamp = true;
+          if (seg.palatalized) chimeraSeg.palatalized = true;
           if (seg.nasalized) chimeraSeg.nasalized = true;
           if (seg.breathy) chimeraSeg.breathy = true;
           if (seg.glide) chimeraSeg.glide = seg.glide;
@@ -765,8 +950,12 @@
         },
       });
 
-      // Keep non-pitch gestures and sculpt Tangut articulatory features
-      const footGestures = plan.gestures.filter((g) => g.label !== 'pitch');
+      // Keep non-pitch gestures; soften intermediate foot exhales so multi-foot utterances breathe naturally
+      const footGestures = plan.gestures.filter((g) => {
+        if (g.label === 'pitch') return false;
+        if (g.label === 'exhale' && !isLastFoot) return false;
+        return true;
+      });
 
       // Map planned segment times back to each syllable's voiced span
       const sylSpans = foot.map(() => ({ t0: Infinity, t1: -Infinity, nucT0: Infinity, nucT1: -Infinity }));
@@ -785,54 +974,58 @@
         }
 
         // Sculpt vowel/glide gestures in place for Tangut-specific contrasts:
-        // (1) Uvularization / RTR (`root` retraction + mild tongue-body backing)
+        // (1) Uvularization / RTR (`root` retraction + tongue-body backing + larynx lowering + epilarynx)
         // (2) Centralization for plain Grade-III o/u ([ɵ]/[ʉ])
-        // (3) True apical retroflexion (`ttCurl`) for r-...-r
-        // (4) Tense vowel glottal stiffness (`epilarynx` / `closure`) for -h / underdot
+        // (3) Body-calibrated apical retroflexion (`ttCurl`, `ttX`, `ttY`) for r-...-r
+        // (4) Tense vowel laryngealization (`epilarynx` / `closure` / `larynx`) for -h / underdot
         // (5) Nasal glide coda (`velum`) for GX -ṃ [-w̃]
         if (seg.uvularized || seg.pharyngeal || seg.centralize || seg.retro || seg.tense || seg.nasalCoda) {
           for (const g of footGestures) {
             if (Math.abs(g.t0 - ps.t0) < 0.03 && Math.abs(g.t1 - ps.t1) < 0.04 && g.targets) {
               if (seg.uvularized && g.targets.root !== undefined) {
-                g.targets.root = Math.max(-0.92, (g.targets.root || 0) - (seg.pharyngeal ? 0.72 : 0.56));
-                if (g.targets.tbX !== undefined) g.targets.tbX = Math.max(1.25, g.targets.tbX - 0.30);
+                g.targets.root = Math.max(-0.92, (g.targets.root || 0) - (seg.pharyngeal ? 0.74 : 0.58));
+                if (g.targets.tbX !== undefined) g.targets.tbX = Math.max(1.25, g.targets.tbX - 0.28);
+                if (g.targets.larynx !== undefined) g.targets.larynx = Math.max(-0.95, g.targets.larynx - 0.14);
+                g.targets.epilarynx = Math.min(0.6, (g.targets.epilarynx || 0) + 0.12);
               }
               if (seg.centralize && g.targets.tbX !== undefined) {
                 g.targets.tbX = Math.min(3.8, g.targets.tbX + 0.42);
               }
               if (seg.retro && seg.role === 'nucleus') {
-                g.targets.ttCurl = 0.78;
-                if (g.targets.ttX === undefined) g.targets.ttX = 5.45;
-                if (g.targets.ttY === undefined) g.targets.ttY = 9.40;
+                g.targets.ttCurl = 0.82;
+                if (g.targets.ttX === undefined) g.targets.ttX = retroTtX;
+                if (g.targets.ttY === undefined) g.targets.ttY = retroTtY;
               }
             }
           }
           if (seg.nasalCoda) {
             footGestures.push({
-              t0: Math.max(cursor, ps.t0 - 0.025),
+              t0: Math.max(cursor, ps.t0 - 0.028),
               t1: ps.t1 + 0.01,
-              rampIn: 0.03,
-              rampOut: 0.03,
+              rampIn: 0.032,
+              rampOut: 0.030,
               strength: 12,
-              targets: { velum: 0.78 },
+              targets: { velum: 0.76 },
               label: 'nasal_coda',
             });
           }
           if (seg.tense && seg.role === 'nucleus') {
+            const isLastSylInFoot = sylIdx === foot.length - 1;
+            const startFrac = isLastSylInFoot ? 0.42 : 0.34;
             footGestures.push({
-              t0: ps.t0 + (ps.t1 - ps.t0) * 0.45,
+              t0: ps.t0 + (ps.t1 - ps.t0) * startFrac,
               t1: ps.t1,
-              rampIn: 0.025,
-              rampOut: 0.02,
-              strength: 4,
-              targets: { closure: 0.28, epilarynx: 0.32 },
+              rampIn: 0.026,
+              rampOut: 0.022,
+              strength: 4.5,
+              targets: { closure: isLastSylInFoot ? 0.30 : 0.34, epilarynx: 0.36, larynx: 0.16 },
               label: 'tense',
             });
           }
         }
       }
 
-      // Generate smooth multi-point F0 contour gestures per syllable (Gong Xun 2025)
+      // Generate smooth multi-point F0 contour gestures per syllable (Gong Xun 2025) with consonant micro-prosody
       foot.forEach((syl, sIdx) => {
         const sp = sylSpans[sIdx];
         if (!Number.isFinite(sp.t0) || !Number.isFinite(sp.t1)) return;
@@ -841,25 +1034,31 @@
         const dur = Math.max(0.05, v1 - v0);
         const ts = toneSpecs[sIdx];
 
-        const fStart = baseF0 * ts.start;
-        const fMid = baseF0 * ts.mid;
-        const fEnd = baseF0 * ts.end;
+        const onsetMicro = syl.onsetVoicing === 'voiceless' ? 1.032 : (syl.onsetVoicing === 'voiced' ? 0.972 : 1.0);
+        const tenseTail = syl.tense ? 0.965 : 1.0;
 
-        // 3 overlapping smooth cosine-ramped F0 gestures trace a natural curve
-        const tA = v0;
-        const tB = v0 + dur * 0.36;
-        const tC = v0 + dur * 0.70;
-        const ramp = Math.min(0.06, dur * 0.38);
+        const fStart = baseF0 * ts.start * onsetMicro;
+        const fMid = baseF0 * ts.mid;
+        const fEnd = baseF0 * ts.end * tenseTail;
+
+        const tStart = Math.max(cursor, v0 - 0.022);
+        const tB = v0 + dur * 0.35;
+        const tC = v0 + dur * 0.68;
+        const nextSp = sIdx + 1 < foot.length ? sylSpans[sIdx + 1] : null;
+        const tEnd = nextSp && Number.isFinite(nextSp.nucT0)
+          ? Math.max(v1 + 0.015, Math.min(v1 + 0.045, nextSp.nucT0))
+          : v1 + 0.035;
+        const ramp = Math.min(0.055, Math.max(0.024, dur * 0.36));
 
         footGestures.push(
-          { t0: Math.max(cursor, sp.t0), t1: tB + ramp * 0.4, rampIn: ramp, rampOut: ramp, strength: 1.4, targets: { f0: fStart }, label: 'pitch' },
-          { t0: tB, t1: tC + ramp * 0.4, rampIn: ramp, rampOut: ramp, strength: 1.5, targets: { f0: fMid }, label: 'pitch' },
-          { t0: tC, t1: v1 + 0.03, rampIn: ramp, rampOut: Math.max(0.04, ramp), strength: 1.6, targets: { f0: fEnd }, label: 'pitch' }
+          { t0: tStart, t1: tB + ramp * 0.45, rampIn: ramp * 0.85, rampOut: ramp, strength: 2.2, targets: { f0: fStart }, label: 'pitch' },
+          { t0: tB, t1: tC + ramp * 0.45, rampIn: ramp, rampOut: ramp, strength: 2.4, targets: { f0: fMid }, label: 'pitch' },
+          { t0: tC, t1: tEnd, rampIn: ramp, rampOut: Math.max(0.036, ramp), strength: 2.5, targets: { f0: fEnd }, label: 'pitch' }
         );
       });
 
       allGestures.push(...footGestures);
-      cursor = plan.end + (fIdx < feet.length - 1 ? 0.14 : 0.0);
+      cursor = plan.end + (!isLastFoot ? 0.115 : 0.0);
     }
 
     return {
@@ -868,6 +1067,7 @@
       ipa: '[' + ipaParts.join('  ') + ']',
       body,
       baseF0,
+      voice,
     };
   }
 
@@ -878,11 +1078,19 @@
     const h = e.engine_new(sr);
     try {
       e.engine_set_body(h, plan.body.female, plan.body.child);
-      // Set natural starting F0
+      const isFemale = plan.voice === 'female';
       const valsPtr = e.engine_values(h);
       const vals = new Float64Array(e.memory.buffer, valsPtr, 12);
       vals.fill(NaN);
-      vals[0] = plan.baseF0;
+      vals[0] = plan.baseF0;                   // f0 (Hz)
+      vals[1] = isFemale ? 0.034 : 0.036;      // glide (s)
+      vals[2] = isFemale ? 7.2 : 7.5;          // pressure (cmH2O)
+      vals[3] = isFemale ? 0.22 : 0.17;        // breathiness
+      vals[4] = isFemale ? 0.40 : 0.44;        // tension
+      vals[5] = isFemale ? 0.0 : 0.035;        // fry
+      vals[6] = isFemale ? 0.075 : 0.085;      // roughness
+      vals[9] = isFemale ? 8.0 : 7.5;          // drift (cents)
+      vals[11] = isFemale ? 0.20 : 0.18;       // brightness
       e.engine_set_source(h);
 
       const lead = 0.025;
@@ -911,28 +1119,8 @@
         }
       }
 
-      // Gentle DC removal, peak normalization (-1.5 dBFS), and 6 ms fade-in/out
-      let mean = 0;
-      for (let i = 0; i < pcm.length; i++) mean += pcm[i];
-      mean /= Math.max(1, pcm.length);
-      let peak = 0;
-      for (let i = 0; i < pcm.length; i++) {
-        const v = pcm[i] - mean;
-        pcm[i] = v;
-        const a = Math.abs(v);
-        if (a > peak) peak = a;
-      }
-      if (peak > 1e-5) {
-        const gain = Math.min(3.5, 0.84 / peak);
-        for (let i = 0; i < pcm.length; i++) pcm[i] *= gain;
-      }
-      const fade = Math.min(Math.floor(sr * 0.008), Math.floor(pcm.length / 4));
-      for (let i = 0; i < fade; i++) {
-        const w = i / fade;
-        pcm[i] *= w;
-        pcm[pcm.length - 1 - i] *= w;
-      }
-      return { pcm, sampleRate: sr };
+      const mastered = masterVocalPCM(pcm, sr, plan.voice || 'male');
+      return { pcm: mastered, sampleRate: sr };
     } finally {
       e.engine_free(h);
     }
