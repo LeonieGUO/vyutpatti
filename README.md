@@ -71,12 +71,12 @@ Try six browser-native, zero-token Tangut philology tools immediately at **[leon
 
 | Module | Highlights | Launch |
 | --- | --- | --- |
-| **Tangut Lexicon** | Han Xiaomang (25,209) &amp; Li Fanwen (4,505) entries, 38,769 V4 MLX pre-glossed examples, 5,979 EN glosses, 6-scholar phonology, *Wenhai* woodblocks (3,070), Handwriting, Fanqie Chains, Rhyme Chart &amp; CHIMERA audio | [Open `#lexicon`](https://leonieguo.github.io/vyutpatti/#lexicon) |
+| **Tangut Lexicon** | Han Xiaomang (25,209) &amp; Li Fanwen (4,505) entries, 38,769 V4 MLX pre-glossed examples, 5,979 EN glosses, 6-scholar phonology, *Wenhai* woodblocks (3,070), Handwriting, Fanqie Chains, Rhyme Chart &amp; `Tangut-Dhvani` (`CHIMERA v2 + DSP`) audio | [Open `#lexicon`](https://leonieguo.github.io/vyutpatti/#lexicon) |
 | **Online Tangut IME** | Auto-first browser input: KAWASAKI Tangut Cangjie (11,792 codes + 26-key dead-key keyboard + 768 components), Four-Corner, LFW IDs, GX/GHC readings &amp; CN/EN glosses | [Open `#ime`](https://leonieguo.github.io/vyutpatti/#ime) |
 | **Font Converter `V1.5.1`** | Bidirectional lossless conversion across JYS (`XXZT`), Taiwan `tangut`, XMXH PUA, `L08-xxxx` &amp; Unicode Tangut (`.docx` layout-preserving &amp; PDF/text) | [Open `#converter`](https://leonieguo.github.io/vyutpatti/#converter) |
 | **Corpus, Glosser &amp; Vertical Classics** | Overview &amp; benchmarks of the embedded/companion open-source **`Vyutpatti-Tangut-4B`** LLM &amp; MLX auto-glosser, vertical woodblock editions of *Suijin* (`《碎金》`) &amp; *Ezang 15* (`《俄藏15》`, machine-OCR/gloss showcase), *Juyongguan* 4-language parallels + CAFA rubbing, and 1,814 primary texts (`tinbreaker/tangut-text`) | [Open `#corpus`](https://leonieguo.github.io/vyutpatti/#corpus) |
 | **Extant Manuscript Search** | 27,058 unified shelfmarks across 9 international Tangut catalogs (Zhang Enfu 2024, Gorbacheva–Kyčanov, Nishida, Kyčanov, Hui–Duan &amp; BabelStone IOM / BL EAP140) with Cyrillic↔Latin normalization | [Open `#catalog`](https://leonieguo.github.io/vyutpatti/#catalog) |
-| **Bilingual Reader Demo** | Open-access test page: Zhouyang Ma (*JAOS* 2025) with 171 aligned paragraphs, 94 synced footnotes, 38 inline Leipzig glosses &amp; CHIMERA audio | [Open `#reader`](https://leonieguo.github.io/vyutpatti/#reader) |
+| **Bilingual Reader Demo** | Open-access test page: Zhouyang Ma (*JAOS* 2025) with 171 aligned paragraphs, 94 synced footnotes, 38 inline Leipzig glosses &amp; `Tangut-Dhvani` audio | [Open `#reader`](https://leonieguo.github.io/vyutpatti/#reader) |
 
 > **Local Desktop App**: Install locally below to unlock full offline SQLite + FTS5 search, scanned dictionary pages (5,602 pages), the **Interactive Ancient-Book Vertical Typesetter (`vRain`-inspired)**, Nishida's *Story of Tangut Script* in the Reader, custom PDF/DOCX/PPT import, inline corpus editing, the **Citation-Grounded Knowledge Base**, the UD syntax workbench, local FlagRain/Cursive OCR, and local `tangut-glosser` fine-tuning.
 
@@ -88,7 +88,7 @@ Try six browser-native, zero-token Tangut philology tools immediately at **[leon
 - **Unified Lexicographical Workspace**: Combines Han Xiaomang's *Xixiawen Cidian* (25,209 entries) and Li Fanwen's *Jianming Xia-Han Zidian* (4,505 entries) with **38,769 V4 MLX pre-glossed Leipzig examples**, clickable original scan pages (730 + 4,872 pages locally), a sticky **Entry Outline Sidebar (`條目導航`)**, and one-click inline gloss editing &amp; verification.
 - **Multi-System Phonology, English Glosses &amp; 8 Discovery Modes**: Integrates 5,979 structured English translations (`C27Ezx/TangutTranslator` / `tangut.info`), **6-scholar reconstructions** (GX, GHC, Kychanov, Miyake, Nishida, Sofronov), *Tongyin* homophone groups, *Wenhai* (`《文海》`) 3,070-entry woodblock facsimiles, *Digital Wenhai* Fanqie Chains, Tangut Rhyme Chart, 742 positional radicals, and visually similar glyphs.
 - **Vyutpatti Tangut Handwriting Lookup (`v2`)**: Powered by Vyutpatti's freshly generated **64×64 Inverse-NLN + Zhang-Suen medial-axis 4-mode templates** (`Noto Serif Tangut` &amp; `Tangut N4694` skeleton + contour), off-thread Web Worker + RRF fusion, IndexedDB caching, **Partial / Fragment Mode** for damaged Khara-Khoto manuscripts, tracing underlay (`⌘V` / drag-drop), live ghost-stroke inspection, and a multi-character compound builder.
-- **Physical Vocal-Tract Pronunciation (`CHIMERA WASM`)**: Zero-token browser-native articulatory synthesis covering 100% of `GX2024.11` &amp; `GHC` syllables with **Gong Xun (2025)** citation and polysyllabic tone contours.
+- **Dual-Engine Reconstructed Tangut Pronunciation ([`Tangut-Dhvani`](https://github.com/LeonieGUO/tangut-dhvani) · `CHIMERA WASM v2` + Optional Local `VoxFigura` Bridge)**: Zero-token browser-native articulatory synthesis covering 100% of `GX2024.11` &amp; `GHC` syllables (5,878 characters) with **Gong Xun (2025)** citation and polysyllabic tone contours, 12-parameter glottal source tuning, and pure-DSP studio vocal mastering (also open-sourced standalone at [`LeonieGUO/tangut-dhvani`](https://github.com/LeonieGUO/tangut-dhvani) · [Live Playground](https://leonieguo.github.io/tangut-dhvani/)). The desktop edition additionally supports an optional local HTTP sidecar bridge to user-installed [**VoxFigura**](https://github.com/Nephelium/VoxFigura) (`IPA2Tract-Lite + Tract2Vox-Lite` 24 kHz neural vocoder) with automatic instant fallback to CHIMERA WASM (zero GPL code or model weights bundled).
 
 <details>
 <summary>Technical details: dictionary data pack, <em>Wenhai</em> coverage &amp; handwriting upgrades</summary>
@@ -98,7 +98,7 @@ Try six browser-native, zero-token Tangut philology tools immediately at **[leon
   - `li_fanwen_pages.sqlite` (~137 MB, 730 pages) &amp; `han_xiaomang_pages.sqlite` (~388 MB, 4,872 pages): Clickable original dictionary scan pages for non-commercial philological study.
 - ***Wenhai*, Fanqie Chains &amp; Rhyme Chart**: 3,070 attested *Wenhai* entries across 209 surviving woodblock folios (97 Level Tone rhymes + 11 Mixed Category classes, 3-way Unicode / LFW 2008 / `L56.161`–`M10.131` lookup, BabelStone 7-column facsimile alignment), 173 initial &amp; 321 rhyme fanqie chains (*The Digital Wenhai*), and 9-*Tongyin* Rhyme Chart with Tibetan/Chinese transcriptions.
 - **Multi-System Phonology &amp; Glyph-Code Card (`Abinius/Tangut`)**: Six-scholar reconstructions, cross-dictionary IDs (`Kxxxx`, `Sxxxx`, Nishida 1966), 1,320 New/Old *Tongyin* homophone groups, *Wenhai Baoyun* / *Hebian* fanqie, clickable Tangut Cangjie codes, IDS, N4522 stroke codes, 4-system radicals, and 251 supplementary compounds, paired with automatic `grammar_kb.json` particle/rule detection.
-- **CHIMERA Articulatory Modeling**: Physically models uvulars (`q, qʰ, ɢ, ʁ, ɴ`), lateral fricatives (`ɬ, ɮ`), prenasalized initials (`mp-/nt-/ŋk-`), Grade-II `ʕayn` medials, RTR/retroflex vowels, nasal codas, tense vowels, and Gong Xun (2025) citation (`HL`/`M`) + "First-Ping-Highest" + enclitic-lowering contours, with Male/Female voices and live strict IPA.
+- **Articulatory Modeling, Vocal DSP Mastering &amp; Optional VoxFigura Sidecar**: Physically models uvulars (`q, qʰ, ɢ, ʁ, ɴ`), lateral fricatives (`ɬ, ɮ`), prenasalized initials (`mp-/nt-/ŋk-`), Grade-II `ʕayn` medials, RTR/uvularized vowels (tongue-root retraction + lowered larynx), body-calibrated male/female retroflex vowels, palatalized coarticulation, context-aware tense laryngealization, nasal codas, and Gong Xun (2025) citation (`HL`/`M`) + "First-Ping-Highest" + enclitic-lowering contours with voicing-onset F0 micro-prosody. Post-processed through a pure-DSP mastering chain (sub-rumble HPF, 4-band vocal EQ, close-mic early reflections, and active-speech RMS soft-knee limiting). Desktop users running official **VoxFigura** locally (`http://127.0.0.1:8765`, optional `X-VoxFigura-Engine-Token`) can enable the neural sidecar bridge in *Settings* to route Vyutpatti's narrow Tangut IPA &amp; F0 contours to `Tract2Vox-Lite` with seamless CHIMERA fallback.
 
 </details>
 
@@ -198,7 +198,7 @@ vyutpatti/
 ├── docs/                       # Zero-install GitHub Pages static web app (leonieguo.github.io/vyutpatti)
 │   ├── index.html & app.js     # Online Lexicon, IME, Converter, Vertical Classics, Juyongguan, tinbreaker & 9-Catalog Search
 │   ├── mkpoli-tools.js         # Browser Handwriting Lookup (v2), Wenhai Fanqie Chains & Tangut Rhyme Chart
-│   ├── tangut-synth.js         # GX2024.11 / GHC Tangut phonology & Gong 2025 tone contour engine
+│   ├── tangut-synth.js         # GX2024.11 / GHC Tangut phonology, Gong 2025 tones & studio vocal DSP (Tangut-Dhvani)
 │   ├── wasm/                   # Bundled CHIMERA WASM physical vocal-tract synth (MIT)
 │   ├── fonts/                  # Bundled Tangut N4694, Plangothic P1/P2 (CJK Ext B–I), Charis SIL & Tibetan fonts
 │   └── webdata/                # Sharded dict & 256 V4 MLX pregloss shards, vyutpatti-shapes/*, Cangjie, Wenhai & 9-catalog index
@@ -206,7 +206,7 @@ vyutpatti/
 │   ├── public/                 # Bundled fonts, CHIMERA WASM, vyutpatti-shapes/*, ancient-books & manuscript backdrop
 │   └── src/                    # Reader, ⌘K Search, Gloss Studio, Corpus (+Typesetter), Dict (+Handwriting Worker), IME, UD Tree
 ├── server/                     # Node.js 22+ Express API & zero-dependency node:sqlite + FTS5 engine
-│   ├── src/                    # Corpus store & worker, AncientBookService, Reader search, Layout optimizer, IME, Gloss/KB, OCR, WebDAV
+│   ├── src/                    # Corpus store & worker, AncientBookService, Reader search, Layout optimizer, IME, Gloss/KB, OCR, VoxFigura bridge, WebDAV
 │   ├── philology/              # Offline translit/OCR bridges, starter-data, UD treebanks & Cangjie/Four-Corner IME tables
 │   └── tests/                  # Automated regression suite (45 tests)
 └── scripts/                    # Vyutpatti Inverse-NLN shape generator, dictionary downloader, 9-catalog builder & cursive OCR trainer
@@ -293,7 +293,8 @@ The continuous refinement of Vyutpatti owes a deep debt of gratitude to the open
 - **FlagRain Tangut OCR (`FlagRain/tangut-mixocr`, [github.com/FlagRain/tangut-mixocr](https://github.com/FlagRain/tangut-mixocr) · [ocr.flagrain.cn](https://ocr.flagrain.cn))**: For the open-source mixed Tangut–Chinese ONNX line-level OCR engine (`mixocr-v4.9`) and proofreading web platform.
 - **Tangut Converter V1.5 Contributors**: For compiling and maintaining the cross-encoding mapping tables bridging Jing Yongshi (`JYS`), Taiwan `tangut`, Taiwan XMXH, Li Fanwen *Xia-Han Zidian* indices (`L08`), and Unicode Tangut.
 - **`mkpoli/tangut-input` ([github.com/mkpoli/tangut-input](https://github.com/mkpoli/tangut-input) · [tangut.mkpo.li](https://tangut.mkpo.li/))**: Warmest thanks to **mkpoli** for creating and open-sourcing `tangut-input` (MIT License), whose Tangut Cangjie interactive dead-key keyboard and 1-edit fuzzy lookup design ([`tangut.mkpo.li/cangjie`](https://tangut.mkpo.li/cangjie)), *Digital Wenhai* fanqie chain explorer ([`tangut.mkpo.li/chains`](https://tangut.mkpo.li/chains), built on Mathieu Beaudouin's *The Digital Wenhai* 2026, CC BY 4.0), Tangut Rhyme Chart &amp; Fanqie Upper×Lower spelling grid ([`tangut.mkpo.li/chart`](https://tangut.mkpo.li/chart), incorporating Gong Hwang-cherng, Li Fanwen, Guo Shuyuan &amp; Sun Bojun), and client-side Chamfer/direction-field handwriting matcher architecture ([`tangut.mkpo.li/draw`](https://tangut.mkpo.li/draw), upon which Vyutpatti built its Web Worker RRF engine and 64×64 Inverse-NLN + Zhang-Suen templates) enrich Vyutpatti across both desktop and online editions.
-- **CHIMERA Vocal Synth ([jamesondh/chimera-vocal-synth](https://github.com/jamesondh/chimera-vocal-synth))**: MIT-licensed Rust/WebAssembly physical vocal-tract synthesizer powering Vyutpatti's zero-token browser-native Tangut reconstructed pronunciation (`GX2024.11` with Gong Xun 2025 tone prosody &amp; `GHC`).
+- **CHIMERA Vocal Synth ([jamesondh/chimera-vocal-synth](https://github.com/jamesondh/chimera-vocal-synth))**: MIT-licensed Rust/WebAssembly physical vocal-tract synthesizer powering Vyutpatti's zero-token browser-native Tangut reconstructed pronunciation (`GX2024.11` with Gong Xun 2025 tone prosody &amp; `GHC`), also open-sourced standalone as **[`Tangut-Dhvani`](https://github.com/LeonieGUO/tangut-dhvani)**.
+- **VoxFigura ([Nephelium/VoxFigura](https://github.com/Nephelium/VoxFigura))**: GPL-3.0-or-later physical vocal-tract &amp; neural vocoder workbench supported purely as an **optional external local HTTP sidecar bridge** in Vyutpatti's desktop edition (zero VoxFigura source code or model weights are bundled or redistributed).
 - **Tangut Phonology, Lexicography &amp; Unicode Font Pioneers**: **Gong Xun** ([`semakosa/tangut-pronunciation-db`](https://github.com/semakosa/tangut-pronunciation-db), `GX2024.11` &amp; *Tone values of Tangut* 2025), **Hwang-cherng Gong** (GHC reconstructions), **Li Fanwen** (*Xia-Han Zidian* numbering), **Andrew West** (**BabelStone Tangut**, Unicode Tangut encoding / N4694, and the open [*Wenhai* (《文海》) Lookup &amp; Rhyme Index](https://www.babelstone.co.uk/Tangut/Wenhai.html) based on Shi Jinbo, Bai Bin &amp; Huang Zhenhua's *Wenhai Yanjiu* 1983), and the **Tangut Unicode / Mojikyo** research community.
 - **Central Academy of Fine Arts (CAFA) Library Self-Built Digital Resources ([`dlib.cafa.edu.cn/viewer/5216`](http://dlib.cafa.edu.cn/viewer/5216/#page=1&viewer=picture&o=&n=0&q=))**: For open-access preservation and online display of the high-resolution rubbing of the *Hexaglot Inscriptions on the East Wall of the Cloud Platform at Juyongguan*.
 - **Zhang Enfu (張恩輔) &amp; International Tangut Manuscript Catalog Compilers**: Warmest thanks to **Zhang Enfu** for compiling the 815-page [*General Catalog of Extant Tangut and Khara-Khoto Manuscripts* (2024 Edition)](https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_), alongside the foundational manuscript catalogs integrated into Vyutpatti's unified **Extant Tangut Manuscript Search**—**Z. I. Gorbacheva &amp; E. I. Kyčanov (1963)** *Тангутские рукописи и ксилографы*, **Tatsuo Nishida (1977)** *Catalogue of Tangut Buddhist Sūtras*, **E. I. Kyčanov (1999)** *Catalogue of Tangut Buddhist Texts*, **Hui Fuping &amp; Duan Yuquan (2015)** *Annotated Catalogue of Tangut Manuscripts*, and **Andrew West (BabelStone)** IOM &amp; British Library EAP140 concordances.
@@ -368,12 +369,12 @@ MIT License. See [LICENSE](LICENSE) for Vyutpatti's source code, and [THIRD_PART
 
 | 線上模組 | 核心亮點 | 直達入口 |
 | --- | --- | --- |
-| **西夏辭書查詢** | 韓小忙（25,209）＋李範文（4,505）辭書、38,769 條 V4 MLX 預標註例句、5,979 字英文釋義、六家擬音、《文海》3,070 條刻本影印、自研手寫查詞、反切鏈、西夏韻圖與 CHIMERA 擬音朗讀 | [開啟 `#lexicon`](https://leonieguo.github.io/vyutpatti/#lexicon) |
+| **西夏辭書查詢** | 韓小忙（25,209）＋李範文（4,505）辭書、38,769 條 V4 MLX 預標註例句、5,979 字英文釋義、六家擬音、《文海》3,070 條刻本影印、自研手寫查詞、反切鏈、西夏韻圖與 `Tangut-Dhvani`（CHIMERA v2＋母帶人聲潤飾）擬音朗讀 | [開啟 `#lexicon`](https://leonieguo.github.io/vyutpatti/#lexicon) |
 | **線上西夏輸入法** | 智慧自動優先：河崎啓剛西夏倉頡（11,792 碼＋26 鍵動態死鍵字根盤＋768 部件）、四角號碼、夏漢序號、GX/GHC 擬音與中英詞義反查 | [開啟 `#ime`](https://leonieguo.github.io/vyutpatti/#ime) |
 | **字體轉碼器 `V1.5.1`** | 景永時（`XXZT`）、台灣 `tangut`、XMXH PUA、`L08-xxxx` 與 Unicode 西夏文雙向無損互轉（支援保留版面之 `.docx` 與 PDF／純文字） | [開啟 `#converter`](https://leonieguo.github.io/vyutpatti/#converter) |
 | **語料庫、自動標註與古籍豎排** | 內嵌／配套開源西夏大模型 **`Vyutpatti-Tangut-4B`** 與本機 MLX 標註引擎介紹、《碎金》與《俄藏15》傳統筒子頁豎排＋自動萊比錫標註展示、〈居庸關雲台東壁〉四語平行對勘＋中央美院高清拓片、`tinbreaker/tangut-text` 1,814 條原典語料 | [開啟 `#corpus`](https://leonieguo.github.io/vyutpatti/#corpus) |
 | **存世西夏文獻檢索** | 統合 9 大中外編目共 27,058 條館藏記錄（張恩輔 2024、戈爾巴切娃—克恰諾夫、西田、克恰諾夫、惠—段及 BabelStone IOM / BL EAP140），支援西里爾↔拉丁自動互通 | [開啟 `#catalog`](https://leonieguo.github.io/vyutpatti/#catalog) |
-| **文本閱讀器示範頁** | 收錄馬洲洋（*JAOS* 2025）開放取用論文全文 171 段雙語、94 條同步腳註、38 處段內萊比錫標註與 CHIMERA 發音 | [開啟 `#reader`](https://leonieguo.github.io/vyutpatti/#reader) |
+| **文本閱讀器示範頁** | 收錄馬洲洋（*JAOS* 2025）開放取用論文全文 171 段雙語、94 條同步腳註、38 處段內萊比錫標註與 `Tangut-Dhvani` 擬音發音 | [開啟 `#reader`](https://leonieguo.github.io/vyutpatti/#reader) |
 
 > **本機完整版**：依下方指引安裝本機版，即可解鎖離線 SQLite + FTS5 檢索、5,602 頁辭書原書掃描頁、**自訂西夏古籍豎排工作台（參考 `vRain`）**、閱讀器內讀西田龍雄《西夏文字の話》、自行匯入 PDF／Word／PPT、詞典例句原地編修入庫、**可溯源跨文獻知識庫**、UD 句法工作台、本機 FlagRain／草書 OCR 與 `tangut-glosser` 微調。
 
@@ -385,7 +386,7 @@ MIT License. See [LICENSE](LICENSE) for Vyutpatti's source code, and [THIRD_PART
 - **統合西夏辭書與條目導航**：整合韓小忙《西夏文詞典》（25,209 條）與李範文《簡明夏漢字典》（4,505 條），附 **38,769 條 V4 MLX 預標註萊比錫例句**、吸頂側邊「條目導航」大綱、本機 5,602 頁原書掃描頁點擊對照，以及詞典卡片內一鍵編修與審定。
 - **六家擬音、英文釋義與八大探索模式**：整合 5,979 字結構化英文釋義（`C27Ezx/TangutTranslator`）、**六大名家擬音**（GX、GHC、克恰諾夫、三宅、西田、索弗羅諾夫）、《同音》同音組、《文海》3,070 條刻本影印、《數位文海》反切鏈、西夏韻圖、742 方位構件與形近字對比。
 - **Vyutpatti 自研西夏手寫查詞（`v2`）**：採用自研 **64×64 逆向非線性密度歸一化（Inverse-NLN）＋ Zhang-Suen 中軸骨架雙字體四模態模板**、Web Worker 異步運算＋RRF 融合排名、IndexedDB 快取、專為黑水城殘片設計的**殘字／局部描摹模式**、臨摹底圖（`⌘V`／拖放）、懸停金色殘影比對與連續組詞暫存列。
-- **物理聲道構擬發音（`CHIMERA WASM`）**：純瀏覽器零 Token 聲道建模，完整覆蓋 `GX2024.11` 與 `GHC` 音節，支援**龔勳（2025）**單字調與「首平最高」多音節調型。
+- **雙引擎西夏語擬音發音（[`Tangut-Dhvani`](https://github.com/LeonieGUO/tangut-dhvani) · `CHIMERA WASM v2` ＋ 本機可選 `VoxFigura` 橋接）**：純瀏覽器零 Token 物理聲道建模，100% 覆蓋 5,878 字 `GX2024.11` 與 `GHC` 音節，支援**龔勳（2025）**單字調與「首平最高」多音節調型、12 維聲源自然度調校與純 DSP 母帶人聲潤飾（並已獨立開源於 [`LeonieGUO/tangut-dhvani`](https://github.com/LeonieGUO/tangut-dhvani) · [獨立線上試聽頁](https://leonieguo.github.io/tangut-dhvani/)）。本機完整版另提供零授權耦合之 [**VoxFigura**](https://github.com/Nephelium/VoxFigura) 本機 HTTP 外部橋接（`IPA2Tract-Lite + Tract2Vox-Lite` 24 kHz 神經聲碼器），未啟動時自動秒回退至 CHIMERA WASM（倉庫內不內嵌任何 GPL 程式碼或 `.onnx` 權重）。
 
 <details>
 <summary>展開技術細節：內附辭書數據包、《文海》覆蓋與手寫引擎規格</summary>
@@ -485,7 +486,7 @@ vyutpatti/
 ├── docs/                       # 免安裝 GitHub Pages 靜態線上版（leonieguo.github.io/vyutpatti）
 │   ├── index.html & app.js     # 線上辭書、輸入法、轉碼器、古籍豎排、居庸關、tinbreaker 與 9 大編目文獻檢索
 │   ├── mkpoli-tools.js         # 純瀏覽器端手寫查字（v2）、《文海》反切鏈與西夏韻圖模組
-│   ├── tangut-synth.js         # GX2024.11 / GHC 西夏音韻與龔勳 2025 調型合成前端
+│   ├── tangut-synth.js         # GX2024.11 / GHC 西夏音韻、龔勳 2025 調型與母帶人聲潤飾前端（Tangut-Dhvani）
 │   ├── wasm/                   # 內嵌 CHIMERA WASM 物理聲道合成引擎（MIT）
 │   ├── fonts/                  # 內嵌 Tangut N4694、Plangothic P1/P2（CJK 擴展 B–I）、Charis SIL 與藏文參考字體
 │   └── webdata/                # 辭書與 256 份 V4 MLX 預標註分片、vyutpatti-shapes/*、倉頡、《文海》與 9 大編目索引
@@ -493,7 +494,7 @@ vyutpatti/
 │   ├── public/                 # 內嵌字體、CHIMERA WASM、vyutpatti-shapes/*、古籍封面與手稿底圖
 │   └── src/                    # 閱讀器、⌘K 全站檢索、標註工作台、語料庫（含古籍印坊）、辭書（含手寫 Worker）、輸入法、UD 樹圖
 ├── server/                     # Node.js 22+ Express API 與零依賴 node:sqlite + FTS5 引擎
-│   ├── src/                    # 語料庫與 worker、AncientBookService、書庫檢索、IME、標註／知識庫、FlagRain OCR、WebDAV
+│   ├── src/                    # 語料庫與 worker、AncientBookService、書庫檢索、IME、標註／知識庫、FlagRain OCR、VoxFigura 橋接、WebDAV
 │   ├── philology/              # 離線轉寫／OCR 橋接、內附範例語料、UD 樹庫與倉頡／四角輸入碼表
 │   └── tests/                  # 自動化回歸測試（45 項）
 └── scripts/                    # Vyutpatti Inverse-NLN 手寫模板生成器、辭書下載、9 大編目建置與草書 OCR 訓練腳本
@@ -580,7 +581,8 @@ Vyutpatti 程序得以不斷完善，需感謝學術界與開源社群所打造�
 - **FlagRain 西夏文 OCR（`FlagRain/tangut-mixocr`，[github.com/FlagRain/tangut-mixocr](https://github.com/FlagRain/tangut-mixocr) · [ocr.flagrain.cn](https://ocr.flagrain.cn)）**：提供開源的西夏—漢字混合行級 ONNX OCR 引擎（`mixocr-v4.9`）與線上校對平台。
 - **西夏字體轉碼器 V1.5 貢獻者**：編纂並維護銜接景永時（`JYS`）、台灣 `tangut`、台灣新明細黑（XMXH）、李範文《夏漢字典》編號（`L08`）與 Unicode 西夏文的跨編碼對照表。
 - **`mkpoli/tangut-input`（[github.com/mkpoli/tangut-input](https://github.com/mkpoli/tangut-input) · [tangut.mkpo.li](https://tangut.mkpo.li/)）**：誠摯感謝 **mkpoli** 開發並以 MIT 協議開源 `tangut-input` 專案，其西夏倉頡互動字根鍵盤、動態死鍵提示與 1 鍵容錯檢索設計（[`tangut.mkpo.li/cangjie`](https://tangut.mkpo.li/cangjie)）、《數位文海》反切鏈探索工具（[`tangut.mkpo.li/chains`](https://tangut.mkpo.li/chains)，底本據 Mathieu Beaudouin *The Digital Wenhai* 2026，CC BY 4.0）、西夏韻圖與反切上下字拼切矩陣（[`tangut.mkpo.li/chart`](https://tangut.mkpo.li/chart)，整合龔煌城、李範文、郭抒遠、孫伯君等學者音韻對照資料），以及 Chamfer 距離場與方向場手寫比對架構（[`tangut.mkpo.li/draw`](https://tangut.mkpo.li/draw)，Vyutpatti 在此基礎上進一步建構了 Web Worker RRF 引擎與自研 64×64 Inverse-NLN＋Zhang-Suen 模板），為本專案多項西夏語文學模組提供重要基石。
-- **CHIMERA 物理聲道語音合成引擎（[jamesondh/chimera-vocal-synth](https://github.com/jamesondh/chimera-vocal-synth)）**：MIT 授權之 Rust／WebAssembly 物理聲道模擬引擎，驅動 Vyutpatti 零 Token、純瀏覽器運行的西夏語構擬發音朗讀（支援 `GX2024.11` 含龔勳 2025 調型規則與 `GHC` 擬音）。
+- **CHIMERA 物理聲道語音合成引擎（[jamesondh/chimera-vocal-synth](https://github.com/jamesondh/chimera-vocal-synth)）**：MIT 授權之 Rust／WebAssembly 物理聲道模擬引擎，驅動 Vyutpatti 零 Token、純瀏覽器運行的西夏語構擬發音朗讀（支援 `GX2024.11` 含龔勳 2025 調型規則與 `GHC` 擬音），現亦獨立開源為 **[`Tangut-Dhvani`](https://github.com/LeonieGUO/tangut-dhvani)**。
+- **VoxFigura（[Nephelium/VoxFigura](https://github.com/Nephelium/VoxFigura)）**：GPL-3.0-or-later 物理聲道與神經聲碼器工作台，於 Vyutpatti 本機完整版僅以**可選外部本機 HTTP 橋接（Sidecar）**方式支援（倉庫零內嵌其原始碼或 `.onnx` 模型權重）。
 - **西夏音韻學、辭書學與 Unicode 字體先驅**：感謝**龔勳**（[`semakosa/tangut-pronunciation-db`](https://github.com/semakosa/tangut-pronunciation-db)、`GX2024.11` 與 2025 西夏語聲調研究）、**龔煌城**（GHC 擬音）、**李範文**（《夏漢字典》編號體系）、**魏安（Andrew West）**（**BabelStone Tangut**、Unicode 西夏文編碼／N4694 與公開之 [《文海》查字索引與刻本影印對位](https://www.babelstone.co.uk/Tangut/Wenhai.html)，底本據史金波等《文海研究》1983），以及西夏文 Unicode 與文字鏡（Mojikyo）研究社群。
 - **中央美術學院圖書館自建數字資源（[`dlib.cafa.edu.cn/viewer/5216`](http://dlib.cafa.edu.cn/viewer/5216/#page=1&viewer=picture&o=&n=0&q=)）**：提供開放取用（Open Access）之《居庸關雲台券洞六種文字石刻（東側石壁）》高清拓片影像資源。
 - **張恩輔與中外西夏文獻編目編纂學者**：感謝**張恩輔**編纂涵蓋全球 21 大館藏 815 頁之[《存世西夏及黑水城文獻總目録（2024 年版）》](https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_)，並謹向統合收錄於「存世西夏文獻檢索」中之歷代經典編目致敬——**戈爾巴切娃、克恰諾夫（1963）**《西夏文寫本與刊本》（*Тангутские рукописи и ксилографы*）、**西田龍雄（1977）**《西夏譯佛典目錄》、**克恰諾夫（1999）**《西夏文佛典目錄》、**惠富平、段玉泉（2015）**《西夏文獻解題目錄》，以及**魏安（Andrew West / BabelStone）**俄藏 IOM 與大英圖書館 EAP140 館藏索引對照表。

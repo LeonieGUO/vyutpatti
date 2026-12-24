@@ -118,7 +118,7 @@
     if (!cleanText) return '';
     const compact = opts && opts.compact;
     const label = opts && opts.label != null ? opts.label : t('朗讀', 'Speak');
-    const title = t('西夏語擬音物理聲道朗讀（GX202411 / GHC · Chimera WASM）', 'Play reconstructed Tangut pronunciation (GX202411 / GHC · Chimera WASM)');
+    const title = t('西夏語擬音物理聲道朗讀（GX202411 / GHC · CHIMERA WASM v2 + 母帶人聲潤飾）', 'Play reconstructed Tangut pronunciation (GX202411 / GHC · CHIMERA WASM v2 + Vocal DSP)');
     return `<button type="button" class="speak-btn${compact ? ' compact' : ''}" data-speak-text="${esc(cleanText)}" data-speak-reading="${esc(reading || '')}" title="${esc(title)}" onclick="window.VyutpattiWeb.speakBtn(this)">${ICONS.volume}${ICONS.loader}${ICONS.stop}${label ? `<span>${esc(label)}</span>` : ''}</button>`;
   }
 

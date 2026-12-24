@@ -58,7 +58,7 @@
         "@id": "https://leonieguo.github.io/vyutpatti/#software",
         "name": "Vyutpatti",
         "alternateName": "Vyutpatti — Open-Source Digital Philology Workbench for Tangut (Xixia) Studies and Linguistics",
-        "description": "Open-source digital philology workbench centered on Tangut (Xixia) linguistics, lexicography, manuscript cataloging, and Buddhist textual studies—combining an online Tangut dictionary, browser Unicode Tangut IME, V1.5 Tangut font converter, verified Leipzig gloss corpus, Universal Dependencies syntax workbench, and a local citation-grounded research knowledge base with Classical Tibetan and Sanskrit comparative reading support.",
+        "description": "Open-source digital philology workbench centered on Tangut (Xixia) linguistics, lexicography, manuscript cataloging, reconstructed articulatory speech synthesis (Tangut-Dhvani / CHIMERA WASM), and Buddhist textual studies—combining an online Tangut dictionary, browser Unicode Tangut IME, V1.5 Tangut font converter, verified Leipzig gloss corpus, Universal Dependencies syntax workbench, and a local citation-grounded research knowledge base with Classical Tibetan and Sanskrit comparative reading support.",
         "url": "https://leonieguo.github.io/vyutpatti/",
         "codeRepository": "https://github.com/LeonieGUO/vyutpatti",
         "downloadUrl": "https://github.com/LeonieGUO/vyutpatti/releases",
@@ -4664,6 +4664,7 @@ npm start
                 <div><span class="qs-bullet">◆</span><span><strong><span class="zh-only">原書高清掃描頁對讀：</span><span class="en-only">Original Dictionary Scans: </span></strong><span class="zh-only">查詞時一鍵開啟韓小忙／李範文原書 5,602 頁掃描圖頁校核。</span><span class="en-only">Verify any entry directly against 5,602 scanned pages from Han &amp; Li.</span></span></div>
                 <div><span class="qs-bullet">◆</span><span><strong><span class="zh-only">本機零 Token 自動標註：</span><span class="en-only">Local Zero-Token Glosser: </span></strong><span class="zh-only">結合 Apple Silicon MLX 與個人 <code>grammar_kb.json</code> 審定寫入人工審定的語料。</span><span class="en-only">Apple Silicon MLX + personal <code>grammar_kb.json</code> for human-verified glosses.</span></span></div>
                 <div><span class="qs-bullet">◆</span><span><strong><span class="zh-only">UD 句法樹與跨文獻知識庫：</span><span class="en-only">UD Syntax &amp; Research KB: </span></strong><span class="zh-only">支援匯入個人 PDF／Word、Grew-match 句法檢索與可溯源文獻綜述。</span><span class="en-only">Import your own PDFs/Word docs, run Grew-match queries &amp; citation-grounded RAG.</span></span></div>
+                <div><span class="qs-bullet">◆</span><span><strong><span class="zh-only">西夏語雙引擎高音質發音：</span><span class="en-only">Dual-Engine Tangut Speech: </span></strong><span class="zh-only">內建升級版 <code>CHIMERA WASM v2</code>＋母帶人聲潤飾（<a href="https://github.com/LeonieGUO/tangut-dhvani" target="_blank" rel="noopener" style="color:var(--accent);">Tangut-Dhvani</a>）；本機版另可選配外部 <a href="https://github.com/Nephelium/VoxFigura" target="_blank" rel="noopener" style="color:var(--accent);">VoxFigura</a> 本機神經聲碼器橋接，離線秒回退。</span><span class="en-only">Built-in upgraded <code>CHIMERA WASM v2</code> + vocal DSP mastering (<a href="https://github.com/LeonieGUO/tangut-dhvani" target="_blank" rel="noopener" style="color:var(--accent);">Tangut-Dhvani</a>), plus optional local <a href="https://github.com/Nephelium/VoxFigura" target="_blank" rel="noopener" style="color:var(--accent);">VoxFigura</a> neural sidecar bridge with instant fallback.</span></span></div>
                 <div><span class="qs-bullet">◆</span><span><strong><span class="zh-only">梵藏平行與 HMST 規範：</span><span class="en-only">Sanskrit/Tibetan &amp; HMST: </span></strong><span class="zh-only">內建古典藏文 Wylie、天城體 IAST、DharmaMitra OCR 與雙向腳註同步。</span><span class="en-only">Tibetan Wylie, Devanagari IAST, DharmaMitra OCR &amp; synced bilingual footnotes.</span></span></div>
               </div>
             </div>
@@ -4729,6 +4730,14 @@ npm start
             </a>
             <a class="btn-glass" href="https://github.com/Hulenkius/rime_tangutcjkk" target="_blank" rel="noopener noreferrer">
               <span class="zh-only">rime_tangutcjkk（河崎啓剛西夏文倉頡碼表）</span><span class="en-only">rime_tangutcjkk (KAWASAKI Keigo Tangut Cangjie)</span>
+              <span style="opacity:.75;font-size:12px;">github.com ↗</span>
+            </a>
+            <a class="btn-glass" href="https://leonieguo.github.io/tangut-dhvani/" target="_blank" rel="noopener noreferrer">
+              <span class="zh-only">Tangut-Dhvani（ध्वनि · 獨立開源西夏語發音合成器與線上試聽）</span><span class="en-only">Tangut-Dhvani (Standalone Open-Source Tangut Speech Synth)</span>
+              <span style="opacity:.75;font-size:12px;">tangut-dhvani ↗</span>
+            </a>
+            <a class="btn-glass" href="https://github.com/Nephelium/VoxFigura" target="_blank" rel="noopener noreferrer">
+              <span class="zh-only">VoxFigura（本機版可選配外部神經聲道合成引擎）</span><span class="en-only">VoxFigura (Optional External Local Neural Vocal-Tract Bridge)</span>
               <span style="opacity:.75;font-size:12px;">github.com ↗</span>
             </a>
             <a class="btn-glass" href="https://github.com/mkpoli/tangut-input" target="_blank" rel="noopener noreferrer">
@@ -4861,8 +4870,8 @@ npm start
             <span style="display:inline-flex;align-items:center;gap:6px;">
               <svg class="ui-ico ui-ico-md" style="color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
               <span>
-                <span class="zh-only">西夏語擬音物理聲道朗讀（Chimera WASM · 龔勳 2025「首平最高」調型 · 0 Token）</span>
-                <span class="en-only">Tangut Physical Vocal-Tract Audio (Chimera WASM · Gong 2025 Prosody · 0 Token)</span>
+                <span class="zh-only">西夏語擬音物理聲道朗讀（CHIMERA WASM v2 ＋ 母帶人聲潤飾 · 龔勳 2025「首平最高」調型 · 0 Token · <a href="https://leonieguo.github.io/tangut-dhvani/" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline;">Tangut-Dhvani 獨立版 ↗</a>）</span>
+                <span class="en-only">Tangut Vocal-Tract Audio (CHIMERA WASM v2 + Vocal DSP · Gong 2025 Prosody · 0 Token · <a href="https://leonieguo.github.io/tangut-dhvani/" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline;">Tangut-Dhvani Standalone ↗</a>)</span>
               </span>
             </span>
             <div class="synth-voice-controls">
@@ -5375,7 +5384,7 @@ npm start
   <script src="./tangut-synth.js?v=20261224a"></script>
   <script src="./mkpoli-tools.js?v=20261223a"></script>
   <script src="./study-time.js?v=20261223a"></script>
-  <script src="./app.js?v=202612240008"></script>
+  <script src="./app.js?v=2026122401"></script>
   <script>
     function setLang(lang) {
       document.documentElement.setAttribute('data-lang', lang);
