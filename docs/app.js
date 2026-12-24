@@ -3415,14 +3415,14 @@
 
     if (STATE.corpusTab === 'tinbreaker') {
       if (!STATE.cache.tinbreaker) {
-        if (statusEl) statusEl.textContent = t('正在載入西夏開源與審校古籍語料（3,170 條）…', 'Loading open & proofread Tangut corpus (3,170 entries)…');
+        if (statusEl) statusEl.textContent = t('正在載入西夏開源古籍語料（3,170 條）…', 'Loading open Tangut corpus (3,170 entries)…');
         await loadTinbreakerCorpus();
       }
       const tb = STATE.cache.tinbreaker;
       if (statusEl && tb) {
         statusEl.textContent = t(
-          '已載入：共 ' + tb.items.length.toLocaleString() + ' 條語料（含審校本《類林》卷二至卷十 2,985 行［OCR 自史金波等《類林研究》刻本圖版］、《佛為海龍王說法印經》26 句、《妙法蓮華心經》三寫本、《萬病散》、《新集碎金置掌文》）',
-          'Loaded: ' + tb.items.length.toLocaleString() + ' entries (Proofread Leilin Vols. 2–10 [2,985 lines, OCR’d from Shi Jinbo et al. 1993 woodblock plates], Dragon King Sūtra, Lotus Heart Sūtra, Wanbingsan, Suijin)'
+          '已載入：共 ' + tb.items.length.toLocaleString() + ' 條語料（含《類林》卷二至卷十 2,985 行［OCR 自史金波等《類林研究》刻本圖版］、《佛為海龍王說法印經》26 句、《妙法蓮華心經》三寫本、《萬病散》、《新集碎金置掌文》）',
+          'Loaded: ' + tb.items.length.toLocaleString() + ' entries (Leilin Vols. 2–10 [2,985 lines, OCR’d from Shi Jinbo et al. 1993 woodblock plates], Dragon King Sūtra, Lotus Heart Sūtra, Wanbingsan, Suijin)'
         );
       }
       renderCorpus();
