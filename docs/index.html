@@ -5036,13 +5036,13 @@ npm start
           <div class="ws-head-left">
             <div>
               <h2 id="corpus-view-title" class="ws-title"><span class="zh-only">西夏語自動萊比錫標注法</span><span class="en-only">Automated Tangut Glosser</span></h2>
-              <p id="corpus-view-sub" class="ws-sub"><span class="zh-only">內嵌 <code>Vyutpatti-Tangut-4B</code> 開源西夏原生大模型標註引擎 · 《類林》刻本豎排（217 葉 · 2,985 條，OCR 自〔唐〕于立政編纂、史金波等著《類林研究》刻本圖版）、《碎金》（12 葉 · 116 條）與《俄藏15》（7 葉 · 69 條）</span><span class="en-only">Powered by open-source <code>Vyutpatti-Tangut-4B</code> · Vertical woodblock <em>Leilin</em> (217 folios · 2,985 lines, OCR’d from woodblock plates in Shi Jinbo et al. 1993), <em>Suijin</em> (12 folios · 116) &amp; <em>Ezang 15</em> (7 folios · 69)</span></p>
+              <p id="corpus-view-sub" class="ws-sub"><span class="zh-only">內嵌 <code>Vyutpatti-Tangut-4B</code> 開源西夏原生大模型標註引擎 · 《碎金》（12 葉 · 116 條）、《類林》刻本豎排（217 葉 · 2,985 條，OCR 自〔唐〕于立政編纂、史金波等著《類林研究》刻本圖版）與《俄藏15》（7 葉 · 69 條）</span><span class="en-only">Powered by open-source <code>Vyutpatti-Tangut-4B</code> · <em>Suijin</em> (12 folios · 116), vertical woodblock <em>Leilin</em> (217 folios · 2,985 lines, OCR’d from woodblock plates in Shi Jinbo et al. 1993) &amp; <em>Ezang 15</em> (7 folios · 69)</span></p>
             </div>
           </div>
         </div>
 
         <div class="underline-tabs" role="tablist" aria-label="Corpus Sections">
-          <button type="button" id="ctab-ancient" class="underline-tab" onclick="window.VyutpattiWeb.setCorpusTab('ancient')"><span class="zh-only">古籍豎排 · 《類林》／《碎金》／《俄藏15》</span><span class="en-only">Vertical Classics · Leilin / Suijin / Ezang 15</span></button>
+          <button type="button" id="ctab-ancient" class="underline-tab" onclick="window.VyutpattiWeb.setCorpusTab('ancient')"><span class="zh-only">古籍豎排 · 《碎金》／《類林》／《俄藏15》</span><span class="en-only">Vertical Classics · Suijin / Leilin / Ezang 15</span></button>
           <button type="button" id="ctab-gloss" class="underline-tab is-active" onclick="window.VyutpattiWeb.setCorpusTab('gloss')"><span class="zh-only">居庸關萊比錫 (177)</span><span class="en-only">Juyongguan (177)</span></button>
           <button type="button" id="ctab-parallel" class="underline-tab" onclick="window.VyutpattiWeb.setCorpusTab('parallel')"><span class="zh-only">四語平行勘同 (264)</span><span class="en-only">Parallels (264)</span></button>
           <button type="button" id="ctab-tinbreaker" class="underline-tab" onclick="window.VyutpattiWeb.setCorpusTab('tinbreaker')"><span class="zh-only">西夏古籍語料 (3,170)</span><span class="en-only">Tangut Classics (3,170)</span></button>
@@ -5488,7 +5488,7 @@ npm start
         { g: 'ws', zh: '西夏語辭書查詢（韓小忙 ＋ 李範文）', en: 'Tangut Lexicon (Han + Li)', sub: '29,714', kw: 'lexicon dict 辭書 詞典 字典 韓小忙 李範文', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('general'); } },
         { g: 'ws', zh: '文本閱讀器（Ma 2025 雙語精讀）', en: 'Bilingual Reader (Ma 2025)', sub: 'Reader', kw: 'reader 閱讀 閱讀器 論文 ma atisa 阿底峽', run: function () { window.VyutpattiWeb.show('reader'); } },
         { g: 'ws', zh: '西夏語語料庫（居庸關 ＋ 四語勘同）', en: 'Tangut Corpus & Parallels', sub: 'Corpus', kw: 'corpus 語料 語料庫 居庸關 勘同', run: function () { window.VyutpattiWeb.show('corpus'); } },
-        { g: 'ws', zh: '古籍豎排 · 《類林》／《碎金》／《俄藏15》', en: 'Vertical Classics · Leilin / Suijin / Ezang 15', sub: 'Ancient', kw: 'leilin suijin ezang ancient 類林 碎金 俄藏 古籍 豎排', run: function () { window.VyutpattiWeb.show('corpus', { tab: 'ancient' }); } },
+        { g: 'ws', zh: '古籍豎排 · 《碎金》／《類林》／《俄藏15》', en: 'Vertical Classics · Suijin / Leilin / Ezang 15', sub: 'Ancient', kw: 'suijin leilin ezang ancient 碎金 類林 俄藏 古籍 豎排', run: function () { window.VyutpattiWeb.show('corpus', { tab: 'ancient' }); } },
         { g: 'tools', zh: '《文海》查字與平聲 97 韻', en: 'Wenhai Facsimile Lookup', sub: 'Wenhai', kw: 'wenhai 文海 韻書 影印', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('wenhai'); } },
         { g: 'tools', zh: '西夏反切鏈分析', en: 'Tangut Fanqie Chains', sub: 'Fanqie', kw: 'fanqie chains 反切 反切鏈', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('chains'); } },
         { g: 'tools', zh: '西夏韻圖', en: 'Tangut Rhyme Chart', sub: 'Rhyme Chart', kw: 'rhyme chart 韻圖 音系', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('chart'); } },

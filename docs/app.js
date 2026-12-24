@@ -34,7 +34,7 @@
     corpusTab: 'gloss', // 'ancient' | 'gloss' | 'parallel' | 'tinbreaker'
     tinbreakerSource: 'all',
     suijin: {
-      bookId: 'leilin', // 'leilin' | 'suijin' | 'ezang15'
+      bookId: 'suijin', // 'suijin' | 'leilin' | 'ezang15'
       folioIndex: 0,
       paperMode: 'paper', // 'paper' | 'dark'
       viewMode: 'paged', // 'paged' | 'all'
@@ -601,9 +601,9 @@
   }
 
   const ANCIENT_BOOK_CATALOG = [
-    { id: 'leilin', labelZh: '《類林》（卷二至卷十 · 刻本豎排）(2,985)', labelEn: 'Leilin · Woodblock (Vols. 2–10 · 2,985)', url: './webdata/leilin_ancient_book.json?v=20261224a' },
     { id: 'suijin', labelZh: '《碎金》（新集碎金置掌文）(116)', labelEn: 'Suijin · Woodblock (116)', url: './webdata/suijin_ancient_book.json?v=20261221a' },
-    { id: 'ezang15', labelZh: '《俄藏15·大般若波羅蜜多經》（精選卷首與彩版）(69)', labelEn: 'Ezang 15 · Mahāprajñāpāramitā (69)', url: './webdata/ezang15_ancient_book.json?v=20261220b' },
+    { id: 'leilin', labelZh: '《類林》（卷二至卷十）(2,985)', labelEn: 'Leilin · Woodblock (Vols. 2–10 · 2,985)', url: './webdata/leilin_ancient_book.json?v=20261224b' },
+    { id: 'ezang15', labelZh: '《俄藏15·大般若波羅蜜多經》(69)', labelEn: 'Ezang 15 · Mahāprajñāpāramitā (69)', url: './webdata/ezang15_ancient_book.json?v=20261224a' },
   ];
 
   async function loadAncientBook(bookId) {
