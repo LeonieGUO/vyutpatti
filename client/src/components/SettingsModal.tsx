@@ -88,7 +88,7 @@ export function SettingsModal({
   } | null>(null);
   const [voxfiguraEnabled, setVoxfiguraEnabled] = useState(Boolean(settings.voxfiguraEnabled));
   const [voxfiguraUrl, setVoxfiguraUrl] = useState(
-    settings.voxfiguraUrl || 'http://127.0.0.1:8765',
+    settings.voxfiguraUrl || 'http://127.0.0.1:8766',
   );
   const [voxfiguraTokenInput, setVoxfiguraTokenInput] = useState('');
   const [voxfiguraSynthMode, setVoxfiguraSynthMode] = useState<'neural' | 'physical'>(
@@ -152,7 +152,7 @@ export function SettingsModal({
     setLocalTangutEnabled(Boolean(settings.localTangutGlosserEnabled));
     setLocalTangutUrl(settings.localTangutGlosserUrl || 'http://127.0.0.1:8765');
     setVoxfiguraEnabled(Boolean(settings.voxfiguraEnabled));
-    setVoxfiguraUrl(settings.voxfiguraUrl || 'http://127.0.0.1:8765');
+    setVoxfiguraUrl(settings.voxfiguraUrl || 'http://127.0.0.1:8766');
     setVoxfiguraTokenInput('');
     setVoxfiguraSynthMode(settings.voxfiguraSynthMode === 'physical' ? 'physical' : 'neural');
     setVoxfiguraStatus(null);
@@ -245,7 +245,7 @@ export function SettingsModal({
         localTangutGlosserEnabled: localTangutEnabled,
         localTangutGlosserUrl: localTangutUrl.trim() || 'http://127.0.0.1:8765',
         voxfiguraEnabled,
-        voxfiguraUrl: voxfiguraUrl.trim() || 'http://127.0.0.1:8765',
+        voxfiguraUrl: voxfiguraUrl.trim() || 'http://127.0.0.1:8766',
         voxfiguraSynthMode,
         theme,
         fontSize,
@@ -1022,13 +1022,13 @@ export function SettingsModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label className="block text-[11px] mb-1" style={{ color: 'var(--text-muted)' }}>
-                    VoxFigura 本機引擎位址（預設 <code>http://127.0.0.1:8765</code>）
+                    VoxFigura 本機引擎位址（建議 <code>http://127.0.0.1:8766</code>，避開 8765 的 MLX 標註服務）
                   </label>
                   <input
                     type="text"
                     value={voxfiguraUrl}
                     onChange={(e) => setVoxfiguraUrl(e.target.value)}
-                    placeholder="http://127.0.0.1:8765"
+                    placeholder="http://127.0.0.1:8766"
                     className="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono focus:outline-none"
                     style={{
                       backgroundColor: 'var(--bg-elevated)',
@@ -1097,7 +1097,7 @@ export function SettingsModal({
                     setVoxfiguraStatus(null);
                     try {
                       const st = await testVoxFiguraApi({
-                        url: voxfiguraUrl.trim() || 'http://127.0.0.1:8765',
+                        url: voxfiguraUrl.trim() || 'http://127.0.0.1:8766',
                         token: voxfiguraTokenInput.trim() || undefined,
                       });
                       setVoxfiguraStatus(st);
@@ -1105,7 +1105,7 @@ export function SettingsModal({
                       setVoxfiguraStatus({
                         reachable: false,
                         enabled: voxfiguraEnabled,
-                        url: voxfiguraUrl.trim() || 'http://127.0.0.1:8765',
+                        url: voxfiguraUrl.trim() || 'http://127.0.0.1:8766',
                         synthMode: voxfiguraSynthMode,
                         neuralReady: false,
                         physicalReady: false,
