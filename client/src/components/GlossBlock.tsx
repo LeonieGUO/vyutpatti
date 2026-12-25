@@ -11,8 +11,15 @@ interface ParsedGloss {
   aligned: boolean;
 }
 
-const LEIPZIG_ABBR_RE =
-  /(^|[\s(\[（,;；/·])([-=.]?(?:1SG|2SG|3SG|1PL|2PL|3PL|1DU|2DU|3DU|DIR1|DIR2|DIR|NOM|ACC|GEN|DAT|LOC|ABL|ALL|ERG|ABS|OBL|OBJ|INSTR|INST|INS|INE|SUPE|SUBE|VOC|TERM|TOP|FOC|CAUS|APPL|APPR|IMP|IND|INDF|OPT|SUBJ|POT|PRS|PST|FUT|PFV|IPFV|AOR|PRF|PROG|ACT|MID|PASS|PPP|PTCP|CVB|CONV|INF|AUX|COP|EXV|EX|SFP|COORD|CONJ|COND|CONC|DISJ|CMPR|COMP|NegP|NEG|PROH|NP|DEM|PROX|DIST|POSS|HON|ADV|ADJ|PART|CLF|PL|SG|DU|M|F|N|Q|AntiERG|QUOT|NMLZ|COM|ORD|NVOL|VOL|INTR|TR|RECP|AGR|NEC|MOD|LV|PN)(?:[-.:=](?:1SG|2SG|3SG|1PL|2PL|3PL|1DU|2DU|3DU|DIR1|DIR2|DIR|NOM|ACC|GEN|DAT|LOC|ABL|ALL|ERG|ABS|OBL|OBJ|INSTR|INST|INS|INE|SUPE|SUBE|VOC|TERM|TOP|FOC|CAUS|APPL|APPR|IMP|IND|INDF|OPT|SUBJ|POT|PRS|PST|FUT|PFV|IPFV|AOR|PRF|PROG|ACT|MID|PASS|PPP|PTCP|CVB|CONV|INF|AUX|COP|EXV|EX|SFP|COORD|CONJ|COND|CONC|DISJ|CMPR|COMP|NegP|NEG|PROH|NP|DEM|PROX|DIST|POSS|HON|ADV|ADJ|PART|CLF|PL|SG|DU|M|F|N|Q|AntiERG|QUOT|NMLZ|COM|ORD|NVOL|VOL|INTR|TR|RECP|AGR|NEC|MOD|LV|PN))*[-=]?)(?=$|[\s)\]）,:;；/·（(])|([-=.](?:1SG|2SG|3SG|1PL|2PL|3PL|1DU|2DU|3DU|DIR1|DIR2|DIR|NOM|ACC|GEN|DAT|LOC|ABL|ALL|ERG|ABS|OBL|OBJ|INSTR|INST|INS|INE|SUPE|SUBE|VOC|TERM|TOP|FOC|CAUS|APPL|APPR|IMP|IND|INDF|OPT|SUBJ|POT|PRS|PST|FUT|PFV|IPFV|AOR|PRF|PROG|ACT|MID|PASS|PPP|PTCP|CVB|CONV|INF|AUX|COP|EXV|EX|SFP|COORD|CONJ|COND|CONC|DISJ|CMPR|COMP|NegP|NEG|PROH|NP|DEM|PROX|DIST|POSS|HON|ADV|ADJ|PART|CLF|PL|SG|DU|M|F|N|Q|AntiERG|QUOT|NMLZ|COM|ORD|NVOL|VOL|INTR|TR|RECP|AGR|NEC|MOD|LV|PN)(?:[-.:=](?:1SG|2SG|3SG|1PL|2PL|3PL|1DU|2DU|3DU|DIR1|DIR2|DIR|NOM|ACC|GEN|DAT|LOC|ABL|ALL|ERG|ABS|OBL|OBJ|INSTR|INST|INS|INE|SUPE|SUBE|VOC|TERM|TOP|FOC|CAUS|APPL|APPR|IMP|IND|INDF|OPT|SUBJ|POT|PRS|PST|FUT|PFV|IPFV|AOR|PRF|PROG|ACT|MID|PASS|PPP|PTCP|CVB|CONV|INF|AUX|COP|EXV|EX|SFP|COORD|CONJ|COND|CONC|DISJ|CMPR|COMP|NegP|NEG|PROH|NP|DEM|PROX|DIST|POSS|HON|ADV|ADJ|PART|CLF|PL|SG|DU|M|F|N|Q|AntiERG|QUOT|NMLZ|COM|ORD|NVOL|VOL|INTR|TR|RECP|AGR|NEC|MOD|LV|PN))*)(?=$|[\s)\]）,:;；/·（(-=.])/g;
+const LEIPZIG_TAGS =
+  '1SG|2SG|3SG|1PL|2PL|3PL|1DU|2DU|3DU|DIR1|DIR2|DIR|NOM|ACC|GEN|DAT|LOC|ABL|ALL|ERG|ABS|OBL|OBJ|INSTR|INST|INS|INE|SUPE|SUBE|VOC|TERM|TOP|FOC|CAUS|APPL|APPR|IMP|IND|INDF|OPT|SUBJ|POT|PRS|PST|FUT|PFV|IPFV|IMPF|AOR|PRF|PROG|DUR|ACT|MID|PASS|PPP|PTCP|CVB|CONV|INF|AUX|COP|EXV|EX|SFP|FNL|COORD|CONJ|COND|CONC|DISJ|CMPR|COMP|NegP|NEG|PROH|NP|DEM|PROX|DIST|POSS|HON|ADV|ADJ|PART|CLF|PL|SG|DU|M|F|N|Q|AntiERG|QUOT|NMLZ|COM|ORD|NVOL|VOL|INTR|TR|RECP|RCP|REFL|AGR|NEC|MOD|LV|PN|TMP|REL|REDUP|RED|ITR|DISTR|INT';
+
+const LEIPZIG_ABBR_RE = new RegExp(
+  `(^|[\\s(\\[（,;；/·])([-=.~]?(?:${LEIPZIG_TAGS})(?:[-.:=~](?:${LEIPZIG_TAGS}))*[-=~]?)(?=$|[\\s)\\]）,:;；/·（(])` +
+    `|(^|[\\s(\\[（,;；/·])((?:${LEIPZIG_TAGS})(?:[-.:=~](?:${LEIPZIG_TAGS}))*[-=~])(?=[^\\s\\-=~])` +
+    `|([-=.~](?:${LEIPZIG_TAGS})(?:[-.:=~](?:${LEIPZIG_TAGS}))*)(?=$|[\\s)\\]）,:;；/·（(\\-=.~])`,
+  'g',
+);
 
 function renderLeipzigGlossText(raw: string): ReactNode {
   if (!raw) return '—';
@@ -23,8 +30,8 @@ function renderLeipzigGlossText(raw: string): ReactNode {
 
   let match: RegExpExecArray | null;
   while ((match = LEIPZIG_ABBR_RE.exec(raw)) !== null) {
-    const prefix = match[1] || '';
-    const abbr = match[2] || match[3] || '';
+    const prefix = match[1] || match[3] || '';
+    const abbr = match[2] || match[4] || match[5] || '';
     if (!abbr) continue;
     const abbrStart = match.index + prefix.length;
     if (abbrStart > lastIndex) {
@@ -124,13 +131,14 @@ function formatTypstGlcToken(raw: string): string {
   LEIPZIG_ABBR_RE.lastIndex = 0;
   let match: RegExpExecArray | null;
   while ((match = LEIPZIG_ABBR_RE.exec(raw)) !== null) {
-    const prefix = match[1];
-    const abbr = match[2];
+    const prefix = match[1] || match[3] || '';
+    const abbr = match[2] || match[4] || match[5] || '';
+    if (!abbr) continue;
     const abbrStart = match.index + prefix.length;
     if (abbrStart > lastIndex) {
       parts.push(escapeTypstContent(raw.slice(lastIndex, abbrStart)));
     }
-    parts.push(`#smallcaps[${abbr.toLowerCase()}]`);
+    parts.push(`#smallcaps[${escapeTypstContent(abbr.toLowerCase())}]`);
     lastIndex = abbrStart + abbr.length;
   }
   if (lastIndex < raw.length) {

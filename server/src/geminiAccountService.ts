@@ -710,7 +710,7 @@ ${params.preprocessedHint ? `\n[Local Preprocessing Reference (verify & refine)]
 \\ex Proofread original text (space-free Tibetan Unicode ending in །; Sanskrit Devanagari or IAST; Tangut Unicode)
 \\gla Space-segmented original tokens (count = N)
 \\glb Token-by-token transliteration/reconstruction (hyphenated EWTS Wylie for Tibetan; IAST for Sanskrit; GX2024.11 or GHC for Tangut; count = N)
-\\glc Token-by-token concise English lexical glosses + pure Leipzig grammatical labels (e.g., renounce -GEN Buddha -ERG say -PST; NEVER hybrid tags like of.GEN; attend to verbal volitionality/heteronomy—e.g. Tangut 𗔘 = non-volitional 'hear.NVOL' matching Tibetan ཐོས་ thos—and transitivity; wrap tokens with spaces in [...]; count = N)
+\\glc Token-by-token concise English lexical glosses + pure Leipzig grammatical labels (for Tangut V4 Rgyalrongic-adapted standard: '-' verbal affixes, '=' phrase/clause-edge enclitics like =GEN/=OBJ/=TOP/=COND/=SFP/=NMLZ/=PL/=INDF attached to host as wet=TOP, '~' reduplication ~RED, bare QUOT/COP without '=', pure Tangut Unicode in \\gla; NEVER hybrid tags like of.GEN; attend to verbal volitionality/heteronomy—e.g. Tangut 𗔘 = non-volitional 'hear.NVOL' matching Tibetan ཐོས་ thos—and transitivity; wrap tokens with spaces in [...]; count = N)
 \\ft "Clear, fluent academic English translation strictly respecting the source language's own syntactic structure (no ** bold)"
 \`\`\`
 3. Output ONLY the \`\`\`gloss blocks (plus at most 1–2 concise sentences of critical syntactic notes at the end if helpful), with zero preamble.
@@ -732,7 +732,7 @@ ${params.preprocessedHint ? `\n【本機預處理參考（可校對修正）】\
 \\ex 完整校對後原典文本（藏文須轉為無空格標準藏文 Unicode 並以 ། 結尾；梵文保留天城體或標準 IAST；西夏文保留標準 Unicode）
 \\gla 以空白切分的逐詞原典（詞數 = N）
 \\glb 逐詞拉丁轉寫或擬音（藏文用連字號 EWTS Wylie 如 rab-tu-byung-ba'i；梵文用 IAST；西夏文用龔勳 GX2024.11 或龔煌城 GHC 擬音；詞數 = N）
-\\glc 逐詞現代繁體中文釋義＋純粹萊比錫語法標籤（如 出家 -GEN 佛 -ERG 說 -PST；嚴禁「之.GEN」「於.LOC」「以.INS」等偽古文混合標籤；須注意動詞意願性［如西夏文 𗔘 為非意願「聽到.NVOL」，對應藏語 ཐོས་］與及物性；單一詞項內若含空格則以 [...] 包裹；詞數 = N）
+\\glc 逐詞現代繁體中文釋義＋純粹萊比錫語法標籤（西夏語依 V4 向門微調標準：- 標動詞詞綴、= 標短語／小句右緣非獨立語素如 =GEN/=OBJ/=TOP/=COND/=SFP/=NMLZ/=PL/=INDF 並與宿主拼連如 濕=TOP、~ 標詞幹重疊 ~RED、QUOT/COP 獨立不標 =、\\gla 維持純淨西夏字串；嚴禁「之.GEN」「於.LOC」「以.INS」等偽古文混合標籤；須注意動詞意願性［如西夏文 𗔘 為非意願「聽到.NVOL」，對應藏語 ཐོས་］與及物性；單一詞項內若含空格則以 [...] 包裹；詞數 = N）
 \\ft “在無佛教專有名詞時一律使用流暢明白的現代漢語翻譯（同時嚴格忠實於西夏語／原典自身句法結構），嚴禁刻意造古文或使用「是以」等仿古語；僅保留確切佛教術語（使用中文雙引號，勿加粗體星號）”
 \`\`\`
 3. 僅輸出 \`\`\`gloss 區塊（若有極關鍵語法說明，可在最後附 1–2 句簡要按語），不要加寒暄或開場白。
