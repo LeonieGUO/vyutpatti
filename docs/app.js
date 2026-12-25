@@ -1221,8 +1221,11 @@
         <div style="border-radius:14px;padding:14px 16px;background:rgba(52,211,153,0.045);border:1px solid rgba(52,211,153,0.24);display:flex;flex-direction:column;gap:11px;">
           <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px;">
             <div style="flex:1;min-width:260px;">
-              <div style="font-size:14.5px;font-weight:600;color:#6ee7b7;margin-bottom:4px;">${esc(t('西夏語動詞檢索 Verbinator——意願性・及物性・詞幹交替・句法格框多維專庫', 'Tangut Verbinator — Volitionality, Valency, Stem Classes & Case Frames'))}</div>
-              <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;">${esc(t('系統收錄 768 個西夏語動詞，涵蓋意願性（自主 Autonomous／非自主 Heteronomous）、及物性與配價、詞幹交替類、支配句法格框與趨向前綴等多維語法資訊。', 'Multi-dimensional Tangut verb dictionary covering volitionality (Autonomous vs. Heteronomous), transitivity & valency, stem-alternation classes, syntactic case frames, and directional prefixes across 768 verbs.'))}</div>
+              <div style="font-size:14.5px;font-weight:600;color:#6ee7b7;margin-bottom:4px;">${esc(t('西夏語動詞檢索 Verbinator', 'Tangut Verbinator'))}</div>
+              <div style="font-size:12px;color:var(--text-secondary);line-height:1.6;">${t(
+                `針對西夏語動詞系統尚未得到充分描寫的研究現狀而創制。相較於藏語學界已有 Nathan W. Hill (2010) <em>A Lexicon of Tibetan Verb Stems as Reported by the Grammatical Tradition</em>（Munich: Bayerische Akademie der Wissenschaften, <em>Studia Tibetica</em>）等系統性動詞詞典，西夏語研究迄今仍缺乏全面涵蓋時、體、態、示證（TAME）、意願性、及物性、詞幹交替與句法結構等多維屬性的專用詞典。本庫現收錄 ${Number(meta.totalEntries || 0).toLocaleString()} 個西夏語動詞，致力於彌補此一空白。`,
+                `Compiled to address the under-description of the Tangut verbal system. Unlike Tibetan linguistics—which benefits from systematic reference works such as Nathan W. Hill (2010), <em>A Lexicon of Tibetan Verb Stems as Reported by the Grammatical Tradition</em> (Munich: Bayerische Akademie der Wissenschaften, <em>Studia Tibetica</em>)—Tangut studies still lacks a dedicated verb lexicon documenting tense, aspect, mood, evidentiality (TAME), volitionality, transitivity, stem alternations, and syntactic case frames. Currently indexing ${Number(meta.totalEntries || 0).toLocaleString()} Tangut verbs to help bridge this gap.`
+              )}</div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;font-family:var(--font-mono);font-size:11px;">
               <span class="micro-badge" style="color:var(--text-primary);">共 ${meta.totalEntries} 動詞</span>
