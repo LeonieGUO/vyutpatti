@@ -1300,14 +1300,13 @@
   }
 
   const BUD_CAT_META = {
-    deity: { zh: '佛菩薩與聖賢', en: 'Buddhas & Saints', color: '#fbbf24', bg: 'rgba(251,191,36,0.13)' },
-    cosmology: { zh: '天龍八部與世界觀', en: 'Cosmology & Devas', color: '#38bdf8', bg: 'rgba(56,189,248,0.13)' },
-    prajna: { zh: '般若・法相與教理', en: 'Prajñā & Doctrine', color: '#a78bfa', bg: 'rgba(167,139,250,0.13)' },
-    pramana: { zh: '量論・因明與中觀', en: 'Pramāṇa & Madhyamaka', color: '#34d399', bg: 'rgba(52,211,153,0.13)' },
-    tantra: { zh: '密乘・儀軌與實修', en: 'Tantra & Practice', color: '#f472b6', bg: 'rgba(244,114,182,0.13)' },
-    sangha: { zh: '戒律・僧團與法行', en: 'Saṅgha & Ritual', color: '#fb923c', bg: 'rgba(251,146,60,0.13)' },
-    scripture: { zh: '經論名題與文獻', en: 'Scriptures & Texts', color: '#60a5fa', bg: 'rgba(96,165,250,0.13)' },
-    grammar_dharani: { zh: '藏式語法與陀羅尼', en: 'Tibetan Syntax & Dhāraṇī', color: '#2dd4bf', bg: 'rgba(45,212,191,0.13)' },
+    tantra: { zh: '密教', en: 'Tantra', color: '#f472b6', bg: 'rgba(244,114,182,0.13)' },
+    madhyamaka: { zh: '中觀', en: 'Madhyamaka', color: '#34d399', bg: 'rgba(52,211,153,0.13)' },
+    pramana: { zh: '因明量論', en: 'Pramāṇa', color: '#2dd4bf', bg: 'rgba(45,212,191,0.13)' },
+    vinaya: { zh: '戒律禪定', en: 'Vinaya & Dhyāna', color: '#fb923c', bg: 'rgba(251,146,60,0.13)' },
+    beings: { zh: '佛尊有情', en: 'Deities & Beings', color: '#fbbf24', bg: 'rgba(251,191,36,0.13)' },
+    texts: { zh: '經論典籍', en: 'Scriptures', color: '#60a5fa', bg: 'rgba(96,165,250,0.13)' },
+    doctrine: { zh: '一般教理', en: 'General Doctrine', color: '#a78bfa', bg: 'rgba(167,139,250,0.13)' },
   };
   const BUD_STYLE_META = {
     'bilingual-pair': { zh: '漢藏雙譯對照', en: 'Sino-Tibetan Pair', color: '#f59e0b', bg: 'rgba(245,158,11,0.16)' },
@@ -1393,7 +1392,7 @@
   function renderBuddhistCardWeb(e, opts) {
     const compact = Boolean(opts && opts.compact);
     const store = STATE.cache.buddhist;
-    const cm = BUD_CAT_META[e.cat] || BUD_CAT_META.prajna;
+    const cm = BUD_CAT_META[e.cat] || BUD_CAT_META.doctrine;
     const sm = BUD_STYLE_META[e.st] || BUD_STYLE_META.general;
     const cLen = Array.from(e.t).length;
     const borderCol = e.st === 'bilingual-pair' ? 'rgba(245,158,11,0.32)' : 'var(--border-hairline)';

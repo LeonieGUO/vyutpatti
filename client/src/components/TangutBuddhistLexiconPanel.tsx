@@ -55,7 +55,7 @@ export function TangutBuddhistEntryCard({
   compact?: boolean;
 }) {
   const { t } = useI18n();
-  const catMeta = BUDDHIST_CATEGORY_META[entry.cat] || BUDDHIST_CATEGORY_META.prajna;
+  const catMeta = BUDDHIST_CATEGORY_META[entry.cat] || BUDDHIST_CATEGORY_META.doctrine;
   const styleMeta = BUDDHIST_STYLE_META[entry.st] || BUDDHIST_STYLE_META.general;
   const charLen = Array.from(entry.t).length;
 
