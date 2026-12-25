@@ -106,7 +106,7 @@ export function getTangutConverterMeta() {
     counts: maps.counts,
     schemes: [
       { id: 'auto', label: '自動偵測 (Auto)', desc: 'Word / PDF 依字體名稱精準辨識不誤傷中文；純文字依編碼特徵自動判斷' },
-      { id: 'unicode', label: 'Unicode 標準西夏文 (N4694 / 銀川體 / BabelStone)', desc: 'U+17000–U+18D7F 標準 Unicode 碼位' },
+      { id: 'unicode', label: 'Unicode 標準西夏文 (Tangut N4694 / Noto Serif Tangut)', desc: 'U+17000–U+18D7F 標準 Unicode 碼位' },
       { id: 'jys', label: '景永時西夏字體 (西夏字体 / 西夏古籍字库)', desc: '常見中國大陸西夏學論文與 Word 整理稿字體' },
       { id: 'tw_tangut', label: '台灣 tangut 字體 (TW)', desc: '常見台灣學界與早期西夏語料庫之 CJK 映射字體' },
       { id: 'tw_xmxh', label: '台灣新明細黑西夏字體 (TW PUA)', desc: '使用私用區 (PUA) 碼位映射之新明細黑西夏字體' },
@@ -178,6 +178,7 @@ export function classifyDocxFontName(fontName: string): Exclude<TangutFontScheme
     low.includes('notosanstangut') ||
     low.includes('tangut unicode') ||
     low.includes('new tangut') ||
+    f.includes('Noto西夏') ||
     f.includes('西夏银川') ||
     f.includes('西夏銀川') ||
     f.includes('银川体') ||
@@ -220,7 +221,8 @@ export function classifyDocxFontName(fontName: string): Exclude<TangutFontScheme
     low.includes('jingyongshi') ||
     low.includes('xixia') ||
     low.includes('ningxia') ||
-    low.includes('fzxx')
+    low.includes('fzxx') ||
+    low.includes('fzzidiansongyi')
   ) {
     return 'jys';
   }
@@ -390,7 +392,7 @@ function targetFontWordName(
   }
   switch (targetFont) {
     case 'unicode':
-      return 'Tangut Yinchuan';
+      return 'Tangut N4694';
     case 'jys':
       return '西夏字体';
     case 'tw_tangut':

@@ -19,12 +19,14 @@ async function buildTestDocx({ documentXml, stylesXml, footnotesXml, commentsXml
 describe('Tangut Word/PDF font converter', () => {
   it('classifies legacy and Unicode Tangut font names accurately (including PDF subset prefixes)', () => {
     assert.equal(classifyDocxFontName('西夏字体'), 'jys');
+    assert.equal(classifyDocxFontName('FZZiDianSongYiExtention C'), 'jys');
     assert.equal(classifyDocxFontName('ABCDEF+XXZT'), 'jys');
     assert.equal(classifyDocxFontName('西夏古籍字库'), 'jys');
     assert.equal(classifyDocxFontName('tangut'), 'tw_tangut');
     assert.equal(classifyDocxFontName('Tangut Font'), 'tw_tangut');
     assert.equal(classifyDocxFontName('新明細黑體'), 'tw_xmxh');
     assert.equal(classifyDocxFontName('Tangut Yinchuan'), 'unicode');
+    assert.equal(classifyDocxFontName('Noto西夏宋体'), 'unicode');
     assert.equal(classifyDocxFontName('西夏银川体'), 'unicode');
     assert.equal(classifyDocxFontName('Tangut N4694'), 'unicode');
     assert.equal(classifyDocxFontName('SimSun'), null);
@@ -85,13 +87,17 @@ describe('Tangut Word/PDF font converter', () => {
 </w:footnotes>`;
 
     const buf = await buildTestDocx({ documentXml, stylesXml, footnotesXml });
+    // Default outputWordFont must be Tangut N4694 (not Tangut Yinchuan)
+    const resDefault = await convertTangutFile(buf, 'sample.docx', 'auto', 'unicode');
+    assert.equal(resDefault.outputWordFont, 'Tangut N4694');
+
     const res = await convertTangutFile(buf, 'sample.docx', 'auto', 'unicode', {
-      outputWordFont: 'Tangut N4694',
+      outputWordFont: 'Noto Serif Tangut',
     });
 
     assert.equal(res.fileType, 'docx');
     assert.equal(res.convertedCount, 5);
-    assert.equal(res.outputWordFont, 'Tangut N4694');
+    assert.equal(res.outputWordFont, 'Noto Serif Tangut');
 
     // Inspect generated .docx XML
     const outZip = await JSZip.loadAsync(Buffer.from(res.outputBase64, 'base64'));
@@ -102,7 +108,7 @@ describe('Tangut Word/PDF font converter', () => {
     assert.ok(outDocXml.includes(`<w:t>中文正文：${j1}</w:t>`), 'Normal SimSun Chinese text must not be altered');
     // Direct run converted + font updated
     assert.ok(outDocXml.includes(`<w:t>${u1}${u2}</w:t>`), 'Direct 西夏字体 run must convert to Unicode');
-    assert.ok(outDocXml.includes('w:eastAsia="Tangut N4694"'), 'Converted runs must use requested outputWordFont');
+    assert.ok(outDocXml.includes('w:eastAsia="Noto Serif Tangut"'), 'Converted runs must use requested outputWordFont');
     // Style-inherited run converted
     assert.ok(outDocXml.includes(`<w:t>${u3}</w:t>`), 'Style-inherited Tangut run must convert to Unicode');
     // Nested textbox run converted cleanly without breaking drawing wrapper
