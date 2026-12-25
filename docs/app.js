@@ -2293,7 +2293,7 @@
     if (kind === 'grammar') {
       return `
         <div class="local-install-notice">
-          <div style="font-size:14.5px;margin-bottom:6px;"><strong>${esc(t('語法功能與語言學現象（本機安裝自己加入）', 'Grammatical Functions & Linguistic Rules (Local Install Required)'))}</strong></div>
+          <div style="font-size:14.5px;margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;"><strong>${esc(t('語法功能與語言學現象', 'Grammatical Functions & Linguistic Rules'))}</strong><span class="demo-pill">● ${esc(t('需安裝本機版', 'Desktop Local Only'))}</span></div>
           <div>${esc(t('本機完整版會自動比對您個人維護的 grammar_kb.json 語法規則（趨向前綴、動詞詞幹交替、人稱一致、格標記、連詞及閱讀器人工校定術語）。線上公開版不含個人語法知識庫，請下載本機版自行匯入專著與筆記。', 'The full local app cross-references your personal grammar_kb.json rules (directional prefixes, verb stem alternations, person agreement, case markers & reader-verified terms). Install locally to build your own grammar KB.'))}</div>
           <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
             <a class="btn-glass primary" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener">${esc(t('查看本機安裝方式 →', 'Local Setup Guide →'))}</a>
@@ -2303,7 +2303,7 @@
     }
     return `
       <div class="local-install-notice" style="margin-bottom:14px;">
-        <div style="font-size:14px;margin-bottom:4px;"><strong>${esc(t('全語料庫對齊例句（本機安裝自己加入）', 'Full Corpus Aligned Examples (Local Install Required)'))}</strong></div>
+        <div style="font-size:14px;margin-bottom:4px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;"><strong>${esc(t('全語料庫對齊例句', 'Full Corpus Aligned Examples'))}</strong><span class="demo-pill">● ${esc(t('需安裝本機版', 'Desktop Local Only'))}</span></div>
         <div>${esc(t('完整跨專著與論文全語料庫檢索需安裝本機版並匯入您個人合法持有的文獻與筆記；線上版下方僅提供公開內附之《居庸關雲台東壁〈造塔功德記〉》（177 條審定萊比錫語料）作為範例展示。', 'Full cross-monograph corpus search requires local installation with your own imported scholarship. Below are live matches from the bundled open starter corpus (Juyongguan Inscription, 177 verified Leipzig clauses).'))}</div>
         <div style="margin-top:10px;">
           <a class="mini-act" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener">${esc(t('本機安裝教學 →', 'Install Desktop App →'))}</a>
@@ -3211,7 +3211,7 @@
           ${esc(t('輸入任意西夏字、詞語、模糊讀音或漢語關鍵字開始查詢', 'Enter any Tangut glyph, compound, fuzzy phonetic reading, or Chinese/English gloss to begin'))}
         </div>
         <div style="font-size:11.5px;color:var(--text-muted);">
-          ${esc(t('系統依序呈現：① 韓小忙《西夏文詞典》＋李範文《簡明夏漢字典》完整釋義與例句 ② 語法功能與語言學現象（本機安裝自己加入） ③ 全語料庫對齊例句（本機安裝自己加入）。', 'Displays: (1) Han Xiaomang + Li Fanwen full dictionary entries & examples, (2) Grammatical rules (local install), (3) Full corpus examples (local install).'))}
+          ${esc(t('系統依序呈現：① 韓小忙《西夏文詞典》＋李範文《簡明夏漢字典》完整釋義與例句 ② 語法功能與語言學現象（需安裝本機版） ③ 全語料庫對齊例句（需安裝本機版）。', 'Displays: (1) Han Xiaomang + Li Fanwen full dictionary entries & examples, (2) Grammatical rules (Desktop Local Only), (3) Full corpus examples (Desktop Local Only).'))}
         </div>
       </div>`;
   }
