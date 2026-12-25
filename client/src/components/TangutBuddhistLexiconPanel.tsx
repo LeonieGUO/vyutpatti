@@ -364,8 +364,8 @@ export function TangutBuddhistLexiconPanel({
             </div>
             <p className="text-[11.5px] m-0 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
               {t(
-                '系統收錄 802 條西夏語佛教多音節複合詞與核心術語，涵蓋藏式意譯詞、漢式音譯詞與漢藏雙譯對照，附 GX/GHC 擬音及藏梵詞源參考。',
-                'Curated Tangut Buddhist Lexicon indexing 802 polysyllabic Buddhist compounds, Tibetan-style calques, Sinitic-based loans, and Sino-Tibetan doublets with GX/GHC readings and Tibetan/Sanskrit equivalents.',
+                '系統收錄 1,419 條西夏語佛教多音節複合詞與核心術語，涵蓋藏式意譯詞、漢式音譯詞與漢藏雙譯對照，附 GX/GHC 擬音及藏梵詞源參考。',
+                'Curated Tangut Buddhist Lexicon indexing 1,419 polysyllabic Buddhist compounds, Tibetan-style calques, Sinitic-based loans, and Sino-Tibetan doublets with GX/GHC readings and Tibetan/Sanskrit equivalents.',
               )}
             </p>
           </div>
