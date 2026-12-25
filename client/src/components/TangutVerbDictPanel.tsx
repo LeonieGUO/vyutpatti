@@ -415,9 +415,6 @@ export function TangutVerbEntryCard({
             >
               {entry.ex.tangut}
             </span>
-            <span className="text-[10px] shrink-0" style={{ color: 'var(--text-muted)' }}>
-              {entry.ex.source}
-            </span>
           </div>
           <div style={{ color: 'var(--text-secondary)' }}>{entry.ex.chinese}</div>
         </div>
@@ -531,8 +528,8 @@ export function TangutVerbDictPanel({
             </div>
             <p className="text-[11.5px] m-0 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
               {t(
-                '整合知識庫中姬越《A Tangut Primer》附錄 A、Beaudoin (2024) Tab. 24/27、Jacques (2014)、Solonin《西夏語語法導論》、古典藏語四分動詞框架（Autonomous / Heteronomous）及 8,507 條實證萊比錫語料，系統呈現每一動詞之意願性、及物性、詞幹交替類、支配格框架與趨向前綴。',
-                'Synthesizes Ji Yue Appendix A, Beaudoin (2024), Jacques (2014), Solonin, Classical Tibetan 4-way verb typology (Autonomous vs. Heteronomous), and 8,507 verified Leipzig clauses across every morphological and syntactic dimension.',
+                '系統收錄 617 個西夏語動詞，涵蓋意願性（自主 Autonomous／非自主 Heteronomous）、及物性與配價、詞幹交替類、支配句法格框與趨向前綴等多維語法資訊。',
+                'Multi-dimensional Tangut verb dictionary covering volitionality (Autonomous vs. Heteronomous), transitivity & valency, stem-alternation classes, syntactic case frames, and directional prefixes across 617 verbs.',
               )}
             </p>
           </div>
