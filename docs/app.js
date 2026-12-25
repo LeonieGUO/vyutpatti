@@ -1434,7 +1434,7 @@
   async function loadBuddhistLexicon() {
     if (STATE.cache.buddhist) return STATE.cache.buddhist;
     try {
-      const res = await fetch('./webdata/tangut_buddhist_lexicon.json?v=20261225b');
+      const res = await fetch('./webdata/tangut_buddhist_lexicon.json?v=20261225c');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const raw = await res.json();
       const entries = Array.isArray(raw.entries) ? raw.entries : [];
