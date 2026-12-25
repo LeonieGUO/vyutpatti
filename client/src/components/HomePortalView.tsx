@@ -727,12 +727,6 @@ export function HomePortalView({
         >
           {[
             {
-              zh: '嚴實（polyhedron）党項語拼音與擬音方案（2026）',
-              en: 'Yan Shi (polyhedron) · Tangut Pinyin & Reconstruction (2026)',
-              host: 'ngiam.cn',
-              href: 'https://www.ngiam.cn/tangut/tangut_phone20260416.html',
-            },
-            {
               zh: '古今文字集成（西夏文）',
               en: 'CCAMC · Ancient & Modern Characters (Tangut)',
               host: 'ccamc.co',
@@ -779,6 +773,12 @@ export function HomePortalView({
               en: 'Tangut-Dhvani (Open-Source Tangut Speech Synth)',
               host: 'tangut-dhvani',
               href: 'https://leonieguo.github.io/tangut-dhvani/',
+            },
+            {
+              zh: '嚴實（polyhedron）党項語拼音與擬音方案（2026）',
+              en: 'Yan Shi (polyhedron) · Tangut Pinyin & Reconstruction (2026)',
+              host: 'ngiam.cn',
+              href: 'https://www.ngiam.cn/tangut/tangut_phone20260416.html',
             },
           ].map((link) => (
             <a
