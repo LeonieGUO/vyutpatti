@@ -63,10 +63,10 @@ export function TangutBuddhistEntryCard({
     <div
       className="rounded-xl p-3.5 space-y-2.5 transition"
       style={{
-        backgroundColor: entry.ma2022
+        backgroundColor: entry.st === 'bilingual-pair'
           ? 'rgba(245, 158, 11, 0.045)'
           : 'rgba(255, 255, 255, 0.025)',
-        border: entry.ma2022
+        border: entry.st === 'bilingual-pair'
           ? '1px solid rgba(245, 158, 11, 0.28)'
           : '1px solid var(--border-hairline)',
       }}
@@ -86,31 +86,6 @@ export function TangutBuddhistEntryCard({
           </span>
           <TangutSpeakButton text={entry.t} reading={entry.ghc || entry.gx} compact label="朗讀" />
           <div className="flex flex-wrap items-center gap-1.5">
-            {!entry.inHan && (
-              <span
-                className="px-1.5 py-0.5 rounded text-[10px] font-medium"
-                style={{
-                  backgroundColor: 'rgba(52, 211, 153, 0.16)',
-                  color: '#6ee7b7',
-                  border: '1px solid rgba(52, 211, 153, 0.28)',
-                }}
-                title={t('韓小忙《西夏文詞典》未單獨收錄此複詞，由佛教語料與閱讀器補錄', 'Not indexed as a standalone headword in Han Xiaomang')}
-              >
-                {t('補錄新詞', 'New Compound')}
-              </span>
-            )}
-            {entry.ma2022 && (
-              <span
-                className="px-1.5 py-0.5 rounded text-[10px] font-medium"
-                style={{
-                  backgroundColor: 'rgba(245, 158, 11, 0.18)',
-                  color: '#fbbf24',
-                }}
-                title="收錄自麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉"
-              >
-                {t('麻曉芳 2022', 'Ma 2022')}
-              </span>
-            )}
             <span
               className="px-1.5 py-0.5 rounded text-[10px] font-medium"
               style={{ backgroundColor: styleMeta.bg, color: styleMeta.color }}
@@ -293,22 +268,6 @@ export function TangutBuddhistEntryCard({
           <div style={{ color: 'var(--text-secondary)' }}>{entry.ex.chinese}</div>
         </div>
       )}
-
-      {/* Sources Footer */}
-      {entry.src && entry.src.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
-          <span>{t('出處：', 'Source:')}</span>
-          {entry.src.slice(0, compact ? 2 : 4).map((s) => (
-            <span
-              key={s}
-              className="px-1.5 py-0.5 rounded"
-              style={{ backgroundColor: 'rgba(255,255,255,0.04)' }}
-            >
-              {s}
-            </span>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
@@ -321,7 +280,7 @@ export function TangutBuddhistLexiconPanel({
 }: TangutBuddhistLexiconPanelProps) {
   const { t } = useI18n();
   const [query, setQuery] = useState(initialQuery);
-  const [styleFilter, setStyleFilter] = useState<'all' | 'ma2022' | 'new' | BuddhistStyle>('all');
+  const [styleFilter, setStyleFilter] = useState<'all' | BuddhistStyle>('all');
   const [catFilter, setCatFilter] = useState<'all' | BuddhistCategory>('all');
   const [lenFilter, setLenFilter] = useState<'all' | '2' | '3' | '4+'>('all');
   const [visibleCount, setVisibleCount] = useState(36);
@@ -343,14 +302,7 @@ export function TangutBuddhistLexiconPanel({
     const out: Array<{ entry: TangutBuddhistEntry; score: number }> = [];
     for (const item of store.searchIndex) {
       const e = item.entry;
-      if (styleFilter === 'ma2022' && !e.ma2022) continue;
-      if (styleFilter === 'new' && e.inHan) continue;
-      if (
-        styleFilter !== 'all' &&
-        styleFilter !== 'ma2022' &&
-        styleFilter !== 'new' &&
-        e.st !== styleFilter
-      ) {
+      if (styleFilter !== 'all' && e.st !== styleFilter) {
         continue;
       }
       if (catFilter !== 'all' && e.cat !== catFilter) continue;
@@ -362,7 +314,7 @@ export function TangutBuddhistLexiconPanel({
 
       let score = 0;
       if (!q) {
-        score = (e.ma2022 ? 500 : 0) + (!e.inHan ? 40 : 0) + Math.min(e.freq, 100);
+        score = (e.st === 'bilingual-pair' ? 500 : 0) + Math.min(e.freq, 100);
       } else if (e.t === q) {
         score = 2000;
       } else if (isTangut && e.t.includes(q)) {
@@ -412,20 +364,14 @@ export function TangutBuddhistLexiconPanel({
             </div>
             <p className="text-[11.5px] m-0 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
               {t(
-                '針對世俗文獻為主之傳統詞典的盲區，系統整理自閱讀器佛典文獻、平行對勘語料庫、語法知識庫及麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉，涵蓋藏式意譯詞、漢式音譯詞與量論／密教／般若多音節複合詞。',
-                'Bridges the gap in secular-focused Tangut dictionaries by indexing polysyllabic Buddhist compounds from your Reader, parallel editions, grammar KB, and Ma Xiaofang (2022), comparing Tibetan-style calques vs. Sinitic-based loans.',
+                '系統收錄 802 條西夏語佛教多音節複合詞與核心術語，涵蓋藏式意譯詞、漢式音譯詞與漢藏雙譯對照，附 GX/GHC 擬音及藏梵詞源參考。',
+                'Curated Tangut Buddhist Lexicon indexing 802 polysyllabic Buddhist compounds, Tibetan-style calques, Sinitic-based loans, and Sino-Tibetan doublets with GX/GHC readings and Tibetan/Sanskrit equivalents.',
               )}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono shrink-0">
             <span className="px-2 py-1 rounded-lg" style={{ backgroundColor: 'rgba(255,255,255,0.06)', color: 'var(--text-primary)' }}>
               共 {store.meta.totalEntries} 詞條
-            </span>
-            <span className="px-2 py-1 rounded-lg" style={{ backgroundColor: 'rgba(52, 211, 153, 0.14)', color: '#6ee7b7' }}>
-              補錄新詞 {store.meta.newNotInHan}
-            </span>
-            <span className="px-2 py-1 rounded-lg" style={{ backgroundColor: 'rgba(245, 158, 11, 0.15)', color: '#fbbf24' }}>
-              麻曉芳 2022 · {store.meta.ma2022Entries}
             </span>
             <span className="px-2 py-1 rounded-lg" style={{ backgroundColor: 'rgba(167, 139, 250, 0.14)', color: '#c4b5fd' }}>
               藏 {store.meta.withTibetan} · 梵 {store.meta.withSanskrit}
@@ -504,11 +450,10 @@ export function TangutBuddhistLexiconPanel({
           {(
             [
               { id: 'all' as const, label: t(`全部 (${store.meta.totalEntries})`, `All (${store.meta.totalEntries})`) },
-              { id: 'ma2022' as const, label: t(`麻曉芳 2022 專題 (${store.meta.ma2022Entries})`, `Ma 2022 (${store.meta.ma2022Entries})`) },
               { id: 'bilingual-pair' as const, label: t('漢藏雙譯對照', 'Sino-Tibetan Pairs') },
               { id: 'tibetan-calque' as const, label: t('藏式意譯詞', 'Tibetan Calques') },
               { id: 'sinitic-loan' as const, label: t('漢式音譯·直譯', 'Sinitic-Based') },
-              { id: 'new' as const, label: t(`韓氏未收補錄 (${store.meta.newNotInHan})`, `New / Not in Han (${store.meta.newNotInHan})`) },
+              { id: 'general' as const, label: t('佛教複合詞', 'Buddhist Compounds') },
             ]
           ).map((f) => {
             const active = styleFilter === f.id;
