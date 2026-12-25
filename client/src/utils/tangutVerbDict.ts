@@ -22,6 +22,25 @@ export type VerbCaseFrame =
   | 'CAUS/APPL'
   | 'COP/EQU';
 
+export type VerbDirFlex =
+  | 'orientable_motion'
+  | 'coexpression'
+  | 'aspectual_dja2'
+  | 'non_strict'
+  | 'lexical_virtual'
+  | 'lexical_opaque';
+
+export type VerbTemplateSlot =
+  | 'deriv_1'
+  | 'deriv_2'
+  | 'deriv_3'
+  | 'deriv_4'
+  | 'infl_6'
+  | 'infl_7'
+  | 'aux_true'
+  | 'clause_matrix'
+  | 'tame_prefix';
+
 export interface TangutVerbDerivPair {
   ch: string;
   rel: string;
@@ -56,6 +75,9 @@ export interface TangutVerbEntry {
   deriv?: TangutVerbDerivPair;
   note?: string;
   dirs?: string[];
+  dirFlex?: VerbDirFlex;
+  dirNote?: string;
+  tplSlot?: VerbTemplateSlot;
   negs?: string[];
   agrAtt?: string[];
   caseStats?: Record<string, number>;
@@ -75,11 +97,14 @@ export interface TangutVerbDictPayload {
   alternatingCount: number;
   withDirPrefix: number;
   withTibetan: number;
+  withDirFlex?: number;
   volitionality: Record<string, number>;
   transitivity: Record<string, number>;
   quadrants: Record<string, number>;
   classes: Record<string, number>;
   frames: Record<string, number>;
+  dirFlexCounts?: Record<string, number>;
+  tplSlotCounts?: Record<string, number>;
   entries: TangutVerbEntry[];
 }
 
@@ -152,8 +177,35 @@ export const VERB_FRAME_META: Record<
   'ABS-LOC/ALL': { zh: 'ABS-LOC/ALL 位移處所', en: 'ABS-LOC/ALL', color: '#67e8f9', bg: 'rgba(6, 182, 212, 0.14)' },
   'ABS-COM': { zh: 'ABS-COM(𗑠) 伴隨格', en: 'ABS-COM (𗑠)', color: '#5eead4', bg: 'rgba(20, 184, 166, 0.14)' },
   ABS: { zh: 'ABS 純通格一價', en: 'ABS Intrans.', color: '#cbd5e1', bg: 'rgba(148, 163, 184, 0.13)' },
-  'CAUS/APPL': { zh: 'CAUS / APPL 增價助動', en: 'CAUS / APPL Aux', color: '#fdba74', bg: 'rgba(249, 115, 22, 0.15)' },
+  'CAUS/APPL': { zh: '派生增價／助動詞', en: 'Deriv. / Aux', color: '#fdba74', bg: 'rgba(249, 115, 22, 0.15)' },
   'COP/EQU': { zh: 'ABS-ABS 判斷繫詞', en: 'Equative Copula', color: '#fde68a', bg: 'rgba(245, 158, 11, 0.14)' },
+};
+
+export const VERB_DIR_FLEX_META: Record<
+  VerbDirFlex,
+  { zh: string; en: string; color: string; bg: string }
+> = {
+  orientable_motion: { zh: '空間位移趨向可易', en: 'Orientable Motion', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)' },
+  coexpression: { zh: '協同表意（前綴換義）', en: 'Co-expression', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.16)' },
+  aspectual_dja2: { zh: 'PFV / IPFV 𗞞 交替', en: 'PFV/IPFV dja²-', color: '#f472b6', bg: 'rgba(244, 114, 182, 0.15)' },
+  non_strict: { zh: '非嚴格詞彙化', en: 'Non-strict Lex.', color: '#a78bfa', bg: 'rgba(167, 139, 250, 0.14)' },
+  lexical_virtual: { zh: '虛擬位移詞彙化', en: 'Fictive Motion Lex.', color: '#34d399', bg: 'rgba(52, 211, 153, 0.13)' },
+  lexical_opaque: { zh: '不透明特質詞彙化', en: 'Opaque Lex.', color: '#94a3b8', bg: 'rgba(148, 163, 184, 0.14)' },
+};
+
+export const VERB_TPL_SLOT_META: Record<
+  VerbTemplateSlot,
+  { zh: string; en: string; color: string; bg: string }
+> = {
+  deriv_1: { zh: '槽位 +1 派生施用 APPL', en: 'Slot +1 APPL', color: '#34d399', bg: 'rgba(52, 211, 153, 0.16)' },
+  deriv_2: { zh: '槽位 +2 伴隨運動 AM', en: 'Slot +2 AM', color: '#2dd4bf', bg: 'rgba(45, 212, 191, 0.15)' },
+  deriv_3: { zh: '槽位 +3 派生使役 CAUS', en: 'Slot +3 CAUS', color: '#fb923c', bg: 'rgba(251, 146, 60, 0.16)' },
+  deriv_4: { zh: '槽位 +4 派生應然 DEON', en: 'Slot +4 DEON', color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.16)' },
+  infl_6: { zh: '槽位 +6 屈折將來 FUT', en: 'Slot +6 FUT', color: '#c084fc', bg: 'rgba(192, 132, 252, 0.16)' },
+  infl_7: { zh: '槽位 +7 屈折 TAME', en: 'Slot +7 TAME', color: '#a78bfa', bg: 'rgba(167, 139, 250, 0.16)' },
+  aux_true: { zh: '模板外助動詞（屈折後移）', en: 'Migrating Aux', color: '#f472b6', bg: 'rgba(244, 114, 182, 0.16)' },
+  clause_matrix: { zh: '子句論元動詞', en: 'Clause-taking V', color: '#60a5fa', bg: 'rgba(96, 165, 250, 0.15)' },
+  tame_prefix: { zh: '槽位 -3/-2 TAME 前綴', en: 'Slot -3/-2 TAME', color: '#f87171', bg: 'rgba(248, 113, 113, 0.15)' },
 };
 
 let cachedPromise: Promise<TangutVerbStore | null> | null = null;
@@ -162,7 +214,7 @@ export function loadTangutVerbDict(): Promise<TangutVerbStore | null> {
   if (cachedPromise) return cachedPromise;
   cachedPromise = (async () => {
     try {
-      const res = await fetch('/webdata/tangut_verb_dictionary.json?v=20261225b');
+      const res = await fetch('/webdata/tangut_verb_dictionary.json?v=20261225c');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = (await res.json()) as TangutVerbDictPayload;
       const entries = Array.isArray(payload.entries) ? payload.entries : [];
@@ -180,6 +232,7 @@ export function loadTangutVerbDict(): Promise<TangutVerbStore | null> {
           entry.frameDetail,
           entry.trigger || '',
           entry.note || '',
+          entry.dirNote || '',
           entry.deriv?.rel || '',
         ].join(' ');
         const zhNorm = normalizeChineseQuery(rawText);
