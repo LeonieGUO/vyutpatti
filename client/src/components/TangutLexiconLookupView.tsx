@@ -3349,37 +3349,69 @@ export function TangutLexiconLookupView({
             )}
 
             {/* Related Compounds Family */}
-            {result.relatedCompounds.length > 0 && (
-              <div id="lex-related-compounds" className="space-y-2 scroll-mt-6">
-                <div className="text-[11.5px] font-medium" style={{ color: 'var(--text-muted)' }}>
-                  關聯構詞與複詞詞條（點擊可切換查詢）：
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {result.relatedCompounds.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => setQuery(c.headword)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] cursor-pointer transition hover:opacity-85 script-safe"
+            {result.relatedCompounds.length > 0 && (() => {
+              const hasGlossHeadings = result.relatedCompounds.some(
+                (c) => c.headword.endsWith('𗫂') && /者[：:]/.test(c.glossSummary || '')
+              );
+              const fmtChipGloss = (gs: string) => {
+                const s = (gs || '').trim();
+                if (!s) return '';
+                const clipped = s.length > 16 ? `${s.slice(0, 16)}…` : s;
+                return /^[（(].*[）)]$/.test(clipped) ? clipped : `（${clipped}）`;
+              };
+              return (
+                <div id="lex-related-compounds" className="space-y-2 scroll-mt-6">
+                  <div className="text-[11.5px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                    {hasGlossHeadings
+                      ? t(
+                          '《合編》／《文海》「X𗫂」訓釋標題與關聯詞條（點擊可切換查詢）：',
+                          'Hebian / Wenhai Gloss Headings ("X + 𗫂") & Related Entries (click to inspect):'
+                        )
+                      : t('關聯構詞與複詞詞條（點擊可切換查詢）：', 'Related compounds & entries (click to inspect):')}
+                  </div>
+                  {hasGlossHeadings && (
+                    <div
+                      className="text-[11.5px] leading-relaxed rounded-lg px-2.5 py-2"
                       style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                        border: '1px solid var(--border-hairline)',
-                        color: 'var(--text-primary)',
+                        backgroundColor: 'rgba(212, 168, 83, 0.06)',
+                        border: '1px solid rgba(212, 168, 83, 0.22)',
+                        color: 'var(--text-secondary)',
                       }}
                     >
-                      <span style={{ fontFamily: "'TangutN4694', 'BabelStone Tangut', serif", fontSize: '15px' }}>
-                        {c.headword}
-                      </span>
-                      {c.glossSummary && (
-                        <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                          {c.glossSummary.slice(0, 14)}
-                        </span>
+                      {t(
+                        '註：下列「X＋𗫂」詞條源自韓小忙《西夏文詞典》轉錄《合編》／《文海》的西夏文訓釋標題（仿漢文「X 者，Y 之謂也」釋義句式，𗫂 為主題標記 TOP），並非一般構詞意義上的複合詞；括號內為對應中文釋義。',
+                        'Note: "X + 𗫂" entries below are Tangut gloss-definition headings ("X-TOP [means] ...") excerpted from the Hebian / Wenhai in Han Xiaomang’s dictionary (where 𗫂 is the topic marker =TOP), not lexical compounds; Chinese meanings are shown in parentheses.'
                       )}
-                    </button>
-                  ))}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-1.5">
+                    {result.relatedCompounds.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        title={c.glossSummary || c.headword}
+                        onClick={() => setQuery(c.headword)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] cursor-pointer transition hover:opacity-85 script-safe"
+                        style={{
+                          backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                          border: '1px solid var(--border-hairline)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        <span style={{ fontFamily: "'TangutN4694', 'BabelStone Tangut', serif", fontSize: '15px' }}>
+                          {c.headword}
+                        </span>
+                        {c.glossSummary && (
+                          <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                            {fmtChipGloss(c.glossSummary)}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </section>
           )}
 
