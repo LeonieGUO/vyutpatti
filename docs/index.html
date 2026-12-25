@@ -2409,6 +2409,94 @@
       color: #6ee7b7;
       box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.12);
     }
+    .speak-btn .compare-lbl-stop { display: none; }
+    .speak-btn.is-speaking .compare-lbl-idle,
+    .speak-btn.is-loading .compare-lbl-idle { display: none; }
+    .speak-btn.is-speaking .compare-lbl-stop,
+    .speak-btn.is-loading .compare-lbl-stop { display: inline; }
+    .recon-card {
+      appearance: none;
+      -webkit-appearance: none;
+      display: block;
+      width: 100%;
+      text-align: left;
+      font: inherit;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .recon-card:hover:not(.is-disabled) {
+      background: rgba(255, 255, 255, 0.065);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    [data-theme="ivory"] .recon-card,
+    [data-theme="sepia"] .recon-card {
+      background: rgba(0, 0, 0, 0.025);
+    }
+    [data-theme="ivory"] .recon-card:hover:not(.is-disabled),
+    [data-theme="sepia"] .recon-card:hover:not(.is-disabled) {
+      background: rgba(0, 0, 0, 0.055);
+      border-color: rgba(0, 0, 0, 0.22);
+    }
+    .recon-card.is-disabled { cursor: default; }
+    .recon-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 1px;
+    }
+    .recon-card-lbl {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .recon-card-ico {
+      display: inline-flex;
+      align-items: center;
+      color: var(--text-muted);
+      opacity: 0.45;
+      transition: opacity 140ms ease, color 140ms ease;
+      flex-shrink: 0;
+    }
+    .recon-card:hover .recon-card-ico { opacity: 0.95; }
+    .recon-card .ico-stop, .recon-card .ico-spin { display: none; }
+    .recon-card.is-loading .ico-vol { display: none; }
+    .recon-card.is-loading .ico-spin { display: inline-block; }
+    .recon-card.is-speaking .ico-vol { display: none; }
+    .recon-card.is-speaking .ico-stop { display: inline-block; }
+    .recon-card.is-loading {
+      background: rgba(52, 211, 153, 0.08);
+      border-color: rgba(52, 211, 153, 0.30);
+      cursor: progress;
+    }
+    .recon-card.is-speaking {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.48);
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.10);
+    }
+    .recon-card.is-speaking .recon-card-lbl,
+    .recon-card.is-speaking .recon-card-ico,
+    .recon-card.is-loading .recon-card-ico {
+      color: #6ee7b7;
+      opacity: 1;
+    }
+    [data-theme="ivory"] .recon-card.is-speaking,
+    [data-theme="sepia"] .recon-card.is-speaking {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.48);
+    }
+    [data-theme="ivory"] .recon-card.is-speaking .recon-card-lbl,
+    [data-theme="ivory"] .recon-card.is-speaking .recon-card-ico,
+    [data-theme="sepia"] .recon-card.is-speaking .recon-card-lbl,
+    [data-theme="sepia"] .recon-card.is-speaking .recon-card-ico {
+      color: #047857;
+    }
     .synth-voice-bar {
       display: flex;
       flex-wrap: wrap;
@@ -5396,10 +5484,10 @@ npm start
     <button type="button" class="mini-act" onclick="window.VyutpattiWeb.stopSpeak()"><span class="zh-only">停止</span><span class="en-only">Stop</span></button>
   </div>
 
-  <script src="./tangut-synth.js?v=20261224a"></script>
+  <script src="./tangut-synth.js?v=20261225a"></script>
   <script src="./mkpoli-tools.js?v=20261223a"></script>
   <script src="./study-time.js?v=20261223a"></script>
-  <script src="./app.js?v=2026122401"></script>
+  <script src="./app.js?v=2026122501"></script>
   <script>
     function setLang(lang) {
       document.documentElement.setAttribute('data-lang', lang);
