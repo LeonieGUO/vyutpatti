@@ -1784,6 +1784,15 @@ export interface DocFontInventoryItem {
   detectedScheme: Exclude<TangutFontScheme, 'auto'> | null;
   appliedScheme: TangutFontOverrideScheme | null;
   sample: string;
+  locations?: string[];
+}
+
+export interface DocxPartStats {
+  body: number;
+  footnotes: number;
+  endnotes: number;
+  headersFooters: number;
+  comments: number;
 }
 
 export interface TangutConverterMeta {
@@ -1811,6 +1820,7 @@ export interface TangutFileConvertResult extends TangutTextConvertResult {
   fileType: 'docx' | 'pdf' | 'text';
   detectedFontsInDoc?: Record<string, number>;
   allFontsInDoc?: DocFontInventoryItem[];
+  partStats?: DocxPartStats;
   outputWordFont?: string;
   pageCount?: number;
   previewTruncated?: boolean;

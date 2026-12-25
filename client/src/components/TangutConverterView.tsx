@@ -780,6 +780,22 @@ export function TangutConverterView({
                       <span style={{ color: fileResult.convertedCount > 0 ? '#34d399' : '#fbbf24', fontWeight: 600 }}>
                         成功轉換 {fileResult.convertedCount.toLocaleString()} 字
                       </span>
+                      {fileResult.partStats && fileResult.fileType === 'docx' && (
+                        <>
+                          <span>·</span>
+                          <span>
+                            {[
+                              `正文 ${fileResult.partStats.body.toLocaleString()}`,
+                              fileResult.partStats.footnotes > 0 ? `腳註 ${fileResult.partStats.footnotes.toLocaleString()}` : '',
+                              fileResult.partStats.endnotes > 0 ? `尾註 ${fileResult.partStats.endnotes.toLocaleString()}` : '',
+                              fileResult.partStats.headersFooters > 0 ? `頁首頁尾 ${fileResult.partStats.headersFooters.toLocaleString()}` : '',
+                              fileResult.partStats.comments > 0 ? `批註 ${fileResult.partStats.comments.toLocaleString()}` : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' / ')}
+                          </span>
+                        </>
+                      )}
                       {fileResult.outputWordFont && fileResult.fileType === 'docx' && (
                         <>
                           <span>·</span>
@@ -930,6 +946,14 @@ export function TangutConverterView({
                                   <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                                     {item.charCount.toLocaleString()} 字 · {item.runCount} 區塊
                                   </span>
+                                  {item.locations && item.locations.length > 0 && (
+                                    <span
+                                      className="px-1.5 py-0.5 rounded text-[10px]"
+                                      style={{ backgroundColor: 'rgba(255,255,255,0.06)', color: 'var(--text-secondary)' }}
+                                    >
+                                      {item.locations.join(' · ')}
+                                    </span>
+                                  )}
                                   {isConverted && (
                                     <span
                                       className="px-1.5 py-0.5 rounded text-[10.5px] font-medium"

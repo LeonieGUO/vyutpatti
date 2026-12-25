@@ -28,6 +28,15 @@ export interface DocFontInventoryItem {
   detectedScheme: Exclude<TangutFontScheme, 'auto'> | null;
   appliedScheme: FontOverrideScheme | null;
   sample: string;
+  locations?: string[];
+}
+
+export interface DocxPartStats {
+  body: number;
+  footnotes: number;
+  endnotes: number;
+  headersFooters: number;
+  comments: number;
 }
 
 export interface FileConvertOptions {
@@ -67,6 +76,7 @@ export interface FileConvertResult extends TextConvertResult {
   fileType: 'docx' | 'pdf' | 'text';
   detectedFontsInDoc?: Record<string, number>;
   allFontsInDoc?: DocFontInventoryItem[];
+  partStats?: DocxPartStats;
   outputWordFont?: string;
   pageCount?: number;
   previewTruncated?: boolean;
@@ -216,13 +226,23 @@ export function classifyDocxFontName(fontName: string): Exclude<TangutFontScheme
     f.includes('西夏字库') ||
     f.includes('西夏字庫') ||
     f.includes('西夏') ||
+    f.includes('景永时') ||
+    f.includes('景永時') ||
+    f.includes('党项') ||
+    f.includes('黨項') ||
+    f.includes('夏文') ||
+    f.includes('夏字') ||
+    f.includes('李范文') ||
+    f.includes('李範文') ||
     low.includes('xxzt') ||
     low.includes('jys') ||
     low.includes('jingyongshi') ||
     low.includes('xixia') ||
     low.includes('ningxia') ||
     low.includes('fzxx') ||
-    low.includes('fzzidiansongyi')
+    low.includes('fzzidiansongyi') ||
+    low.includes('tangutold') ||
+    low.includes('tangut_old')
   ) {
     return 'jys';
   }
@@ -414,6 +434,7 @@ interface FontSlots {
 interface WordStyleInfo {
   styleId: string;
   basedOn?: string;
+  link?: string;
   fonts: FontSlots;
 }
 
@@ -422,6 +443,7 @@ interface WordStylesContext {
   docDefaults: FontSlots;
   defaultParagraphStyleId?: string;
   defaultCharStyleId?: string;
+  fontAliases: Map<string, string[]>;
 }
 
 function extractFontSlotsFromTag(xmlFragment: string): FontSlots {
@@ -429,10 +451,10 @@ function extractFontSlotsFromTag(xmlFragment: string): FontSlots {
   if (!m) return {};
   const tag = m[0];
   const slots: FontSlots = {};
-  const ea = tag.match(/\bw:eastAsia="([^"]+)"/);
-  const ha = tag.match(/\bw:hAnsi="([^"]+)"/);
-  const ac = tag.match(/\bw:ascii="([^"]+)"/);
-  const cs = tag.match(/\bw:cs="([^"]+)"/);
+  const ea = tag.match(/\bw:eastAsia=["']([^"']+)["']/);
+  const ha = tag.match(/\bw:hAnsi=["']([^"']+)["']/);
+  const ac = tag.match(/\bw:ascii=["']([^"']+)["']/);
+  const cs = tag.match(/\bw:cs=["']([^"']+)["']/);
   if (ea?.[1]) slots.eastAsia = decodeXmlEntities(ea[1]);
   if (ha?.[1]) slots.hAnsi = decodeXmlEntities(ha[1]);
   if (ac?.[1]) slots.ascii = decodeXmlEntities(ac[1]);
@@ -463,10 +485,36 @@ function fontSlotsToList(slots: FontSlots): string[] {
   return names;
 }
 
-function parseWordStylesXml(stylesXml: string | null): WordStylesContext {
+function parseFontTableAliases(fontTableXml: string | null): Map<string, string[]> {
+  const aliases = new Map<string, string[]>();
+  if (!fontTableXml) return aliases;
+  const fontRe = /<w:font\b[^>]*\bw:name=["']([^"']+)["'][^>]*>([\s\S]*?)<\/w:font>/g;
+  let fm: RegExpExecArray | null;
+  while ((fm = fontRe.exec(fontTableXml)) !== null) {
+    const name = normalizeFontName(decodeXmlEntities(fm[1]));
+    const body = fm[2];
+    const altMatch = body.match(/<w:altName\b[^>]*\bw:val=["']([^"']+)["']/);
+    if (name && altMatch?.[1]) {
+      const altList = decodeXmlEntities(altMatch[1])
+        .split(/[,;]/)
+        .map((s) => normalizeFontName(s))
+        .filter(Boolean);
+      if (altList.length > 0) {
+        aliases.set(name, altList);
+      }
+    }
+  }
+  return aliases;
+}
+
+function parseWordStylesXml(
+  stylesXml: string | null,
+  fontTableXml: string | null = null
+): WordStylesContext {
   const ctx: WordStylesContext = {
     styles: new Map(),
     docDefaults: {},
+    fontAliases: parseFontTableAliases(fontTableXml),
   };
   if (!stylesXml) return ctx;
 
@@ -483,23 +531,35 @@ function parseWordStylesXml(stylesXml: string | null): WordStylesContext {
   while ((sm = styleRe.exec(stylesXml)) !== null) {
     const attrs = sm[1];
     const body = sm[2];
-    const idMatch = attrs.match(/\bw:styleId="([^"]+)"/);
+    const idMatch = attrs.match(/\bw:styleId=["']([^"']+)["']/);
     if (!idMatch?.[1]) continue;
     const styleId = decodeXmlEntities(idMatch[1]);
-    const typeMatch = attrs.match(/\bw:type="([^"]+)"/);
-    const isDefault = /\bw:default="(?:1|true)"/i.test(attrs);
+    const typeMatch = attrs.match(/\bw:type=["']([^"']+)["']/);
+    const isDefault = /\bw:default=["'](?:1|true)["']/i.test(attrs);
     if (isDefault && typeMatch?.[1] === 'paragraph') {
       ctx.defaultParagraphStyleId = styleId;
     } else if (isDefault && typeMatch?.[1] === 'character') {
       ctx.defaultCharStyleId = styleId;
     }
 
-    const basedOnMatch = body.match(/<w:basedOn\b[^>]*\bw:val="([^"]+)"/);
-    const rPrMatch = body.match(/<w:rPr\b[^>]*>[\s\S]*?<\/w:rPr>/);
+    const basedOnMatch = body.match(/<w:basedOn\b[^>]*\bw:val=["']([^"']+)["']/);
+    const linkMatch = body.match(/<w:link\b[^>]*\bw:val=["']([^"']+)["']/);
+
+    // A paragraph style (like FootnoteText) can contain BOTH <w:pPr><w:rPr>...</w:rPr></w:pPr>
+    // AND a top-level <w:rPr>...</w:rPr>. Check the direct top-level <w:rPr> FIRST, then <w:pPr><w:rPr>.
+    const bodyWithoutPPr = body.replace(/<w:pPr\b[^>]*>[\s\S]*?<\/w:pPr>/g, '');
+    const directRPrMatch = bodyWithoutPPr.match(/<w:rPr\b[^>]*>[\s\S]*?<\/w:rPr>/);
+    const pPrRPrMatch = body.match(/<w:pPr\b[^>]*>[\s\S]*?<w:rPr\b[^>]*>([\s\S]*?)<\/w:rPr>[\s\S]*?<\/w:pPr>/);
+    const styleFonts = mergeFontSlots(
+      directRPrMatch ? extractFontSlotsFromTag(directRPrMatch[0]) : undefined,
+      pPrRPrMatch ? extractFontSlotsFromTag(pPrRPrMatch[1]) : undefined
+    );
+
     ctx.styles.set(styleId, {
       styleId,
       basedOn: basedOnMatch?.[1] ? decodeXmlEntities(basedOnMatch[1]) : undefined,
-      fonts: rPrMatch ? extractFontSlotsFromTag(rPrMatch[0]) : {},
+      link: linkMatch?.[1] ? decodeXmlEntities(linkMatch[1]) : undefined,
+      fonts: styleFonts,
     });
   }
 
@@ -510,33 +570,56 @@ function resolveStyleFonts(ctx: WordStylesContext, styleId: string | undefined):
   if (!styleId) return {};
   const layers: FontSlots[] = [];
   const visited = new Set<string>();
-  let curr: string | undefined = styleId;
-  while (curr && !visited.has(curr)) {
+  const queue: string[] = [styleId];
+  while (queue.length > 0) {
+    const curr = queue.shift()!;
+    if (visited.has(curr)) continue;
     visited.add(curr);
     const info = ctx.styles.get(curr);
-    if (!info) break;
+    if (!info) continue;
     layers.push(info.fonts);
-    curr = info.basedOn;
+    if (info.link && !visited.has(info.link)) {
+      queue.push(info.link);
+    }
+    if (info.basedOn && !visited.has(info.basedOn)) {
+      queue.push(info.basedOn);
+    }
   }
   return mergeFontSlots(...layers);
+}
+
+function extractDirectRPrSlice(runXml: string): { start: number; end: number; xml: string } | null {
+  const openEnd = runXml.indexOf('>');
+  if (openEnd === -1) return null;
+  const rPrIdx = runXml.indexOf('<w:rPr', openEnd + 1);
+  if (rPrIdx === -1) return null;
+  const nextChar = runXml[rPrIdx + 6];
+  if (nextChar !== '>' && nextChar !== '/' && nextChar !== ' ' && nextChar !== '\t' && nextChar !== '\n' && nextChar !== '\r') {
+    return null;
+  }
+  const end = findBalancedElementEnd(runXml, rPrIdx, 'w:rPr');
+  if (end === -1) return null;
+  return { start: rPrIdx, end, xml: runXml.slice(rPrIdx, end) };
 }
 
 function replaceRunFont(runXml: string, newFontName: string): string {
   const safeFont = newFontName.replace(/["<>]/g, '');
   const rFontsTag = `<w:rFonts w:ascii="${safeFont}" w:hAnsi="${safeFont}" w:eastAsia="${safeFont}" w:cs="${safeFont}"/>`;
 
-  const rPrMatch = runXml.match(/<w:rPr\b[^>]*>[\s\S]*?<\/w:rPr>/);
-  if (rPrMatch) {
-    const rPr = rPrMatch[0];
+  const rPrSlice = extractDirectRPrSlice(runXml);
+  if (rPrSlice) {
+    const rPr = rPrSlice.xml;
     let updatedRPr: string;
-    if (/<w:rFonts\b[^>]*\/>/.test(rPr)) {
+    if (/^<w:rPr\b[^>]*\/>$/.test(rPr)) {
+      updatedRPr = `<w:rPr>${rFontsTag}</w:rPr>`;
+    } else if (/<w:rFonts\b[^>]*\/>/.test(rPr)) {
       updatedRPr = rPr.replace(/<w:rFonts\b[^>]*\/>/, rFontsTag);
     } else if (/<w:rFonts\b[^>]*>[\s\S]*?<\/w:rFonts>/.test(rPr)) {
       updatedRPr = rPr.replace(/<w:rFonts\b[^>]*>[\s\S]*?<\/w:rFonts>/, rFontsTag);
     } else {
       updatedRPr = rPr.replace(/(<w:rPr\b[^>]*>)/, `$1${rFontsTag}`);
     }
-    return runXml.replace(rPr, updatedRPr);
+    return runXml.slice(0, rPrSlice.start) + updatedRPr + runXml.slice(rPrSlice.end);
   }
   return runXml.replace(/(<w:r\b[^>]*>)/, `$1<w:rPr>${rFontsTag}</w:rPr>`);
 }
@@ -607,7 +690,7 @@ function extractParagraphInheritedFonts(pXml: string, stylesCtx: WordStylesConte
   let pStyleId: string | undefined = stylesCtx.defaultParagraphStyleId;
   if (pPrMatch) {
     const pPr = pPrMatch[0];
-    const pStyleMatch = pPr.match(/<w:pStyle\b[^>]*\bw:val="([^"]+)"/);
+    const pStyleMatch = pPr.match(/<w:pStyle\b[^>]*\bw:val=["']([^"']+)["']/);
     if (pStyleMatch?.[1]) {
       pStyleId = decodeXmlEntities(pStyleMatch[1]);
     }
@@ -628,13 +711,13 @@ function resolveLeafRunFonts(
   paraInheritedFonts: FontSlots,
   stylesCtx: WordStylesContext
 ): string[] {
-  const rPrMatch = runXml.match(/<w:rPr\b[^>]*>[\s\S]*?<\/w:rPr>/);
+  const rPrSlice = extractDirectRPrSlice(runXml);
   let directFonts: FontSlots = {};
   let rStyleId: string | undefined = stylesCtx.defaultCharStyleId;
-  if (rPrMatch) {
-    const rPr = rPrMatch[0];
+  if (rPrSlice) {
+    const rPr = rPrSlice.xml;
     directFonts = extractFontSlotsFromTag(rPr);
-    const rStyleMatch = rPr.match(/<w:rStyle\b[^>]*\bw:val="([^"]+)"/);
+    const rStyleMatch = rPr.match(/<w:rStyle\b[^>]*\bw:val=["']([^"']+)["']/);
     if (rStyleMatch?.[1]) {
       rStyleId = decodeXmlEntities(rStyleMatch[1]);
     }
@@ -724,6 +807,23 @@ interface FontInventoryAccumulator {
   detectedScheme: Exclude<TangutFontScheme, 'auto'> | null;
   appliedScheme: FontOverrideScheme | null;
   sample: string;
+  locations: Set<string>;
+}
+
+function classifyFontWithAliases(
+  fontName: string,
+  fontAliases?: Map<string, string[]>
+): Exclude<TangutFontScheme, 'auto'> | null {
+  const direct = classifyDocxFontName(fontName);
+  if (direct) return direct;
+  if (!fontAliases) return null;
+  const alts = fontAliases.get(normalizeFontName(fontName));
+  if (!alts) return null;
+  for (const alt of alts) {
+    const cls = classifyDocxFontName(alt);
+    if (cls) return cls;
+  }
+  return null;
 }
 
 function recordFontSample(
@@ -731,7 +831,9 @@ function recordFontSample(
   fontName: string,
   plainText: string,
   appliedScheme: FontOverrideScheme | null,
-  convertedCountDelta: number
+  convertedCountDelta: number,
+  locationLabel?: string,
+  fontAliases?: Map<string, string[]>
 ) {
   const cleanName = normalizeFontName(fontName) || '(未指定字體)';
   const nonWsChars = Array.from(plainText.replace(/\s+/g, '')).length;
@@ -744,15 +846,19 @@ function recordFontSample(
       runCount: 0,
       charCount: 0,
       convertedCount: 0,
-      detectedScheme: cleanName === '(未指定字體)' ? null : classifyDocxFontName(cleanName),
+      detectedScheme: cleanName === '(未指定字體)' ? null : classifyFontWithAliases(cleanName, fontAliases),
       appliedScheme: null,
       sample: '',
+      locations: new Set<string>(),
     };
     map.set(cleanName, entry);
   }
   entry.runCount += 1;
   entry.charCount += nonWsChars;
   entry.convertedCount += convertedCountDelta;
+  if (locationLabel) {
+    entry.locations.add(locationLabel);
+  }
   if (appliedScheme) {
     entry.appliedScheme = appliedScheme;
   }
@@ -775,12 +881,13 @@ function resolveRunSchemeFromFonts(params: {
   hasExplicitLegacyFont: boolean;
   fontOverrides?: Record<string, FontOverrideScheme>;
   maps: FontMapsData;
+  fontAliases?: Map<string, string[]>;
 }): {
   primaryFont: string;
   effectiveSource: Exclude<TangutFontScheme, 'auto'> | null;
   overrideApplied: FontOverrideScheme | null;
 } {
-  const { fonts, rawText, sourceFont, targetFont, hasExplicitLegacyFont, fontOverrides, maps } = params;
+  const { fonts, rawText, sourceFont, targetFont, hasExplicitLegacyFont, fontOverrides, maps, fontAliases } = params;
   const normalizedFonts = fonts.map((f) => normalizeFontName(f)).filter(Boolean);
   const primaryFont = normalizedFonts[0] || '(未指定字體)';
 
@@ -806,16 +913,29 @@ function resolveRunSchemeFromFonts(params: {
     }
   }
 
-  // 2. Match any font against known Tangut font classifier
+  // 2. Match any font against known Tangut font classifier (incl. fontTable altName aliases).
+  // CRITICAL: Do NOT let an inherited/adjacent Unicode Tangut font short-circuit a legacy Tangut font
+  // when the run's characters are legacy codepoints (not U+17000.. Unicode Tangut)!
+  const rawChars = Array.from(rawText);
+  const hasUnicodeTangutChars = rawChars.some((c) => isUnicodeTangutChar(c.codePointAt(0) || 0));
   let matchedFont: string | null = null;
   let runScheme: Exclude<TangutFontScheme, 'auto'> | null = null;
+  let fallbackUnicodeFont: string | null = null;
+
   for (const fn of normalizedFonts) {
-    const cls = classifyDocxFontName(fn);
-    if (cls) {
-      matchedFont = fn;
-      runScheme = cls;
-      break;
+    const cls = classifyFontWithAliases(fn, fontAliases);
+    if (!cls) continue;
+    if (cls === 'unicode' && targetFont === 'unicode' && !hasUnicodeTangutChars) {
+      if (!fallbackUnicodeFont) fallbackUnicodeFont = fn;
+      continue;
     }
+    matchedFont = fn;
+    runScheme = cls;
+    break;
+  }
+  if (!runScheme && fallbackUnicodeFont) {
+    matchedFont = fallbackUnicodeFont;
+    runScheme = 'unicode';
   }
 
   const displayFont = matchedFont || primaryFont;
@@ -825,10 +945,9 @@ function resolveRunSchemeFromFonts(params: {
     if (runScheme) {
       effectiveSource = runScheme;
     } else if (rawText) {
-      const chars = Array.from(rawText);
-      if (chars.some((c) => isUnicodeTangutChar(c.codePointAt(0) || 0))) {
+      if (hasUnicodeTangutChars) {
         effectiveSource = 'unicode';
-      } else if (chars.some((c) => isPuaChar(c.codePointAt(0) || 0) && Boolean(maps.twXmxhToUni[c]))) {
+      } else if (rawChars.some((c) => isPuaChar(c.codePointAt(0) || 0) && Boolean(maps.twXmxhToUni[c]))) {
         effectiveSource = 'tw_xmxh';
       } else if (targetFont !== 'lid' && /L08-\d{1,4}/i.test(rawText)) {
         effectiveSource = 'lid';
@@ -844,7 +963,7 @@ function resolveRunSchemeFromFonts(params: {
         effectiveSource = sourceFont;
       } else if (
         sourceFont === 'tw_xmxh' &&
-        Array.from(rawText).some((c) => isPuaChar(c.codePointAt(0) || 0) && Boolean(maps.twXmxhToUni[c]))
+        rawChars.some((c) => isPuaChar(c.codePointAt(0) || 0) && Boolean(maps.twXmxhToUni[c]))
       ) {
         effectiveSource = 'tw_xmxh';
       }
@@ -861,13 +980,24 @@ function resolveRunSchemeFromFonts(params: {
 }
 
 function finalizeFontInventory(map: Map<string, FontInventoryAccumulator>): DocFontInventoryItem[] {
-  return Array.from(map.values()).sort((a, b) => {
-    // Sort converted / detected Tangut fonts first, then by charCount descending
-    const aPriority = (a.convertedCount > 0 ? 4 : 0) + (a.detectedScheme ? 2 : 0) + (a.appliedScheme && a.appliedScheme !== 'ignore' ? 1 : 0);
-    const bPriority = (b.convertedCount > 0 ? 4 : 0) + (b.detectedScheme ? 2 : 0) + (b.appliedScheme && b.appliedScheme !== 'ignore' ? 1 : 0);
-    if (aPriority !== bPriority) return bPriority - aPriority;
-    return b.charCount - a.charCount;
-  });
+  return Array.from(map.values())
+    .map((item) => ({
+      name: item.name,
+      runCount: item.runCount,
+      charCount: item.charCount,
+      convertedCount: item.convertedCount,
+      detectedScheme: item.detectedScheme,
+      appliedScheme: item.appliedScheme,
+      sample: item.sample,
+      locations: item.locations.size > 0 ? Array.from(item.locations) : undefined,
+    }))
+    .sort((a, b) => {
+      // Sort converted / detected Tangut fonts first, then by charCount descending
+      const aPriority = (a.convertedCount > 0 ? 4 : 0) + (a.detectedScheme ? 2 : 0) + (a.appliedScheme && a.appliedScheme !== 'ignore' ? 1 : 0);
+      const bPriority = (b.convertedCount > 0 ? 4 : 0) + (b.detectedScheme ? 2 : 0) + (b.appliedScheme && b.appliedScheme !== 'ignore' ? 1 : 0);
+      if (aPriority !== bPriority) return bPriority - aPriority;
+      return b.charCount - a.charCount;
+    });
 }
 
 async function convertLegacyDocToDocxBuffer(buffer: Buffer): Promise<Buffer> {
@@ -933,6 +1063,24 @@ async function convertLegacyDocToDocxBuffer(buffer: Buffer): Promise<Buffer> {
   }
 }
 
+function classifyWordXmlPart(xmlPath: string): {
+  bucket: keyof DocxPartStats;
+  label: string;
+} {
+  const low = xmlPath.toLowerCase();
+  if (low.includes('footnote')) return { bucket: 'footnotes', label: '腳註' };
+  if (low.includes('endnote')) return { bucket: 'endnotes', label: '尾註' };
+  if (low.includes('comment')) return { bucket: 'comments', label: '批註' };
+  if (low.includes('header') || low.includes('footer')) return { bucket: 'headersFooters', label: '頁首頁尾' };
+  return { bucket: 'body', label: '正文' };
+}
+
+function decodeWordSymChar(hexCode: string): string | null {
+  const cp = parseInt(hexCode.trim(), 16);
+  if (!Number.isFinite(cp) || cp <= 0 || cp > 0x10ffff) return null;
+  return String.fromCodePoint(cp);
+}
+
 async function convertDocxBuffer(
   buffer: Buffer,
   filename: string,
@@ -945,16 +1093,15 @@ async function convertDocxBuffer(
   const zip = await JSZip.loadAsync(buffer);
   const xmlPaths = Object.keys(zip.files).filter(
     (name) =>
-      name === 'word/document.xml' ||
-      name === 'word/footnotes.xml' ||
-      name === 'word/endnotes.xml' ||
-      name === 'word/comments.xml' ||
-      /^word\/(?:header|footer)\d+\.xml$/.test(name)
+      /^word\/(?:document|footnotes|endnotes|comments|header|footer)\d*\.xml$/i.test(name) ||
+      /^word\/glossary\/document\.xml$/i.test(name)
   );
 
   const stylesFile = zip.file('word/styles.xml');
   const stylesXml = stylesFile ? await stylesFile.async('string') : null;
-  const stylesCtx = parseWordStylesXml(stylesXml);
+  const fontTableFile = zip.file('word/fontTable.xml');
+  const fontTableXml = fontTableFile ? await fontTableFile.async('string') : null;
+  const stylesCtx = parseWordStylesXml(stylesXml, fontTableXml);
 
   let totalConverted = 0;
   let totalUnchanged = 0;
@@ -962,10 +1109,17 @@ async function convertDocxBuffer(
   const detectedFontsInDoc: Record<string, number> = {};
   const fontInventory = new Map<string, FontInventoryAccumulator>();
   const schemeHits: Record<string, number> = {};
+  const partStats: DocxPartStats = {
+    body: 0,
+    footnotes: 0,
+    endnotes: 0,
+    headersFooters: 0,
+    comments: 0,
+  };
   const newFontName = targetFontWordName(targetFont, options.outputWordFont);
 
   // First pass: check whether the document explicitly uses recognizable legacy Tangut font names
-  // (including paragraph/character style inheritance and text boxes)
+  // across body, footnotes, endnotes, comments, headers/footers, styles, fontTable aliases & <w:sym>
   let hasExplicitLegacyFont = false;
   const xmlCache = new Map<string, string>();
   for (const xmlPath of xmlPaths) {
@@ -975,8 +1129,14 @@ async function convertDocxBuffer(
     xmlCache.set(xmlPath, xml);
 
     walkAndTransformWordXml(xml, stylesCtx, stylesCtx.docDefaults, (runXml, effectiveFonts) => {
-      for (const fn of effectiveFonts) {
-        const cls = classifyDocxFontName(fn);
+      const fontsToInspect = [...effectiveFonts];
+      const symFontRe = /<w:sym\b[^>]*\bw:font=["']([^"']+)["'][^>]*\/>/g;
+      let sm: RegExpExecArray | null;
+      while ((sm = symFontRe.exec(runXml)) !== null) {
+        if (sm[1]) fontsToInspect.push(decodeXmlEntities(sm[1]));
+      }
+      for (const fn of fontsToInspect) {
+        const cls = classifyFontWithAliases(fn, stylesCtx.fontAliases);
         if (cls && cls !== 'unicode') {
           hasExplicitLegacyFont = true;
           const cleanFn = normalizeFontName(fn);
@@ -988,41 +1148,71 @@ async function convertDocxBuffer(
   }
 
   let docPlainPreview = '';
-  let footnotesPlainPreview = '';
+  const footnotesPreviews: string[] = [];
+  const endnotesPreviews: string[] = [];
 
-  // Second pass: convert XML runs accurately while preserving 100% of Word layout, tables, styles & footnotes
+  // Second pass: convert XML runs accurately across body, footnotes, endnotes, comments & headers/footers
   for (const xmlPath of xmlPaths) {
     const xml = xmlCache.get(xmlPath);
     if (!xml) continue;
+    const partInfo = classifyWordXmlPart(xmlPath);
 
     const convertedXml = walkAndTransformWordXml(
       xml,
       stylesCtx,
       stylesCtx.docDefaults,
       (runXml, effectiveFonts) => {
-        const rawText = Array.from(runXml.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g))
-          .map((m) => decodeXmlEntities(m[1]))
-          .join('');
+        // Gather both <w:t> text and any <w:sym w:font="..." w:char="..."/> symbols in this run
+        const symFonts: string[] = [];
+        const symChars: string[] = [];
+        const symInspectRe = /<w:sym\b([^>]*)\/>/g;
+        let sm: RegExpExecArray | null;
+        while ((sm = symInspectRe.exec(runXml)) !== null) {
+          const attrs = sm[1];
+          const sf = attrs.match(/\bw:font=["']([^"']+)["']/)?.[1];
+          const sc = attrs.match(/\bw:char=["']([^"']+)["']/)?.[1];
+          if (sf) symFonts.push(decodeXmlEntities(sf));
+          if (sc) {
+            const decoded = decodeWordSymChar(sc);
+            if (decoded) symChars.push(decoded);
+          }
+        }
+
+        const rawText =
+          Array.from(runXml.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g))
+            .map((m) => decodeXmlEntities(m[1]))
+            .join('') + symChars.join('');
+
+        const runFonts = symFonts.length > 0 ? [...symFonts, ...effectiveFonts] : effectiveFonts;
 
         const { primaryFont, effectiveSource, overrideApplied } = resolveRunSchemeFromFonts({
-          fonts: effectiveFonts,
+          fonts: runFonts,
           rawText,
           sourceFont,
           targetFont,
           hasExplicitLegacyFont,
           fontOverrides: options.fontOverrides,
           maps,
+          fontAliases: stylesCtx.fontAliases,
         });
 
         if (!effectiveSource || effectiveSource === targetFont) {
-          recordFontSample(fontInventory, primaryFont, rawText, overrideApplied, 0);
+          recordFontSample(
+            fontInventory,
+            primaryFont,
+            rawText,
+            overrideApplied,
+            0,
+            partInfo.label,
+            stylesCtx.fontAliases
+          );
           return runXml;
         }
 
         let runChanged = false;
         let runConvertedDelta = 0;
 
-        const updatedRun = runXml.replace(
+        let updatedRun = runXml.replace(
           /(<w:t\b[^>]*>)([\s\S]*?)(<\/w:t>)/g,
           (_full, openTag: string, body: string, closeTag: string) => {
             const plain = decodeXmlEntities(body);
@@ -1032,6 +1222,7 @@ async function convertDocxBuffer(
               runChanged = true;
               runConvertedDelta += res.convertedCount;
               totalConverted += res.convertedCount;
+              partStats[partInfo.bucket] += res.convertedCount;
               totalUnchanged += res.unchangedCount;
               schemeHits[effectiveSource] = (schemeHits[effectiveSource] || 0) + res.convertedCount;
               for (const u of res.unmappedChars) unmappedSet.add(u);
@@ -1046,7 +1237,48 @@ async function convertDocxBuffer(
           }
         );
 
-        recordFontSample(fontInventory, primaryFont, rawText, overrideApplied, runConvertedDelta);
+        // Also convert <w:sym w:font="..." w:char="XXXX"/> symbols into <w:t>...</w:t>
+        if (symChars.length > 0) {
+          updatedRun = updatedRun.replace(/<w:sym\b([^>]*)\/>/g, (_full, attrs: string) => {
+            const symFont = attrs.match(/\bw:font=["']([^"']+)["']/)?.[1];
+            const symCharHex = attrs.match(/\bw:char=["']([^"']+)["']/)?.[1];
+            if (!symCharHex) return _full;
+            const decoded = decodeWordSymChar(symCharHex);
+            if (!decoded) return _full;
+            const symScheme =
+              (symFont && resolveRunSchemeFromFonts({
+                fonts: [decodeXmlEntities(symFont), ...effectiveFonts],
+                rawText: decoded,
+                sourceFont,
+                targetFont,
+                hasExplicitLegacyFont,
+                fontOverrides: options.fontOverrides,
+                maps,
+                fontAliases: stylesCtx.fontAliases,
+              }).effectiveSource) || effectiveSource;
+            if (!symScheme || symScheme === targetFont) return _full;
+            const res = convertTangutText(decoded, symScheme, targetFont);
+            if (res.convertedCount > 0) {
+              runChanged = true;
+              runConvertedDelta += res.convertedCount;
+              totalConverted += res.convertedCount;
+              partStats[partInfo.bucket] += res.convertedCount;
+              schemeHits[symScheme] = (schemeHits[symScheme] || 0) + res.convertedCount;
+              return `<w:t>${encodeXmlEntities(res.output)}</w:t>`;
+            }
+            return _full;
+          });
+        }
+
+        recordFontSample(
+          fontInventory,
+          primaryFont,
+          rawText,
+          overrideApplied,
+          runConvertedDelta,
+          partInfo.label,
+          stylesCtx.fontAliases
+        );
 
         if (runChanged) {
           return replaceRunFont(updatedRun, newFontName);
@@ -1057,10 +1289,14 @@ async function convertDocxBuffer(
 
     zip.file(xmlPath, convertedXml);
 
-    if (xmlPath === 'word/document.xml') {
+    if (partInfo.bucket === 'body' && !docPlainPreview) {
       docPlainPreview = extractPlainTextFromWordXml(convertedXml);
-    } else if (xmlPath === 'word/footnotes.xml') {
-      footnotesPlainPreview = extractPlainTextFromWordXml(convertedXml);
+    } else if (partInfo.bucket === 'footnotes') {
+      const txt = extractPlainTextFromWordXml(convertedXml);
+      if (txt) footnotesPreviews.push(txt);
+    } else if (partInfo.bucket === 'endnotes') {
+      const txt = extractPlainTextFromWordXml(convertedXml);
+      if (txt) endnotesPreviews.push(txt);
     }
   }
 
@@ -1068,9 +1304,15 @@ async function convertDocxBuffer(
   const baseName = filename.replace(/\.(?:docx|doc)$/i, '');
   const outputFilename = `${baseName}_tangut_${targetFont}.docx`;
 
-  const combinedPreview = footnotesPlainPreview
-    ? `${docPlainPreview}\n\n——— 腳註 (Footnotes) ———\n${footnotesPlainPreview}`
-    : docPlainPreview;
+  const previewSections: string[] = [];
+  if (docPlainPreview) previewSections.push(docPlainPreview);
+  if (footnotesPreviews.length > 0) {
+    previewSections.push(`——— 腳註 (Footnotes) ———\n${footnotesPreviews.join('\n')}`);
+  }
+  if (endnotesPreviews.length > 0) {
+    previewSections.push(`——— 尾註 (Endnotes) ———\n${endnotesPreviews.join('\n')}`);
+  }
+  const combinedPreview = previewSections.join('\n\n');
   const maxPreviewLen = 40000;
   const previewTruncated = combinedPreview.length > maxPreviewLen;
   const previewText = previewTruncated ? combinedPreview.slice(0, maxPreviewLen) : combinedPreview;
@@ -1100,6 +1342,7 @@ async function convertDocxBuffer(
     fileType: 'docx',
     detectedFontsInDoc,
     allFontsInDoc: finalizeFontInventory(fontInventory),
+    partStats,
     outputWordFont: newFontName,
     previewTruncated,
     convertedFromLegacyDoc,

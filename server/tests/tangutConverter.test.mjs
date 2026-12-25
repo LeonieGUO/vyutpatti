@@ -7,11 +7,13 @@ import {
   loadFontMaps,
 } from '../dist/tangutConverterService.js';
 
-async function buildTestDocx({ documentXml, stylesXml, footnotesXml, commentsXml }) {
+async function buildTestDocx({ documentXml, stylesXml, fontTableXml, footnotesXml, endnotesXml, commentsXml }) {
   const zip = new JSZip();
   zip.file('word/document.xml', documentXml);
   if (stylesXml) zip.file('word/styles.xml', stylesXml);
+  if (fontTableXml) zip.file('word/fontTable.xml', fontTableXml);
   if (footnotesXml) zip.file('word/footnotes.xml', footnotesXml);
+  if (endnotesXml) zip.file('word/endnotes.xml', endnotesXml);
   if (commentsXml) zip.file('word/comments.xml', commentsXml);
   return zip.generateAsync({ type: 'nodebuffer' });
 }
@@ -151,5 +153,91 @@ describe('Tangut Word/PDF font converter', () => {
     const outDocXml = await outZip.file('word/document.xml').async('string');
     assert.ok(outDocXml.includes(`<w:t>${u1}</w:t>`));
     assert.ok(outDocXml.includes(`<w:rFonts w:eastAsia="SimSun"/></w:rPr><w:t>${j1}</w:t>`));
+  });
+
+  it('converts tricky footnote & endnote runs: shadowed style rPr, linked styles, w:sym, fontTable aliases, and mixed Unicode+legacy rFonts', async () => {
+    const maps = loadFontMaps();
+    const entries = Object.entries(maps.jysToUni).slice(0, 6);
+    const [j1, u1] = entries[0];
+    const [j2, u2] = entries[1];
+    const [j3, u3] = entries[2];
+    const [j4, u4] = entries[3];
+    const [j5, u5] = entries[4];
+    const [j6, u6] = entries[5];
+    const j3Hex = j3.codePointAt(0).toString(16).toUpperCase();
+
+    const stylesXml = `<?xml version="1.0" encoding="UTF-8"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:style w:type="paragraph" w:styleId="FootnoteTextShadow">
+    <w:pPr><w:rPr><w:sz w:val="18"/></w:rPr></w:pPr>
+    <w:rPr><w:rFonts w:eastAsia="西夏字体"/></w:rPr>
+  </w:style>
+  <w:style w:type="character" w:styleId="FootnoteLinkedChar">
+    <w:rPr><w:rFonts w:eastAsia="XXZT"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="FootnoteLinkedPara">
+    <w:link w:val="FootnoteLinkedChar"/>
+  </w:style>
+</w:styles>`;
+
+    const fontTableXml = `<?xml version="1.0" encoding="UTF-8"?>
+<w:fonts xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:font w:name="CustomAliasFont"><w:altName w:val="西夏字体"/></w:font>
+</w:fonts>`;
+
+    const documentXml = `<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body><w:p><w:r><w:t>正文</w:t></w:r></w:p></w:body>
+</w:document>`;
+
+    const footnotesXml = `<?xml version="1.0" encoding="UTF-8"?>
+<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:footnote w:id="1">
+    <w:p>
+      <w:pPr><w:pStyle w:val="FootnoteTextShadow"/></w:pPr>
+      <w:r><w:t>${j1}</w:t></w:r>
+    </w:p>
+    <w:p>
+      <w:pPr><w:pStyle w:val="FootnoteLinkedPara"/></w:pPr>
+      <w:r><w:t>${j2}</w:t></w:r>
+    </w:p>
+    <w:p>
+      <w:r><w:sym w:font="西夏字体" w:char="${j3Hex}"/></w:r>
+    </w:p>
+    <w:p>
+      <w:r><w:rPr><w:rFonts w:ascii="Tangut N4694" w:eastAsia="西夏字体"/></w:rPr><w:t>${j4}</w:t></w:r>
+    </w:p>
+    <w:p>
+      <w:r><w:rPr><w:rFonts w:eastAsia="CustomAliasFont"/></w:rPr><w:t>${j5}</w:t></w:r>
+    </w:p>
+  </w:footnote>
+</w:footnotes>`;
+
+    const endnotesXml = `<?xml version="1.0" encoding="UTF-8"?>
+<w:endnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:endnote w:id="1">
+    <w:p>
+      <w:r><w:rPr><w:rFonts w:eastAsia="西夏字体"/></w:rPr><w:t>${j6}</w:t></w:r>
+    </w:p>
+  </w:endnote>
+</w:endnotes>`;
+
+    const buf = await buildTestDocx({ documentXml, stylesXml, fontTableXml, footnotesXml, endnotesXml });
+    const res = await convertTangutFile(buf, 'footnotes_complex.docx', 'auto', 'unicode');
+
+    assert.equal(res.convertedCount, 6);
+    assert.equal(res.partStats?.footnotes, 5);
+    assert.equal(res.partStats?.endnotes, 1);
+
+    const outZip = await JSZip.loadAsync(Buffer.from(res.outputBase64, 'base64'));
+    const outFootXml = await outZip.file('word/footnotes.xml').async('string');
+    const outEndXml = await outZip.file('word/endnotes.xml').async('string');
+
+    assert.ok(outFootXml.includes(`<w:t>${u1}</w:t>`), 'Shadowed style rPr in footnote must convert');
+    assert.ok(outFootXml.includes(`<w:t>${u2}</w:t>`), 'Linked style in footnote must convert');
+    assert.ok(outFootXml.includes(`<w:t>${u3}</w:t>`), '<w:sym> symbol in footnote must convert to <w:t>');
+    assert.ok(outFootXml.includes(`<w:t>${u4}</w:t>`), 'Mixed Unicode+legacy rFonts must not skip legacy chars');
+    assert.ok(outFootXml.includes(`<w:t>${u5}</w:t>`), 'fontTable.xml altName alias in footnote must convert');
+    assert.ok(outEndXml.includes(`<w:t>${u6}</w:t>`), 'Endnote Tangut run must convert');
   });
 });
