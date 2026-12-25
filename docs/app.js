@@ -2770,9 +2770,9 @@
 
     if (showDict) {
       const verbHits = searchVerbsWeb(rawQ, 4);
-      if (verbHits.length) {
-        html += `
-          <div style="border-radius:14px;padding:13px 14px;margin-bottom:16px;background:rgba(52,211,153,0.045);border:1px solid rgba(52,211,153,0.26);">
+      const verbBoxHtml = verbHits.length
+        ? `
+          <div id="lex-verb-section" class="lex-anchor" style="border-radius:14px;padding:13px 14px;margin-bottom:16px;background:rgba(52,211,153,0.045);border:1px solid rgba(52,211,153,0.26);">
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
               <div style="font-size:13px;font-weight:600;color:#6ee7b7;">⑂ ${esc(t(`西夏語動詞檢索 Verbinator 多維剖析（${verbHits.length} 條：意願性・及物性・詞幹交替・格框）`, `Tangut Verbinator Profile (${verbHits.length})`))}</div>
               <button type="button" class="mini-act" style="color:#6ee7b7;" onclick="window.VyutpattiWeb.openVerbsWith('${esc(rawQ)}')">${esc(t('在「西夏語動詞檢索 Verbinator」中檢索更多 →', 'Open in Tangut Verbinator →'))}</button>
@@ -2780,12 +2780,12 @@
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;">
               ${verbHits.map((v) => renderVerbCardWeb(v, { compact: true })).join('')}
             </div>
-          </div>`;
-      }
+          </div>`
+        : '';
       const budHits = searchBuddhistWeb(rawQ, 6);
-      if (budHits.length) {
-        html += `
-          <div style="border-radius:14px;padding:13px 14px;margin-bottom:16px;background:rgba(245,158,11,0.045);border:1px solid rgba(245,158,11,0.26);">
+      const budBoxHtml = budHits.length
+        ? `
+          <div id="lex-buddhist-section" class="lex-anchor" style="border-radius:14px;padding:13px 14px;margin-bottom:16px;background:rgba(245,158,11,0.045);border:1px solid rgba(245,158,11,0.26);">
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
               <div style="font-size:13px;font-weight:600;color:#fbbf24;">✦ ${esc(t(`《西夏語佛教詞彙庫》匹配（${budHits.length} 條佛教複合詞／漢藏雙譯）`, `Tangut Buddhist Lexicon Matches (${budHits.length})`))}</div>
               <button type="button" class="mini-act" style="color:#fbbf24;" onclick="window.VyutpattiWeb.openBuddhistWith('${esc(rawQ)}')">${esc(t('在《西夏語佛教詞彙庫》中檢索更多 →', 'Explore in Buddhist Lexicon →'))}</button>
@@ -2793,8 +2793,8 @@
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;">
               ${budHits.map((b) => renderBuddhistCardWeb(b, { compact: true })).join('')}
             </div>
-          </div>`;
-      }
+          </div>`
+        : '';
       const hanCards = [];
       const liCards = [];
       let topHanScan = '';
@@ -2845,9 +2845,12 @@
           })
           .filter(Boolean)
           .join('');
+        // 1. Always render 音韻快速導覽 FIRST, then Verbinator & Buddhist Lexicon below it
         if (extCardsHtml) {
           html += `<div style="margin-bottom:14px;">${extCardsHtml}</div>`;
         }
+        if (verbBoxHtml) html += verbBoxHtml;
+        if (budBoxHtml) html += budBoxHtml;
         html += `
           <div class="draft-tip-bar">
             <span><span class="draft-badge" style="margin-right:6px;">${esc(t('詞典預標註 Draft', 'Auto-Pre-Gloss Draft'))}</span>${esc(t('下方例句萊比錫標註為自動規則／詞典對齊初稿（Draft），尚未經人工語文學審定（有別於「居庸關西夏語語料庫」的人工審定的語料）。線上支援一鍵複製 Obsidian / LaTeX / Typst；如需自行審校修訂並寫入個人語料庫，請下載本機版 Vyutpatti。', 'Dictionary example glosses below are automated rule-based Drafts (not human-verified; compare human-verified clauses in the Juyongguan Tangut Corpus). Copy Obsidian / LaTeX / Typst online, or install the local desktop app to proofread and save verified entries into your own corpus.'))}</span>
@@ -2889,6 +2892,8 @@
           </div>`;
         }
       } else {
+        if (verbBoxHtml) html += verbBoxHtml;
+        if (budBoxHtml) html += budBoxHtml;
         // Fallback to tgt_data.db words if query was an English gloss
         const enChars = chars.filter((c) => c.enLow && c.enLow.includes(qLow)).slice(0, 24);
         const enWords = words.filter((w) => w.enLow && w.enLow.includes(qLow)).slice(0, 24);
@@ -2901,7 +2906,7 @@
             }
             html += '</div>';
           }
-        } else if (!searchBuddhistWeb(rawQ, 1).length) {
+        } else if (!verbBoxHtml && !budBoxHtml) {
           html += `<div class="empty-state">${esc(t('詞典中未找到「' + rawQ + '」的直接詞條。', 'No direct dictionary entry found for "' + rawQ + '".'))}</div>`;
         }
       }
@@ -3003,7 +3008,7 @@
     const anchorIds = [];
     let tree = '<div class="lex-toc-tree">';
 
-    // 1. Phonology Quick Guide (音韻快速導覽) — First slot in Entry Outline
+    // 1. Phonology Quick Guide (音韻快速導覽) — Heading only (no nested sub-items)
     (opts.extMeta || []).forEach((item, extIdx) => {
       const p = item.prefix;
       anchorIds.push(p);
@@ -3012,56 +3017,7 @@
         <span class="lex-toc-trunc">${esc(t('音韻快速導覽', 'Phonology Quick Guide'))}</span>
         <span class="txg" style="font-size:15px;line-height:1;flex-shrink:0;">${esc(item.ch)}</span>
       </button>`;
-      tree += `<div class="lex-toc-branch">`;
-      if (item.hasEn) {
-        const id = p + '-en';
-        anchorIds.push(id);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" title="${esc(item.enPreview)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
-          <span class="lex-toc-key" style="color:inherit;">${esc(t('英文釋義', 'English Gloss'))}</span>
-          ${item.enPreview ? `<span class="lex-toc-trunc" style="font-size:10.5px;opacity:0.75;">${esc(trimLexPreview(item.enPreview, 10))}</span>` : ''}
-        </button>`;
-      }
-      if (item.reconCount > 0) {
-        const id = p + '-recon';
-        anchorIds.push(id);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
-          <span class="lex-toc-key" style="color:inherit;">${esc(t('七家擬音', '7-Scholar Recons.'))}</span>
-          <span class="lex-toc-cnt">${item.reconCount}</span>
-        </button>`;
-      }
-      if (item.idCount > 0) {
-        const id = p + '-ids';
-        anchorIds.push(id);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
-          <span class="lex-toc-key" style="color:inherit;">${esc(t('多辭書編號', 'Dictionary IDs'))}</span>
-          <span class="lex-toc-cnt">${item.idCount}</span>
-        </button>`;
-      }
-      if (item.hasTongyin) {
-        const id = p + '-tongyin';
-        anchorIds.push(id);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
-          <span class="lex-toc-key" style="color:inherit;">${esc(t('《同音》', 'Tongyin'))}</span>
-          ${item.tyPreview ? `<span class="lex-toc-cnt">${esc(item.tyPreview)}</span>` : ''}
-        </button>`;
-      }
-      if (item.hasWenhai) {
-        const id = p + '-wenhai';
-        anchorIds.push(id);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
-          <span class="lex-toc-key" style="color:inherit;">${esc(t('《文海寶韻》', 'Wenhai Baoyun'))}</span>
-          ${item.whPreview ? `<span class="lex-toc-cnt">${esc(item.whPreview)}</span>` : ''}
-        </button>`;
-      }
-      if (item.hasCangjie) {
-        const id = p + '-cangjie';
-        anchorIds.push(id);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
-          <span class="lex-toc-key" style="color:inherit;">${esc(t('西夏倉頡', 'Tangut Cangjie'))}</span>
-          ${item.cjPreview ? `<span class="lex-toc-cnt">${esc(item.cjPreview)}</span>` : ''}
-        </button>`;
-      }
-      tree += `</div></div>`;
+      tree += `</div>`;
     });
 
     // 2. Han Xiaomang entries
