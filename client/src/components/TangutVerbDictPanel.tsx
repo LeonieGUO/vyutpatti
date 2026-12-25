@@ -13,12 +13,15 @@ import { useI18n } from '../i18n';
 import { normalizeAsciiPhon, normalizeChineseQuery } from '../utils/tangutBuddhistLexicon';
 import {
   VERB_CLASS_META,
+  VERB_DIR_FLEX_META,
   VERB_FRAME_META,
+  VERB_TPL_SLOT_META,
   VERB_TR_META,
   VERB_VOL_META,
   type TangutVerbEntry,
   type TangutVerbStore,
   type VerbCaseFrame,
+  type VerbDirFlex,
   type VerbMorphClass,
   type VerbTransitivity,
   type VerbVolitionality,
@@ -36,13 +39,31 @@ const QUICK_VERB_QUERIES = [
   { label: '𗓁/𗔘 聽聞(非自主)', q: '𗓁' },
   { label: '𘕎/𗨉 傾聽(自主)', q: '𘕎' },
   { label: '𘟀/𗐵 看見(非自主)', q: '𘟀' },
-  { label: '𘃡/𗣬 做/施用', q: '𘃡' },
-  { label: '𗟻/𗠔 使動 CAUS', q: '𗟻' },
+  { label: '𘃡/𗣬 +1 施用 APPL', q: '𘃡' },
+  { label: '𗟻/𗠔 +3 使役 CAUS', q: '𗟻' },
+  { label: '𗩱 模板外助動詞', q: '𗩱' },
+  { label: '𘐉 釋放/派遣(協同表意)', q: '𘐉' },
+  { label: '𗏰 抱(PFV/IPFV 𗞞)', q: '𗏰' },
   { label: '𗢏/𗈶 死(時制Σ₂/Σ₁)', q: '𗢏' },
-  { label: '𗶹/𗶷 去(自主vi)', q: '𗶹' },
+  { label: '𗶹/𗶷 +2 伴隨運動', q: '𗶹' },
   { label: '𘓯/𘎾 給(三價次位格)', q: '𘓯' },
-  { label: '𗄛 遇(伴隨格𗑠)', q: '𗄛' },
   { label: '𗍣↔𗧤 清濁交替', q: '𗍣' },
+];
+
+const VERB_TEMPLATE_SLOTS = [
+  { slot: '-6, -5', group: 'infl_pre', zh: '方向 / TAME（13前綴，可連用）', glyphs: '𗈪/𗭊 𗱢/𘀆 𘙌/𘊐 𗋚/𗘯 𗌽/𘗐 𗞞/𘗐 𘙇/𗏺', click: [] as string[] },
+  { slot: '-4', group: 'infl_pre', zh: '疑問 𗈪 / 四否定', glyphs: '𗈪(INT) · 𗅋 𘖑 𗷝 𘅇', click: [] as string[] },
+  { slot: '-3', group: 'infl_pre', zh: 'TAME 前綴', glyphs: '𗉘 tśhə¹-', click: [] as string[] },
+  { slot: '-2', group: 'infl_pre', zh: 'TAME 前綴', glyphs: '𘓁 𘙌（未定位 𗋸 𘗐 𘂆）', click: ['𗋸'] },
+  { slot: '-1', group: 'stem', zh: '併入名詞 / 重疊', glyphs: '𗞞𗤶𘅎 · 𗫻𗫻 · 𗓂𗹬', click: ['𘅎', '𗹬'] },
+  { slot: '0', group: 'stem', zh: '動詞詞幹', glyphs: 'ΣA / ΣB', click: [] as string[] },
+  { slot: '+1', group: 'deriv', zh: '施用 APPL', glyphs: '-𘃡 / -𗣬', click: ['𘃡'] },
+  { slot: '+2', group: 'deriv', zh: '伴隨運動 AM', glyphs: '-𗶷/-𗶹 · -𗄼/-𗆐', click: ['𗶹', '𗆐'] },
+  { slot: '+3', group: 'deriv', zh: '使役 CAUS', glyphs: '-𗟻 / -𗠔', click: ['𗟻'] },
+  { slot: '+4', group: 'deriv', zh: '應然 DEON', glyphs: '-𗦇', click: ['𗦇'] },
+  { slot: '+5', group: 'infl_suf', zh: '人稱一致', glyphs: '-𗧓 -𘉞 -𘙌/-𗖌 -𘂆 -𗐱', click: [] as string[] },
+  { slot: '+6', group: 'infl_suf', zh: '將來時 FUT', glyphs: '-𗗟', click: ['𗗟'] },
+  { slot: '+7', group: 'infl_suf', zh: 'TAME 後綴', glyphs: '-𗭪', click: ['𗭪'] },
 ];
 
 export function TangutVerbEntryCard({
@@ -65,6 +86,8 @@ export function TangutVerbEntryCard({
   const trMeta = VERB_TR_META[entry.tr];
   const clsMeta = VERB_CLASS_META[entry.cls];
   const frameMeta = VERB_FRAME_META[entry.frame];
+  const tplMeta = entry.tplSlot ? VERB_TPL_SLOT_META[entry.tplSlot] : null;
+  const dirFlexMeta = entry.dirFlex ? VERB_DIR_FLEX_META[entry.dirFlex] : null;
 
   return (
     <div
@@ -159,6 +182,24 @@ export function TangutVerbEntryCard({
             >
               {t(clsMeta.zh, clsMeta.en)}
             </span>
+            {tplMeta && (
+              <span
+                className="px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                style={{ backgroundColor: tplMeta.bg, color: tplMeta.color }}
+                title={t('十四槽位動詞模板定位', '14-Slot Verbal Template Role')}
+              >
+                {t(tplMeta.zh, tplMeta.en)}
+              </span>
+            )}
+            {dirFlexMeta && (
+              <span
+                className="px-1.5 py-0.5 rounded text-[10px] font-medium"
+                style={{ backgroundColor: dirFlexMeta.bg, color: dirFlexMeta.color }}
+                title={t('趨向前綴可易性與詞彙化類型', 'Directional Prefix Orientability')}
+              >
+                {t(dirFlexMeta.zh, dirFlexMeta.en)}
+              </span>
+            )}
           </div>
         </div>
 
@@ -382,6 +423,23 @@ export function TangutVerbEntryCard({
         </div>
       )}
 
+      {/* Directional Prefix Orientability / Template Note */}
+      {!compact && entry.dirNote && (
+        <div
+          className="rounded-lg px-2.5 py-1.5 text-[11.5px] leading-relaxed script-safe"
+          style={{
+            backgroundColor: 'rgba(56, 189, 248, 0.065)',
+            border: '1px solid rgba(56, 189, 248, 0.2)',
+            color: 'var(--text-secondary)',
+          }}
+        >
+          <span className="font-semibold mr-1" style={{ color: '#7dd3fc' }}>
+            {t('趨向／模板行為：', 'DIR / Template:')}
+          </span>
+          <span>{entry.dirNote}</span>
+        </div>
+      )}
+
       {/* Philological Note */}
       {!compact && entry.note && (
         <div
@@ -435,6 +493,10 @@ export function TangutVerbDictPanel({
   const [trFilter, setTrFilter] = useState<'all' | VerbTransitivity>('all');
   const [clsFilter, setClsFilter] = useState<'all' | 'curated' | 'alternating' | VerbMorphClass>('all');
   const [frameFilter, setFrameFilter] = useState<'all' | VerbCaseFrame>('all');
+  const [dirFlexFilter, setDirFlexFilter] = useState<
+    'all' | VerbDirFlex | 'tpl_suffix' | 'aux_true' | 'clause_matrix'
+  >('all');
+  const [showTemplate, setShowTemplate] = useState(false);
   const [visibleCount, setVisibleCount] = useState(32);
 
   useEffect(() => {
@@ -460,6 +522,15 @@ export function TangutVerbDictPanel({
       if (clsFilter === 'alternating' && !e.b) continue;
       if (clsFilter !== 'all' && clsFilter !== 'curated' && clsFilter !== 'alternating' && e.cls !== clsFilter) continue;
       if (frameFilter !== 'all' && e.frame !== frameFilter) continue;
+      if (dirFlexFilter === 'tpl_suffix') {
+        if (!e.tplSlot || !['deriv_1', 'deriv_2', 'deriv_3', 'deriv_4', 'infl_6', 'infl_7', 'tame_prefix'].includes(e.tplSlot)) continue;
+      } else if (dirFlexFilter === 'aux_true') {
+        if (e.tplSlot !== 'aux_true') continue;
+      } else if (dirFlexFilter === 'clause_matrix') {
+        if (e.tplSlot !== 'clause_matrix') continue;
+      } else if (dirFlexFilter !== 'all' && e.dirFlex !== dirFlexFilter) {
+        continue;
+      }
 
       let score = 0;
       if (!q) {
@@ -479,7 +550,7 @@ export function TangutVerbDictPanel({
     }
     if (q) out.sort((a, b) => b.score - a.score);
     return out.map((x) => x.entry);
-  }, [store, query, volFilter, trFilter, clsFilter, frameFilter]);
+  }, [store, query, volFilter, trFilter, clsFilter, frameFilter, dirFlexFilter]);
 
   if (!store) {
     return (
@@ -494,6 +565,7 @@ export function TangutVerbDictPanel({
     setTrFilter(tr);
     setClsFilter('all');
     setFrameFilter('all');
+    setDirFlexFilter('all');
     setVisibleCount(32);
   };
 
@@ -503,6 +575,7 @@ export function TangutVerbDictPanel({
     setTrFilter('all');
     setClsFilter('all');
     setFrameFilter('all');
+    setDirFlexFilter('all');
     setVisibleCount(32);
   };
 
@@ -555,8 +628,127 @@ export function TangutVerbDictPanel({
             <span className="px-2 py-1 rounded-lg" style={{ backgroundColor: 'rgba(96, 165, 250, 0.14)', color: '#93c5fd' }}>
               趨向前綴 {store.meta.withDirPrefix}
             </span>
+            <button
+              type="button"
+              onClick={() => setShowTemplate((v) => !v)}
+              className="px-2 py-1 rounded-lg cursor-pointer transition hover:opacity-90 font-sans"
+              style={{
+                backgroundColor: showTemplate ? 'rgba(251, 191, 36, 0.22)' : 'rgba(251, 191, 36, 0.1)',
+                border: '1px solid rgba(251, 191, 36, 0.34)',
+                color: '#fbbf24',
+              }}
+            >
+              {t('十四槽位模板 (-6..+7)', '14-Slot Template (-6..+7)')} {showTemplate ? '▴' : '▾'}
+            </button>
           </div>
         </div>
+
+        {/* Collapsible 14-Slot Tangut Verbal Template Reference */}
+        {showTemplate && (
+          <div
+            className="rounded-xl p-3 space-y-2.5 text-[11px]"
+            style={{
+              backgroundColor: 'rgba(0, 0, 0, 0.28)',
+              border: '1px solid rgba(251, 191, 36, 0.24)',
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold" style={{ color: '#fbbf24' }}>
+                {t('西夏語十四槽位動詞模板（屈折 vs. 派生嚴格二分）', '14-Slot Tangut Verbal Template (Inflectional vs. Derivational)')}
+              </span>
+              <div className="flex flex-wrap items-center gap-2 text-[10px]">
+                <span style={{ color: '#93c5fd' }}>■ 屈折前綴 (-6..-2)</span>
+                <span style={{ color: '#e2e8f0' }}>■ 詞幹區 (-1, 0)</span>
+                <span style={{ color: '#34d399' }}>■ 派生後綴 (+1..+4 留主動詞)</span>
+                <span style={{ color: '#c084fc' }}>■ 屈折後綴 (+5..+7 隨助動詞後移)</span>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
+              {VERB_TEMPLATE_SLOTS.map((s) => {
+                const col =
+                  s.group === 'infl_pre'
+                    ? '#93c5fd'
+                    : s.group === 'stem'
+                      ? '#fde68a'
+                      : s.group === 'deriv'
+                        ? '#34d399'
+                        : '#c084fc';
+                const bg =
+                  s.group === 'infl_pre'
+                    ? 'rgba(59,130,246,0.08)'
+                    : s.group === 'stem'
+                      ? 'rgba(251,191,36,0.1)'
+                      : s.group === 'deriv'
+                        ? 'rgba(52,211,153,0.09)'
+                        : 'rgba(192,132,252,0.09)';
+                return (
+                  <div
+                    key={s.slot}
+                    className="rounded-lg px-2 py-1.5 space-y-0.5"
+                    style={{ backgroundColor: bg, border: `1px solid ${col}33` }}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-mono font-bold text-[10.5px]" style={{ color: col }}>
+                        {s.slot}
+                      </span>
+                      <span className="text-[10px] truncate" style={{ color: 'var(--text-primary)' }}>
+                        {s.zh}
+                      </span>
+                    </div>
+                    <div className="text-[11px] font-mono script-safe" style={{ color: 'var(--text-secondary)' }}>
+                      {s.glyphs}
+                    </div>
+                    {s.click.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {s.click.map((g) => (
+                          <button
+                            key={g}
+                            type="button"
+                            onClick={() => {
+                              resetAll();
+                              setQuery(g);
+                            }}
+                            className="px-1.5 py-0 rounded text-[10px] cursor-pointer script-safe"
+                            style={{ backgroundColor: 'rgba(255,255,255,0.08)', color: col }}
+                          >
+                            查 {g}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div
+              className="rounded-lg px-2.5 py-2 text-[11px] leading-relaxed script-safe flex flex-wrap items-center gap-x-2 gap-y-1"
+              style={{ backgroundColor: 'rgba(244, 114, 182, 0.08)', border: '1px solid rgba(244, 114, 182, 0.24)', color: 'var(--text-secondary)' }}
+            >
+              <span className="font-semibold" style={{ color: '#f472b6' }}>
+                模板外助動詞屈折遷移規律：
+              </span>
+              <code className="font-mono text-[10.5px]" style={{ color: 'var(--text-primary)' }}>
+                [主動詞 + (+1..+4 派生)] + [(-6..-2 屈折前綴) + 助動詞 + (+5..+7 屈折後綴)]
+              </code>
+              <span className="inline-flex flex-wrap items-center gap-1">
+                {['𗩱', '𗟭', '𗰁', '𗬬', '𘘭'].map((ax) => (
+                  <button
+                    key={ax}
+                    type="button"
+                    onClick={() => {
+                      resetAll();
+                      setQuery(ax);
+                    }}
+                    className="px-1.5 py-0 rounded cursor-pointer font-mono text-[11px]"
+                    style={{ backgroundColor: 'rgba(244,114,182,0.16)', color: '#f9a8d4' }}
+                  >
+                    {ax}
+                  </button>
+                ))}
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Clickable 2×2 Matrix (Volitionality × Transitivity) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 text-[11.5px]">
@@ -818,12 +1010,50 @@ export function TangutVerbDictPanel({
             );
           })}
         </div>
+        {/* Row 4: Directional-Prefix Orientability & 14-Slot Template Role */}
+        <div className="flex flex-wrap items-center gap-1">
+          <span style={{ color: 'var(--text-muted)' }}>趨向可易性／模板槽位：</span>
+          {(
+            [
+              ['all', '全部', null],
+              ['orientable_motion', `空間位移可易 (${store.meta.dirFlexCounts?.orientable_motion || 0})`, VERB_DIR_FLEX_META.orientable_motion],
+              ['coexpression', `協同表意 (${store.meta.dirFlexCounts?.coexpression || 0})`, VERB_DIR_FLEX_META.coexpression],
+              ['aspectual_dja2', `PFV/IPFV 𗞞 (${store.meta.dirFlexCounts?.aspectual_dja2 || 0})`, VERB_DIR_FLEX_META.aspectual_dja2],
+              ['non_strict', `非嚴格詞彙化 (${store.meta.dirFlexCounts?.non_strict || 0})`, VERB_DIR_FLEX_META.non_strict],
+              ['lexical_virtual', `虛擬位移詞彙化 (${store.meta.dirFlexCounts?.lexical_virtual || 0})`, VERB_DIR_FLEX_META.lexical_virtual],
+              ['lexical_opaque', `不透明詞彙化 (${store.meta.dirFlexCounts?.lexical_opaque || 0})`, VERB_DIR_FLEX_META.lexical_opaque],
+              ['tpl_suffix', '模板詞綴 (+1..+7/-3)', VERB_TPL_SLOT_META.deriv_1],
+              ['aux_true', `模板外助動詞 (${store.meta.tplSlotCounts?.aux_true || 0})`, VERB_TPL_SLOT_META.aux_true],
+              ['clause_matrix', `子句論元動詞 (${store.meta.tplSlotCounts?.clause_matrix || 0})`, VERB_TPL_SLOT_META.clause_matrix],
+            ] as const
+          ).map(([id, lb, meta]) => {
+            const active = dirFlexFilter === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setDirFlexFilter(id);
+                  setVisibleCount(32);
+                }}
+                className="px-2 py-0.5 rounded-md cursor-pointer border"
+                style={{
+                  backgroundColor: active ? (meta ? meta.bg : 'var(--accent-soft)') : 'transparent',
+                  borderColor: active ? (meta ? meta.color : 'var(--border-accent)') : 'var(--border-hairline)',
+                  color: active ? (meta ? meta.color : 'var(--accent)') : 'var(--text-secondary)',
+                }}
+              >
+                {lb}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Results Header */}
       <div className="flex items-center justify-between text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
         <span>符合條件的西夏語動詞：{filtered.length} 條</span>
-        {(query || volFilter !== 'all' || trFilter !== 'all' || clsFilter !== 'all' || frameFilter !== 'all') && (
+        {(query || volFilter !== 'all' || trFilter !== 'all' || clsFilter !== 'all' || frameFilter !== 'all' || dirFlexFilter !== 'all') && (
           <button type="button" onClick={resetAll} className="underline cursor-pointer" style={{ color: '#6ee7b7' }}>
             重設全部篩選
           </button>
