@@ -1418,7 +1418,7 @@ function LexiconOutlineSidebar({
         {extEntries.map((r, extIdx) => {
           const p = `lex-ext-${extIdx}`;
           const hasEn = Boolean(r.enMeaning || r.enKeyword || r.enPos);
-          const reconCount = [r.gx, r.ghc, r.kyc, r.miyake, r.nishida, r.sof].filter(Boolean).length;
+          const reconCount = [r.gx, r.poly || r.polyPinyin, r.ghc, r.kyc, r.miyake, r.nishida, r.sof].filter(Boolean).length;
           const idCount = [r.lfw, r.kycId, r.sofId, r.nisId, r.hanLoc].filter(Boolean).length;
           const hasTongyin = Boolean(r.tyGroup || r.newTy || r.oldTy);
           const hasWenhai = Boolean(r.wh || r.whby || r.hb);
@@ -1470,7 +1470,7 @@ function LexiconOutlineSidebar({
                     className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
                     style={itemStyle(`${p}-recon`)}
                   >
-                    <span className="font-semibold shrink-0">{t('六家擬音', '6-Scholar Recons.')}</span>
+                    <span className="font-semibold shrink-0">{t('七家擬音', '7-Scholar Recons.')}</span>
                     <span className="text-[10px] font-mono opacity-75 shrink-0">{reconCount}</span>
                   </button>
                 )}
@@ -1791,8 +1791,14 @@ export function TangutLexiconLookupView({
     let effectiveQ = debouncedQuery;
     if (philExtStore) {
       const compact = debouncedQuery.replace(/\s+/g, '');
+      const polyExplicit =
+        compact.match(/^<([A-Za-z']+)>$/)?.[1] ||
+        compact.match(/^poly:([A-Za-z']+)$/i)?.[1];
       const idHit = philExtStore.byId.get(compact.toUpperCase());
-      if (idHit) {
+      if (polyExplicit) {
+        const polyHits = philExtStore.byPolyPinyin.get(polyExplicit.toLowerCase());
+        if (polyHits && polyHits.length > 0) effectiveQ = polyHits.slice(0, 8).join('');
+      } else if (idHit) {
         effectiveQ = idHit;
       } else if (/^[a-z]{2,10}$/i.test(compact)) {
         const cjHits = philExtStore.byCangjie.get(compact.toLowerCase());

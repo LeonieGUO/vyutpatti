@@ -6,6 +6,8 @@ export interface TangutPhilologyExtEntry {
   miyake: string;
   nishida: string;
   sof: string;
+  poly: string;
+  polyPinyin: string;
   lfw: string;
   kycId: string;
   sofId: string;
@@ -51,6 +53,7 @@ export interface TangutPhilologyExtStore {
   byId: Map<string, string>;
   byCangjie: Map<string, string[]>;
   byTongyin: Map<string, string[]>;
+  byPolyPinyin: Map<string, string[]>;
   totalChars: number;
 }
 
@@ -73,13 +76,14 @@ export function loadTangutPhilologyExt(): Promise<TangutPhilologyExtStore | null
   if (cachedPromise) return cachedPromise;
   cachedPromise = (async () => {
     try {
-      const raw = (await fetchGzipJson('/webdata/tangut_philology_ext.json.gz')) as {
+      const raw = (await fetchGzipJson('/webdata/tangut_philology_ext.json.gz?v=20261225a')) as {
         c?: Record<string, string[][]>;
       };
       const byChar = new Map<string, TangutPhilologyExtEntry>();
       const byId = new Map<string, string>();
       const byCangjie = new Map<string, string[]>();
       const byTongyin = new Map<string, string[]>();
+      const byPolyPinyin = new Map<string, string[]>();
 
       const cMap = raw?.c || {};
       for (const ch of Object.keys(cMap)) {
@@ -94,6 +98,8 @@ export function loadTangutPhilologyExt(): Promise<TangutPhilologyExtStore | null
           miyake: recons[3] || '',
           nishida: recons[4] || '',
           sof: recons[5] || '',
+          poly: recons[6] || '',
+          polyPinyin: recons[7] || '',
           lfw: ids[0] || '',
           kycId: ids[1] || '',
           sofId: ids[2] || '',
@@ -151,9 +157,18 @@ export function loadTangutPhilologyExt(): Promise<TangutPhilologyExtStore | null
           list.push(ch);
           byTongyin.set(rec.tyGroup, list);
         }
+        if (rec.polyPinyin) {
+          for (const part of rec.polyPinyin.split('/')) {
+            const p = part.trim().toLowerCase();
+            if (!p) continue;
+            const list = byPolyPinyin.get(p) || [];
+            list.push(ch);
+            byPolyPinyin.set(p, list);
+          }
+        }
       }
 
-      return { byChar, byId, byCangjie, byTongyin, totalChars: byChar.size };
+      return { byChar, byId, byCangjie, byTongyin, byPolyPinyin, totalChars: byChar.size };
     } catch {
       return null;
     }

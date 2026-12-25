@@ -37,8 +37,15 @@ export function TangutPhilologyExtCard({
   const { t } = useI18n();
   const [showTongyinPeers, setShowTongyinPeers] = useState(false);
 
-  const recons = [
+  const recons: Array<{ label: string; value: string; sub?: string; accent?: boolean; title?: string }> = [
     { label: '龔勳 GX', value: r.gx },
+    {
+      label: '嚴實 poly 2026',
+      value: r.poly || (r.polyPinyin ? `<${r.polyPinyin}>` : ''),
+      sub: r.poly && r.polyPinyin ? `<${r.polyPinyin}>` : undefined,
+      accent: true,
+      title: '嚴實（polyhedron）2026.11.12 党項語擬音與拼音（ngiam.cn）',
+    },
     { label: '龔煌城 GHC', value: r.ghc },
     { label: '克恰諾夫 2006', value: r.kyc },
     { label: '三宅英雄 2019', value: r.miyake },
@@ -101,21 +108,33 @@ export function TangutPhilologyExtCard({
           </span>
           <span className="text-[12.5px] font-semibold" style={{ color: 'var(--accent)' }}>
             {t(
-              '英文釋義 · 六家擬音 · 多辭書編號 · 《同音》／《文海寶韻》與西夏倉頡',
-              'English Gloss · 6-Scholar Reconstructions · Dictionary IDs · Rhyme Books & Cangjie',
+              '英文釋義 · 七家擬音 · 多辭書編號 · 《同音》／《文海寶韻》與西夏倉頡',
+              'English Gloss · 7-Scholar Reconstructions · Dictionary IDs · Rhyme Books & Cangjie',
             )}
           </span>
         </div>
-        <a
-          href="https://voue.cn"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-[10.5px] hover:underline"
-          style={{ color: 'var(--text-muted)' }}
-        >
-          <span>{t('數據參考：Abinius/Tangut (voue.cn)', 'Data: Abinius/Tangut (voue.cn)')}</span>
-          <ExternalLink className="w-3 h-3" />
-        </a>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <a
+            href="https://www.ngiam.cn/tangut/tangut_phone20260416.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[10.5px] hover:underline"
+            style={{ color: 'var(--accent)' }}
+          >
+            <span>{t('嚴實 (polyhedron · ngiam.cn)', 'Yan Shi (polyhedron · ngiam.cn)')}</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
+          <a
+            href="https://voue.cn"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[10.5px] hover:underline"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            <span>{t('Abinius/Tangut (voue.cn)', 'Abinius/Tangut (voue.cn)')}</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        </div>
       </div>
 
       {/* 1. English Translation (C27Ezx/TangutTranslator · Alan Downes / tangut.info) */}
@@ -184,29 +203,45 @@ export function TangutPhilologyExtCard({
         </div>
       )}
 
-      {/* 2. 6-Scholar Reconstructions */}
+      {/* 2. 7-Scholar Reconstructions (incl. Yan Shi / polyhedron 2026) */}
       {recons.length > 0 && (
         <div
           id={anchorPrefix ? `${anchorPrefix}-recon` : undefined}
-          className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-1.5 scroll-mt-6"
+          className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-1.5 scroll-mt-6"
         >
           {recons.map((item) => (
             <div
               key={item.label}
+              title={item.title || `${item.label}: ${item.value}${item.sub ? ` ${item.sub}` : ''}`}
               className="rounded-lg px-2.5 py-1.5"
               style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.03)',
-                border: '1px solid var(--border-hairline)',
+                backgroundColor: item.accent
+                  ? 'rgba(231, 201, 138, 0.08)'
+                  : 'rgba(255, 255, 255, 0.03)',
+                border: `1px solid ${item.accent ? 'rgba(231, 201, 138, 0.28)' : 'var(--border-hairline)'}`,
               }}
             >
-              <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+              <div
+                className="text-[10px] truncate"
+                style={{ color: item.accent ? 'var(--accent)' : 'var(--text-muted)' }}
+              >
                 {item.label}
               </div>
-              <div
-                className="text-[12.5px] font-medium truncate"
-                style={{ color: 'var(--text-primary)', fontFamily: '"Charis SIL", serif' }}
-              >
-                {item.value}
+              <div className="flex items-baseline gap-1 min-w-0">
+                <span
+                  className="text-[12.5px] font-medium truncate"
+                  style={{ color: 'var(--text-primary)', fontFamily: '"Charis SIL", "Doulos SIL", serif' }}
+                >
+                  {item.value}
+                </span>
+                {item.sub && (
+                  <span
+                    className="text-[10px] font-mono truncate shrink-0"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    {item.sub}
+                  </span>
+                )}
               </div>
             </div>
           ))}

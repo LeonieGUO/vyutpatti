@@ -688,6 +688,106 @@ export function HomePortalView({
         />
       </section>
 
+      {/* Tier 4: Friendly Links · Tangut Script & Philology Resources */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <div
+            className="text-[11px] font-medium uppercase tracking-wider"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            {t('友情鏈接 · 西夏文字與語文學工具', 'Friendly Links · Tangut Script & Philology')}
+          </div>
+          <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            {t('精選西夏學公開學術資源', 'Curated Open Tangut Resources')}
+          </span>
+        </div>
+
+        <div
+          className="rounded-2xl p-3.5 flex flex-wrap items-center gap-2"
+          style={{
+            backgroundColor: 'var(--bg-card)',
+            border: '1px solid var(--border-hairline)',
+          }}
+        >
+          {[
+            {
+              zh: '嚴實（polyhedron）党項語拼音與擬音方案（2026）',
+              en: 'Yan Shi (polyhedron) · Tangut Pinyin & Reconstruction (2026)',
+              host: 'ngiam.cn',
+              href: 'https://www.ngiam.cn/tangut/tangut_phone20260416.html',
+              accent: true,
+            },
+            {
+              zh: '古今文字集成（西夏文）',
+              en: 'CCAMC · Ancient & Modern Characters (Tangut)',
+              host: 'ccamc.co',
+              href: 'https://ccamc.co/tangut_intro.php',
+            },
+            {
+              zh: '魏安（BabelStone）《文海》與西夏文檢索',
+              en: 'Andrew West (BabelStone) · Wenhai & Tangut',
+              host: 'babelstone.co.uk',
+              href: 'https://www.babelstone.co.uk/Tangut/Wenhai.html',
+            },
+            {
+              zh: '番漢合時掌中珠 · voue.cn（Abinius/Tangut）',
+              en: 'Tangut Dictionary · voue.cn (Abinius/Tangut)',
+              host: 'voue.cn',
+              href: 'https://voue.cn',
+            },
+            {
+              zh: 'tinbreaker/tangut-text 西夏文開源語料',
+              en: 'tinbreaker/tangut-text Open Tangut Corpus',
+              host: 'github.com',
+              href: 'https://github.com/tinbreaker/tangut-text',
+            },
+            {
+              zh: 'TangutTranslator（西夏字英文釋義）',
+              en: 'TangutTranslator (English Glosses · tangut.info)',
+              host: 'github.com',
+              href: 'https://github.com/C27Ezx/TangutTranslator',
+            },
+            {
+              zh: 'rime_tangutcjkk（河崎啓剛西夏倉頡）',
+              en: 'rime_tangutcjkk (Tangut Cangjie)',
+              host: 'github.com',
+              href: 'https://github.com/Hulenkius/rime_tangutcjkk',
+            },
+            {
+              zh: 'mkpoli/tangut-input（倉頡／手寫／反切鏈／韻圖）',
+              en: 'mkpoli/tangut-input (Cangjie / Draw / Chains / Chart)',
+              host: 'github.com',
+              href: 'https://github.com/mkpoli/tangut-input',
+            },
+            {
+              zh: 'Tangut-Dhvani（西夏語發音合成器）',
+              en: 'Tangut-Dhvani (Open-Source Tangut Speech Synth)',
+              host: 'tangut-dhvani',
+              href: 'https://leonieguo.github.io/tangut-dhvani/',
+            },
+          ].map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] transition-colors hover:opacity-90"
+              style={{
+                backgroundColor: link.accent
+                  ? 'rgba(231, 201, 138, 0.12)'
+                  : 'rgba(255, 255, 255, 0.04)',
+                border: `1px solid ${link.accent ? 'rgba(231, 201, 138, 0.32)' : 'var(--border-hairline)'}`,
+                color: link.accent ? 'var(--accent)' : 'var(--text-primary)',
+              }}
+            >
+              <span>{t(link.zh, link.en)}</span>
+              <span className="text-[10.5px] opacity-65 font-mono">{link.host}</span>
+              <ArrowUpRight className="w-3 h-3 opacity-65 shrink-0" />
+            </a>
+          ))}
+        </div>
+      </section>
+
       {/* Quiet Footer Strip: Keyboard Hint + Live AI Quota */}
       <div
         className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t text-[11.5px]"
