@@ -1150,7 +1150,7 @@
   function renderVerbWorkspace(outEl) {
     const store = STATE.cache.verbs;
     if (!store) {
-      outEl.innerHTML = `<div class="empty-state">${esc(t('正在載入《西夏語動詞詞典》…', 'Loading Tangut Verb Dictionary…'))}</div>`;
+      outEl.innerHTML = `<div class="empty-state">${esc(t('正在載入「西夏語動詞檢索 Verbinator」…', 'Loading Tangut Verbinator…'))}</div>`;
       loadVerbDict().then(() => {
         if (STATE.lexMode === 'verbs') renderVerbWorkspace(outEl);
       });
@@ -1221,7 +1221,7 @@
         <div style="border-radius:14px;padding:14px 16px;background:rgba(52,211,153,0.045);border:1px solid rgba(52,211,153,0.24);display:flex;flex-direction:column;gap:11px;">
           <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px;">
             <div style="flex:1;min-width:260px;">
-              <div style="font-size:14.5px;font-weight:600;color:#6ee7b7;margin-bottom:4px;">${esc(t('《西夏語動詞詞典》——意願性・及物性・詞幹交替・句法格框多維專庫', 'Tangut Verb Dictionary — Volitionality, Valency, Stem Classes & Case Frames'))}</div>
+              <div style="font-size:14.5px;font-weight:600;color:#6ee7b7;margin-bottom:4px;">${esc(t('西夏語動詞檢索 Verbinator——意願性・及物性・詞幹交替・句法格框多維專庫', 'Tangut Verbinator — Volitionality, Valency, Stem Classes & Case Frames'))}</div>
               <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;">${esc(t('系統收錄 617 個西夏語動詞，涵蓋意願性（自主 Autonomous／非自主 Heteronomous）、及物性與配價、詞幹交替類、支配句法格框與趨向前綴等多維語法資訊。', 'Multi-dimensional Tangut verb dictionary covering volitionality (Autonomous vs. Heteronomous), transitivity & valency, stem-alternation classes, syntactic case frames, and directional prefixes across 617 verbs.'))}</div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;font-family:var(--font-mono);font-size:11px;">
@@ -2674,8 +2674,8 @@
         html += `
           <div style="border-radius:14px;padding:13px 14px;margin-bottom:16px;background:rgba(52,211,153,0.045);border:1px solid rgba(52,211,153,0.26);">
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-              <div style="font-size:13px;font-weight:600;color:#6ee7b7;">⑂ ${esc(t(`《西夏語動詞詞典》多維剖析（${verbHits.length} 條：意願性・及物性・詞幹交替・格框）`, `Tangut Verb Dictionary Profile (${verbHits.length})`))}</div>
-              <button type="button" class="mini-act" style="color:#6ee7b7;" onclick="window.VyutpattiWeb.openVerbsWith('${esc(rawQ)}')">${esc(t('在《西夏語動詞詞典》中檢索更多 →', 'Open in Verb Dictionary →'))}</button>
+              <div style="font-size:13px;font-weight:600;color:#6ee7b7;">⑂ ${esc(t(`西夏語動詞檢索 Verbinator 多維剖析（${verbHits.length} 條：意願性・及物性・詞幹交替・格框）`, `Tangut Verbinator Profile (${verbHits.length})`))}</div>
+              <button type="button" class="mini-act" style="color:#6ee7b7;" onclick="window.VyutpattiWeb.openVerbsWith('${esc(rawQ)}')">${esc(t('在「西夏語動詞檢索 Verbinator」中檢索更多 →', 'Open in Tangut Verbinator →'))}</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;">
               ${verbHits.map((v) => renderVerbCardWeb(v, { compact: true })).join('')}

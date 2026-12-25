@@ -2128,8 +2128,8 @@ export function TangutLexiconLookupView({
               {
                 id: 'verbs' as const,
                 label: t(
-                  `《西夏語動詞詞典》${verbStore ? ` (${verbStore.meta.totalEntries})` : ''}`,
-                  `Verb Dictionary${verbStore ? ` (${verbStore.meta.totalEntries})` : ''}`,
+                  `西夏語動詞檢索 Verbinator${verbStore ? ` (${verbStore.meta.totalEntries})` : ''}`,
+                  `Tangut Verbinator${verbStore ? ` (${verbStore.meta.totalEntries})` : ''}`,
                 ),
                 icon: GitBranch,
                 active: lookupTool === 'verbs',
@@ -3215,8 +3215,8 @@ export function TangutLexiconLookupView({
                     <GitBranch className="w-3.5 h-3.5" />
                     <span>
                       {t(
-                        `《西夏語動詞詞典》多維剖析（意願性・及物性・詞幹交替・支配格框）`,
-                        `Tangut Verb Dictionary Profile (${verbMatches.length})`,
+                        `西夏語動詞檢索 Verbinator 多維剖析（意願性・及物性・詞幹交替・支配格框）`,
+                        `Tangut Verbinator Profile (${verbMatches.length})`,
                       )}
                     </span>
                   </div>
@@ -3229,7 +3229,7 @@ export function TangutLexiconLookupView({
                     className="ghost-btn text-[11px] px-2 py-0.5 cursor-pointer"
                     style={{ color: '#6ee7b7' }}
                   >
-                    {t('在《西夏語動詞詞典》中展開完整篩選 →', 'Open in Verb Dictionary →')}
+                    {t('在「西夏語動詞檢索 Verbinator」中展開完整篩選 →', 'Open in Tangut Verbinator →')}
                   </button>
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
