@@ -8,6 +8,7 @@ import {
   ChevronUp,
   Download,
   FileImage,
+  GitBranch,
   Grid2x2,
   Keyboard,
   Languages,
@@ -79,6 +80,15 @@ import {
   TangutBuddhistEntryCard,
   TangutBuddhistLexiconPanel,
 } from './TangutBuddhistLexiconPanel';
+import {
+  loadTangutVerbDict,
+  searchTangutVerbs,
+  type TangutVerbStore,
+} from '../utils/tangutVerbDict';
+import {
+  TangutVerbDictPanel,
+  TangutVerbEntryCard,
+} from './TangutVerbDictPanel';
 
 const GRAMMAR_CATEGORY_LABELS: Record<string, string> = {
   directional_prefix: '趨向前綴',
@@ -1602,12 +1612,14 @@ export function TangutLexiconLookupView({
   onSendToGloss,
 }: TangutLexiconLookupViewProps) {
   const { t } = useI18n();
-  const [lookupTool, setLookupTool] = useState<'general' | 'buddhist' | 'draw' | 'radical' | 'similar' | 'chinese' | 'wenhai' | 'chains' | 'chart'>('general');
+  const [lookupTool, setLookupTool] = useState<'general' | 'buddhist' | 'verbs' | 'draw' | 'radical' | 'similar' | 'chinese' | 'wenhai' | 'chains' | 'chart'>('general');
   const [showInlineIme, setShowInlineIme] = useState(false);
   const [wenhaiStore, setWenhaiStore] = useState<WenhaiStore | null>(null);
   const [philExtStore, setPhilExtStore] = useState<TangutPhilologyExtStore | null>(null);
   const [buddhistStore, setBuddhistStore] = useState<TangutBuddhistStore | null>(null);
   const [buddhistJumpQuery, setBuddhistJumpQuery] = useState<string>('');
+  const [verbStore, setVerbStore] = useState<TangutVerbStore | null>(null);
+  const [verbJumpQuery, setVerbJumpQuery] = useState<string>('');
   const [wenhaiJumpQuery, setWenhaiJumpQuery] = useState<string>('');
   const [wenhaiJumpNonce, setWenhaiJumpNonce] = useState(0);
   const [chainsJumpQuery, setChainsJumpQuery] = useState<string>('');
@@ -1678,6 +1690,11 @@ export function TangutLexiconLookupView({
     if (!buddhistStore || !debouncedQuery) return [];
     return searchBuddhistLexicon(buddhistStore, debouncedQuery, 8);
   }, [buddhistStore, debouncedQuery]);
+
+  const verbMatches = useMemo(() => {
+    if (!verbStore || !debouncedQuery) return [];
+    return searchTangutVerbs(verbStore, debouncedQuery, 4);
+  }, [verbStore, debouncedQuery]);
 
   const extEntries = useMemo(() => {
     if (!philExtStore || !result) return [] as TangutPhilologyExtEntry[];
@@ -1986,6 +2003,11 @@ export function TangutLexiconLookupView({
         if (!cancelled) setBuddhistStore(s);
       })
       .catch(() => {});
+    loadTangutVerbDict()
+      .then((s) => {
+        if (!cancelled) setVerbStore(s);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -2102,6 +2124,15 @@ export function TangutLexiconLookupView({
                 ),
                 icon: Sparkles,
                 active: lookupTool === 'buddhist',
+              },
+              {
+                id: 'verbs' as const,
+                label: t(
+                  `《西夏語動詞詞典》${verbStore ? ` (${verbStore.meta.totalEntries})` : ''}`,
+                  `Verb Dictionary${verbStore ? ` (${verbStore.meta.totalEntries})` : ''}`,
+                ),
+                icon: GitBranch,
+                active: lookupTool === 'verbs',
               },
               { id: 'wenhai' as const, label: t('《文海》查字', 'Wenhai Facsimile'), icon: ScrollText, active: lookupTool === 'wenhai' },
               { id: 'chains' as const, label: t('反切鏈', 'Fanqie Chains'), icon: Link2, active: lookupTool === 'chains' },
@@ -2842,6 +2873,16 @@ export function TangutLexiconLookupView({
           />
         )}
 
+        {/* Tool 5c: 《西夏語動詞詞典》 Multi-Dimensional Tangut Verb Dictionary */}
+        {lookupTool === 'verbs' && (
+          <TangutVerbDictPanel
+            store={verbStore}
+            initialQuery={verbJumpQuery}
+            onJumpToLexicon={jumpToTangutEntry}
+            onSendToGloss={onSendToGloss}
+          />
+        )}
+
         {/* Tool 5: Wenhai (《文海》) Facsimile Lookup & 97-Rhyme Browser */}
         {lookupTool === 'wenhai' && (
           <TangutWenhaiPanel
@@ -3158,6 +3199,54 @@ export function TangutLexiconLookupView({
                 </div>
               )}
             </div>
+
+            {/* 《西夏語動詞詞典》 Multi-Dimensional Verb Profile Card */}
+            {verbMatches.length > 0 && (
+              <div
+                id="lex-verb-section"
+                className="rounded-xl p-3.5 space-y-2.5 scroll-mt-6"
+                style={{
+                  backgroundColor: 'rgba(52, 211, 153, 0.04)',
+                  border: '1px solid rgba(52, 211, 153, 0.24)',
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold" style={{ color: '#6ee7b7' }}>
+                    <GitBranch className="w-3.5 h-3.5" />
+                    <span>
+                      {t(
+                        `《西夏語動詞詞典》多維剖析（意願性・及物性・詞幹交替・支配格框）`,
+                        `Tangut Verb Dictionary Profile (${verbMatches.length})`,
+                      )}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVerbJumpQuery(debouncedQuery);
+                      setLookupTool('verbs');
+                    }}
+                    className="ghost-btn text-[11px] px-2 py-0.5 cursor-pointer"
+                    style={{ color: '#6ee7b7' }}
+                  >
+                    {t('在《西夏語動詞詞典》中展開完整篩選 →', 'Open in Verb Dictionary →')}
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+                  {verbMatches.map((vEntry) => (
+                    <TangutVerbEntryCard
+                      key={`gen-verb-${vEntry.a}`}
+                      entry={vEntry}
+                      store={verbStore}
+                      compact
+                      onSelectVerb={(ch) => setQuery(ch)}
+                      onJumpToLexicon={jumpToTangutEntry}
+                      onSendToGloss={onSendToGloss}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* 《西夏語佛教詞彙庫》 Live Compound Matches (bridges secular Han Xiaomang gap) */}
             {buddhistMatches.length > 0 && (
