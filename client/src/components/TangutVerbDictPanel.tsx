@@ -528,8 +528,8 @@ export function TangutVerbDictPanel({
             </div>
             <p className="text-[11.5px] m-0 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
               {t(
-                '系統收錄 617 個西夏語動詞，涵蓋意願性（自主 Autonomous／非自主 Heteronomous）、及物性與配價、詞幹交替類、支配句法格框與趨向前綴等多維語法資訊。',
-                'Multi-dimensional Tangut verb dictionary covering volitionality (Autonomous vs. Heteronomous), transitivity & valency, stem-alternation classes, syntactic case frames, and directional prefixes across 617 verbs.',
+                '系統收錄 768 個西夏語動詞，涵蓋意願性（自主 Autonomous／非自主 Heteronomous）、及物性與配價、詞幹交替類、支配句法格框與趨向前綴等多維語法資訊。',
+                'Multi-dimensional Tangut verb dictionary covering volitionality (Autonomous vs. Heteronomous), transitivity & valency, stem-alternation classes, syntactic case frames, and directional prefixes across 768 verbs.',
               )}
             </p>
           </div>

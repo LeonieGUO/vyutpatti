@@ -360,12 +360,12 @@ export function TangutBuddhistLexiconPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-0.5">
             <div className="text-[14px] font-semibold" style={{ color: 'var(--accent)' }}>
-              {t('《西夏語佛教詞彙庫》——佛教複合詞與漢藏雙軌術語專庫', 'Tangut Buddhist Lexicon — Polysyllabic Compounds & Sino-Tibetan Terminology')}
+              {t('《西夏語佛教詞彙庫》', 'Tangut Buddhist Lexicon')}
             </div>
             <p className="text-[11.5px] m-0 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
               {t(
-                '系統收錄 1,735 條西夏語佛教多音節複合詞與核心術語，涵蓋藏式意譯詞、漢式音譯詞與漢藏雙譯對照，附 GX/GHC 擬音及藏梵詞源參考。',
-                'Curated Tangut Buddhist Lexicon indexing 1,735 polysyllabic Buddhist compounds, Tibetan-style calques, Sinitic-based loans, and Sino-Tibetan doublets with GX/GHC readings and Tibetan/Sanskrit equivalents.',
+                `針對目前公開出版的西夏文辭書多以世俗文獻為主、佛教術語與多音節複合詞收錄偏少的檢索困境而編製。現收錄 ${store.meta.totalEntries.toLocaleString()} 條西夏語佛教詞彙，涵蓋密教、中觀、因明量論、唯識法相、戒律、禪定與基本名相等，附 GX/GHC 擬音及藏文 Wylie／梵文 IAST 對照。`,
+                `Compiled to address the limited coverage of Buddhist terminology and polysyllabic compounds in existing published Tangut dictionaries, which primarily draw on secular texts. Indexes ${store.meta.totalEntries.toLocaleString()} Tangut Buddhist terms across Tantra, Madhyamaka, Pramāṇa, Yogācāra, Vinaya, Meditation, and basic terms, with GX/GHC readings and Tibetan Wylie / Sanskrit IAST equivalents.`,
               )}
             </p>
           </div>

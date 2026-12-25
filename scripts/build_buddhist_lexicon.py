@@ -20,9 +20,20 @@ TANGUT_SPAN_RE = re.compile(r"[\U00017000-\U000187FF\U00018D00-\U00018D7F]+")
 PAIR_RE = re.compile(
     r"([\U00017000-\U000187FF\U00018D00-\U00018D7F]{2,10})\s*[（(]([^（）()\n]{1,65})[）)]"
 )
+# Reverse academic citation pattern: 「無念」（𗆫𗤋，*yid la mi byed pa） / 境識俱有（𘃺𗹬𗍱𘟣） / 《大印究竟要集》（𘜶𘟩𗫡𘃪𘄴𗰖）
+REV_PAIR_RE = re.compile(
+    r"([「“《]?[\u4e00-\u9fff]{2,12}[」”》]?)\s*[（(]\s*([\U00017000-\U000187FF\U00018D00-\U00018D7F]{2,10})(?:[，,;；\s]+([^（）()\n]{0,55}))?[）)]"
+)
+# Arrow / equals correspondence pattern in KB & scholarly tables: 定／觀行 ↔ 𗅆𘝦（sgom spyod） or 𗹙𘎳𗎭 = chos 'byung（生法宮）
+ARROW_ZH_TXG_RE = re.compile(
+    r"([\u4e00-\u9fff／/]{2,14})\s*[↔=＝]\s*([\U00017000-\U000187FF\U00018D00-\U00018D7F]{2,10})(?:\s*[（(]([^（）()\n]{1,50})[）)])?"
+)
+ARROW_TXG_ZH_RE = re.compile(
+    r"([\U00017000-\U000187FF\U00018D00-\U00018D7F]{2,10})\s*[↔=＝]\s*([^。\n;；｜|]{2,60})"
+)
 
 # ---------------------------------------------------------------------------
-# Privacy-safe source citation sanitizer (Global Privacy Rule #7)
+# Privacy-safe source citation sanitizer (neutral historical text titles only)
 # ---------------------------------------------------------------------------
 SOURCE_SANITIZE_MAP: list[tuple[str, str]] = [
     ("五部法界之都序", "《五部法界之都序下卷》"),
@@ -31,53 +42,82 @@ SOURCE_SANITIZE_MAP: list[tuple[str, str]] = [
     ("lingzhao_tixing", "俄藏 Tang. 2892 / 2546 / 5116《令照體性》"),
     ("Инв.No.2821", "俄藏 Инв. No. 2821《吉祥普賢金剛勇識解惑下卷》"),
     ("Инв.No.6776", "俄藏 Инв. No. 6776《準提天母修習次第》"),
-    ("真實名經", "《文殊真實名經》（張永富 2022）"),
-    ("pdf-phd-zhang-2022-namasamgiti", "《文殊真實名經》（張永富 2022）"),
-    ("zhang_2022_namasamgiti", "《文殊真實名經》（張永富 2022）"),
-    ("八千頌", "《八千頌般若經》（姬越 2023）"),
-    ("pdf-ma-jiyue-2023-astasahasrika", "《八千頌般若經》（姬越 2023）"),
-    ("捺囉六法", "《捺囉六法・六法自體要門》（喻曉剛 2023）"),
-    ("pdf-phd-cihang-2023-naro-six-yogas", "《捺囉六法・六法自體要門》（喻曉剛 2023）"),
-    ("大鵬展翅", "《大鵬展翅》（Kirill Solonin）"),
-    ("pdf-solonin-dapeng", "《大鵬展翅》（Kirill Solonin）"),
-    ("華嚴經", "《華嚴經》卷七十七（荒川慎太郎 2011）"),
-    ("法華經", "《妙法蓮華經・普門品》（陳炳應 1985）"),
-    ("妙法蓮華心經", "《妙法蓮華心經》（孫伯君考釋）"),
+    ("真實名經", "《文殊真實名經》"),
+    ("pdf-phd-zhang-2022-namasamgiti", "《文殊真實名經》"),
+    ("zhang_2022_namasamgiti", "《文殊真實名經》"),
+    ("namasamgiti", "《文殊真實名經》"),
+    ("八千頌", "《八千頌般若經》"),
+    ("pdf-ma-jiyue-2023-astasahasrika", "《八千頌般若經》"),
+    ("捺囉六法", "《捺囉六法・六法自體要門》"),
+    ("pdf-phd-cihang-2023-naro-six-yogas", "《捺囉六法・六法自體要門》"),
+    ("naro_six_yogas", "《捺囉六法・六法自體要門》"),
+    ("大印究竟", "《大印究竟要集》"),
+    ("pdf-dayin-jiujing-yaojijie", "《大印究竟要集》"),
+    ("大乘要道", "《大乘要道密集》西夏譯語"),
+    ("pdf-zhao-2025-dacheng-yaodao", "《大乘要道密集》西夏譯語"),
+    ("德慧", "西夏宗義學與德慧文獻"),
+    ("pdf-zhao-2025-dehui-zongyixue", "西夏宗義學與德慧文獻"),
+    ("xiazang_buddhist_glossary", "夏藏佛典對譯詞彙表"),
+    ("夏藏佛典對譯詞彙表", "夏藏佛典對譯詞彙表"),
+    ("《五部法界之都序下卷》", "《五部法界之都序下卷》"),
+    ("《文殊真實名經》", "《文殊真實名經》"),
+    ("《捺囉六法・六法自體要門》", "《捺囉六法・六法自體要門》"),
+    ("《大印究竟要集》", "《大印究竟要集》"),
+    ("《大乘要道密集》西夏譯語", "《大乘要道密集》西夏譯語"),
+    ("西夏宗義學與德慧文獻", "西夏宗義學與德慧文獻"),
+    ("《聖勝慧到彼岸功德寶集偈》", "《聖勝慧到彼岸功德寶集偈》"),
+    ("《佛說守護大千國土經・護國三寶偈》", "《佛說守護大千國土經・護國三寶偈》"),
+    ("《華嚴經》西夏譯本", "《華嚴經》西夏譯本"),
+    ("《妙法蓮華經》西夏譯本", "《妙法蓮華經》西夏譯本"),
+    ("《妙法蓮華心經》", "《妙法蓮華心經》"),
+    ("《八千頌般若經》", "《八千頌般若經》"),
+    ("《藥師七佛經》西夏譯本", "《藥師七佛經》西夏譯本"),
+    ("桑普量論與中觀西夏譯本", "桑普量論與中觀西夏譯本"),
+    ("桑普中觀西夏譯本", "桑普中觀西夏譯本"),
+    ("《二諦論》桑普注疏西夏譯本", "《二諦論》桑普注疏西夏譯本"),
+    ("阿底峽西夏文傳記", "阿底峽西夏文傳記"),
+    ("西夏藏傳新舊譯密咒文獻", "西夏藏傳新舊譯密咒文獻"),
+    ("西夏藏傳佛教文獻", "西夏藏傳佛教文獻"),
+    ("俄藏 No. 2876《劫外錄鈔》", "俄藏 No. 2876《劫外錄鈔》"),
+    ("《居庸關雲台東壁〈造塔功德記〉》", "《居庸關雲台東壁〈造塔功德記〉》"),
+    ("大鵬展翅", "西夏藏傳新舊譯密咒文獻"),
+    ("pdf-solonin-dapeng", "西夏藏傳新舊譯密咒文獻"),
+    ("華嚴經", "《華嚴經》西夏譯本"),
+    ("法華經", "《妙法蓮華經》西夏譯本"),
+    ("妙法蓮華心經", "《妙法蓮華心經》"),
     ("海龍王", "《佛為海龍王說法印經》（T599）"),
     ("居庸關", "《居庸關雲台東壁〈造塔功德記〉》"),
     ("juyongguan_zaota_gongdeji", "《居庸關雲台東壁〈造塔功德記〉》"),
     ("守護大千", "《佛說守護大千國土經・護國三寶偈》"),
     ("huguosanbaoji", "《佛說守護大千國土經・護國三寶偈》"),
-    ("功德寶集偈", "《聖勝慧到彼岸功德寶集偈》（段玉泉 2014 等）"),
+    ("功德寶集偈", "《聖勝慧到彼岸功德寶集偈》"),
     ("doc-027b57b6-7", "《聖勝慧到彼岸功德寶集偈》"),
     ("俄藏15", "《俄藏黑水城文獻》第15冊《大般若波羅蜜多經》"),
     ("ezang-15-ocr", "《俄藏黑水城文獻》第15冊《大般若波羅蜜多經》"),
     ("大般若", "《俄藏黑水城文獻》第15冊《大般若波羅蜜多經》"),
-    ("真歇清了", "俄藏 No. 2876《劫外錄鈔》（Solonin・王若賓 2025）"),
-    ("docx-solonin-wang-2025-zhenxie-qingliao", "俄藏 No. 2876《劫外錄鈔》（Solonin・王若賓 2025）"),
-    ("From Sūtra to Practice", "《藥師七佛經》研究（Enbo Hu 2025）"),
-    ("pdf-phd-hu-2025-seven-tathagatas", "《藥師七佛經》研究（Enbo Hu 2025）"),
-    ("Satyadvay", "《二諦論》桑普注疏（馬洲洋 2024）"),
-    ("pdf-ma-2024-gsang-phu-satyadvayavatara", "《二諦論》桑普注疏（馬洲洋 2024）"),
-    ("Speculative Thinking", "桑普量論與中觀文獻（馬洲洋 2025）"),
-    ("pdf-ma-2025-brp15-speculative-thinking", "桑普量論與中觀文獻（馬洲洋 2025）"),
-    ("Madhyamaka", "桑普中觀西夏譯本（馬洲洋 2023）"),
-    ("pdf-ma-2023-gsang-phu-madhyamaka", "桑普中觀西夏譯本（馬洲洋 2023）"),
-    ("pdf-ma-2021-nyayabindu", "《正理一滴論》西夏譯本（馬洲洋 2021）"),
-    ("pdf-ma-2023-buddhist-revolution", "西夏藏傳佛教文獻研究（馬洲洋 2023）"),
-    ("pdf-ma-2023-seven-treatises-dharmakirti", "法稱《七部量論》西夏譯本（馬洲洋 2023）"),
-    ("pdf-ma-2025-1502-pillars", "1502年西夏文陀羅尼經幢（馬洲洋 2025）"),
-    ("pdf-ma-2025-iabs-scholasticism", "西夏桑普經院哲學文獻（馬洲洋 2025）"),
-    ("pdf-ma-chutan-zhengli-chuyi-zhian", "《正理除意之暗》（馬洲洋 2021）"),
-    ("pdf-968d0cc5-f", "阿底峽西夏文傳記研究（馬洲洋 2025）"),
-    ("Atis", "阿底峽西夏文傳記研究（馬洲洋 2025）"),
-    ("Zhouyang Ma", "西夏量論與藏傳佛典研究（馬洲洋 2021–2025）"),
-    ("馬洲洋", "西夏量論與藏傳佛典研究（馬洲洋 2021–2025）"),
-    ("西夏文初阶", "《西夏文初階》（馬洲洋）"),
-    ("pdf-ma-xixiawen-chujie", "《西夏文初階》（馬洲洋）"),
-    ("Tangut Primer", "A Tangut Primer（姬越）"),
-    ("pdf-tangprimer-yj", "A Tangut Primer（姬越）"),
-    ("西夏語語法導論", "《西夏語語法導論》（Kirill Solonin）"),
+    ("真歇清了", "俄藏 No. 2876《劫外錄鈔》"),
+    ("docx-solonin-wang-2025-zhenxie-qingliao", "俄藏 No. 2876《劫外錄鈔》"),
+    ("From Sūtra to Practice", "《藥師七佛經》西夏譯本"),
+    ("pdf-phd-hu-2025-seven-tathagatas", "《藥師七佛經》西夏譯本"),
+    ("Satyadvay", "《二諦論》桑普注疏西夏譯本"),
+    ("pdf-ma-2024-gsang-phu-satyadvayavatara", "《二諦論》桑普注疏西夏譯本"),
+    ("Speculative Thinking", "桑普量論與中觀西夏譯本"),
+    ("pdf-ma-2025-brp15-speculative-thinking", "桑普量論與中觀西夏譯本"),
+    ("Madhyamaka", "桑普中觀西夏譯本"),
+    ("pdf-ma-2023-gsang-phu-madhyamaka", "桑普中觀西夏譯本"),
+    ("pdf-ma-2021-nyayabindu", "《正理一滴論》西夏譯本"),
+    ("pdf-ma-2023-buddhist-revolution", "西夏藏傳佛教文獻"),
+    ("pdf-ma-2023-seven-treatises-dharmakirti", "法稱《七部量論》西夏譯本"),
+    ("pdf-ma-2025-1502-pillars", "1502年西夏文陀羅尼經幢"),
+    ("pdf-ma-2025-iabs-scholasticism", "西夏桑普經院哲學文獻"),
+    ("pdf-ma-chutan-zhengli-chuyi-zhian", "《正理除意之暗》西夏譯本"),
+    ("pdf-968d0cc5-f", "阿底峽西夏文傳記"),
+    ("Atis", "阿底峽西夏文傳記"),
+    ("Zhouyang Ma", "西夏量論與藏傳佛典"),
+    ("馬洲洋", "西夏量論與藏傳佛典"),
+    ("西夏佛典對勘語料", "西夏佛典對勘語料"),
+    ("吉祥遍至", "《吉祥遍至口合本續》"),
+    ("大寶積經", "《大寶積經》西夏譯本"),
 ]
 
 
@@ -106,9 +146,139 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗷭𗑌"],
         "category": "tantra",
-        "sources": ["西夏佛典對勘語料", "《文殊真實名經》（張永富 2022）", "《大鵬展翅》（Kirill Solonin）"],
+        "sources": ["西夏佛典對勘語料", "《文殊真實名經》", "西夏藏傳新舊譯密咒文獻"],
         "note": "意譯藏語 rdo rje（石之王），為判定藏傳底本西夏佛經的典型「藏式詞」；對照漢式音譯 𗷭𗑌（kjĩ¹-kiej¹）。",
         "ma2022": True,
+    },
+    # === Mahāmudrā, Doxography (宗義學) & Dacheng Yaodao Miji Sino-Tangut-Tibetan Calques ===
+    {
+        "tangut": "𗆫𗤋",
+        "chinese": "無念；不作意",
+        "literal": "念無",
+        "tibetan": "yid la mi byed pa",
+        "sanskrit": "amanasikāra",
+        "english": "non-mentation; non-conceptualization (Mahāmudrā core practice)",
+        "style": "tibetan-calque",
+        "category": "meditation",
+        "sources": ["《大印究竟要集》", "西夏宗義學與德慧文獻"],
+        "note": "西夏大手印與宗義學體系最高階位核心術語，直譯藏語 yid la mi byed pa（梵 amanasikāra）。",
+    },
+    {
+        "tangut": "𗅆𘝦",
+        "chinese": "觀行；定行",
+        "literal": "觀＋行",
+        "tibetan": "sgom spyod",
+        "sanskrit": "bhāvanā-caryā",
+        "english": "meditative cultivation and conduct",
+        "style": "tibetan-calque",
+        "category": "meditation",
+        "sources": ["《大乘要道密集》西夏譯語", "《大印究竟要集》"],
+        "note": "《大乘要道密集》與西夏文密典共享譯語，對譯藏語 sgom spyod；與「見、行、定三法平等」並用。",
+    },
+    {
+        "tangut": "𘟀𗰜",
+        "chinese": "見宗；宗義",
+        "literal": "見＋宗",
+        "tibetan": "grub mtha'",
+        "sanskrit": "siddhānta",
+        "english": "philosophical tenet; doxography",
+        "style": "tibetan-calque",
+        "category": "texts",
+        "sources": ["《大乘要道密集》西夏譯語", "西夏宗義學與德慧文獻"],
+        "note": "對譯藏語 grub mtha'（宗義），另見藏式直譯 𗵆𗎘（成邊）與漢式譯語 𗱕𗰜（諸宗）。",
+    },
+    {
+        "tangut": "𗵆𗎘",
+        "chinese": "成邊；宗義（藏式直譯）",
+        "literal": "成＋邊",
+        "tibetan": "grub mtha'",
+        "sanskrit": "siddhānta",
+        "english": "established tenet; doxography (calque of grub mtha')",
+        "style": "bilingual-pair",
+        "pairedWith": ["𘟀𗰜", "𗱕𗰜"],
+        "category": "texts",
+        "sources": ["西夏宗義學與德慧文獻"],
+        "note": "逐字直譯藏語 grub（成）＋ mtha'（邊）；對照漢傳風格譯語 𗱕𗰜（諸宗）與 𘟀𗰜（見宗）。",
+    },
+    {
+        "tangut": "𘃺𗹬𗍱𘟣",
+        "chinese": "境識俱有（宗義學第一階位）",
+        "literal": "境＋識＋俱＋有",
+        "tibetan": "yul dang shes pa gnyis ka yod pa",
+        "english": "co-existence of object and consciousness (Vaibhāṣika/Sautrāntika tenet)",
+        "style": "general",
+        "category": "yogacara",
+        "sources": ["西夏宗義學與德慧文獻"],
+        "note": "西夏德慧宗義學四階判教第一重：境識俱有、境去識存、境識雙空、無念。",
+    },
+    {
+        "tangut": "𘃺𗳭𗹬𘆨",
+        "chinese": "境去識存（唯識宗義）",
+        "literal": "境＋去＋識＋存",
+        "english": "external object negated while consciousness remains (Yogācāra tenet)",
+        "style": "general",
+        "category": "yogacara",
+        "sources": ["西夏宗義學與德慧文獻"],
+        "note": "西夏德慧宗義學判教中概括唯識宗「無外境、唯有識」的核心術語。",
+    },
+    {
+        "tangut": "𘃺𗹬𘂚𗲠",
+        "chinese": "境識雙空（中觀宗義）",
+        "literal": "境＋識＋雙＋空",
+        "english": "emptiness of both object and consciousness (Madhyamaka tenet)",
+        "style": "general",
+        "category": "madhyamaka",
+        "sources": ["西夏宗義學與德慧文獻"],
+        "note": "西夏德慧宗義學判教中概括中觀宗「能取所取俱空」的核心術語。",
+    },
+    {
+        "tangut": "𗦳𗨙",
+        "chinese": "主授；灌頂（藏式意譯）",
+        "literal": "主＋授／受",
+        "tibetan": "dbang bskur",
+        "sanskrit": "abhiṣeka",
+        "english": "tantric empowerment; initiation (calque of dbang bskur)",
+        "style": "bilingual-pair",
+        "pairedWith": ["𗵣𗃊", "𗦳𗬩"],
+        "category": "tantra",
+        "sources": ["《大乘要道密集》西夏譯語", "《捺囉六法・六法自體要門》"],
+        "note": "仿譯藏語 dbang（主／自在）bskur（授），亦作 𗦳𗬩（主戒）；對照漢式意譯 𗵣𗃊（灌頂）。",
+    },
+    {
+        "tangut": "𗣼𘟙",
+        "chinese": "德王；至尊（藏式意譯）",
+        "literal": "德＋王",
+        "tibetan": "rje btsun",
+        "sanskrit": "bhaṭṭāraka / bhaṭṭārikā",
+        "english": "Venerable Lord / Lady (honorific for tantric deities & masters)",
+        "style": "tibetan-calque",
+        "category": "tantra",
+        "sources": ["《大乘要道密集》西夏譯語"],
+        "note": "對譯藏語 rje btsun（至尊），如德王救度天母 𗣼𘟙𗏕𘖗𘓱𗴺（rje btsun sgrol ma lha mo）。",
+    },
+    {
+        "tangut": "𗹙𘎳𗎭",
+        "chinese": "生法宮；法源宮",
+        "literal": "法＋生＋宮",
+        "tibetan": "chos 'byung",
+        "sanskrit": "dharmodaya",
+        "english": "source of phenomena; inverted triangular tantric mandala matrix",
+        "style": "tibetan-calque",
+        "category": "tantra",
+        "sources": ["《大乘要道密集》西夏譯語", "《捺囉六法・六法自體要門》"],
+        "note": "直譯藏語 chos 'byung（法生源），密乘壇城觀修核心象徵「生法宮」。",
+    },
+    {
+        "tangut": "𘄴𗑾",
+        "chinese": "要門；劑門；口訣",
+        "literal": "要＋門",
+        "tibetan": "man ngag / gdams ngag",
+        "sanskrit": "upadeśa",
+        "english": "pith instruction; esoteric oral instruction",
+        "style": "tibetan-calque",
+        "category": "tantra",
+        "sources": ["《大乘要道密集》西夏譯語", "《捺囉六法・六法自體要門》", "《大印究竟要集》"],
+        "note": "對譯藏語 man ngag（口訣／要門），《大乘要道密集》漢譯中常音譯「𘄴 tshji¹」而作「劑門」。",
     },
     {
         "tangut": "𗷭𗑌",
@@ -1250,6 +1420,8 @@ BUDDHIST_KEYWORDS = [
     "無分別", "无分别", "戲論", "戏论", "顛倒", "颠倒", "無常", "无常", "無我", "无我", "苦諦", "苦谛",
     "集諦", "集谛", "滅諦", "灭谛", "道諦", "道谛", "四諦", "四谛", "四聖諦", "八正道", "三十七道品",
     "六度", "布施", "持戒", "忍辱", "精進", "精进", "禪定", "禅定", "等持", "三摩地", "三昧", "止觀", "止观",
+    "無念", "无念", "觀行", "观行", "境識", "境识", "見宗", "见宗", "宗義", "宗义", "諸宗", "诸宗",
+    "成邊", "成边", "生法宮", "生法宫", "主授", "主戒", "德王", "至尊", "劑門", "剂门", "大印", "返本還源",
     "奢摩他", "毗缽舍那", "方便", "慈悲", "大悲", "大慈", "四無量", "四无量", "菩提心", "發心", "发心",
     "迴向", "回向", "隨喜", "随喜", "懺悔", "忏悔", "清淨", "清净", "無漏", "无漏", "有漏", "無為", "无为",
     "有為", "有为", "平等", "莊嚴", "庄严", "功德", "福德", "善根", "資糧", "资粮", "波羅蜜多",
@@ -1362,22 +1534,99 @@ SANSKRIT_HINT_RE = re.compile(
 
 
 def classify_category(text: str) -> str:
+    """
+    Classify into the 9 objective scholarly Buddhist-studies categories:
+      tantra (密教), madhyamaka (中觀), pramana (因明量論), yogacara (唯識法相),
+      vinaya (戒律), meditation (禪定), terms (基本名相), texts (經論), common (佛典常用詞).
+    """
     t = text.lower()
-    if any(k in t for k in ["正理", "量論", "量论", "現量", "现量", "比量", "相屬", "相属", "遍充", "因明", "二諦", "二谛", "勝義", "胜义", "世俗", "中觀", "中观", "應成", "自續", "pramāṇa", "pramana", "nyāya", "tshad ma", "rigs pa", "madhyamaka", "sambandha", "pratyakṣa", "anumāna", "satyadvaya", "名言", "遮遣", "自證", "自证"]):
+    if any(k in t for k in [
+        "正理", "量論", "量论", "現量", "现量", "比量", "相屬", "相属", "遍充", "因明",
+        "宗因喻", "能立", "所立", "能遍", "所遍", "遮遣", "他遮", "自證", "自证", "無遮", "非遮",
+        "pramāṇa", "pramana", "nyāya", "nyaya", "tshad ma", "rigs pa", "sambandha", "pratyakṣa", "anumāna",
+    ]):
         return "pramana"
-    if any(k in t for k in ["金剛", "金刚", "石王", "密", "咒", "陀羅尼", "陀罗尼", "真言", "本續", "本续", "續部", "要門", "要门", "口訣", "口诀", "灌頂", "灌顶", "壇城", "曼荼羅", "儀軌", "仪轨", "空行", "亥母", "大圓滿", "大圆满", "大手印", "六法", "拙火", "幻身", "中陰", "中阴", "頗瓦", "悉地", "成就", "伏藏", "加持", "準提", "五部", "天杖", "顱器", "vajra", "tantra", "mantra", "dhāraṇī", "ḍākinī", "dakini", "siddhi", "maṇḍala", "upadeśa", "rdo rje", "man ngag", "mkha' 'gro", "rdzogs"]):
+    if any(k in t for k in [
+        "中觀", "中观", "中道", "應成", "应成", "自續", "自续", "二諦", "二谛", "勝義", "胜义",
+        "世俗諦", "世俗谛", "空性", "無自性", "无自性", "畢竟空", "毕竟空", "戲論", "戏论", "離戲",
+        "般若", "波羅蜜", "波罗蜜", "到彼岸", "勝慧", "胜慧", "體性", "体性", "無生", "无生", "不生不滅", "不生不灭",
+        "緣起", "缘起", "無相", "无相", "無所得", "无所得", "實相", "实相", "法性", "真如", "空寂",
+        "madhyamaka", "śūnyatā", "sunyata", "svabhāva", "satyadvaya", "prajñā", "prajna",
+        "stong pa", "rang bzhin", "bden pa", "shes rab", "ma skyes", "anutpāda",
+    ]):
+        return "madhyamaka"
+    if any(k in t for k in [
+        "唯識", "唯识", "法相", "阿賴耶", "阿赖耶", "藏識", "藏识", "末那", "轉依", "转依",
+        "三性", "遍計", "遍计", "依他起", "圓成實", "圆成实", "境識", "境识", "五蘊", "五蕴",
+        "十二處", "十二处", "十八界", "心所", "心王", "煩惱", "烦恼", "隨煩惱", "業力", "业力",
+        "阿毗達磨", "阿毗达磨", "俱舍", "名色", "識蘊", "识蕴", "受想行識", "無為", "无为", "有為", "有为",
+        "有漏", "無漏", "无漏", "種子", "种子", "心意識", "顛倒", "颠倒", "無明", "无明", "我執", "法執",
+        "yogācāra", "abhidharma", "skandha", "vijñāna", "vijnana", "kleśa", "klesa",
+        "phung po", "nyon mongs", "rnam shes", "'dus ma byas", "'dus byas", "tshor ba",
+    ]):
+        return "yogacara"
+    if any(k in t for k in [
+        "金剛", "金刚", "石王", "密", "咒", "陀羅尼", "陀罗尼", "真言", "本續", "本续", "續部",
+        "要門", "要门", "口訣", "口诀", "灌頂", "灌顶", "壇城", "坛城", "曼荼羅", "曼荼罗", "儀軌", "仪轨",
+        "空行", "亥母", "大圓滿", "大圆满", "大手印", "大印", "六法", "拙火", "幻身", "光明", "中陰", "中阴",
+        "中有", "頗瓦", "遷識", "迁识", "氣脈", "气脉", "明點", "明点", "脈輪", "脉轮", "生起次第", "圓滿次第",
+        "三昧耶", "誓句", "悉地", "成就", "伏藏", "加持", "準提", "五部", "天杖", "顱器", "鈴杵", "火供", "護摩",
+        "vajra", "tantra", "mantra", "dhāraṇī", "dharani", "ḍākinī", "dakini", "siddhi", "maṇḍala",
+        "mandala", "upadeśa", "rdo rje", "man ngag", "mkha' 'gro", "rdzogs", "rgyud", "dkyil 'khor",
+        "dbang bskur", "gtum mo", "sgyu lus", "bar do", "'pho ba", "phyag rgya", "gsang",
+    ]):
         return "tantra"
-    if any(k in t for k in ["契經", "契经", "佛經", "佛经", "論典", "教制", "經論", "經題", "注疏", "釋論", "法華經", "華嚴經", "心經", "大般若", "真實名", "八千頌", "功德寶集", "正理一滴", "令照體性", "現觀莊嚴", "sūtra", "sutra", "śāstra", "sastra", "bstan bcos", "mdo", "《"]):
-        return "scripture"
-    if any(k in t for k in ["阿修羅", "阿修罗", "非天", "乾闥婆", "乾闼婆", "食香", "羅剎", "罗刹", "魅鬼", "藥叉", "药叉", "夜叉", "施礙", "施碍", "緊那羅", "紧那罗", "人非人", "迦樓羅", "迦楼罗", "金翅鳥", "金翅鸟", "摩睺羅伽", "須彌", "须弥", "妙高", "天龍", "龍王", "龙王", "魔羅", "魔王", "地獄", "地狱", "餓鬼", "饿鬼", "畜生", "六道", "三界", "娑婆", "淨土", "净土", "極樂", "极乐", "大千", "世界", "有情", "眾生", "众生", "俱胝", "那由他", "剎那", "輪迴", "轮回", "asura", "gandharva", "rākṣasa", "yakṣa", "kiṃnara", "garuḍa", "sumeru", "koṭi", "nayuta", "hāritī", "奪母", "夺母", "鬼子母", "sems can", "lha ma yin"]):
-        return "cosmology"
-    if any(k in t for k in ["比丘", "苾芻", "善起", "沙門", "沙门", "優婆塞", "優婆夷", "上師", "上师", "國師", "国师", "帝師", "帝师", "阿闍梨", "僧", "戒律", "頂禮", "顶礼", "敬禮", "敬礼", "禮敬", "供養", "供养", "功德", "福德", "布施", "持戒", "忍辱", "精進", "精进", "發願", "大願", "迴向", "回向", "隨喜", "懺悔", "皈依", "歸依", "佛塔", "造塔", "舍利", "宣說", "宣说", "受持", "讀誦", "善知識", "bhikṣu", "upāsaka", "sangha", "guru", "pūjā", "stūpa", "dge slong", "bla ma"]):
-        return "sangha"
-    if any(k in t for k in ["如來", "如来", "世尊", "薄伽梵", "出有壞", "出有坏", "明滿", "明满", "佛陀", "菩薩", "菩萨", "勇識", "勇识", "摩訶薩", "文殊", "觀世音", "觀音", "普賢", "彌勒", "阿彌陀", "釋迦", "毗盧遮那", "藥師", "迦葉", "護光", "阿難", "舍利弗", "須菩提", "阿羅漢", "羅漢", "獨覺", "辟支佛", "聲聞", "正覺", "正觉", "善逝", "佛母", "佛子", "諸佛", "诸佛", "三寶", "三宝", "buddha", "bodhisattva", "tathāgata", "bhagavat", "arhat", "kāśyapa", "mañjuśrī", "avalokiteśvara", "vairocana", "sangs rgyas", "bcom ldan"]):
-        return "deity"
-    if any(k in t for k in ["語法", "助詞", "具格", "作格", "後置", "陀羅尼對音", "藏式語法"]):
-        return "grammar_dharani"
-    return "prajna"
+    if any(k in t for k in [
+        "禪定", "禅定", "禪宗", "禅宗", "等持", "三摩地", "三昧", "止觀", "止观", "奢摩他", "毗缽舍那",
+        "寂止", "勝觀", "胜观", "無念", "无念", "觀行", "观行", "觀修", "观修", "禪修", "禅修", "靜慮", "静虑",
+        "入定", "出定", "四禪", "四禅", "定慧", "明心見性", "samādhi", "samadhi", "dhyāna", "dhyana",
+        "śamatha", "vipaśyanā", "ting nge 'dzin", "bsam gtan", "zhi gnas", "lhag mthong", "yid la mi byed",
+    ]):
+        return "meditation"
+    if any(k in t for k in [
+        "比丘", "苾芻", "善起", "沙門", "沙门", "優婆塞", "優婆夷", "戒律", "持戒", "受戒", "毗奈耶",
+        "律藏", "波羅提木叉", "出家", "剃度", "僧伽", "僧眾", "僧众", "僧團", "僧团", "寺院", "精舍",
+        "伽藍", "伽蓝", "齋戒", "斋戒", "袈裟", "法衣", "缽盂", "錫杖", "懺悔", "忏悔", "清淨戒", "三學",
+        "vinaya", "śīla", "sila", "bhikṣu", "bhiksu", "upāsaka", "sangha", "saṅgha", "dge slong", "'dul ba", "tshul khrims",
+    ]):
+        return "vinaya"
+    if any(k in t for k in [
+        "《", "契經", "契经", "佛經", "佛经", "論典", "论典", "教制", "經論", "经论", "經題", "注疏",
+        "釋論", "释论", "疏鈔", "法華經", "華嚴經", "心經", "金剛經", "大般若", "真實名", "八千頌",
+        "功德寶集", "正理一滴", "令照體性", "現觀莊嚴", "宗義", "宗义", "諸宗", "诸宗",
+        "sūtra", "sutra", "śāstra", "sastra", "bstan bcos", "mdo", "grub mtha'",
+    ]):
+        return "texts"
+    if any(k in t for k in [
+        "如來", "如来", "世尊", "薄伽梵", "出有壞", "出有坏", "明滿", "明满", "佛陀", "菩薩", "菩萨",
+        "勇識", "勇识", "摩訶薩", "文殊", "觀世音", "觀音", "普賢", "彌勒", "阿彌陀", "釋迦", "毗盧遮那",
+        "藥師", "迦葉", "護光", "阿難", "舍利弗", "須菩提", "阿羅漢", "羅漢", "獨覺", "辟支佛", "聲聞",
+        "正覺", "正觉", "善逝", "佛母", "三寶", "三宝", "菩提", "涅槃", "法身", "報身", "化身", "法界",
+        "真如", "四諦", "六度", "布施", "忍辱", "精進", "方便", "慈悲", "阿修羅", "乾闥婆", "羅剎",
+        "藥叉", "夜叉", "緊那羅", "迦樓羅", "須彌", "三界", "六道", "輪迴", "上師", "國師", "佛塔", "舍利",
+        "buddha", "bodhisattva", "tathāgata", "bhagavat", "arhat", "nirvāṇa", "dharma", "sangs rgyas", "bcom ldan", "byang chub",
+    ]):
+        return "terms"
+    return "common"
+
+
+LEGACY_CAT_MAP = {
+    "tantra": "tantra",
+    "madhyamaka": "madhyamaka",
+    "pramana": "pramana",
+    "yogacara": "yogacara",
+    "vinaya": "vinaya",
+    "meditation": "meditation",
+    "terms": "terms",
+    "texts": "texts",
+    "common": "common",
+    "scripture": "texts",
+    "deity": "terms",
+    "cosmology": "terms",
+    "sangha": "vinaya",
+    "prajna": "madhyamaka",
+    "grammar_dharani": "tantra",
+}
 
 
 def detect_style(tangut: str, gloss: str, tibetan: str, sanskrit: str) -> str:
@@ -1554,22 +1803,122 @@ def main() -> None:
         rec["english"] = item.get("english", "")
         rec["style"] = item.get("style", "general")
         rec["pairedWith"] = list(item.get("pairedWith", []))
-        rec["category"] = item.get("category", "prajna")
+        raw_cat = item.get("category", "")
+        combined_cur = f"{item['chinese']} {item.get('literal','')} {item.get('tibetan','')} {item.get('sanskrit','')} {item.get('note','')}"
+        rec["category"] = classify_category(combined_cur) if raw_cat in ("", "prajna", "deity", "sangha", "cosmology") else LEGACY_CAT_MAP.get(raw_cat, classify_category(combined_cur))
         rec["ma2022"] = bool(item.get("ma2022", False))
         rec["note"] = item.get("note", "")
         for s in item.get("sources", []):
-            rec["sources"][s] += 10
+            rec["sources"][sanitize_source(s)] += 10
         rec["freq"] += 10
 
-    # 2. Mine gloss_cache.json (Buddhist corpora)
+    # 1b. Mine top-level curated Tibetan-Tangut-Sanskrit-Chinese glossaries in Vyutpatti-Library
+    # (a) namasamgiti_app2_4lang_glossary.md (204 4-language entries)
+    nama_path = lib_dir / "namasamgiti_app2_4lang_glossary.md"
+    if nama_path.exists():
+        mined_nama = 0
+        for ln in nama_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if not ln.startswith("|"):
+                continue
+            cols = [c.strip().strip("`* ") for c in ln.strip("|").split("|")]
+            if len(cols) < 6 or not cols[0].isdigit():
+                continue
+            txg_variants = [v.strip() for v in re.split(r"[/／、]", cols[1]) if v.strip()]
+            tib_w = cols[3].strip("` ")
+            zh_g = clean_gloss_text(cols[4])
+            skt_i = cols[5].strip("* ")
+            if not zh_g and not skt_i:
+                continue
+            for v_str in txg_variants:
+                w = "".join(TANGUT_SPAN_RE.findall(v_str))
+                if len(w) < 2 or len(w) > 10:
+                    continue
+                rec = ensure_entry(w)
+                rec["freq"] += 4
+                rec["sources"]["《文殊真實名經》"] += 4
+                if zh_g:
+                    rec["chinese_counts"][zh_g] += 8
+                if tib_w and not rec["tibetan"]:
+                    rec["tibetan"] = tib_w
+                if skt_i and not rec["sanskrit"]:
+                    rec["sanskrit"] = skt_i
+                mined_nama += 1
+        print(f"Mined {mined_nama} 4-language entries from namasamgiti_app2_4lang_glossary.md.")
+
+    # (b) naro_six_yogas_tantric_glossary.md (104 tantric entries)
+    naro_path = lib_dir / "naro_six_yogas_tantric_glossary.md"
+    if naro_path.exists():
+        mined_naro = 0
+        for ln in naro_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if not ln.startswith("|"):
+                continue
+            cols = [c.strip().strip("`* ") for c in ln.strip("|").split("|")]
+            if len(cols) < 5 or cols[0] in ("西夏文", "---", ":---"):
+                continue
+            txg_variants = [v.strip() for v in re.split(r"[/／、]", cols[0]) if v.strip()]
+            zh_g = clean_gloss_text(cols[2])
+            tib_w = cols[3].strip("` ")
+            skt_i = cols[4].strip("* ")
+            note_s = cols[5].strip() if len(cols) > 5 else ""
+            for v_str in txg_variants:
+                w = "".join(TANGUT_SPAN_RE.findall(v_str))
+                if len(w) < 2 or len(w) > 10:
+                    continue
+                rec = ensure_entry(w)
+                rec["freq"] += 4
+                rec["sources"]["《捺囉六法・六法自體要門》"] += 4
+                if zh_g:
+                    rec["chinese_counts"][zh_g] += 8
+                if tib_w and not rec["tibetan"]:
+                    rec["tibetan"] = tib_w
+                if skt_i and not rec["sanskrit"]:
+                    rec["sanskrit"] = skt_i
+                if note_s and not rec["note"]:
+                    rec["note"] = note_s[:140]
+                mined_naro += 1
+        print(f"Mined {mined_naro} tantric entries from naro_six_yogas_tantric_glossary.md.")
+
+    # (c) xiazang_buddhist_glossary_ocr.json (1,056 Tibetan-Tangut Buddhist compounds)
+    xz_path = lib_dir / "xiazang_buddhist_glossary_ocr.json"
+    if xz_path.exists():
+        mined_xz = 0
+        try:
+            xz = json.loads(xz_path.read_text(encoding="utf-8"))
+            for item in xz.get("compounds", []):
+                w = "".join(TANGUT_SPAN_RE.findall(str(item.get("tangut") or "")))
+                if len(w) < 2 or len(w) > 6:
+                    continue
+                tib_w = str(item.get("wylie") or "").strip()
+                zh_raw = str(item.get("zh") or item.get("raw_zh") or "").strip()
+                # Strip editorial/OCR commentary notes appended after Chinese comma
+                zh_raw = re.sub(r"[，,](?:[^，,]{0,4}(?:本義|本义|對譯|对译|原|按|見|见|參|参|同義|互注|即指|意指)).*$", "", zh_raw).strip()
+                zh_g = clean_gloss_text(zh_raw)
+                if not zh_g and not tib_w:
+                    continue
+                if zh_g and (len(zh_g) > 28 or GRAMMAR_NOISE_RE.match(zh_g) or zh_g in SECULAR_STOP_GLOSSES):
+                    continue
+                rec = ensure_entry(w)
+                rec["freq"] += 3
+                rec["sources"]["夏藏佛典對譯詞彙表"] += 3
+                if zh_g and re.search(r"[\u4e00-\u9fff]", zh_g):
+                    rec["chinese_counts"][zh_g] += 6
+                if tib_w and not rec["tibetan"]:
+                    rec["tibetan"] = tib_w[:80]
+                mined_xz += 1
+        except Exception as exc:
+            print(f"Warning: failed reading xiazang glossary: {exc}")
+        print(f"Mined {mined_xz} Tibetan-Tangut Buddhist compounds from xiazang_buddhist_glossary_ocr.json.")
+
+    # 2. Mine gloss_cache.json (Buddhist corpora — supports V3 standalone & V4 clitic-attached tokens)
     gc_path = lib_dir / "gloss_cache.json"
     BUDDHIST_SRC_MARKERS = [
         "大鵬展翅", "五部法界", "華嚴經", "Инв.No.2821", "真實名經", "大般若",
         "俄藏15", "馬洲洋", "Zhouyang Ma", "捺囉六法", "居庸關", "Инв.No.6776",
         "令照體性", "八千頌", "功德寶集偈", "法華經", "守護大千", "Enbo Hu",
         "海龍王", "妙法蓮華心經", "Atis", "真歇清了", "西夏文初阶", "Tangut Primer",
-        "西夏語語法導論",
+        "西夏語語法導論", "大印", "德慧", "大乘要道",
     ]
+    V4_STRIP_CLITICS = set("𗫂𗗙𗳒𗖵𘕿𘋩𗅁𘂤𗀔𗯴𗏣𘂆𘃞𗗂𘄢𗌭𘅍𘆄𗱕𗇋𘏚𗦇")
     if gc_path.exists():
         gc = json.loads(gc_path.read_text(encoding="utf-8"))
         mined_gc = 0
@@ -1598,22 +1947,28 @@ def main() -> None:
                         c_toks = glc.split()
                     if len(a_toks) == len(c_toks):
                         for at, ct_raw in zip(a_toks, c_toks):
-                            # Skip morpheme-attached tokens like 𗯵𘟣𗰛-𗗙 unless split cleanly
+                            # Strip V4 attached enclitics (=TOP, =OBJ, =ERG, =INS, =LOC, =GEN, =PL, =FOC) cleanly
+                            ct_core = ct_raw
                             clean_w = "".join(TANGUT_SPAN_RE.findall(at))
+                            if "=" in ct_raw and len(clean_w) >= 3:
+                                parts_c = ct_raw.split("=")
+                                ct_core = parts_c[0]
+                                n_drop = len(parts_c) - 1
+                                while n_drop > 0 and len(clean_w) > 2 and clean_w[-1] in V4_STRIP_CLITICS:
+                                    clean_w = clean_w[:-1]
+                                    n_drop -= 1
                             if len(clean_w) < 2 or len(clean_w) > 10:
                                 continue
-                            # Check for Tibetan/Sanskrit hints inside the gloss token
-                            tib_m = WYLIE_HINT_RE.search(ct_raw) or TIBETAN_RE.search(ct_raw)
-                            skt_m = SANSKRIT_HINT_RE.search(ct_raw)
+                            tib_m = WYLIE_HINT_RE.search(ct_core) or TIBETAN_RE.search(ct_core)
+                            skt_m = SANSKRIT_HINT_RE.search(ct_core)
                             tib_str = tib_m.group(0).strip() if tib_m else ""
                             skt_str = skt_m.group(0).strip() if skt_m else ""
-                            ct = clean_gloss_text(ct_raw)
+                            ct = clean_gloss_text(ct_core)
                             if not is_clean_buddhist_gloss(clean_w, ct, tib_str, skt_str):
                                 continue
                             rec = ensure_entry(clean_w)
                             rec["freq"] += 1
                             rec["sources"][clean_src] += 1
-                            # If purely ASCII English/Sanskrit gloss, store in english/sanskrit rather than chinese
                             if re.search(r"[\u4e00-\u9fff]", ct):
                                 rec["chinese_counts"][ct] += 1
                             else:
@@ -1626,7 +1981,6 @@ def main() -> None:
                             if skt_str and not rec["sanskrit"]:
                                 rec["sanskrit"] = skt_str
                             if rec["example"] is None and ft and len(gla) <= 90:
-                                # Keep example strictly clean (no raw OCR draft tag)
                                 if "OCR 預標註草稿" not in ft and "[?]" not in gla:
                                     rec["example"] = {
                                         "tangut": gla.replace(" ", "")[:60],
@@ -1637,95 +1991,178 @@ def main() -> None:
                     gla = glb = glc = ft = None
         print(f"Mined {mined_gc} Buddhist token attestations from gloss_cache.json.")
 
-    # 3. Mine Buddhist Reader documents (documents/*/bilingual.md)
+    # 3. Mine ALL Buddhist & Tangut philology Reader documents (documents/*/bilingual.md)
+    #    Supports BOTH forward Tangut(Chinese), reverse Chinese(Tangut), AND Markdown tables!
     doc_dir = lib_dir / "documents"
-    bud_doc_ids = [
-        "doc-027b57b6-7",
-        "docx-solonin-wang-2025-zhenxie-qingliao",
-        "docx-wulei-fajie",
-        "pdf-968d0cc5-f",
-        "pdf-ma-2021-nyayabindu",
-        "pdf-ma-2023-buddhist-revolution",
-        "pdf-ma-2023-gsang-phu-madhyamaka",
-        "pdf-ma-2023-seven-treatises-dharmakirti",
-        "pdf-ma-2024-gsang-phu-satyadvayavatara",
-        "pdf-ma-2025-1502-pillars",
-        "pdf-ma-2025-brp15-speculative-thinking",
-        "pdf-ma-2025-iabs-scholasticism",
-        "pdf-ma-chutan-zhengli-chuyi-zhian",
-        "pdf-ma-jiyue-2023-astasahasrika",
-        "pdf-ma-xixiawen-chujie",
-        "pdf-phd-cihang-2023-naro-six-yogas",
-        "pdf-phd-hu-2025-seven-tathagatas",
-        "pdf-phd-zhang-2022-namasamgiti",
-        "pdf-solonin-dapeng",
-        "pdf-tangprimer-yj",
-    ]
+    SKIP_SECULAR_DOCS = {"docx-shierguo", "pdf-ba-zhang-enfu-2025-shierguo", "pdf-leilin-quanwen-luwen", "pdf-phd-gao-2025-lunyu"}
     mined_docs = 0
-    for did in bud_doc_ids:
-        fp = doc_dir / did / "bilingual.md"
-        if not fp.exists():
-            continue
-        clean_src = sanitize_source(did)
-        txt = fp.read_text(encoding="utf-8", errors="ignore")
-        for m in PAIR_RE.finditer(txt):
-            w = m.group(1)
-            raw_g = m.group(2).strip()
-            if "CMap" in raw_g or "損毀" in raw_g or "见上" in raw_g or "见下" in raw_g or "同上" in raw_g:
+    if doc_dir.exists():
+        for doc_path in sorted(doc_dir.iterdir()):
+            if not doc_path.is_dir():
                 continue
-            if re.match(r"^[0-9\.\-,\s:：]+$", raw_g):
+            did = doc_path.name
+            if did.startswith("dw-") or did in SKIP_SECULAR_DOCS:
                 continue
-            # Also peek at 40 chars after the match for Tibetan/Sanskrit equivalents
-            ctx = txt[m.end() : m.end() + 60]
-            tib_m = WYLIE_HINT_RE.search(raw_g) or WYLIE_HINT_RE.search(ctx)
-            skt_m = SANSKRIT_HINT_RE.search(raw_g) or SANSKRIT_HINT_RE.search(ctx)
-            tib_str = tib_m.group(0).strip() if tib_m else ""
-            skt_str = skt_m.group(0).strip() if skt_m else ""
-            # Take primary Chinese meaning before comma/explanation if long
-            g_clean = clean_gloss_text(raw_g)
-            # Split off long footnote explanations after ，or ；if over 30 chars
-            if len(g_clean) > 28:
-                first_part = re.split(r"[，,。；;]", g_clean)[0].strip()
-                if len(first_part) >= 2:
-                    g_clean = first_part
-            if not is_clean_buddhist_gloss(w, g_clean, tib_str, skt_str):
+            fp = doc_path / "bilingual.md"
+            if not fp.exists():
                 continue
-            # Require at least one Chinese char OR recognized Buddhist English/Sanskrit term
-            if not re.search(r"[\u4e00-\u9fff]", g_clean) and not BUDDHIST_KW_RE.search(g_clean):
+            clean_src = sanitize_source(did)
+            txt = fp.read_text(encoding="utf-8", errors="ignore")
+            if not TANGUT_CHAR_RE.search(txt):
                 continue
-            rec = ensure_entry(w)
-            rec["freq"] += 1
-            rec["sources"][clean_src] += 1
-            if re.search(r"[\u4e00-\u9fff]", g_clean):
-                rec["chinese_counts"][g_clean] += 1
-            elif not rec["english"]:
-                rec["english"] = g_clean
-            if tib_str and not rec["tibetan"]:
-                rec["tibetan"] = tib_str
-            if skt_str and not rec["sanskrit"]:
-                rec["sanskrit"] = skt_str
-            mined_docs += 1
-    print(f"Mined {mined_docs} inline Buddhist Tangut(gloss) attestations from reader documents.")
 
-    # 4. Mine grammar_kb.json Buddhist lexicon rules
+            # 3a. Forward pattern: Tangut (gloss)
+            for m in PAIR_RE.finditer(txt):
+                w = m.group(1)
+                raw_g = m.group(2).strip()
+                if any(bad in raw_g for bad in ("CMap", "損毀", "见上", "见下", "同上", "見上", "見下", "頁", "页")):
+                    continue
+                if re.match(r"^[0-9\.\-,\s:：]+$", raw_g):
+                    continue
+                ctx = txt[m.end() : m.end() + 60]
+                tib_m = WYLIE_HINT_RE.search(raw_g) or WYLIE_HINT_RE.search(ctx)
+                skt_m = SANSKRIT_HINT_RE.search(raw_g) or SANSKRIT_HINT_RE.search(ctx)
+                tib_str = tib_m.group(0).strip() if tib_m else ""
+                skt_str = skt_m.group(0).strip() if skt_m else ""
+                g_clean = clean_gloss_text(raw_g)
+                if len(g_clean) > 28:
+                    first_part = re.split(r"[，,。；;]", g_clean)[0].strip()
+                    if len(first_part) >= 2:
+                        g_clean = first_part
+                if not is_clean_buddhist_gloss(w, g_clean, tib_str, skt_str):
+                    continue
+                if not re.search(r"[\u4e00-\u9fff]", g_clean) and not BUDDHIST_KW_RE.search(g_clean):
+                    continue
+                rec = ensure_entry(w)
+                rec["freq"] += 1
+                rec["sources"][clean_src] += 1
+                if re.search(r"[\u4e00-\u9fff]", g_clean):
+                    rec["chinese_counts"][g_clean] += 1
+                elif not rec["english"]:
+                    rec["english"] = g_clean
+                if tib_str and not rec["tibetan"]:
+                    rec["tibetan"] = tib_str
+                if skt_str and not rec["sanskrit"]:
+                    rec["sanskrit"] = skt_str
+                mined_docs += 1
+
+            # 3b. Reverse pattern: Chinese / 「Chinese」 / 《Title》 (Tangut [, Tibetan/Sanskrit])
+            for m in REV_PAIR_RE.finditer(txt):
+                raw_zh = m.group(1).strip()
+                w = m.group(2).strip()
+                extra = (m.group(3) or "").strip()
+                g_clean = clean_gloss_text(raw_zh)
+                # Strip leading non-term Chinese glue words like "即", "的", "为", "称", "谓", "曰", "作", "译"
+                g_clean = re.sub(r"^(?:所謂|所谓|即為|即为|稱為|称为|譯作|译作|譯為|译为|作|謂|谓|為|为|即|的|之|其|此|該|该|與|与|及|或)", "", g_clean).strip()
+                if len(g_clean) < 2 or len(g_clean) > 16:
+                    continue
+                ctx = extra + " " + txt[m.end() : m.end() + 50]
+                tib_m = WYLIE_HINT_RE.search(ctx)
+                skt_m = SANSKRIT_HINT_RE.search(ctx)
+                tib_str = tib_m.group(0).strip() if tib_m else ""
+                skt_str = skt_m.group(0).strip() if skt_m else ""
+                if not is_clean_buddhist_gloss(w, g_clean, tib_str, skt_str):
+                    continue
+                rec = ensure_entry(w)
+                rec["freq"] += 1
+                rec["sources"][clean_src] += 1
+                rec["chinese_counts"][g_clean] += 2
+                if tib_str and not rec["tibetan"]:
+                    rec["tibetan"] = tib_str
+                if skt_str and not rec["sanskrit"]:
+                    rec["sanskrit"] = skt_str
+                mined_docs += 1
+    print(f"Mined {mined_docs} inline Buddhist attestations (forward + reverse) across all reader documents.")
+
+    # 4. Mine grammar_kb.json Buddhist lexicon & syntax rules (reads `rule` + `title` + `summary`, forward + reverse)
     gkb_path = lib_dir / "grammar_kb.json"
     if gkb_path.exists():
         gkb = json.loads(gkb_path.read_text(encoding="utf-8"))
         mined_gkb = 0
         for r in gkb.get("rules", []):
             title = str(r.get("title") or "")
+            body = str(r.get("rule") or "")
             summary = str(r.get("summary") or "")
             src_raw = str(r.get("source") or r.get("sourceId") or "")
-            blob = f"{title} {summary}"
+            blob = f"{title} {body} {summary}"
+            if not TANGUT_CHAR_RE.search(blob):
+                continue
             for m in PAIR_RE.finditer(blob):
                 w = m.group(1)
                 raw_g = m.group(2).strip()
-                tib_m = WYLIE_HINT_RE.search(blob)
-                skt_m = SANSKRIT_HINT_RE.search(blob)
+                ctx = raw_g + " " + blob[m.end() : m.end() + 55]
+                tib_m = WYLIE_HINT_RE.search(ctx)
+                skt_m = SANSKRIT_HINT_RE.search(ctx)
                 tib_str = tib_m.group(0).strip() if tib_m else ""
                 skt_str = skt_m.group(0).strip() if skt_m else ""
                 g_clean = clean_gloss_text(raw_g)
                 if len(g_clean) > 28:
+                    g_clean = re.split(r"[，,。；;]", g_clean)[0].strip()
+                if not is_clean_buddhist_gloss(w, g_clean, tib_str, skt_str):
+                    continue
+                rec = ensure_entry(w)
+                rec["freq"] += 2
+                rec["sources"][sanitize_source(src_raw)] += 1
+                if re.search(r"[\u4e00-\u9fff]", g_clean):
+                    rec["chinese_counts"][g_clean] += 2
+                if tib_str and not rec["tibetan"]:
+                    rec["tibetan"] = tib_str
+                if skt_str and not rec["sanskrit"]:
+                    rec["sanskrit"] = skt_str
+                mined_gkb += 1
+            for m in REV_PAIR_RE.finditer(blob):
+                raw_zh = m.group(1).strip()
+                w = m.group(2).strip()
+                extra = (m.group(3) or "").strip()
+                g_clean = clean_gloss_text(raw_zh)
+                g_clean = re.sub(r"^(?:所謂|所谓|即為|即为|稱為|称为|譯作|译作|譯為|译为|作|謂|谓|為|为|即|的|之|其|此|該|该|與|与|及|或)", "", g_clean).strip()
+                if len(g_clean) < 2 or len(g_clean) > 16:
+                    continue
+                ctx = extra + " " + blob[m.end() : m.end() + 50]
+                tib_m = WYLIE_HINT_RE.search(ctx)
+                skt_m = SANSKRIT_HINT_RE.search(ctx)
+                tib_str = tib_m.group(0).strip() if tib_m else ""
+                skt_str = skt_m.group(0).strip() if skt_m else ""
+                if not is_clean_buddhist_gloss(w, g_clean, tib_str, skt_str):
+                    continue
+                rec = ensure_entry(w)
+                rec["freq"] += 2
+                rec["sources"][sanitize_source(src_raw)] += 1
+                rec["chinese_counts"][g_clean] += 2
+                if tib_str and not rec["tibetan"]:
+                    rec["tibetan"] = tib_str
+                if skt_str and not rec["sanskrit"]:
+                    rec["sanskrit"] = skt_str
+                mined_gkb += 1
+            for m in ARROW_ZH_TXG_RE.finditer(blob):
+                g_clean = clean_gloss_text(m.group(1))
+                w = m.group(2).strip()
+                extra = (m.group(3) or "").strip()
+                tib_m = WYLIE_HINT_RE.search(extra)
+                skt_m = SANSKRIT_HINT_RE.search(extra)
+                tib_str = tib_m.group(0).strip() if tib_m else ""
+                skt_str = skt_m.group(0).strip() if skt_m else ""
+                if not is_clean_buddhist_gloss(w, g_clean, tib_str, skt_str):
+                    continue
+                rec = ensure_entry(w)
+                rec["freq"] += 2
+                rec["sources"][sanitize_source(src_raw)] += 1
+                rec["chinese_counts"][g_clean] += 2
+                if tib_str and not rec["tibetan"]:
+                    rec["tibetan"] = tib_str
+                if skt_str and not rec["sanskrit"]:
+                    rec["sanskrit"] = skt_str
+                mined_gkb += 1
+            for m in ARROW_TXG_ZH_RE.finditer(blob):
+                w = m.group(1).strip()
+                rhs = m.group(2).strip()
+                tib_m = WYLIE_HINT_RE.search(rhs)
+                skt_m = SANSKRIT_HINT_RE.search(rhs)
+                tib_str = tib_m.group(0).strip() if tib_m else ""
+                skt_str = skt_m.group(0).strip() if skt_m else ""
+                zh_m = re.search(r"[（(]([\u4e00-\u9fff／/・、]{2,18})[）)]", rhs)
+                g_clean = clean_gloss_text(zh_m.group(1) if zh_m else rhs)
+                if len(g_clean) > 22:
                     g_clean = re.split(r"[，,。；;]", g_clean)[0].strip()
                 if not is_clean_buddhist_gloss(w, g_clean, tib_str, skt_str):
                     continue
@@ -1769,24 +2206,26 @@ def main() -> None:
 
         # Quality gate for non-curated entries
         if not rec["curated"]:
-            # Skip overly long phrases (> 6 chars) unless attested >=2 times or a scripture title
-            if len(w) > 6 and rec["freq"] < 2 and "《" not in chinese:
+            # Skip overly long phrases (> 6 chars) unless attested >=2 times or a scripture title or Tibetan-aligned
+            if len(w) > 6 and rec["freq"] < 2 and "《" not in chinese and not rec["tibetan"]:
                 continue
             # Skip single-occurrence very noisy glosses that contain stray punctuation/digits
             if rec["freq"] < 2 and re.search(r"[0-9]{2,}|參見|参见|第\d|注\d|頁|页", chinese):
                 continue
-            # Must contain at least one Buddhist keyword in combined gloss+tib+skt
+            # Must contain at least one Buddhist keyword OR verified Tibetan/Sanskrit parallel
             combined = f"{chinese} {rec['english']} {rec['tibetan']} {rec['sanskrit']}"
-            if not BUDDHIST_KW_RE.search(combined):
+            if not BUDDHIST_KW_RE.search(combined) and not rec["tibetan"] and not rec["sanskrit"]:
                 continue
 
-        # Finalize category & style
+        # Finalize category & style (strictly mapped to the 9 clean scholarly categories)
         combined_all = f"{chinese} {rec['literal']} {rec['tibetan']} {rec['sanskrit']} {rec['english']} {rec['note']}"
-        category = rec["category"] or classify_category(combined_all)
+        raw_cat = rec["category"] or classify_category(combined_all)
+        category = LEGACY_CAT_MAP.get(raw_cat, classify_category(combined_all))
         style = rec["style"] or detect_style(w, combined_all, rec["tibetan"], rec["sanskrit"])
 
-        # Top 4 sanitized sources
-        src_list = [s for s, _ in rec["sources"].most_common(4)]
+        # Top 4 sanitized neutral historical text sources
+        src_list = [sanitize_source(s) for s, _ in rec["sources"].most_common(4)]
+        src_list = list(dict.fromkeys(src_list))
 
         entry_obj: dict[str, Any] = {
             "t": w,  # tangut
@@ -1797,7 +2236,6 @@ def main() -> None:
             "st": style,
             "src": src_list,
             "freq": rec["freq"],
-            "inHan": rec["inHanDict"],
         }
         if rec["literal"]:
             entry_obj["lit"] = rec["literal"]
@@ -1809,8 +2247,6 @@ def main() -> None:
             entry_obj["en"] = rec["english"]
         if rec["pairedWith"]:
             entry_obj["pair"] = rec["pairedWith"]
-        if rec["ma2022"]:
-            entry_obj["ma2022"] = True
         if rec["note"]:
             entry_obj["note"] = rec["note"]
         if rec["example"]:
@@ -1818,10 +2254,10 @@ def main() -> None:
 
         final_entries.append(entry_obj)
 
-    # Sort: Ma Xiaofang 2022 paired flagship entries first, then curated, then high freq, then shorter compounds
+    # Sort: bilingual-pair flagship entries first, then curated/high-freq, then shorter compounds
     final_entries.sort(
         key=lambda e: (
-            0 if e.get("ma2022") else (1 if e["freq"] >= 10 else 2),
+            0 if e["st"] == "bilingual-pair" else (1 if e["freq"] >= 10 else 2),
             -e["freq"],
             len(e["t"]),
             e["t"],
@@ -1831,18 +2267,14 @@ def main() -> None:
     # Stats summary
     cat_counts = collections.Counter(e["cat"] for e in final_entries)
     style_counts = collections.Counter(e["st"] for e in final_entries)
-    new_count = sum(1 for e in final_entries if not e["inHan"])
-    ma_count = sum(1 for e in final_entries if e.get("ma2022"))
     tib_count = sum(1 for e in final_entries if e.get("tib"))
     skt_count = sum(1 for e in final_entries if e.get("skt"))
 
     payload = {
-        "version": "1.0.0",
+        "version": "2.0.0",
         "title": "西夏語佛教詞彙庫",
         "titleEn": "Tangut Buddhist Lexicon",
         "totalEntries": len(final_entries),
-        "newNotInHan": new_count,
-        "ma2022Entries": ma_count,
         "withTibetan": tib_count,
         "withSanskrit": skt_count,
         "categories": dict(cat_counts),
@@ -1861,20 +2293,10 @@ def main() -> None:
 
     print("\n=== 《西夏語佛教詞彙庫》 Summary ===")
     print(f"Total entries       : {len(final_entries)}")
-    print(f"NOT in Han Xiaomang : {new_count} ({new_count / max(1, len(final_entries)) * 100:.1f}%)")
-    print(f"Sino-Tibetan Buddhist collation  : {ma_count}")
     print(f"With Tibetan Wylie  : {tib_count}")
     print(f"With Sanskrit IAST  : {skt_count}")
     print(f"Categories          : {dict(cat_counts)}")
     print(f"Styles              : {dict(style_counts)}")
-    print("\nSample newly mined entries NOT in Han Xiaomang:")
-    shown = 0
-    for e in final_entries:
-        if not e["inHan"] and not e.get("ma2022"):
-            print(f"  {e['t']} [{e['gx']}] = {e['zh']} | tib={e.get('tib','')} | skt={e.get('skt','')} | cat={e['cat']} | src={e['src'][:1]}")
-            shown += 1
-            if shown >= 30:
-                break
 
 
 if __name__ == "__main__":

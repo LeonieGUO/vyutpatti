@@ -1013,7 +1013,7 @@
   async function loadVerbDict() {
     if (STATE.cache.verbs) return STATE.cache.verbs;
     try {
-      const res = await fetch('./webdata/tangut_verb_dictionary.json?v=20261225a');
+      const res = await fetch('./webdata/tangut_verb_dictionary.json?v=20261225b');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const raw = await res.json();
       const entries = Array.isArray(raw.entries) ? raw.entries : [];
@@ -1222,7 +1222,7 @@
           <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px;">
             <div style="flex:1;min-width:260px;">
               <div style="font-size:14.5px;font-weight:600;color:#6ee7b7;margin-bottom:4px;">${esc(t('西夏語動詞檢索 Verbinator——意願性・及物性・詞幹交替・句法格框多維專庫', 'Tangut Verbinator — Volitionality, Valency, Stem Classes & Case Frames'))}</div>
-              <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;">${esc(t('系統收錄 617 個西夏語動詞，涵蓋意願性（自主 Autonomous／非自主 Heteronomous）、及物性與配價、詞幹交替類、支配句法格框與趨向前綴等多維語法資訊。', 'Multi-dimensional Tangut verb dictionary covering volitionality (Autonomous vs. Heteronomous), transitivity & valency, stem-alternation classes, syntactic case frames, and directional prefixes across 617 verbs.'))}</div>
+              <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;">${esc(t('系統收錄 768 個西夏語動詞，涵蓋意願性（自主 Autonomous／非自主 Heteronomous）、及物性與配價、詞幹交替類、支配句法格框與趨向前綴等多維語法資訊。', 'Multi-dimensional Tangut verb dictionary covering volitionality (Autonomous vs. Heteronomous), transitivity & valency, stem-alternation classes, syntactic case frames, and directional prefixes across 768 verbs.'))}</div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;font-family:var(--font-mono);font-size:11px;">
               <span class="micro-badge" style="color:var(--text-primary);">共 ${meta.totalEntries} 動詞</span>
@@ -1336,7 +1336,7 @@
   async function loadBuddhistLexicon() {
     if (STATE.cache.buddhist) return STATE.cache.buddhist;
     try {
-      const res = await fetch('./webdata/tangut_buddhist_lexicon.json?v=20261225a');
+      const res = await fetch('./webdata/tangut_buddhist_lexicon.json?v=20261225b');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const raw = await res.json();
       const entries = Array.isArray(raw.entries) ? raw.entries : [];
@@ -1523,8 +1523,8 @@
       <div style="display:flex;flex-direction:column;gap:14px;">
         <div style="border-radius:14px;padding:14px 16px;background:rgba(245,158,11,0.055);border:1px solid rgba(245,158,11,0.26);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
           <div style="flex:1;min-width:260px;">
-            <div style="font-size:14.5px;font-weight:600;color:var(--accent);margin-bottom:4px;">${esc(t('《西夏語佛教詞彙庫》——佛教複合詞與漢藏雙軌術語專庫', 'Tangut Buddhist Lexicon — Polysyllabic Compounds & Sino-Tibetan Terminology'))}</div>
-            <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;">${esc(t('系統收錄 1,735 條西夏語佛教多音節複合詞與核心術語，涵蓋藏式意譯詞、漢式音譯詞與漢藏雙譯對照，附 GX/GHC 擬音及藏梵詞源參考。', 'Curated Tangut Buddhist Lexicon indexing 1,735 polysyllabic Buddhist compounds, Tibetan-style calques, Sinitic-based loans, and Sino-Tibetan doublets with GX/GHC readings and Tibetan/Sanskrit equivalents.'))}</div>
+            <div style="font-size:14.5px;font-weight:600;color:var(--accent);margin-bottom:4px;">${esc(t('《西夏語佛教詞彙庫》', 'Tangut Buddhist Lexicon'))}</div>
+            <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;">${esc(t(`針對目前公開出版的西夏文辭書多以世俗文獻為主、佛教術語與多音節複合詞收錄偏少的檢索困境而編製。現收錄 ${Number(meta.totalEntries || 0).toLocaleString()} 條西夏語佛教詞彙，涵蓋密教、中觀、因明量論、唯識法相、戒律、禪定與基本名相等，附 GX/GHC 擬音及藏文 Wylie／梵文 IAST 對照。`, `Compiled to address the limited coverage of Buddhist terminology and polysyllabic compounds in existing published Tangut dictionaries, which primarily draw on secular texts. Indexes ${Number(meta.totalEntries || 0).toLocaleString()} Tangut Buddhist terms across Tantra, Madhyamaka, Pramāṇa, Yogācāra, Vinaya, Meditation, and basic terms, with GX/GHC readings and Tibetan Wylie / Sanskrit IAST equivalents.`))}</div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;font-family:var(--font-mono);font-size:11px;">
             <span class="micro-badge" style="color:var(--text-primary);">${esc(t('共 ', ''))}${meta.totalEntries}${esc(t(' 詞條', ' terms'))}</span>

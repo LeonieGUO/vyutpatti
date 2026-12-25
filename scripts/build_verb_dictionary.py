@@ -26,11 +26,11 @@ NON_VERB_PARTICLES = {
     "𗫂", "𗞞", "𘙌", "𗳒", "𗋚", "𗌭", "𘂆", "𘉞", "𘆄", "𗱢", "𗗙", "𗕥", "𘕿", "𘋩",
     "𗅁", "𘂤", "𗅋", "𗷝", "𘖑", "𗃞", "𗧓", "𗐱", "𗈪", "𗭊", "𘀆", "𘊐", "𘘯", "𗏺",
     "𘗐", "𗌽", "𘙇", "𗖵", "𗑠", "𗀔", "𗯴", "𗏣", "𗅉", "𗸒", "𗗂", "𗾥", "𗄢", "𘄢",
-    "𗇋", "𘏚", "𗦇", "𘌽", "𗋕", "𗣜", "𗤧", "𗉘", "𗳱", "𘝵", "𗗟", "𗭪", "𗫶", "𘝨",
+    "𗇋", "𘏚", "𘌽", "𗋕", "𗣜", "𗤧", "𗉘", "𗳱", "𘝵", "𗭪", "𘝨",
     "𘅍", "𗓱", "𘎤", "𘓁", "𘔼", "𗰣", "𗱕", "𗄑", "𗄊", "𘝦", "𗢳", "𘓐", "𘓱", "𗹙",
     "𗤶", "𘛽", "𗯨", "𗂧", "𘟙", "𗨁", "𘘚", "𗴺", "𗡸", "𗸱", "𘑗", "𗹦", "𘓺", "𗾔",
     "𗼑", "𗜐", "𘈩", "𗍫", "𘕕", "𗥃", "𗏁", "𗒹", "𘉋", "𗢭", "𗰭", "𗊝", "𗡞", "𗕑",
-    "𗅔", "𗈐", "𗿣", "𗢛", "𗳌", "𗋻", "𘈐", "𗰗", "𘏞", "𘛛", "𗹬", "𘋢", "𗦻", "𗣃",
+    "𗈐", "𗿣", "𗢛", "𗳌", "𗋻", "𘈐", "𗰗", "𘏞", "𘛛", "𗹬", "𘋢", "𗦻", "𗣃",
     "𗧘", "𗎫", "𗐯", "𗵘", "𗙏", "𘍦", "𗪺", "𗀀", "𗵃", "𗏨", "𗱪", "𗁸", "𗄭", "𗜓",
     "𘍞", "𗓽", "𗠝", "𗷭", "𗡝", "𘀺", "𗅾", "𗣩", "𗣧", "𗫔", "𗡪", "𗿳", "𗍊", "𗜶",
     "𘜶", "𗠁", "𗩾", "𗣼", "𗩴", "𗮀", "𘟛", "𗠱", "𗎘", "𗵽", "𗤓", "𘂧", "𗇂", "𘇂",
@@ -979,6 +979,400 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "agr": "佛典稱名念誦高頻自主動詞",
         "tib": "'don / brjod (自主「念誦」)",
     },
+
+    # ==================== ADDITIONAL MORPHOLOGICAL PAIRS & EXISTENTIAL/MODAL/AUXILIARY VERBS ====================
+    {
+        "a": "𗥯", "b": "𗃯", "zh": "使穿衣；給……穿戴（緊元音使動＋詞幹交替）", "en": "dress (someone), make wear (CAUS)",
+        "vol": "autonomous", "tr": "vdt", "cls": "tense_vowel",
+        "trigger": "1SG/2SG→3 取 B 幹 𗃯 (gjwọ¹)；同時為 𗔛 gjwi²「穿戴」之緊元音增價使動（< *S-ŋgwja）",
+        "frame": "ERG/ABS-DAT-ABS",
+        "frameDetail": "A(ERG/ABS) + Recipient(DAT 𗗙) + Garment(ABS) + 𗥯/𗃯",
+        "agr": "兼具緊元音使動派生與 Class I 人稱詞幹交替（𗥯 gjwị¹ / 𗃯 gjwọ¹）",
+        "deriv": {"ch": "𗔛", "rel": "緊元音使動（基詞鬆元音 𗔛 gjwi²「穿戴」→ 緊元音使動 𗥯 gjwị¹「使穿」）"},
+        "tib": "g.yog / bskon (自主使穿)",
+    },
+    {
+        "a": "𗔛", "zh": "穿；穿戴（衣物）", "en": "wear, put on (clothing)",
+        "vol": "autonomous", "tr": "vt", "cls": "tense_vowel",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "ERG/ABS + Garment(ABS) + 𗔛；對應緊元音使動動詞 𗥯/𗃯「使穿」",
+        "agr": "鬆元音基詞，與名詞 𘙧 gjwi¹「裘衣」聲調相關",
+        "deriv": {"ch": "𗥯", "rel": "緊元音增價對立（基詞 𗔛 gjwi²「穿」→ 緊元音使動 𗥯/𗃯「使穿」）"},
+        "tib": "gyon (གྱོན，自主「穿」)",
+    },
+    {
+        "a": "𗔺", "b": "𘋧", "zh": "穿褲（去名詞化聲調派生＋詞幹交替）", "en": "wear trousers (denominal + ablaut)",
+        "vol": "autonomous", "tr": "vt", "cls": "class1",
+        "trigger": "詞幹 A 𗔺 (ljij²) / 詞幹 B 𘋧 (ljo²)",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "A(ABS/ERG) + 𗔺/𘋧（由平聲名詞聲調交替派生的去名詞動詞，兼具詞幹交替）",
+        "agr": "Class I 元音交替",
+    },
+    {
+        "a": "𘝥", "b": "𘀽", "zh": "說；言（上聲 A 幹異體）", "en": "say, speak (rising-tone Stem A variant)",
+        "vol": "autonomous", "tr": "vdt", "cls": "class4",
+        "trigger": "Class IV 詞幹交替：上聲 A 幹 𘝥 (tshji̱j²) 與 𘎪 平行，1SG/2SG→3 取 B 幹 𘀽 (tshji̱²)",
+        "frame": "ERG/ABS-DAT-ABS",
+        "frameDetail": "A(ERG/ABS) + Addressee(DAT 𗗙) + Quote/Speech(ABS) + 𘝥/𘀽",
+        "agr": "與 𘎪/𘀽 同源異調，佛典引用語極常見",
+        "tib": "smra / gsungs (自主「說」)",
+    },
+    {
+        "a": "𗛃", "zh": "來（非過去詞幹 Σ₁ 異體，與 𗆐/𗄼 構成三形交替）", "en": "come (non-past Stem B variant of 𗆐)",
+        "vol": "autonomous", "tr": "vi", "cls": "class3",
+        "trigger": "Class III 時制交替非過去幹 Σ₁ (ljị̵¹)，與 𗄼 (lja¹) 並用於將來／未然／否定語境，對立於過去幹 Σ₂ 𗆐 (ljịj²)",
+        "frame": "ABS-LOC/ALL",
+        "frameDetail": "ABS + Goal/Source(LOC/ABL) + 𗛃",
+        "agr": "不及物自主位移動詞",
+        "deriv": {"ch": "𗆐", "rel": "時制詞幹對立（過去 Σ₂ 𗆐 ljịj² ↔ 非過去 Σ₁ 𗄼 lja¹ / 𗛃 ljị̵¹）"},
+        "tib": "'ong / yong (自主「來」)",
+    },
+    {
+        "a": "𗠇", "zh": "使飲；給……喝（緊元音使動）", "en": "give to drink, water (CAUS of 𗠰)",
+        "vol": "autonomous", "tr": "vdt", "cls": "tense_vowel",
+        "frame": "ERG/ABS-DAT-ABS",
+        "frameDetail": "A(ERG/ABS) + Recipient(DAT 𗗙) + Liquid(ABS) + 𗠇",
+        "agr": "鬆元音 𗠰 thji¹「飲」之緊元音增價使動（< *S-thji）",
+        "deriv": {"ch": "𗠰", "rel": "緊元音使動（基詞 𗠰 thji¹「飲」→ 使動 𗠇 tjị¹「使飲」）"},
+        "tib": "blud (自主「使飲」)",
+    },
+    {
+        "a": "𗔼", "zh": "戰鬥；相爭（亦作 𗑸）", "en": "fight, struggle, battle",
+        "vol": "autonomous", "tr": "vi/vt", "cls": "tense_vowel",
+        "frame": "ABS-COM",
+        "frameDetail": "ABS + Opponent(COM 𗑠 / AntiERG 𗗙) + 𗔼；對應緊元音使動 𗪝「使戰鬥」",
+        "agr": "鬆元音基詞 ɣwej¹",
+        "deriv": {"ch": "𗪝", "rel": "緊元音使動（基詞 𗔼 ɣwej¹「戰鬥」→ 緊元音使動 𗪝 ɣwẹj¹「使戰鬥」）"},
+        "tib": "'thab (自主「爭鬥」)",
+    },
+    {
+        "a": "𗪝", "zh": "使戰鬥；挑起爭鬥（緊元音使動）", "en": "make fight, provoke battle (CAUS)",
+        "vol": "autonomous", "tr": "vt", "cls": "tense_vowel",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "A(ERG/ABS) + Causee(AntiERG 𗗙 / ABS) + 𗪝",
+        "agr": "緊元音增價使動動詞 ɣwẹj¹（< *S-）",
+        "deriv": {"ch": "𗔼", "rel": "緊元音使動（基詞 𗔼/𗑸 ɣwej¹「戰鬥」→ 使動 𗪝 ɣwẹj¹）"},
+    },
+    {
+        "a": "𘊺", "zh": "燃燒（自動不及物）", "en": "burn (intransitive)",
+        "vol": "heteronomous", "tr": "vi", "cls": "tense_vowel",
+        "frame": "ABS",
+        "frameDetail": "ABS + 𘊺（自發燃燒）；對應緊元音使動他動詞 𘐂「焚燒」",
+        "agr": "鬆元音非自主不及物 njwɨ²",
+        "deriv": {"ch": "𘐂", "rel": "緊元音使動（不及物 𘊺 njwɨ²「自燃」→ 緊元音及物 𘐂 njwɨ̣²「點燃/焚燒」）"},
+        "tib": "'bar (非自主不及物「燃燒」)",
+    },
+    {
+        "a": "𘐂", "zh": "焚燒；使燃燒（緊元音使動他動）", "en": "burn, ignite (transitive CAUS)",
+        "vol": "autonomous", "tr": "vt", "cls": "tense_vowel",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "ERG/ABS + Theme(ABS) + 𘐂",
+        "agr": "緊元音增價他動詞 njwɨ̣²（< *S-）",
+        "deriv": {"ch": "𘊺", "rel": "緊元音使動（不及物 𘊺 njwɨ²「自燃」→ 使動 𘐂 njwɨ̣²「焚燒」）"},
+        "tib": "sreg / bsregs (自主及物「焚燒」)",
+    },
+    {
+        "a": "𗆂", "zh": "繫縛；綁紮（清聲母及物他動）", "en": "tie, bind, fasten (transitive)",
+        "vol": "autonomous", "tr": "vt", "cls": "voicing",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "ERG/ABS + PAT(ABS/𗗙) (+ INS 𗳒) + 𗆂；與濁聲母 𘌥「被縛」構成反使動對立",
+        "agr": "清送氣他動詞 pʰej¹",
+        "deriv": {"ch": "𘌥", "rel": "清濁反使動對立（清他動 𗆂 pʰej¹「繫縛」↔ 濁自動 𘌥 bej¹「被縛/結縛」）"},
+        "tib": "'ching / bcings (自主「縛」)",
+    },
+    {
+        "a": "𘌥", "b": "𘏛", "zh": "被縛；結縛（濁聲母不及物／兼聲調交替）", "en": "be tied, knotted (anticausative)",
+        "vol": "heteronomous", "tr": "vi", "cls": "voicing",
+        "trigger": "平聲 𘌥 (bej¹) ↔ 上聲 𘏛 (bej²) 聲調對立，同時與清聲母 𗆂 (pʰej¹) 構成清濁反使動對",
+        "frame": "ABS",
+        "frameDetail": "ABS + 𘌥/𘏛（濁聲母反使動不及物）",
+        "deriv": {"ch": "𗆂", "rel": "清濁反使動對立（濁自動 𘌥 bej¹ ↔ 清他動 𗆂 pʰej¹「繫縛」）"},
+    },
+    {
+        "a": "𗟙", "zh": "燒；灼燒（清聲母他動）", "en": "burn, scorch (transitive)",
+        "vol": "autonomous", "tr": "vt", "cls": "voicing",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "ERG/ABS + PAT(ABS) + 𗟙；與濁聲母 𘔉 dwər² 構成清濁反使動對",
+        "deriv": {"ch": "𘔉", "rel": "清濁反使動對立（清他動 𗟙 tʰwər¹「焚燒」↔ 濁自動 𘔉 dwər²「自燃」）"},
+        "tib": "sreg (自主「燒」)",
+    },
+    {
+        "a": "𘔉", "zh": "燃燒；著火（濁聲母反使動不及物）", "en": "burn, catch fire (intransitive)",
+        "vol": "heteronomous", "tr": "vi", "cls": "voicing",
+        "frame": "ABS",
+        "frameDetail": "ABS + 𘔉（濁聲母不及物自動）",
+        "deriv": {"ch": "𗟙", "rel": "清濁反使動對立（濁自動 𘔉 dwər²「自燃」↔ 清他動 𗟙 tʰwər¹「焚燒」）"},
+        "tib": "'bar (非自主「燃燒」)",
+    },
+    {
+        "a": "𗰸", "zh": "截斷；割斷（清聲母他動）", "en": "cut, sever, break off (transitive)",
+        "vol": "autonomous", "tr": "vt", "cls": "voicing",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "ERG/ABS + PAT(ABS) + 𗰸（多配趨向前綴 𗞞 dja²-）",
+        "deriv": {"ch": "𗯢", "rel": "清濁反使動對立（清他動 𗰸 kʰjwɨ¹「割斷」↔ 濁自動 𗯢 gjwɨ¹「斷裂」）"},
+        "tib": "gcod / bcad (自主「斷」)",
+    },
+    {
+        "a": "𗯢", "zh": "斷裂；自斷（濁聲母反使動不及物）", "en": "break, be severed (intransitive)",
+        "vol": "heteronomous", "tr": "vi", "cls": "voicing",
+        "frame": "ABS",
+        "frameDetail": "ABS + 𗯢（濁聲母不及物自發斷裂）",
+        "deriv": {"ch": "𗰸", "rel": "清濁反使動對立（濁自動 𗯢 gjwɨ¹「自斷」↔ 清他動 𗰸 kʰjwɨ¹「割斷」）"},
+        "tib": "chad (非自主「斷」)",
+    },
+    {
+        "a": "𗧑", "zh": "折斷；打破（清聲母他動）", "en": "break, snap, shatter (transitive)",
+        "vol": "autonomous", "tr": "vt", "cls": "voicing",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "ERG/ABS + PAT(ABS) + 𗧑；與濁聲母 𗞽 bia 構成反使動對立",
+        "deriv": {"ch": "𗞽", "rel": "清濁反使動對立（清他動 𗧑 pʰia「打破」↔ 濁自動 𗞽 bia「破裂」）"},
+        "tib": "gcog / bcag (自主「破」)",
+    },
+    {
+        "a": "𗞽", "zh": "破裂；折斷（濁聲母反使動不及物）", "en": "break, shatter (intransitive)",
+        "vol": "heteronomous", "tr": "vi", "cls": "voicing",
+        "frame": "ABS",
+        "frameDetail": "ABS + 𗞽（濁聲母不及物自動破裂）",
+        "deriv": {"ch": "𗧑", "rel": "清濁反使動對立（濁自動 𗞽 bia「破裂」↔ 清他動 𗧑 pʰia「打破」）"},
+        "tib": "chag (非自主「破」)",
+    },
+    {
+        "a": "𘐘", "b": "𘑉", "zh": "雕刻；挖掘（送氣交替對）", "en": "engrave, carve, dig",
+        "vol": "autonomous", "tr": "vt", "cls": "voicing",
+        "trigger": "聲母送氣交替：不送氣 𘐘 (ku̠¹) ↔ 送氣 𘑉 (kʰu̠²)",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "ERG/ABS + PAT(ABS) + 𘐘/𘑉",
+        "note": "西夏語聲母送氣交替殘跡（不送氣 ku̠¹ ↔ 送氣 kʰu̠²）。",
+    },
+    {
+        "a": "𗉅", "b": "𗈿", "zh": "熱；炎熱（送氣交替／兼介音使動 𗉀）", "en": "be hot, warm",
+        "vol": "heteronomous", "tr": "vi", "cls": "voicing",
+        "trigger": "不送氣 𗉅 (tsja¹) ↔ 送氣 𗈿 (tsʰja¹)；另經介音交替派生使動 𗉀 (tsʰjwa¹)「加熱」",
+        "frame": "ABS",
+        "frameDetail": "ABS + 𗉅/𗈿（狀態動詞）",
+        "deriv": {"ch": "𗉀", "rel": "介音交替使動（𗈿 tsʰja¹「熱」→ 𗉀 tsʰjwa¹「加熱/使熱」）"},
+        "tib": "tsha ba (非自主「熱」)",
+    },
+    {
+        "a": "𗉀", "zh": "加熱；使熱（介音交替使動）", "en": "heat up, warm (transitive)",
+        "vol": "autonomous", "tr": "vt", "cls": "tense_vowel",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "ERG/ABS + Theme(ABS) + 𗉀（由 𗈿 tsʰja¹ 透過介音 -w- 交替構成使動）",
+        "deriv": {"ch": "𗈿", "rel": "介音交替（基詞 𗈿 tsʰja¹「熱」→ 介音派生 𗉀 tsʰjwa¹「加熱」）"},
+    },
+    {
+        "a": "𗜙", "zh": "執持；握持（與 𗝿 送氣交替）", "en": "hold, grasp, seize",
+        "vol": "autonomous", "tr": "vt", "cls": "voicing",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "ERG/ABS + PAT(ABS/𗗙) + 𗜙",
+        "deriv": {"ch": "𗝿", "rel": "送氣交替（不送氣 𗜙 tśjij² ↔ 送氣 𗝿 tśʰjij¹「執持」）"},
+        "tib": "'dzin / bzung (自主「執持」)",
+    },
+    {
+        "a": "𘌭", "b": "𘏉", "zh": "穿透；貫通；通達（送氣交替對）", "en": "pierce, penetrate, pass through",
+        "vol": "both", "tr": "vi/vt", "cls": "voicing",
+        "trigger": "聲母送氣交替：不送氣 𘌭 (tśjwo¹) ↔ 送氣 𘏉 (tśʰjwo¹)",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "ERG/ABS + PAT(ABS/LOC) + 𘌭/𘏉",
+        "tib": "'bugs / thal",
+    },
+    {
+        "a": "𗨇", "b": "𘝛", "zh": "偷盜；竊取（送氣交替對）", "en": "steal, pilfer",
+        "vol": "autonomous", "tr": "vt", "cls": "voicing",
+        "trigger": "聲母送氣交替：不送氣 𗨇 (tśio̱w¹) ↔ 送氣 𘝛 (tśʰio̱w¹)",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "ERG/ABS + Theme(ABS) (+ Source ABL) + 𗨇/𘝛",
+        "tib": "rku / brkus (自主「盜」)",
+    },
+    {
+        "a": "𗂡", "b": "𘏔", "zh": "清除；淨化；消除（送氣交替對）", "en": "eliminate, purify, cleanse",
+        "vol": "autonomous", "tr": "vt", "cls": "voicing",
+        "trigger": "聲母送氣交替：不送氣 𗂡 (pər¹) ↔ 送氣 𘏔 (pʰər¹)",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "ERG/ABS + PAT(ABS) + 𗂡/𘏔（佛典「淨除業障」）",
+        "tib": "sbyong / sel (自主「淨除」)",
+    },
+    {
+        "a": "𗦂", "b": "𘓛", "zh": "寂靜；平靜；安止（介音交替對）", "en": "be calm, tranquil, pacified",
+        "vol": "heteronomous", "tr": "vi", "cls": "tense_vowel",
+        "trigger": "介音交替：𗦂 (dzji¹) ↔ 𘓛 (dzjwi¹)",
+        "frame": "ABS",
+        "frameDetail": "ABS + 𗦂/𘓛（狀態動詞；佛典「寂靜」核心語素）",
+        "tib": "zhi ba (非自主「寂靜」)",
+    },
+    {
+        "a": "𗀐", "b": "𗉊", "zh": "寒冷／冷卻（介音交替對）", "en": "be cold / cool down",
+        "vol": "heteronomous", "tr": "vi/vt", "cls": "tense_vowel",
+        "trigger": "介音交替：𗀐 (dźjij²)「寒」↔ 𗉊 (dźjwij¹)",
+        "frame": "ABS",
+        "frameDetail": "ABS + 𗀐/𗉊",
+        "tib": "grang ba (非自主「寒」)",
+    },
+    {
+        "a": "𗝖", "b": "𘘓", "zh": "豐盛；廣布；延展（介音交替對）", "en": "be abundant / spread, extend",
+        "vol": "both", "tr": "vi/vt", "cls": "tense_vowel",
+        "trigger": "介音交替：𗝖 (kʰej¹)「豐盛」↔ 𘘓 (kʰwej¹) / 𗒼 (kʰwẹj¹)「延展」",
+        "frame": "ABS",
+        "frameDetail": "ABS + 𗝖/𘘓",
+    },
+    {
+        "a": "𗔌", "zh": "穿鞋（去名詞化聲調派生）", "en": "wear shoes (denominal from 𘅗)",
+        "vol": "autonomous", "tr": "vt", "cls": "class5",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "A(ABS/ERG) + 𗔌（由平聲名詞 𘅗 zjị¹「鞋」轉上聲派生為動詞 𗔌 zjị²「穿鞋」）",
+    },
+    {
+        "a": "𘓤", "zh": "肩負；扛（去名詞化聲調派生）", "en": "carry on the shoulder (denominal from 𘏈)",
+        "vol": "autonomous", "tr": "vt", "cls": "class5",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "A(ERG/ABS) + Theme(ABS) + 𘓤（由平聲名詞 𘏈 ·wạ¹「肩」轉上聲派生為動詞 𘓤 ·wạ²「肩負」）",
+    },
+    {
+        "a": "𗖳", "b": "𗨰", "zh": "編織；織布（聲調交替對）", "en": "weave (tonal pair)",
+        "vol": "autonomous", "tr": "vt", "cls": "class5",
+        "trigger": "平上聲調對立：平聲 𗖳 (la¹) ↔ 上聲 𗨰 (la²)",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "ERG/ABS + Theme(ABS) + 𗖳/𗨰",
+        "tib": "'thag / btags (自主「織」)",
+    },
+    {
+        "a": "𘈟", "b": "𗽗", "zh": "覆蓋；遮蔽（聲調交替對）", "en": "cover, conceal from sight (tonal pair)",
+        "vol": "autonomous", "tr": "vt", "cls": "class5",
+        "trigger": "聲調對立：𘈟 (lə¹) ↔ 𗽗 (lə²)",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "ERG/ABS + PAT(ABS) (+ INS 𗳒) + 𘈟/𗽗",
+        "tib": "'gebs / bkab (自主「覆蓋」)",
+    },
+    {
+        "a": "𘘥", "zh": "說；稱述（平聲異調，與 𘘣 對立）", "en": "say, state (level-tone counterpart of 𘘣)",
+        "vol": "autonomous", "tr": "vdt", "cls": "class5",
+        "frame": "ERG/ABS-DAT-ABS",
+        "frameDetail": "A(ERG/ABS) + Addressee(DAT 𗗙) + Quote + 𘘥（與上聲 𘘣 ·jɨ² 構成聲調對立）",
+        "deriv": {"ch": "𘘣", "rel": "平上聲調對立（平聲 𘘥 ·jɨ¹ ↔ 上聲 𘘣 ·jɨ²「說」）"},
+        "tib": "smra / zer (自主「說」)",
+    },
+    {
+        "a": "𗷘", "b": "𗷛", "zh": "使離去／使前來（聲調交替對）", "en": "cause to leave / come (tonal pair)",
+        "vol": "autonomous", "tr": "vt", "cls": "class5",
+        "trigger": "平上聲調對立：𗷘 (kiej¹) ↔ 𗷛 (kiej²)",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "ERG/ABS + Causee(AntiERG 𗗙 / ABS) + 𗷘/𗷛",
+    },
+    {
+        "a": "𗁁", "zh": "存在（無生命・不可移動物專用存在動詞）", "en": "exist (inanimate immovable existential)",
+        "vol": "heteronomous", "tr": "vi", "cls": "invariant",
+        "frame": "ABS-LOC/ALL",
+        "frameDetail": "LOC(𘕿/𗅁/𘋩) + Theme[無生命不可移動](ABS) + 𗁁；否定式用獨立否定存在動詞 𗤋 mjij¹",
+        "agr": "西夏語五大存在動詞分類系統核心成員（無生命／固定物專用，對立於有生命 𗿷 dźjij²）；另見同源形 𘞿 wjij¹",
+        "tib": "yod / gnas (非自主「在」)",
+        "note": "西夏語存在動詞依主語語義嚴格五分：𗿷（有生命）、𗁁（無生命不可移動）、𘟣（一般存在）、𗋐（內在／容器內）、𘂬（附著面上）；前二者之否定式由異根詞 𗤋 承擔。",
+    },
+    {
+        "a": "𘞿", "zh": "在；存在；位於（與 𗁁 同源存在動詞）", "en": "exist, be situated",
+        "vol": "heteronomous", "tr": "vi", "cls": "invariant",
+        "frame": "ABS-LOC/ALL",
+        "frameDetail": "LOC + Theme(ABS) + 𘞿",
+        "tib": "yod / bzhugs (非自主「存在」)",
+    },
+    {
+        "a": "𗩚", "zh": "有；存在（平聲，與 𘟣 平行之存在領屬動詞）", "en": "exist, have (parallel to 𘟣)",
+        "vol": "heteronomous", "tr": "vi", "cls": "invariant",
+        "frame": "ABS-LOC/ALL",
+        "frameDetail": "Possessor/LOC + Theme(ABS) + 𗩚（du¹，與 𘟣 dju¹ 並行）",
+        "tib": "yod / mchis (非自主「有」)",
+    },
+    {
+        "a": "𘂬", "zh": "存在於表面／附著面上（附著面存在動詞）", "en": "exist on a surface / support (existential)",
+        "vol": "heteronomous", "tr": "vi", "cls": "invariant",
+        "frame": "ABS-LOC/ALL",
+        "frameDetail": "LOC(表面/上置格 𗀔/𘕿) + Theme(ABS) + 𘂬（否定為 NEG + 𘂬）",
+        "agr": "西夏語五大存在動詞之一（專指附著於物體表面之存在）",
+        "tib": "yod / chags (非自主「附著存在」)",
+    },
+    {
+        "a": "𗥔", "zh": "內含；存於其中（容器內存在動詞）", "en": "be contained within, dwell inside",
+        "vol": "heteronomous", "tr": "vi", "cls": "invariant",
+        "frame": "ABS-LOC/ALL",
+        "frameDetail": "LOC(內置格 𗅁/𘂤) + Theme(ABS) + 𗥔",
+        "tib": "gnas / 'dus (非自主「安住/內含」)",
+    },
+    {
+        "a": "𗩍", "zh": "擁有；具有（領屬存在動詞）", "en": "possess, have, belong",
+        "vol": "heteronomous", "tr": "vt", "cls": "invariant",
+        "frame": "EXP-ABS/AntiERG",
+        "frameDetail": "Possessor(ABS/LOC) + Possessee(ABS) + 𗩍",
+        "tib": "ldan / yod (非自主「具有」)",
+    },
+    {
+        "a": "𗅔", "zh": "不是；非（否定判斷繫詞 NEG.COP）", "en": "be not (negative equative copula)",
+        "vol": "heteronomous", "tr": "aux", "cls": "invariant",
+        "frame": "COP/EQU",
+        "frameDetail": "ABS(主語) + ABS(表語) + 𗅔（否定繫詞 nja²，直接對應肯定繫詞 𘟂 ŋwu²，亦見於讓步構式 𘓁𗅔）",
+        "agr": "繫詞無動態動作義，主語與表語皆取通格 ABS；對立於肯定繫詞 𘟂",
+        "deriv": {"ch": "𘟂", "rel": "肯否繫詞對立（肯定繫詞 𘟂 ŋwu² ↔ 否定繫詞 𗅔 nja²）"},
+        "tib": "min / ma yin (否定繫詞「非」)",
+    },
+    {
+        "a": "𗟭", "zh": "應當；必須；宜（義務情態助動詞 DEONT）", "en": "ought to, must, should (deontic modal)",
+        "vol": "heteronomous", "tr": "aux", "cls": "invariant",
+        "frame": "CAUS/APPL",
+        "frameDetail": "V(非限定幹 Σ₁) + 𗟭（義務情態助動詞，表「應當／須要」，常對譯藏文 dgos / rigs）",
+        "agr": "後置於主動詞並承載句末人稱一致與語氣",
+        "tib": "dgos / rigs (義務情態「須/應」)",
+    },
+    {
+        "a": "𗦇", "zh": "應當；必須（必然／義務情態助動詞 NEC；兼名物化語素）", "en": "must, ought, necessary (NEC modal / NMLZ)",
+        "vol": "heteronomous", "tr": "aux", "cls": "invariant",
+        "frame": "CAUS/APPL",
+        "frameDetail": "V + 𗦇（情態「應當/必須」；否定構式作 𗦇𗤋「不必/無須」；亦作名物化後綴 =NMLZ）",
+        "tib": "dgos / bya ba (情態「當/須」)",
+    },
+    {
+        "a": "𗑄", "zh": "能夠；得以（能願情態助動詞；尤見 𗅋-V 𗅋-𗑄 必然構式）", "en": "can, be able to (potential auxiliary)",
+        "vol": "heteronomous", "tr": "aux", "cls": "invariant",
+        "frame": "CAUS/APPL",
+        "frameDetail": "V + (𗅋-)𗑄；高頻雙重否定「𗅋-V 𗅋-𗑄」表「不得不／必然」；否定能願鏈作 DIR-V 𗅋-𗑄",
+        "tib": "nus / thub (能願「能」)",
+    },
+    {
+        "a": "𗋸", "zh": "或許；可能（認識／或然情態助動詞 EPIST）", "en": "may, might, probably (epistemic modal)",
+        "vol": "heteronomous", "tr": "aux", "cls": "invariant",
+        "frame": "CAUS/APPL",
+        "frameDetail": "V + 𗋸（認識情態 mja¹，表推測、或然與可能）",
+        "tib": "srid (認識情態「容有/可能」)",
+    },
+    {
+        "a": "𗫶", "zh": "住；停留；進行體助動詞（PROG）", "en": "stay, abide; progressive aspect auxiliary (PROG)",
+        "vol": "both", "tr": "aux", "cls": "invariant",
+        "frame": "ABS-LOC/ALL",
+        "frameDetail": "實義動詞：ABS + LOC + 𗫶「居住/停留」；虛化作進行體助動詞 V-𗫶（-PROG）及讓步句末 𘖑𗫶",
+        "agr": "兼具不及物位置動詞與進行體助動詞雙重功能",
+        "tib": "gnas / bzhugs / bzhin pa (安住 / 進行體)",
+    },
+    {
+        "a": "𗣗", "b": "𘑹", "zh": "作；為；成為（輕動詞／迂說助動詞）", "en": "make, act as, become (periphrastic auxiliary)",
+        "vol": "autonomous", "tr": "aux", "cls": "class4",
+        "trigger": "Class IV 詞幹交替：A 幹 𗣗 (zjij²) ↔ B 幹 𘑹 (zji²)",
+        "frame": "CAUS/APPL",
+        "frameDetail": "N/V + 𗣗/𘑹（構成迂說動詞結構，功能近 𘃡/𗣬）",
+        "tib": "byed / bgyid (自主「作/為」)",
+    },
+    {
+        "a": "𗛈", "b": "𗄈", "zh": "生起；發起；令生（方向／始動助動詞）", "en": "arise, generate, produce (inchoative / causative)",
+        "vol": "both", "tr": "vi/vt", "cls": "class1",
+        "trigger": "Class I 詞幹交替：A 幹 𗛈 (śjwi¹) ↔ B 幹 𗄈 (śjwo¹)",
+        "frame": "ERG-ABS/AntiERG",
+        "frameDetail": "佛典高頻核心詞（如「發菩提心」bskyed pa）：作及物自主「生起/發起」或迂說始動助動詞",
+        "tib": "bskyed (自主「發起/生起」) / skye (非自主「生」)",
+    },
+    {
+        "a": "𗗟", "zh": "將；將要（將來時助動詞 FUT）", "en": "will, shall (future auxiliary FUT)",
+        "vol": "heteronomous", "tr": "aux", "cls": "invariant",
+        "frame": "CAUS/APPL",
+        "frameDetail": "V(非過去幹 Σ₁，如 𗶷𗧓𗗟「我將去」) + (AGR) + 𗗟（槽位 +2 將來時助動詞，絕不接 Class III 過去幹 Σ₂）",
+        "agr": "極高頻將來時標記；與 Class III 時制交替動詞搭配時強制選擇非過去幹 Σ₁",
+        "tib": "'gyur / par 'gyur (將來時助動詞)",
+    },
 ]
 
 
@@ -1030,6 +1424,136 @@ TRANSITIVE_HINTS = re.compile(
 )
 
 
+# Classical Tibetan verbal volitionality indicators (Autonomous vs. Heteronomous)
+TIB_AUTO_RE = re.compile(
+    r"\b(?:byed|byas|bgyid|bgyis|bskyed|skyed|bsgom|sgom|sgrub|bsgrubs|spong|spangs|"
+    r"ston|bstan|bshad|'chad|smra|smras|brjod|mchod|phyag\s*'tshal|sgrol|bsgral|"
+    r"nyan|lta|blta|bltas|'dzin|bzung|gtong|btang|gsod|bsad|'gro|song|'ong|yong|"
+    r"za|zos|'thung|btungs|ster|byin|sbyin|'jog|bzhag|len|blangs|sbed|sbas|'tshol|btsal|"
+    r"'phen|'phangs|'phrog|phrogs|gcod|bcad|gcog|bcag|'ching|bcings|sreg|bsregs|"
+    r"rku|brkus|sbyong|sbyangs|sel|bsal|'don|bton|srung|bsrungs|skyob|bskyabs|"
+    r"slob|bslabs|'dri|dris|rgyag|brgyab|bzo|bzos|'bri|bris|klog|bklags|bsam|sems|"
+    r"smon|'jug|bcug|bskor|skor|sdug|sdud|bsdus|dbye|phye|'gengs|bkang|bsten|rten)\b",
+    re.IGNORECASE,
+)
+TIB_HET_RE = re.compile(
+    r"\b(?:thos|mthong|thob|rtogs|shes|'chi|shi|'gyur|gyur|'byung|byung|skye|skyes|"
+    r"grub|grol|bral|myong|snang|'dzad|zad|'gag|'gags|'bar|chad|chag|gang|stor|"
+    r"yod|med|ldan|gnas|bzhugs|mchis|yin|min|dgos|nus|thub|srid|'dod|'jigs|skrag|"
+    r"sdang|chags|dga'|skyo|brjed|dran|na|rgas|'khrul|'khor|ltung|lhung|lhuṅ|"
+    r"nyams|rnyed|phrad|'phrad|mthun|'dra|zhi|grang|tsha|g\.yo)\b",
+    re.IGNORECASE,
+)
+
+
+def parse_beaudoin_prefix_appendix(lib_dir: Path) -> dict[str, dict[str, Any]]:
+    """
+    Parse verified 13-directional-prefix collocations and semantic classes
+    from the library's grammar monograph appendix (Tab. 28.1 - Tab. 28.28).
+    """
+    out: dict[str, dict[str, Any]] = collections.defaultdict(
+        lambda: {"prefixes": collections.Counter(), "sem_classes": [], "gloss_fr": "", "gloss_zh": "", "leilin_freq": 0}
+    )
+    bm = lib_dir / "documents" / "pdf-beaudoin-tangoute" / "bilingual.md"
+    if not bm.exists():
+        return out
+    lines = bm.read_text(encoding="utf-8", errors="ignore").splitlines()
+    if len(lines) < 26750:
+        return out
+
+    cur_prefixes: list[str] = []
+    cur_sem = ""
+    is_freq_mode = False
+    for ln in lines[26740:28900]:
+        s = ln.strip()
+        if s.startswith("Tab. 28.") or s.startswith("表 28."):
+            found_p = [DIR_PREFIXES[ch] for ch in TANGUT_CH.findall(s) if ch in DIR_PREFIXES]
+            cur_prefixes = list(dict.fromkeys(found_p))
+            is_freq_mode = bool(re.search(r"28\.(?:1[7-9]|2[0-9])", s))
+            cur_sem = ""
+            continue
+        if not cur_prefixes or "|" not in s:
+            continue
+        cols = [c.strip() for c in s.strip("|").split("|")]
+        if len(cols) < 2 or set(cols[0]) <= {":", "-", " "} or re.match(r"^(?:classe|verbe|語義|動詞|sens)", cols[0], re.I):
+            continue
+        if not is_freq_mode and len(cols) >= 3:
+            if cols[0]:
+                cur_sem = cols[0]
+            verb_col = cols[1]
+            gloss_col = cols[2]
+            vchars = TANGUT_CH.findall(verb_col)
+            for vc in vchars:
+                if vc in NON_VERB_PARTICLES or vc in DIR_PREFIXES:
+                    continue
+                rec = out[vc]
+                for p_lbl in cur_prefixes:
+                    rec["prefixes"][p_lbl] += 2
+                if cur_sem and cur_sem not in rec["sem_classes"]:
+                    rec["sem_classes"].append(cur_sem)
+                if gloss_col:
+                    if re.search(r"[\u4e00-\u9fff]", gloss_col) and not rec["gloss_zh"]:
+                        rec["gloss_zh"] = gloss_col[:40]
+                    elif not re.search(r"[\u4e00-\u9fff]", gloss_col) and not rec["gloss_fr"]:
+                        rec["gloss_fr"] = gloss_col[:40]
+        elif is_freq_mode:
+            for idx_c, col in enumerate(cols):
+                vchars = TANGUT_CH.findall(col)
+                if len(vchars) == 1 and vchars[0] not in NON_VERB_PARTICLES and vchars[0] not in DIR_PREFIXES:
+                    vc = vchars[0]
+                    rec = out[vc]
+                    freq_val = 1
+                    for nc in cols[idx_c + 1 : idx_c + 3]:
+                        m_num = re.search(r"\b(\d+)\b", nc)
+                        if m_num:
+                            freq_val = max(freq_val, int(m_num.group(1)))
+                            break
+                    for p_lbl in cur_prefixes[:1]:
+                        rec["prefixes"][p_lbl] += min(freq_val, 20)
+                    rec["leilin_freq"] += freq_val
+    return out
+
+
+def parse_xiazang_tibetan_verbs(lib_dir: Path) -> dict[str, dict[str, Any]]:
+    """
+    Extract verified Classical Tibetan Wylie verbal equivalents from the
+    Tangut-Tibetan bilingual glossary (652 headwords).
+    """
+    out: dict[str, dict[str, Any]] = {}
+    xz_path = lib_dir / "xiazang_buddhist_glossary_ocr.json"
+    if not xz_path.exists():
+        return out
+    try:
+        xz = json.loads(xz_path.read_text(encoding="utf-8"))
+    except Exception:
+        return out
+    for h in xz.get("headwords", []):
+        ch = (h.get("char") or "").strip()
+        if not ch or len(ch) != 1 or not TANGUT_CH.match(ch):
+            continue
+        wylies: list[str] = []
+        zhs: list[str] = []
+        for s in h.get("senses", []):
+            w = (s.get("wylie") or "").strip()
+            z = (s.get("zh") or s.get("raw_zh") or "").strip()
+            if w and w not in wylies and len(w) <= 36:
+                wylies.append(w)
+            if z and z not in zhs and len(z) <= 24:
+                zhs.append(z)
+        if not wylies:
+            continue
+        tib_joined = " / ".join(wylies[:3])
+        is_auto = bool(TIB_AUTO_RE.search(tib_joined))
+        is_het = bool(TIB_HET_RE.search(tib_joined))
+        out[ch] = {
+            "tib": tib_joined,
+            "zh": "；".join(zhs[:3]),
+            "tib_auto": is_auto,
+            "tib_het": is_het,
+        }
+    return out
+
+
 def infer_dimensions(
     ch: str,
     en: str,
@@ -1037,13 +1561,22 @@ def infer_dimensions(
     cases: collections.Counter,
     negs: collections.Counter,
     caus_cnt: int,
+    tib_info: dict[str, Any] | None = None,
+    has_autob_prefix: bool = False,
 ) -> tuple[str, str, str, str]:
     """Return (volitionality, transitivity, case_frame, case_frame_detail)."""
     blob = f"{en} {cn}"
     is_auto = bool(AUTONOMOUS_HINTS.search(blob))
     is_het = bool(HETERONOMOUS_HINTS.search(blob))
-    if "𘖑 PROH" in negs:
+    if "𘖑 PROH" in negs or has_autob_prefix:
         is_auto = True
+    if tib_info:
+        if tib_info.get("tib_auto") and not tib_info.get("tib_het"):
+            is_auto, is_het = True, False
+        elif tib_info.get("tib_het") and not tib_info.get("tib_auto"):
+            is_auto, is_het = False, True
+        elif tib_info.get("tib_auto") and tib_info.get("tib_het"):
+            is_auto, is_het = True, True
 
     if is_auto and not is_het:
         vol = "autonomous"
@@ -1181,7 +1714,57 @@ def main() -> None:
         if cv.get("b"):
             curated_chars.add(cv["b"])
 
-    all_candidate_verbs = (set(ext_verbs.keys()) - NON_VERB_PARTICLES) | curated_chars
+    beaudoin_dirs = parse_beaudoin_prefix_appendix(lib_dir)
+    xiazang_tibs = parse_xiazang_tibetan_verbs(lib_dir)
+    print(f"Loaded {len(beaudoin_dirs)} directional-prefix verbs from grammar appendix & {len(xiazang_tibs)} Tibetan headword parallels.")
+
+    all_candidate_verbs = (
+        (set(ext_verbs.keys()) | set(beaudoin_dirs.keys())) - NON_VERB_PARTICLES
+    ) | curated_chars
+
+    for vch, binfo in beaudoin_dirs.items():
+        if vch in NON_VERB_PARTICLES and vch not in curated_chars:
+            continue
+        p = verb_prof[vch]
+        p["prefixes"].update(binfo["prefixes"])
+        if binfo["leilin_freq"] > 0:
+            p["count"] += min(binfo["leilin_freq"], 15)
+        elif binfo["prefixes"]:
+            p["count"] += 2
+
+    ud_root = REPO_ROOT / "server" / "philology" / "ud_treebanks"
+    if ud_root.exists():
+        for conllu in ud_root.rglob("*.conllu"):
+            if "Tangut" not in conllu.name and "tangut" not in str(conllu).lower():
+                continue
+            sent_lines: list[list[str]] = []
+            for raw_ln in conllu.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if not raw_ln.strip():
+                    if sent_lines:
+                        sent_forms = "".join(r[1] for r in sent_lines if len(r) > 3)
+                        has_erg = "𘝦𘃡" in sent_forms
+                        has_obj = "𗗙" in sent_forms
+                        has_ins = "𗳒" in sent_forms or "𗖵" in sent_forms
+                        has_loc = any(c in sent_forms for c in ("𘕿", "𘋩", "𗅁", "𘂤", "𗀔", "𗯴", "𗏣"))
+                        for r in sent_lines:
+                            if len(r) > 3 and r[3] in ("VERB", "AUX"):
+                                chars = TANGUT_CH.findall(r[1])
+                                if len(chars) == 1 and chars[0] in all_candidate_verbs:
+                                    p = verb_prof[chars[0]]
+                                    p["count"] += 1
+                                    if has_erg:
+                                        p["cases"]["ERG"] += 1
+                                    if has_obj:
+                                        p["cases"]["AntiERG/DAT"] += 1
+                                    if has_ins:
+                                        p["cases"]["INS"] += 1
+                                    if has_loc:
+                                        p["cases"]["LOC"] += 1
+                    sent_lines = []
+                elif not raw_ln.startswith("#"):
+                    parts = raw_ln.split("\t")
+                    if len(parts) >= 4 and "-" not in parts[0]:
+                        sent_lines.append(parts)
 
     gc_path = lib_dir / "gloss_cache.json"
     if gc_path.exists():
@@ -1217,25 +1800,39 @@ def main() -> None:
                             chars = TANGUT_CH.findall(at)
                             if not chars:
                                 continue
-                            vch = pref = neg = None
-                            if len(chars) == 1 and chars[0] in all_candidate_verbs:
-                                vch = chars[0]
-                                if i > 0:
+                            vch = pref = neg = agr_inline = None
+                            has_caus_inline = False
+                            idx_s = 0
+                            idx_e = len(chars)
+                            if idx_e - idx_s >= 2 and chars[idx_s] in DIR_PREFIXES:
+                                pref = DIR_PREFIXES[chars[idx_s]]
+                                idx_s += 1
+                            if idx_e - idx_s >= 2 and chars[idx_s] in NEG_PREFIXES:
+                                neg = NEG_PREFIXES[chars[idx_s]]
+                                idx_s += 1
+                            while idx_e - idx_s >= 2:
+                                tail = chars[idx_e - 1]
+                                if tail in AGR_SUFFIXES:
+                                    agr_inline = AGR_SUFFIXES[tail]
+                                    idx_e -= 1
+                                elif tail in ("𗟻", "𗠔"):
+                                    has_caus_inline = True
+                                    idx_e -= 1
+                                elif tail in ("𘂆", "𗫂", "𘃞", "𗗂", "𘄢", "𗌭", "𘅍", "𗇋", "𘏚", "𗦇", "𗗟", "𗭪", "𗫶"):
+                                    idx_e -= 1
+                                else:
+                                    break
+                            core = chars[idx_s:idx_e]
+                            if len(core) == 2 and core[0] == core[1] and core[0] in all_candidate_verbs:
+                                vch = core[0]
+                            elif len(core) == 1 and core[0] in all_candidate_verbs:
+                                vch = core[0]
+                                if not pref and not neg and i > 0:
                                     prev = "".join(TANGUT_CH.findall(a_toks[i - 1]))
                                     if prev in DIR_PREFIXES:
                                         pref = DIR_PREFIXES[prev]
                                     elif prev in NEG_PREFIXES:
                                         neg = NEG_PREFIXES[prev]
-                            elif len(chars) == 2 and chars[0] in DIR_PREFIXES and chars[1] in all_candidate_verbs:
-                                pref = DIR_PREFIXES[chars[0]]
-                                vch = chars[1]
-                            elif len(chars) == 2 and chars[0] in NEG_PREFIXES and chars[1] in all_candidate_verbs:
-                                neg = NEG_PREFIXES[chars[0]]
-                                vch = chars[1]
-                            elif len(chars) == 3 and chars[0] in DIR_PREFIXES and chars[1] in NEG_PREFIXES and chars[2] in all_candidate_verbs:
-                                pref = DIR_PREFIXES[chars[0]]
-                                neg = NEG_PREFIXES[chars[1]]
-                                vch = chars[2]
 
                             if vch:
                                 p = verb_prof[vch]
@@ -1244,6 +1841,10 @@ def main() -> None:
                                     p["prefixes"][pref] += 1
                                 if neg:
                                     p["negs"][neg] += 1
+                                if agr_inline:
+                                    p["agrs"][agr_inline] += 1
+                                if has_caus_inline:
+                                    p["caus"] += 1
                                 if i + 1 < len(a_toks):
                                     nxt = "".join(TANGUT_CH.findall(a_toks[i + 1]))
                                     if nxt in AGR_SUFFIXES:
@@ -1356,6 +1957,8 @@ def main() -> None:
             obj["agr"] = cv["agr"]
         if cv.get("tib"):
             obj["tib"] = cv["tib"]
+        elif a in xiazang_tibs:
+            obj["tib"] = xiazang_tibs[a]["tib"]
         if cv.get("deriv"):
             obj["deriv"] = cv["deriv"]
         if cv.get("note"):
@@ -1374,18 +1977,20 @@ def main() -> None:
             obj["ex"] = prof["example"]
         entries.append(obj)
 
-    # 3b. Corpus-Attested Invariant / Weak Verbs (attested >= 2 times in verified corpus, valid V POS)
+    # 3b. Corpus- & Grammar-Appendix-Attested Invariant / Weak Verbs
     for ch, p in sorted(verb_prof.items(), key=lambda x: -x[1]["count"]):
         if ch in seen_stems or ch in NON_VERB_PARTICLES:
             continue
-        if ch not in ext_verbs:
+        in_beaudoin = ch in beaudoin_dirs and bool(beaudoin_dirs[ch]["prefixes"])
+        if ch not in ext_verbs and not in_beaudoin:
             continue
-        if p["count"] < 2:
+        if p["count"] < 2 and not in_beaudoin:
             continue
-        ev = ext_verbs[ch]
+        ev = ext_verbs.get(ch, {})
         ci = char_info.get(ch, {})
-        en = ev.get("en") or ci.get("en") or ""
-        # Extract concise Chinese verb glosses (skip Han Xiaomang phonetic-loan proper names/places)
+        binfo = beaudoin_dirs.get(ch, {})
+        tinfo = xiazang_tibs.get(ch)
+        en = ev.get("en") or ci.get("en") or binfo.get("gloss_fr") or ""
         hg = han_gloss.get(ch, "")
         PROPER_NOISE_RE = re.compile(r"(?:城|山|水|州|县|縣|河|国|國|人名|地名|姓|讹|訛|声|聲|氏|公|侯|王|帝|子|尼正|则成|柿子|师旷|师涓|寺|宫|宮|寨|关|關)$")
         cn_parts = [
@@ -1397,12 +2002,14 @@ def main() -> None:
             and not PROPER_NOISE_RE.search(x.strip())
             and not (len(x.strip()) >= 3 and x.strip()[0] in "真永年来源六名柿师赵钱孙李周吴郑王陈张刘黄杨")
         ]
-        # Prefer 1-2 char core verbal glosses first
         cn_parts.sort(key=lambda z: (0 if len(z) <= 2 else 1))
-        cn = "；".join(cn_parts[:4]) if cn_parts else (ci.get("cn") or "")
+        cn = "；".join(cn_parts[:4]) if cn_parts else (binfo.get("gloss_zh") or (tinfo["zh"] if tinfo else "") or ci.get("cn") or "")
         if not cn and not en:
             continue
-        vol, tr, frame, frame_detail = infer_dimensions(ch, en, cn, p["cases"], p["negs"], p["caus"])
+        has_autob = "𗌽 AUTOB(DIR1)" in p["prefixes"]
+        vol, tr, frame, frame_detail = infer_dimensions(
+            ch, en, cn, p["cases"], p["negs"], p["caus"], tib_info=tinfo, has_autob_prefix=has_autob
+        )
         gx_a, ghc_a, rhyme_a = get_readings(ch)
         seen_stems.add(ch)
 
@@ -1422,6 +2029,14 @@ def main() -> None:
             "curated": False,
             "freq": p["count"],
         }
+        if tinfo and tinfo.get("tib"):
+            obj["tib"] = tinfo["tib"]
+        if binfo.get("sem_classes"):
+            sem_txt = " / ".join(binfo["sem_classes"][:2])
+            if has_autob:
+                obj["note"] = f"趨向語義類：{sem_txt}；搭配自利及物前綴 𗌽 djɨ²-。"
+            else:
+                obj["note"] = f"趨向語義類：{sem_txt}。"
         if p["prefixes"]:
             obj["dirs"] = [k for k, _ in p["prefixes"].most_common(4)]
         if p["negs"]:
