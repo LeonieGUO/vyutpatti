@@ -61,6 +61,8 @@ import { TangutWenhaiPanel } from './TangutWenhaiPanel';
 import { TangutHandwritingPanel } from './TangutHandwritingPanel';
 import { TangutFanqieChainsPanel } from './TangutFanqieChainsPanel';
 import { TangutRhymeChartPanel } from './TangutRhymeChartPanel';
+import { TangutCorpusTierBadge } from './TangutCorpusTierBadge';
+import { classifyTangutCorpusTier } from '../utils/tangutCorpusTier';
 import { loadWenhaiStore, type WenhaiEntry, type WenhaiStore } from '../utils/wenhaiIndex';
 import {
   loadTangutPhilologyExt,
@@ -190,9 +192,15 @@ function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: DictExam
                 </span>
               )}
               {ex.citation && (
-                <span className="font-mono" style={{ color: 'var(--text-muted)' }}>
-                  {ex.citation}
-                </span>
+                <>
+                  <span className="font-mono" style={{ color: 'var(--text-muted)' }}>
+                    {ex.citation}
+                  </span>
+                  <TangutCorpusTierBadge
+                    tier={classifyTangutCorpusTier({ citation: ex.citation })}
+                    compact
+                  />
+                </>
               )}
             </div>
             <div className="flex items-center gap-1">
@@ -298,6 +306,17 @@ function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: DictExam
         </>
       ) : (
         <>
+          {ex.citation && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+              <span className="font-mono" style={{ color: 'var(--text-muted)' }}>
+                {ex.citation}
+              </span>
+              <TangutCorpusTierBadge
+                tier={classifyTangutCorpusTier({ citation: ex.citation })}
+                compact
+              />
+            </div>
+          )}
           <div className="flex items-start justify-between gap-2">
             <div
               className="text-[16px] leading-relaxed script-safe"
@@ -3363,9 +3382,19 @@ export function TangutLexiconLookupView({
                     }}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <span className="font-medium" style={{ color: 'var(--accent)' }}>
-                        {entry.sourceDoc}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <TangutCorpusTierBadge
+                          tier={classifyTangutCorpusTier({
+                            sourceDoc: entry.sourceDoc,
+                            citation: entry.reviewerNote,
+                            hasParallels: (entry.parallels?.length || 0) > 0,
+                          })}
+                          compact
+                        />
+                        <span className="font-medium" style={{ color: 'var(--accent)' }}>
+                          {entry.sourceDoc}
+                        </span>
+                      </div>
                       <span
                         className="px-2 py-0.5 rounded font-medium"
                         style={
@@ -3409,7 +3438,15 @@ export function TangutLexiconLookupView({
                       }}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                          <TangutCorpusTierBadge
+                            tier={classifyTangutCorpusTier({
+                              sourceDoc: entry.sourceDoc,
+                              citation: entry.reviewerNote,
+                              hasParallels: (entry.parallels?.length || 0) > 0,
+                            })}
+                            compact
+                          />
                           <span
                             className="px-1.5 py-0.5 rounded text-[10.5px]"
                             style={{ backgroundColor: 'rgba(245, 158, 11, 0.14)', color: '#fcd34d' }}

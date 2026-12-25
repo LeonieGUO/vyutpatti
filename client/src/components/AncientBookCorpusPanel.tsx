@@ -16,6 +16,8 @@ import type {
 import { AncientBookTypesetterStudio } from './AncientBookTypesetterStudio';
 import { AncientBookVerticalViewer } from './AncientBookVerticalViewer';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { TangutCorpusTierBadge, TangutCorpusTierNotice } from './TangutCorpusTierBadge';
+import { classifyTangutCorpusTier } from '../utils/tangutCorpusTier';
 
 interface AncientBookCorpusPanelProps {
   query?: string;
@@ -258,6 +260,7 @@ export function AncientBookCorpusPanel({ query = '' }: AncientBookCorpusPanelPro
         <div className="flex flex-wrap items-center gap-2">
           {books.map((b) => {
             const active = b.id === selectedBookId;
+            const bTier = classifyTangutCorpusTier({ bookId: b.id, sourceDoc: b.title });
             return (
               <button
                 key={b.id}
@@ -272,6 +275,7 @@ export function AncientBookCorpusPanel({ query = '' }: AncientBookCorpusPanelPro
               >
                 <ScrollText className="w-3.5 h-3.5" />
                 <span>{b.title}</span>
+                <TangutCorpusTierBadge tier={bTier} compact />
                 {b.isCustom && (
                   <span
                     className="text-[9.5px] px-1.5 py-0.2 rounded"
@@ -321,6 +325,12 @@ export function AncientBookCorpusPanel({ query = '' }: AncientBookCorpusPanelPro
           </button>
         </div>
       </div>
+
+      {/* Verifiability Tier Notice for Selected Vertical Classic */}
+      <TangutCorpusTierNotice
+        tier={classifyTangutCorpusTier({ bookId: book.id, sourceDoc: `${book.title} ${book.sourceDoc || ''}` })}
+        sourceName={book.title}
+      />
 
       {/* 1. Original Text in Traditional Vertical Ancient-Book Format (先展示豎排古籍原文) */}
       <AncientBookVerticalViewer

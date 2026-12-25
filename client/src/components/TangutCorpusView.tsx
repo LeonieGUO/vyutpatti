@@ -54,6 +54,17 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 import { ParallelEditionPanel } from './ParallelEditionPanel';
 import { TangutConcordancePanel } from './TangutConcordancePanel';
 import { TangutDictionaryPanel } from './TangutDictionaryPanel';
+import {
+  TangutCorpusTierBadge,
+  TangutCorpusTierGuide,
+  TangutCorpusTierNotice,
+} from './TangutCorpusTierBadge';
+import {
+  classifyTangutCorpusTier,
+  getTangutTierMeta,
+  TANGUT_TIER_ORDER,
+  type TangutCorpusTier,
+} from '../utils/tangutCorpusTier';
 
 type CorpusSourceCategoryId = 'ancient' | 'secular' | 'buddhist' | 'grammar' | 'dict';
 
@@ -193,6 +204,7 @@ export function TangutCorpusView({
   const [showAllFlat, setShowAllFlat] = useState(false);
   const [dirSearch, setDirSearch] = useState('');
   const [dirCategory, setDirCategory] = useState<'all' | CorpusSourceCategoryId>('all');
+  const [dirTierFilter, setDirTierFilter] = useState<'all' | TangutCorpusTier>('all');
 
   const [corpus, setCorpus] = useState<GlossCorpusResponse | null>(null);
   const [grammarKb, setGrammarKb] = useState<GrammarKbRecord | null>(null);
@@ -270,9 +282,23 @@ export function TangutCorpusView({
   const categorizedSources = useMemo(() => {
     const raw = corpus?.sources || [];
     const qLower = dirSearch.trim().toLowerCase();
-    const filtered = qLower
+    const searchFiltered = qLower
       ? raw.filter((s) => s.name.toLowerCase().includes(qLower))
       : raw;
+    const tierCounts: Record<'all' | TangutCorpusTier, number> = {
+      all: searchFiltered.length,
+      3: 0,
+      2: 0,
+      1: 0,
+      mixed: 0,
+    };
+    const withTier = searchFiltered.map((s) => {
+      const tier = classifyTangutCorpusTier({ sourceDoc: s.name });
+      tierCounts[tier] += 1;
+      return { ...s, tier };
+    });
+    const filtered =
+      dirTierFilter === 'all' ? withTier : withTier.filter((s) => s.tier === dirTierFilter);
     const grouped: Record<
       CorpusSourceCategoryId,
       Array<{
@@ -281,6 +307,7 @@ export function TangutCorpusView({
         verifiedCount?: number;
         importedCount?: number;
         draftCount?: number;
+        tier: TangutCorpusTier;
       }>
     > = {
       ancient: [],
@@ -293,8 +320,13 @@ export function TangutCorpusView({
       const cat = classifyCorpusSource(s.name, ancientSourceSet);
       grouped[cat].push(s);
     }
-    return { grouped, totalFiltered: filtered.length, totalAll: raw.length };
-  }, [corpus?.sources, dirSearch, ancientSourceSet]);
+    // Sort within each shelf: Tier 3 > Tier 2 > Tier 1 > mixed, then by entry count
+    const tierRank = (tier: TangutCorpusTier) => (tier === 'mixed' ? 0 : tier);
+    for (const key of Object.keys(grouped) as CorpusSourceCategoryId[]) {
+      grouped[key].sort((a, b) => tierRank(b.tier) - tierRank(a.tier) || b.count - a.count);
+    }
+    return { grouped, tierCounts, totalFiltered: filtered.length, totalAll: raw.length };
+  }, [corpus?.sources, dirSearch, dirTierFilter, ancientSourceSet]);
 
   const returnToDirectory = () => {
     setSelectedSource('all');
@@ -583,6 +615,9 @@ export function TangutCorpusView({
         </div>
       </div>
 
+      {/* 3-Tier Epistemic Verifiability Guide (Always Accessible to Readers) */}
+      <TangutCorpusTierGuide />
+
       {subTab === 'corpus' ? (
         <div className="space-y-4">
           {/* Three-State Philological Isolation Bar (Anti Error-Propagation) */}
@@ -756,6 +791,49 @@ export function TangutCorpusView({
                 </div>
               </div>
 
+              {/* Verifiability Tier Filter Tabs (Tier 3 > Tier 2 > Tier 1) */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-medium mr-0.5" style={{ color: 'var(--text-muted)' }}>
+                  可驗性分層：
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDirTierFilter('all')}
+                  className="px-2.5 py-1 rounded-lg text-[11.5px] font-medium cursor-pointer transition"
+                  style={
+                    dirTierFilter === 'all'
+                      ? { backgroundColor: 'rgba(231, 201, 138, 0.16)', color: 'var(--accent)' }
+                      : { backgroundColor: 'rgba(255, 255, 255, 0.03)', color: 'var(--text-muted)' }
+                  }
+                >
+                  全部等級（{categorizedSources.tierCounts.all}）
+                </button>
+                {([...TANGUT_TIER_ORDER, 'mixed'] as TangutCorpusTier[]).map((tierKey) => {
+                  const cnt = categorizedSources.tierCounts[tierKey];
+                  if (cnt === 0) return null;
+                  const m = getTangutTierMeta(tierKey);
+                  const active = dirTierFilter === tierKey;
+                  return (
+                    <button
+                      key={String(tierKey)}
+                      type="button"
+                      onClick={() => setDirTierFilter(tierKey)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-medium cursor-pointer transition"
+                      style={
+                        active
+                          ? { backgroundColor: m.bg, color: m.fg, border: `1px solid ${m.border}` }
+                          : { backgroundColor: 'rgba(255, 255, 255, 0.03)', color: 'var(--text-muted)', border: '1px solid transparent' }
+                      }
+                      title={`${m.fullLabelZh}：${m.priorityZh}`}
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: m.dot }} />
+                      <span>{m.shortLabelZh}</span>
+                      <span className="font-mono opacity-80">{cnt}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
               {/* Category Filter Tabs */}
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
@@ -879,6 +957,7 @@ export function TangutCorpusView({
 
                                 <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t" style={{ borderColor: 'rgba(255, 255, 255, 0.05)' }}>
                                   <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                                    <TangutCorpusTierBadge tier={src.tier} compact />
                                     <span
                                       className="font-mono font-semibold px-1.5 py-0.5 rounded"
                                       style={{
@@ -996,6 +1075,14 @@ export function TangutCorpusView({
                 </div>
               )}
 
+              {/* Active Source Verifiability Notice */}
+              {selectedSource !== 'all' && (
+                <TangutCorpusTierNotice
+                  tier={classifyTangutCorpusTier({ sourceDoc: selectedSource })}
+                  sourceName={selectedSource}
+                />
+              )}
+
               {/* Inline Traditional Vertical Ancient-Book Preview when filtering by an ancient-book corpus source */}
               {inlineAncientBook && (
                 <div className="space-y-2">
@@ -1059,6 +1146,12 @@ export function TangutCorpusView({
                   : corpus.entries
                 ).map((entry) => {
                   const stMeta = STATUS_META[entry.status || 'imported'];
+                  const entryTier = classifyTangutCorpusTier({
+                    sourceDoc: entry.sourceDoc,
+                    citation: entry.reviewerNote,
+                    hasParallels: (entry.parallels?.length || 0) > 0,
+                    parallelLangs: (entry.parallels || []).map((p) => p.lang),
+                  });
                   const isEditing = editingEntry?.key === entry.key;
                   const isBusy = busyKey === entry.key;
 
@@ -1073,6 +1166,7 @@ export function TangutCorpusView({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                         <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <TangutCorpusTierBadge tier={entryTier} compact />
                           <span
                             className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-medium shrink-0"
                             style={{ backgroundColor: stMeta.bg, color: stMeta.fg }}
