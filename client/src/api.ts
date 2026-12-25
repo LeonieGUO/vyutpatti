@@ -1774,6 +1774,17 @@ export async function searchTangutCatalogApi(params?: {
 
 // --- Built-in Tangut Font Converter ---
 export type TangutFontScheme = 'auto' | 'unicode' | 'jys' | 'tw_tangut' | 'tw_xmxh' | 'lid';
+export type TangutFontOverrideScheme = Exclude<TangutFontScheme, 'auto'> | 'ignore';
+
+export interface DocFontInventoryItem {
+  name: string;
+  runCount: number;
+  charCount: number;
+  convertedCount: number;
+  detectedScheme: Exclude<TangutFontScheme, 'auto'> | null;
+  appliedScheme: TangutFontOverrideScheme | null;
+  sample: string;
+}
 
 export interface TangutConverterMeta {
   version: string;
@@ -1799,8 +1810,11 @@ export interface TangutFileConvertResult extends TangutTextConvertResult {
   outputBase64: string;
   fileType: 'docx' | 'pdf' | 'text';
   detectedFontsInDoc?: Record<string, number>;
+  allFontsInDoc?: DocFontInventoryItem[];
+  outputWordFont?: string;
   pageCount?: number;
   previewTruncated?: boolean;
+  convertedFromLegacyDoc?: boolean;
 }
 
 export async function fetchTangutConverterMeta(): Promise<TangutConverterMeta> {
@@ -1854,11 +1868,19 @@ export async function convertTangutFileApi(payload: {
   file: File;
   sourceFont: TangutFontScheme;
   targetFont: Exclude<TangutFontScheme, 'auto'>;
+  fontOverrides?: Record<string, TangutFontOverrideScheme>;
+  outputWordFont?: string;
 }): Promise<TangutFileConvertResult> {
   const form = new FormData();
   form.append('file', payload.file);
   form.append('sourceFont', payload.sourceFont);
   form.append('targetFont', payload.targetFont);
+  if (payload.fontOverrides && Object.keys(payload.fontOverrides).length > 0) {
+    form.append('fontOverrides', JSON.stringify(payload.fontOverrides));
+  }
+  if (payload.outputWordFont) {
+    form.append('outputWordFont', payload.outputWordFont);
+  }
   const res = await fetch('/api/tangut-converter/file', {
     method: 'POST',
     body: form,

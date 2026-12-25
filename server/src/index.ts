@@ -261,6 +261,7 @@ import {
   convertTangutFile,
   convertTangutText,
   getTangutConverterMeta,
+  type FontOverrideScheme,
   type TangutFontScheme,
 } from './tangutConverterService.js';
 
@@ -4433,7 +4434,7 @@ app.post('/api/tangut-converter/file', upload.single('file'), async (req, res) =
   try {
     const file = req.file;
     if (!file) {
-      res.status(400).json({ error: '請選擇或拖拽要轉換的 Word (.docx)、PDF 或文字檔案。' });
+      res.status(400).json({ error: '請選擇或拖拽要轉換的 Word (.docx / .doc)、PDF 或文字檔案。' });
       return;
     }
     const rawSource = String(req.body?.sourceFont || 'auto') as TangutFontScheme;
@@ -4442,6 +4443,35 @@ app.post('/api/tangut-converter/file', upload.single('file'), async (req, res) =
     const targetFont: Exclude<TangutFontScheme, 'auto'> = VALID_TARGET_SCHEMES.has(rawTarget)
       ? rawTarget
       : 'unicode';
+
+    // Optional per-font scheme overrides (JSON object mapping font name -> scheme | 'ignore')
+    let fontOverrides: Record<string, FontOverrideScheme> | undefined;
+    const rawOverrides = typeof req.body?.fontOverrides === 'string' ? req.body.fontOverrides.trim() : '';
+    if (rawOverrides) {
+      try {
+        const parsed = JSON.parse(rawOverrides) as Record<string, unknown>;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          const clean: Record<string, FontOverrideScheme> = {};
+          for (const [k, v] of Object.entries(parsed)) {
+            const val = String(v || '');
+            if (val === 'ignore' || VALID_TARGET_SCHEMES.has(val as Exclude<TangutFontScheme, 'auto'>)) {
+              clean[k] = val as FontOverrideScheme;
+            }
+          }
+          if (Object.keys(clean).length > 0) {
+            fontOverrides = clean;
+          }
+        }
+      } catch {
+        // ignore malformed fontOverrides JSON
+      }
+    }
+
+    const outputWordFont =
+      typeof req.body?.outputWordFont === 'string' && req.body.outputWordFont.trim()
+        ? req.body.outputWordFont.trim().slice(0, 80)
+        : undefined;
+
     // Multer decodes originalname as latin1 on some platforms; decode UTF-8 safely
     let originalName = file.originalname || 'document.txt';
     try {
@@ -4452,7 +4482,10 @@ app.post('/api/tangut-converter/file', upload.single('file'), async (req, res) =
     } catch {
       // keep originalName
     }
-    const result = await convertTangutFile(file.buffer, originalName, sourceFont, targetFont);
+    const result = await convertTangutFile(file.buffer, originalName, sourceFont, targetFont, {
+      fontOverrides,
+      outputWordFont,
+    });
     res.json(result);
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '西夏字體檔案轉換失敗。' });
