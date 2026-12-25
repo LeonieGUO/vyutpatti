@@ -156,9 +156,9 @@ export function ReaderSearchModal({
         },
         {
           id: 'view-lexicon',
-          label: t('西夏語辭書查詢', 'Tangut Lexicon & Wenhai'),
-          hint: t('韓・李・文海・韻圖', 'Han · Li · Wenhai'),
-          keywords: 'lexicon dict dictionary 辭書 詞典 字典 文海 反切 韻圖 手寫 韓小忙 李範文 wenhai rhyme',
+          label: t('西夏語字詞檢索', 'Tangut Lexicon & Verbinator'),
+          hint: t('辭書・佛教・動詞・文海', 'Lexicon · Buddhist · Verbs'),
+          keywords: 'lexicon dict dictionary verbinator buddhist 字詞 辭書 詞典 字典 佛教 動詞 文海 反切 韻圖 手寫 韓小忙 李範文 wenhai rhyme',
           icon: BookOpen,
           run: () => onNavigateView('lexicon'),
         },
