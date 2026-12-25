@@ -108,8 +108,11 @@ def build_v4_sentence_from_pred(
             ]
             va, vb, vc = norm.compose_v4_tokens(p_gla, fixed_glb, p_glc)
             toks = [{"gla": a, "glb": b, "glc": c} for a, b, c in zip(va, vb, vc)]
-            # Prefer clean Modern Chinese ft from v1.4 neural output
+            # Prefer clean Modern Chinese ft from v1.4 neural output, while guarding against
+            # cascading `方便，` hallucination triggered by misglossed sentence-initial 𘍞 (發語詞)
             final_ft = p_ft if (p_ft and len(p_ft) >= 2) else existing_ft
+            if toks and toks[0]["gla"] == "𘍞" and toks[0]["glc"] == "發語詞":
+                final_ft = re.sub(r"^方便[，,、]?", "凡是", final_ft)
             return toks, final_ft, "neural"
 
     # Fallback 1: upgrade existing tokens to V4 (preserving neural ft if valid!)

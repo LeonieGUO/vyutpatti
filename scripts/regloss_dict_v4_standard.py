@@ -217,6 +217,15 @@ def upgrade_sentence(
             b_final = lex.canonical_gx_for_token(a, fallback=b, glc_hint=c_final)
             new_toks.append({"gla": a, "glb": b_final, "glc": c_final})
 
+    # Re-apply V4 token composition (including clause-initial 𘍞 發語詞 disambiguation)
+    if new_toks:
+        va, vb, vc = norm.compose_v4_tokens(
+            [t["gla"] for t in new_toks],
+            [t["glb"] for t in new_toks],
+            [t["glc"] for t in new_toks],
+        )
+        new_toks = [{"gla": a, "glb": b, "glc": c} for a, b, c in zip(va, vb, vc)]
+
     return {
         "num": str(sent.get("num") or ""),
         "ex": raw_ex or ex_tangut,
