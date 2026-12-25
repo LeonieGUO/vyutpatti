@@ -478,7 +478,7 @@
 
   async function loadHanIndex() {
     if (STATE.cache.hanIndex) return STATE.cache.hanIndex;
-    const res = await fetch('./webdata/han_index.json');
+    const res = await fetch('./webdata/han_index.json?v=20261225b');
     if (!res.ok) throw new Error('Failed to load han_index.json');
     const raw = await res.json();
     // [hw, type(0=head,1=comp), reading, gong, kls, four, strokes, ctrans, gsum, radical, sid]
@@ -2883,13 +2883,33 @@
             <span>${esc(t('其他字頭〔形〕／〔音〕／釋義提及「' + rawQ + '」的相關詞條（反切系聯、構字互證等全詞典 FTS5 反向檢索）：線上靜態版未開放，請安裝本機完整版 Vyutpatti 使用。', 'Reverse full-text mentions of "' + rawQ + '" in other headwords’ 〔形〕/〔音〕/glosses (fanqie & structural cross-references) require local SQLite FTS5 — available in the desktop Vyutpatti app.'))}</span>
             <a class="mini-act" style="color:var(--accent);" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener">${esc(t('下載本機版 →', 'Desktop App →'))}</a>
           </div>`;
+        const hasGlossHeadings = compChips.some((c) => c.hw && c.hw.endsWith('𗫂') && /者[：:]/.test(c.gs || ''));
         if (compChips.length) {
+          const formatChipGloss = (gs) => {
+            const s = sliceChars(gs || '', 16, true).trim();
+            if (!s) return '';
+            return /^[（(].*[）)]$/.test(s) ? s : `（${s}）`;
+          };
           html += `<div id="lex-related-compounds" class="lex-anchor" style="margin-top:18px;">
-            <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${esc(t('關聯構詞與複詞詞條（點擊可切換查詢）：', 'Related compounds & entries (click to inspect):'))}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:${hasGlossHeadings ? '6px' : '8px'};">${esc(
+              hasGlossHeadings
+                ? t('《合編》／《文海》「X𗫂」訓釋標題與關聯詞條（點擊可切換查詢）：', 'Hebian / Wenhai Gloss Headings ("X + 𗫂") & Related Entries (click to inspect):')
+                : t('關聯構詞與複詞詞條（點擊可切換查詢）：', 'Related compounds & entries (click to inspect):')
+            )}</div>
+            ${
+              hasGlossHeadings
+                ? `<div style="font-size:11.5px;line-height:1.55;color:var(--text-secondary);background:rgba(212,168,83,0.06);border:1px solid rgba(212,168,83,0.22);border-radius:8px;padding:7px 10px;margin-bottom:10px;">${esc(
+                    t(
+                      '註：下列「X＋𗫂」詞條源自韓小忙《西夏文詞典》轉錄《合編》／《文海》的西夏文訓釋標題（仿漢文「X 者，Y 之謂也」釋義句式，𗫂 為主題標記 TOP），並非一般構詞意義上的複合詞；括號內為對應中文釋義。',
+                      'Note: "X + 𗫂" entries below are Tangut gloss-definition headings ("X-TOP [means] ...") excerpted from the Hebian / Wenhai in Han Xiaomang’s dictionary (where 𗫂 is the topic marker =TOP), not lexical compounds; Chinese meanings are shown in parentheses.'
+                    )
+                  )}</div>`
+                : ''
+            }
             <div style="display:flex;flex-wrap:wrap;gap:7px;">
               ${compChips
                 .map(
-                  (c) => `<button type="button" class="quick-chip" style="padding:5px 11px;display:inline-flex;align-items:center;gap:6px;" onclick="window.VyutpattiWeb.lookup('${esc(c.hw)}')"><span class="txg" style="font-size:16px;color:var(--text-primary);">${esc(c.hw)}</span>${c.gs ? `<span style="color:var(--text-muted);font-size:11px;">${esc(sliceChars(c.gs, 14, true))}</span>` : ''}</button>`
+                  (c) => `<button type="button" class="quick-chip" title="${esc(c.gs || c.hw)}" style="padding:5px 11px;display:inline-flex;align-items:center;gap:5px;" onclick="window.VyutpattiWeb.lookup('${esc(c.hw)}')"><span class="txg" style="font-size:16px;color:var(--text-primary);">${esc(c.hw)}</span>${c.gs ? `<span style="color:var(--text-muted);font-size:11px;">${esc(formatChipGloss(c.gs))}</span>` : ''}</button>`
                 )
                 .join('')}
             </div>
@@ -2933,6 +2953,7 @@
         hanMeta: tocHanMeta,
         liMeta: tocLiMeta,
         compChipsCount: compChips.length,
+        hasGlossHeadings: compChips.some((c) => c.hw && c.hw.endsWith('𗫂') && /者[：:]/.test(c.gs || '')),
         extMeta: tocExtMeta,
         verbCount: tocVerbCount,
         buddhistCount: tocBudCount,
@@ -3166,7 +3187,7 @@
       anchorIds.push('lex-related-compounds');
       tree += `<div class="lex-toc-group lex-toc-sep">
         <button type="button" class="lex-toc-btn" data-target="lex-related-compounds" onclick="window.VyutpattiWeb.lexJump('lex-related-compounds')">
-          <span class="lex-toc-trunc">${esc(t('詞 · 關聯構詞與複詞', 'Related Compounds'))}</span>
+          <span class="lex-toc-trunc">${esc(opts.hasGlossHeadings ? t('詞 · 訓釋標題與關聯詞', 'Gloss Headings & Related') : t('詞 · 關聯構詞與複詞', 'Related Compounds'))}</span>
           <span class="lex-toc-cnt">${opts.compChipsCount}</span>
         </button>
       </div>`;
