@@ -120,16 +120,44 @@ def load_dictionary_preglosses(gloss_cache_path: pathlib.Path) -> dict[str, list
     return unique_g
 
 
+def _load_v4_normalizer():
+    """Load V4 Rgyalrongic-adapted TagNormalizer from sibling tangut-glosser checkout when available."""
+    cand_dirs = [
+        os.environ.get("TANGUT_GLOSSER_SRC", "").strip(),
+        str(pathlib.Path(__file__).resolve().parents[2] / "tangut-glosser" / "src"),
+    ]
+    for d in cand_dirs:
+        if d and pathlib.Path(d).exists() and d not in sys.path:
+            sys.path.insert(0, d)
+    try:
+        from tangut_glosser.tag_normalizer import TagNormalizer
+        return TagNormalizer()
+    except Exception:
+        return None
+
+
+def normalize_tokens_v4(tokens: list[list[str]], norm: Any) -> list[list[str]]:
+    if not tokens or norm is None:
+        return tokens
+    gla = [str(t[0]) for t in tokens]
+    glb = [str(t[1]) for t in tokens]
+    glc = [str(t[2]) for t in tokens]
+    na, nb, nc = norm.compose_v4_tokens(gla, glb, glc)
+    return [[a, b, c] for a, b, c in zip(na, nb, nc)]
+
+
 def export_pregloss_shards(
     unique_g: dict[str, list[Any]],
     out_dir: pathlib.Path,
     dry_run: bool = False,
 ) -> tuple[int, int]:
+    norm = _load_v4_normalizer()
     buckets: dict[str, dict[str, list[Any]]] = {
         f"{i:02x}": {} for i in range(PREGLOSS_SHARD_COUNT)
     }
     for sent, compact in unique_g.items():
-        buckets[pregloss_shard_id(sent)][sent] = compact
+        toks = normalize_tokens_v4(compact[0], norm) if compact and isinstance(compact[0], list) else compact[0]
+        buckets[pregloss_shard_id(sent)][sent] = [toks, compact[1] if len(compact) > 1 else ""]
 
     total_bytes = 0
     if not dry_run:
@@ -140,6 +168,33 @@ def export_pregloss_shards(
         if not dry_run:
             (out_dir / f"{sid}.json").write_text(serialized, encoding="utf-8")
     return len(unique_g), total_bytes
+
+
+def upgrade_existing_pregloss_shards(shards_dir: pathlib.Path, dry_run: bool = False) -> tuple[int, int, int]:
+    """Deterministically normalize all existing pregloss_shards/*.json in place to V4 standard."""
+    norm = _load_v4_normalizer()
+    if norm is None:
+        raise RuntimeError("Could not import tangut_glosser.tag_normalizer.TagNormalizer")
+    total_entries = 0
+    changed_entries = 0
+    total_bytes = 0
+    for p in sorted(shards_dir.glob("*.json")):
+        data = json.loads(p.read_text("utf-8"))
+        new_data: dict[str, list[Any]] = {}
+        for sent, compact in data.items():
+            total_entries += 1
+            if isinstance(compact, list) and len(compact) >= 1 and isinstance(compact[0], list):
+                new_toks = normalize_tokens_v4(compact[0], norm)
+                if new_toks != compact[0]:
+                    changed_entries += 1
+                new_data[sent] = [new_toks, compact[1] if len(compact) > 1 else ""]
+            else:
+                new_data[sent] = compact
+        serialized = json.dumps(new_data, ensure_ascii=False, separators=(",", ":"))
+        total_bytes += len(serialized.encode("utf-8"))
+        if not dry_run:
+            p.write_text(serialized, encoding="utf-8")
+    return total_entries, changed_entries, total_bytes
 
 
 def export_dict_shards_and_index(
@@ -295,6 +350,11 @@ def main() -> int:
         help="Target docs/ directory (defaults to repo docs/).",
     )
     parser.add_argument("--pregloss-only", action="store_true", help="Only refresh pregloss_shards/.")
+    parser.add_argument(
+        "--upgrade-existing-pregloss",
+        action="store_true",
+        help="Upgrade existing docs/webdata/pregloss_shards/*.json in place to V4 standard.",
+    )
     parser.add_argument("--dry-run", action="store_true", help="Compute counts & sizes without writing files.")
     args = parser.parse_args()
 
@@ -302,6 +362,14 @@ def main() -> int:
     dict_db = pathlib.Path(args.dict_db) if args.dict_db else (lib_dir / "tangut_dict_text.sqlite" if lib_dir else None)
     gloss_cache = pathlib.Path(args.gloss_cache) if args.gloss_cache else (lib_dir / "gloss_cache.json" if lib_dir else None)
     webdata_dir = pathlib.Path(args.docs_dir) / "webdata"
+
+    if args.upgrade_existing_pregloss:
+        tot, chg, sz = upgrade_existing_pregloss_shards(webdata_dir / "pregloss_shards", dry_run=args.dry_run)
+        print(
+            f"[pregloss_shards V4 upgrade] total={tot:,}, upgraded={chg:,}, "
+            f"size={sz/1024/1024:.2f} MiB (dry_run={args.dry_run})"
+        )
+        return 0
 
     if not args.pregloss_only:
         if not dict_db or not dict_db.exists():

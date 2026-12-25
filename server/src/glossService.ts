@@ -829,8 +829,8 @@ function buildCompactGlossPrompts(params: {
       : '梵語：\\ex 與 \\gla 用天城文 Devanagari（\\gla 按連聲切分）；\\glb 用 IAST（複合詞以 - 連接）；按 । / ॥ 分句拆塊。';
   } else if (script === 'tangut') {
     scriptRule = isEn
-      ? 'Tangut: \\ex and \\gla in Tangut Unicode; \\glb prefers provided Gong Xun GX2024.11 reconstructions (hyphenated polysyllables); mark directional prefixes (PFV/DIR/IMP), verb stems, and case particles.'
-      : '西夏語：\\ex 與 \\gla 用西夏文 Unicode；\\glb 優先採用提供之龔勳 GX2024.11 擬音（多音節詞以 - 連接）；標註趨向前綴(PFV/DIR/IMP)、動詞詞幹與格助詞。';
+      ? 'Tangut (V4 Rgyalrongic-Adapted Standard): \\ex and \\gla in pure Tangut Unicode (no boundary symbols in \\gla); \\glb in Gong Xun GX2024.11 (`.` inside compounds); use `-` for word-level verbal affixes (DIR1-, DIR2-, NEG-, PROH-, POT-, -1SG/-2SG/-1PL, -CAUS, -APPL, -PRF, -PROG, -FUT), `=` for non-independent phrase/clause-edge morphemes (=GEN, =OBJ, =ERG, =LOC, =INE, =SUPE, =SUBE, =INS, =COM, =TOP, =FOC, =COND, =CONC, =CVB, =SFP, =NMLZ, =PL, =INDF), and `~` for full/partial stem reduplication (`~RED`), attaching affixes/enclitics directly to their host (e.g. `𗱥𗫂` | `lhi²=ta¹` | `wet=TOP`, `𘖑𘜕` | `mə¹-rkir²` | `NEG-dare`). Keep QUOT (𘘣/𘘥; gloss as verb when verbal, otherwise bare QUOT) and COP (𘟂/𗨻) free without `=`.'
+      : '西夏語（V4 向門微調標準）：\\ex 與 \\gla 保持純淨西夏文 Unicode（不插邊界符）；\\glb 用龔勳 GX2024.11 擬音（複合詞以 . 分隔）；嚴格區分三類邊界並與宿主詞拼連：(1) `-` 標詞級動詞詞綴（DIR1-/DIR2-/NEG-/PROH-/POT-，人稱一致 -1SG/-2SG/-1PL，體貌配價 -CAUS/-APPL/-PRF/-PROG/-FUT）；(2) `=` 標短語／小句右緣非獨立性語素（格助詞 =GEN/=OBJ/=ERG/=LOC/=INE/=SUPE/=SUBE/=INS/=COM、話題焦點 =TOP/=FOC、子句末連詞 =COND/=CONC/=CVB、句末語氣 =SFP、短語名化與量化 =NMLZ/=PL/=INDF，如 `𗱥𗫂` | `lhi²=ta¹` | `濕=TOP`）；(3) `~` 標完全及部分詞幹重疊（如 `lla̱h²~lla̱h²` | `多~RED`）。`QUOT`（𘘣/𘘥，動詞性語境直譯動詞，餘標獨立 QUOT）與 `COP`（𘟂/𗨻）一律不標 `=`。';
   }
 
   const systemInstruction = isEn
