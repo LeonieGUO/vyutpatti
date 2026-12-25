@@ -1030,7 +1030,6 @@
         lbl: '嚴實 poly 2026',
         val: r.poly || (r.polyPinyin ? `<${r.polyPinyin}>` : ''),
         sub: r.poly && r.polyPinyin ? `<${r.polyPinyin}>` : '',
-        accent: true,
         title: '嚴實（polyhedron）2026.11.12 党項語擬音與拼音（ngiam.cn）',
       },
       { lbl: '龔煌城 GHC', val: r.ghc },
@@ -1126,7 +1125,7 @@
             <span>${esc(t('音韻快速導覽', 'Phonology Quick Guide'))}</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
-            <a href="https://www.ngiam.cn/tangut/tangut_phone20260416.html" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--accent);text-decoration:none;">
+            <a href="https://www.ngiam.cn/tangut/tangut_phone20260416.html" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--text-muted);text-decoration:none;">
               ${esc(t('嚴實 (polyhedron · ngiam.cn) ↗', 'Yan Shi (polyhedron · ngiam.cn) ↗'))}
             </a>
             <a href="https://voue.cn" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--text-muted);text-decoration:none;">
