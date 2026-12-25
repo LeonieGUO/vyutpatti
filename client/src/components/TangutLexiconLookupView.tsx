@@ -2083,7 +2083,7 @@ export function TangutLexiconLookupView({
           <div className="flex items-center gap-2.5">
             <BookOpen className="w-5 h-5" style={{ color: 'var(--accent)' }} />
             <h1 className="text-lg font-semibold tracking-tight m-0" style={{ color: 'var(--text-primary)' }}>
-              {t('西夏語辭書與語法功能綜合查詢', 'Tangut Lexicon & Grammatical Function Lookup')}
+              {t('西夏語字詞檢索', 'Tangut Lexicon & Verbinator')}
             </h1>
             <span
               className="px-2 py-0.5 rounded-md font-mono text-[11px]"
@@ -2094,8 +2094,8 @@ export function TangutLexiconLookupView({
           </div>
           <p className="text-[12px] m-0" style={{ color: 'var(--text-muted)' }}>
             {t(
-              '一站整合韓小忙《西夏文詞典》（含全 8 冊 4,872 頁原書掃描頁）、李範文《簡明夏漢字典》（730 頁原書掃描頁）、手寫查字、《文海》查字與反切鏈、西夏韻圖，以及語法規則與全語料庫對齊例句。',
-              'Integrates Han Xiaomang’s Tangut Dictionary (4,872 scans), Li Fanwen’s Dictionary (730 scans), Handwriting Lookup, Wenhai Facsimile & Fanqie Chains, Tangut Rhyme Chart, grammar rules & corpus examples.',
+              '一站整合韓小忙《西夏文詞典》（含全 8 冊 4,872 頁原書掃描頁）、李範文《簡明夏漢字典》（730 頁原書掃描頁）、西夏語佛教詞彙庫（802 佛教複合詞）、Verbinator 動詞檢索（617 動詞多維剖析）、手寫查字、《文海》查字與反切鏈、西夏韻圖，以及語法規則與全語料庫對齊例句。',
+              'Integrates Han Xiaomang’s Tangut Dictionary (4,872 scans), Li Fanwen’s Dictionary (730 scans), Tangut Buddhist Lexicon (802), Tangut Verbinator (617 verbs), Handwriting Lookup, Wenhai Facsimile & Fanqie Chains, Tangut Rhyme Chart, grammar rules & corpus examples.',
             )}
           </p>
         </div>

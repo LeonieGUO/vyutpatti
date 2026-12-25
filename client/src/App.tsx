@@ -2054,7 +2054,7 @@ function AppWorkspace({
     mainView === 'corpus'
       ? t('西夏語語料庫', 'Tangut Corpus')
       : mainView === 'lexicon'
-        ? t('西夏語辭書', 'Tangut Lexicon')
+        ? t('西夏語字詞檢索', 'Tangut Lexicon')
         : mainView === 'syntax'
           ? t('UD 句法與依存樹', 'UD Syntax')
           : mainView === 'catalog'
@@ -2079,8 +2079,8 @@ function AppWorkspace({
     },
     {
       id: 'lexicon',
-      label: t('西夏語辭書查詢', 'Tangut Lexicon'),
-      desc: t('韓小忙・李範文原書掃描、手寫、文海與韻圖', 'Han & Li scans, handwriting, Wenhai & rhyme chart'),
+      label: t('西夏語字詞檢索', 'Tangut Lexicon & Verbinator'),
+      desc: t('辭書原書掃描、佛教詞彙庫、Verbinator 動詞檢索、手寫、文海與韻圖', 'Han & Li scans, Buddhist terms, Verbinator, handwriting, Wenhai & rhyme chart'),
       icon: BookOpen,
     },
     {
