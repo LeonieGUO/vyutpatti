@@ -1696,8 +1696,17 @@ def clean_gloss_text(g: str) -> str:
     s = g.strip()
     # Strip trailing editorial/citation noise
     s = re.sub(r"\[藏文原字體CMap損毀[^\]]*\]", "", s)
+    s = re.sub(r"[`\*]+", "", s)
     s = re.sub(r"\s+", " ", s).strip()
-    s = s.strip("[]「」『』\"'.,;；，。:：")
+    s = s.strip("[]「」『』“”\"'.,;；，。:：、")
+    # Strip leading phonetic transcription like "lju² tshji·j² sji²，"
+    s = re.sub(r"^[a-zA-Zŋśźńṭḍṇṣāīūṛḷṃḥˑɣχʁʔ¹²⁰̱̣̃·\s\-]+[，,]\s*(?=[\u4e00-\u9fff])", "", s)
+    # Strip inline Sanskrit/prefix gloss slash like "實/pra-演說" -> "實演說"
+    s = re.sub(r"/[a-zA-Z]+-", "", s)
+    # Convert Leipzig-annotated gloss like "生-NEG.EX（無生）" or "定修習-NMLZ（瑜伽行者）" to clean Chinese "無生" / "瑜伽行者"
+    m_lp = re.match(r"^[^（(]+-[A-Z][A-Z0-9\.]{1,8}[（(]([\u4e00-\u9fff、；;／/]{2,18})[）)]$", s)
+    if m_lp:
+        s = m_lp.group(1).strip()
     # Remove leading "直譯：" / "< " prefixes while keeping semantic content
     s = re.sub(r"^(?:直譯|直译|意譯|意译|音譯|音译)\s*[：:]\s*", "", s)
     s = re.sub(r"^<\s*[a-zA-Z\s\-]+", "", s).strip()
@@ -1710,10 +1719,132 @@ def clean_gloss_text(g: str) -> str:
         s = s.replace("）", "").strip()
     if s.count(")") > s.count("("):
         s = s.replace(")", "").strip()
+    # Strip unmatched stray quotes
+    if s.count("“") != s.count("”"):
+        s = s.replace("“", "").replace("”", "").strip()
+    if s.count("「") != s.count("」"):
+        s = s.replace("「", "").replace("」", "").strip()
     # Clean hyphenated morpheme gloss like "勝-慧" -> "勝慧" when Chinese
     if re.search(r"[\u4e00-\u9fff]-[\u4e00-\u9fff]", s):
         s = re.sub(r"(?<=[\u4e00-\u9fff])-(?=[\u4e00-\u9fff])", "", s)
-    return s.strip("[]「」『』\"'.,;；，。:：")
+    return s.strip("[]「」『』“”\"'.,;；，。:：、")
+
+
+# ---------------------------------------------------------------------------
+# Tangut Grammatical Enclitic & Clause Boundary Guards
+# ---------------------------------------------------------------------------
+# 𗫂 (ta¹) is an enclitic topic / discourse-boundary marker (=TOP) attaching to
+# the right edge of a preceding NP/clause. It must NEVER start or end a lexical
+# compound, nor appear clause-medially except in verified Indic proper-name
+# phonetic transcriptions (e.g. Vidākarasiṃha).
+TA_TOP_PHONETIC_WHITELIST: set[str] = {
+    "𗢪𗫂𘊹𘃜𘃸𗶴",  # Vidākarasiṃha (pi¹-ta¹-kaw¹-rar¹-lleh¹-ha̱¹)
+}
+
+# Enclitics that NEVER begin a genuine lexical Tangut Buddhist compound:
+# NOTE: 𘃞 (lə¹) is intentionally EXCLUDED here because word-initially it is the
+# numeral/determiner "one" (e.g. 𘃞𗦯 一時, 𘃞𘃞𗽇𗅾 一一剎那); it is only a
+# sentence-final particle [EXLAM] word-finally (guarded in CLAUSE_FINAL_MARKERS).
+FORBIDDEN_START_ENCLITICS: set[str] = set("𗫂𗗙𘂤𘋩𗳒𗀔𘂆𗯴𘓁𗗂")
+
+# Enclitics that NEVER end a genuine lexical Tangut Buddhist compound unless
+# explicitly whitelisted below as a lexicalized Tangut word/idiom:
+#   𗫂 (ta¹ TOP), 𗗙 (ye¹ GEN/AntiERG), 𘂤 (qha̱¹ INTESS), 𘋩 (do̱² TERM),
+#   𘕿 (ġha̱² LOC), 𗳒 (ŋwu̱² INS), 𗀔 (tśhaw¹ SUPE), 𘓁 (lləh¹ CONJ),
+#   𗑠 (rir² COM/ACCS "with"), 𗖌 (gə² INDF "a/one"), 𘆄 (nə² PL "etc.")
+FORBIDDEN_END_ENCLITICS: set[str] = set("𗫂𗗙𘂤𘋩𘕿𗳒𗀔𘓁𗑠𗖌𘆄")
+LEXICALIZED_END_ENCLITIC_WHITELIST: set[str] = {
+    "𗯨𘂤",  # 世間 (world, lexicalized INTESS)
+    "𗩾𘂤",  # 甚、非常 (shin tu, lexicalized adverb)
+    "𗭊𘆄",  # 等、等等 (la sogs)
+}
+
+# Clause-final / sentence-final / conjunction endings that only belong on curated or short lexicalized idioms:
+#   𘃞 (lə¹ EXLAM "也"), 𘂆 (tsə¹ ALSO), 𗌭 (qu̱¹ COND "則/若")
+CLAUSE_FINAL_MARKERS: set[str] = set("𘃞𘂆𗌭")
+LEXICALIZED_CLAUSE_END_WHITELIST: set[str] = {
+    "𘘣𗌭",  # zhe na (curated Tibetan-style question marker)
+    "𘈒𘂆",  # gzhan yang (lexicalized "moreover/other")
+    "𗤝𗦇𘃞",  # 應知 (shes par bya ba)
+    "𘄩𗦇𘃞",  # 所觸 (reg bya)
+    "𗋕𗍊𗌭",  # 如是則 (de lta bas na)
+}
+
+# Strict Leipzig / interlinear gloss tag pattern that should NEVER leak into dictionary definitions
+# Catches both known tags and general uppercase grammatical abbreviations like -INE, -ALL, -PRF, -TIM, -NEC, -NE, -APPL, -CAUS, -NEG.EX, -NMLZ, -PL, REF-
+LEIPZIG_GLOSS_LEAK_RE = re.compile(
+    r"(?:(?:^|[\-\s\[=/（(])(?:PFV|PERF|PRF|IPFV|IRR|NEG(?:\.EX)?|DIR\d?|NMLZ|NMLS|CVB|CONV|SFP|QUOT|LOC|INE|ALL|GEN|ERG|AntiERG|AGT|PAT|DAT|INS|ABL|TOP|FOC|COP|AUX|DEM|REF|CAUS|TIM|NEC|NE|APPL|COM|ACCS|INDF|CISLOC|EXLAM|1SG|2SG|3SG|PL)(?:$|[\-\s\]=/:（()）)，,])|(?<=[\u4e00-\u9fff])-[A-Z]{2,}(?:\.[A-Z0-9]+)*)"
+)
+
+# Verse/footnote/colophon noise that marks a clause/line citation rather than a lexical entry
+CLAUSE_NOISE_RE = re.compile(
+    r"(?:第\s*\d+\s*[颂頌]|FN\s*\d+|殘訛|残讹|涉訛|涉讹|對譯[：:]|对译[：:]|^番言|^謂|^谓|^此為|^此为|虽在|雖在|恐殺我|恐杀我|如来之者|如來之者|此如言|有情皆之|諸之念|诸之念|字面义为|动词词根|動詞詞根|兩字均有|两字均有)"
+)
+
+
+def has_invalid_enclitic_boundary(word: str, curated: bool = False) -> bool:
+    """Return True if `word` crosses a Tangut enclitic / clause boundary."""
+    if curated:
+        return False
+    # 1. Strict 𗫂 (TOP ta¹) check: reject ALL non-whitelisted entries containing 𗫂
+    if "𗫂" in word and word not in TA_TOP_PHONETIC_WHITELIST:
+        return True
+    # 2. Never start with an enclitic / case / discourse marker
+    if word[0] in FORBIDDEN_START_ENCLITICS:
+        return True
+    # 3. Never start with 𘕿 (LOC) on long clause fragments (keep lexicalized 𘕿𗄈)
+    if word.startswith("𘕿") and len(word) > 3:
+        return True
+    # 4. Never end with an enclitic / case / comitative / indefinite marker unless lexicalized
+    if word[-1] in FORBIDDEN_END_ENCLITICS and word not in LEXICALIZED_END_ENCLITIC_WHITELIST:
+        return True
+    # 5. Never end with 𘝦𘃡 (ERG/INS compound enclitic attached to an NP, e.g. 𗅋𘓐𘝦𘃡)
+    if word.endswith("𘝦𘃡") and len(word) >= 3:
+        return True
+    # 6. Reject clause-final SFP / CONJ phrases unless lexicalized
+    if word[-1] in CLAUSE_FINAL_MARKERS and word not in LEXICALIZED_CLAUSE_END_WHITELIST:
+        return True
+    # 7. Reject trailing 𗖵 (REF/INS/ABL) on non-lexicalized phrases (keep 2-char lexicalized forms)
+    if word.endswith("𗖵") and len(word) >= 3:
+        return True
+    return False
+
+
+def is_clause_not_term(word: str, chinese: str, curated: bool = False) -> bool:
+    """Reject whole clauses, verse lines, and sentence fragments masquerading as lexical terms."""
+    if curated:
+        return False
+    if CLAUSE_NOISE_RE.search(chinese):
+        return True
+    # Long entries (>= 7 Tangut chars) must be genuine scripture/treatise titles or concise proper epithets,
+    # NEVER multi-clause sentences or 7-syllable poetic lines with finite verbs/conjunctions.
+    if len(word) >= 7:
+        is_title = "《" in chinese or bool(
+            re.search(r"(?:經|经|論|论|續|续|疏|記|记|教授|要門|要门|要集|儀軌|仪轨|修法|陀羅尼|陀罗尼|莊嚴|庄严)$", chinese)
+        )
+        if not is_title:
+            if "，" in chinese or "," in chinese or " - " in chinese or " -" in chinese or "- " in chinese:
+                return True
+            if re.search(r"(?:也|令|及|亦|說|说|作|入|為|为|敬禮|敬礼|禮敬|礼敬|觀想|观想|持於|持于|具於|具于|是|之)$", chinese):
+                return True
+            if re.match(r"^(?:即|以|是|礼敬|禮敬|敬礼|敬禮|持于|持於|赞叹|讚歎)", chinese):
+                return True
+            if "𘓁" in word or "𗖵" in word or "𗍺𘐔" in word:
+                return True
+            if len(word) >= 8:
+                return True
+        else:
+            if "，" in chinese or "," in chinese:
+                return True
+    # For 5-6 char entries with a comma, allow encyclopedic proper-noun appositives
+    # (e.g. "毗達嘎拉辛哈，意譯「作慧獅子」，印度法師名" or "金剛空行母，吉祥喜金剛明妃之一"),
+    # while rejecting multi-clause translations (e.g. "善依实出家，善依近竟为").
+    if len(word) >= 5 and ("，" in chinese or "," in chinese):
+        if "《" not in chinese:
+            is_appositive = bool(re.search(r"[，,]\s*(?:意譯|意译|吉祥|印度|佛教|佛經|佛经|即|藏傳|藏传|西夏|天竺)", chinese))
+            if not is_appositive:
+                return True
+    return False
 
 
 # Lightweight Simplified -> Traditional normalization for gloss deduplication
@@ -1733,12 +1864,16 @@ def norm_zh_key(z: str) -> str:
 def is_clean_buddhist_gloss(word: str, gloss: str, tibetan: str, sanskrit: str) -> bool:
     if len(word) < 2 or len(word) > 10:
         return False
+    if has_invalid_enclitic_boundary(word, curated=False):
+        return False
     if not gloss or len(gloss) > 55:
         return False
     if GRAMMAR_NOISE_RE.match(gloss):
         return False
-    # Reject glosses with internal grammatical hyphen codes like PFV:DIR- or -GEN or =PL
-    if re.search(r"(?:^|[\-\s\[=/])(PFV|PERF|IRR|NEG|DIR\d?|NMLZ|NMLS|CVB|CONV|SFP|QUOT|LOC|GEN|ERG|AGT|PAT|DAT|INS|ABL|TOP|FOC|COP|AUX|DEM|1SG|2SG|3SG|PL)(?:$|[\-\s\]=/:])", gloss):
+    if CLAUSE_NOISE_RE.search(gloss):
+        return False
+    # Reject glosses with internal grammatical hyphen codes like PFV:DIR- or -GEN or -INE or -CAUS or =PL
+    if LEIPZIG_GLOSS_LEAK_RE.search(gloss):
         return False
     if "=" in gloss or "?" in gloss or "？" in gloss:
         return False
@@ -1788,6 +1923,7 @@ def main() -> None:
                 "note": "",
                 "example": None,
                 "curated": False,
+                "non_draft": False,
             }
         return entries[w]
 
@@ -1796,6 +1932,7 @@ def main() -> None:
         w = item["tangut"]
         rec = ensure_entry(w)
         rec["curated"] = True
+        rec["non_draft"] = True
         rec["chinese_counts"][item["chinese"]] += 100
         rec["literal"] = item.get("literal", "")
         rec["tibetan"] = item.get("tibetan", "")
@@ -1834,6 +1971,7 @@ def main() -> None:
                 if len(w) < 2 or len(w) > 10:
                     continue
                 rec = ensure_entry(w)
+                rec["non_draft"] = True
                 rec["freq"] += 4
                 rec["sources"]["《文殊真實名經》"] += 4
                 if zh_g:
@@ -1865,6 +2003,7 @@ def main() -> None:
                 if len(w) < 2 or len(w) > 10:
                     continue
                 rec = ensure_entry(w)
+                rec["non_draft"] = True
                 rec["freq"] += 4
                 rec["sources"]["《捺囉六法・六法自體要門》"] += 4
                 if zh_g:
@@ -1898,6 +2037,7 @@ def main() -> None:
                 if zh_g and (len(zh_g) > 28 or GRAMMAR_NOISE_RE.match(zh_g) or zh_g in SECULAR_STOP_GLOSSES):
                     continue
                 rec = ensure_entry(w)
+                rec["non_draft"] = True
                 rec["freq"] += 3
                 rec["sources"]["夏藏佛典對譯詞彙表"] += 3
                 if zh_g and re.search(r"[\u4e00-\u9fff]", zh_g):
@@ -1918,7 +2058,8 @@ def main() -> None:
         "海龍王", "妙法蓮華心經", "Atis", "真歇清了", "西夏文初阶", "Tangut Primer",
         "西夏語語法導論", "大印", "德慧", "大乘要道",
     ]
-    V4_STRIP_CLITICS = set("𗫂𗗙𗳒𗖵𘕿𘋩𗅁𘂤𗀔𗯴𗏣𘂆𘃞𗗂𘄢𗌭𘅍𘆄𗱕𗇋𘏚𗦇")
+    V4_STRIP_CLITICS = set("𗫂𗗙𗳒𗖵𘕿𘋩𗅁𘂤𗀔𗯴𗏣𘂆𘃞𗗂𘄢𗌭𘅍𘆄𗱕𗇋𘏚𗦇𗑠𗖌𘜔𗐱𘃡𗭪")
+    GC_FORBIDDEN_END_CLITICS = set("𗑠𗖌𘜔𘆄𘅍𗦇𘃡𗐱")
     if gc_path.exists():
         gc = json.loads(gc_path.read_text(encoding="utf-8"))
         mined_gc = 0
@@ -1926,6 +2067,7 @@ def main() -> None:
             sd = v.get("sourceDoc", "")
             if not any(m in sd for m in BUDDHIST_SRC_MARKERS):
                 continue
+            is_verified_gc = str(v.get("status", "")).lower() in ("verified", "imported")
             clean_src = sanitize_source(sd)
             md = v.get("markdown", "")
             gla = glb = glc = ft = None
@@ -1948,15 +2090,30 @@ def main() -> None:
                     if len(a_toks) == len(c_toks):
                         for at, ct_raw in zip(a_toks, c_toks):
                             # Strip V4 attached enclitics (=TOP, =OBJ, =ERG, =INS, =LOC, =GEN, =PL, =FOC) cleanly
+                            # Also handles 2-char tokens like 𘉍=𗫂 (light=TOP) -> drops to 1-char 𘉍 and is skipped!
                             ct_core = ct_raw
                             clean_w = "".join(TANGUT_SPAN_RE.findall(at))
-                            if "=" in ct_raw and len(clean_w) >= 3:
-                                parts_c = ct_raw.split("=")
+                            # First strip 2-char ERG/INS enclitic 𘝦𘃡 before single-char clitic stripping
+                            if clean_w.endswith("𘝦𘃡") and len(clean_w) >= 4:
+                                clean_w = clean_w[:-2]
+                                if "=" in ct_core:
+                                    ct_core = ct_core.split("=")[0]
+                            if "=" in ct_core and len(clean_w) >= 2:
+                                parts_c = ct_core.split("=")
                                 ct_core = parts_c[0]
                                 n_drop = len(parts_c) - 1
-                                while n_drop > 0 and len(clean_w) > 2 and clean_w[-1] in V4_STRIP_CLITICS:
+                                while n_drop > 0 and len(clean_w) >= 2 and clean_w[-1] in V4_STRIP_CLITICS:
                                     clean_w = clean_w[:-1]
                                     n_drop -= 1
+                            # Also strip hyphenated case/enclitic suffix like 明點-INE / 寂滅-ALL / 頂禮-TIM / 說法-NEC
+                            if "-" in ct_core and LEIPZIG_GLOSS_LEAK_RE.search(ct_core) and len(clean_w) >= 2:
+                                parts_h = ct_core.split("-")
+                                if len(parts_h) >= 2 and clean_w[-1] in V4_STRIP_CLITICS:
+                                    ct_core = parts_h[0]
+                                    clean_w = clean_w[:-1]
+                            # Do NOT mint new lexical entries from gloss_cache with unstripped plural/comitative/indefinite/modal clitics
+                            if len(clean_w) >= 2 and clean_w[-1] in GC_FORBIDDEN_END_CLITICS and clean_w not in entries:
+                                continue
                             if len(clean_w) < 2 or len(clean_w) > 10:
                                 continue
                             tib_m = WYLIE_HINT_RE.search(ct_core) or TIBETAN_RE.search(ct_core)
@@ -1967,6 +2124,8 @@ def main() -> None:
                             if not is_clean_buddhist_gloss(clean_w, ct, tib_str, skt_str):
                                 continue
                             rec = ensure_entry(clean_w)
+                            if is_verified_gc:
+                                rec["non_draft"] = True
                             rec["freq"] += 1
                             rec["sources"][clean_src] += 1
                             if re.search(r"[\u4e00-\u9fff]", ct):
@@ -2034,6 +2193,7 @@ def main() -> None:
                 if not re.search(r"[\u4e00-\u9fff]", g_clean) and not BUDDHIST_KW_RE.search(g_clean):
                     continue
                 rec = ensure_entry(w)
+                rec["non_draft"] = True
                 rec["freq"] += 1
                 rec["sources"][clean_src] += 1
                 if re.search(r"[\u4e00-\u9fff]", g_clean):
@@ -2064,6 +2224,7 @@ def main() -> None:
                 if not is_clean_buddhist_gloss(w, g_clean, tib_str, skt_str):
                     continue
                 rec = ensure_entry(w)
+                rec["non_draft"] = True
                 rec["freq"] += 1
                 rec["sources"][clean_src] += 1
                 rec["chinese_counts"][g_clean] += 2
@@ -2101,6 +2262,7 @@ def main() -> None:
                 if not is_clean_buddhist_gloss(w, g_clean, tib_str, skt_str):
                     continue
                 rec = ensure_entry(w)
+                rec["non_draft"] = True
                 rec["freq"] += 2
                 rec["sources"][sanitize_source(src_raw)] += 1
                 if re.search(r"[\u4e00-\u9fff]", g_clean):
@@ -2126,6 +2288,7 @@ def main() -> None:
                 if not is_clean_buddhist_gloss(w, g_clean, tib_str, skt_str):
                     continue
                 rec = ensure_entry(w)
+                rec["non_draft"] = True
                 rec["freq"] += 2
                 rec["sources"][sanitize_source(src_raw)] += 1
                 rec["chinese_counts"][g_clean] += 2
@@ -2145,6 +2308,7 @@ def main() -> None:
                 if not is_clean_buddhist_gloss(w, g_clean, tib_str, skt_str):
                     continue
                 rec = ensure_entry(w)
+                rec["non_draft"] = True
                 rec["freq"] += 2
                 rec["sources"][sanitize_source(src_raw)] += 1
                 rec["chinese_counts"][g_clean] += 2
@@ -2167,6 +2331,7 @@ def main() -> None:
                 if not is_clean_buddhist_gloss(w, g_clean, tib_str, skt_str):
                     continue
                 rec = ensure_entry(w)
+                rec["non_draft"] = True
                 rec["freq"] += 2
                 rec["sources"][sanitize_source(src_raw)] += 1
                 if re.search(r"[\u4e00-\u9fff]", g_clean):
@@ -2206,6 +2371,20 @@ def main() -> None:
 
         # Quality gate for non-curated entries
         if not rec["curated"]:
+            # 1. Must have a non-empty Chinese definition (prevents empty zh="" ghosts)
+            if not chinese:
+                continue
+            # 2. Strict Tangut enclitic boundary guard (𗫂 TOP, 𗗙 OBJ, 𘂤/𘋩 LOC, 𗳒 INS, 𗀔 FOC, etc.)
+            if has_invalid_enclitic_boundary(w, curated=False):
+                continue
+            # 3. Reject gloss leaks (-INE, -CAUS, -NEG.EX, etc.) and whole-clause/verse fragments
+            if LEIPZIG_GLOSS_LEAK_RE.search(chinese):
+                continue
+            if is_clause_not_term(w, chinese, curated=False):
+                continue
+            # 4. Reject unverified single-occurrence AI-draft gloss_cache tokens that are not in Han Xiaomang's dictionary
+            if not rec["non_draft"] and rec["freq"] < 2 and not rec["inHanDict"]:
+                continue
             # Skip overly long phrases (> 6 chars) unless attested >=2 times or a scripture title or Tibetan-aligned
             if len(w) > 6 and rec["freq"] < 2 and "《" not in chinese and not rec["tibetan"]:
                 continue
