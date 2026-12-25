@@ -775,6 +775,12 @@ export function HomePortalView({
               href: 'https://leonieguo.github.io/tangut-dhvani/',
             },
             {
+              zh: 'Vyutpatti-Tangut-OCR（西夏文寫本草書與社科院四行對譯表開源 OCR）',
+              en: 'Vyutpatti-Tangut-OCR (Open-Source Cursive & Academic Table Tangut OCR)',
+              host: 'github.com',
+              href: 'https://github.com/LeonieGUO/vyutpatti-tangut-ocr',
+            },
+            {
               zh: '嚴實（polyhedron）党項語拼音與擬音方案（2026）',
               en: 'Yan Shi (polyhedron) · Tangut Pinyin & Reconstruction (2026)',
               host: 'ngiam.cn',
