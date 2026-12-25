@@ -1005,15 +1005,34 @@
     'ABS-LOC/ALL': { zh: 'ABS-LOC/ALL 位移處所', color: '#67e8f9', bg: 'rgba(6,182,212,0.14)' },
     'ABS-COM': { zh: 'ABS-COM(𗑠) 伴隨格', color: '#5eead4', bg: 'rgba(20,184,166,0.14)' },
     ABS: { zh: 'ABS 純通格一價', color: '#cbd5e1', bg: 'rgba(148,163,184,0.13)' },
-    'CAUS/APPL': { zh: 'CAUS / APPL 增價助動', color: '#fdba74', bg: 'rgba(249,115,22,0.15)' },
+    'CAUS/APPL': { zh: '派生增價／助動詞', color: '#fdba74', bg: 'rgba(249,115,22,0.15)' },
     'COP/EQU': { zh: 'ABS-ABS 判斷繫詞', color: '#fde68a', bg: 'rgba(245,158,11,0.14)' },
   };
-  const VERB_STATE = { query: '', vol: 'all', tr: 'all', cls: 'all', frame: 'all', visible: 32 };
+  const VERB_DIR_FLEX_META = {
+    orientable_motion: { zh: '空間位移趨向可易', en: 'Orientable Motion', color: '#38bdf8', bg: 'rgba(56,189,248,0.14)' },
+    coexpression: { zh: '協同表意（前綴換義）', en: 'Co-expression', color: '#f59e0b', bg: 'rgba(245,158,11,0.16)' },
+    aspectual_dja2: { zh: 'PFV / IPFV 𗞞 交替', en: 'PFV/IPFV dja²-', color: '#f472b6', bg: 'rgba(244,114,182,0.15)' },
+    non_strict: { zh: '非嚴格詞彙化', en: 'Non-strict Lex.', color: '#a78bfa', bg: 'rgba(167,139,250,0.14)' },
+    lexical_virtual: { zh: '虛擬位移詞彙化', en: 'Fictive Motion Lex.', color: '#34d399', bg: 'rgba(52,211,153,0.13)' },
+    lexical_opaque: { zh: '不透明特質詞彙化', en: 'Opaque Lex.', color: '#94a3b8', bg: 'rgba(148,163,184,0.14)' },
+  };
+  const VERB_TPL_SLOT_META = {
+    deriv_1: { zh: '槽位 +1 派生施用 APPL', en: 'Slot +1 APPL', color: '#34d399', bg: 'rgba(52,211,153,0.16)' },
+    deriv_2: { zh: '槽位 +2 伴隨運動 AM', en: 'Slot +2 AM', color: '#2dd4bf', bg: 'rgba(45,212,191,0.15)' },
+    deriv_3: { zh: '槽位 +3 派生使役 CAUS', en: 'Slot +3 CAUS', color: '#fb923c', bg: 'rgba(251,146,60,0.16)' },
+    deriv_4: { zh: '槽位 +4 派生應然 DEON', en: 'Slot +4 DEON', color: '#fbbf24', bg: 'rgba(251,191,36,0.16)' },
+    infl_6: { zh: '槽位 +6 屈折將來 FUT', en: 'Slot +6 FUT', color: '#c084fc', bg: 'rgba(192,132,252,0.16)' },
+    infl_7: { zh: '槽位 +7 屈折 TAME', en: 'Slot +7 TAME', color: '#a78bfa', bg: 'rgba(167,139,250,0.16)' },
+    aux_true: { zh: '模板外助動詞（屈折後移）', en: 'Migrating Aux', color: '#f472b6', bg: 'rgba(244,114,182,0.16)' },
+    clause_matrix: { zh: '子句論元動詞', en: 'Clause-taking V', color: '#60a5fa', bg: 'rgba(96,165,250,0.15)' },
+    tame_prefix: { zh: '槽位 -3/-2 TAME 前綴', en: 'Slot -3/-2 TAME', color: '#f87171', bg: 'rgba(248,113,113,0.15)' },
+  };
+  const VERB_STATE = { query: '', vol: 'all', tr: 'all', cls: 'all', frame: 'all', dirFlex: 'all', showTemplate: false, visible: 32 };
 
   async function loadVerbDict() {
     if (STATE.cache.verbs) return STATE.cache.verbs;
     try {
-      const res = await fetch('./webdata/tangut_verb_dictionary.json?v=20261225b');
+      const res = await fetch('./webdata/tangut_verb_dictionary.json?v=20261225c');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const raw = await res.json();
       const entries = Array.isArray(raw.entries) ? raw.entries : [];
@@ -1021,7 +1040,7 @@
       const searchIndex = entries.map((e) => {
         byStem.set(e.a, e);
         if (e.b) byStem.set(e.b, e);
-        const allTxt = [e.a, e.b || '', e.zh, e.en, e.tib || '', e.frame, e.frameDetail, e.trigger || '', e.note || '', (e.deriv && e.deriv.rel) || ''].join(' ');
+        const allTxt = [e.a, e.b || '', e.zh, e.en, e.tib || '', e.frame, e.frameDetail, e.trigger || '', e.note || '', e.dirNote || '', (e.deriv && e.deriv.rel) || ''].join(' ');
         return {
           entry: e,
           zhNorm: foldZh(allTxt),
@@ -1074,6 +1093,8 @@
     const tm = VERB_TR_META[e.tr] || VERB_TR_META.vi;
     const cm = VERB_CLS_META[e.cls] || VERB_CLS_META.invariant;
     const fm = VERB_FRAME_META[e.frame] || VERB_FRAME_META.ABS;
+    const tpm = e.tplSlot ? VERB_TPL_SLOT_META[e.tplSlot] : null;
+    const dfm = e.dirFlex ? VERB_DIR_FLEX_META[e.dirFlex] : null;
     const borderCol = e.b ? 'rgba(251,191,36,0.32)' : e.curated ? 'rgba(52,211,153,0.24)' : 'var(--border-hairline)';
     const bgCol = e.curated ? 'rgba(52,211,153,0.036)' : 'rgba(255,255,255,0.024)';
 
@@ -1115,6 +1136,8 @@
             <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:${vm.bg};color:${vm.color};">${esc(t(vm.zh, vm.en))}</span>
             <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:${tm.bg};color:${tm.color};">${esc(t(tm.zh, tm.en))}</span>
             <span style="padding:2px 6px;border-radius:5px;font-size:10px;background:${cm.bg};color:${cm.color};">${esc(t(cm.zh, cm.en))}</span>
+            ${tpm ? `<span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:${tpm.bg};color:${tpm.color};">${esc(t(tpm.zh, tpm.en))}</span>` : ''}
+            ${dfm ? `<span style="padding:2px 6px;border-radius:5px;font-size:10px;background:${dfm.bg};color:${dfm.color};">${esc(t(dfm.zh, dfm.en))}</span>` : ''}
           </div>
           <div style="display:inline-flex;gap:5px;flex-shrink:0;">
             <button type="button" class="mini-act" style="color:var(--accent);" onclick="window.VyutpattiWeb.lookup('${esc(e.a)}')">${esc(t('查辭書', 'Dict'))}</button>
@@ -1142,6 +1165,7 @@
         ${!compact && e.agr ? `<div style="font-size:11.5px;color:var(--text-secondary);"><strong style="color:#c4b5fd;">${esc(t('人稱一致／變位：', 'Agreement: '))}</strong>${esc(e.agr)}</div>` : ''}
         ${dirsHtml}
         ${derivHtml}
+        ${!compact && e.dirNote ? `<div style="border-radius:8px;padding:7px 10px;background:rgba(56,189,248,0.065);border:1px solid rgba(56,189,248,0.2);font-size:11.5px;color:var(--text-secondary);line-height:1.55;"><strong style="color:#7dd3fc;">${esc(t('趨向／模板行為：', 'DIR / Template: '))}</strong>${esc(e.dirNote)}</div>` : ''}
         ${!compact && e.note ? `<div style="border-radius:8px;padding:7px 10px;background:rgba(231,201,138,0.06);border:1px solid rgba(231,201,138,0.16);font-size:11.5px;color:var(--text-secondary);line-height:1.55;">${esc(e.note)}</div>` : ''}
         ${!compact && e.ex ? `<div style="border-radius:8px;padding:7px 10px;background:rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.05);font-size:11.5px;"><div class="txg" style="font-size:14.5px;color:var(--text-primary);">${esc(e.ex.tangut)}</div><div style="color:var(--text-secondary);margin-top:2px;">${esc(e.ex.chinese)}</div></div>` : ''}
       </div>`;
@@ -1171,6 +1195,15 @@
       if (VERB_STATE.cls === 'alternating' && !e.b) continue;
       if (!['all', 'curated', 'alternating'].includes(VERB_STATE.cls) && e.cls !== VERB_STATE.cls) continue;
       if (VERB_STATE.frame !== 'all' && e.frame !== VERB_STATE.frame) continue;
+      if (VERB_STATE.dirFlex === 'tpl_suffix') {
+        if (!e.tplSlot || !['deriv_1', 'deriv_2', 'deriv_3', 'deriv_4', 'infl_6', 'infl_7', 'tame_prefix'].includes(e.tplSlot)) continue;
+      } else if (VERB_STATE.dirFlex === 'aux_true') {
+        if (e.tplSlot !== 'aux_true') continue;
+      } else if (VERB_STATE.dirFlex === 'clause_matrix') {
+        if (e.tplSlot !== 'clause_matrix') continue;
+      } else if (VERB_STATE.dirFlex !== 'all' && e.dirFlex !== VERB_STATE.dirFlex) {
+        continue;
+      }
       let sc = 0;
       if (!q) sc = (e.curated ? 500 : 0) + (e.b ? 80 : 0) + Math.min(e.freq || 0, 150);
       else if (e.a === q || e.b === q) sc = 3000;
@@ -1194,13 +1227,44 @@
       ['𗓁/𗔘 聽聞(非自主)', '𗓁'],
       ['𘕎/𗨉 傾聽(自主)', '𘕎'],
       ['𘟀/𗐵 看見(非自主)', '𘟀'],
-      ['𘃡/𗣬 做/施用', '𘃡'],
-      ['𗟻/𗠔 使動 CAUS', '𗟻'],
+      ['𘃡/𗣬 +1 施用 APPL', '𘃡'],
+      ['𗟻/𗠔 +3 使役 CAUS', '𗟻'],
+      ['𗩱 模板外助動詞', '𗩱'],
+      ['𘐉 釋放/派遣(協同表意)', '𘐉'],
+      ['𗏰 抱(PFV/IPFV 𗞞)', '𗏰'],
       ['𗢏/𗈶 死(時制)', '𗢏'],
-      ['𗶹/𗶷 去(自主vi)', '𗶹'],
+      ['𗶹/𗶷 +2 伴隨運動', '𗶹'],
       ['𘓯/𘎾 給(三價次位格)', '𘓯'],
-      ['𗄛 遇(伴隨格𗑠)', '𗄛'],
       ['𗍣↔𗧤 清濁交替', '𗍣'],
+    ];
+    const tplSlots = [
+      ['-6, -5', '#93c5fd', 'rgba(59,130,246,0.08)', '方向/TAME (13前綴可連用)', '𗈪/𗭊 𗱢/𘀆 𘙌/𘊐 𗋚/𗘯 𗌽/𘗐 𗞞/𘗐 𘙇/𗏺', []],
+      ['-4', '#93c5fd', 'rgba(59,130,246,0.08)', '疑問 𗈪 / 四否定', '𗈪(INT) · 𗅋 𘖑 𗷝 𘅇', []],
+      ['-3', '#93c5fd', 'rgba(59,130,246,0.08)', 'TAME 前綴', '𗉘 tśhə¹-', []],
+      ['-2', '#93c5fd', 'rgba(59,130,246,0.08)', 'TAME 前綴', '𘓁 𘙌（未定位 𗋸 𘗐 𘂆）', ['𗋸']],
+      ['-1', '#fde68a', 'rgba(251,191,36,0.1)', '併入名詞 / 重疊', '𗞞𗤶𘅎 · 𗫻𗫻 · 𗓂𗹬', ['𘅎', '𗹬']],
+      ['0', '#fde68a', 'rgba(251,191,36,0.1)', '動詞詞幹', 'ΣA / ΣB', []],
+      ['+1', '#34d399', 'rgba(52,211,153,0.09)', '派生施用 APPL', '-𘃡 / -𗣬', ['𘃡']],
+      ['+2', '#34d399', 'rgba(52,211,153,0.09)', '派生伴隨運動 AM', '-𗶷/-𗶹 · -𗄼/-𗆐', ['𗶹', '𗆐']],
+      ['+3', '#34d399', 'rgba(52,211,153,0.09)', '派生使役 CAUS', '-𗟻 / -𗠔', ['𗟻']],
+      ['+4', '#34d399', 'rgba(52,211,153,0.09)', '派生應然 DEON', '-𗦇', ['𗦇']],
+      ['+5', '#c084fc', 'rgba(192,132,252,0.09)', '屈折人稱一致', '-𗧓 -𘉞 -𘙌/-𗖌 -𘂆 -𗐱', []],
+      ['+6', '#c084fc', 'rgba(192,132,252,0.09)', '屈折將來時 FUT', '-𗗟', ['𗗟']],
+      ['+7', '#c084fc', 'rgba(192,132,252,0.09)', '屈折 TAME 後綴', '-𗭪', ['𗭪']],
+    ];
+    const dfc = meta.dirFlexCounts || {};
+    const tsc = meta.tplSlotCounts || {};
+    const dirFlexTabs = [
+      ['all', '全部'],
+      ['orientable_motion', `空間位移可易 (${dfc.orientable_motion || 0})`],
+      ['coexpression', `協同表意 (${dfc.coexpression || 0})`],
+      ['aspectual_dja2', `PFV/IPFV 𗞞 (${dfc.aspectual_dja2 || 0})`],
+      ['non_strict', `非嚴格詞彙化 (${dfc.non_strict || 0})`],
+      ['lexical_virtual', `虛擬位移詞彙化 (${dfc.lexical_virtual || 0})`],
+      ['lexical_opaque', `不透明詞彙化 (${dfc.lexical_opaque || 0})`],
+      ['tpl_suffix', '模板詞綴 (+1..+7/-3)'],
+      ['aux_true', `模板外助動詞 (${tsc.aux_true || 0})`],
+      ['clause_matrix', `子句論元動詞 (${tsc.clause_matrix || 0})`],
     ];
     const clsTabs = [
       ['all', '全部'],
@@ -1232,8 +1296,33 @@
               <span class="micro-badge" style="background:rgba(251,191,36,0.16);color:#fbbf24;">詞幹交替 ${meta.alternatingCount} 組</span>
               <span class="micro-badge" style="background:rgba(52,211,153,0.15);color:#6ee7b7;">精校核心 ${meta.curatedCount}</span>
               <span class="micro-badge" style="background:rgba(96,165,250,0.14);color:#93c5fd;">趨向前綴 ${meta.withDirPrefix}</span>
+              <button type="button" onclick="window.VyutpattiWeb.toggleVerbTemplate()" style="padding:3px 9px;border-radius:7px;cursor:pointer;font-size:11px;font-family:var(--font-sans);background:${VERB_STATE.showTemplate ? 'rgba(251,191,36,0.22)' : 'rgba(251,191,36,0.1)'};border:1px solid rgba(251,191,36,0.34);color:#fbbf24;">${esc(t('十四槽位模板 (-6..+7)', '14-Slot Template (-6..+7)'))} ${VERB_STATE.showTemplate ? '▴' : '▾'}</button>
             </div>
           </div>
+          ${VERB_STATE.showTemplate ? `
+          <div style="border-radius:11px;padding:11px 12px;background:rgba(0,0,0,0.28);border:1px solid rgba(251,191,36,0.24);display:flex;flex-direction:column;gap:8px;font-size:11px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;">
+              <strong style="color:#fbbf24;">${esc(t('西夏語十四槽位動詞模板（屈折 vs. 派生嚴格二分）', '14-Slot Tangut Verbal Template (Inflectional vs. Derivational)'))}</strong>
+              <span style="font-size:10px;display:flex;flex-wrap:wrap;gap:8px;">
+                <span style="color:#93c5fd;">■ 屈折前綴 (-6..-2)</span>
+                <span style="color:#fde68a;">■ 詞幹區 (-1, 0)</span>
+                <span style="color:#34d399;">■ 派生後綴 (+1..+4 留主動詞)</span>
+                <span style="color:#c084fc;">■ 屈折後綴 (+5..+7 隨助動詞後移)</span>
+              </span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:6px;">
+              ${tplSlots.map(([sl, col, bg, zh, gl, cl]) => `<div style="border-radius:7px;padding:6px 8px;background:${bg};border:1px solid ${col}33;">
+                <div style="display:flex;justify-content:space-between;gap:4px;"><span style="font-family:var(--font-mono);font-weight:700;color:${col};">${esc(sl)}</span><span style="color:var(--text-primary);font-size:10px;">${esc(zh)}</span></div>
+                <div class="txg" style="font-family:var(--font-mono);color:var(--text-secondary);margin-top:2px;">${esc(gl)}</div>
+                ${cl.length ? `<div style="display:flex;gap:4px;margin-top:4px;">${cl.map((g) => `<button type="button" class="mini-act txg" style="padding:1px 5px;font-size:10px;color:${col};" onclick="window.VyutpattiWeb.setVerbQuery('${esc(g)}')">查 ${esc(g)}</button>`).join('')}</div>` : ''}
+              </div>`).join('')}
+            </div>
+            <div class="txg" style="border-radius:7px;padding:7px 9px;background:rgba(244,114,182,0.08);border:1px solid rgba(244,114,182,0.24);color:var(--text-secondary);display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+              <strong style="color:#f472b6;">模板外助動詞屈折遷移規律：</strong>
+              <code style="font-family:var(--font-mono);color:var(--text-primary);">[主動詞 + (+1..+4 派生)] + [(-6..-2 屈折前綴) + 助動詞 + (+5..+7 屈折後綴)]</code>
+              ${['𗩱', '𗟭', '𗰁', '𗬬', '𘘭'].map((ax) => `<button type="button" class="mini-act txg" style="padding:1px 6px;color:#f9a8d4;background:rgba(244,114,182,0.16);" onclick="window.VyutpattiWeb.setVerbQuery('${ax}')">${ax}</button>`).join('')}
+            </div>
+          </div>` : ''}
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;">
             ${quads
               .map(([title, sub, cnt, vol, tr, col, bg]) => {
@@ -1279,11 +1368,15 @@
               .map((k) => `<button type="button" class="mini-act ${VERB_STATE.frame === k ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbFrame('${esc(k)}')">${esc(VERB_FRAME_META[k].zh)} (${meta.frames[k]})</button>`)
               .join('')}
           </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;font-size:11px;">
+            <span style="color:var(--text-muted);">趨向可易性／模板槽位：</span>
+            ${dirFlexTabs.map(([id, lb]) => `<button type="button" class="mini-act ${VERB_STATE.dirFlex === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbDirFlex('${id}')">${esc(lb)}</button>`).join('')}
+          </div>
         </div>
 
         <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text-muted);">
           <span>${esc(t(`符合條件的西夏語動詞：${list.length} 條`, `Matching Tangut verbs: ${list.length}`))}</span>
-          ${q || VERB_STATE.vol !== 'all' || VERB_STATE.tr !== 'all' || VERB_STATE.cls !== 'all' || VERB_STATE.frame !== 'all' ? `<button type="button" class="mini-act" style="color:#6ee7b7;" onclick="window.VyutpattiWeb.verbReset()">${esc(t('重設全部篩選', 'Reset'))}</button>` : ''}
+          ${q || VERB_STATE.vol !== 'all' || VERB_STATE.tr !== 'all' || VERB_STATE.cls !== 'all' || VERB_STATE.frame !== 'all' || VERB_STATE.dirFlex !== 'all' ? `<button type="button" class="mini-act" style="color:#6ee7b7;" onclick="window.VyutpattiWeb.verbReset()">${esc(t('重設全部篩選', 'Reset'))}</button>` : ''}
         </div>
 
         ${
@@ -5649,6 +5742,17 @@
       const outEl = document.getElementById('lex-results');
       if (outEl) renderVerbWorkspace(outEl);
     },
+    setVerbDirFlex: function (df) {
+      VERB_STATE.dirFlex = df;
+      VERB_STATE.visible = 32;
+      const outEl = document.getElementById('lex-results');
+      if (outEl) renderVerbWorkspace(outEl);
+    },
+    toggleVerbTemplate: function () {
+      VERB_STATE.showTemplate = !VERB_STATE.showTemplate;
+      const outEl = document.getElementById('lex-results');
+      if (outEl) renderVerbWorkspace(outEl);
+    },
     verbMore: function () {
       VERB_STATE.visible += 40;
       const outEl = document.getElementById('lex-results');
@@ -5660,6 +5764,7 @@
       VERB_STATE.tr = 'all';
       VERB_STATE.cls = 'all';
       VERB_STATE.frame = 'all';
+      VERB_STATE.dirFlex = 'all';
       VERB_STATE.visible = 32;
       const outEl = document.getElementById('lex-results');
       if (outEl) renderVerbWorkspace(outEl);
