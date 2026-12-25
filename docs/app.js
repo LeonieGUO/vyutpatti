@@ -1396,8 +1396,8 @@
     const cm = BUD_CAT_META[e.cat] || BUD_CAT_META.prajna;
     const sm = BUD_STYLE_META[e.st] || BUD_STYLE_META.general;
     const cLen = Array.from(e.t).length;
-    const borderCol = e.ma2022 ? 'rgba(245,158,11,0.32)' : 'var(--border-hairline)';
-    const bgCol = e.ma2022 ? 'rgba(245,158,11,0.045)' : 'rgba(255,255,255,0.025)';
+    const borderCol = e.st === 'bilingual-pair' ? 'rgba(245,158,11,0.32)' : 'var(--border-hairline)';
+    const bgCol = e.st === 'bilingual-pair' ? 'rgba(245,158,11,0.045)' : 'rgba(255,255,255,0.025)';
 
     const pairHtml =
       e.pair && e.pair.length
@@ -1429,8 +1429,6 @@
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
             <span class="txg" style="font-size:${compact ? '23px' : '27px'};line-height:1.05;color:var(--text-primary);">${esc(e.t)}</span>
             ${renderSpeakBtnHtml(e.t, e.ghc || e.gx || '', { compact: true, label: t('朗讀', 'Speak') })}
-            ${!e.inHan ? `<span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:rgba(52,211,153,0.16);color:#6ee7b7;border:1px solid rgba(52,211,153,0.28);">${esc(t('補錄新詞', 'New'))}</span>` : ''}
-            ${e.ma2022 ? `<span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:rgba(245,158,11,0.18);color:#fbbf24;">${esc(t('麻曉芳 2022', 'Ma 2022'))}</span>` : ''}
             <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:500;background:${sm.bg};color:${sm.color};">${esc(t(sm.zh, sm.en))}</span>
             <span style="padding:2px 6px;border-radius:5px;font-size:10px;background:${cm.bg};color:${cm.color};">${esc(t(cm.zh, cm.en))}</span>
             <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-family:var(--font-mono);background:rgba(255,255,255,0.05);color:var(--text-muted);">${cLen}${esc(t('音節', ' syl'))}</span>
@@ -1452,7 +1450,6 @@
         ${pairHtml}
         ${!compact && e.note ? `<div style="border-radius:8px;padding:7px 10px;background:rgba(231,201,138,0.06);border:1px solid rgba(231,201,138,0.16);font-size:11.5px;color:var(--text-secondary);line-height:1.55;">${esc(e.note)}</div>` : ''}
         ${!compact && e.ex ? `<div style="border-radius:8px;padding:7px 10px;background:rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.05);font-size:11.5px;"><div class="txg" style="font-size:14.5px;color:var(--text-primary);margin-bottom:3px;">${esc(e.ex.tangut)}</div><div style="color:var(--text-secondary);">${esc(e.ex.chinese)}</div></div>` : ''}
-        ${e.src && e.src.length ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:10.5px;color:var(--text-muted);"><span>${esc(t('出處：', 'Source:'))}</span>${e.src.slice(0, compact ? 2 : 4).map((s) => `<span style="padding:1px 6px;border-radius:4px;background:rgba(255,255,255,0.04);">${esc(s)}</span>`).join('')}</div>` : ''}
       </div>`;
   }
 
@@ -1474,9 +1471,7 @@
     const matched = [];
     for (const item of store.searchIndex) {
       const e = item.entry;
-      if (BUD_STATE.style === 'ma2022' && !e.ma2022) continue;
-      if (BUD_STATE.style === 'new' && e.inHan) continue;
-      if (!['all', 'ma2022', 'new'].includes(BUD_STATE.style) && e.st !== BUD_STATE.style) continue;
+      if (BUD_STATE.style !== 'all' && e.st !== BUD_STATE.style) continue;
       if (BUD_STATE.cat !== 'all' && e.cat !== BUD_STATE.cat) continue;
       const cLen = Array.from(e.t).length;
       if (BUD_STATE.len === '2' && cLen !== 2) continue;
@@ -1499,11 +1494,10 @@
 
     const styleTabs = [
       ['all', t(`全部 (${meta.totalEntries})`, `All (${meta.totalEntries})`)],
-      ['ma2022', t(`麻曉芳 2022 專題 (${meta.ma2022Entries})`, `Ma 2022 (${meta.ma2022Entries})`)],
       ['bilingual-pair', t('漢藏雙譯對照', 'Sino-Tibetan Pairs')],
       ['tibetan-calque', t('藏式意譯詞', 'Tibetan Calques')],
       ['sinitic-loan', t('漢式音譯·直譯', 'Sinitic-Based')],
-      ['new', t(`韓氏未收補錄 (${meta.newNotInHan})`, `New / Not in Han (${meta.newNotInHan})`)],
+      ['general', t('佛教複合詞', 'Buddhist Compounds')],
     ];
     const quickChips = [
       ['出有壞 𗯵𘟣𗰛', '𗯵𘟣𗰛'],
@@ -1529,12 +1523,10 @@
         <div style="border-radius:14px;padding:14px 16px;background:rgba(245,158,11,0.055);border:1px solid rgba(245,158,11,0.26);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
           <div style="flex:1;min-width:260px;">
             <div style="font-size:14.5px;font-weight:600;color:var(--accent);margin-bottom:4px;">${esc(t('《西夏語佛教詞彙庫》——佛教複合詞與漢藏雙軌術語專庫', 'Tangut Buddhist Lexicon — Polysyllabic Compounds & Sino-Tibetan Terminology'))}</div>
-            <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;">${esc(t('針對以世俗文獻為主之傳統詞典的盲區，系統整理自西夏佛典語料、多語平行對勘本與麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉，收錄 802 條多音節佛教複合詞與漢藏雙譯對照。', 'Bridges the secular bias in traditional Tangut dictionaries by indexing 802 polysyllabic Buddhist compounds from Buddhist corpora, multilingual parallels, and Ma Xiaofang (2022).'))}</div>
+            <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;">${esc(t('系統收錄 802 條西夏語佛教多音節複合詞與核心術語，涵蓋藏式意譯詞、漢式音譯詞與漢藏雙譯對照，附 GX/GHC 擬音及藏梵詞源參考。', 'Curated Tangut Buddhist Lexicon indexing 802 polysyllabic Buddhist compounds, Tibetan-style calques, Sinitic-based loans, and Sino-Tibetan doublets with GX/GHC readings and Tibetan/Sanskrit equivalents.'))}</div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;font-family:var(--font-mono);font-size:11px;">
             <span class="micro-badge" style="color:var(--text-primary);">${esc(t('共 ', ''))}${meta.totalEntries}${esc(t(' 詞條', ' terms'))}</span>
-            <span class="micro-badge" style="background:rgba(52,211,153,0.14);color:#6ee7b7;">${esc(t('補錄新詞 ', 'New '))}${meta.newNotInHan}</span>
-            <span class="micro-badge" style="background:rgba(245,158,11,0.16);color:#fbbf24;">${esc(t('麻曉芳 2022 · ', 'Ma 2022 · '))}${meta.ma2022Entries}</span>
             <span class="micro-badge" style="background:rgba(167,139,250,0.14);color:#c4b5fd;">${esc(t('藏 ', 'Tib '))}${meta.withTibetan} · ${esc(t('梵 ', 'Skt '))}${meta.withSanskrit}</span>
           </div>
         </div>
