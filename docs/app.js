@@ -158,12 +158,16 @@
         toast.classList.add('is-open');
         if (dotEl) dotEl.innerHTML = ICONS.loader;
         titleEl.textContent = sliceChars(st.text || '', 24, true);
-        ipaEl.textContent = t('正在物理聲道合成西夏語擬音…', 'Synthesizing Tangut vocal tract…');
+        const stepTag = st.compareTotal ? ` (${(st.compareIndex || 0) + 1}/${st.compareTotal})` : '';
+        ipaEl.textContent = st.scholarLabel
+          ? `${st.scholarLabel}${stepTag} · ${t('合成中…', 'Synthesizing…')}`
+          : t('正在物理聲道合成西夏語擬音…', 'Synthesizing Tangut vocal tract…');
       } else if (st.status === 'playing') {
         toast.classList.add('is-open');
         if (dotEl) dotEl.innerHTML = ICONS.volume;
         titleEl.textContent = sliceChars(st.text || '', 24, true);
-        const sysLbl = st.system === 'ghc' ? 'GHC' : 'GX202411';
+        const stepTag = st.compareTotal ? ` (${(st.compareIndex || 0) + 1}/${st.compareTotal})` : '';
+        const sysLbl = st.scholarLabel ? `${st.scholarLabel}${stepTag}` : (st.system === 'ghc' ? 'GHC' : 'GX202411');
         ipaEl.textContent = `${st.ipa || ''} · ${sysLbl}`;
       } else if (st.status === 'error') {
         toast.classList.add('is-open');
@@ -186,6 +190,47 @@
     }
     try {
       await window.VyutpattiSynth.speak({ text, reading }, { button: btn });
+    } catch (err) {
+      console.warn('[VyutpattiSynth]', err);
+    }
+  }
+
+  async function speakScholarCard(btn) {
+    if (!window.VyutpattiSynth || !btn) return;
+    const char = btn.getAttribute('data-char') || '';
+    const reading = btn.getAttribute('data-reading') || '';
+    const scholar = btn.getAttribute('data-scholar') || 'gx202411';
+    const scholarLabel = btn.getAttribute('data-label') || scholar;
+    if (!reading) return;
+    try {
+      await window.VyutpattiSynth.speakScholar({ char, reading, scholar, scholarLabel }, { button: btn });
+    } catch (err) {
+      console.warn('[VyutpattiSynth]', err);
+    }
+  }
+
+  async function speakCompareAll(btn) {
+    if (!window.VyutpattiSynth || !btn) return;
+    const cardBox = btn.closest('[data-philology-card]');
+    if (!cardBox) return;
+    const char = btn.getAttribute('data-char') || '';
+    const cards = Array.from(cardBox.querySelectorAll('.recon-card[data-reading]'));
+    const items = cards
+      .map((el) => ({
+        scholar: el.getAttribute('data-scholar') || '',
+        label: el.getAttribute('data-label') || '',
+        reading: el.getAttribute('data-reading') || '',
+      }))
+      .filter((x) => x.scholar && x.reading);
+    if (!items.length) return;
+    try {
+      await window.VyutpattiSynth.speakCompareSequence(
+        { char, items },
+        {
+          button: btn,
+          getCardEl: (sch) => cardBox.querySelector(`.recon-card[data-scholar="${sch}"]`),
+        },
+      );
     } catch (err) {
       console.warn('[VyutpattiSynth]', err);
     }
@@ -1025,19 +1070,22 @@
     const posText = r.enPos ? (STATE.lang === 'en' ? r.enPos : EN_POS_LABELS[r.enPos] || r.enPos) : '';
 
     const reconItems = [
-      { lbl: '龔勳 GX', val: r.gx },
+      { sch: 'gx202411', lbl: '龔勳 GX', val: r.gx, speakVal: r.gx },
       {
+        sch: 'poly',
         lbl: '嚴實 poly 2026',
         val: r.poly || (r.polyPinyin ? `<${r.polyPinyin}>` : ''),
+        speakVal: r.poly || '',
         sub: r.poly && r.polyPinyin ? `<${r.polyPinyin}>` : '',
         title: '嚴實（polyhedron）2026.11.12 党項語擬音與拼音（ngiam.cn）',
       },
-      { lbl: '龔煌城 GHC', val: r.ghc },
-      { lbl: '克恰諾夫 2006', val: r.kyc },
-      { lbl: '三宅英雄 2019', val: r.miyake },
-      { lbl: '西田龍雄 1966', val: r.nishida },
-      { lbl: '索弗羅諾夫 1968', val: r.sof },
+      { sch: 'ghc', lbl: '龔煌城 GHC', val: r.ghc, speakVal: r.ghc },
+      { sch: 'kyc', lbl: '克恰諾夫 2006', val: r.kyc, speakVal: r.kyc },
+      { sch: 'miyake', lbl: '三宅英雄 2019', val: r.miyake, speakVal: r.miyake },
+      { sch: 'nishida', lbl: '西田龍雄 1966', val: r.nishida, speakVal: r.nishida },
+      { sch: 'sof', lbl: '索弗羅諾夫 1968', val: r.sof, speakVal: r.sof },
     ].filter((x) => x.val);
+    const speakableCount = reconItems.filter((x) => x.speakVal && !/^\W*\?+\W*$/.test(x.speakVal)).length;
 
     const idItems = [
       ['LFW', r.lfw],
@@ -1118,11 +1166,12 @@
     ].filter(Boolean);
 
     return `
-      <div${pfx ? ` id="${esc(pfx)}"` : ''} class="glass-box lex-anchor" style="margin:14px 0 0;padding:14px 16px;border-color:rgba(231,201,138,0.22);background:rgba(231,201,138,0.03);">
+      <div${pfx ? ` id="${esc(pfx)}"` : ''} data-philology-card="1" class="glass-box lex-anchor" style="margin:14px 0 0;padding:14px 16px;border-color:rgba(231,201,138,0.22);background:rgba(231,201,138,0.03);">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-          <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--accent);">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--accent);">
             <span class="txg" style="font-size:20px;color:var(--text-primary);">${esc(ch)}</span>
             <span>${esc(t('音韻快速導覽', 'Phonology Quick Guide'))}</span>
+            ${speakableCount >= 2 ? `<button type="button" class="speak-btn compact" data-char="${esc(ch)}" title="${esc(t('依序朗讀各家擬音，直觀對比發音差異（點擊單一卡片亦可單獨試聽）', 'Play all scholars sequentially to compare pronunciations (or click any card)'))}" onclick="window.VyutpattiWeb.speakCompareAll(this)">${ICONS.volume}${ICONS.loader}${ICONS.stop}<span class="compare-lbl-idle">${esc(t('逐家對比朗讀', 'Compare Audio'))}</span><span class="compare-lbl-stop">${esc(t('停止對比', 'Stop'))}</span></button>` : ''}
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
             <a href="https://www.ngiam.cn/tangut/tangut_phone20260416.html" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--text-muted);text-decoration:none;">
@@ -1135,7 +1184,12 @@
         </div>
         ${enBannerHtml}
         ${reconItems.length ? `<div${pfx ? ` id="${esc(pfx)}-recon"` : ''} class="lex-anchor" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:6px;margin-bottom:10px;">
-          ${reconItems.map((item) => `<div title="${esc(item.title || (item.lbl + ': ' + item.val))}" style="padding:6px 9px;border-radius:8px;background:${item.accent ? 'rgba(231,201,138,0.08)' : 'rgba(255,255,255,0.03)'};border:1px solid ${item.accent ? 'rgba(231,201,138,0.28)' : 'var(--border-subtle)'};"><div style="font-size:10.5px;color:${item.accent ? 'var(--accent)' : 'var(--text-muted)'};">${esc(item.lbl)}</div><div style="display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;"><span class="ipa" style="font-size:13px;color:var(--text-primary);font-weight:500;">${esc(item.val)}</span>${item.sub ? `<span style="font-size:10.5px;font-family:ui-monospace,SFMono-Regular,monospace;color:var(--text-muted);">${esc(item.sub)}</span>` : ''}</div></div>`).join('')}
+          ${reconItems.map((item) => {
+            const canSpeak = Boolean(item.speakVal && !/^\W*\?+\W*$/.test(item.speakVal));
+            const baseTitle = item.title || (item.lbl + ': ' + item.val);
+            const tip = canSpeak ? `${baseTitle} — ${t('點擊朗讀此家擬音', 'Click to hear this reconstruction')}` : baseTitle;
+            return `<button type="button" class="recon-card${canSpeak ? '' : ' is-disabled'}"${canSpeak ? ` data-scholar="${esc(item.sch)}" data-char="${esc(ch)}" data-reading="${esc(item.speakVal)}" data-label="${esc(item.lbl)}" onclick="window.VyutpattiWeb.speakScholarCard(this)"` : ' disabled'} title="${esc(tip)}"><div class="recon-card-head"><span class="recon-card-lbl">${esc(item.lbl)}</span>${canSpeak ? `<span class="recon-card-ico">${ICONS.volume}${ICONS.loader}${ICONS.stop}</span>` : ''}</div><div style="display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;"><span class="ipa" style="font-size:13px;color:var(--text-primary);font-weight:500;">${esc(item.val)}</span>${item.sub ? `<span style="font-size:10.5px;font-family:ui-monospace,SFMono-Regular,monospace;color:var(--text-muted);">${esc(item.sub)}</span>` : ''}</div></button>`;
+          }).join('')}
         </div>` : ''}
         ${sylParts.length ? `<div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:8px;"><strong style="color:var(--text-muted);font-weight:500;">${esc(t('音節結構：', 'Syllable: '))}</strong><span class="ipa">${esc(sylParts.join(' · '))}</span></div>` : ''}
         ${idItems.length ? `<div${pfx ? ` id="${esc(pfx)}-ids"` : ''} class="lex-anchor" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;"><span style="font-size:11.5px;color:var(--text-muted);">${esc(t('編號：', 'IDs: '))}</span>${idItems.map(([k, v]) => `<span class="micro-badge">${esc(k)}: <strong>${esc(v)}</strong></span>`).join('')}</div>` : ''}
@@ -5114,6 +5168,8 @@
       copyText(out, btn);
     },
     speakBtn: speakFromButton,
+    speakScholarCard: speakScholarCard,
+    speakCompareAll: speakCompareAll,
     stopSpeak: function () {
       if (window.VyutpattiSynth) window.VyutpattiSynth.stop();
     },

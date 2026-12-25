@@ -12,6 +12,7 @@
  */
 
 export type TangutPhonSystem = 'gx202411' | 'ghc';
+export type TangutScholarSystem = 'gx202411' | 'ghc' | 'poly' | 'kyc' | 'miyake' | 'nishida' | 'sof';
 export type TangutVoiceGender = 'male' | 'female';
 export type TangutSpeechEngineMode = 'auto' | 'chimera' | 'voxfigura';
 
@@ -25,6 +26,9 @@ export interface TangutSynthPrefs {
 export interface TangutSynthState {
   status: 'idle' | 'loading' | 'playing' | 'error';
   activeKey: string | null;
+  compareKey?: string | null;
+  scholar?: TangutScholarSystem | null;
+  scholarLabel?: string;
   text: string;
   ipa: string;
   system: TangutPhonSystem;
@@ -62,10 +66,11 @@ interface SegSpec {
 }
 
 interface ParsedSyllable {
-  system: TangutPhonSystem;
+  system: TangutScholarSystem | 'generic';
   raw: string;
   tone: 1 | 2;
   toneKnown: boolean;
+  customToneContour?: ToneContour | null;
   tense: boolean;
   retro: boolean;
   uvularized: boolean;
@@ -288,6 +293,7 @@ function classifyOnsetVoicing(ipa?: string): 'voiceless' | 'voiced' | 'sonorant'
 function parseGX202411(rawReading: string, isPhraseStart: boolean): ParsedSyllable | null {
   let s = String(rawReading || '').normalize('NFD').trim();
   if (!s) return null;
+  s = s.replace(/\u00b7/g, '').replace(/\u03b3/g, 'gh');
   s = s.replace(/[()[\]]/g, '').split(/[/,;，]/)[0].trim();
   if (!s) return null;
 
@@ -451,7 +457,7 @@ function parseGX202411(rawReading: string, isPhraseStart: boolean): ParsedSyllab
 // -------------------- GHC Parser --------------------
 
 const GHC_REGEX =
-  /^(ts\u0301h|tsh|ts\u0301|dz\u0301|ts|dz|ph|th|kh|qh|lh|s\u0301|z\u0301|n\u0323|[pbtdfvkmngqszlrhywŋxɣ\u02d1])?(j)?(i)?(w)?(i)?([aeiouɨə][\u0303\u0323\u0331\u02d1]*)+$/;
+  /^(ts\u0301h|tsh|ts\u0301|dz\u0301|ts|dz|ph|th|kh|qh|lh|s\u0301|z\u0301|n\u0323|[pbtdfvkmngqszlrhywŋxɣ\u02d1\ua78f])?(j)?(i)?(w)?(i)?([aeiouɨə][\u0303\u0323\u0331\u02d1]*)+$/;
 
 const GHC_INITIAL_TABLE: Record<string, InitialDef> = {
   'ts\u0301h': { ipa: 'tɕ', disp: 'tɕʰ', aspirated: true, vot: 0.064 },
@@ -469,6 +475,7 @@ const GHC_INITIAL_TABLE: Record<string, InitialDef> = {
   'z\u0301': { ipa: 'ʑ', disp: 'ʑ' },
   'n\u0323': { ipa: 'ɳ', disp: 'ɳ' },
   '\u02d1': { ipa: 'ʔ', disp: 'ʔ', dur: 0.034 },
+  '\ua78f': { ipa: 'ʔ', disp: 'ʔ', dur: 0.034 },
   p: { ipa: 'p', disp: 'p', aspirated: false },
   b: { ipa: 'b', disp: 'b' },
   t: { ipa: 't', disp: 't', aspirated: false },
@@ -589,6 +596,684 @@ function parseGHC(rawReading: string, isPhraseStart: boolean): ParsedSyllable | 
   return { system: 'ghc', raw: rawReading, tone, toneKnown, tense, retro, uvularized: false, onsetVoicing, ipaDisplay: disp, segments: segs };
 }
 
+// -------------------- Additional Scholar Parsers (Poly 2026 / Kyc / Sof / Miyake / Nishida) --------------------
+
+const POLY_PRE_INITIAL: Record<string, string> = {
+  'ᵐ': 'm', 'ⁿ': 'n', 'ᵑ': 'ŋ', 'ᶮ': 'ɲ', 'ᶯ': 'ɳ', 'ᶰ': 'ɴ',
+  'ᶠ': 'f', 'ᵛ': 'v', 'ˢ': 's', 'ᶻ': 'z', 'ˣ': 'x', 'ᵈ': 'd', 'ʳ': 'ɻ',
+};
+const POLY_INITIALS: Array<[string, string, string, boolean | undefined]> = [
+  ['tʃ', 'tʃ', 'tʃ', false], ['dʒ', 'dʒ', 'dʒ', undefined],
+  ['tʂ', 'tʂ', 'tʂ', false], ['dʐ', 'dʐ', 'dʐ', undefined],
+  ['ts', 'ts', 'ts', false], ['dz', 'dz', 'dz', undefined],
+  ['p', 'p', 'p', false], ['b', 'b', 'b', undefined],
+  ['t', 't', 't', false], ['d', 'd', 'd', undefined],
+  ['k', 'k', 'k', false], ['g', 'g', 'ɡ', undefined],
+  ['q', 'q', 'q', false], ['ɢ', 'ɢ', 'ɢ', undefined],
+  ['ʔ', 'ʔ', 'ʔ', undefined], ['f', 'f', 'f', undefined], ['v', 'v', 'v', undefined],
+  ['s', 's', 's', undefined], ['z', 'z', 'z', undefined],
+  ['ʃ', 'ʃ', 'ʃ', undefined], ['ʒ', 'ʒ', 'ʒ', undefined],
+  ['ʂ', 'ʂ', 'ʂ', undefined], ['ʐ', 'ʐ', 'ʐ', undefined],
+  ['x', 'x', 'x', undefined], ['ɣ', 'ɣ', 'ɣ', undefined],
+  ['χ', 'χ', 'χ', undefined], ['ʁ', 'ʁ', 'ʁ', undefined],
+  ['h', 'h', 'h', undefined], ['ɦ', 'ɦ', 'ɦ', undefined],
+  ['ɬ', 'ɬ', 'ɬ', undefined], ['m', 'm', 'm', undefined], ['n', 'n', 'n', undefined],
+  ['ɳ', 'ɳ', 'ɳ', undefined], ['ŋ', 'ŋ', 'ŋ', undefined],
+  ['l', 'l', 'l', undefined], ['r', 'ɻ', 'r', undefined], ['ɻ', 'ɻ', 'ɻ', undefined],
+  ['j', 'j', 'j', undefined], ['w', 'w', 'w', undefined],
+];
+const POLY_VOWELS = new Set(['a', 'ɑ', 'e', 'ɛ', 'i', 'ɨ', 'ɯ', 'o', 'ɔ', 'ɤ', 'u', 'ʉ', 'ʊ', 'ə']);
+
+function parsePoly2026(rawReading: string, isPhraseStart: boolean): ParsedSyllable | null {
+  let s = String(rawReading || '').normalize('NFD').trim();
+  if (!s) return null;
+  s = s.replace(/\s+(?=[\u0300-\u036f])/g, '').replace(/[()[\]]/g, '').split(/[/,;，]/)[0].trim();
+  if (!s) return null;
+
+  let tone: 1 | 2 = 2;
+  let toneKnown = false;
+  let customToneContour: ToneContour | null = null;
+  if (s.includes('\u0302')) {
+    tone = 1; toneKnown = true;
+    customToneContour = { start: 1.27, mid: 1.12, end: 0.85, mark: '˥˨', isPeak: true };
+  } else if (s.includes('\u030b')) {
+    tone = 1; toneKnown = true;
+    customToneContour = { start: 1.33, mid: 1.31, end: 1.24, mark: '˥˥', isPeak: true };
+  } else if (s.includes('\u0301')) {
+    tone = 1; toneKnown = true;
+    customToneContour = { start: 1.10, mid: 1.19, end: 1.27, mark: '˦˥', isPeak: true };
+  } else if (s.includes('\u0300')) {
+    tone = 2; toneKnown = true;
+    customToneContour = { start: 0.94, mid: 0.88, end: 0.82, mark: '˨˩', isPeak: true };
+  }
+  s = s.replace(/[\u0300\u0301\u0302\u030b]/g, '');
+
+  const segs: SegSpec[] = [];
+  let disp = '';
+  let pos = 0;
+
+  let initVelarized = false;
+  while (pos < s.length) {
+    if (s[pos] === 'ˠ') {
+      initVelarized = true;
+      disp += 'ˠ';
+      pos++;
+    } else if (POLY_PRE_INITIAL[s[pos]]) {
+      const pi = POLY_PRE_INITIAL[s[pos]];
+      segs.push({ ipa: pi, dur: 0.038, shortRamp: true, role: 'prenasal' });
+      disp += s[pos];
+      pos++;
+    } else if (s[pos] === 'ɳ' && (s.startsWith('dʐ', pos + 1) || s.startsWith('tʂ', pos + 1))) {
+      segs.push({ ipa: 'ɳ', dur: 0.040, shortRamp: true, role: 'prenasal' });
+      disp += 'ɳ';
+      pos++;
+    } else break;
+  }
+
+  let onsetVoicing: 'voiceless' | 'voiced' | 'sonorant' = 'sonorant';
+  let hasInitial: boolean | 'done' = false;
+  for (const [tok, ipa, d, asp] of POLY_INITIALS) {
+    if (s.startsWith(tok, pos)) {
+      hasInitial = true;
+      pos += tok.length;
+      let isAsp = asp;
+      let extraDisp = d;
+      while (pos < s.length) {
+        if (s[pos] === 'ʰ') { isAsp = true; extraDisp += 'ʰ'; pos++; }
+        else if (s[pos] === 'ˠ') { initVelarized = true; extraDisp += 'ˠ'; pos++; }
+        else if (s[pos] === 'ᵈ') {
+          segs.push({ ipa: ipa === 'l' && initVelarized ? 'ɫ' : ipa, dur: 0.042, shortRamp: true, role: 'prenasal' });
+          disp += extraDisp;
+          segs.push({ ipa: 'd', role: 'initial' });
+          onsetVoicing = 'voiced';
+          disp += 'ᵈ';
+          pos++;
+          hasInitial = 'done';
+          break;
+        } else break;
+      }
+      if (hasInitial !== 'done') {
+        const finalIpa = ipa === 'l' && initVelarized ? 'ɫ' : ipa;
+        onsetVoicing = classifyOnsetVoicing(finalIpa);
+        const seg: SegSpec = { ipa: finalIpa, role: 'initial' };
+        if (isAsp !== undefined) seg.aspirated = isAsp;
+        if (isAsp) seg.vot = 0.064;
+        if (finalIpa === 'ɦ') seg.breathy = true;
+        segs.push(seg);
+        disp += extraDisp;
+      }
+      break;
+    }
+  }
+  if (!hasInitial && isPhraseStart) {
+    segs.push({ ipa: 'ʔ', dur: 0.026, shortRamp: true, role: 'initial' });
+    disp += 'ʔ';
+  }
+
+  while (pos < s.length) {
+    const ch = s[pos];
+    if ((ch === 'w' || ch === 'j' || ch === 'ɻ' || ch === 'ɥ' || ch === 'r') && pos + 1 < s.length) {
+      const next = s[pos + 1];
+      if (POLY_VOWELS.has(next) || next === 'w' || next === 'j' || next === 'ɻ' || next === 'ɥ') {
+        const mIpa = ch === 'r' ? 'ɻ' : ch;
+        segs.push({ ipa: mIpa, dur: 0.044, glide: 0.036, role: 'medial' });
+        disp += ch;
+        pos++;
+        continue;
+      }
+    }
+    break;
+  }
+
+  const nucList: Array<{ v: string; vNasal: boolean; vTense: boolean; vRetro: boolean }> = [];
+  let tense = false;
+  let retro = false;
+  let nasalized = false;
+  while (pos < s.length && POLY_VOWELS.has(s[pos])) {
+    const v = s[pos];
+    pos++;
+    let vNasal = false;
+    let vTense = false;
+    let vRetro = false;
+    while (pos < s.length) {
+      const mk = s[pos];
+      if (mk === '\u0303') { vNasal = true; nasalized = true; pos++; }
+      else if (mk === '\u0323') { vTense = true; tense = true; pos++; }
+      else if (mk === '˞') { vRetro = true; retro = true; pos++; }
+      else break;
+    }
+    nucList.push({ v, vNasal, vTense, vRetro });
+  }
+  if (!nucList.length) return null;
+
+  const baseDur = tense ? 0.145 : 0.185;
+  nucList.forEach((nv, idx) => {
+    segs.push({
+      ipa: nv.v,
+      dur: nucList.length > 1 ? baseDur * 0.56 : baseDur,
+      glide: idx > 0 ? 0.048 : undefined,
+      role: 'nucleus',
+      nasalized: nv.vNasal || nasalized ? true : undefined,
+      retro: nv.vRetro || retro,
+      tense: nv.vTense || tense,
+      uvularized: initVelarized,
+    });
+    disp += nv.v + (nv.vNasal ? '\u0303' : '') + (nv.vRetro ? '˞' : '');
+  });
+
+  while (pos < s.length) {
+    const ch = s[pos];
+    pos++;
+    if (ch === '˞') { retro = true; disp += '˞'; continue; }
+    if (ch === '\u0303') { nasalized = true; continue; }
+    if (ch === '\u0323') { tense = true; continue; }
+    if (ch === 'ᵑ' || ch === 'ŋ') { segs.push({ ipa: 'ŋ', dur: 0.062, role: 'coda', retro }); disp += 'ŋ'; }
+    else if (ch === 'ᶮ') { segs.push({ ipa: 'ɲ', dur: 0.060, role: 'coda', retro }); disp += 'ɲ'; }
+    else if (ch === 'ᶯ') { segs.push({ ipa: 'ɳ', dur: 0.060, role: 'coda', retro }); disp += 'ɳ'; }
+    else if (ch === 'ᶰ') { segs.push({ ipa: 'ɴ', dur: 0.062, role: 'coda', retro }); disp += 'ɴ'; }
+    else if (ch === 'n' || ch === 'm') { segs.push({ ipa: ch, dur: 0.060, role: 'coda', retro }); disp += ch; }
+    else if (ch === 'ɣ') { segs.push({ ipa: 'ɣ', dur: 0.058, role: 'coda', retro }); disp += 'ɣ'; }
+    else if (ch === 'ˠ') { segs.push({ ipa: 'ɰ', dur: 0.052, role: 'coda', retro }); disp += 'ɰ'; }
+    else if (ch === 'w' || ch === 'j') { segs.push({ ipa: ch, dur: 0.054, role: 'coda', retro }); disp += ch; }
+    else if (ch === 'r' || ch === 'ɻ') { retro = true; segs.push({ ipa: 'ɻ', dur: 0.048, role: 'coda', retro: true }); disp += 'ɻ'; }
+    else if (ch === 'ˀ' || ch === 'ʔ') { tense = true; segs.push({ ipa: 'ʔ', dur: 0.028, shortRamp: true, role: 'tense_stop' }); disp += 'ˀ'; }
+  }
+  if (retro && !segs.some((x) => x.role === 'coda')) {
+    segs.push({ ipa: 'ɻ', dur: 0.030, shortRamp: true, role: 'coda', retro: true });
+  }
+  if (tense && !segs.some((x) => x.role === 'tense_stop')) {
+    segs.push({ ipa: 'ʔ', dur: 0.025, shortRamp: true, role: 'tense_stop' });
+    disp += 'ˀ';
+  }
+
+  return { system: 'poly', raw: rawReading, tone, toneKnown, customToneContour, tense, retro, uvularized: initVelarized, onsetVoicing, ipaDisplay: disp, segments: segs };
+}
+
+const MIYAKE_INITIALS: Array<[string, string, string, boolean | undefined, number]> = [
+  ['chh', 'tɕ', 'tɕʰ', true, 0.064],
+  ['tsh', 'ts', 'tsʰ', true, 0.064],
+  ['ch', 'tɕ', 'tɕ', false, 0],
+  ['sh', 'ɕ', 'ɕ', undefined, 0],
+  ['zh', 'ʑ', 'ʑ', undefined, 0],
+  ['ts', 'ts', 'ts', false, 0],
+  ['dz', 'dz', 'dz', undefined, 0],
+  ['ph', 'p', 'pʰ', true, 0.062],
+  ['th', 't', 'tʰ', true, 0.062],
+  ['kh', 'k', 'kʰ', true, 0.066],
+  ['gh', 'ɣ', 'ɣ', undefined, 0],
+  ['lh', 'ɬ', 'ɬ', undefined, 0],
+  ['ng', 'ŋ', 'ŋ', undefined, 0],
+  ['j', 'dʑ', 'dʑ', undefined, 0],
+  ['p', 'p', 'p', false, 0], ['b', 'b', 'b', undefined, 0],
+  ['t', 't', 't', false, 0], ['d', 'd', 'd', undefined, 0],
+  ['k', 'k', 'k', false, 0], ['g', 'g', 'ɡ', undefined, 0],
+  ['v', 'ʋ', 'ʋ', undefined, 0], ['m', 'm', 'm', undefined, 0],
+  ['n', 'n', 'n', undefined, 0], ['s', 's', 's', undefined, 0],
+  ['z', 'z', 'z', undefined, 0], ['l', 'l', 'l', undefined, 0],
+  ['r', 'ɻ', 'r', undefined, 0], ['h', 'h', 'h', undefined, 0],
+  ['w', 'w', 'w', undefined, 0],
+];
+
+function parseMiyake2019(rawReading: string, isPhraseStart: boolean): ParsedSyllable | null {
+  let s = String(rawReading || '').trim();
+  if (!s || s.includes('???')) return null;
+  let tone: 1 | 2 = 2;
+  let toneKnown = false;
+  if (s.startsWith('¹')) { tone = 1; toneKnown = true; s = s.slice(1); }
+  else if (s.startsWith('²')) { tone = 2; toneKnown = true; s = s.slice(1); }
+  else if (s.startsWith('⁰') || s.startsWith('⁴')) { tone = 2; toneKnown = false; s = s.slice(1); }
+
+  s = s.replace(/[₁₂₃₄]+$/, '').replace(/\?/g, '').trim();
+  if (!s) return null;
+
+  let longV = false;
+  let tense = false;
+  while (s.endsWith("'") || s.endsWith('q')) {
+    if (s.endsWith("'")) { longV = true; s = s.slice(0, -1); }
+    else if (s.endsWith('q')) { tense = true; s = s.slice(0, -1); }
+  }
+  if (!s) return null;
+
+  const segs: SegSpec[] = [];
+  let disp = '';
+  let pos = 0;
+  let onsetVoicing: 'voiceless' | 'voiced' | 'sonorant' = 'sonorant';
+
+  let hasInit = false;
+  for (const [tok, ipa, d, asp, vot] of MIYAKE_INITIALS) {
+    if (s.startsWith(tok, pos)) {
+      hasInit = true;
+      pos += tok.length;
+      onsetVoicing = classifyOnsetVoicing(ipa);
+      const seg: SegSpec = { ipa, role: 'initial' };
+      if (asp !== undefined) seg.aspirated = asp;
+      if (vot) seg.vot = vot;
+      segs.push(seg);
+      disp += d;
+      break;
+    }
+  }
+  if (!hasInit && isPhraseStart) {
+    segs.push({ ipa: 'ʔ', dur: 0.026, shortRamp: true, role: 'initial' });
+    disp += 'ʔ';
+  }
+
+  if (pos < s.length && s[pos] === 'w' && pos + 1 < s.length && /[aeiouy]/.test(s[pos + 1])) {
+    segs.push({ ipa: 'w', dur: 0.048, glide: 0.038, role: 'medial' });
+    disp += 'w';
+    pos++;
+  }
+
+  const vowels: string[] = [];
+  while (pos < s.length && /[aeiouy]/.test(s[pos])) {
+    vowels.push(s[pos] === 'y' ? 'ɨ' : s[pos]);
+    pos++;
+  }
+  if (!vowels.length) return null;
+
+  let coda = s.slice(pos);
+  let retro = false;
+  if (coda.endsWith('r')) { retro = true; coda = coda.slice(0, -1); }
+
+  const baseDur = (tense ? 0.145 : 0.180) * (longV ? 1.30 : 1.0);
+  vowels.forEach((v, idx) => {
+    segs.push({
+      ipa: v,
+      dur: vowels.length > 1 ? baseDur * 0.56 : baseDur,
+      glide: idx > 0 ? 0.048 : undefined,
+      role: 'nucleus',
+      retro,
+      tense,
+    });
+    disp += v;
+  });
+  if (longV) disp += 'ː';
+  if (retro) disp += '˞';
+
+  for (const c of coda) {
+    if (c === 'n' || c === 'm' || c === 'w' || c === 'j') {
+      segs.push({ ipa: c, dur: 0.058, role: 'coda', retro });
+      disp += c;
+    }
+  }
+  if (retro) segs.push({ ipa: 'ɻ', dur: 0.032, shortRamp: true, role: 'coda', retro: true });
+  if (tense) { segs.push({ ipa: 'ʔ', dur: 0.025, shortRamp: true, role: 'tense_stop' }); disp += 'ˀ'; }
+
+  return { system: 'miyake', raw: rawReading, tone, toneKnown, tense, retro, uvularized: false, onsetVoicing, ipaDisplay: disp, segments: segs };
+}
+
+const KYCSOF_INITIALS: Array<[string, string, string, boolean | undefined, number]> = [
+  ['ts\u0301h', 'tɕ', 'tɕʰ', true, 0.064],
+  ['tsh', 'ts', 'tsʰ', true, 0.064],
+  ['ts\u0301', 'tɕ', 'tɕ', false, 0],
+  ['dz\u0301', 'dʑ', 'dʑ', undefined, 0],
+  ['ts', 'ts', 'ts', false, 0],
+  ['dz', 'dz', 'dz', undefined, 0],
+  ['ph', 'p', 'pʰ', true, 0.062],
+  ['th', 't', 'tʰ', true, 0.062],
+  ['kh', 'k', 'kʰ', true, 0.066],
+  ['lh', 'ɬ', 'ɬ', undefined, 0],
+  ['s\u0301', 'ɕ', 'ɕ', undefined, 0],
+  ['z\u0301', 'ʑ', 'ʑ', undefined, 0],
+  ['z\u0300', 'ʑ', 'ʑ', undefined, 0],
+  ['\ua78f', 'ʔ', 'ʔ', undefined, 0],
+  ['?', 'ʔ', 'ʔ', undefined, 0],
+  ['p', 'p', 'p', false, 0], ['b', 'b', 'b', undefined, 0],
+  ['t', 't', 't', false, 0], ['d', 'd', 'd', undefined, 0],
+  ['k', 'k', 'k', false, 0], ['g', 'g', 'ɡ', undefined, 0],
+  ['f', 'f', 'f', undefined, 0], ['v', 'v', 'v', undefined, 0],
+  ['m', 'm', 'm', undefined, 0], ['n', 'n', 'n', undefined, 0],
+  ['ŋ', 'ŋ', 'ŋ', undefined, 0], ['s', 's', 's', undefined, 0],
+  ['z', 'z', 'z', undefined, 0], ['l', 'l', 'l', undefined, 0],
+  ['r', 'ɻ', 'r', undefined, 0], ['h', 'h', 'h', undefined, 0],
+  ['x', 'x', 'x', undefined, 0], ['ɣ', 'ɣ', 'ɣ', undefined, 0],
+  ['j', 'j', 'j', undefined, 0], ['w', 'w', 'w', undefined, 0],
+];
+const KYCSOF_VOWELS = new Set(['a', 'e', 'i', 'o', 'u', 'ɪ', 'ɯ', 'ə', 'ɨ']);
+
+function parseKycSof(rawReading: string, scholar: 'kyc' | 'sof', isPhraseStart: boolean): ParsedSyllable | null {
+  let s = String(rawReading || '').normalize('NFD').trim();
+  if (!s) return null;
+  s = s.replace(/\(\?\)/g, '').replace(/[()[\]]/g, '').split(/[/,;，]/)[0].trim();
+  if (!s) return null;
+
+  let tone: 1 | 2 = 2;
+  let toneKnown = false;
+  if (s.endsWith('¹') || s.endsWith('1')) { tone = 1; toneKnown = true; s = s.slice(0, -1); }
+  else if (s.endsWith('²') || s.endsWith('2')) { tone = 2; toneKnown = true; s = s.slice(0, -1); }
+  if (!s) return null;
+
+  const segs: SegSpec[] = [];
+  let disp = '';
+  let pos = 0;
+
+  if (/^(mb|nd|ng|nts|ndz|n[td][sz]\u0301|ld)/.test(s)) {
+    const pn = s[0] === 'm' ? 'm' : (s[0] === 'l' ? 'l' : (s.startsWith('ng') ? 'ŋ' : 'n'));
+    segs.push({ ipa: pn, dur: 0.042, shortRamp: true, role: 'prenasal' });
+    disp += pn;
+    pos = 1;
+  }
+
+  let onsetVoicing: 'voiceless' | 'voiced' | 'sonorant' = 'sonorant';
+  let hasInit = false;
+  for (const [tok, ipa, d, asp, vot] of KYCSOF_INITIALS) {
+    if (s.startsWith(tok, pos)) {
+      hasInit = true;
+      pos += tok.length;
+      onsetVoicing = classifyOnsetVoicing(ipa);
+      const seg: SegSpec = { ipa, role: 'initial' };
+      if (asp !== undefined) seg.aspirated = asp;
+      if (vot) seg.vot = vot;
+      if (ipa === 'ʔ') seg.dur = 0.032;
+      segs.push(seg);
+      disp += d;
+      break;
+    }
+  }
+  if (!hasInit && isPhraseStart) {
+    segs.push({ ipa: 'ʔ', dur: 0.026, shortRamp: true, role: 'initial' });
+    disp += 'ʔ';
+  }
+
+  while (pos < s.length) {
+    if ((s[pos] === 'i' || s[pos] === 'ɪ') && pos + 1 < s.length && (s[pos + 1] === '\u032f' || s[pos + 1] === '\u032d')) {
+      segs.push({ ipa: 'j', dur: 0.042, glide: 0.034, role: 'medial' });
+      disp += 'i̯';
+      pos += 2;
+    } else if (s[pos] === 'w' && pos + 1 < s.length && KYCSOF_VOWELS.has(s[pos + 1])) {
+      segs.push({ ipa: 'w', dur: 0.048, glide: 0.038, role: 'medial' });
+      disp += 'w';
+      pos++;
+    } else if (s[pos] === 'j' && pos + 1 < s.length && KYCSOF_VOWELS.has(s[pos + 1])) {
+      segs.push({ ipa: 'j', dur: 0.040, glide: 0.034, role: 'medial' });
+      disp += 'j';
+      pos++;
+    } else break;
+  }
+
+  const nucList: Array<{ v: string; vTense: boolean; vLong: boolean; vNasal: boolean }> = [];
+  let tense = false;
+  let longV = false;
+  let nasalized = false;
+  while (pos < s.length && KYCSOF_VOWELS.has(s[pos])) {
+    const v = s[pos];
+    pos++;
+    let vTense = false;
+    let vLong = false;
+    let vNasal = false;
+    while (pos < s.length && /[\u0300-\u036f]/.test(s[pos])) {
+      const mk = s[pos];
+      if (mk === '\u0323') { vTense = true; tense = true; }
+      else if (mk === '\u0304' || mk === '\u0302') { vLong = true; longV = true; }
+      else if (mk === '\u0303') { vNasal = true; nasalized = true; }
+      pos++;
+    }
+    nucList.push({ v, vTense, vLong, vNasal });
+  }
+  if (!nucList.length) return null;
+
+  let retro = false;
+  const codaStr = s.slice(pos);
+  const baseDur = (tense ? 0.145 : 0.180) * (longV ? 1.28 : 1.0);
+  nucList.forEach((nv, idx) => {
+    segs.push({
+      ipa: nv.v,
+      dur: nucList.length > 1 ? baseDur * 0.56 : baseDur,
+      glide: idx > 0 ? 0.048 : undefined,
+      role: 'nucleus',
+      nasalized: nv.vNasal || nasalized ? true : undefined,
+      tense: nv.vTense || tense,
+    });
+    disp += nv.v + (nv.vNasal ? '\u0303' : '');
+  });
+  if (longV) disp += 'ː';
+
+  for (const c of codaStr) {
+    if (c === 'n' || c === 'm' || c === 'ŋ' || c === 'w' || c === 'j') {
+      segs.push({ ipa: c, dur: 0.058, role: 'coda' });
+      disp += c;
+    } else if (c === 'r') {
+      retro = true;
+      segs.push({ ipa: 'ɻ', dur: 0.044, role: 'coda', retro: true });
+      disp += 'r';
+    }
+  }
+  if (tense) { segs.push({ ipa: 'ʔ', dur: 0.025, shortRamp: true, role: 'tense_stop' }); disp += 'ˀ'; }
+
+  return { system: scholar, raw: rawReading, tone, toneKnown, tense, retro, uvularized: false, onsetVoicing, ipaDisplay: disp, segments: segs };
+}
+
+const NISHIDA_INITIALS: Array<[string, string, string, boolean | undefined, number]> = [
+  ['ts\u030ch', 'tʃ', 'tʃʰ', true, 0.064],
+  ['ts\u0301h', 'tɕ', 'tɕʰ', true, 0.064],
+  ['tsh', 'ts', 'tsʰ', true, 0.064],
+  ['ts\u030c', 'tʃ', 'tʃ', false, 0],
+  ['ts\u0301', 'tɕ', 'tɕ', false, 0],
+  ['dz\u030c', 'dʒ', 'dʒ', undefined, 0],
+  ['dz\u0301', 'dʑ', 'dʑ', undefined, 0],
+  ['ᴄ\u030c', 'tʃ', 'tʃ', false, 0],
+  ['c\u030c', 'tʃ', 'tʃ', false, 0],
+  ['ts', 'ts', 'ts', false, 0],
+  ['dz', 'dz', 'dz', undefined, 0],
+  ['ph', 'p', 'pʰ', true, 0.062],
+  ['th', 't', 'tʰ', true, 0.062],
+  ['kh', 'k', 'kʰ', true, 0.066],
+  ['lh', 'ɬ', 'ɬ', undefined, 0],
+  ['s\u030c', 'ʃ', 'ʃ', undefined, 0],
+  ['z\u030c', 'ʒ', 'ʒ', undefined, 0],
+  ['n\u030c', 'ɲ', 'ɲ', undefined, 0],
+  ['ʙ', 'b', 'b', undefined, 0],
+  ['ᴛ', 't', 't', false, 0],
+  ['ᴄ', 'ts', 'ts', false, 0],
+  ['ʟ', 'ɭ', 'ɭ', undefined, 0],
+  ['ꜰ', 'v', 'v', undefined, 0],
+  ['ʜ', 'ɦ', 'ɦ', undefined, 0],
+  ['ł', 'ɬ', 'ɬ', undefined, 0],
+  ['ȵ', 'ɲ', 'ɲ', undefined, 0],
+  ['ȶ', 'tɕ', 'tɕ', false, 0],
+  ['ʔ', 'ʔ', 'ʔ', undefined, 0],
+  ['ɢ', 'ɢ', 'ɢ', undefined, 0],
+  ['ʁ', 'ʁ', 'ʁ', undefined, 0],
+  ['ɣ', 'ɣ', 'ɣ', undefined, 0],
+  ['ɦ', 'ɦ', 'ɦ', undefined, 0],
+  ['ŋ', 'ŋ', 'ŋ', undefined, 0],
+  ['ɱ', 'ɱ', 'ɱ', undefined, 0],
+  ['p', 'p', 'p', false, 0], ['b', 'b', 'b', undefined, 0],
+  ['t', 't', 't', false, 0], ['d', 'd', 'd', undefined, 0],
+  ['k', 'k', 'k', false, 0], ['g', 'g', 'ɡ', undefined, 0],
+  ['q', 'q', 'q', false, 0], ['f', 'f', 'f', undefined, 0],
+  ['v', 'v', 'v', undefined, 0], ['m', 'm', 'm', undefined, 0],
+  ['n', 'n', 'n', undefined, 0], ['s', 's', 's', undefined, 0],
+  ['z', 'z', 'z', undefined, 0], ['l', 'l', 'l', undefined, 0],
+  ['r', 'ɻ', 'r', undefined, 0], ['h', 'h', 'h', undefined, 0],
+  ['x', 'x', 'x', undefined, 0], ['j', 'j', 'j', undefined, 0],
+  ['w', 'w', 'w', undefined, 0],
+];
+const NISHIDA_VOWELS = new Set(['a', 'ɑ', 'e', 'ɛ', 'ə', 'i', 'ɪ', 'ɨ', 'o', 'ɔ', 'u', 'ʉ', 'ᴜ', 'y']);
+
+function parseNishida1966(rawReading: string, isPhraseStart: boolean): ParsedSyllable | null {
+  let s = String(rawReading || '').normalize('NFD').trim();
+  if (!s) return null;
+  s = s.replace(/\(\?\)/g, '').replace(/^[–-]+/, '').replace(/[()[\]?]/g, '').split(/[/,;，–]/)[0].trim();
+  if (!s) return null;
+
+  let tone: 1 | 2 = 2;
+  let toneKnown = false;
+  if (s.endsWith('¹') || s.endsWith('1')) { tone = 1; toneKnown = true; s = s.slice(0, -1); }
+  else if (s.endsWith('²') || s.endsWith('2')) { tone = 2; toneKnown = true; s = s.slice(0, -1); }
+  if (!s) return null;
+
+  let breathyCoda = false;
+  if (s.length > 1 && (s.endsWith('ɦ') || (s.endsWith('h') && NISHIDA_VOWELS.has(s[s.length - 2])))) {
+    breathyCoda = true;
+    s = s.slice(0, -1);
+  }
+
+  const segs: SegSpec[] = [];
+  let disp = '';
+  let pos = 0;
+
+  if (s[pos] === 'ⁿ') {
+    segs.push({ ipa: 'n', dur: 0.038, shortRamp: true, role: 'prenasal' });
+    disp += 'ⁿ';
+    pos++;
+  } else if (/^(mb|nd|ŋg|ŋɣ|ng|nts|ndz|nh|nr|ɱv|ɣk|n\u030cz\u030c|ʁz)/.test(s.slice(pos))) {
+    const sub = s.slice(pos);
+    if (sub.startsWith('n\u030c')) {
+      segs.push({ ipa: 'ɲ', dur: 0.040, shortRamp: true, role: 'prenasal' });
+      disp += 'ɲ';
+      pos += 2;
+    } else {
+      const pn = sub[0] === 'm' ? 'm'
+        : (sub[0] === 'ɱ' ? 'ɱ'
+        : (sub[0] === 'ŋ' || sub.startsWith('ng') ? 'ŋ'
+        : (sub[0] === 'ʁ' ? 'ʁ'
+        : (sub[0] === 'ɣ' ? 'ɣ' : 'n'))));
+      segs.push({ ipa: pn, dur: 0.040, shortRamp: true, role: 'prenasal' });
+      disp += pn;
+      pos += 1;
+    }
+  }
+
+  let onsetVoicing: 'voiceless' | 'voiced' | 'sonorant' = 'sonorant';
+  let hasInit = false;
+  for (const [tok, ipa, d, asp, vot] of NISHIDA_INITIALS) {
+    if (s.startsWith(tok, pos)) {
+      hasInit = true;
+      pos += tok.length;
+      onsetVoicing = classifyOnsetVoicing(ipa);
+      const seg: SegSpec = { ipa, role: 'initial' };
+      if (asp !== undefined) seg.aspirated = asp;
+      if (vot) seg.vot = vot;
+      if (ipa === 'ɦ') seg.breathy = true;
+      segs.push(seg);
+      disp += d;
+      break;
+    }
+  }
+  if (!hasInit && isPhraseStart) {
+    segs.push({ ipa: 'ʔ', dur: 0.026, shortRamp: true, role: 'initial' });
+    disp += 'ʔ';
+  }
+
+  while (pos < s.length) {
+    if (s[pos] === 'i' && pos + 1 < s.length && s[pos + 1] === '\u030c') {
+      segs.push({ ipa: 'j', dur: 0.042, glide: 0.034, role: 'medial' });
+      disp += 'j';
+      pos += 2;
+    } else if (s[pos] === 'ʸ') {
+      segs.push({ ipa: 'j', dur: 0.038, glide: 0.032, role: 'medial' });
+      disp += 'ʲ';
+      pos++;
+    } else if (s[pos] === 'ʷ') {
+      segs.push({ ipa: 'w', dur: 0.044, glide: 0.036, role: 'medial' });
+      disp += 'ʷ';
+      pos++;
+    } else if ((s[pos] === 'w' || s[pos] === 'j') && pos + 1 < s.length && NISHIDA_VOWELS.has(s[pos + 1])) {
+      segs.push({ ipa: s[pos], dur: 0.044, glide: 0.036, role: 'medial' });
+      disp += s[pos];
+      pos++;
+    } else break;
+  }
+
+  const nucList: Array<{ v: string; vNasal: boolean; vTense: boolean }> = [];
+  let tense = false;
+  let nasalized = false;
+  while (pos < s.length && NISHIDA_VOWELS.has(s[pos])) {
+    let v = s[pos];
+    if (v === 'ᴜ') v = 'ʊ';
+    pos++;
+    let vNasal = false;
+    let vTense = false;
+    while (pos < s.length && /[\u0300-\u036f]/.test(s[pos])) {
+      const mk = s[pos];
+      if (mk === '\u0303') { vNasal = true; nasalized = true; }
+      else if (mk === '\u0323') { vTense = true; tense = true; }
+      pos++;
+    }
+    nucList.push({ v, vNasal, vTense });
+  }
+  if (!nucList.length) return null;
+
+  const baseDur = tense ? 0.145 : 0.175;
+  nucList.forEach((nv, idx) => {
+    segs.push({
+      ipa: nv.v,
+      dur: nucList.length > 1 ? baseDur * 0.56 : baseDur,
+      glide: idx > 0 ? 0.048 : undefined,
+      role: 'nucleus',
+      nasalized: nv.vNasal || nasalized ? true : undefined,
+      tense: nv.vTense || tense,
+    });
+    disp += nv.v + (nv.vNasal ? '\u0303' : '');
+  });
+
+  let retro = false;
+  const rem = s.slice(pos);
+  for (const c of rem) {
+    if (c === 'w' || c === 'j' || c === 'n' || c === 'm' || c === 'ŋ') {
+      segs.push({ ipa: c, dur: 0.056, role: 'coda' });
+      disp += c;
+    } else if (c === 'r') {
+      retro = true;
+      segs.push({ ipa: 'ɻ', dur: 0.044, role: 'coda', retro: true });
+      disp += 'r';
+    } else if (c === 'ɦ' || c === 'h') {
+      breathyCoda = true;
+    }
+  }
+  if (breathyCoda) { segs.push({ ipa: 'ɦ', dur: 0.052, breathy: true, role: 'coda' }); disp += 'ɦ'; }
+  if (tense) { segs.push({ ipa: 'ʔ', dur: 0.025, shortRamp: true, role: 'tense_stop' }); disp += 'ˀ'; }
+
+  return { system: 'nishida', raw: rawReading, tone, toneKnown, tense, retro, uvularized: false, onsetVoicing, ipaDisplay: disp, segments: segs };
+}
+
+function parseGenericIPA(rawReading: string, scholar: TangutScholarSystem | 'generic', isPhraseStart: boolean): ParsedSyllable | null {
+  const clean = String(rawReading || '').normalize('NFD').replace(/[()[\]?¹²⁰⁴₁₂₃₄\-\s]/g, '').trim();
+  if (!clean) return null;
+  const tone: 1 | 2 = String(rawReading || '').includes('¹') ? 1 : 2;
+  const segs: SegSpec[] = [];
+  let disp = '';
+  const vSet = new Set(['a', 'ɑ', 'ɐ', 'e', 'ɛ', 'ə', 'i', 'ɪ', 'ɨ', 'ɯ', 'o', 'ɔ', 'ɤ', 'u', 'ʉ', 'ʊ', 'y']);
+  const cMap: Record<string, string> = {
+    p: 'p', b: 'b', t: 't', d: 'd', k: 'k', g: 'g', q: 'q', 'ɢ': 'ɢ', 'ʔ': 'ʔ',
+    f: 'f', v: 'v', s: 's', z: 'z', 'ʃ': 'ʃ', 'ʒ': 'ʒ', 'ɕ': 'ɕ', 'ʑ': 'ʑ', 'ʂ': 'ʂ', 'ʐ': 'ʐ',
+    x: 'x', 'ɣ': 'ɣ', 'χ': 'χ', 'ʁ': 'ʁ', h: 'h', 'ɦ': 'ɦ', 'ɬ': 'ɬ', 'ɮ': 'ɮ',
+    m: 'm', n: 'n', 'ɳ': 'ɳ', 'ɲ': 'ɲ', 'ŋ': 'ŋ', 'ɴ': 'ɴ', l: 'l', r: 'ɻ', 'ɻ': 'ɻ', j: 'j', w: 'w',
+  };
+  let hasVowel = false;
+  for (const ch of clean) {
+    if (vSet.has(ch)) {
+      hasVowel = true;
+      segs.push({ ipa: ch, dur: 0.165, role: 'nucleus' });
+      disp += ch;
+    } else if (cMap[ch]) {
+      segs.push({ ipa: cMap[ch], role: hasVowel ? 'coda' : 'initial', dur: hasVowel ? 0.055 : undefined });
+      disp += cMap[ch];
+    }
+  }
+  if (!segs.length) return null;
+  if (!hasVowel) {
+    segs.push({ ipa: 'ə', dur: 0.13, role: 'nucleus' });
+    disp += 'ə';
+  }
+  if (segs[0].role === 'nucleus' && isPhraseStart) {
+    segs.unshift({ ipa: 'ʔ', dur: 0.026, shortRamp: true, role: 'initial' });
+  }
+  return { system: scholar, raw: rawReading, tone, toneKnown: false, tense: false, retro: false, uvularized: false, onsetVoicing: classifyOnsetVoicing(segs[0].ipa), ipaDisplay: disp, segments: segs };
+}
+
+function parseScholarReading(rawReading: string, scholar: TangutScholarSystem, isPhraseStart: boolean): ParsedSyllable | null {
+  if (!rawReading) return null;
+  if (scholar === 'gx202411') return parseGX202411(rawReading, isPhraseStart) || parseGHC(rawReading, isPhraseStart) || parseGenericIPA(rawReading, 'gx202411', isPhraseStart);
+  if (scholar === 'ghc') return parseGHC(rawReading, isPhraseStart) || parseGX202411(rawReading, isPhraseStart) || parseGenericIPA(rawReading, 'ghc', isPhraseStart);
+  if (scholar === 'poly') return parsePoly2026(rawReading, isPhraseStart) || parseGenericIPA(rawReading, 'poly', isPhraseStart);
+  if (scholar === 'miyake') return parseMiyake2019(rawReading, isPhraseStart) || parseGenericIPA(rawReading, 'miyake', isPhraseStart);
+  if (scholar === 'kyc' || scholar === 'sof') return parseKycSof(rawReading, scholar, isPhraseStart) || parseGenericIPA(rawReading, scholar, isPhraseStart);
+  if (scholar === 'nishida') return parseNishida1966(rawReading, isPhraseStart) || parseGenericIPA(rawReading, 'nishida', isPhraseStart);
+  return parseGenericIPA(rawReading, scholar, isPhraseStart);
+}
+
 function parseReading(rawReading: string, system: TangutPhonSystem, isPhraseStart: boolean): ParsedSyllable | null {
   if (system === 'ghc') return parseGHC(rawReading, isPhraseStart) || parseGX202411(rawReading, isPhraseStart);
   return parseGX202411(rawReading, isPhraseStart) || parseGHC(rawReading, isPhraseStart);
@@ -611,6 +1296,10 @@ function assignProsodicTones(syllables: ParsedSyllable[], footIndex: number, tot
 
   if (n === 1) {
     const sy = syllables[0];
+    if (sy.customToneContour) {
+      const c = sy.customToneContour;
+      return [{ start: c.start * decl, mid: c.mid * decl, end: c.end * decl, mark: c.mark, isPeak: true }];
+    }
     if (sy.tone === 1) {
       return [{ start: 1.27 * decl, mid: 1.12 * decl, end: 0.85 * decl, mark: '˥˨', isPeak: true }];
     }
@@ -877,6 +1566,7 @@ class TangutSpeechEngine {
   private audioCtx: AudioContext | null = null;
   private activeSource: AudioBufferSourceNode | null = null;
   private activeKey: string | null = null;
+  private activeCompareKey: string | null = null;
   private playSeq = 0;
   private cache = new Map<string, { buffer: AudioBuffer; ipa: string; activeEngine: 'chimera' | 'voxfigura'; engineBadge: string }>();
   private voxProbeCache: { checkedAt: number; usable: boolean; enabled: boolean } | null = null;
@@ -999,9 +1689,13 @@ class TangutSpeechEngine {
       this.activeSource = null;
     }
     this.activeKey = null;
+    this.activeCompareKey = null;
     this.emit({
       status: 'idle',
       activeKey: null,
+      compareKey: null,
+      scholar: null,
+      scholarLabel: '',
       text: '',
       ipa: '',
       system: this.prefs.system,
@@ -1012,6 +1706,281 @@ class TangutSpeechEngine {
 
   makeKey(text: string, reading?: string): string {
     return `${this.prefs.engine}|${this.prefs.system}|${this.prefs.voice}|${this.prefs.rate}|${text}|${reading || ''}`;
+  }
+
+  makeScholarKey(char: string, scholar: TangutScholarSystem, rawReading: string): string {
+    return `scholar|${this.prefs.engine}|${scholar}|${this.prefs.voice}|${this.prefs.rate}|${char}|${rawReading}`;
+  }
+
+  makeCompareKey(char: string): string {
+    return `compare|${char}`;
+  }
+
+  private async renderScholarAudio(
+    char: string,
+    rawReading: string,
+    scholar: TangutScholarSystem,
+    ctx: AudioContext,
+    mySeq: number,
+  ): Promise<{ key: string; cached: { buffer: AudioBuffer; ipa: string; activeEngine: 'chimera' | 'voxfigura'; engineBadge: string }; fallbackNotice?: string } | null> {
+    const voice = this.prefs.voice;
+    const rate = this.prefs.rate;
+    const engineMode = this.prefs.engine;
+    const key = this.makeScholarKey(char, scholar, rawReading);
+    let cached = this.cache.get(key);
+    let fallbackNotice: string | undefined;
+
+    if (!cached) {
+      const parsed = parseScholarReading(rawReading, scholar, true);
+      if (!parsed) throw new Error(`無法解析此學者擬音：${rawReading}`);
+      parsed.char = char;
+      const feet = [[parsed]];
+
+      let shouldTryVox = false;
+      if (engineMode === 'voxfigura') shouldTryVox = true;
+      else if (engineMode === 'auto') {
+        shouldTryVox = await this.canUseVoxFiguraAuto();
+        if (mySeq !== this.playSeq) return null;
+      }
+
+      if (shouldTryVox) {
+        try {
+          const voxRes = await this.synthesizeViaVoxFigura(feet, voice, rate, ctx);
+          if (mySeq !== this.playSeq) return null;
+          cached = { buffer: voxRes.buffer, ipa: voxRes.ipa, activeEngine: 'voxfigura', engineBadge: voxRes.engineBadge };
+        } catch (voxErr) {
+          this.voxProbeCache = { checkedAt: Date.now(), usable: false, enabled: true };
+          fallbackNotice =
+            engineMode === 'voxfigura'
+              ? `本機 VoxFigura 未連線（${voxErr instanceof Error ? voxErr.message : '無法連線'}），已自動回退 CHIMERA WASM`
+              : '本機 VoxFigura 暫時離線，已自動回退 CHIMERA WASM';
+        }
+      }
+
+      if (!cached) {
+        const e = await this.ensureWasm();
+        if (mySeq !== this.playSeq) return null;
+        const plan = this.buildPlan(e, feet, voice, rate);
+        const sr = ctx.sampleRate >= 44100 ? ctx.sampleRate : TARGET_SR;
+        const pcm = await this.renderPCM(e, plan, sr);
+        if (mySeq !== this.playSeq) return null;
+        const audioBuf = ctx.createBuffer(1, pcm.length, sr);
+        audioBuf.getChannelData(0).set(pcm);
+        cached = { buffer: audioBuf, ipa: plan.ipa, activeEngine: 'chimera', engineBadge: 'CHIMERA WASM' };
+      }
+
+      if (this.cache.size >= 64) {
+        const oldest = this.cache.keys().next().value;
+        if (oldest) this.cache.delete(oldest);
+      }
+      if (!fallbackNotice) this.cache.set(key, cached);
+    }
+
+    return { key, cached, fallbackNotice };
+  }
+
+  async speakScholar(char: string, rawReading: string, scholar: TangutScholarSystem, scholarLabel?: string): Promise<void> {
+    const key = this.makeScholarKey(char, scholar, rawReading);
+    if (this.activeKey === key && !this.activeCompareKey && (this.state.status === 'playing' || this.state.status === 'loading')) {
+      this.stop();
+      return;
+    }
+
+    this.stop();
+    const mySeq = ++this.playSeq;
+    this.activeKey = key;
+    const ctx = this.getAudioContext();
+    const label = scholarLabel || scholar;
+
+    this.emit({
+      status: 'loading',
+      activeKey: key,
+      compareKey: null,
+      scholar,
+      scholarLabel: label,
+      text: char || rawReading,
+      ipa: '',
+      system: this.prefs.system,
+      voice: this.prefs.voice,
+      prefs: { ...this.prefs },
+    });
+
+    try {
+      const rendered = await this.renderScholarAudio(char, rawReading, scholar, ctx, mySeq);
+      if (!rendered || mySeq !== this.playSeq) return;
+
+      const src = ctx.createBufferSource();
+      src.buffer = rendered.cached.buffer;
+      src.connect(ctx.destination);
+      this.activeSource = src;
+
+      this.emit({
+        status: 'playing',
+        activeKey: key,
+        compareKey: null,
+        scholar,
+        scholarLabel: label,
+        text: char || rawReading,
+        ipa: `${label} ${rendered.cached.ipa}`,
+        system: this.prefs.system,
+        voice: this.prefs.voice,
+        activeEngine: rendered.cached.activeEngine,
+        engineBadge: rendered.cached.engineBadge,
+        fallbackNotice: rendered.fallbackNotice,
+        prefs: { ...this.prefs },
+      });
+
+      src.onended = () => {
+        if (this.activeSource === src) {
+          this.activeSource = null;
+          this.activeKey = null;
+          this.emit({
+            status: 'idle',
+            activeKey: null,
+            compareKey: null,
+            scholar: null,
+            scholarLabel: '',
+            text: '',
+            ipa: '',
+            system: this.prefs.system,
+            voice: this.prefs.voice,
+            fallbackNotice: rendered.fallbackNotice,
+            prefs: { ...this.prefs },
+          });
+        }
+      };
+      src.start();
+    } catch (err) {
+      if (mySeq === this.playSeq) {
+        this.activeKey = null;
+        this.emit({
+          status: 'error',
+          activeKey: null,
+          compareKey: null,
+          scholar,
+          scholarLabel: label,
+          text: char || rawReading,
+          ipa: '',
+          system: this.prefs.system,
+          voice: this.prefs.voice,
+          error: err instanceof Error ? err.message : String(err),
+          prefs: { ...this.prefs },
+        });
+      }
+    }
+  }
+
+  async speakCompareSequence(
+    char: string,
+    items: Array<{ scholar: TangutScholarSystem; label: string; reading: string }>,
+    gapMs = 340,
+  ): Promise<void> {
+    const valid = items.filter((x) => x.reading);
+    if (!valid.length) return;
+    const cKey = this.makeCompareKey(char);
+    if (this.activeCompareKey === cKey) {
+      this.stop();
+      return;
+    }
+
+    this.stop();
+    const mySeq = ++this.playSeq;
+    this.activeCompareKey = cKey;
+    const ctx = this.getAudioContext();
+
+    try {
+      for (let i = 0; i < valid.length; i++) {
+        if (mySeq !== this.playSeq) return;
+        const it = valid[i];
+        const sKey = this.makeScholarKey(char, it.scholar, it.reading);
+        this.activeKey = sKey;
+        this.emit({
+          status: 'loading',
+          activeKey: sKey,
+          compareKey: cKey,
+          scholar: it.scholar,
+          scholarLabel: it.label,
+          text: char || it.reading,
+          ipa: `${it.label}…`,
+          system: this.prefs.system,
+          voice: this.prefs.voice,
+          prefs: { ...this.prefs },
+        });
+
+        let rendered;
+        try {
+          rendered = await this.renderScholarAudio(char, it.reading, it.scholar, ctx, mySeq);
+        } catch {
+          continue;
+        }
+        if (!rendered || mySeq !== this.playSeq) return;
+
+        await new Promise<void>((resolve) => {
+          const src = ctx.createBufferSource();
+          src.buffer = rendered.cached.buffer;
+          src.connect(ctx.destination);
+          this.activeSource = src;
+          this.emit({
+            status: 'playing',
+            activeKey: sKey,
+            compareKey: cKey,
+            scholar: it.scholar,
+            scholarLabel: it.label,
+            text: char || it.reading,
+            ipa: `${it.label} ${rendered.cached.ipa}`,
+            system: this.prefs.system,
+            voice: this.prefs.voice,
+            activeEngine: rendered.cached.activeEngine,
+            engineBadge: rendered.cached.engineBadge,
+            fallbackNotice: rendered.fallbackNotice,
+            prefs: { ...this.prefs },
+          });
+          src.onended = () => {
+            if (this.activeSource === src) this.activeSource = null;
+            resolve();
+          };
+          src.start();
+        });
+
+        if (mySeq !== this.playSeq) return;
+        if (i < valid.length - 1 && gapMs > 0) {
+          await new Promise((r) => setTimeout(r, gapMs));
+        }
+      }
+
+      if (mySeq === this.playSeq) {
+        this.activeKey = null;
+        this.activeCompareKey = null;
+        this.emit({
+          status: 'idle',
+          activeKey: null,
+          compareKey: null,
+          scholar: null,
+          scholarLabel: '',
+          text: '',
+          ipa: '',
+          system: this.prefs.system,
+          voice: this.prefs.voice,
+          prefs: { ...this.prefs },
+        });
+      }
+    } catch (err) {
+      if (mySeq === this.playSeq) {
+        this.activeKey = null;
+        this.activeCompareKey = null;
+        this.emit({
+          status: 'error',
+          activeKey: null,
+          compareKey: null,
+          text: char,
+          ipa: '',
+          system: this.prefs.system,
+          voice: this.prefs.voice,
+          error: err instanceof Error ? err.message : String(err),
+          prefs: { ...this.prefs },
+        });
+      }
+    }
   }
 
   private async canUseVoxFiguraAuto(): Promise<boolean> {
