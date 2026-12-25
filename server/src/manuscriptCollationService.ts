@@ -36,6 +36,7 @@ export interface CollationManuscriptSummary extends AncientBookSummary {
   plateCount: number;
   boundFolioCount: number;
   sourcePdfName?: string;
+  coverPlateUrl?: string;
 }
 
 function sanitizeSegment(raw: string): string {
@@ -108,12 +109,22 @@ export function listCollationManuscripts(): CollationManuscriptSummary[] {
     const manifest = loadPlateManifest(b.id);
     const boundFolioCount = manifest ? Object.keys(manifest.folios).length : 0;
     const plateCount = manifest?.totalPlates || 0;
+    let coverPlateUrl: string | undefined;
+    if (manifest) {
+      const firstFolioPlates =
+        manifest.folios['1'] ||
+        Object.entries(manifest.folios)
+          .sort(([a], [b]) => Number(a) - Number(b))
+          .map(([, list]) => list)[0];
+      coverPlateUrl = firstFolioPlates?.[0]?.url;
+    }
     return {
       ...b,
       hasPlates: plateCount > 0,
       plateCount,
       boundFolioCount,
       sourcePdfName: manifest?.sourcePdfName,
+      coverPlateUrl,
     };
   });
 
