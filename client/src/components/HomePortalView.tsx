@@ -196,7 +196,7 @@ export function HomePortalView({
 
   const sub = usage?.subscription;
 
-  // Tier 1: Core Daily Research Workspaces
+  // Tier 1: Core Daily Research Workspaces (Row 1: Reader + Plate Collation; Row 2: Corpus + Lexicon)
   const primaryWorkspaces = [
     {
       id: 'reader',
@@ -217,6 +217,20 @@ export function HomePortalView({
           : t('主工作台', 'Primary'),
       accentDot: '#e7c98a',
       onClick: onEnterReader,
+    },
+    {
+      id: 'manuscript-collation',
+      title: t('圖版對校', 'Plate Collation'),
+      subtitle: t('原件圖版 · 豎排對校 · 萊比錫標註', 'Original Plates · Vertical Collation · Leipzig Gloss'),
+      description: t(
+        '本機古籍圖版對校三欄工作台（通用寫本與刻本）：左列卷葉目錄、中置高解析原件圖版（支援縮放／拖曳／墨跡增強），右接 Vyutpatti 逐列豎排原典與即時編校，下方同步對齊萊比錫逐詞標註。',
+        'Local three-pane plate collation workbench for both manuscripts and woodblock prints: collapsible folio TOC, zoomable high-res original plate viewer, Vyutpatti RTL column-aligned vertical edition with live editing, and synced Leipzig glosses below.',
+      ),
+      icon: ScrollText,
+      metric: t('本機圖版直連 · 寫本刻本通用', 'Local high-res plates · Manuscripts & prints'),
+      badge: t('圖版 ＋ 豎排 ＋ 萊比錫', 'Plates + Vertical + Leipzig'),
+      accentDot: '#f59e0b',
+      onClick: onEnterManuscriptCollation,
     },
     {
       id: 'tangut-corpus',
@@ -251,20 +265,6 @@ export function HomePortalView({
       badge: t('辭書 ＋ 佛教 ＋ 動詞 ＋ 文海', 'Lexicon + Buddhist + Verbs + Wenhai'),
       accentDot: '#60a5fa',
       onClick: onEnterTangutLexicon,
-    },
-    {
-      id: 'manuscript-collation',
-      title: t('圖版對校', 'Plate Collation'),
-      subtitle: t('原件圖版 · 豎排對校 · 萊比錫標註', 'Original Plates · Vertical Collation · Leipzig Gloss'),
-      description: t(
-        '本機古籍圖版對校三欄工作台（通用寫本與刻本）：左列卷葉目錄、中置高解析原件圖版（支援縮放／拖曳／墨跡增強），右接 Vyutpatti 逐列豎排原典與即時編校，下方同步對齊萊比錫逐詞標註。',
-        'Local three-pane plate collation workbench for both manuscripts and woodblock prints: collapsible folio TOC, zoomable high-res original plate viewer, Vyutpatti RTL column-aligned vertical edition with live editing, and synced Leipzig glosses below.',
-      ),
-      icon: ScrollText,
-      metric: t('本機圖版直連 · 寫本刻本通用', 'Local high-res plates · Manuscripts & prints'),
-      badge: t('圖版 ＋ 豎排 ＋ 萊比錫', 'Plates + Vertical + Leipzig'),
-      accentDot: '#f59e0b',
-      onClick: onEnterManuscriptCollation,
     },
   ];
 

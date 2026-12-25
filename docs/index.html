@@ -4227,7 +4227,7 @@
           </div>
         </section>
 
-        <!-- 2-Tier Portal Grid: Workspaces (3) + Philological Tools (6) -->
+        <!-- 2-Tier Portal Grid: Workspaces (4: 2x2) + Philological Tools (6) -->
         <section id="modules" aria-label="Core Philological Modules">
           <div class="portal-section-label"><span class="zh-only">工作台</span><span class="en-only">Workspaces</span></div>
           <div class="portal-grid">
@@ -4257,7 +4257,33 @@
               </div>
             </button>
 
-            <!-- 2. Tangut Corpus (LIVE WEB!) -->
+            <!-- 2. Plate Collation (Desktop Local Only Shell -> GitHub) -->
+            <button type="button" class="portal-card" onclick="window.VyutpattiWeb.show('collation')">
+              <div>
+                <div class="card-top">
+                  <div class="card-head">
+                    <div class="card-icon" style="color:#f59e0b">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M15 8h-5"/><path d="M15 12h-5"/></svg>
+                    </div>
+                    <div class="card-titles">
+                      <h2><span class="zh-only">圖版對校</span><span class="en-only">Plate Collation</span></h2>
+                      <div class="card-sub"><span class="zh-only">寫本／刻本原件圖版 · Vyutpatti 豎排 · 萊比錫標註</span><span class="en-only">Original Plates · Vertical Edition · Leipzig Gloss</span></div>
+                    </div>
+                  </div>
+                  <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                </div>
+                <p class="card-desc">
+                  <span class="zh-only">本機古籍圖版對校工作台（適用寫本與刻本）：左列卷葉目錄、中置高解析原件圖版（支援縮放、拖曳與墨跡增強），右接 Vyutpatti 逐列豎排原典與即時編校，下方同步對齊萊比錫逐詞標註。需安裝本機版 Vyutpatti 使用。</span>
+                  <span class="en-only">Local three-pane plate collation workbench for both manuscripts and woodblock prints: collapsible folio TOC, zoomable high-res original plates, Vyutpatti RTL column-aligned vertical edition, and synced Leipzig glosses below. Requires local Vyutpatti installation.</span>
+                </p>
+              </div>
+              <div class="card-foot">
+                <span style="font-size:11px;font-weight:500;color:#fbbf24;">● <span class="zh-only">需安裝本機版</span><span class="en-only">Desktop Local Only</span></span>
+                <span class="micro-badge">GitHub · Local App</span>
+              </div>
+            </button>
+
+            <!-- 3. Tangut Corpus (LIVE WEB!) -->
             <button type="button" class="portal-card" onclick="window.VyutpattiWeb.show('corpus')">
               <div>
                 <div class="card-top">
@@ -4283,7 +4309,7 @@
               </div>
             </button>
 
-            <!-- 3. Tangut Lexicon (LIVE WEB!) -->
+            <!-- 4. Tangut Lexicon (LIVE WEB!) -->
             <button type="button" class="portal-card" onclick="window.VyutpattiWeb.show('lexicon')">
               <div>
                 <div class="card-top">
@@ -4306,32 +4332,6 @@
               <div class="card-foot">
                 <span class="live-pill">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
                 <span class="micro-badge"><span class="zh-only">32,066 詞條</span><span class="en-only">32,066 entries</span></span>
-              </div>
-            </button>
-
-            <!-- 4. Plate Collation (Desktop Local Only Shell -> GitHub) -->
-            <button type="button" class="portal-card" onclick="window.VyutpattiWeb.show('collation')">
-              <div>
-                <div class="card-top">
-                  <div class="card-head">
-                    <div class="card-icon" style="color:#f59e0b">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M15 8h-5"/><path d="M15 12h-5"/></svg>
-                    </div>
-                    <div class="card-titles">
-                      <h2><span class="zh-only">圖版對校</span><span class="en-only">Plate Collation</span></h2>
-                      <div class="card-sub"><span class="zh-only">寫本／刻本原件圖版 · Vyutpatti 豎排 · 萊比錫標註</span><span class="en-only">Original Plates · Vertical Edition · Leipzig Gloss</span></div>
-                    </div>
-                  </div>
-                  <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-                </div>
-                <p class="card-desc">
-                  <span class="zh-only">本機古籍圖版對校工作台（適用寫本與刻本）：左列卷葉目錄、中置高解析原件圖版（支援縮放、拖曳與墨跡增強），右接 Vyutpatti 逐列豎排原典與即時編校，下方同步對齊萊比錫逐詞標註。需安裝本機版 Vyutpatti 使用。</span>
-                  <span class="en-only">Local three-pane plate collation workbench for both manuscripts and woodblock prints: collapsible folio TOC, zoomable high-res original plates, Vyutpatti RTL column-aligned vertical edition, and synced Leipzig glosses below. Requires local Vyutpatti installation.</span>
-                </p>
-              </div>
-              <div class="card-foot">
-                <span style="font-size:11px;font-weight:500;color:#fbbf24;">● <span class="zh-only">需安裝本機版</span><span class="en-only">Desktop Local Only</span></span>
-                <span class="micro-badge">GitHub · Local App</span>
               </div>
             </button>
           </div>
