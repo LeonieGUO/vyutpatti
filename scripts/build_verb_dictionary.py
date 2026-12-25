@@ -1,22 +1,10 @@
 #!/usr/bin/env python3
 """
-Build the multi-dimensional 《西夏語動詞詞典》 (Tangut Verb Dictionary) dataset
-from the user's Vyutpatti Knowledge Base & verified Leipzig corpus:
-  - Volitionality / Control: Autonomous (自主) vs. Heteronomous (非自主) vs. Both (雙向)
-    (following Classical Tibetan / Tangut philology: rang dbang can vs. gzhan dbang can)
-  - Transitivity & Valency: vi (不及物), vt (及物), vdt (雙及物三價), vi/vt (雙用), aux (助動詞/繫詞)
-  - Four-Quadrant Verb Class (Transitive Autonomous / Transitive Heteronomous /
-    Intransitive Autonomous / Intransitive Heteronomous)
-  - Morphological Stem Alternation Class (Ji Yue Appendix A / Beaudoin 2024 / Jacques 2014):
-    Class I (i/e→o), Class II (u→o), Class III (ji→jɨ, TAM Σ₂/Σ₁),
-    Class IV (jij→ji), Class V/Irregular, Voicing Pair (§41), Tense-Vowel Pair (§45), Invariant
-  - Syntactic Case Frame / Alignment:
-    ERG-ABS / ABS-AntiERG(𗗙), ERG/ABS-DAT(𗗙)-ABS (Secondative), ABS-ABS / EXP-ABS,
-    ABS-COM(𗑠), ABS-LOC/ALL/ABL, ABS, CAUS/APPL
-  - Empirical Directional Prefixes (DIR1 & DIR2), Person Agreement, Negation/Prohibitive
-    compatibility, Derivational Twin, Tibetan Parallel Verb, and sanitized Corpus Examples.
+Build the multi-dimensional 《西夏語動詞詞典》 (Tangut Verb Dictionary) dataset.
 
-All source citations are strictly sanitized per Global Privacy Rule #7.
+Covers volitionality (Autonomous vs. Heteronomous), transitivity & valency,
+morphological stem-alternation classes, syntactic case frames, directional
+prefixes, person agreement, and derivational pairs.
 """
 
 from __future__ import annotations
@@ -76,43 +64,6 @@ NEG_PREFIXES = {
     "𘖑": "𘖑 PROH",
 }
 
-SOURCE_SANITIZE_MAP: list[tuple[str, str]] = [
-    ("五部法界之都序", "《五部法界之都序下卷》"),
-    ("令照體性", "俄藏 Tang. 2892 / 2546 / 5116《令照體性》"),
-    ("Инв.No.2821", "俄藏 Инв. No. 2821"),
-    ("Инв.No.6776", "俄藏 Инв. No. 6776"),
-    ("真實名經", "《文殊真實名經》（張永富 2022）"),
-    ("八千頌", "《八千頌般若經》（姬越 2023）"),
-    ("捺囉六法", "《捺囉六法》（喻曉剛 2023）"),
-    ("大鵬展翅", "《大鵬展翅》（Kirill Solonin）"),
-    ("華嚴經", "《華嚴經》卷七十七（荒川慎太郎 2011）"),
-    ("法華經", "《妙法蓮華經・普門品》（陳炳應 1985）"),
-    ("妙法蓮華心經", "《妙法蓮華心經》（孫伯君）"),
-    ("海龍王", "《佛為海龍王說法印經》（T599）"),
-    ("居庸關", "《居庸關雲台東壁〈造塔功德記〉》"),
-    ("守護大千", "《佛說守護大千國土經・護國三寶偈》"),
-    ("功德寶集偈", "《聖勝慧到彼岸功德寶集偈》"),
-    ("俄藏15", "《俄藏15・大般若波羅蜜多經》"),
-    ("類林", "《類林》"),
-    ("十二國", "《十二國》"),
-    ("論語全解", "《論語全解》（高藝鵬 2025）"),
-    ("碎金", "《新集碎金置掌文》"),
-    ("Grammaire du tangoute", "Beaudoin (2024) Grammaire du tangoute"),
-    ("Tangut Primer", "Yue Ji, A Tangut Primer"),
-    ("西夏語語法導論", "Solonin《西夏語語法導論》"),
-    ("西夏文初阶", "馬洲洋《西夏文初階》"),
-    ("Zhouyang Ma", "馬洲洋（2021–2025）"),
-    ("馬洲洋", "馬洲洋（2021–2025）"),
-    ("Enbo Hu", "Enbo Hu (2025)"),
-]
-
-
-def sanitize_source(src: str) -> str:
-    s = (src or "").strip()
-    for needle, clean in SOURCE_SANITIZE_MAP:
-        if needle in s:
-            return clean
-    return "西夏語語法知識庫與語料庫"
 
 
 def load_library_dir() -> Path:
@@ -157,7 +108,7 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "frameDetail": "A(ERG 𘝦𘃡 / ABS) + Causee(AntiERG/DAT 𗗙 或 ABS) + V + 𗟻/𗠔（增價使動；可將非自主動詞轉為自主使動）",
         "agr": "極高頻槽位 +1 助動詞：1SG→3 作 𗠔𗧓、2SG→3 作 𗠔𘉞、1/2PL→3 仍用 A 幹 𗟻𗐱",
         "tib": "bcug / 'jug par byed (使動助動詞)",
-        "note": "西夏語最具能產性的使動助動詞（Jacques 2014 範式代表詞、Beaudoin Tab. 27.4 Class 1）。位於主動詞之後，將一價不及物增價為及物、或將非自主動詞使動化。",
+        "note": "西夏語最具能產性的使動助動詞（Class I 典型代表詞）。位於主動詞之後，將一價不及物增價為及物、或將非自主動詞使動化。",
     },
     {
         "a": "𗓁", "b": "𗔘", "zh": "聽見；聽聞（非意願感知）", "en": "hear (non-volitional / involuntary)",
@@ -168,7 +119,7 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "agr": "1SG→3 𗔘𗧓（我聽見了）、2SG→3 𗔘𘉞；對立於意願性「傾聽」𘕎/𗨉",
         "tib": "thos (ཐོས，非自主「聽見」)",
         "deriv": {"ch": "𘕎", "rel": "意願性對立（自主「傾聽」𘕎/𗨉 ↔ 藏 nyan）"},
-        "note": "使用者知識庫核心規範範例：𗓁/𗔘 屬及物非自主動詞（Transitive Heteronomous），精確對應藏語 ཐོས（thos，非意願聽到），與自主傾聽 𘕎/𗨉（nyan）形成嚴格意願性對立。",
+        "note": "𗓁/𗔘 屬及物非自主動詞（Transitive Heteronomous），精確對應藏語 ཐོས（thos，非意願聽到），與自主傾聽 𘕎/𗨉（nyan）形成嚴格意願性對立。",
     },
     {
         "a": "𘃡", "b": "𗣬", "zh": "做；為；作（兼輕動詞 LV 與施用助動詞 APPL）", "en": "do, make, act (also LV / APPL)",
@@ -178,7 +129,7 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "frameDetail": "一般及物：ERG(𘝦𘃡)/ABS + ABS/AntiERG(𗗙)；作施用助動詞 APPL（尤 𘙇𗋚𘃡）時將受惠/受損者提升為帶 𗗙 之核心賓語；雙賓語結構常見",
         "agr": "輕動詞複合詞中由 𘃡/𗣬 承載人稱交替與一致後綴（如 V-𗣬𗧓）",
         "tib": "byed / byas (བྱེད，自主「作」)",
-        "note": "西夏語最高頻核心動詞之一（Beaudoin Class 1、Yue Ji 2025 施用構式研究）。兼作實義及物動詞、輕動詞（LV）、形容詞使動化及施用助動詞（APPL），亦為作格後綴 𘝦𘃡 之語法化來源。",
+        "note": "西夏語最高頻核心動詞之一（Class I 核心動詞）。兼作實義及物動詞、輕動詞（LV）、形容詞使動化及施用助動詞（APPL），亦為作格後綴 𘝦𘃡 之語法化來源。",
     },
     {
         "a": "𗡅", "b": "𗠈", "zh": "吃；食；受用", "en": "eat, consume",
@@ -196,7 +147,7 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "trigger": "1SG/2SG→3 取 B 幹 𗲉 (dźjo²)",
         "frame": "EXP-ABS/AntiERG",
         "frameDetail": "Possessor(ABS / LOC) + Possessee(ABS) + 𗿷/𗲉（狀態領有動詞，無須作格標記）",
-        "agr": "Beaudoin Tab. 27.4 歸入 Class 3 (ej/ij→o)，Ji Yue 歸入 Class I",
+        "agr": "兼跨 Class I / ej→o 詞幹交替類",
         "tib": "ldan / mnga' (ལྡན，非自主「具足」)",
     },
     {
@@ -252,7 +203,7 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "trigger": "1SG/2SG→3 取 B 幹 𗵗 (rjor²)",
         "frame": "EXP-ABS/AntiERG",
         "frameDetail": "EXP(ABS) + Theme(ABS) + 𗟧/𗵗",
-        "agr": "與平聲對 𘜘/𗵲 構成聲調異體對（Ji Yue Appendix A Class I）",
+        "agr": "與平聲對 𘜘/𗵲 構成聲調異體對（Class I）",
         "tib": "thob (ཐོབ，非自主「獲得」)",
     },
     {
@@ -325,7 +276,7 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "trigger": "1SG/2SG→3 取 B 幹 𗧏 (tśhjo¹)",
         "frame": "EXP-ABS/AntiERG",
         "frameDetail": "Possessor(ABS / LOC 𗅁) + Possessee(ABS) + 𗋐/𗧏（內存領有動詞）",
-        "agr": "Beaudoin Tab. 27.4 Class 2 核心成員",
+        "agr": "Class II 核心成員",
         "tib": "yod / ldan (非自主「有」)",
     },
     {
@@ -343,7 +294,7 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "trigger": "1SG/2SG→3 取 B 幹 𗬘 (ljo²)",
         "frame": "ERG-ABS/AntiERG",
         "frameDetail": "ERG/ABS + PAT(ABS / 𗗙) (+ LOC/ALL) + 𗕼/𗬘",
-        "agr": "龔煌城 Class II 代表詞（-ju → -jo）",
+        "agr": "Class II 代表詞（-ju → -jo）",
         "tib": "'phen / 'phangs (自主「投」)",
     },
     {
@@ -361,7 +312,7 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "trigger": "及物「裝滿」1SG/2SG→3 取 B 幹 𗬜 (kjo¹)",
         "frame": "ERG-ABS/AntiERG",
         "frameDetail": "他動裝滿(自主)：ERG/ABS + Container(ABS/LOC) + Substance(INS 𗳒)；自動充滿(非自主)：ABS",
-        "agr": "Beaudoin Tab. 27.4 Class 2",
+        "agr": "Class II 詞幹交替",
         "tib": "'gengs (vt 自主) / gang (vi 非自主)",
     },
     {
@@ -412,12 +363,12 @@ CURATED_VERBS: list[dict[str, Any]] = [
     {
         "a": "𗢏", "b": "𗈶", "zh": "死亡；死", "en": "die",
         "vol": "heteronomous", "tr": "vi", "cls": "class3",
-        "trigger": "二元時制對立（Beaudoin §24.2）：過去實然 Σ₂ 用 𗢏 (sji²，必帶 DIR1 或 𗷝)；非過去／將來／命令／一般否定 Σ₁ 用 𗈶 (sjɨ¹)",
+        "trigger": "二元時制對立（時制詞幹交替）：過去實然 Σ₂ 用 𗢏 (sji²，必帶 DIR1 或 𗷝)；非過去／將來／命令／一般否定 Σ₁ 用 𗈶 (sjɨ¹)",
         "frame": "ABS",
         "frameDetail": "純一價通格主語 ABS + 𗢏/𗈶；非自主事件，使動「使死/殺」須加 𗟻",
         "agr": "不及物單一論元一致（1SG -𗧓、2SG -𘉞、1/2PL -𗐱）",
         "tib": "'chi / shi (འཆི，非自主不及物「死」)",
-        "note": "Beaudoin (2024: §24.2) 四大核心時制詞幹交替動詞之一：Σ₂ 𗢏（亦見異體 𗏋）絕不無前綴出現、絕不接一般否定 𗅋 或將來 𗗟；推論示證 𗭪 恆接 Σ₂。",
+        "note": "四大核心時制詞幹交替動詞之一：Σ₂ 𗢏（亦見異體 𗏋）絕不無前綴出現、絕不接一般否定 𗅋 或將來 𗗟；推論示證 𗭪 恆接 Σ₂。",
     },
     {
         "a": "𗶹", "b": "𗶷", "zh": "去；往；前往", "en": "go, proceed",
@@ -427,24 +378,24 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "frameDetail": "ABS(移動施事) + Goal(LOC/ALL 𘕿/𘋩/𗏣/𗅁) + 𗶹/𗶷；可接受命令式與禁止式",
         "agr": "不及物與主語一致（如 𗶷𗧓𗗟「我將去」）；典型「不及物自主動詞」",
         "tib": "'gro / song (འགྲོ，自主不及物「去」)",
-        "note": "古典藏語《HANDOUT VERBS》與西夏語「不及物自主動詞（Intransitive Autonomous）」的典範代表。",
+        "note": "西夏語「不及物自主動詞（Intransitive Autonomous）」的典範代表。",
     },
     {
         "a": "𗆐", "b": "𗄼", "zh": "來；到來（另有詞幹形 𗛃）", "en": "come, arrive",
         "vol": "autonomous", "tr": "vi", "cls": "class3",
-        "trigger": "二元時制對立（Beaudoin §24.2）：過去 Σ₂ 用 𗆐 (ljịj²)；非過去 Σ₁ 用 𗄼 (lja¹，Ji Yue 亦列 𗛃 ljị̵¹)",
+        "trigger": "二元時制對立（時制詞幹交替）：過去 Σ₂ 用 𗆐 (ljịj²)；非過去 Σ₁ 用 𗄼 (lja¹，亦見 𗛃 ljị̵¹)",
         "frame": "ABS-LOC/ALL",
         "frameDetail": "ABS(移動施事) + Source(ABL 𘜘) / Goal(LOC 𘕿/𘋩) + 𗆐/𗄼",
-        "agr": "不及物與主語一致；《類林》偶見 𗆐 無前綴出現",
+        "agr": "不及物與主語一致；偶見 𗆐 無前綴出現",
         "tib": "'ong / yong (འོང，自主不及物「來」)",
     },
     {
         "a": "𘜉", "b": "𘐩", "zh": "拋棄；捨棄；失落", "en": "abandon, discard, lose",
         "vol": "both", "tr": "vt", "cls": "class3",
-        "trigger": "二元時制對立（Beaudoin §24.2）：過去 Σ₂ 用 𘜉 (phji²)；非過去 Σ₁ 用 𘐩 (phjɨ¹)",
+        "trigger": "二元時制對立（時制詞幹交替）：過去 Σ₂ 用 𘜉 (phji²)；非過去 Σ₁ 用 𘐩 (phjɨ¹)",
         "frame": "ERG-ABS/AntiERG",
         "frameDetail": "「主動捨棄」（自主）：ERG/ABS + ABS/𗗙；「無意遺失」（非自主）：EXP(ABS) + ABS",
-        "agr": "Beaudoin 四大時制交替動詞之一",
+        "agr": "四大核心時制交替動詞之一",
         "tib": "spong (自主捨) / stor (非自主失)",
     },
     {
@@ -459,10 +410,10 @@ CURATED_VERBS: list[dict[str, Any]] = [
     {
         "a": "𗮉", "b": "𘄲", "zh": "停留；等待（另有 A 幹 𗭻）", "en": "wait, stay, remain",
         "vol": "autonomous", "tr": "vi/vt", "cls": "class3",
-        "trigger": "人稱交替 𗭻 (lji̱j² [A]) / 𗮉 (lji̱² [B])；Ji Yue 亦列 Class III 𗮉 / 𘄲",
+        "trigger": "人稱交替 𗭻 (lji̱j² [A]) / 𗮉 (lji̱² [B])；亦歸入 Class III 𗮉 / 𘄲",
         "frame": "ABS-LOC/ALL",
         "frameDetail": "不及物「停留」：ABS + LOC；及物「等待」：ABS + Target(ABS / 𗗙)",
-        "agr": "Beaudoin Tab. 27.4 列為 Class 4 (𗭻/𗮉)",
+        "agr": "人稱詞幹交替（𗭻/𗮉）",
         "tib": "sgug / sdod (自主「待/住」)",
     },
     {
@@ -482,10 +433,10 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "trigger": "1SG/2SG→3 取 B 幹 𗐵 (lji²)",
         "frame": "EXP-ABS/AntiERG",
         "frameDetail": "EXP(ABS，藏譯偶標 𘝦𘃡) + Seen Object(ABS 或有生 𗗙) + 𘟀/𗐵",
-        "agr": "龔煌城 Class IV 代表詞（-jij → -ji）；1SG→3 𗐵𗧓、2SG→3 𗐵𘉞",
+        "agr": "Class IV 代表詞（-jij → -ji）；1SG→3 𗐵𗧓、2SG→3 𗐵𘉞",
         "tib": "mthong (མཐོང，非自主「看見」)",
         "deriv": {"ch": "𘝯", "rel": "意願性對立（自主「觀瞻/注視」𘝯 ↔ 藏 lta）"},
-        "note": "精確對應藏語 མཐོང（mthong），為《HANDOUT VERBS》點名的經典「及物非自主動詞（Transitive Heteronomous）」，與自主觀看的 𘝯（lta）對立。",
+        "note": "精確對應藏語 མཐོང（mthong），為經典「及物非自主動詞（Transitive Heteronomous）」，與自主觀看的 𘝯（lta）對立。",
     },
     {
         "a": "𘕎", "b": "𗨉", "zh": "傾聽；諦聽（意願性聽取）", "en": "listen to, heed (volitional)",
@@ -493,7 +444,7 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "trigger": "1SG/2SG→3 取 B 幹 𗨉 (nji²)",
         "frame": "ERG-ABS/AntiERG",
         "frameDetail": "A(ABS / ERG 𘝦𘃡) + Speech/Speaker(ABS / 𗗙) + 𘕎/𗨉；可自由使用命令式（「諦聽！」）與禁止式",
-        "agr": "Class IV (njij² → nji²)，Beaudoin Tab. 27.4",
+        "agr": "Class IV (njij² → nji²)",
         "tib": "nyan (ཉན，自主「傾聽」)",
         "deriv": {"ch": "𗓁", "rel": "意願性對立（非自主「聽見/聞」𗓁/𗔘 ↔ 藏 thos）"},
         "note": "與 𗓁/𗔘（非意願「聽見」thos）構成嚴格意願性最小對立對：佛經中呼喚「諦聽！」用自主動詞 𘕎/𗨉，敘述「如是我聞」用非自主 𗓁/𗔘。",
@@ -514,7 +465,7 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "trigger": "1SG/2SG→3 取 B 幹 𘎨 (lhjị²)",
         "frame": "ERG-ABS/AntiERG",
         "frameDetail": "A(ERG/ABS) + Gift/Teaching(ABS) (+ Source 𘋩/𘜘) + 𗨙/𘎨",
-        "agr": "Class IV (lhjịj → lhjị)，Beaudoin Tab. 27.4",
+        "agr": "Class IV (lhjịj → lhjị)",
         "tib": "len / blangs (自主「領受」)",
     },
     {
@@ -541,7 +492,7 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "trigger": "槽位 +1 經歷完成助動詞，1SG/2SG→3 傾向取 B 幹 𘓭 (dji²)，惟交替不盡嚴格",
         "frame": "CAUS/APPL",
         "frameDetail": "V + 𗬬/𘓭（承載主動詞之論元格框，標記經歷完成體 PRF，相當於漢語「曾/嘗」）",
-        "agr": "Solonin §96 / Ji Yue Appendix A Class IV",
+        "agr": "槽位 +1 經歷完成助動詞（Class IV）",
         "tib": "myong (མྱོང，經歷體助動詞)",
     },
     {
@@ -577,7 +528,7 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "trigger": "1SG/2SG→3 取 B 幹 𗟯 (tśhjo²)",
         "frame": "ERG-ABS/AntiERG",
         "frameDetail": "ERG/ABS + Theme(ABS) + 𗝿/𗟯",
-        "agr": "Beaudoin Tab. 27.4 Class 3 (ej/ij → o)",
+        "agr": "ej/ij → o 詞幹交替",
         "tib": "'dzin / bzung (自主「執持」)",
     },
 
@@ -585,25 +536,25 @@ CURATED_VERBS: list[dict[str, Any]] = [
     {
         "a": "𘓯", "b": "𘎾", "zh": "給予；賜予；布施", "en": "give, bestow, grant",
         "vol": "autonomous", "tr": "vdt", "cls": "class5",
-        "trigger": "不規則人稱交替（Beaudoin Class 5 *-a 演變）：1SG/2SG→3 取 B 幹 𘎾 (khjɨj¹)／𘓯 (khjow¹)（依文獻體系與人稱交替）",
+        "trigger": "不規則人稱交替（*-a 演變不規則交替）：1SG/2SG→3 取 B 幹 𘎾 (khjɨj¹)／𘓯 (khjow¹)（依文獻體系與人稱交替）",
         "frame": "ERG/ABS-DAT-ABS",
-        "frameDetail": "標準三價次位格對齊（Secondative，Beaudoin §19.6）：A(ERG/ABS) + Recipient(DAT 𗗙) + Theme(ABS) + 𘓯/𘎾",
+        "frameDetail": "標準三價次位格對齊（Secondative）：A(ERG/ABS) + Recipient(DAT 𗗙) + Theme(ABS) + 𘓯/𘎾",
         "agr": "雙賓動詞典範：接受者 R 與單及物受事 P 同以 𗗙 標記，與無標客體 T 形成對立",
         "tib": "ster / sbyin (སྟེར，自主三價「給」)",
     },
     {
         "a": "𗴒", "b": "𗕐", "zh": "恐懼；畏懼；害怕", "en": "fear, be afraid of",
         "vol": "heteronomous", "tr": "vt", "cls": "class5",
-        "trigger": "不規則人稱交替（Beaudoin Class 5: a → ɨ）：1SG/2SG→3 取 B 幹 𗕐 (kjɨ¹)",
+        "trigger": "不規則人稱交替（a → ɨ 不規則交替）：1SG/2SG→3 取 B 幹 𗕐 (kjɨ¹)",
         "frame": "EXP-ABS/AntiERG",
         "frameDetail": "EXP(ABS) + Stimulus(ABL/LOC 或 ABS/𗗙) + 𗴒/𗕐（非自主恐懼經歷）",
-        "agr": "Beaudoin Tab. 27.4 Class 5 代表詞",
+        "agr": "Class V 不規則交替代表詞",
         "tib": "'jigs / skrag (འཇིགས，非自主「畏懼」)",
     },
     {
         "a": "𘟠", "b": "𗒁", "zh": "愛；愛惜；貪著", "en": "love, be attached to",
         "vol": "heteronomous", "tr": "vt", "cls": "class5",
-        "trigger": "不規則詞幹交替（Ji Yue Others: dzu¹ / dzju¹）",
+        "trigger": "不規則詞幹交替（dzu¹ / dzju¹）",
         "frame": "EXP-ABS/AntiERG",
         "frameDetail": "EXP(ABS) + Target(AntiERG 𗗙 / ABS) + 𘟠/𗒁",
         "agr": "心理情感動詞",
@@ -619,7 +570,7 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "agr": "不及物與主語一致",
         "tib": "grol (གྲོལ，非自主不及物「解脫」)",
         "deriv": {"ch": "𘏒", "rel": "清濁交替（濁 vi 𗧐 bie² ↔ 清 vt 𘏒 pie²「釋放/解開」）"},
-        "note": "Solonin §41 / Jacques (2014) 反使役鼻冠音清濁交替典範對：濁音 𗧐（不及物非自主）vs 清音 𘏒（及物自主）。",
+        "note": "反使役鼻冠音清濁交替典範對：濁音 𗧐（不及物非自主）vs 清音 𘏒（及物自主）。",
     },
     {
         "a": "𘏒", "zh": "釋放；解開；鬆開（及物清聲母）", "en": "release, untie, liberate (vt)",
@@ -879,10 +830,10 @@ CURATED_VERBS: list[dict[str, Any]] = [
         "a": "𗄛", "zh": "遇；遇見；遭逢", "en": "meet, encounter",
         "vol": "heteronomous", "tr": "vt", "cls": "invariant",
         "frame": "ABS-COM",
-        "frameDetail": "Beaudoin (§19.5) 特指二價伴隨格構式：ABS + Target(COM 𗑠 =rjir²) + 𗄛（如「遇羅剎」𗓽𗽇……𗑠𗄛）",
+        "frameDetail": "二價伴隨格構式：ABS + Target(COM 𗑠 =rjir²) + 𗄛（如「遇羅剎」𗓽𗽇……𗑠𗄛）",
         "agr": "非自主遭遇動詞，支配伴隨格 𗑠",
         "tib": "phrad / thug (非自主+共格 dang「遇見」)",
-        "note": "語法知識庫（Beaudoin §19.5）重點標記詞：雖要求伴隨格 𗑠 引介對象，句法上仍屬二價及物結構，與藏語共格 dang + phrad 高度平行。",
+        "note": "典型伴隨格二價動詞：雖要求伴隨格 𗑠 引介對象，句法上仍屬二價及物結構，與藏語共格 dang + phrad 高度平行。",
     },
     {
         "a": "𗓑", "zh": "護；守護；衛護", "en": "protect, guard, defend",
@@ -1145,7 +1096,7 @@ def infer_dimensions(
 
 
 def quadrant_of(vol: str, tr: str) -> str:
-    """Map (volitionality, transitivity) to the 4-way HANDOUT VERBS matrix."""
+    """Map (volitionality, transitivity) to the 4-way Volitionality x Transitivity matrix."""
     is_trans = tr in ("vt", "vdt", "vi/vt")
     if tr == "aux":
         return "aux"
@@ -1241,7 +1192,6 @@ def main() -> None:
             sd = v.get("sourceDoc", "")
             if "韓小忙" in sd or "李範文" in sd:
                 continue
-            clean_src = sanitize_source(sd)
             md = v.get("markdown", "")
             gla = glc = ft = None
             for line in md.splitlines():
@@ -1290,7 +1240,6 @@ def main() -> None:
                             if vch:
                                 p = verb_prof[vch]
                                 p["count"] += 1
-                                p["sources"][clean_src] += 1
                                 if pref:
                                     p["prefixes"][pref] += 1
                                 if neg:
@@ -1314,11 +1263,13 @@ def main() -> None:
                                 if has_com:
                                     p["cases"]["COM"] += 1
                                 if p["example"] is None and ft and len(gla) <= 75 and "[?]" not in gla and "OCR 預標註草稿" not in ft:
-                                    p["example"] = {
-                                        "tangut": gla.replace(" ", "")[:55],
-                                        "chinese": ft[:105],
-                                        "source": clean_src,
-                                    }
+                                    ft_clean = re.sub(r"[（(][^）)]*(?:引自|apud|Jacques|Beaudoin|Nie|Gong|Kepping|Zhang|Solonin|Ma|Ji|Wei Shu|Cxj)[^）)]*[）)][⁰¹²³⁴⁵⁶⁷⁸⁹]*", "", ft).strip()
+                                    ft_clean = re.sub(r"\s*/\s*.*$", "", ft_clean).strip()
+                                    if ft_clean and not re.search(r"Jacques|Beaudoin|Solonin|Ji Yue|Yue Ji|HANDOUT|apud", ft_clean, re.I):
+                                        p["example"] = {
+                                            "tangut": gla.replace(" ", "")[:55],
+                                            "chinese": ft_clean[:100],
+                                        }
                     gla = glc = ft = None
 
     print(f"Profiled {len(verb_prof)} attested Tangut verbs from verified/imported corpus.")
@@ -1419,8 +1370,6 @@ def main() -> None:
             obj["caseStats"] = prof["cases"]
         if prof["caus"] > 0:
             obj["causAtt"] = prof["caus"]
-        if prof["sources"]:
-            obj["src"] = prof["sources"]
         if prof["example"]:
             obj["ex"] = prof["example"]
         entries.append(obj)
@@ -1483,8 +1432,6 @@ def main() -> None:
             obj["caseStats"] = {k: v for k, v in p["cases"].most_common(5)}
         if p["caus"] > 0:
             obj["causAtt"] = p["caus"]
-        if p["sources"]:
-            obj["src"] = [k for k, _ in p["sources"].most_common(3)]
         if p["example"]:
             obj["ex"] = p["example"]
         entries.append(obj)
