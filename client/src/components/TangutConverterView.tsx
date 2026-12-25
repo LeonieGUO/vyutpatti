@@ -37,7 +37,7 @@ interface TangutConverterViewProps {
 
 const DEFAULT_SCHEMES: Array<{ id: TangutFontScheme; label: string; desc: string }> = [
   { id: 'auto', label: '自動偵測 (Auto)', desc: 'Word / PDF 依字體名稱辨識不誤傷中文' },
-  { id: 'unicode', label: 'Unicode 標準西夏文 (N4694 / 銀川體)', desc: 'U+17000–U+18D7F 標準碼位' },
+  { id: 'unicode', label: 'Unicode 標準西夏文 (Tangut N4694 / Noto Serif Tangut)', desc: 'U+17000–U+18D7F 標準碼位' },
   { id: 'jys', label: '景永時西夏字體 (西夏字体)', desc: '大陸學界常見 Word 舊字體' },
   { id: 'tw_tangut', label: '台灣 tangut 字體 (TW)', desc: '台灣學界常見 CJK 映射字體' },
   { id: 'tw_xmxh', label: '台灣新明細黑西夏字體 (PUA)', desc: '私用區碼位映射字體' },
@@ -53,11 +53,13 @@ const SCHEME_SHORT_LABEL: Record<TangutFontScheme, string> = {
   lid: '李範文序號 (L08)',
 };
 
+const WORD_FONT_STORAGE_KEY = 'vyutpatti.converter.outputWordFont';
+
 const WORD_UNICODE_FONTS = [
-  { value: 'Tangut Yinchuan', label: 'Tangut Yinchuan（銀川體，推薦）' },
-  { value: 'Tangut N4694', label: 'Tangut N4694' },
+  { value: 'Tangut N4694', label: 'Tangut N4694（預設推薦）' },
   { value: 'Noto Serif Tangut', label: 'Noto Serif Tangut（思源西夏宋體）' },
   { value: 'BabelStone Tangut', label: 'BabelStone Tangut' },
+  { value: 'Tangut Yinchuan', label: 'Tangut Yinchuan（銀川體）' },
 ];
 
 export function TangutConverterView({
@@ -81,7 +83,15 @@ export function TangutConverterView({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileResult, setFileResult] = useState<TangutFileConvertResult | null>(null);
   const [fontOverrides, setFontOverrides] = useState<Record<string, TangutFontOverrideScheme>>({});
-  const [outputWordFont, setOutputWordFont] = useState<string>('Tangut Yinchuan');
+  const [outputWordFont, setOutputWordFont] = useState<string>(() => {
+    try {
+      const saved = window.localStorage.getItem(WORD_FONT_STORAGE_KEY);
+      if (saved && WORD_UNICODE_FONTS.some((f) => f.value === saved)) return saved;
+    } catch {
+      // ignore
+    }
+    return 'Tangut N4694';
+  });
   const [showFontInventory, setShowFontInventory] = useState(false);
   const [renderJysGlyphs, setRenderJysGlyphs] = useState(true);
   const [fileLoading, setFileLoading] = useState(false);
@@ -660,28 +670,37 @@ export function TangutConverterView({
                   已轉換為 Unicode 的西夏文字段將自動套用此字體名稱，以確保在 Microsoft Word 立即正確顯示（不影響原本中英文字體）。
                 </div>
               </div>
-              <select
-                value={outputWordFont}
-                onChange={(e) => {
-                  const nextFont = e.target.value;
-                  setOutputWordFont(nextFont);
-                  if (selectedFile) {
-                    void runFileConvert(selectedFile, sourceFont, targetFont, fontOverrides, nextFont);
-                  }
-                }}
-                className="rounded-lg px-3 py-1.5 text-[12.5px] outline-none cursor-pointer"
-                style={{
-                  backgroundColor: 'rgba(255,255,255,0.06)',
-                  color: 'var(--text-primary)',
-                  border: '1px solid var(--border-hairline)',
-                }}
-              >
-                {WORD_UNICODE_FONTS.map((f) => (
-                  <option key={f.value} value={f.value} style={{ backgroundColor: '#161619', color: '#f4f4f5' }}>
-                    {f.label}
-                  </option>
-                ))}
-              </select>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {WORD_UNICODE_FONTS.map((f) => {
+                  const active = outputWordFont === f.value;
+                  return (
+                    <button
+                      key={f.value}
+                      type="button"
+                      disabled={fileLoading}
+                      onClick={() => {
+                        setOutputWordFont(f.value);
+                        try {
+                          window.localStorage.setItem(WORD_FONT_STORAGE_KEY, f.value);
+                        } catch {
+                          // ignore
+                        }
+                        if (selectedFile) {
+                          void runFileConvert(selectedFile, sourceFont, targetFont, fontOverrides, f.value);
+                        }
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg text-[12px] font-medium cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: active ? 'rgba(231, 201, 138, 0.20)' : 'rgba(255,255,255,0.05)',
+                        color: active ? 'var(--accent)' : 'var(--text-secondary)',
+                        border: `1px solid ${active ? 'rgba(231, 201, 138, 0.45)' : 'var(--border-hairline)'}`,
+                      }}
+                    >
+                      {f.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
