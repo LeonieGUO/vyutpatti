@@ -39,6 +39,7 @@ interface ImportModalProps {
   defaultFolderId?: string;
   droppedFile?: File | null;
   onDroppedFileConsumed?: () => void;
+  onSendFileToConverter?: (file: File) => void;
   onClose: () => void;
   onDocumentImported: (doc: DocumentRecord, autoTranslateFirstBatch?: boolean) => void;
 }
@@ -52,6 +53,7 @@ export function ImportModal({
   defaultFolderId,
   droppedFile,
   onDroppedFileConsumed,
+  onSendFileToConverter,
   onClose,
   onDocumentImported,
 }: ImportModalProps) {
@@ -745,6 +747,31 @@ export function ImportModal({
                   ))}
                 </select>
               </div>
+
+              {pdfFile && onSendFileToConverter && (
+                <div
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs"
+                  style={{
+                    backgroundColor: 'rgba(231, 201, 138, 0.06)',
+                    borderColor: 'rgba(231, 201, 138, 0.25)',
+                  }}
+                >
+                  <span style={{ color: 'var(--text-secondary)' }}>
+                    只想把此 PDF 裡的舊西夏字體轉為 Unicode 並輸出（不匯入論文）？
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onSendFileToConverter(pdfFile)}
+                    className="px-2.5 py-1 rounded-lg font-medium cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor: 'rgba(231, 201, 138, 0.16)',
+                      color: 'var(--accent)',
+                    }}
+                  >
+                    送往西夏字體轉換器 →
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -823,6 +850,31 @@ export function ImportModal({
                   <option value="bilingual">已有雙語對照 → 直接匯入閱讀</option>
                 </select>
               </div>
+
+              {wordFile && onSendFileToConverter && (
+                <div
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs"
+                  style={{
+                    backgroundColor: 'rgba(231, 201, 138, 0.06)',
+                    borderColor: 'rgba(231, 201, 138, 0.25)',
+                  }}
+                >
+                  <span style={{ color: 'var(--text-secondary)' }}>
+                    只想把整份 Word 的西夏舊字體轉成 Unicode 並輸出新 .docx？
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onSendFileToConverter(wordFile)}
+                    className="px-2.5 py-1 rounded-lg font-medium cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor: 'rgba(231, 201, 138, 0.16)',
+                      color: 'var(--accent)',
+                    }}
+                  >
+                    直接轉送至西夏字體轉換器 →
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

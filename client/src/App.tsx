@@ -409,8 +409,10 @@ function AppWorkspace({
   const [importOpen, setImportOpen] = useState(false);
   const [importDefaultFolderId, setImportDefaultFolderId] = useState<string | undefined>(undefined);
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
+  const [droppedConverterFile, setDroppedConverterFile] = useState<File | null>(null);
   const [windowDragActive, setWindowDragActive] = useState(false);
   const importOpenRef = useRef(false);
+  const mainViewRef = useRef(mainView);
   const dragHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Real-time multi-device sync state (SSE /api/events)
@@ -1052,6 +1054,10 @@ function AppWorkspace({
     importOpenRef.current = importOpen;
   }, [importOpen]);
 
+  useEffect(() => {
+    mainViewRef.current = mainView;
+  }, [mainView]);
+
   // Freeze-proof global file drag-and-drop (uses 350ms dragover heartbeat so overlay can NEVER get stuck)
   useEffect(() => {
     const isExternalFileDrag = (e: DragEvent): boolean => {
@@ -1093,8 +1099,12 @@ function AppWorkspace({
       e.preventDefault();
       const file = e.dataTransfer?.files?.[0];
       if (file) {
-        setDroppedFile(file);
-        setImportOpen(true);
+        if (mainViewRef.current === 'converter' && !importOpenRef.current) {
+          setDroppedConverterFile(file);
+        } else {
+          setDroppedFile(file);
+          setImportOpen(true);
+        }
       }
     };
 
@@ -2151,13 +2161,20 @@ function AppWorkspace({
           >
             <FileUp className="w-12 h-12 mx-auto" style={{ color: 'var(--accent)' }} />
             <div className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
-              {t('放開滑鼠，立即匯入文檔至 Vyutpatti', 'Drop files to import into Vyutpatti')}
+              {mainView === 'converter'
+                ? t('放開滑鼠，立即轉換檔案中的西夏字體為 Unicode', 'Drop file to convert Tangut fonts to Unicode')
+                : t('放開滑鼠，立即匯入文檔至 Vyutpatti', 'Drop files to import into Vyutpatti')}
             </div>
             <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              {t(
-                '支援拖拽 PDF、Word（.docx / .doc）、雙語 Markdown（.md）或外語純文字（.txt）',
-                'Supports PDF, Word (.docx / .doc), bilingual Markdown (.md), and plain text (.txt)',
-              )}
+              {mainView === 'converter'
+                ? t(
+                    '支援 Word（.docx / .doc，完整保留排版並輸出新 Word）、PDF 與純文字檔（0 Token 本機離線轉換）',
+                    'Supports Word (.docx / .doc with layout preserved), PDF, and plain text (0-Token offline conversion)',
+                  )
+                : t(
+                    '支援拖拽 PDF、Word（.docx / .doc）、雙語 Markdown（.md）或外語純文字（.txt）',
+                    'Supports PDF, Word (.docx / .doc), bilingual Markdown (.md), and plain text (.txt)',
+                  )}
             </div>
           </div>
         </div>
@@ -2720,6 +2737,8 @@ function AppWorkspace({
           ) : mainView === 'converter' ? (
             <Suspense fallback={<LazyViewFallback />}>
               <TangutConverterView
+                droppedFile={droppedConverterFile}
+                onDroppedFileConsumed={() => setDroppedConverterFile(null)}
                 onSendToGloss={(text) => {
                   setGlossPresetMode('tangut');
                   setGlossPrefillText(typeof text === 'string' ? text : '');
@@ -3704,6 +3723,12 @@ function AppWorkspace({
             defaultFolderId={importDefaultFolderId}
             droppedFile={droppedFile}
             onDroppedFileConsumed={() => setDroppedFile(null)}
+            onSendFileToConverter={(file) => {
+              setImportOpen(false);
+              setDroppedFile(null);
+              setDroppedConverterFile(file);
+              setMainView('converter');
+            }}
             onClose={() => setImportOpen(false)}
             onDocumentImported={(doc, auto) => void handleDocumentImported(doc, auto)}
           />
