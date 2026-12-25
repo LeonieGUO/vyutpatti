@@ -162,7 +162,7 @@ export function loadTangutVerbDict(): Promise<TangutVerbStore | null> {
   if (cachedPromise) return cachedPromise;
   cachedPromise = (async () => {
     try {
-      const res = await fetch('/webdata/tangut_verb_dictionary.json?v=20261225a');
+      const res = await fetch('/webdata/tangut_verb_dictionary.json?v=20261225b');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = (await res.json()) as TangutVerbDictPayload;
       const entries = Array.isArray(payload.entries) ? payload.entries : [];
