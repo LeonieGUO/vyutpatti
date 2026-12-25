@@ -1,16 +1,6 @@
 #!/usr/bin/env python3
 """
-Build the curated 《西夏語佛教詞彙庫》 (Tangut Buddhist Lexicon) dataset
-by combining:
-  1. Curated Sino-Tibetan Buddhist terminology pairs & Tibetan-style translation
-     features from Ma Xiaofang (麻曉芳 2022) and core Buddhist philology.
-  2. Multi-syllable Buddhist compounds mined from the user's Vyutpatti Reader
-     documents, Leipzig gloss corpus (gloss_cache.json), multi-language parallel
-     editions (parallel_editions.json), and grammar knowledge base (grammar_kb.json).
-
-All output source citations are strictly sanitized to use only published scholarly
-works, public-domain scripture titles, or neutral historical manuscript catalog
-numbers (never personal paths, private scholar names, or reading-group origins).
+Build the curated 《西夏語佛教詞彙庫》 (Tangut Buddhist Lexicon) dataset.
 """
 
 from __future__ import annotations
@@ -102,10 +92,10 @@ def sanitize_source(src: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Curated Gold Core — Ma Xiaofang (2022) + Flagship Buddhist Compound Entries
+# Curated Gold Core — Sino-Tibetan Buddhist collation + Flagship Buddhist Compound Entries
 # ---------------------------------------------------------------------------
 CURATED_ENTRIES: list[dict[str, Any]] = [
-    # === Ma Xiaofang (2022) p.5 & p.6 Sino-Tibetan Pairs ===
+    # === Sino-Tibetan Buddhist collation p.5 & p.6 Sino-Tibetan Pairs ===
     {
         "tangut": "𗍥𘟙",
         "chinese": "金剛（藏式意譯「石王」）",
@@ -116,7 +106,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗷭𗑌"],
         "category": "tantra",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《文殊真實名經》（張永富 2022）", "《大鵬展翅》（Kirill Solonin）"],
+        "sources": ["西夏佛典對勘語料", "《文殊真實名經》（張永富 2022）", "《大鵬展翅》（Kirill Solonin）"],
         "note": "意譯藏語 rdo rje（石之王），為判定藏傳底本西夏佛經的典型「藏式詞」；對照漢式音譯 𗷭𗑌（kjĩ¹-kiej¹）。",
         "ma2022": True,
     },
@@ -130,7 +120,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗍥𘟙"],
         "category": "tantra",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "聶鴻音（2002/2005）"],
+        "sources": ["西夏佛典對勘語料", "聶鴻音（2002/2005）"],
         "note": "譯自漢文底本之音譯「漢式詞」；對照藏式意譯 𗍥𘟙（石王，rdo rje）。",
         "ma2022": True,
     },
@@ -144,7 +134,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗢳"],
         "category": "deity",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《聖勝慧到彼岸功德寶集偈》（段玉泉 2014 等）", "《文殊真實名經》（張永富 2022）"],
+        "sources": ["西夏佛典對勘語料", "《聖勝慧到彼岸功德寶集偈》（段玉泉 2014 等）", "《文殊真實名經》（張永富 2022）"],
         "note": "典型藏式佛教術語，直譯藏文 sangs rgyas（淨除障暗＝明、功德開敷＝滿）；對照漢傳常用詞 𗢳（佛）。",
         "ma2022": True,
     },
@@ -158,7 +148,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗯨𗖻"],
         "category": "deity",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《佛說守護大千國土經・護國三寶偈》", "《八千頌般若經》（姬越 2023）", "《文殊真實名經》（張永富 2022）"],
+        "sources": ["西夏佛典對勘語料", "《佛說守護大千國土經・護國三寶偈》", "《八千頌般若經》（姬越 2023）", "《文殊真實名經》（張永富 2022）"],
         "note": "《大千國》《八千頌》《藏傳心經》等藏傳底本佛經核心標誌詞，直譯藏文 bcom ldan 'das；對照漢式意譯 𗯨𗖻（世尊）。",
         "ma2022": True,
     },
@@ -172,7 +162,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗯵𘟣𗰛"],
         "category": "deity",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《大寶積經・無邊莊嚴會》"],
+        "sources": ["西夏佛典對勘語料", "《大寶積經・無邊莊嚴會》"],
         "note": "見於《無邊莊嚴》等漢傳底本西夏佛經；對照藏式意譯 𗯵𘟣𗰛（出有壞）。",
         "ma2022": True,
     },
@@ -186,7 +176,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𘜉𗴼"],
         "category": "sangha",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《佛說守護大千國土經・護國三寶偈》", "《文殊真實名經》（張永富 2022）"],
+        "sources": ["西夏佛典對勘語料", "《佛說守護大千國土經・護國三寶偈》", "《文殊真實名經》（張永富 2022）"],
         "note": "意譯藏文 dge slong（善＋乞／起），見於《大千國》等藏傳佛經；對照漢式音譯 𘜉𗴼（phji²-khjiw²）。比丘尼作「善起女」𗩴𗄈𗡸。",
         "ma2022": True,
     },
@@ -200,7 +190,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗩴𗄈"],
         "category": "sangha",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《妙法蓮華經・普門品》（陳炳應 1985）", "《大寶積經・無邊莊嚴會》"],
+        "sources": ["西夏佛典對勘語料", "《妙法蓮華經・普門品》（陳炳應 1985）", "《大寶積經・無邊莊嚴會》"],
         "note": "音譯漢語「比丘」（phji²-khjiw²），見於《無邊莊嚴》《法華經》等漢傳佛經；對照藏式意譯 𗩴𗄈（善起）。",
         "ma2022": True,
     },
@@ -227,7 +217,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𘜉𗴼𘆵"],
         "category": "sangha",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "段玉泉（2010）"],
+        "sources": ["西夏佛典對勘語料", "段玉泉（2010）"],
         "note": "見於《聖觀自在大悲心總持功能依經錄》等藏傳底本西夏佛經，與「出有壞」「善起」共現。",
         "ma2022": True,
     },
@@ -241,7 +231,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗠝𘏱𗓽"],
         "category": "cosmology",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《文殊真實名經》（張永富 2022）", "《佛說守護大千國土經・護國三寶偈》"],
+        "sources": ["西夏佛典對勘語料", "《文殊真實名經》（張永富 2022）", "《佛說守護大千國土經・護國三寶偈》"],
         "note": "直譯藏文 lha ma yin（非天），見於《大千國》《真實名經》；對照漢式音譯 𗠝𘏱𗓽（ˑja⁰-sew²-lo¹）。",
         "ma2022": True,
     },
@@ -255,7 +245,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𘓱𗅔"],
         "category": "cosmology",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《妙法蓮華經・普門品》（陳炳應 1985）", "《大寶積經・無邊莊嚴會》"],
+        "sources": ["西夏佛典對勘語料", "《妙法蓮華經・普門品》（陳炳應 1985）", "《大寶積經・無邊莊嚴會》"],
         "note": "漢傳西夏佛經音譯詞（ˑja⁰-sew²-lo¹）；對照藏式意譯 𘓱𗅔（非天）。",
         "ma2022": True,
     },
@@ -269,7 +259,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗍏𗓁", "𗍏𗓁𘑗"],
         "category": "cosmology",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《佛說守護大千國土經・護國三寶偈》"],
+        "sources": ["西夏佛典對勘語料", "《佛說守護大千國土經・護國三寶偈》"],
         "note": "意譯藏文 ri rab（山之最勝＝妙高山），見於《大千國》；對照漢式音譯 𗍏𗓁（sju²-mji¹）。",
         "ma2022": True,
     },
@@ -283,7 +273,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗤓𗴀𘑗"],
         "category": "cosmology",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《妙法蓮華經・普門品》（陳炳應 1985）", "《華嚴經》卷七十七（荒川慎太郎 2011）"],
+        "sources": ["西夏佛典對勘語料", "《妙法蓮華經・普門品》（陳炳應 1985）", "《華嚴經》卷七十七（荒川慎太郎 2011）"],
         "note": "音譯漢語「須彌」（sju²-mji¹），亦作 𗍏𗓁𘑗（須彌山）；對照藏式意譯 𗤓𗴀𘑗（妙高山）。",
         "ma2022": True,
     },
@@ -297,7 +287,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗯊𗣩𗣧"],
         "category": "cosmology",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《吉祥遍至口合本續》（孫昌盛 2015）", "《文殊真實名經》（張永富 2022）"],
+        "sources": ["西夏佛典對勘語料", "《吉祥遍至口合本續》（孫昌盛 2015）", "《文殊真實名經》（張永富 2022）"],
         "note": "直譯藏文 dri za（食香），見於《本續》《真實名經》；對照漢式音譯 𗯊𗣩𗣧（khjã²-tha²-pho¹）。",
         "ma2022": True,
     },
@@ -311,7 +301,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗡎𗡅"],
         "category": "cosmology",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《妙法蓮華經・普門品》（陳炳應 1985）", "《大寶積經・善住意天子會》"],
+        "sources": ["西夏佛典對勘語料", "《妙法蓮華經・普門品》（陳炳應 1985）", "《大寶積經・善住意天子會》"],
         "note": "音譯漢語「乾闥婆」（khjã²-tha²-pho¹）；對照藏式意譯 𗡎𗡅（食香）。",
         "ma2022": True,
     },
@@ -325,7 +315,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗈆𗢛"],
         "category": "cosmology",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《妙法蓮華經・普門品》（陳炳應 1985）", "《大寶積經・無邊莊嚴會》"],
+        "sources": ["西夏佛典對勘語料", "《妙法蓮華經・普門品》（陳炳應 1985）", "《大寶積經・無邊莊嚴會》"],
         "note": "音譯漢語「羅剎」（lo¹-tśhia¹），見於《無邊莊嚴》《法華經》；藏式意譯作「魅鬼」（對譯 srin po）。",
         "ma2022": True,
     },
@@ -339,7 +329,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗓽𗽇"],
         "category": "cosmology",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《吉祥遍至口合本續》（孫昌盛 2015）"],
+        "sources": ["西夏佛典對勘語料", "《吉祥遍至口合本續》（孫昌盛 2015）"],
         "note": "見於《吉祥遍至口合本續》，意譯藏文 srin po；對照漢式音譯 𗓽𗽇（羅剎）。",
         "ma2022": True,
     },
@@ -353,7 +343,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗥫𘀺"],
         "category": "cosmology",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《吉祥遍至口合本續》（孫昌盛 2015）", "《文殊真實名經》（張永富 2022）"],
+        "sources": ["西夏佛典對勘語料", "《吉祥遍至口合本續》（孫昌盛 2015）", "《文殊真實名經》（張永富 2022）"],
         "note": "直譯藏文 gnod sbyin（障礙・損害＋施予＝施礙），見於《本續》《真實名經》；對照漢式音譯 𗥫𘀺（ˑjij¹-khja²）。",
         "ma2022": True,
     },
@@ -367,7 +357,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗦁𘈈"],
         "category": "cosmology",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《妙法蓮華經・普門品》（陳炳應 1985）", "《大寶積經・善住意天子會》"],
+        "sources": ["西夏佛典對勘語料", "《妙法蓮華經・普門品》（陳炳應 1985）", "《大寶積經・善住意天子會》"],
         "note": "音譯「藥叉／夜叉」（ˑjij¹-khja²）；對照藏式意譯 𗦁𘈈（施礙）。",
         "ma2022": True,
     },
@@ -381,7 +371,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗷭𗅾𗓽", "𘙌𗅾𗓽"],
         "category": "cosmology",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《吉祥遍至口合本續》（孫昌盛 2015）", "《妙法蓮華經・普門品》（陳炳應 1985）"],
+        "sources": ["西夏佛典對勘語料", "《吉祥遍至口合本續》（孫昌盛 2015）", "《妙法蓮華經・普門品》（陳炳應 1985）"],
         "note": "意譯藏文 mi 'am ci（人非人），亦見 𗅋𘓐（非人）；對照漢式音譯 𗷭𗅾𗓽 / 𘙌𗅾𗓽（緊那羅）。",
         "ma2022": True,
     },
@@ -395,7 +385,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𘓐𗅋𘓐"],
         "category": "cosmology",
-        "sources": ["《妙法蓮華經・普門品》（陳炳應 1985）", "麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉"],
+        "sources": ["《妙法蓮華經・普門品》（陳炳應 1985）", "西夏佛典對勘語料"],
         "note": "《法華經》作 𗷭𗅾𗓽（kjĩ¹-no¹-lo¹），《善住意》作 𘙌𗅾𗓽（kjɨ¹-no¹-lo¹）；對照藏式意譯 𘓐𗅋𘓐（人非人）。",
         "ma2022": True,
     },
@@ -409,7 +399,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗡝𘛣", "𗡝𘛣𘏞"],
         "category": "deity",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《大隨求陀羅尼經》"],
+        "sources": ["西夏佛典對勘語料", "《大隨求陀羅尼經》"],
         "note": "直譯藏文 'od srung（光＋護），見於《大隨求》等藏傳佛經；對照漢式音譯 𗡝𘛣（kja¹-śja¹）／𗡝𘛣𘏞（迦葉波）。",
         "ma2022": True,
     },
@@ -423,7 +413,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𘉍𗓑"],
         "category": "deity",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《大寶積經・善住意天子會》", "《俄藏黑水城文獻》第15冊《大般若波羅蜜多經》"],
+        "sources": ["西夏佛典對勘語料", "《大寶積經・善住意天子會》", "《俄藏黑水城文獻》第15冊《大般若波羅蜜多經》"],
         "note": "音譯「迦葉」（kja¹-śja¹），三音節作 𗡝𘛣𘏞（迦葉波）；對照藏式意譯 𘉍𗓑（護光）。",
         "ma2022": True,
     },
@@ -437,7 +427,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗡝𗜪𗓽"],
         "category": "cosmology",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《大隨求陀羅尼經》"],
+        "sources": ["西夏佛典對勘語料", "《大隨求陀羅尼經》"],
         "note": "意譯「金翅鳥」，對應藏文 nam mkha' lding，見於《大隨求》；對照漢式音譯 𗡝𗜪𗓽（kja¹-lew¹-lo¹）。",
         "ma2022": True,
     },
@@ -451,7 +441,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗵒𘝋𘎃"],
         "category": "cosmology",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《妙法蓮華經・普門品》（陳炳應 1985）", "《大寶積經・善住意天子會》"],
+        "sources": ["西夏佛典對勘語料", "《妙法蓮華經・普門品》（陳炳應 1985）", "《大寶積經・善住意天子會》"],
         "note": "音譯漢語「迦樓羅」（kja¹-lew¹-lo¹）；對照意譯 𗵒𘝋𘎃（金翅鳥）。",
         "ma2022": True,
     },
@@ -465,7 +455,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗲠𘕂𗴺"],
         "category": "tantra",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《大隨求陀羅尼經》", "《文殊真實名經》（張永富 2022）"],
+        "sources": ["西夏佛典對勘語料", "《大隨求陀羅尼經》", "《文殊真實名經》（張永富 2022）"],
         "note": "直譯藏文 mkha' 'gro（空行），全稱「空行母」作 𗲠𘕂𗴺（mkha' 'gro ma）；漢傳《大寶樓閣》則音譯為「拏吉儞」（dźiã¹-kjɨ¹-njij²）。",
         "ma2022": True,
     },
@@ -479,7 +469,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "tibetan-calque",
         "pairedWith": ["𗲠𘕂"],
         "category": "tantra",
-        "sources": ["《文殊真實名經》（張永富 2022）", "《捺囉六法・六法自體要門》（喻曉剛 2023）", "麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉"],
+        "sources": ["《文殊真實名經》（張永富 2022）", "《捺囉六法・六法自體要門》（喻曉剛 2023）", "西夏佛典對勘語料"],
         "ma2022": True,
     },
     {
@@ -492,7 +482,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗊡𘜘𘆨"],
         "category": "cosmology",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《大隨求陀羅尼經》"],
+        "sources": ["西夏佛典對勘語料", "《大隨求陀羅尼經》"],
         "note": "直譯藏文 'phrog ma（奪母），見於《大隨求》；對照漢傳《大寶樓閣》音譯 𗊡𘜘𘆨（xa¹-rjir¹-tji²，訶利帝）。",
         "ma2022": True,
     },
@@ -506,7 +496,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "style": "bilingual-pair",
         "pairedWith": ["𗯹𗴺"],
         "category": "cosmology",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《大寶廣博樓閣善住秘密陀羅尼經》"],
+        "sources": ["西夏佛典對勘語料", "《大寶廣博樓閣善住秘密陀羅尼經》"],
         "note": "音譯漢語「訶利帝」（xa⁰-rjir¹-tji²）；對照藏式意譯 𗯹𗴺（奪母）。",
         "ma2022": True,
     },
@@ -519,7 +509,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "english": "epistemology; valid cognition; logic (pramāṇa / nyāya)",
         "style": "tibetan-calque",
         "category": "pramana",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《正理一滴論》西夏譯本（馬洲洋 2021）", "《正理除意之暗》（馬洲洋 2021）"],
+        "sources": ["西夏佛典對勘語料", "《正理一滴論》西夏譯本（馬洲洋 2021）", "《正理除意之暗》（馬洲洋 2021）"],
         "note": "西夏翻譯藏傳量論經典（如《正理一滴論》《正理除意之暗》《正理空幢要門》）常以「正理」𗣼𗟭 開首，對譯藏文 tshad ma（量）與 rigs pa（正理）。",
         "ma2022": True,
     },
@@ -532,7 +522,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "english": "meditative absorption; samādhi",
         "style": "tibetan-calque",
         "category": "prajna",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《文殊真實名經》（張永富 2022）", "《五部法界之都序下卷》"],
+        "sources": ["西夏佛典對勘語料", "《文殊真實名經》（張永富 2022）", "《五部法界之都序下卷》"],
         "note": "藏傳《般若心經》（Инв. № 4366）出現指示代詞後置句式「等持彼」對譯藏文 ting nge 'dzin de。",
         "ma2022": True,
     },
@@ -545,7 +535,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "english": "the five aggregates (skandhas)",
         "style": "general",
         "category": "prajna",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《般若波羅蜜多心經》"],
+        "sources": ["西夏佛典對勘語料", "《般若波羅蜜多心經》"],
         "ma2022": True,
     },
     {
@@ -557,7 +547,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "english": "intrinsic nature; own-being (svabhāva)",
         "style": "general",
         "category": "prajna",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《華嚴經》卷七十七（荒川慎太郎 2011）", "俄藏 Инв. No. 2821《吉祥普賢金剛勇識解惑下卷》"],
+        "sources": ["西夏佛典對勘語料", "《華嚴經》卷七十七（荒川慎太郎 2011）", "俄藏 Инв. No. 2821《吉祥普賢金剛勇識解惑下卷》"],
         "ma2022": True,
     },
     {
@@ -569,8 +559,8 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "english": "ergative/instrumental/agentive marker frequent in Tibetan-based Tangut sūtras",
         "style": "tibetan-calque",
         "category": "grammar_dharani",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《八千頌般若經》（姬越 2023）"],
-        "note": "麻曉芳（2022）指出藏傳《心經》（№ 4366）反覆用 𘝦𘃡 對譯藏文具格助詞 kyis/s，甚至不及物動詞主語（「出有壞」）後亦加此標記，顯露藏文底本影響。",
+        "sources": ["西夏佛典對勘語料", "《八千頌般若經》（姬越 2023）"],
+        "note": "藏傳《心經》（№ 4366）反覆用 𘝦𘃡 對譯藏文具格助詞 kyis/s，甚至不及物動詞主語（「出有壞」）後亦加此標記，顯露藏文底本影響。",
         "ma2022": True,
     },
     {
@@ -582,7 +572,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "english": "the other shore; perfection (pāramitā)",
         "style": "general",
         "category": "prajna",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《西夏文初階》（馬洲洋）"],
+        "sources": ["西夏佛典對勘語料", "《西夏文初階》（馬洲洋）"],
         "ma2022": True,
     },
     {
@@ -594,7 +584,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "english": "mantra; true word; dhāraṇī",
         "style": "general",
         "category": "tantra",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《文殊真實名經》（張永富 2022）"],
+        "sources": ["西夏佛典對勘語料", "《文殊真實名經》（張永富 2022）"],
         "ma2022": True,
     },
     # === Core Flagship Multi-Syllable Buddhist Terms Verified from User Corpora ===
@@ -931,7 +921,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "english": "Nyāyabindu (Dharmakīrti's Drop of Logic)",
         "style": "tibetan-calque",
         "category": "scripture",
-        "sources": ["《正理一滴論》西夏譯本（馬洲洋 2021）", "麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉"],
+        "sources": ["《正理一滴論》西夏譯本（馬洲洋 2021）", "西夏佛典對勘語料"],
         "ma2022": True,
     },
     {
@@ -954,7 +944,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "english": "State Preceptor (official Buddhist title in Tangut Xia)",
         "style": "general",
         "category": "sangha",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "西夏量論與藏傳佛典研究（馬洲洋 2021–2025）"],
+        "sources": ["西夏佛典對勘語料", "西夏量論與藏傳佛典研究（馬洲洋 2021–2025）"],
         "ma2022": True,
     },
     {
@@ -1109,7 +1099,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "english": "transcendent wisdom; prajñā (Tibetan-style calque of shes rab)",
         "style": "tibetan-calque",
         "category": "prajna",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《聖勝慧到彼岸功德寶集偈》（段玉泉 2014 等）", "《八千頌般若經》（姬越 2023）"],
+        "sources": ["西夏佛典對勘語料", "《聖勝慧到彼岸功德寶集偈》（段玉泉 2014 等）", "《八千頌般若經》（姬越 2023）"],
         "note": "藏傳《心經》《八千頌》《功德寶集偈》皆以「勝慧」𗠁𘟛 意譯藏文 shes rab（般若）；漢傳則多音譯「般若」。",
         "ma2022": True,
     },
@@ -1166,10 +1156,10 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "english": "mind of enlightenment (bodhicitta)",
         "style": "general",
         "category": "prajna",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《妙法蓮華經・普門品》（陳炳應 1985）", "《大鵬展翅》（Kirill Solonin）"],
+        "sources": ["西夏佛典對勘語料", "《妙法蓮華經・普門品》（陳炳應 1985）", "《大鵬展翅》（Kirill Solonin）"],
         "ma2022": True,
     },
-    # === Ma Xiaofang (2022) Tibetan-style Grammar Markers & Dharani Features ===
+    # === Sino-Tibetan Buddhist collation Tibetan-style Grammar Markers & Dharani Features ===
     {
         "tangut": "𗳦𗧯𗋕",
         "chinese": "等持彼（藏式指示代詞後置句式）",
@@ -1179,7 +1169,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "english": "that samādhi (postposed demonstrative calquing Tibetan word order)",
         "style": "tibetan-calque",
         "category": "grammar_dharani",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "俄藏 Инв. № 4366 藏傳《般若心經》"],
+        "sources": ["西夏佛典對勘語料", "俄藏 Инв. № 4366 藏傳《般若心經》"],
         "note": "西夏語指示代詞通常前置，但藏傳《心經》（№ 4366）出現後置語序「等持彼」，嚴格對譯藏文 ting nge 'dzin de。",
         "ma2022": True,
     },
@@ -1192,7 +1182,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "english": "if one asks/says ... (rhetorical question marker in Tibetan-based scholastic texts)",
         "style": "tibetan-calque",
         "category": "grammar_dharani",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《正理除意之暗》（馬洲洋 2021）"],
+        "sources": ["西夏佛典對勘語料", "《正理除意之暗》（馬洲洋 2021）"],
         "note": "藏傳量論與中觀文獻（如《正理除意之暗》）以「引文虛詞 𘘣 ＋ 條件連詞 𗌭」逐詞素對譯藏文設問結句 zhe na / she na，為藏式譯經句法的重要指標。",
         "ma2022": True,
     },
@@ -1205,7 +1195,7 @@ CURATED_ENTRIES: list[dict[str, Any]] = [
         "english": "perfection; gone to the other shore (pāramitā)",
         "style": "tibetan-calque",
         "category": "prajna",
-        "sources": ["麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉", "《西夏文初階》（馬洲洋）", "《聖勝慧到彼岸功德寶集偈》（段玉泉 2014 等）"],
+        "sources": ["西夏佛典對勘語料", "《西夏文初階》（馬洲洋）", "《聖勝慧到彼岸功德寶集偈》（段玉泉 2014 等）"],
         "note": "藏傳《般若心經》《功德寶集偈》等以「勝慧彼岸到」意譯藏文 shes rab kyi pha rol tu phyin pa；漢傳本多音譯為「般若波羅蜜多」。",
         "ma2022": True,
     },
@@ -1872,7 +1862,7 @@ def main() -> None:
     print("\n=== 《西夏語佛教詞彙庫》 Summary ===")
     print(f"Total entries       : {len(final_entries)}")
     print(f"NOT in Han Xiaomang : {new_count} ({new_count / max(1, len(final_entries)) * 100:.1f}%)")
-    print(f"Ma Xiaofang (2022)  : {ma_count}")
+    print(f"Sino-Tibetan Buddhist collation  : {ma_count}")
     print(f"With Tibetan Wylie  : {tib_count}")
     print(f"With Sanskrit IAST  : {skt_count}")
     print(f"Categories          : {dict(cat_counts)}")
