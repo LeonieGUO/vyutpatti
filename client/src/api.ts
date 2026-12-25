@@ -1,8 +1,11 @@
 import type {
   ActiveReviewQueueResponse,
   AiProviderId,
+  AncientBookColumn,
   AncientBookEdition,
   AncientBookSummary,
+  CollationManuscriptSummary,
+  ManuscriptPlateManifest,
   AppSettings,
   AppUpdateStatus,
   ApplyAppUpdateResult,
@@ -1446,6 +1449,68 @@ export async function deleteAncientBookApi(id: string): Promise<{
 }> {
   const res = await fetch(`/api/ancient-books/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+  });
+  return handleJson(res);
+}
+
+export async function fetchCollationManuscriptsApi(): Promise<{
+  manuscripts: CollationManuscriptSummary[];
+}> {
+  const res = await fetch('/api/collation/manuscripts');
+  return handleJson(res);
+}
+
+export async function fetchCollationManuscriptDetailApi(bookId: string): Promise<{
+  book: AncientBookEdition;
+  manifest: ManuscriptPlateManifest | null;
+}> {
+  const res = await fetch(`/api/collation/manuscripts/${encodeURIComponent(bookId)}`);
+  return handleJson(res);
+}
+
+export async function updateCollationColumnApi(
+  bookId: string,
+  colId: string,
+  patch: {
+    text?: string;
+    subText?: string;
+    label?: string;
+    folioRef?: string;
+  },
+): Promise<{
+  ok: boolean;
+  book: AncientBookEdition;
+  column: AncientBookColumn;
+}> {
+  const res = await fetch(
+    `/api/collation/manuscripts/${encodeURIComponent(bookId)}/columns/${encodeURIComponent(colId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    },
+  );
+  return handleJson(res);
+}
+
+export async function uploadCollationPlatesApi(
+  bookId: string,
+  files: File[],
+  options?: { startFolio?: number; replaceExisting?: boolean },
+): Promise<{
+  ok: boolean;
+  manifest: ManuscriptPlateManifest;
+  manuscripts: CollationManuscriptSummary[];
+}> {
+  const fd = new FormData();
+  for (const f of files) fd.append('files', f);
+  if (options?.startFolio) fd.append('startFolio', String(options.startFolio));
+  if (options?.replaceExisting !== undefined) {
+    fd.append('replaceExisting', options.replaceExisting ? 'true' : 'false');
+  }
+  const res = await fetch(`/api/collation/manuscripts/${encodeURIComponent(bookId)}/plates`, {
+    method: 'POST',
+    body: fd,
   });
   return handleJson(res);
 }

@@ -38,6 +38,7 @@ interface HomePortalViewProps {
   onOpenGlobalSearch?: () => void;
   onEnterReader: () => void;
   onEnterTangutCorpus: () => void;
+  onEnterManuscriptCollation: () => void;
   onEnterSyntaxWorkbench: () => void;
   onEnterTangutLexicon: () => void;
   onEnterTangutCatalog: () => void;
@@ -60,6 +61,7 @@ export function HomePortalView({
   onOpenGlobalSearch,
   onEnterReader,
   onEnterTangutCorpus,
+  onEnterManuscriptCollation,
   onEnterSyntaxWorkbench,
   onEnterTangutLexicon,
   onEnterTangutCatalog,
@@ -249,6 +251,20 @@ export function HomePortalView({
       badge: t('辭書 ＋ 佛教 ＋ 動詞 ＋ 文海', 'Lexicon + Buddhist + Verbs + Wenhai'),
       accentDot: '#60a5fa',
       onClick: onEnterTangutLexicon,
+    },
+    {
+      id: 'manuscript-collation',
+      title: t('寫本校勘', 'Manuscript Collation'),
+      subtitle: t('原件圖版 · 豎排對校 · 萊比錫標註', 'Plates · Vertical Collation · Leipzig Gloss'),
+      description: t(
+        '仿古籍對校三欄介面：左列卷葉目錄、中置高解析寫本圖版（支援縮放／拖曳／墨跡增強），右接 Vyutpatti 逐列豎排原典與即時編校，下方同步對齊萊比錫逐詞標註。',
+        'Three-pane manuscript collation: collapsible folio TOC, zoomable high-res plate viewer, Vyutpatti RTL column-aligned vertical edition with live editing, and synchronized Leipzig glosses below.',
+      ),
+      icon: ScrollText,
+      metric: t('本機圖版直連 · 逐列校錄存檔', 'Local high-res plates · Live column save'),
+      badge: t('圖版 ＋ 豎排 ＋ 萊比錫', 'Plates + Vertical + Leipzig'),
+      accentDot: '#f59e0b',
+      onClick: onEnterManuscriptCollation,
     },
   ];
 
@@ -490,7 +506,7 @@ export function HomePortalView({
           {t('工作台', 'Workspaces')}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {primaryWorkspaces.map((card) => {
             const Icon = card.icon;
             return (

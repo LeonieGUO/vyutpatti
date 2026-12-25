@@ -843,7 +843,7 @@
       color: var(--text-muted);
       margin: 0 0 12px 4px;
     }
-    .portal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 32px; }
+    .portal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 32px; }
     .portal-tools-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 48px; }
     .portal-tool-card {
       position: relative;
@@ -4148,6 +4148,9 @@
           <button type="button" id="nav-corpus" onclick="window.VyutpattiWeb.show('corpus');window.VyutpattiNav.close();">
             <span class="zh-only">語料庫</span><span class="en-only">Corpus</span>
           </button>
+          <button type="button" id="nav-collation" onclick="window.VyutpattiWeb.show('collation');window.VyutpattiNav.close();">
+            <span class="zh-only">寫本校勘</span><span class="en-only">Collation</span>
+          </button>
           <button type="button" id="nav-catalog" onclick="window.VyutpattiWeb.show('catalog');window.VyutpattiNav.close();">
             <span class="zh-only">存世西夏文獻檢索</span><span class="en-only">Manuscript Search</span>
           </button>
@@ -4303,6 +4306,32 @@
               <div class="card-foot">
                 <span class="live-pill">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
                 <span class="micro-badge"><span class="zh-only">32,066 詞條</span><span class="en-only">32,066 entries</span></span>
+              </div>
+            </button>
+
+            <!-- 4. Manuscript Collation (Desktop Local Only Shell -> GitHub) -->
+            <button type="button" class="portal-card" onclick="window.VyutpattiWeb.show('collation')">
+              <div>
+                <div class="card-top">
+                  <div class="card-head">
+                    <div class="card-icon" style="color:#f59e0b">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M15 8h-5"/><path d="M15 12h-5"/></svg>
+                    </div>
+                    <div class="card-titles">
+                      <h2><span class="zh-only">寫本校勘</span><span class="en-only">Manuscript Collation</span></h2>
+                      <div class="card-sub"><span class="zh-only">原件圖版 · Vyutpatti 豎排 · 萊比錫標註</span><span class="en-only">Plates · Vertical Edition · Leipzig Gloss</span></div>
+                    </div>
+                  </div>
+                  <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                </div>
+                <p class="card-desc">
+                  <span class="zh-only">左列卷葉目錄、中置高解析寫本圖版（支援縮放、拖曳與墨跡增強），右接 Vyutpatti 逐列豎排原典與即時編校，下方同步對齊萊比錫逐詞標註。需安裝本機版 Vyutpatti 使用。</span>
+                  <span class="en-only">Three-pane collation workbench with collapsible folio TOC, zoomable high-res manuscript plates, Vyutpatti RTL column-aligned vertical edition, and synced Leipzig glosses below. Requires local Vyutpatti installation.</span>
+                </p>
+              </div>
+              <div class="card-foot">
+                <span style="font-size:11px;font-weight:500;color:#fbbf24;">● <span class="zh-only">需安裝本機版</span><span class="en-only">Desktop Local Only</span></span>
+                <span class="micro-badge">GitHub · Local App</span>
               </div>
             </button>
           </div>
@@ -5551,6 +5580,85 @@ npm start
           <button type="button" id="rmode-translation" onclick="window.VyutpattiWeb.setReaderMode('translation')"><span class="zh-only">僅譯文</span><span class="en-only">Chinese</span></button>
         </div>
       </section>
+
+      <!-- ===================================================================
+           VIEW 7: MANUSCRIPT COLLATION (Local-Only Shell -> GitHub)
+           =================================================================== -->
+      <section id="view-collation" style="display:none;" aria-label="Manuscript Collation (Local Workbench Required)">
+        <div class="ws-panel" style="max-width:960px;margin:28px auto 48px;padding:32px 28px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+            <div style="display:inline-flex;align-items:center;gap:10px;">
+              <div class="card-icon" style="color:#f59e0b;width:40px;height:40px;border-radius:12px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="20" height="20"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M15 8h-5"/><path d="M15 12h-5"/></svg>
+              </div>
+              <div>
+                <h1 style="margin:0;font-size:20px;font-weight:600;color:var(--text-primary);">
+                  <span class="zh-only">寫本校勘工作台</span><span class="en-only">Manuscript Collation Workbench</span>
+                </h1>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+                  <span class="zh-only">高解析寫本圖版 · Vyutpatti 逐列豎排 · 下方萊比錫標註聯動</span>
+                  <span class="en-only">High-Res Manuscript Plates · Vyutpatti Vertical Edition · Synced Leipzig Glosses</span>
+                </div>
+              </div>
+            </div>
+            <span class="micro-badge" style="color:#fbbf24;border:1px solid rgba(245,158,11,0.35);background:rgba(245,158,11,0.1);padding:4px 10px;border-radius:999px;">
+              <span class="zh-only">本機安裝限定功能</span><span class="en-only">Local Desktop Feature</span>
+            </span>
+          </div>
+
+          <div style="border-radius:14px;padding:20px 22px;border:1px solid var(--border-accent);background:rgba(231,201,138,0.06);margin-bottom:22px;">
+            <p style="margin:0 0 10px;font-size:14px;line-height:1.75;color:var(--text-primary);font-weight:500;">
+              <span class="zh-only">「寫本校勘」功能需要安裝並運行本機版 Vyutpatti 工作台方可使用。</span>
+              <span class="en-only">The Manuscript Collation Workbench requires installing and running Vyutpatti locally on your computer.</span>
+            </p>
+            <p style="margin:0;font-size:13px;line-height:1.7;color:var(--text-secondary);">
+              <span class="zh-only">因寫本校勘涉及本地大體積高解析寫本掃描圖版（PDF／圖檔）、原件版權保護、逐列校錄即時寫回本機語料庫及離線萊比錫標註檢索，此模組僅於本機工作台完整提供。線上頁面僅作入口說明，請前往 GitHub 下載安裝本機版 Vyutpatti。</span>
+              <span class="en-only">Because manuscript collation involves high-resolution local plate scans (PDF/images), archival copyright compliance, direct local column editing, and offline Leipzig corpus synchronization, this module is available exclusively in the local Vyutpatti Workbench. Visit GitHub to install the local desktop edition.</span>
+            </p>
+          </div>
+
+          <!-- Schematic Preview of the Local 3-Pane + Bottom Leipzig Architecture -->
+          <div style="border-radius:14px;border:1px dashed var(--border-subtle);padding:16px;margin-bottom:24px;background:rgba(255,255,255,0.015);">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:10px;">
+              <span class="zh-only">本機版介面架構預覽</span><span class="en-only">Local Workbench Layout Preview</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 2fr 2fr;gap:10px;margin-bottom:10px;">
+              <div style="border-radius:10px;padding:12px;border:1px solid var(--border-hairline);background:var(--bg-subtle);">
+                <div style="font-size:12px;font-weight:600;color:var(--text-primary);margin-bottom:4px;"><span class="zh-only">① 左側：卷葉目錄</span><span class="en-only">1. Left: Folio TOC</span></div>
+                <div style="font-size:11.5px;color:var(--text-muted);line-height:1.5;"><span class="zh-only">可摺疊卷葉導覽與科判篩選，點擊同步翻閱圖版與錄文。</span><span class="en-only">Collapsible folio index with section search synced across all panes.</span></div>
+              </div>
+              <div style="border-radius:10px;padding:12px;border:1px solid var(--border-hairline);background:var(--bg-subtle);">
+                <div style="font-size:12px;font-weight:600;color:var(--text-primary);margin-bottom:4px;"><span class="zh-only">② 中央：寫本原件圖版</span><span class="en-only">2. Center: Manuscript Plate</span></div>
+                <div style="font-size:11.5px;color:var(--text-muted);line-height:1.5;"><span class="zh-only">支援自由縮放、拖曳平移、1:1 檢視、墨跡增強、反相與全螢幕翻葉。</span><span class="en-only">Smooth zoom, drag-pan, 1:1 toggle, ink contrast boost, invert &amp; fullscreen.</span></div>
+              </div>
+              <div style="border-radius:10px;padding:12px;border:1px solid var(--border-hairline);background:var(--bg-subtle);">
+                <div style="font-size:12px;font-weight:600;color:var(--text-primary);margin-bottom:4px;"><span class="zh-only">③ 右側：Vyutpatti 豎排</span><span class="en-only">3. Right: Vyutpatti Vertical</span></div>
+                <div style="font-size:11.5px;color:var(--text-muted);line-height:1.5;"><span class="zh-only">右起逐列與原件一一對應，點列即可高亮修訂並即時存檔。</span><span class="en-only">RTL column-for-column vertical typesetting with live proofreading &amp; save.</span></div>
+              </div>
+            </div>
+            <div style="border-radius:10px;padding:12px;border:1px solid var(--border-hairline);background:var(--bg-subtle);">
+              <div style="font-size:12px;font-weight:600;color:var(--accent);margin-bottom:4px;"><span class="zh-only">④ 下方全寬：萊比錫逐詞標註（Leipzig Interlinear Glossing）</span><span class="en-only">4. Bottom Full-Width: Leipzig Interlinear Glossing</span></div>
+              <div style="font-size:11.5px;color:var(--text-muted);line-height:1.5;"><span class="zh-only">隨目前葉次與選中豎列雙向聯動，完整呈現 <code>\ex</code> / <code>\gla</code> / <code>\glb</code> / <code>\glc</code> / <code>\ft</code> 逐詞標註與辭書聯查。</span><span class="en-only">Bidirectionally linked to the active folio &amp; selected vertical column, displaying full interlinear glosses and lexicon lookup.</span></div>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <a class="btn-glass primary" href="https://github.com/LeonieGUO/vyutpatti" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;padding:10px 18px;font-size:13.5px;text-decoration:none;">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+                <span class="zh-only">前往 GitHub 安裝本機版 Vyutpatti ↗</span>
+                <span class="en-only">Install Local Vyutpatti on GitHub ↗</span>
+              </a>
+              <a class="btn-glass" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener noreferrer" style="padding:10px 15px;font-size:13px;text-decoration:none;">
+                <span class="zh-only">檢視快速安裝指南 ↗</span><span class="en-only">Quick Start Guide ↗</span>
+              </a>
+            </div>
+            <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.show('home')" style="padding:9px 14px;font-size:12.5px;">
+              <span class="zh-only">← 返回工作台首頁</span><span class="en-only">← Back to Portal</span>
+            </button>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- Bottom Status Bar -->
@@ -5726,6 +5834,7 @@ npm start
         { g: 'tools', zh: '西夏語動詞檢索 Verbinator', en: 'Tangut Verbinator', sub: '775', kw: 'verbinator verb 動詞 意願性 及物性 詞幹 格框 模板 趨向', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('verbs'); } },
         { g: 'ws', zh: '文本閱讀器（Ma 2025 雙語精讀）', en: 'Bilingual Reader (Ma 2025)', sub: 'Reader', kw: 'reader 閱讀 閱讀器 論文 ma atisa 阿底峽', run: function () { window.VyutpattiWeb.show('reader'); } },
         { g: 'ws', zh: '西夏語語料庫（居庸關 ＋ 四語勘同）', en: 'Tangut Corpus & Parallels', sub: 'Corpus', kw: 'corpus 語料 語料庫 居庸關 勘同', run: function () { window.VyutpattiWeb.show('corpus'); } },
+        { g: 'ws', zh: '寫本校勘工作台（需本機版）', en: 'Manuscript Collation (Local Only)', sub: 'Local', kw: 'collation manuscript plates 寫本 校勘 圖版 豎排 識典 github', run: function () { window.VyutpattiWeb.show('collation'); } },
         { g: 'ws', zh: '古籍豎排 · 《碎金》／《類林》／《俄藏15》', en: 'Vertical Classics · Suijin / Leilin / Ezang 15', sub: 'Ancient', kw: 'suijin leilin ezang ancient 碎金 類林 俄藏 古籍 豎排', run: function () { window.VyutpattiWeb.show('corpus', { tab: 'ancient' }); } },
         { g: 'tools', zh: '《文海》查字與平聲 97 韻', en: 'Wenhai Facsimile Lookup', sub: 'Wenhai', kw: 'wenhai 文海 韻書 影印', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('wenhai'); } },
         { g: 'tools', zh: '西夏反切鏈分析', en: 'Tangut Fanqie Chains', sub: 'Fanqie', kw: 'fanqie chains 反切 反切鏈', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('chains'); } },
