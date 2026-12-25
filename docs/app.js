@@ -2766,10 +2766,13 @@
     let tocHanMeta = [];
     let tocLiMeta = [];
     let tocExtMeta = [];
+    let tocVerbCount = 0;
+    let tocBudCount = 0;
     let hasDictOutline = false;
 
     if (showDict) {
       const verbHits = searchVerbsWeb(rawQ, 4);
+      tocVerbCount = verbHits.length;
       const verbBoxHtml = verbHits.length
         ? `
           <div id="lex-verb-section" class="lex-anchor" style="border-radius:14px;padding:13px 14px;margin-bottom:16px;background:rgba(52,211,153,0.045);border:1px solid rgba(52,211,153,0.26);">
@@ -2783,6 +2786,7 @@
           </div>`
         : '';
       const budHits = searchBuddhistWeb(rawQ, 6);
+      tocBudCount = budHits.length;
       const budBoxHtml = budHits.length
         ? `
           <div id="lex-buddhist-section" class="lex-anchor" style="border-radius:14px;padding:13px 14px;margin-bottom:16px;background:rgba(245,158,11,0.045);border:1px solid rgba(245,158,11,0.26);">
@@ -2930,6 +2934,8 @@
         liMeta: tocLiMeta,
         compChipsCount: compChips.length,
         extMeta: tocExtMeta,
+        verbCount: tocVerbCount,
+        buddhistCount: tocBudCount,
         showAllSections: STATE.lexSection === 'all',
         kwicCount: matchedKwic.length,
       });
@@ -3020,8 +3026,29 @@
       tree += `</div>`;
     });
 
+    // 1b. Verbinator & Tangut Buddhist Lexicon (right below 音韻快速導覽)
+    const hasExtBefore = (opts.extMeta || []).length > 0;
+    if (opts.verbCount > 0) {
+      anchorIds.push('lex-verb-section');
+      tree += `<div class="lex-toc-group${hasExtBefore ? ' lex-toc-sep' : ''}">
+        <button type="button" class="lex-toc-btn is-root" data-target="lex-verb-section" style="color:#6ee7b7;" onclick="window.VyutpattiWeb.lexJump('lex-verb-section')">
+          <span class="lex-toc-trunc">${esc(t('西夏語動詞檢索 Verbinator', 'Tangut Verbinator'))}</span>
+          <span class="lex-toc-cnt">${opts.verbCount}</span>
+        </button>
+      </div>`;
+    }
+    if (opts.buddhistCount > 0) {
+      anchorIds.push('lex-buddhist-section');
+      tree += `<div class="lex-toc-group${hasExtBefore || opts.verbCount > 0 ? ' lex-toc-sep' : ''}">
+        <button type="button" class="lex-toc-btn is-root" data-target="lex-buddhist-section" style="color:#fbbf24;" onclick="window.VyutpattiWeb.lexJump('lex-buddhist-section')">
+          <span class="lex-toc-trunc">${esc(t('《西夏語佛教詞彙庫》', 'Tangut Buddhist Lexicon'))}</span>
+          <span class="lex-toc-cnt">${opts.buddhistCount}</span>
+        </button>
+      </div>`;
+    }
+
     // 2. Han Xiaomang entries
-    const hasExtBeforeHan = (opts.extMeta || []).length > 0;
+    const hasExtBeforeHan = hasExtBefore || opts.verbCount > 0 || opts.buddhistCount > 0;
     (opts.hanMeta || []).forEach((item, hIdx) => {
       const p = item.prefix;
       const rec = item.rec || {};

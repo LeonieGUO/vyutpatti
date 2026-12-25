@@ -1102,6 +1102,8 @@ interface LexiconOutlineSidebarProps {
   secondaryHanEntries: TangutDictEntry[];
   relatedCompoundsCount: number;
   extEntries: TangutPhilologyExtEntry[];
+  verbCount: number;
+  buddhistCount: number;
   activeSection: 'dict' | 'grammar' | 'corpus' | 'all';
   grammarRulesCount: number;
   corpusTotalCount: number;
@@ -1123,6 +1125,8 @@ function LexiconOutlineSidebar({
   secondaryHanEntries,
   relatedCompoundsCount,
   extEntries,
+  verbCount,
+  buddhistCount,
   activeSection,
   grammarRulesCount,
   corpusTotalCount,
@@ -1211,6 +1215,48 @@ function LexiconOutlineSidebar({
             </div>
           );
         })}
+
+        {/* 1b. Verbinator & Tangut Buddhist Lexicon (right below 音韻快速導覽) */}
+        {verbCount > 0 && (
+          <div
+            className={extEntries.length > 0 ? 'pt-1.5 border-t' : ''}
+            style={extEntries.length > 0 ? { borderColor: 'var(--border-hairline)' } : undefined}
+          >
+            <button
+              type="button"
+              onClick={() => onJump('lex-verb-section')}
+              className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg text-left cursor-pointer transition hover:bg-white/5"
+              style={
+                activeAnchorId === 'lex-verb-section'
+                  ? { backgroundColor: 'rgba(52, 211, 153, 0.16)', color: '#6ee7b7', fontWeight: 600 }
+                  : { color: '#6ee7b7', fontWeight: 600 }
+              }
+            >
+              <span className="truncate">{t('西夏語動詞檢索 Verbinator', 'Tangut Verbinator')}</span>
+              <span className="text-[10px] font-mono opacity-80 shrink-0">{verbCount}</span>
+            </button>
+          </div>
+        )}
+        {buddhistCount > 0 && (
+          <div
+            className={extEntries.length > 0 || verbCount > 0 ? 'pt-1.5 border-t' : ''}
+            style={extEntries.length > 0 || verbCount > 0 ? { borderColor: 'var(--border-hairline)' } : undefined}
+          >
+            <button
+              type="button"
+              onClick={() => onJump('lex-buddhist-section')}
+              className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg text-left cursor-pointer transition hover:bg-white/5"
+              style={
+                activeAnchorId === 'lex-buddhist-section'
+                  ? { backgroundColor: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24', fontWeight: 600 }
+                  : { color: '#fbbf24', fontWeight: 600 }
+              }
+            >
+              <span className="truncate">{t('《西夏語佛教詞彙庫》', 'Tangut Buddhist Lexicon')}</span>
+              <span className="text-[10px] font-mono opacity-80 shrink-0">{buddhistCount}</span>
+            </button>
+          </div>
+        )}
 
         {/* 2. Han Xiaomang 《西夏文詞典》 */}
         {primaryHanEntries.map((e, idx) => {
@@ -1659,6 +1705,8 @@ export function TangutLexiconLookupView({
     extEntries.forEach((_r, extIdx) => {
       ids.push(`lex-ext-${extIdx}`);
     });
+    if (verbMatches.length > 0) ids.push('lex-verb-section');
+    if (buddhistMatches.length > 0) ids.push('lex-buddhist-section');
     primaryHanEntries.forEach((e, idx) => {
       const p = `lex-han-${idx}`;
       ids.push(p);
@@ -2981,6 +3029,8 @@ export function TangutLexiconLookupView({
                   secondaryHanEntries={secondaryHanEntries}
                   relatedCompoundsCount={result.relatedCompounds.length}
                   extEntries={extEntries}
+                  verbCount={verbMatches.length}
+                  buddhistCount={buddhistMatches.length}
                   activeSection={activeSection}
                   grammarRulesCount={result.grammarRules.length}
                   corpusTotalCount={corpusTotalCount}
@@ -3002,6 +3052,8 @@ export function TangutLexiconLookupView({
                   secondaryHanEntries={secondaryHanEntries}
                   relatedCompoundsCount={result.relatedCompounds.length}
                   extEntries={extEntries}
+                  verbCount={verbMatches.length}
+                  buddhistCount={buddhistMatches.length}
                   activeSection={activeSection}
                   grammarRulesCount={result.grammarRules.length}
                   corpusTotalCount={corpusTotalCount}
