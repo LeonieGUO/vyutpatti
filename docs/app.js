@@ -1143,7 +1143,7 @@
         ${dirsHtml}
         ${derivHtml}
         ${!compact && e.note ? `<div style="border-radius:8px;padding:7px 10px;background:rgba(231,201,138,0.06);border:1px solid rgba(231,201,138,0.16);font-size:11.5px;color:var(--text-secondary);line-height:1.55;">${esc(e.note)}</div>` : ''}
-        ${!compact && e.ex ? `<div style="border-radius:8px;padding:7px 10px;background:rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.05);font-size:11.5px;"><div style="display:flex;justify-content:space-between;gap:8px;"><span class="txg" style="font-size:14.5px;color:var(--text-primary);">${esc(e.ex.tangut)}</span><span style="font-size:10px;color:var(--text-muted);">${esc(e.ex.source)}</span></div><div style="color:var(--text-secondary);margin-top:2px;">${esc(e.ex.chinese)}</div></div>` : ''}
+        ${!compact && e.ex ? `<div style="border-radius:8px;padding:7px 10px;background:rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.05);font-size:11.5px;"><div class="txg" style="font-size:14.5px;color:var(--text-primary);">${esc(e.ex.tangut)}</div><div style="color:var(--text-secondary);margin-top:2px;">${esc(e.ex.chinese)}</div></div>` : ''}
       </div>`;
   }
 
@@ -1222,7 +1222,7 @@
           <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px;">
             <div style="flex:1;min-width:260px;">
               <div style="font-size:14.5px;font-weight:600;color:#6ee7b7;margin-bottom:4px;">${esc(t('《西夏語動詞詞典》——意願性・及物性・詞幹交替・句法格框多維專庫', 'Tangut Verb Dictionary — Volitionality, Valency, Stem Classes & Case Frames'))}</div>
-              <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;">${esc(t('整合姬越附錄 A、Beaudoin (2024)、Jacques (2014)、Solonin、藏語四分動詞框架（Autonomous / Heteronomous）及 8,507 條實證萊比錫語料，系統收錄 617 個西夏動詞的意願性、及物性、詞幹交替類、支配句法格框與趨向前綴。', 'Synthesizes Ji Yue Appendix A, Beaudoin (2024), Jacques (2014), Solonin, Tibetan 4-way verb typology, and 8,507 verified Leipzig clauses across 617 Tangut verbs.'))}</div>
+              <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;">${esc(t('系統收錄 617 個西夏語動詞，涵蓋意願性（自主 Autonomous／非自主 Heteronomous）、及物性與配價、詞幹交替類、支配句法格框與趨向前綴等多維語法資訊。', 'Multi-dimensional Tangut verb dictionary covering volitionality (Autonomous vs. Heteronomous), transitivity & valency, stem-alternation classes, syntactic case frames, and directional prefixes across 617 verbs.'))}</div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;font-family:var(--font-mono);font-size:11px;">
               <span class="micro-badge" style="color:var(--text-primary);">共 ${meta.totalEntries} 動詞</span>
