@@ -134,8 +134,15 @@ import {
   getAncientBookById,
   listAncientBooks,
   saveCustomAncientBook,
+  updateAncientBookColumn,
   type AncientBookEdition,
 } from './ancientBookService.js';
+import {
+  getCollationManuscriptDetail,
+  listCollationManuscripts,
+  resolvePlateFilePath,
+  uploadManuscriptPlates,
+} from './manuscriptCollationService.js';
 import {
   applyPhoneticGlossaryToDocument,
   extractPhoneticGlossaryHeuristic,
@@ -3584,6 +3591,103 @@ app.get('/api/ancient-books/:id', (req, res) => {
     res.json({ book });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : '無法讀取古籍豎排典籍。' });
+  }
+});
+
+// =============================================================================
+// Manuscript Collation Workbench (寫本校勘 — Local Plates + Vertical + Leipzig)
+// =============================================================================
+
+app.get('/api/collation/manuscripts', (_req, res) => {
+  try {
+    res.json({ manuscripts: listCollationManuscripts() });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '無法讀取寫本校勘目錄。',
+    });
+  }
+});
+
+app.get('/api/collation/manuscripts/:bookId', (req, res) => {
+  try {
+    const detail = getCollationManuscriptDetail(req.params.bookId);
+    if (!detail) {
+      res.status(404).json({ error: '找不到指定的寫本典籍。' });
+      return;
+    }
+    res.json(detail);
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '無法載入寫本圖版與豎排錄文。',
+    });
+  }
+});
+
+app.get('/api/collation/plates/:bookId/:filename', (req, res) => {
+  try {
+    const filePath = resolvePlateFilePath(req.params.bookId, req.params.filename);
+    if (!filePath) {
+      res.status(404).json({ error: '找不到對應的寫本圖版影像。' });
+      return;
+    }
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.sendFile(filePath);
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '圖版影像讀取失敗。',
+    });
+  }
+});
+
+app.put('/api/collation/manuscripts/:bookId/columns/:colId', (req, res) => {
+  try {
+    const body = (req.body || {}) as {
+      text?: string;
+      subText?: string;
+      label?: string;
+      folioRef?: string;
+    };
+    const result = updateAncientBookColumn(req.params.bookId, req.params.colId, {
+      text: typeof body.text === 'string' ? body.text : undefined,
+      subText: typeof body.subText === 'string' ? body.subText : undefined,
+      label: typeof body.label === 'string' ? body.label : undefined,
+      folioRef: typeof body.folioRef === 'string' ? body.folioRef : undefined,
+    });
+    if (!result) {
+      res.status(404).json({ error: '找不到指定的寫本列次。' });
+      return;
+    }
+    res.json({ ok: true, book: result.book, column: result.column });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '儲存校勘列次失敗。',
+    });
+  }
+});
+
+app.post('/api/collation/manuscripts/:bookId/plates', upload.array('files', 120), async (req, res) => {
+  try {
+    const uploaded = Array.isArray(req.files) ? req.files : [];
+    if (uploaded.length === 0) {
+      res.status(400).json({ error: '請選擇寫本圖版 PDF 或圖片檔（JPG/PNG/WebP）。' });
+      return;
+    }
+    const startFolio = Number(req.body?.startFolio) || 1;
+    const replaceExisting = req.body?.replaceExisting !== 'false' && req.body?.replaceExisting !== '0';
+    const manifest = await uploadManuscriptPlates(
+      req.params.bookId,
+      uploaded.map((f) => ({
+        buffer: f.buffer,
+        originalname: Buffer.from(f.originalname || 'plate.jpg', 'latin1').toString('utf8'),
+        mimetype: f.mimetype,
+      })),
+      { startFolio, replaceExisting },
+    );
+    res.json({ ok: true, manifest, manuscripts: listCollationManuscripts() });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '寫本圖版匯入失敗。',
+    });
   }
 });
 

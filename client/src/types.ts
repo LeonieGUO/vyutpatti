@@ -1578,6 +1578,32 @@ export type AncientBookSummary = Omit<AncientBookEdition, 'folios'> & {
   entryCount: number;
 };
 
+export interface ManuscriptPlateEntry {
+  filename: string;
+  plateCode?: string;
+  label?: string;
+  width?: number;
+  height?: number;
+  url: string;
+}
+
+export interface ManuscriptPlateManifest {
+  version: 1;
+  bookId: string;
+  manuscriptTitle?: string;
+  sourcePdfName?: string;
+  totalPlates: number;
+  folios: Record<string, ManuscriptPlateEntry[]>;
+  updatedAt: string;
+}
+
+export interface CollationManuscriptSummary extends AncientBookSummary {
+  hasPlates: boolean;
+  plateCount: number;
+  boundFolioCount: number;
+  sourcePdfName?: string;
+}
+
 // =============================================================================
 // Study & Reading Time Statistics (Bencho Stacked Bars)
 // =============================================================================

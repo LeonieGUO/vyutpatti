@@ -214,6 +214,60 @@ export function deleteCustomAncientBook(id: string): { deleted: boolean } {
   return { deleted: true };
 }
 
+export function updateAncientBookColumn(
+  bookId: string,
+  colId: string,
+  patch: {
+    text?: string;
+    subText?: string;
+    label?: string;
+    folioRef?: string;
+  },
+): { book: AncientBookEdition; column: AncientBookColumn } | null {
+  const cleanBookId = (bookId || '').trim();
+  const cleanColId = (colId || '').trim();
+  if (!cleanBookId || !cleanColId) return null;
+
+  const userBooks = loadBooksFromFile(getAncientBooksPath());
+  let idx = userBooks.findIndex((b) => b.id === cleanBookId || b.sourceDoc === cleanBookId);
+  let targetBook: AncientBookEdition | null = idx >= 0 ? userBooks[idx] : null;
+
+  if (!targetBook) {
+    const fallback = getAncientBookById(cleanBookId);
+    if (!fallback) return null;
+    targetBook = JSON.parse(JSON.stringify(fallback)) as AncientBookEdition;
+    userBooks.unshift(targetBook);
+    idx = 0;
+  }
+
+  let updatedCol: AncientBookColumn | null = null;
+  for (const folio of targetBook.folios || []) {
+    for (const col of [...(folio.rightHalf || []), ...(folio.leftHalf || [])]) {
+      if (col.id === cleanColId) {
+        if (typeof patch.text === 'string') col.text = patch.text;
+        if (typeof patch.subText === 'string') {
+          col.subText = patch.subText.trim() ? patch.subText : undefined;
+        }
+        if (typeof patch.label === 'string') {
+          col.label = patch.label.trim() ? patch.label.trim() : undefined;
+        }
+        if (typeof patch.folioRef === 'string') {
+          col.folioRef = patch.folioRef.trim() ? patch.folioRef.trim() : undefined;
+        }
+        updatedCol = col;
+        break;
+      }
+    }
+    if (updatedCol) break;
+  }
+
+  if (!updatedCol) return null;
+  targetBook.updatedAt = new Date().toISOString();
+  userBooks[idx] = targetBook;
+  writeAncientBooksAtomically(userBooks);
+  return { book: targetBook, column: updatedCol };
+}
+
 function countTangutChars(text: string): number {
   let n = 0;
   for (const ch of text) {

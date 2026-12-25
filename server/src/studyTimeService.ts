@@ -6,6 +6,7 @@ export type StudyModuleId =
   | 'reader'
   | 'lexicon'
   | 'corpus'
+  | 'collation'
   | 'gloss'
   | 'syntax'
   | 'kb'
@@ -133,6 +134,7 @@ const VALID_MODULES = new Set<string>([
   'reader',
   'lexicon',
   'corpus',
+  'collation',
   'gloss',
   'syntax',
   'kb',
@@ -205,6 +207,7 @@ export function mapModuleToBucket(moduleId: string): StudyBucketKey {
     case 'lexicon':
       return 'lexicon';
     case 'corpus':
+    case 'collation':
       return 'corpus';
     case 'gloss':
     case 'syntax':

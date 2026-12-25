@@ -1482,6 +1482,17 @@ select option {
   opacity: 0.95;
 }
 
+.ancient-col-badge-always {
+  opacity: 0.72;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+}
+
+.ancient-folio-compact .ancient-folio-inner {
+  min-height: 360px;
+}
+
 /* =========================================================================
    Bencho-Style Stacked Bars — Reading & Workspace Study Time Widget
    ========================================================================= */
