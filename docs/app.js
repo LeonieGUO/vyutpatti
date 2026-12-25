@@ -33,6 +33,7 @@
     },
     corpusTab: 'gloss', // 'ancient' | 'gloss' | 'parallel' | 'tinbreaker'
     tinbreakerSource: 'all',
+    tinbreakerTier: 'all', // 'all' | '3' | '2' | '1'
     suijin: {
       bookId: 'suijin', // 'suijin' | 'leilin' | 'ezang15'
       folioIndex: 0,
@@ -92,6 +93,87 @@
     const arr = Array.from(String(s == null ? '' : s));
     if (arr.length <= maxLen) return arr.join('');
     return arr.slice(0, maxLen).join('') + (addEllipsis ? '…' : '');
+  }
+
+  /* -------------------- Tangut 3-Tier Verifiability Classification -------------------- */
+  const CORPUS_TIER_META = {
+    3: {
+      cls: 'tier-3',
+      rankZh: '三類語料',
+      rankEn: 'Tier 3',
+      shortZh: '三類 · 平行文本',
+      shortEn: 'Tier 3 · Parallel',
+      fullZh: '三類語料 · 平行文本（最高可驗性）',
+      fullEn: 'Tier 3 · Parallel Text (Highest Verifiability)',
+      tipZh: '具嚴密他語言平行底本（藏/梵/漢佛典對譯、《掌中珠》、多語碑刻等），為詞彙（尤重雙音節詞）與語法考證之首要依據。',
+      tipEn: 'Tight cross-linguistic parallel witness (Buddhist translations, Pearl in the Palm, multilingual steles). Highest evidential priority for lexical & grammatical verification.',
+    },
+    2: {
+      cls: 'tier-2',
+      rankZh: '二類語料',
+      rankEn: 'Tier 2',
+      shortZh: '二類 · 近似文本',
+      shortEn: 'Tier 2 · Near-Parallel',
+      fullZh: '二類語料 · 近似文本（中等可驗性）',
+      fullEn: 'Tier 2 · Near-Parallel (Moderate Verifiability)',
+      tipZh: '存在漢語近似文本但版本差距較大（如《類林》《孫子》《論語》《孟子》等夏譯漢籍），可作語義參照，不宜單獨作詞彙與語法範疇的根本依據。',
+      tipEn: 'Near-parallel Chinese exemplar with substantial recensional divergence (Tangut translations of Chinese classics). Useful semantic reference, not primary bedrock for fine-grained grammar or lexicon.',
+    },
+    1: {
+      cls: 'tier-1',
+      rankZh: '一類語料',
+      rankEn: 'Tier 1',
+      shortZh: '一類 · 無平行文本',
+      shortEn: 'Tier 1 · No Parallel',
+      fullZh: '一類語料 · 無平行文本（低可驗性／待驗）',
+      fullEn: 'Tier 1 · No External Parallel (Low Verifiability)',
+      tipZh: '黨項本土創作且無他語言平行文本（詩歌、格言《碎金》、法典《天盛律令》《新法》、本土辭書《文海》及醫方等）；未經三類語料證實的雙音節詞釋義多屬語境推擬，請審慎甄別。',
+      tipEn: 'Indigenous Tangut text with no external parallel (odes, proverbs like Suijin, Tiansheng Code, New Laws, Wenhai, medical recipes). Unverified disyllabic glosses may rely on inference; cross-check with Tier 3.',
+    },
+    mixed: {
+      cls: 'tier-mixed',
+      rankZh: '跨類綜合',
+      rankEn: 'Mixed',
+      shortZh: '跨類綜合 · 須辨原典',
+      shortEn: 'Mixed · Check Source',
+      fullZh: '跨類綜合文獻（請核對原始出處所屬等級）',
+      fullEn: 'Mixed Source (Check Primary Text Tier)',
+      tipZh: '彙編或二手文獻，請核對各條例句所屬之三／二／一類原典。',
+      tipEn: 'Compilation or secondary literature; check the underlying primary text tier.',
+    },
+  };
+
+  const RE_TIER_3_EXPLICIT = /掌中珠|番漢合時|番汉合时|居庸關|居庸关|juyongguan|造塔功德記|造塔功德记|涼州|凉州|感通塔|護國寺|护国寺|dragon_king|lotus_|ezang15|俄藏\s*15|T\s*599|T\s*262|T\s*220/i;
+  const RE_TIER_2 = /類林|类林|leilin|孫子|孙子|sunzi|論語|论语|analects|孟子|mencius|孝經|孝经|孝子傳|孝子传|慈孝傳|慈孝传|三略|六韜|六韬|十二國|十二国|貞觀政要|贞观政要|雜抄|杂抄|太公家教|德行集|蒙求/i;
+  const RE_TIER_1 = /天盛|律令|新法|文海|同音|音同|同義|同义|合編|合编|雜字|杂字|名略|碎金|suijin|諺語|谚语|錦合辭|锦合辞|宮廷詩|宫廷诗|月月樂詩|月月乐诗|聿斯歌|聖立義海|圣立义海|醫方|医方|萬病散|万病散|wanbingsan|卦書|卦书|占卜|番姓|契據|契据|戶籍|户籍|官階|官阶|軍抄|军抄|頌詩|颂诗|詩歌|诗歌|格言|人名|地名|植物|藥名|药名/i;
+  const RE_TIER_3_BUDDHIST = /佛|般若|法華|法华|華嚴|华严|金剛|金刚|維摩|维摩|涅槃|勝相|胜相|真實名|真实名|大寶積|大宝积|海龍王|海龙王|妙法|吉祥遍至|大乘|菩薩|菩萨|如來|如来|禪|禅|懺|忏|發願|发愿|阿彌陀|阿弥陀|藥師|药师|地藏|楞伽|楞嚴|楞严|圓覺|圆觉|俱舍|唯識|唯识|中觀|中观|因明|心經|心经|千手|大悲|孔雀|佛母|金光明|無量壽|无量寿|觀音|观音|普賢|普贤|文殊|彌勒|弥勒|陀羅尼|陀罗尼|密教|密續|密续|藏傳|藏传|儀軌|仪轨|灌頂|灌顶|戒本|律藏|經|经|續|续|咒|s[uū]tra|tantra|praj[nñ]|lotus|avata|vimalak|mah[aā]|buddhis/i;
+
+  function classifyTangutTier(text, hasParallels) {
+    const raw = String(text || '').trim();
+    if (!raw) return hasParallels ? 3 : 'mixed';
+    if (RE_TIER_3_EXPLICIT.test(raw)) return 3;
+    if (RE_TIER_2.test(raw)) return 2;
+    if (RE_TIER_1.test(raw)) return 1;
+    if (RE_TIER_3_BUDDHIST.test(raw)) return 3;
+    if (hasParallels) return 3;
+    if (/[詩诗]/.test(raw)) return 1;
+    return 'mixed';
+  }
+
+  function renderTierBadgeHtml(tier, compact) {
+    const m = CORPUS_TIER_META[tier] || CORPUS_TIER_META.mixed;
+    const label = compact ? t(m.rankZh, m.rankEn) : t(m.shortZh, m.shortEn);
+    const tip = t(m.fullZh + '：' + m.tipZh, m.fullEn + ': ' + m.tipEn);
+    return `<span class="tier-badge ${m.cls}" title="${esc(tip)}"><span class="tier-dot"></span>${esc(label)}</span>`;
+  }
+
+  function renderTierNoticeBarHtml(tier, sourceLabel) {
+    const m = CORPUS_TIER_META[tier] || CORPUS_TIER_META.mixed;
+    return `
+      <div class="tier-notice-bar ${m.cls}">
+        <span class="tier-badge ${m.cls}" style="border:none;background:transparent;padding:0;font-size:12px;"><span class="tier-dot"></span>${esc(t(m.fullZh, m.fullEn))}${sourceLabel ? ' — ' + esc(sourceLabel) : ''}</span>
+        <div style="width:100%;font-size:11.5px;color:var(--text-secondary);">${esc(t(m.tipZh, m.tipEn))}</div>
+      </div>`;
   }
 
   /* -------------------- Vyutpatti Lucide SVG Icon Library -------------------- */
@@ -1302,7 +1384,7 @@
             <span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:7px;">
               <span class="draft-badge" title="${esc(t('自動規則／詞典對齊預標註初稿，尚未經人工語文學審定', 'Automated rule-based dictionary pre-gloss draft (not human-verified)'))}">${esc(t('詞典預標註 Draft', 'Auto-Pre-Gloss Draft'))}</span>
               <span style="font-size:11px;color:var(--text-muted);">${esc(t('自動規則初稿，尚未經人工語文學審定；下載本機版可自行校訂入庫', 'Auto rule-based draft, not human-verified; install desktop app to proofread & commit'))}</span>
-              ${cit ? `<span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(cit)}</span>` : ''}
+              ${cit ? `<span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(cit)}</span>${renderTierBadgeHtml(classifyTangutTier(cit, false), true)}` : ''}
             </span>
             <span style="display:inline-flex;align-items:center;gap:4px;">
               ${renderSpeakBtnHtml(et, '', { compact: true, label: t('朗讀', 'Speak') })}
@@ -1332,7 +1414,10 @@
     return `
       <div class="han-ex-card">
         <div class="han-ex-top">
-          <span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(cit)}</span>
+          <span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(cit)}</span>
+            ${cit ? renderTierBadgeHtml(classifyTangutTier(cit, false), true) : ''}
+          </span>
           <span style="display:inline-flex;align-items:center;gap:5px;">
             ${et ? renderSpeakBtnHtml(et, '', { compact: true, label: t('朗讀', 'Speak') }) : ''}
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(et)}', this)">${esc(t('複製原句', 'Copy'))}</button>
@@ -2089,7 +2174,7 @@
       html += `<div id="lex-sec-corpus" class="lex-anchor" style="${html ? 'margin-top:24px;' : ''}">${renderLocalInstallCard('corpus')}</div>`;
       if (matchedKwic.length) {
         html += `<div class="res-section-title">${esc(t('《居庸關》西夏語語料庫命中（KWIC）', 'Juyongguan Tangut Corpus Matches (KWIC)'))} <span class="count-pill">${matchedKwic.length}</span></div>`;
-        html += '<div class="corpus-list">' + matchedKwic.map(renderGlossCard).join('') + '</div>';
+        html += '<div class="corpus-list">' + matchedKwic.map((g) => renderGlossCard(g, 3)).join('') + '</div>';
       }
     }
 
@@ -3716,12 +3801,14 @@
     const st = STATE.suijin;
 
     const bookSwitcherHtml = `
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px;">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;">
         ${ANCIENT_BOOK_CATALOG.map((b) => {
           const active = b.id === bid;
-          return `<button type="button" class="ab-scope-btn${active ? ' is-active' : ''}" style="padding:6px 12px;font-size:12px;" onclick="window.VyutpattiWeb.selectAncientBook('${b.id}')">${esc(t(b.labelZh, b.labelEn))}</button>`;
+          const bTier = classifyTangutTier(b.id + ' ' + b.labelZh, false);
+          return `<button type="button" class="ab-scope-btn${active ? ' is-active' : ''}" style="padding:6px 12px;font-size:12px;display:inline-flex;align-items:center;gap:6px;" onclick="window.VyutpattiWeb.selectAncientBook('${b.id}')"><span>${esc(t(b.labelZh, b.labelEn))}</span>${renderTierBadgeHtml(bTier, true)}</button>`;
         }).join('')}
-      </div>`;
+      </div>
+      ${renderTierNoticeBarHtml(classifyTangutTier(bid + ' ' + (book.title || ''), false), isEn ? (book.titleEn || book.title) : book.title)}`;
     const hasCover = Boolean(book.coverImages && book.coverImages.main);
     const minIdx = hasCover ? -1 : 0;
     const maxIdx = Math.max(0, (book.folios || []).length - 1);
@@ -3939,7 +4026,7 @@
 
   const GLOSS_STORE = new Map();
 
-  function renderGlossCard(g) {
+  function renderGlossCard(g, forcedTier) {
     const isEn = getLang() === 'en';
     const dispFt = isEn ? (g.ftEn || g.ft) : g.ft;
     const fmtTokOut = (val) => (String(val || '').includes(' ') ? '[' + val + ']' : String(val || ''));
@@ -3952,6 +4039,8 @@
         }
       : g;
     GLOSS_STORE.set(g.n, exportObj);
+    const validForced = forcedTier === 3 || forcedTier === 2 || forcedTier === 1 || forcedTier === 'mixed' ? forcedTier : null;
+    const tier = validForced || classifyTangutTier((g.g || '') + ' ' + (g.n || ''), (g.p || []).length > 0);
     const parallels = (g.p || [])
       .map((p) => `<span class="par-chip"><strong>${esc(p[1] || p[0])}</strong> ${esc(p[2])}</span>`)
       .join('');
@@ -3971,7 +4060,7 @@
     return `
       <div class="glass-box corpus-card">
         <div class="gloss-header">
-          <span><strong>#${esc(g.n)}</strong> · <span class="txg" style="color:var(--text-primary);font-size:15px;">${esc(g.ex)}</span></span>
+          <span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;">${renderTierBadgeHtml(tier, true)}<strong>#${esc(g.n)}</strong> · <span class="txg" style="color:var(--text-primary);font-size:15px;">${esc(g.ex)}</span></span>
           <span class="export-btns">
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(g.n)}','obsidian',this)">Obsidian</button>
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(g.n)}','latex',this)">LaTeX</button>
@@ -4013,14 +4102,38 @@
       }
       const tb = STATE.cache.tinbreaker;
       const isEn = getLang() === 'en';
+      const srcTierMap = new Map();
+      const tierItemCounts = { all: (tb.items || []).length, 3: 0, 2: 0, 1: 0 };
+      for (const s of tb.sources || []) {
+        const sTier = classifyTangutTier(s.id + ' ' + s.zh + ' ' + s.en, false);
+        srcTierMap.set(s.id, sTier);
+        if (sTier === 3 || sTier === 2 || sTier === 1) tierItemCounts[sTier] += s.count || 0;
+      }
       if (tbControls) {
-        const allBtn = `<button type="button" class="mini-act${STATE.tinbreakerSource === 'all' ? ' is-active' : ''}" onclick="window.VyutpattiWeb.setTinbreakerSource('all')">${esc(t('全部 (' + tb.items.length + ')', 'All (' + tb.items.length + ')'))}</button>`;
-        const srcBtns = (tb.sources || [])
-          .map((s) => `<button type="button" class="mini-act${STATE.tinbreakerSource === s.id ? ' is-active' : ''}" onclick="window.VyutpattiWeb.setTinbreakerSource('${esc(s.id)}')">${esc(isEn ? s.en : s.zh)} (${s.count})</button>`)
+        const tierBar = `
+          <div class="tier-filter-row">
+            <span style="font-size:11px;color:var(--text-muted);margin-right:2px;">${esc(t('可驗性等級：', 'Verifiability Tier:'))}</span>
+            <button type="button" class="mini-act${STATE.tinbreakerTier === 'all' ? ' is-active' : ''}" onclick="window.VyutpattiWeb.setTinbreakerTier('all')">${esc(t('全部等級', 'All Tiers'))} (${tierItemCounts.all})</button>
+            ${[3, 2, 1].map((tn) => {
+              const m = CORPUS_TIER_META[tn];
+              return `<button type="button" class="mini-act${STATE.tinbreakerTier === String(tn) ? ' is-active' : ''}" onclick="window.VyutpattiWeb.setTinbreakerTier('${tn}')"><span class="tier-badge ${m.cls}" style="border:none;background:transparent;padding:0;"><span class="tier-dot"></span>${esc(t(m.shortZh, m.shortEn))}</span> (${tierItemCounts[tn]})</button>`;
+            }).join('')}
+          </div>`;
+        const visibleSources = (tb.sources || []).filter(
+          (s) => STATE.tinbreakerTier === 'all' || String(srcTierMap.get(s.id)) === STATE.tinbreakerTier
+        );
+        const allBtn = `<button type="button" class="mini-act${STATE.tinbreakerSource === 'all' ? ' is-active' : ''}" onclick="window.VyutpattiWeb.setTinbreakerSource('all')">${esc(t('當前層級全部', 'All in Tier'))}</button>`;
+        const srcBtns = visibleSources
+          .map((s) => {
+            const st = srcTierMap.get(s.id) || 'mixed';
+            return `<button type="button" class="mini-act${STATE.tinbreakerSource === s.id ? ' is-active' : ''}" style="display:inline-flex;align-items:center;gap:5px;" onclick="window.VyutpattiWeb.setTinbreakerSource('${esc(s.id)}')">${renderTierBadgeHtml(st, true)}<span>${esc(isEn ? s.en : s.zh)} (${s.count})</span></button>`;
+          })
           .join('');
-        tbControls.innerHTML = allBtn + srcBtns;
+        tbControls.innerHTML = tierBar + allBtn + srcBtns;
       }
       const items = (tb.items || []).filter((g) => {
+        const gTier = srcTierMap.get(g.g) || classifyTangutTier(g.g || '', (g.p || []).length > 0);
+        if (STATE.tinbreakerTier !== 'all' && String(gTier) !== STATE.tinbreakerTier) return false;
         if (STATE.tinbreakerSource !== 'all' && g.g !== STATE.tinbreakerSource) return false;
         if (!q) return true;
         if (foldZh(g.n || '').includes(q) || foldZh(g.ex || '').includes(q) || foldZh(g.ft || '').includes(q)) return true;
@@ -4031,9 +4144,16 @@
         outEl.innerHTML = `<div class="empty-state">${esc(t('無符合語料句', 'No matching clauses'))}</div>`;
         return;
       }
+      const activeSrcObj = (tb.sources || []).find((s) => s.id === STATE.tinbreakerSource);
+      const noticeHtml = activeSrcObj
+        ? renderTierNoticeBarHtml(srcTierMap.get(activeSrcObj.id) || 'mixed', isEn ? activeSrcObj.en : activeSrcObj.zh)
+        : STATE.tinbreakerTier !== 'all'
+        ? renderTierNoticeBarHtml(Number(STATE.tinbreakerTier), '')
+        : '';
       outEl.innerHTML =
+        noticeHtml +
         `<div class="res-section-title">${esc(t('tinbreaker/tangut-text 符合語料句', 'Matching tinbreaker/tangut-text Clauses'))} <span class="count-pill">${items.length} / ${tb.items.length}</span></div>` +
-        `<div class="corpus-list">${items.slice(0, 40).map(renderGlossCard).join('')}</div>` +
+        `<div class="corpus-list">${items.slice(0, 40).map((g) => renderGlossCard(g, srcTierMap.get(g.g))).join('')}</div>` +
         (items.length > 40
           ? `<p class="table-note" style="text-align:center;">${esc(t('僅顯示前 40 條，請輸入關鍵詞或切換上方文獻分類縮小範圍。', 'Showing first 40 clauses. Enter a keyword or pick a text filter above to narrow results.'))}</p>`
           : '');
@@ -4068,8 +4188,9 @@
         return;
       }
       outEl.innerHTML =
+        renderTierNoticeBarHtml(3, t('《居庸關雲台東壁〈造塔功德記〉》（夏・藏・漢・回鶻多語石刻平行文本）', 'Juyongguan East-Wall Inscription (Tangut–Tibetan–Chinese–Old Uyghur Multilingual Parallel)')) +
         `<div class="res-section-title">${esc(t('符合語料句', 'Matching Clauses'))} <span class="count-pill">${items.length} / ${data.gloss.length}</span></div>` +
-        `<div class="corpus-list">${items.slice(0, 40).map(renderGlossCard).join('')}</div>` +
+        `<div class="corpus-list">${items.slice(0, 40).map((g) => renderGlossCard(g, 3)).join('')}</div>` +
         (items.length > 40
           ? `<p class="table-note" style="text-align:center;">${esc(t('僅顯示前 40 條，請輸入關鍵詞縮小檢索範圍。', 'Showing first 40 clauses. Enter a keyword to narrow results.'))}</p>`
           : '');
@@ -4107,6 +4228,7 @@
         })
         .join('');
       outEl.innerHTML =
+        renderTierNoticeBarHtml(3, t('《居庸關》四語平行勘同單元', 'Juyongguan 4-Language Parallel Units')) +
         `<div class="res-section-title">${esc(t('平行勘同單元', 'Parallel Witness Units'))} <span class="count-pill">${units.length} / ${data.parallel.length}</span></div>` +
         `<div class="corpus-list">${rows}</div>`;
     }
@@ -5052,6 +5174,11 @@
     },
     setTinbreakerSource: function (srcId) {
       STATE.tinbreakerSource = srcId || 'all';
+      renderCorpus();
+    },
+    setTinbreakerTier: function (tierVal) {
+      STATE.tinbreakerTier = tierVal || 'all';
+      STATE.tinbreakerSource = 'all';
       renderCorpus();
     },
     runCorpus: renderCorpus,
