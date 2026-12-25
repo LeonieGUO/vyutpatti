@@ -2062,7 +2062,7 @@ function AppWorkspace({
     mainView === 'corpus'
       ? t('西夏語語料庫', 'Tangut Corpus')
       : mainView === 'collation'
-        ? t('寫本校勘', 'Manuscript Collation')
+        ? t('圖版對校', 'Plate Collation')
         : mainView === 'lexicon'
           ? t('西夏語字詞檢索', 'Tangut Lexicon')
           : mainView === 'syntax'
@@ -2089,8 +2089,8 @@ function AppWorkspace({
     },
     {
       id: 'collation',
-      label: t('寫本校勘', 'Manuscript Collation'),
-      desc: t('寫本圖版對照、Vyutpatti 豎排逐列校勘與萊比錫標註', 'Plates, RTL vertical collation & Leipzig glosses'),
+      label: t('圖版對校', 'Plate Collation'),
+      desc: t('寫本／刻本原件圖版對照、Vyutpatti 豎排逐列校勘與萊比錫標註', 'Original plates (manuscript & woodblock), RTL vertical collation & Leipzig glosses'),
       icon: ScrollText,
     },
     {
