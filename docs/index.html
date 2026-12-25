@@ -4941,13 +4941,13 @@ npm start
               <span class="lex-fts-badge">Web Index · 0 Token</span>
             </div>
             <p class="ws-sub">
-              <span class="zh-only">一站整合韓小忙《西夏文詞典》（25,209 詞條 · 742 部件）、李範文《簡明夏漢字典》（4,505 詞條）、《西夏語佛教詞彙庫》（802 佛教複合詞與漢藏雙譯）、手寫查字、《文海》查字與反切鏈、西夏韻圖，以及部首、形近字與漢字語義查詢。</span>
-              <span class="en-only">Integrates Han Xiaomang’s Xixiawen Cidian (25,209 entries · 742 radicals), Li Fanwen’s Dictionary (4,505 entries), Tangut Buddhist Lexicon (802 polysyllabic Buddhist compounds &amp; Sino-Tibetan pairs), Handwriting Lookup, Wenhai Facsimile &amp; Fanqie Chains, Tangut Rhyme Chart, plus radical &amp; semantic lookup.</span>
+              <span class="zh-only">一站整合韓小忙《西夏文詞典》（25,209 詞條 · 742 部件）、李範文《簡明夏漢字典》（4,505 詞條）、《西夏語佛教詞彙庫》（802 佛教複合詞與漢藏雙譯）、《西夏語動詞詞典》（617 動詞多維剖析）、手寫查字、《文海》查字與反切鏈、西夏韻圖，以及部首、形近字與漢字語義查詢。</span>
+              <span class="en-only">Integrates Han Xiaomang’s Xixiawen Cidian (25,209 entries · 742 radicals), Li Fanwen’s Dictionary (4,505 entries), Tangut Buddhist Lexicon (802), Tangut Verb Dictionary (617 verbs: volitionality, valency, stem classes &amp; case frames), Handwriting Lookup, Wenhai Facsimile &amp; Fanqie Chains, and Tangut Rhyme Chart.</span>
             </p>
           </div>
         </div>
 
-        <!-- Primary View Underline Tabs (5 Philological Views) -->
+        <!-- Primary View Underline Tabs (6 Philological Views) -->
         <div class="underline-tabs" role="tablist" aria-label="Lexicon Primary Views">
           <button type="button" id="lmode-general" class="underline-tab is-active" onclick="window.VyutpattiWeb.setLexMode('general')">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -4956,6 +4956,10 @@ npm start
           <button type="button" id="lmode-buddhist" class="underline-tab" onclick="window.VyutpattiWeb.setLexMode('buddhist')">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
             <span class="zh-only">《西夏語佛教詞彙庫》 (802)</span><span class="en-only">Buddhist Lexicon (802)</span>
+          </button>
+          <button type="button" id="lmode-verbs" class="underline-tab" onclick="window.VyutpattiWeb.setLexMode('verbs')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+            <span class="zh-only">《西夏語動詞詞典》 (617)</span><span class="en-only">Verb Dictionary (617)</span>
           </button>
           <button type="button" id="lmode-wenhai" class="underline-tab" onclick="window.VyutpattiWeb.setLexMode('wenhai')">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/></svg>
