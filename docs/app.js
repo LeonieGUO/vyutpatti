@@ -31,7 +31,7 @@
       error: '',
       zoomPct: 100,
     },
-    corpusTab: 'gloss', // 'ancient' | 'gloss' | 'parallel' | 'tinbreaker'
+    corpusTab: 'ancient', // 'ancient' | 'gloss' | 'parallel' | 'tinbreaker'
     tinbreakerSource: 'all',
     tinbreakerTier: 'all', // 'all' | '3' | '2' | '1'
     suijin: {
@@ -4286,30 +4286,27 @@
   function syncCorpusTabButtons() {
     const isAncient = STATE.corpusTab === 'ancient';
     const isTb = STATE.corpusTab === 'tinbreaker';
-    document.getElementById('ctab-ancient')?.classList.toggle('is-active', isAncient);
-    document.getElementById('ctab-gloss')?.classList.toggle('is-active', STATE.corpusTab === 'gloss');
-    document.getElementById('ctab-parallel')?.classList.toggle('is-active', STATE.corpusTab === 'parallel');
-    document.getElementById('ctab-tinbreaker')?.classList.toggle('is-active', isTb);
+    const bid = STATE.suijin.bookId || 'suijin';
+
+    document.getElementById('cshelf-suijin')?.classList.toggle('is-active', isAncient && bid === 'suijin');
+    document.getElementById('cshelf-ezang15')?.classList.toggle('is-active', isAncient && bid === 'ezang15');
+    document.getElementById('cshelf-leilin')?.classList.toggle('is-active', isAncient && bid === 'leilin');
+    document.getElementById('cshelf-gloss')?.classList.toggle('is-active', STATE.corpusTab === 'gloss');
+    document.getElementById('cshelf-parallel')?.classList.toggle('is-active', STATE.corpusTab === 'parallel');
+    document.getElementById('cshelf-tinbreaker')?.classList.toggle('is-active', isTb);
 
     const titleEl = document.getElementById('corpus-view-title');
     const subEl = document.getElementById('corpus-view-sub');
-    const modelCardEl = document.getElementById('ancient-model-card');
-    const noticeEl = document.getElementById('ancient-workflow-notice');
-    if (modelCardEl) modelCardEl.style.display = isAncient ? '' : 'none';
-    if (noticeEl) noticeEl.style.display = isAncient ? '' : 'none';
     if (titleEl) {
-      titleEl.innerHTML = isAncient
-        ? '<span class="zh-only">西夏語自動萊比錫標注法</span><span class="en-only">Automated Tangut Glosser</span>'
-        : isTb
-          ? '<span class="zh-only">tinbreaker/tangut-text 西夏文開源語料</span><span class="en-only">tinbreaker/tangut-text Open Tangut Corpus</span>'
-          : '<span class="zh-only">居庸關西夏語語料庫</span><span class="en-only">Juyongguan Tangut Corpus</span>';
+      titleEl.innerHTML =
+        '<span class="zh-only">西夏語語料庫 · 萊比錫標註與古籍豎排</span><span class="en-only">Tangut Corpus · Leipzig Glosses &amp; Vertical Classics</span>';
     }
     if (subEl) {
       subEl.innerHTML = isAncient
-        ? '<span class="zh-only">內嵌 <code>Vyutpatti-Tangut-4B</code> 開源西夏原生大模型與本機 MLX 標註引擎 · 《碎金》（12 葉 · 116 條）與《俄藏15》（7 葉 · 69 條）工作流展示</span><span class="en-only">Powered by open-source <code>Vyutpatti-Tangut-4B</code> &amp; local MLX auto-glosser · Suijin (12 folios · 116) &amp; Ezang 15 (7 folios · 69) showcase</span>'
+        ? '<span class="zh-only">古籍豎排筒子頁與逐列對齊之 GX2024.11 萊比錫標註（點選任一豎列可即時定位下方標註，點選任一西夏字可線上查詞）</span><span class="en-only">Vertical woodblock spreads aligned column-by-column with GX2024.11 Leipzig glosses (click any column to focus its gloss, or click any Tangut word to look up live)</span>'
         : isTb
-          ? '<span class="zh-only">收錄《類林》（1,629 行 · 向柏霖資料庫）、《佛為海龍王說法印經》T599、《妙法蓮華心經》三寫本、《萬病散》與《新集碎金置掌文》 · 致謝 <a href="https://github.com/tinbreaker/tangut-text" target="_blank" rel="noopener" style="color:var(--accent);">tinbreaker/tangut-text ↗</a></span><span class="en-only">Leilin (1,629 lines, Jacques DB), Sāgara-nāgarāja-paripṛcchā (T599), Lotus Heart Sūtra (3 witnesses), Wanbingsan &amp; Suijin · Thanks to <a href="https://github.com/tinbreaker/tangut-text" target="_blank" rel="noopener" style="color:var(--accent);">tinbreaker/tangut-text ↗</a></span>'
-          : '《居庸關雲台東壁〈造塔功德記〉》· 177 Leipzig Clauses · 264 4-Language Parallel Units';
+          ? '<span class="zh-only">跨文獻開源語料檢索（《類林》《海龍王經》《妙法蓮華心經》《萬病散》《碎金》）· 致謝 <a href="https://github.com/tinbreaker/tangut-text" target="_blank" rel="noopener" style="color:var(--accent);">tinbreaker/tangut-text ↗</a></span><span class="en-only">Multi-text open Tangut corpus (Leilin, Dragon King Sūtra, Lotus Heart Sūtra, Wanbingsan, Suijin) · Thanks to <a href="https://github.com/tinbreaker/tangut-text" target="_blank" rel="noopener" style="color:var(--accent);">tinbreaker/tangut-text ↗</a></span>'
+          : '<span class="zh-only">《居庸關雲台東壁〈造塔功德記〉》· 177 條人工審定萊比錫語料 · 264 條夏藏漢回鶻四語平行勘同</span><span class="en-only">Juyongguan Cloud Platform East-Wall Inscription · 177 Verified Leipzig Clauses · 264 4-Language Parallel Units</span>';
     }
   }
 
@@ -4537,16 +4534,12 @@
     const book = payload.book;
     const allEntries = payload.entries || [];
     const st = STATE.suijin;
+    const isEn = getLang() === 'en';
 
-    const bookSwitcherHtml = `
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;">
-        ${ANCIENT_BOOK_CATALOG.map((b) => {
-          const active = b.id === bid;
-          const bTier = classifyTangutTier(b.id + ' ' + b.labelZh, false);
-          return `<button type="button" class="ab-scope-btn${active ? ' is-active' : ''}" style="padding:6px 12px;font-size:12px;display:inline-flex;align-items:center;gap:6px;" onclick="window.VyutpattiWeb.selectAncientBook('${b.id}')"><span>${esc(t(b.labelZh, b.labelEn))}</span>${renderTierBadgeHtml(bTier, true)}</button>`;
-        }).join('')}
-      </div>
-      ${renderTierNoticeBarHtml(classifyTangutTier(bid + ' ' + (book.title || ''), false), isEn ? (book.titleEn || book.title) : book.title)}`;
+    const bookSwitcherHtml = renderTierNoticeBarHtml(
+      classifyTangutTier(bid + ' ' + (book.title || ''), false),
+      isEn ? (book.titleEn || book.title) : book.title
+    );
     const hasCover = Boolean(book.coverImages && book.coverImages.main);
     const minIdx = hasCover ? -1 : 0;
     const maxIdx = Math.max(0, (book.folios || []).length - 1);
@@ -4568,7 +4561,6 @@
     }
 
     // Folio nav pills
-    const isEn = getLang() === 'en';
     const bTitle = isEn ? (book.titleEn || book.title) : book.title;
     const bSub = isEn ? (book.subtitleEn || book.subtitle || '') : (book.subtitle || '');
     const bCit = isEn ? (book.citationEn || book.citation || '') : (book.citation || '');
@@ -6000,14 +5992,22 @@
     setCorpusTab: function (tab) {
       STATE.corpusTab = tab;
       syncCorpusTabButtons();
+      const nextHash = tab === 'ancient'
+        ? '#corpus?tab=ancient&book=' + encodeURIComponent(STATE.suijin.bookId || 'suijin')
+        : '#corpus?tab=' + encodeURIComponent(tab);
+      if (window.location.hash !== nextHash) history.replaceState(null, '', nextHash);
       void initCorpus(undefined, tab);
     },
     selectAncientBook: function (bookId) {
       const meta = ANCIENT_BOOK_CATALOG.find((b) => b.id === bookId) || ANCIENT_BOOK_CATALOG[0];
+      STATE.corpusTab = 'ancient';
       STATE.suijin.bookId = meta.id;
       STATE.suijin.folioIndex = 0;
       STATE.suijin.selectedColId = null;
       if (meta.id === 'leilin') STATE.suijin.glossScope = 'folio';
+      syncCorpusTabButtons();
+      const nextHash = '#corpus?tab=ancient&book=' + encodeURIComponent(meta.id);
+      if (window.location.hash !== nextHash) history.replaceState(null, '', nextHash);
       void initCorpus(undefined, 'ancient', STATE.suijin.bookId);
     },
     setSuijinFolio: function (idx) {
@@ -6336,7 +6336,7 @@
     const q = params.get('q') || undefined;
     const tab = params.get('tab') || undefined;
     const book = params.get('book') || undefined;
-    if (['reader', 'lexicon', 'ime', 'converter', 'corpus', 'catalog'].includes(view)) {
+    if (['reader', 'lexicon', 'ime', 'converter', 'corpus', 'collation', 'catalog'].includes(view)) {
       showView(view, { q: q, tab: tab, book: book, skipHash: true });
     }
   }
