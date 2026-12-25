@@ -1181,17 +1181,9 @@ function LexiconOutlineSidebar({
       </div>
 
       <div className="space-y-2.5 text-[12px]">
-        {/* 1. Phonology Quick Guide (音韻快速導覽) */}
+        {/* 1. Phonology Quick Guide (音韻快速導覽) — Heading only */}
         {extEntries.map((r, extIdx) => {
           const p = `lex-ext-${extIdx}`;
-          const hasEn = Boolean(r.enMeaning || r.enKeyword || r.enPos);
-          const reconCount = [r.gx, r.poly || r.polyPinyin, r.ghc, r.kyc, r.miyake, r.nishida, r.sof].filter(Boolean).length;
-          const idCount = [r.lfw, r.kycId, r.sofId, r.nisId, r.hanLoc].filter(Boolean).length;
-          const hasTongyin = Boolean(r.tyGroup || r.newTy || r.oldTy);
-          const hasWenhai = Boolean(r.wh || r.whby || r.hb);
-          const hasCangjie = Boolean(r.cangjie && r.cangjie.trim());
-          const whPreview = r.whby || r.wh || r.hb || '';
-
           return (
             <div
               key={`toc-ext-${r.ch}`}
@@ -1216,84 +1208,6 @@ function LexiconOutlineSidebar({
                   {r.ch}
                 </span>
               </button>
-              <div
-                className="ml-2 pl-2.5 space-y-0.5 border-l"
-                style={{ borderColor: 'rgba(231, 201, 138, 0.25)' }}
-              >
-                {hasEn && (
-                  <button
-                    type="button"
-                    onClick={() => onJump(`${p}-en`)}
-                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
-                    style={itemStyle(`${p}-en`)}
-                    title={r.enMeaning || r.enKeyword || ''}
-                  >
-                    <span className="font-semibold shrink-0">{t('英文釋義', 'English Gloss')}</span>
-                    {r.enMeaning && (
-                      <span className="truncate text-[10.5px] opacity-75">{trimTocPreview(r.enMeaning, 10)}</span>
-                    )}
-                  </button>
-                )}
-                {reconCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onJump(`${p}-recon`)}
-                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
-                    style={itemStyle(`${p}-recon`)}
-                  >
-                    <span className="font-semibold shrink-0">{t('七家擬音', '7-Scholar Recons.')}</span>
-                    <span className="text-[10px] font-mono opacity-75 shrink-0">{reconCount}</span>
-                  </button>
-                )}
-                {idCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onJump(`${p}-ids`)}
-                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
-                    style={itemStyle(`${p}-ids`)}
-                  >
-                    <span className="font-semibold shrink-0">{t('多辭書編號', 'Dictionary IDs')}</span>
-                    <span className="text-[10px] font-mono opacity-75 shrink-0">{idCount}</span>
-                  </button>
-                )}
-                {hasTongyin && (
-                  <button
-                    type="button"
-                    onClick={() => onJump(`${p}-tongyin`)}
-                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
-                    style={itemStyle(`${p}-tongyin`)}
-                  >
-                    <span className="font-semibold shrink-0">{t('《同音》', 'Tongyin')}</span>
-                    {r.tyGroup && (
-                      <span className="truncate text-[10px] font-mono opacity-75">{r.tyGroup}</span>
-                    )}
-                  </button>
-                )}
-                {hasWenhai && (
-                  <button
-                    type="button"
-                    onClick={() => onJump(`${p}-wenhai`)}
-                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
-                    style={itemStyle(`${p}-wenhai`)}
-                  >
-                    <span className="font-semibold shrink-0">{t('《文海寶韻》', 'Wenhai Baoyun')}</span>
-                    {whPreview && (
-                      <span className="truncate text-[10px] font-mono opacity-75">{whPreview}</span>
-                    )}
-                  </button>
-                )}
-                {hasCangjie && (
-                  <button
-                    type="button"
-                    onClick={() => onJump(`${p}-cangjie`)}
-                    className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md text-left text-[11.5px] cursor-pointer transition hover:bg-white/5"
-                    style={itemStyle(`${p}-cangjie`)}
-                  >
-                    <span className="font-semibold shrink-0">{t('西夏倉頡', 'Tangut Cangjie')}</span>
-                    <span className="truncate text-[10px] font-mono opacity-75">{r.cangjie.split('/')[0]?.trim()}</span>
-                  </button>
-                )}
-              </div>
             </div>
           );
         })}
@@ -1742,15 +1656,8 @@ export function TangutLexiconLookupView({
     if (lookupTool !== 'general' || !result) return;
     if (activeSection !== 'dict' && activeSection !== 'all') return;
     const ids: string[] = [];
-    extEntries.forEach((r, extIdx) => {
-      const p = `lex-ext-${extIdx}`;
-      ids.push(p);
-      if (r.enMeaning || r.enKeyword || r.enPos) ids.push(`${p}-en`);
-      if (r.gx || r.poly || r.polyPinyin || r.ghc || r.kyc || r.miyake || r.nishida || r.sof) ids.push(`${p}-recon`);
-      if (r.lfw || r.kycId || r.sofId || r.nisId || r.hanLoc) ids.push(`${p}-ids`);
-      if (r.tyGroup || r.newTy || r.oldTy) ids.push(`${p}-tongyin`);
-      if (r.wh || r.whby || r.hb) ids.push(`${p}-wenhai`);
-      if (r.cangjie && r.cangjie.trim()) ids.push(`${p}-cangjie`);
+    extEntries.forEach((_r, extIdx) => {
+      ids.push(`lex-ext-${extIdx}`);
     });
     primaryHanEntries.forEach((e, idx) => {
       const p = `lex-han-${idx}`;
