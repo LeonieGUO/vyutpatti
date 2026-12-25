@@ -131,7 +131,7 @@ export function loadTangutBuddhistLexicon(): Promise<TangutBuddhistStore | null>
   if (cachedPromise) return cachedPromise;
   cachedPromise = (async () => {
     try {
-      const res = await fetch('/webdata/tangut_buddhist_lexicon.json?v=20261225b');
+      const res = await fetch('/webdata/tangut_buddhist_lexicon.json?v=20261225c');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = (await res.json()) as TangutBuddhistLexiconPayload;
       const entries = Array.isArray(payload.entries) ? payload.entries : [];
