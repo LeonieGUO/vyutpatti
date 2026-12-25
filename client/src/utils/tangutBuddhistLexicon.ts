@@ -13,7 +13,7 @@ export type BuddhistStyle = 'bilingual-pair' | 'tibetan-calque' | 'sinitic-loan'
 export interface TangutBuddhistExample {
   tangut: string;
   chinese: string;
-  source: string;
+  source?: string;
 }
 
 export interface TangutBuddhistEntry {
@@ -27,11 +27,9 @@ export interface TangutBuddhistEntry {
   en?: string; // English gloss
   cat: BuddhistCategory;
   st: BuddhistStyle;
-  src: string[];
+  src?: string[];
   freq: number;
-  inHan: boolean;
   pair?: string[]; // Paired Han/Tibetan variant Tangut forms
-  ma2022?: boolean;
   note?: string;
   ex?: TangutBuddhistExample;
 }
@@ -41,8 +39,6 @@ export interface TangutBuddhistLexiconPayload {
   title: string;
   titleEn: string;
   totalEntries: number;
-  newNotInHan: number;
-  ma2022Entries: number;
   withTibetan: number;
   withSanskrit: number;
   categories: Record<string, number>;
@@ -199,8 +195,7 @@ export function searchBuddhistLexicon(
       }
     }
     if (score > 0) {
-      if (e.ma2022) score += 25;
-      if (!e.inHan) score += 15;
+      if (e.st === 'bilingual-pair') score += 25;
       score += Math.min(e.freq, 40);
       scored.push({ entry: e, score });
     }
