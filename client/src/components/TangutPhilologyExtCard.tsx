@@ -107,10 +107,7 @@ export function TangutPhilologyExtCard({
             {r.ch}
           </span>
           <span className="text-[12.5px] font-semibold" style={{ color: 'var(--accent)' }}>
-            {t(
-              '英文釋義 · 七家擬音 · 多辭書編號 · 《同音》／《文海寶韻》與西夏倉頡',
-              'English Gloss · 7-Scholar Reconstructions · Dictionary IDs · Rhyme Books & Cangjie',
-            )}
+            {t('音韻快速導覽', 'Phonology Quick Guide')}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
