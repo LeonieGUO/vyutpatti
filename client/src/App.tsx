@@ -29,6 +29,7 @@ import {
   PanelLeftOpen,
   Pencil,
   Plus,
+  ScrollText,
   Search,
   Sparkles,
   Star,
@@ -128,6 +129,11 @@ const TangutImeView = lazy(() =>
 );
 const TangutCorpusView = lazy(() =>
   import('./components/TangutCorpusView').then((m) => ({ default: m.TangutCorpusView })),
+);
+const ManuscriptCollationView = lazy(() =>
+  import('./components/ManuscriptCollationView').then((m) => ({
+    default: m.ManuscriptCollationView,
+  })),
 );
 const TangutLexiconLookupView = lazy(() =>
   import('./components/TangutLexiconLookupView').then((m) => ({ default: m.TangutLexiconLookupView })),
@@ -303,6 +309,7 @@ function AppWorkspace({
     | 'home'
     | 'reader'
     | 'corpus'
+    | 'collation'
     | 'syntax'
     | 'lexicon'
     | 'catalog'
@@ -2037,6 +2044,7 @@ function AppWorkspace({
 
   const isTangutView =
     mainView === 'corpus' ||
+    mainView === 'collation' ||
     mainView === 'lexicon' ||
     mainView === 'syntax' ||
     mainView === 'catalog' ||
@@ -2053,17 +2061,19 @@ function AppWorkspace({
   const activeTangutLabel =
     mainView === 'corpus'
       ? t('西夏語語料庫', 'Tangut Corpus')
-      : mainView === 'lexicon'
-        ? t('西夏語字詞檢索', 'Tangut Lexicon')
-        : mainView === 'syntax'
-          ? t('UD 句法與依存樹', 'UD Syntax')
-          : mainView === 'catalog'
-            ? t('存世文獻檢索', 'Manuscript Catalogs')
-            : mainView === 'ime'
-              ? t('在線西夏輸入法', 'Tangut IME')
-              : mainView === 'converter'
-                ? t('字體轉換器', 'Font Converter')
-                : null;
+      : mainView === 'collation'
+        ? t('寫本校勘', 'Manuscript Collation')
+        : mainView === 'lexicon'
+          ? t('西夏語字詞檢索', 'Tangut Lexicon')
+          : mainView === 'syntax'
+            ? t('UD 句法與依存樹', 'UD Syntax')
+            : mainView === 'catalog'
+              ? t('存世文獻檢索', 'Manuscript Catalogs')
+              : mainView === 'ime'
+                ? t('在線西夏輸入法', 'Tangut IME')
+                : mainView === 'converter'
+                  ? t('字體轉換器', 'Font Converter')
+                  : null;
 
   const tangutNavItems: Array<{
     id: MainViewId;
@@ -2076,6 +2086,12 @@ function AppWorkspace({
       label: t('西夏語語料庫', 'Tangut Corpus'),
       desc: t('萊比錫語料、古籍豎排與語法知識庫', 'Glossed corpus, vertical classics & grammar KB'),
       icon: Library,
+    },
+    {
+      id: 'collation',
+      label: t('寫本校勘', 'Manuscript Collation'),
+      desc: t('寫本圖版對照、Vyutpatti 豎排逐列校勘與萊比錫標註', 'Plates, RTL vertical collation & Leipzig glosses'),
+      icon: ScrollText,
     },
     {
       id: 'lexicon',
@@ -2669,6 +2685,7 @@ function AppWorkspace({
                 setMainView('reader');
               }}
               onEnterTangutCorpus={() => setMainView('corpus')}
+              onEnterManuscriptCollation={() => setMainView('collation')}
               onEnterSyntaxWorkbench={() => setMainView('syntax')}
               onEnterTangutLexicon={() => setMainView('lexicon')}
               onEnterTangutCatalog={() => setMainView('catalog')}
@@ -2696,6 +2713,16 @@ function AppWorkspace({
                   setMainView('gloss');
                 }}
                 onOpenSyntaxWorkbench={() => setMainView('syntax')}
+              />
+            </Suspense>
+          ) : mainView === 'collation' ? (
+            <Suspense fallback={<LazyViewFallback />}>
+              <ManuscriptCollationView
+                onOpenTangutGloss={(prefill) => {
+                  setGlossPresetMode('tangut');
+                  setGlossPrefillText(prefill || '');
+                  setMainView('gloss');
+                }}
               />
             </Suspense>
           ) : mainView === 'syntax' ? (

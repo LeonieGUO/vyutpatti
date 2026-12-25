@@ -167,16 +167,22 @@ function renderColumnTextNodes(
   });
 }
 
-function WoodblockFolioSpread({
+export function WoodblockFolioSpread({
   book,
   folio,
   selectedColumnId,
   onSelectColumn,
+  alwaysShowColumnBadges = false,
+  halfFilter = 'both',
+  compact = false,
 }: {
   book: AncientBookEdition;
   folio: AncientBookFolio;
   selectedColumnId?: string | null;
   onSelectColumn?: (col: AncientBookColumn, folio: AncientBookFolio) => void;
+  alwaysShowColumnBadges?: boolean;
+  halfFilter?: 'both' | 'right' | 'left';
+  compact?: boolean;
 }) {
   const colsPerHalf = book.columnsPerHalfPage || 5;
   const layout = book.layoutConfig;
@@ -194,16 +200,18 @@ function WoodblockFolioSpread({
     ? {
         paddingTop: `${layout.marginTopPx}px`,
         paddingBottom: `${layout.marginBottomPx}px`,
-        minWidth: `${layout.colMinWidthPx}px`,
+        minWidth: `${compact ? Math.min(layout.colMinWidthPx, 36) : layout.colMinWidthPx}px`,
       }
-    : undefined;
+    : compact
+      ? { paddingTop: '14px', paddingBottom: '22px', minWidth: '34px' }
+      : undefined;
 
   const renderColumn = (col: AncientBookColumn | null, slotKey: string) => {
     if (!col || !col.text) {
       return <div key={slotKey} className="ancient-col" style={colPaddingStyle} aria-hidden="true" />;
     }
     const isActive = selectedColumnId === col.id;
-    const interactive = Boolean(onSelectColumn && col.entryKeys.length > 0);
+    const interactive = Boolean(onSelectColumn && (col.entryKeys.length > 0 || alwaysShowColumnBadges));
     return (
       <div
         key={col.id}
@@ -221,7 +229,7 @@ function WoodblockFolioSpread({
         }`}
         style={colPaddingStyle}
         title={
-          [col.label, col.folioRef, interactive ? '點擊檢視下方萊比錫標註' : '']
+          [col.label, col.folioRef, interactive ? '點擊檢視或校勘此列與對應萊比錫標註' : '']
             .filter(Boolean)
             .join(' · ')
         }
@@ -232,31 +240,40 @@ function WoodblockFolioSpread({
             ...(col.kind === 'preface_title' || col.kind === 'main_title' ? { fontWeight: 500 } : {}),
             ...(layout
               ? {
-                  fontSize: `${layout.fontSizeRem}rem`,
+                  fontSize: `${compact ? Math.min(layout.fontSizeRem, 1.32) : layout.fontSizeRem}rem`,
                   letterSpacing: `${layout.letterSpacingEm}em`,
                 }
-              : (book.charsPerColumn || 11) > 14
-                ? { fontSize: '1.22rem', letterSpacing: '0.1em' }
-                : {}),
+              : compact
+                ? { fontSize: '1.28rem', letterSpacing: '0.11em' }
+                : (book.charsPerColumn || 11) > 14
+                  ? { fontSize: '1.22rem', letterSpacing: '0.1em' }
+                  : {}),
           }}
         >
           {renderColumnTextNodes(col.text, layout)}
         </div>
         {col.subText && <div className="ancient-vertical-subtext">{col.subText}</div>}
-        {col.label && <span className="ancient-col-badge">{col.label}</span>}
+        {col.label && (
+          <span className={`ancient-col-badge${alwaysShowColumnBadges ? ' ancient-col-badge-always' : ''}`}>
+            {col.label}
+          </span>
+        )}
       </div>
     );
   };
 
-  const showBanxin =
+  const showBanxinBase =
     layout !== undefined
       ? Boolean(layout.hasCenterSpine)
       : book.hasCenterSpine !== undefined
         ? Boolean(book.hasCenterSpine)
         : Boolean(book.runningTitle && book.runningTitle.trim().length > 0);
+  const showBanxin = halfFilter === 'both' && showBanxinBase;
   const hasRight = (folio.rightHalf || []).length > 0;
   const hasLeft = (folio.leftHalf || []).length > 0;
-  const singleHalfOnly = !showBanxin && (hasRight !== hasLeft);
+  const renderRight = halfFilter === 'right' || (halfFilter === 'both' && (showBanxin || hasRight));
+  const renderLeft = halfFilter === 'left' || (halfFilter === 'both' && (showBanxin || hasLeft || !hasRight));
+  const singleHalfOnly = !showBanxin && renderRight !== renderLeft;
   const fishtailStyle = layout?.fishtailStyle || 'double';
   const outerBorderCls =
     layout?.borderStyle === 'single'
@@ -267,7 +284,7 @@ function WoodblockFolioSpread({
   const gridCls = layout && !layout.showGridLines ? ' ancient-nogrid' : '';
 
   return (
-    <div className={`ancient-folio-outer rounded-sm${outerBorderCls}${gridCls}`}>
+    <div className={`ancient-folio-outer rounded-sm${outerBorderCls}${gridCls}${compact ? ' ancient-folio-compact' : ''}`}>
       <div
         className={`ancient-folio-inner${
           showBanxin
@@ -283,7 +300,7 @@ function WoodblockFolioSpread({
         }
       >
         {/* Left half-leaf (左半葉 b面 — visually on the left, read right-to-left) */}
-        {(showBanxin || hasLeft || !hasRight) && (
+        {renderLeft && (
           <div className="ancient-half-leaf">
             {leftCols.map((c, idx) => renderColumn(c, `${folio.folioNumber}-L-${idx}`))}
           </div>
@@ -306,7 +323,7 @@ function WoodblockFolioSpread({
         )}
 
         {/* Right half-leaf (右半葉 a面 — visually on the right, read right-to-left) */}
-        {(showBanxin || hasRight) && (
+        {renderRight && (
           <div className="ancient-half-leaf">
             {rightCols.map((c, idx) => renderColumn(c, `${folio.folioNumber}-R-${idx}`))}
           </div>

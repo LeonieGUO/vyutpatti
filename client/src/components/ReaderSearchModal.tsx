@@ -16,6 +16,7 @@ import {
   Loader2,
   Maximize2,
   Network,
+  ScrollText,
   Search,
   Sparkles,
   StickyNote,
@@ -169,6 +170,14 @@ export function ReaderSearchModal({
           keywords: 'corpus 語料 語料庫 古籍 豎排 語法 勘同',
           icon: Library,
           run: () => onNavigateView('corpus'),
+        },
+        {
+          id: 'view-collation',
+          label: t('寫本校勘', 'Manuscript Collation'),
+          hint: t('圖版・豎排・萊比錫', 'Plates · Vertical · Leipzig'),
+          keywords: 'collation manuscript plates 寫本 校勘 圖版 豎排 識典 6776',
+          icon: ScrollText,
+          run: () => onNavigateView('collation'),
         },
         {
           id: 'view-syntax',

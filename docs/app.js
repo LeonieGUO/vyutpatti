@@ -896,7 +896,7 @@
 
   /* -------------------- View Router -------------------- */
   function showView(view, opts) {
-    const valid = ['home', 'reader', 'lexicon', 'ime', 'converter', 'corpus', 'catalog'];
+    const valid = ['home', 'reader', 'lexicon', 'ime', 'converter', 'corpus', 'collation', 'catalog'];
     if (!valid.includes(view)) view = 'home';
     STATE.view = view;
     document.body.classList.toggle('is-reader-view', view === 'reader');
