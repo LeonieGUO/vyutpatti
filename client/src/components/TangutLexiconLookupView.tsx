@@ -70,6 +70,15 @@ import {
   type TangutPhilologyExtStore,
 } from '../utils/tangutPhilologyExt';
 import { TangutPhilologyExtCard } from './TangutPhilologyExtCard';
+import {
+  loadTangutBuddhistLexicon,
+  searchBuddhistLexicon,
+  type TangutBuddhistStore,
+} from '../utils/tangutBuddhistLexicon';
+import {
+  TangutBuddhistEntryCard,
+  TangutBuddhistLexiconPanel,
+} from './TangutBuddhistLexiconPanel';
 
 const GRAMMAR_CATEGORY_LABELS: Record<string, string> = {
   directional_prefix: '趨向前綴',
@@ -1593,10 +1602,12 @@ export function TangutLexiconLookupView({
   onSendToGloss,
 }: TangutLexiconLookupViewProps) {
   const { t } = useI18n();
-  const [lookupTool, setLookupTool] = useState<'general' | 'draw' | 'radical' | 'similar' | 'chinese' | 'wenhai' | 'chains' | 'chart'>('general');
+  const [lookupTool, setLookupTool] = useState<'general' | 'buddhist' | 'draw' | 'radical' | 'similar' | 'chinese' | 'wenhai' | 'chains' | 'chart'>('general');
   const [showInlineIme, setShowInlineIme] = useState(false);
   const [wenhaiStore, setWenhaiStore] = useState<WenhaiStore | null>(null);
   const [philExtStore, setPhilExtStore] = useState<TangutPhilologyExtStore | null>(null);
+  const [buddhistStore, setBuddhistStore] = useState<TangutBuddhistStore | null>(null);
+  const [buddhistJumpQuery, setBuddhistJumpQuery] = useState<string>('');
   const [wenhaiJumpQuery, setWenhaiJumpQuery] = useState<string>('');
   const [wenhaiJumpNonce, setWenhaiJumpNonce] = useState(0);
   const [chainsJumpQuery, setChainsJumpQuery] = useState<string>('');
@@ -1662,6 +1673,11 @@ export function TangutLexiconLookupView({
         exactMatches.length > 0 ? result.entries.filter((e) => e.headword !== result.query) : [],
     };
   }, [result]);
+
+  const buddhistMatches = useMemo(() => {
+    if (!buddhistStore || !debouncedQuery) return [];
+    return searchBuddhistLexicon(buddhistStore, debouncedQuery, 8);
+  }, [buddhistStore, debouncedQuery]);
 
   const extEntries = useMemo(() => {
     if (!philExtStore || !result) return [] as TangutPhilologyExtEntry[];
@@ -1965,6 +1981,11 @@ export function TangutLexiconLookupView({
         if (!cancelled) setPhilExtStore(s);
       })
       .catch(() => {});
+    loadTangutBuddhistLexicon()
+      .then((s) => {
+        if (!cancelled) setBuddhistStore(s);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -2058,7 +2079,7 @@ export function TangutLexiconLookupView({
         </div>
       </div>
 
-      {/* Primary View Tabs (4 Philological Views) */}
+      {/* Primary View Tabs (5 Philological Views) */}
       <div className="underline-tabs">
           {(
             [
@@ -2072,6 +2093,15 @@ export function TangutLexiconLookupView({
                   lookupTool === 'radical' ||
                   lookupTool === 'similar' ||
                   lookupTool === 'chinese',
+              },
+              {
+                id: 'buddhist' as const,
+                label: t(
+                  `《西夏語佛教詞彙庫》${buddhistStore ? ` (${buddhistStore.meta.totalEntries})` : ''}`,
+                  `Buddhist Lexicon${buddhistStore ? ` (${buddhistStore.meta.totalEntries})` : ''}`,
+                ),
+                icon: Sparkles,
+                active: lookupTool === 'buddhist',
               },
               { id: 'wenhai' as const, label: t('《文海》查字', 'Wenhai Facsimile'), icon: ScrollText, active: lookupTool === 'wenhai' },
               { id: 'chains' as const, label: t('反切鏈', 'Fanqie Chains'), icon: Link2, active: lookupTool === 'chains' },
@@ -2802,6 +2832,16 @@ export function TangutLexiconLookupView({
           </div>
         )}
 
+        {/* Tool 5b: 《西夏語佛教詞彙庫》 Tangut Buddhist Lexicon */}
+        {lookupTool === 'buddhist' && (
+          <TangutBuddhistLexiconPanel
+            store={buddhistStore}
+            initialQuery={buddhistJumpQuery}
+            onJumpToLexicon={jumpToTangutEntry}
+            onSendToGloss={onSendToGloss}
+          />
+        )}
+
         {/* Tool 5: Wenhai (《文海》) Facsimile Lookup & 97-Rhyme Browser */}
         {lookupTool === 'wenhai' && (
           <TangutWenhaiPanel
@@ -3119,17 +3159,67 @@ export function TangutLexiconLookupView({
               )}
             </div>
 
-            {result.entries.length === 0 && (result.liEntries || []).length === 0 ? (
+            {/* 《西夏語佛教詞彙庫》 Live Compound Matches (bridges secular Han Xiaomang gap) */}
+            {buddhistMatches.length > 0 && (
               <div
-                className="rounded-xl px-4 py-4 text-xs"
+                id="lex-buddhist-section"
+                className="rounded-xl p-3.5 space-y-2.5 scroll-mt-6"
                 style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.02)',
-                  border: '1px solid var(--border-hairline)',
-                  color: 'var(--text-muted)',
+                  backgroundColor: 'rgba(245, 158, 11, 0.04)',
+                  border: '1px solid rgba(245, 158, 11, 0.24)',
                 }}
               >
-                詞典中未找到「{result.query}」的直接詞條。
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold" style={{ color: '#fbbf24' }}>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>
+                      {t(
+                        `《西夏語佛教詞彙庫》匹配（${buddhistMatches.length} 條佛教複合詞／漢藏雙譯）`,
+                        `Tangut Buddhist Lexicon Matches (${buddhistMatches.length})`,
+                      )}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBuddhistJumpQuery(debouncedQuery);
+                      setLookupTool('buddhist');
+                    }}
+                    className="ghost-btn text-[11px] px-2 py-0.5 cursor-pointer"
+                    style={{ color: '#fbbf24' }}
+                  >
+                    {t('在《西夏語佛教詞彙庫》中檢索更多 →', 'Explore in Buddhist Lexicon →')}
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+                  {buddhistMatches.map((bEntry) => (
+                    <TangutBuddhistEntryCard
+                      key={`gen-bud-${bEntry.t}`}
+                      entry={bEntry}
+                      store={buddhistStore}
+                      compact
+                      onSelectPair={(pairTangut) => setQuery(pairTangut)}
+                      onJumpToLexicon={jumpToTangutEntry}
+                      onSendToGloss={onSendToGloss}
+                    />
+                  ))}
+                </div>
               </div>
+            )}
+
+            {result.entries.length === 0 && (result.liEntries || []).length === 0 ? (
+              buddhistMatches.length === 0 ? (
+                <div
+                  className="rounded-xl px-4 py-4 text-xs"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                    border: '1px solid var(--border-hairline)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  詞典中未找到「{result.query}」的直接詞條。
+                </div>
+              ) : null
             ) : (
                   <div className="space-y-4">
                     {/* 1. Primary Han Xiaomang Entry */}
