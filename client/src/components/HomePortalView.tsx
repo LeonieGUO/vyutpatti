@@ -245,7 +245,7 @@ export function HomePortalView({
         'Integrates Han Xiaomang & Li Fanwen dictionaries, Tangut Buddhist compounds, and Verbinator (verb volitionality, transitivity, stem alternations & case frames), plus handwriting, radicals, Wenhai fanqie chains & rhyme chart.',
       ),
       icon: BookOpen,
-      metric: t('32,009 詞條 · 5,602 頁原書掃描', '32,009 entries · 5,602 scan pages'),
+      metric: t('32,066 詞條 · 5,602 頁原書掃描', '32,066 entries · 5,602 scan pages'),
       badge: t('辭書 ＋ 佛教 ＋ 動詞 ＋ 文海', 'Lexicon + Buddhist + Verbs + Wenhai'),
       accentDot: '#60a5fa',
       onClick: onEnterTangutLexicon,
