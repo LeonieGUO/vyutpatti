@@ -397,7 +397,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
       const updatedFolio = res.book.folios[clampedFolioIdx] || selectedColumn.folio;
       setSelectedColumn({ col: res.column, folio: updatedFolio });
       setEditingCol(false);
-      setSaveFeedback(t('已儲存至本機古籍錄文', 'Saved to local manuscript edition'));
+      setSaveFeedback(t('已儲存至本機古籍錄文', 'Saved to local vertical edition'));
       window.setTimeout(() => setSaveFeedback(null), 2600);
     } catch (err) {
       setSaveFeedback(err instanceof Error ? err.message : t('儲存失敗', 'Save failed'));
@@ -509,7 +509,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
     return (
       <div className="py-20 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
         <Loader2 className="w-4 h-4 animate-spin" />
-        <span>{t('正在載入寫本校勘工作台…', 'Loading Manuscript Collation Workbench…')}</span>
+        <span>{t('正在載入圖版對校工作台…', 'Loading Plate Collation Workbench…')}</span>
       </div>
     );
   }
@@ -547,13 +547,13 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-[14.5px] font-semibold m-0" style={{ color: 'var(--text-primary)' }}>
-                  {t('寫本校勘', 'Manuscript Collation')}
+                  {t('圖版對校', 'Plate Collation')}
                 </h1>
                 <span
                   className="text-[10.5px] font-mono px-1.5 py-0.5 rounded"
                   style={{ backgroundColor: 'rgba(52, 211, 153, 0.14)', color: '#6ee7b7' }}
                 >
-                  {t('本機圖版對校', 'Local Plates')}
+                  {t('本機圖版 · 寫本／刻本通用', 'Local Plates')}
                 </span>
               </div>
               <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
@@ -576,7 +576,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-primary)',
               }}
-              aria-label={t('選擇校勘寫本', 'Select manuscript')}
+              aria-label={t('選擇對校典籍', 'Select edition for plate collation')}
             >
               {manuscripts.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -622,7 +622,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
             disabled={!book || uploadingPlates}
             onClick={() => uploadInputRef.current?.click()}
             className="ghost-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11.5px] cursor-pointer disabled:opacity-40"
-            title={t('為目前典籍上傳本機 PDF 或圖版圖片序列', 'Upload local PDF or plate images for this manuscript')}
+            title={t('為目前典籍上傳本機 PDF 或圖版圖片序列', 'Upload local PDF or plate images for this edition')}
           >
             {uploadingPlates ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FolderUp className="w-3.5 h-3.5" />}
             <span>{t('匯入圖版', 'Import Plates')}</span>
@@ -673,10 +673,10 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
           {loadingDetail ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>{t('載入寫本圖版與豎排錄文…', 'Loading plates & vertical transcription…')}</span>
+              <span>{t('載入原件圖版與豎排錄文…', 'Loading plates & vertical transcription…')}</span>
             </>
           ) : (
-            <span>{t('尚未找到可用的古籍寫本資料。', 'No manuscript editions found.')}</span>
+            <span>{t('尚未找到可用的古籍典籍資料。', 'No editions found.')}</span>
           )}
         </div>
       ) : (
@@ -937,7 +937,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                       className="text-[13px] font-semibold"
                       style={{ color: paperTheme === 'dark' ? '#f4f4f5' : '#2d241b' }}
                     >
-                      {t('本典籍尚未綁定原件圖版', 'No Manuscript Plates Bound Yet')}
+                      {t('本典籍尚未綁定原件圖版', 'No Original Plates Bound Yet')}
                     </div>
                     <p
                       className="text-[11.5px] leading-relaxed m-0"
@@ -1539,7 +1539,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                               backgroundColor: 'rgba(231, 201, 138, 0.16)',
                               color: 'var(--accent)',
                             }}
-                            title={t('點擊跳回上方寫本圖版與豎排對應列', 'Jump to matching plate & vertical column above')}
+                            title={t('點擊跳回上方原件圖版與豎排對應列', 'Jump to matching plate & vertical column above')}
                           >
                             葉{meta.folio.folioLabel} · {meta.col.label || meta.col.id}
                           </button>
@@ -1668,7 +1668,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
           >
             <img
               src={currentPlate.url}
-              alt={currentPlate.plateCode || 'Manuscript Plate'}
+              alt={currentPlate.plateCode || 'Original Plate'}
               draggable={false}
               style={{
                 maxWidth: zoomMode === 'fit' ? '94vw' : 'none',
