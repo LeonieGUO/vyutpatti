@@ -1602,6 +1602,7 @@ export interface CollationManuscriptSummary extends AncientBookSummary {
   plateCount: number;
   boundFolioCount: number;
   sourcePdfName?: string;
+  coverPlateUrl?: string;
 }
 
 // =============================================================================
