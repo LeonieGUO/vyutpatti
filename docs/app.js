@@ -852,11 +852,12 @@
   async function loadPhilologyExt() {
     if (STATE.cache.philExt) return STATE.cache.philExt;
     try {
-      const raw = await fetchGzJson('./webdata/tangut_philology_ext.json.gz?v=20261222b');
+      const raw = await fetchGzJson('./webdata/tangut_philology_ext.json.gz?v=20261225a');
       const byChar = new Map();
       const byId = new Map();
       const byCangjie = new Map();
       const byTongyin = new Map();
+      const byPolyPinyin = new Map();
       const cMap = (raw && raw.c) || {};
       for (const ch of Object.keys(cMap)) {
         const arr = cMap[ch];
@@ -870,6 +871,8 @@
           miyake: recons[3] || '',
           nishida: recons[4] || '',
           sof: recons[5] || '',
+          poly: recons[6] || '',
+          polyPinyin: recons[7] || '',
           lfw: ids[0] || '',
           kycId: ids[1] || '',
           sofId: ids[2] || '',
@@ -925,8 +928,16 @@
           if (!byTongyin.has(rec.tyGroup)) byTongyin.set(rec.tyGroup, []);
           byTongyin.get(rec.tyGroup).push(ch);
         }
+        if (rec.polyPinyin) {
+          for (const part of rec.polyPinyin.split('/')) {
+            const p = part.trim().toLowerCase();
+            if (!p) continue;
+            if (!byPolyPinyin.has(p)) byPolyPinyin.set(p, []);
+            byPolyPinyin.get(p).push(ch);
+          }
+        }
       }
-      STATE.cache.philExt = { byChar, byId, byCangjie, byTongyin, totalChars: byChar.size };
+      STATE.cache.philExt = { byChar, byId, byCangjie, byTongyin, byPolyPinyin, totalChars: byChar.size };
       return STATE.cache.philExt;
     } catch {
       return null;
@@ -983,7 +994,7 @@
     if (!r) return null;
     const charRec = STATE.cache.charMap ? STATE.cache.charMap.get(ch) : null;
     const enMain = r.enMeaning || (charRec && charRec.en) || '';
-    const reconCount = [r.gx, r.ghc, r.kyc, r.miyake, r.nishida, r.sof].filter(Boolean).length;
+    const reconCount = [r.gx, r.poly || r.polyPinyin, r.ghc, r.kyc, r.miyake, r.nishida, r.sof].filter(Boolean).length;
     const idCount = [r.lfw, r.kycId, r.sofId, r.nisId, r.hanLoc].filter(Boolean).length;
     const cjCodes = r.cangjie ? r.cangjie.split('/').map((x) => x.trim()).filter(Boolean) : [];
     return {
@@ -1014,13 +1025,20 @@
     const posText = r.enPos ? (STATE.lang === 'en' ? r.enPos : EN_POS_LABELS[r.enPos] || r.enPos) : '';
 
     const reconItems = [
-      ['龔勳 GX', r.gx],
-      ['龔煌城 GHC', r.ghc],
-      ['克恰諾夫 2006', r.kyc],
-      ['三宅英雄 2019', r.miyake],
-      ['西田龍雄 1966', r.nishida],
-      ['索弗羅諾夫 1968', r.sof],
-    ].filter(([, v]) => v);
+      { lbl: '龔勳 GX', val: r.gx },
+      {
+        lbl: '嚴實 poly 2026',
+        val: r.poly || (r.polyPinyin ? `<${r.polyPinyin}>` : ''),
+        sub: r.poly && r.polyPinyin ? `<${r.polyPinyin}>` : '',
+        accent: true,
+        title: '嚴實（polyhedron）2026.11.12 党項語擬音與拼音（ngiam.cn）',
+      },
+      { lbl: '龔煌城 GHC', val: r.ghc },
+      { lbl: '克恰諾夫 2006', val: r.kyc },
+      { lbl: '三宅英雄 2019', val: r.miyake },
+      { lbl: '西田龍雄 1966', val: r.nishida },
+      { lbl: '索弗羅諾夫 1968', val: r.sof },
+    ].filter((x) => x.val);
 
     const idItems = [
       ['LFW', r.lfw],
@@ -1105,15 +1123,20 @@
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
           <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--accent);">
             <span class="txg" style="font-size:20px;color:var(--text-primary);">${esc(ch)}</span>
-            <span>${esc(t('英文釋義 · 六家擬音 · 多辭書編號 · 《同音》／《文海寶韻》與西夏倉頡', 'English Gloss · 6-Scholar Reconstructions · Dictionary IDs · Rhyme Books & Cangjie'))}</span>
+            <span>${esc(t('英文釋義 · 七家擬音 · 多辭書編號 · 《同音》／《文海寶韻》與西夏倉頡', 'English Gloss · 7-Scholar Reconstructions · Dictionary IDs · Rhyme Books & Cangjie'))}</span>
           </div>
-          <a href="https://voue.cn" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--text-muted);text-decoration:none;">
-            ${esc(t('數據參考：Abinius/Tangut (voue.cn) ↗', 'Data: Abinius/Tangut (voue.cn) ↗'))}
-          </a>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+            <a href="https://www.ngiam.cn/tangut/tangut_phone20260416.html" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--accent);text-decoration:none;">
+              ${esc(t('嚴實 (polyhedron · ngiam.cn) ↗', 'Yan Shi (polyhedron · ngiam.cn) ↗'))}
+            </a>
+            <a href="https://voue.cn" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--text-muted);text-decoration:none;">
+              ${esc(t('Abinius/Tangut (voue.cn) ↗', 'Abinius/Tangut (voue.cn) ↗'))}
+            </a>
+          </div>
         </div>
         ${enBannerHtml}
-        ${reconItems.length ? `<div${pfx ? ` id="${esc(pfx)}-recon"` : ''} class="lex-anchor" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:6px;margin-bottom:10px;">
-          ${reconItems.map(([lbl, val]) => `<div style="padding:6px 9px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);"><div style="font-size:10.5px;color:var(--text-muted);">${esc(lbl)}</div><div class="ipa" style="font-size:13px;color:var(--text-primary);font-weight:500;">${esc(val)}</div></div>`).join('')}
+        ${reconItems.length ? `<div${pfx ? ` id="${esc(pfx)}-recon"` : ''} class="lex-anchor" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:6px;margin-bottom:10px;">
+          ${reconItems.map((item) => `<div title="${esc(item.title || (item.lbl + ': ' + item.val))}" style="padding:6px 9px;border-radius:8px;background:${item.accent ? 'rgba(231,201,138,0.08)' : 'rgba(255,255,255,0.03)'};border:1px solid ${item.accent ? 'rgba(231,201,138,0.28)' : 'var(--border-subtle)'};"><div style="font-size:10.5px;color:${item.accent ? 'var(--accent)' : 'var(--text-muted)'};">${esc(item.lbl)}</div><div style="display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;"><span class="ipa" style="font-size:13px;color:var(--text-primary);font-weight:500;">${esc(item.val)}</span>${item.sub ? `<span style="font-size:10.5px;font-family:ui-monospace,SFMono-Regular,monospace;color:var(--text-muted);">${esc(item.sub)}</span>` : ''}</div></div>`).join('')}
         </div>` : ''}
         ${sylParts.length ? `<div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:8px;"><strong style="color:var(--text-muted);font-weight:500;">${esc(t('音節結構：', 'Syllable: '))}</strong><span class="ipa">${esc(sylParts.join(' · '))}</span></div>` : ''}
         ${idItems.length ? `<div${pfx ? ` id="${esc(pfx)}-ids"` : ''} class="lex-anchor" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;"><span style="font-size:11.5px;color:var(--text-muted);">${esc(t('編號：', 'IDs: '))}</span>${idItems.map(([k, v]) => `<span class="micro-badge">${esc(k)}: <strong>${esc(v)}</strong></span>`).join('')}</div>` : ''}
@@ -1763,15 +1786,26 @@
       outEl.innerHTML =
         `<div class="res-section-title">${esc(t('《同音》同音小類：' + qNoSpace, 'Tongyin Homophone Group: ' + qNoSpace))} <span class="count-pill">${cards.length} ${esc(t('字', 'glyphs'))}</span></div>` +
         renderCharCardsHtml(cards, 120) +
-        `<p class="table-note" style="margin-top:10px;">${esc(t('點擊任一西夏字即可檢視完整辭書釋義與六家擬音。數據來源：Abinius/Tangut (voue.cn)。', 'Click any Tangut glyph to open its full dictionary & 6-scholar reconstruction entry. Source: Abinius/Tangut (voue.cn).'))}</p>`;
+        `<p class="table-note" style="margin-top:10px;">${esc(t('點擊任一西夏字即可檢視完整辭書釋義與七家擬音。數據來源：Abinius/Tangut (voue.cn) 與嚴實 (polyhedron · ngiam.cn)。', 'Click any Tangut glyph to open its full dictionary & 7-scholar reconstruction entry. Sources: Abinius/Tangut (voue.cn) & Yan Shi (polyhedron · ngiam.cn).'))}</p>`;
       return;
     }
 
-    // 0b. Cross-dictionary ID (K0069 / S0392 / 306-001) & Cangjie code lookup
+    // 0b. Cross-dictionary ID (K0069 / S0392 / 306-001), Cangjie code, & Yan Shi <poly拼音> lookup
     if (tangutChars.length === 0 && philExt) {
       const upperQ = qNoSpace.toUpperCase();
+      const polyExplicit =
+        (qNoSpace.match(/^<([A-Za-z']+)>$/) && qNoSpace.match(/^<([A-Za-z']+)>$/)[1]) ||
+        (qNoSpace.match(/^poly:([A-Za-z']+)$/i) && qNoSpace.match(/^poly:([A-Za-z']+)$/i)[1]);
       const idHitChar = philExt.byId.get(upperQ);
-      if (idHitChar) {
+      if (polyExplicit) {
+        const polyHits = philExt.byPolyPinyin.get(polyExplicit.toLowerCase());
+        if (polyHits && polyHits.length) {
+          for (const ch of polyHits.slice(0, 30)) {
+            const h = hanByHw.get(ch);
+            if (h) exactHan.push(h);
+          }
+        }
+      } else if (idHitChar) {
         const h = hanByHw.get(idHitChar);
         if (h) exactHan.push(h);
       } else if (/^[a-z]{2,10}$/i.test(qNoSpace)) {
@@ -2238,7 +2272,7 @@
         const id = p + '-recon';
         anchorIds.push(id);
         tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
-          <span class="lex-toc-key" style="color:inherit;">${esc(t('六家擬音', '6-Scholar Recons.'))}</span>
+          <span class="lex-toc-key" style="color:inherit;">${esc(t('七家擬音', '7-Scholar Recons.'))}</span>
           <span class="lex-toc-cnt">${item.reconCount}</span>
         </button>`;
       }
