@@ -1123,7 +1123,7 @@
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
           <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--accent);">
             <span class="txg" style="font-size:20px;color:var(--text-primary);">${esc(ch)}</span>
-            <span>${esc(t('英文釋義 · 七家擬音 · 多辭書編號 · 《同音》／《文海寶韻》與西夏倉頡', 'English Gloss · 7-Scholar Reconstructions · Dictionary IDs · Rhyme Books & Cangjie'))}</span>
+            <span>${esc(t('音韻快速導覽', 'Phonology Quick Guide'))}</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
             <a href="https://www.ngiam.cn/tangut/tangut_phone20260416.html" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--accent);text-decoration:none;">
@@ -1950,6 +1950,25 @@
 
       if (hanCards.length || liCards.length) {
         hasDictOutline = true;
+        const singleCharsToShow = Array.from(
+          new Set(
+            primaryList
+              .map((h) => h.hw)
+              .filter((hw) => Array.from(hw).length === 1 && STATE.cache.philExt && STATE.cache.philExt.byChar.has(hw)),
+          ),
+        ).slice(0, 2);
+        const extCardsHtml = singleCharsToShow
+          .map((ch, extIdx) => {
+            const pfx = 'lex-ext-' + extIdx;
+            const meta = getPhilologyExtTocMeta(ch, pfx);
+            if (meta) tocExtMeta.push(meta);
+            return renderPhilologyExtCard(ch, pfx);
+          })
+          .filter(Boolean)
+          .join('');
+        if (extCardsHtml) {
+          html += `<div style="margin-bottom:14px;">${extCardsHtml}</div>`;
+        }
         html += `
           <div class="draft-tip-bar">
             <span><span class="draft-badge" style="margin-right:6px;">${esc(t('詞典預標註 Draft', 'Auto-Pre-Gloss Draft'))}</span>${esc(t('下方例句萊比錫標註為自動規則／詞典對齊初稿（Draft），尚未經人工語文學審定（有別於「居庸關西夏語語料庫」的人工審定的語料）。線上支援一鍵複製 Obsidian / LaTeX / Typst；如需自行審校修訂並寫入個人語料庫，請下載本機版 Vyutpatti。', 'Dictionary example glosses below are automated rule-based Drafts (not human-verified; compare human-verified clauses in the Juyongguan Tangut Corpus). Copy Obsidian / LaTeX / Typst online, or install the local desktop app to proofread and save verified entries into your own corpus.'))}</span>
@@ -1989,27 +2008,6 @@
                 .join('')}
             </div>
           </div>`;
-        }
-        const singleCharsToShow = Array.from(
-          new Set(
-            primaryList
-              .map((h) => h.hw)
-              .filter((hw) => Array.from(hw).length === 1 && STATE.cache.philExt && STATE.cache.philExt.byChar.has(hw)),
-          ),
-        ).slice(0, 2);
-        if (singleCharsToShow.length) {
-          const extCardsHtml = singleCharsToShow
-            .map((ch, extIdx) => {
-              const pfx = 'lex-ext-' + extIdx;
-              const meta = getPhilologyExtTocMeta(ch, pfx);
-              if (meta) tocExtMeta.push(meta);
-              return renderPhilologyExtCard(ch, pfx);
-            })
-            .filter(Boolean)
-            .join('');
-          if (extCardsHtml) {
-            html += `<div style="margin-top:16px;">${extCardsHtml}</div>`;
-          }
         }
       } else {
         // Fallback to tgt_data.db words if query was an English gloss
@@ -2066,7 +2064,7 @@
         <div class="lex-dict-layout">
           <div class="lex-toc-mobile-wrap">
             <button type="button" class="lex-toc-mobile-btn" onclick="window.VyutpattiWeb.toggleLexMobileToc()">
-              <span class="lex-toc-head-title">${ICONS.listTree}<span>${esc(t('條目快速導航（韓小忙 · 李範文 · 多維音韻字碼）', 'Entry Outline (Han · Li · Phonology & Codes)'))}</span></span>
+              <span class="lex-toc-head-title">${ICONS.listTree}<span>${esc(t('條目快速導航（音韻快速導覽 · 韓小忙 · 李範文）', 'Entry Outline (Phonology Quick Guide · Han · Li)'))}</span></span>
               <span id="lex-toc-mob-chev">▾</span>
             </button>
             <div id="lex-toc-mob-body" class="lex-toc-mobile-body" style="display:none;">${tocInfo.treeHtml}</div>
@@ -2126,8 +2124,70 @@
     const anchorIds = [];
     let tree = '<div class="lex-toc-tree">';
 
-    // 1. Han Xiaomang entries
-    (opts.hanMeta || []).forEach((item) => {
+    // 1. Phonology Quick Guide (音韻快速導覽) — First slot in Entry Outline
+    (opts.extMeta || []).forEach((item, extIdx) => {
+      const p = item.prefix;
+      anchorIds.push(p);
+      tree += `<div class="lex-toc-group${extIdx > 0 ? ' lex-toc-sep' : ''}">`;
+      tree += `<button type="button" class="lex-toc-btn is-root" data-target="${esc(p)}" style="color:var(--accent);" onclick="window.VyutpattiWeb.lexJump('${esc(p)}')">
+        <span class="lex-toc-trunc">${esc(t('音韻快速導覽', 'Phonology Quick Guide'))}</span>
+        <span class="txg" style="font-size:15px;line-height:1;flex-shrink:0;">${esc(item.ch)}</span>
+      </button>`;
+      tree += `<div class="lex-toc-branch">`;
+      if (item.hasEn) {
+        const id = p + '-en';
+        anchorIds.push(id);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" title="${esc(item.enPreview)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
+          <span class="lex-toc-key" style="color:inherit;">${esc(t('英文釋義', 'English Gloss'))}</span>
+          ${item.enPreview ? `<span class="lex-toc-trunc" style="font-size:10.5px;opacity:0.75;">${esc(trimLexPreview(item.enPreview, 10))}</span>` : ''}
+        </button>`;
+      }
+      if (item.reconCount > 0) {
+        const id = p + '-recon';
+        anchorIds.push(id);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
+          <span class="lex-toc-key" style="color:inherit;">${esc(t('七家擬音', '7-Scholar Recons.'))}</span>
+          <span class="lex-toc-cnt">${item.reconCount}</span>
+        </button>`;
+      }
+      if (item.idCount > 0) {
+        const id = p + '-ids';
+        anchorIds.push(id);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
+          <span class="lex-toc-key" style="color:inherit;">${esc(t('多辭書編號', 'Dictionary IDs'))}</span>
+          <span class="lex-toc-cnt">${item.idCount}</span>
+        </button>`;
+      }
+      if (item.hasTongyin) {
+        const id = p + '-tongyin';
+        anchorIds.push(id);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
+          <span class="lex-toc-key" style="color:inherit;">${esc(t('《同音》', 'Tongyin'))}</span>
+          ${item.tyPreview ? `<span class="lex-toc-cnt">${esc(item.tyPreview)}</span>` : ''}
+        </button>`;
+      }
+      if (item.hasWenhai) {
+        const id = p + '-wenhai';
+        anchorIds.push(id);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
+          <span class="lex-toc-key" style="color:inherit;">${esc(t('《文海寶韻》', 'Wenhai Baoyun'))}</span>
+          ${item.whPreview ? `<span class="lex-toc-cnt">${esc(item.whPreview)}</span>` : ''}
+        </button>`;
+      }
+      if (item.hasCangjie) {
+        const id = p + '-cangjie';
+        anchorIds.push(id);
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
+          <span class="lex-toc-key" style="color:inherit;">${esc(t('西夏倉頡', 'Tangut Cangjie'))}</span>
+          ${item.cjPreview ? `<span class="lex-toc-cnt">${esc(item.cjPreview)}</span>` : ''}
+        </button>`;
+      }
+      tree += `</div></div>`;
+    });
+
+    // 2. Han Xiaomang entries
+    const hasExtBeforeHan = (opts.extMeta || []).length > 0;
+    (opts.hanMeta || []).forEach((item, hIdx) => {
       const p = item.prefix;
       const rec = item.rec || {};
       const d = rec.d || {};
@@ -2136,7 +2196,7 @@
       const edNotes = d.en || [];
       anchorIds.push(p);
 
-      tree += `<div class="lex-toc-group">`;
+      tree += `<div class="lex-toc-group${hasExtBeforeHan || hIdx > 0 ? ' lex-toc-sep' : ''}">`;
       tree += `<button type="button" class="lex-toc-btn is-root" data-target="${esc(p)}" onclick="window.VyutpattiWeb.lexJump('${esc(p)}')">
         <span class="lex-toc-trunc">${esc(t('韓小忙《西夏文詞典》', 'Han Xiaomang Dict.'))}</span>
         <span class="txg" style="font-size:15px;line-height:1;color:var(--accent);flex-shrink:0;">${esc(item.hw)}</span>
@@ -2249,67 +2309,6 @@
         </button>
       </div>`;
     }
-
-    // 4. Extended 6-scholar phonology, IDs, Tongyin, Wenhai Baoyun & Tangut Cangjie
-    (opts.extMeta || []).forEach((item) => {
-      const p = item.prefix;
-      anchorIds.push(p);
-      tree += `<div class="lex-toc-group lex-toc-sep">`;
-      tree += `<button type="button" class="lex-toc-btn is-root" data-target="${esc(p)}" style="color:var(--accent);" onclick="window.VyutpattiWeb.lexJump('${esc(p)}')">
-        <span class="lex-toc-trunc">${esc(t('多維音韻與字碼', 'Phonology & Codes'))}</span>
-        <span class="txg" style="font-size:15px;line-height:1;flex-shrink:0;">${esc(item.ch)}</span>
-      </button>`;
-      tree += `<div class="lex-toc-branch">`;
-      if (item.hasEn) {
-        const id = p + '-en';
-        anchorIds.push(id);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" title="${esc(item.enPreview)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
-          <span class="lex-toc-key" style="color:inherit;">${esc(t('英文釋義', 'English Gloss'))}</span>
-          ${item.enPreview ? `<span class="lex-toc-trunc" style="font-size:10.5px;opacity:0.75;">${esc(trimLexPreview(item.enPreview, 10))}</span>` : ''}
-        </button>`;
-      }
-      if (item.reconCount > 0) {
-        const id = p + '-recon';
-        anchorIds.push(id);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
-          <span class="lex-toc-key" style="color:inherit;">${esc(t('七家擬音', '7-Scholar Recons.'))}</span>
-          <span class="lex-toc-cnt">${item.reconCount}</span>
-        </button>`;
-      }
-      if (item.idCount > 0) {
-        const id = p + '-ids';
-        anchorIds.push(id);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
-          <span class="lex-toc-key" style="color:inherit;">${esc(t('多辭書編號', 'Dictionary IDs'))}</span>
-          <span class="lex-toc-cnt">${item.idCount}</span>
-        </button>`;
-      }
-      if (item.hasTongyin) {
-        const id = p + '-tongyin';
-        anchorIds.push(id);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
-          <span class="lex-toc-key" style="color:inherit;">${esc(t('《同音》', 'Tongyin'))}</span>
-          ${item.tyPreview ? `<span class="lex-toc-cnt">${esc(item.tyPreview)}</span>` : ''}
-        </button>`;
-      }
-      if (item.hasWenhai) {
-        const id = p + '-wenhai';
-        anchorIds.push(id);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
-          <span class="lex-toc-key" style="color:inherit;">${esc(t('《文海寶韻》', 'Wenhai Baoyun'))}</span>
-          ${item.whPreview ? `<span class="lex-toc-cnt">${esc(item.whPreview)}</span>` : ''}
-        </button>`;
-      }
-      if (item.hasCangjie) {
-        const id = p + '-cangjie';
-        anchorIds.push(id);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(id)}" onclick="window.VyutpattiWeb.lexJump('${esc(id)}')">
-          <span class="lex-toc-key" style="color:inherit;">${esc(t('西夏倉頡', 'Tangut Cangjie'))}</span>
-          ${item.cjPreview ? `<span class="lex-toc-cnt">${esc(item.cjPreview)}</span>` : ''}
-        </button>`;
-      }
-      tree += `</div></div>`;
-    });
 
     // 5. Grammar & Corpus when viewing "All"
     if (opts.showAllSections) {
