@@ -973,8 +973,296 @@
     }
   }
 
-  const ALL_LEX_MODES = ['general', 'draw', 'radical', 'similar', 'chinese', 'wenhai', 'chains', 'chart'];
-  const SELF_CONTAINED_MODES = ['wenhai', 'draw', 'chains', 'chart'];
+  const ALL_LEX_MODES = ['general', 'buddhist', 'draw', 'radical', 'similar', 'chinese', 'wenhai', 'chains', 'chart'];
+  const SELF_CONTAINED_MODES = ['buddhist', 'wenhai', 'draw', 'chains', 'chart'];
+
+  const BUD_CAT_META = {
+    deity: { zh: '佛菩薩與聖賢', en: 'Buddhas & Saints', color: '#fbbf24', bg: 'rgba(251,191,36,0.13)' },
+    cosmology: { zh: '天龍八部與世界觀', en: 'Cosmology & Devas', color: '#38bdf8', bg: 'rgba(56,189,248,0.13)' },
+    prajna: { zh: '般若・法相與教理', en: 'Prajñā & Doctrine', color: '#a78bfa', bg: 'rgba(167,139,250,0.13)' },
+    pramana: { zh: '量論・因明與中觀', en: 'Pramāṇa & Madhyamaka', color: '#34d399', bg: 'rgba(52,211,153,0.13)' },
+    tantra: { zh: '密乘・儀軌與實修', en: 'Tantra & Practice', color: '#f472b6', bg: 'rgba(244,114,182,0.13)' },
+    sangha: { zh: '戒律・僧團與法行', en: 'Saṅgha & Ritual', color: '#fb923c', bg: 'rgba(251,146,60,0.13)' },
+    scripture: { zh: '經論名題與文獻', en: 'Scriptures & Texts', color: '#60a5fa', bg: 'rgba(96,165,250,0.13)' },
+    grammar_dharani: { zh: '藏式語法與陀羅尼', en: 'Tibetan Syntax & Dhāraṇī', color: '#2dd4bf', bg: 'rgba(45,212,191,0.13)' },
+  };
+  const BUD_STYLE_META = {
+    'bilingual-pair': { zh: '漢藏雙譯對照', en: 'Sino-Tibetan Pair', color: '#f59e0b', bg: 'rgba(245,158,11,0.16)' },
+    'tibetan-calque': { zh: '藏式意譯詞', en: 'Tibetan Calque', color: '#34d399', bg: 'rgba(52,211,153,0.14)' },
+    'sinitic-loan': { zh: '漢式音譯·直譯', en: 'Sinitic-Based', color: '#7dd3fc', bg: 'rgba(56,189,248,0.14)' },
+    general: { zh: '佛教複合詞', en: 'Buddhist Compound', color: '#c4b5fd', bg: 'rgba(167,139,250,0.13)' },
+  };
+  const BUD_STATE = { query: '', style: 'all', cat: 'all', len: 'all', visible: 36 };
+
+  function normBudPhon(s) {
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[¹²⁰'’`·ˑ\-_.,;:()\[\]{}]/g, '')
+      .replace(/ŋ/g, 'ng')
+      .replace(/ś/g, 's')
+      .replace(/ź/g, 'z')
+      .replace(/ɣ/g, 'g')
+      .replace(/ɨ/g, 'i')
+      .replace(/ə/g, 'e')
+      .toLowerCase()
+      .trim();
+  }
+
+  async function loadBuddhistLexicon() {
+    if (STATE.cache.buddhist) return STATE.cache.buddhist;
+    try {
+      const res = await fetch('./webdata/tangut_buddhist_lexicon.json?v=20261225a');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const raw = await res.json();
+      const entries = Array.isArray(raw.entries) ? raw.entries : [];
+      const byTangut = new Map();
+      const searchIndex = entries.map((e) => {
+        byTangut.set(e.t, e);
+        const rawAll = [e.t, e.zh, e.lit || '', e.tib || '', e.skt || '', e.en || '', e.note || '', ...(e.src || [])].join(' ');
+        return {
+          entry: e,
+          zhNorm: foldZh(rawAll),
+          phonNorm: normBudPhon([e.gx, e.ghc, e.tib || '', e.skt || '', e.en || ''].join(' ')),
+        };
+      });
+      STATE.cache.buddhist = { meta: raw, entries, byTangut, searchIndex };
+      return STATE.cache.buddhist;
+    } catch (err) {
+      console.warn('Buddhist lexicon optional load failed:', err);
+      return null;
+    }
+  }
+
+  function searchBuddhistWeb(q, limit) {
+    const store = STATE.cache.buddhist;
+    if (!store || !q) return [];
+    const rawQ = String(q).trim();
+    if (!rawQ) return [];
+    const qZh = foldZh(rawQ);
+    const qPhon = normBudPhon(rawQ);
+    const isTgt = /[\u{17000}-\u{187FF}\u{18D00}-\u{18D7F}]/u.test(rawQ);
+    const scored = [];
+    for (const item of store.searchIndex) {
+      const e = item.entry;
+      let sc = 0;
+      if (e.t === rawQ) sc = 1000;
+      else if (isTgt && e.t.includes(rawQ)) sc = 600 + (e.t.startsWith(rawQ) ? 80 : 0) - Array.from(e.t).length * 4;
+      else if (isTgt && rawQ.includes(e.t)) sc = 480 + Array.from(e.t).length * 20;
+      else {
+        const zhHead = foldZh(e.zh + ' ' + (e.lit || ''));
+        if (qZh && zhHead === qZh) sc = 900;
+        else if (qZh && zhHead.includes(qZh)) sc = 520 + (zhHead.startsWith(qZh) ? 60 : 0);
+        else if (qPhon.length >= 2 && item.phonNorm.includes(qPhon)) sc = 380;
+        else if (qZh && item.zhNorm.includes(qZh)) sc = 220;
+      }
+      if (sc > 0) {
+        if (e.ma2022) sc += 25;
+        if (!e.inHan) sc += 15;
+        sc += Math.min(e.freq || 1, 40);
+        scored.push({ e, sc });
+      }
+    }
+    scored.sort((a, b) => b.sc - a.sc);
+    return scored.slice(0, limit || 8).map((x) => x.e);
+  }
+
+  function renderBuddhistCardWeb(e, opts) {
+    const compact = Boolean(opts && opts.compact);
+    const store = STATE.cache.buddhist;
+    const cm = BUD_CAT_META[e.cat] || BUD_CAT_META.prajna;
+    const sm = BUD_STYLE_META[e.st] || BUD_STYLE_META.general;
+    const cLen = Array.from(e.t).length;
+    const borderCol = e.ma2022 ? 'rgba(245,158,11,0.32)' : 'var(--border-hairline)';
+    const bgCol = e.ma2022 ? 'rgba(245,158,11,0.045)' : 'rgba(255,255,255,0.025)';
+
+    const pairHtml =
+      e.pair && e.pair.length
+        ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:7px;margin-top:4px;border-top:1px solid rgba(255,255,255,0.06);font-size:11.5px;">
+            <span style="color:#fbbf24;">⇄ ${esc(t('漢藏對照異譯：', 'Paired Variant:'))}</span>
+            ${e.pair
+              .map((pt) => {
+                const pe = store && store.byTangut.get(pt);
+                const sub = pe ? (pe.lit || pe.zh.split('；')[0]) : '';
+                const fn = compact ? `window.VyutpattiWeb.lookup('${esc(pt)}')` : `window.VyutpattiWeb.setBudQuery('${esc(pt)}')`;
+                return `<button type="button" class="mini-act" style="display:inline-flex;align-items:center;gap:5px;border-color:rgba(245,158,11,0.28);background:rgba(245,158,11,0.1);" onclick="${fn}"><span class="txg" style="font-size:15px;color:var(--text-primary);">${esc(pt)}</span>${sub ? `<span style="color:var(--text-secondary);font-size:11px;">${esc(sub)}</span>` : ''}</button>`;
+              })
+              .join('')}
+          </div>`
+        : '';
+
+    const tibSktHtml =
+      e.tib || e.skt || e.en
+        ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px;font-size:11.5px;">
+            ${e.tib ? `<span style="padding:2px 7px;border-radius:6px;background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.24);color:#6ee7b7;font-family:var(--font-mono);"><span style="font-family:var(--font-sans);font-size:10px;opacity:.8;margin-right:4px;">藏</span>${esc(e.tib)}</span>` : ''}
+            ${e.skt ? `<span style="padding:2px 7px;border-radius:6px;background:rgba(167,139,250,0.1);border:1px solid rgba(167,139,250,0.24);color:#c4b5fd;font-style:italic;"><span style="font-style:normal;font-size:10px;opacity:.8;margin-right:4px;">梵</span>${esc(e.skt)}</span>` : ''}
+            ${e.en ? `<span style="color:var(--text-secondary);">${esc(e.en)}</span>` : ''}
+          </div>`
+        : '';
+
+    return `
+      <div style="border-radius:12px;padding:13px 14px;background:${bgCol};border:1px solid ${borderCol};display:flex;flex-direction:column;gap:7px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <span class="txg" style="font-size:${compact ? '23px' : '27px'};line-height:1.05;color:var(--text-primary);">${esc(e.t)}</span>
+            ${renderSpeakBtnHtml(e.t, e.ghc || e.gx || '', { compact: true, label: t('朗讀', 'Speak') })}
+            ${!e.inHan ? `<span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:rgba(52,211,153,0.16);color:#6ee7b7;border:1px solid rgba(52,211,153,0.28);">${esc(t('補錄新詞', 'New'))}</span>` : ''}
+            ${e.ma2022 ? `<span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:rgba(245,158,11,0.18);color:#fbbf24;">${esc(t('麻曉芳 2022', 'Ma 2022'))}</span>` : ''}
+            <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:500;background:${sm.bg};color:${sm.color};">${esc(t(sm.zh, sm.en))}</span>
+            <span style="padding:2px 6px;border-radius:5px;font-size:10px;background:${cm.bg};color:${cm.color};">${esc(t(cm.zh, cm.en))}</span>
+            <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-family:var(--font-mono);background:rgba(255,255,255,0.05);color:var(--text-muted);">${cLen}${esc(t('音節', ' syl'))}</span>
+          </div>
+          <div style="display:inline-flex;gap:5px;flex-shrink:0;">
+            <button type="button" class="mini-act" style="color:var(--accent);" onclick="window.VyutpattiWeb.lookup('${esc(e.t)}')">${esc(t('查辭書', 'Dict'))}</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(e.t)}', this)">${esc(t('複製', 'Copy'))}</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;font-family:var(--font-mono);">
+          ${e.gx ? `<span><span style="color:var(--text-muted);">GX </span><span style="color:var(--accent);">${esc(e.gx)}</span></span>` : ''}
+          ${e.ghc ? `<span><span style="color:var(--text-muted);">GHC </span><span style="color:var(--text-secondary);">${esc(e.ghc)}</span></span>` : ''}
+          ${e.lit ? `<span style="font-family:var(--font-sans);color:#fde68a;">${esc(t('字面：', 'Lit: '))}${esc(e.lit)}</span>` : ''}
+        </div>
+        <div>
+          <div style="font-size:13.5px;font-weight:500;color:var(--text-primary);line-height:1.5;">${esc(e.zh)}</div>
+          ${tibSktHtml}
+        </div>
+        ${pairHtml}
+        ${!compact && e.note ? `<div style="border-radius:8px;padding:7px 10px;background:rgba(231,201,138,0.06);border:1px solid rgba(231,201,138,0.16);font-size:11.5px;color:var(--text-secondary);line-height:1.55;">${esc(e.note)}</div>` : ''}
+        ${!compact && e.ex ? `<div style="border-radius:8px;padding:7px 10px;background:rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.05);font-size:11.5px;"><div class="txg" style="font-size:14.5px;color:var(--text-primary);margin-bottom:3px;">${esc(e.ex.tangut)}</div><div style="color:var(--text-secondary);">${esc(e.ex.chinese)}</div></div>` : ''}
+        ${e.src && e.src.length ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:10.5px;color:var(--text-muted);"><span>${esc(t('出處：', 'Source:'))}</span>${e.src.slice(0, compact ? 2 : 4).map((s) => `<span style="padding:1px 6px;border-radius:4px;background:rgba(255,255,255,0.04);">${esc(s)}</span>`).join('')}</div>` : ''}
+      </div>`;
+  }
+
+  function renderBuddhistWorkspace(outEl) {
+    const store = STATE.cache.buddhist;
+    if (!store) {
+      outEl.innerHTML = `<div class="empty-state">${esc(t('正在載入《西夏語佛教詞彙庫》…', 'Loading Tangut Buddhist Lexicon…'))}</div>`;
+      loadBuddhistLexicon().then(() => {
+        if (STATE.lexMode === 'buddhist') renderBuddhistWorkspace(outEl);
+      });
+      return;
+    }
+    const meta = store.meta;
+    const q = BUD_STATE.query.trim();
+    const qZh = foldZh(q);
+    const qPhon = normBudPhon(q);
+    const isTgt = /[\u{17000}-\u{187FF}\u{18D00}-\u{18D7F}]/u.test(q);
+
+    const matched = [];
+    for (const item of store.searchIndex) {
+      const e = item.entry;
+      if (BUD_STATE.style === 'ma2022' && !e.ma2022) continue;
+      if (BUD_STATE.style === 'new' && e.inHan) continue;
+      if (!['all', 'ma2022', 'new'].includes(BUD_STATE.style) && e.st !== BUD_STATE.style) continue;
+      if (BUD_STATE.cat !== 'all' && e.cat !== BUD_STATE.cat) continue;
+      const cLen = Array.from(e.t).length;
+      if (BUD_STATE.len === '2' && cLen !== 2) continue;
+      if (BUD_STATE.len === '3' && cLen !== 3) continue;
+      if (BUD_STATE.len === '4+' && cLen < 4) continue;
+      let sc = 0;
+      if (!q) {
+        sc = (e.ma2022 ? 500 : 0) + (!e.inHan ? 40 : 0) + Math.min(e.freq || 1, 100);
+      } else if (e.t === q) sc = 2000;
+      else if (isTgt && e.t.includes(q)) sc = 1200 + (e.t.startsWith(q) ? 100 : 0);
+      else if (isTgt && q.includes(e.t)) sc = 900;
+      else if (qZh && item.zhNorm.includes(qZh)) sc = foldZh(e.zh + ' ' + (e.lit || '')).includes(qZh) ? 1000 : 600;
+      else if (qPhon.length >= 2 && item.phonNorm.includes(qPhon)) sc = 700;
+      else continue;
+      matched.push({ e, sc });
+    }
+    if (q) matched.sort((a, b) => b.sc - a.sc);
+    const list = matched.map((x) => x.e);
+    const visible = list.slice(0, BUD_STATE.visible);
+
+    const styleTabs = [
+      ['all', t(`全部 (${meta.totalEntries})`, `All (${meta.totalEntries})`)],
+      ['ma2022', t(`麻曉芳 2022 專題 (${meta.ma2022Entries})`, `Ma 2022 (${meta.ma2022Entries})`)],
+      ['bilingual-pair', t('漢藏雙譯對照', 'Sino-Tibetan Pairs')],
+      ['tibetan-calque', t('藏式意譯詞', 'Tibetan Calques')],
+      ['sinitic-loan', t('漢式音譯·直譯', 'Sinitic-Based')],
+      ['new', t(`韓氏未收補錄 (${meta.newNotInHan})`, `New / Not in Han (${meta.newNotInHan})`)],
+    ];
+    const quickChips = [
+      ['出有壞 𗯵𘟣𗰛', '𗯵𘟣𗰛'],
+      ['金剛 𗍥𘟙', '金剛'],
+      ['比丘 𗩴𗄈', '比丘'],
+      ['阿修羅', '阿修羅'],
+      ['空行母', '空行'],
+      ['秘密主', '秘密主'],
+      ['正理 tshad ma', '正理'],
+      ['明滿 𗭼𘏋', '明滿'],
+    ];
+    const catsHtml = Object.keys(BUD_CAT_META)
+      .filter((k) => (meta.categories && meta.categories[k]) > 0)
+      .map((k) => {
+        const cm = BUD_CAT_META[k];
+        const act = BUD_STATE.cat === k;
+        return `<button type="button" class="mini-act" style="${act ? `background:${cm.bg};border-color:${cm.color};color:${cm.color};` : ''}" onclick="window.VyutpattiWeb.setBudCat('${k}')">${esc(t(cm.zh, cm.en))} (${meta.categories[k]})</button>`;
+      })
+      .join('');
+
+    const html = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="border-radius:14px;padding:14px 16px;background:rgba(245,158,11,0.055);border:1px solid rgba(245,158,11,0.26);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="flex:1;min-width:260px;">
+            <div style="font-size:14.5px;font-weight:600;color:var(--accent);margin-bottom:4px;">${esc(t('《西夏語佛教詞彙庫》——佛教複合詞與漢藏雙軌術語專庫', 'Tangut Buddhist Lexicon — Polysyllabic Compounds & Sino-Tibetan Terminology'))}</div>
+            <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;">${esc(t('針對以世俗文獻為主之傳統詞典的盲區，系統整理自西夏佛典語料、多語平行對勘本與麻曉芳（2022）〈漢藏佛教融合背景下西夏佛經的藏式特徵〉，收錄 802 條多音節佛教複合詞與漢藏雙譯對照。', 'Bridges the secular bias in traditional Tangut dictionaries by indexing 802 polysyllabic Buddhist compounds from Buddhist corpora, multilingual parallels, and Ma Xiaofang (2022).'))}</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;font-family:var(--font-mono);font-size:11px;">
+            <span class="micro-badge" style="color:var(--text-primary);">${esc(t('共 ', ''))}${meta.totalEntries}${esc(t(' 詞條', ' terms'))}</span>
+            <span class="micro-badge" style="background:rgba(52,211,153,0.14);color:#6ee7b7;">${esc(t('補錄新詞 ', 'New '))}${meta.newNotInHan}</span>
+            <span class="micro-badge" style="background:rgba(245,158,11,0.16);color:#fbbf24;">${esc(t('麻曉芳 2022 · ', 'Ma 2022 · '))}${meta.ma2022Entries}</span>
+            <span class="micro-badge" style="background:rgba(167,139,250,0.14);color:#c4b5fd;">${esc(t('藏 ', 'Tib '))}${meta.withTibetan} · ${esc(t('梵 ', 'Skt '))}${meta.withSanskrit}</span>
+          </div>
+        </div>
+
+        <div class="lex-search-card" style="display:block;">
+          <div class="lex-input-shell" style="display:flex;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="bud-search-input" class="txg" type="search" value="${esc(BUD_STATE.query)}" placeholder="${esc(t('檢索西夏文佛教複合詞（如 𗯵𘟣𗰛、𗍥𘟙）、漢文術語（如 出有壞、空行母、秘密主）、藏文 Wylie（如 bcom ldan、rdo rje）、梵文（如 vajra）或擬音…', 'Search Tangut Buddhist compounds, Chinese terms, Tibetan Wylie, Sanskrit IAST, or GX/GHC readings…'))}" oninput="window.VyutpattiWeb.setBudQuery(this.value, true)" />
+            ${q ? `<button type="button" class="mini-act" onclick="window.VyutpattiWeb.setBudQuery('')">✕</button>` : ''}
+          </div>
+          <div class="quick-row" style="display:flex;margin-top:8px;">
+            <span>${esc(t('常用檢索：', 'Quick:'))}</span>
+            ${quickChips.map(([lb, qv]) => `<button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.setBudQuery('${esc(qv)}')">${esc(lb)}</button>`).join('')}
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:11.5px;">
+            <span style="color:var(--text-muted);">${esc(t('譯經體系：', 'Tradition:'))}</span>
+            ${styleTabs.map(([id, lb]) => `<button type="button" class="mini-act ${BUD_STATE.style === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setBudStyle('${id}')">${esc(lb)}</button>`).join('')}
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:11px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">
+              <span style="color:var(--text-muted);">${esc(t('佛學門類：', 'Domain:'))}</span>
+              <button type="button" class="mini-act ${BUD_STATE.cat === 'all' ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setBudCat('all')">${esc(t('全部門類', 'All'))}</button>
+              ${catsHtml}
+            </div>
+            <div style="display:inline-flex;align-items:center;gap:4px;">
+              <span style="color:var(--text-muted);">${esc(t('字長：', 'Len:'))}</span>
+              ${[['all', t('全部', 'All')], ['2', t('2字', '2')], ['3', t('3字', '3')], ['4+', t('4+字', '4+')]].map(([id, lb]) => `<button type="button" class="mini-act ${BUD_STATE.len === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setBudLen('${id}')">${esc(lb)}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text-muted);">
+          <span>${esc(t(`符合條件的佛教詞條：${list.length} 條`, `Matching Buddhist entries: ${list.length}`))}</span>
+          ${q || BUD_STATE.style !== 'all' || BUD_STATE.cat !== 'all' || BUD_STATE.len !== 'all' ? `<button type="button" class="mini-act" style="color:var(--accent);" onclick="window.VyutpattiWeb.budReset()">${esc(t('重設篩選', 'Reset'))}</button>` : ''}
+        </div>
+
+        ${
+          visible.length === 0
+            ? `<div class="empty-state">${esc(t('查無符合條件的西夏語佛教詞條，請更換關鍵字或重設篩選。', 'No matching Buddhist entries found.'))}</div>`
+            : `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;">${visible.map((e) => renderBuddhistCardWeb(e, { compact: false })).join('')}</div>`
+        }
+
+        ${
+          list.length > visible.length
+            ? `<div style="text-align:center;padding-top:6px;"><button type="button" class="btn-glass" onclick="window.VyutpattiWeb.budMore()">${esc(t(`載入更多佛教詞條（已顯示 ${visible.length} / ${list.length}）`, `Load more (${visible.length} / ${list.length})`))}</button></div>`
+            : ''
+        }
+      </div>`;
+
+    outEl.innerHTML = html;
+  }
 
   async function loadPhilologyExt() {
     if (STATE.cache.philExt) return STATE.cache.philExt;
@@ -1306,7 +1594,7 @@
         statusEl.textContent = t('正在載入韓小忙《西夏文詞典》（25,209 詞條）、李範文《簡明夏漢字典》、《文海》索引與 742 部件…', 'Loading Han Xiaomang (25,209), Li Fanwen, Wenhai (3,070) & 742-radical index…');
       }
       try {
-        await Promise.all([loadHanIndex(), loadRadicals(), loadChars(), loadWords(), loadCorpus(), loadWenhai(), loadPhilologyExt()]);
+        await Promise.all([loadHanIndex(), loadRadicals(), loadChars(), loadWords(), loadCorpus(), loadWenhai(), loadPhilologyExt(), loadBuddhistLexicon()]);
         lexReady = true;
         updateReadyStatusText();
       } catch (err) {
@@ -1670,11 +1958,17 @@
     const searchCard = document.querySelector('#view-lexicon .lex-search-card');
     const inputShell = document.querySelector('#view-lexicon .lex-input-shell');
     const quickRow = document.querySelector('#view-lexicon .quick-row');
-    const hideWholeCard = ['wenhai', 'chains', 'chart'].includes(STATE.lexMode);
+    const hideWholeCard = ['buddhist', 'wenhai', 'chains', 'chart'].includes(STATE.lexMode);
     const hideSearch = SELF_CONTAINED_MODES.includes(STATE.lexMode);
     if (searchCard) searchCard.style.display = hideWholeCard ? 'none' : '';
     if (inputShell) inputShell.style.display = hideSearch ? 'none' : '';
     if (quickRow) quickRow.style.display = hideSearch ? 'none' : '';
+
+    /* --- Mode 1b: 《西夏語佛教詞彙庫》 Tangut Buddhist Lexicon --- */
+    if (STATE.lexMode === 'buddhist') {
+      renderBuddhistWorkspace(outEl);
+      return;
+    }
 
     /* --- Mode 5: Wenhai (《文海》) Facsimile Lookup & 97-Rhyme Browser --- */
     if (STATE.lexMode === 'wenhai') {
@@ -2054,6 +2348,19 @@
     let hasDictOutline = false;
 
     if (showDict) {
+      const budHits = searchBuddhistWeb(rawQ, 6);
+      if (budHits.length) {
+        html += `
+          <div style="border-radius:14px;padding:13px 14px;margin-bottom:16px;background:rgba(245,158,11,0.045);border:1px solid rgba(245,158,11,0.26);">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+              <div style="font-size:13px;font-weight:600;color:#fbbf24;">✦ ${esc(t(`《西夏語佛教詞彙庫》匹配（${budHits.length} 條佛教複合詞／漢藏雙譯）`, `Tangut Buddhist Lexicon Matches (${budHits.length})`))}</div>
+              <button type="button" class="mini-act" style="color:#fbbf24;" onclick="window.VyutpattiWeb.openBuddhistWith('${esc(rawQ)}')">${esc(t('在《西夏語佛教詞彙庫》中檢索更多 →', 'Explore in Buddhist Lexicon →'))}</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;">
+              ${budHits.map((b) => renderBuddhistCardWeb(b, { compact: true })).join('')}
+            </div>
+          </div>`;
+      }
       const hanCards = [];
       const liCards = [];
       let topHanScan = '';
@@ -2160,7 +2467,7 @@
             }
             html += '</div>';
           }
-        } else {
+        } else if (!searchBuddhistWeb(rawQ, 1).length) {
           html += `<div class="empty-state">${esc(t('詞典中未找到「' + rawQ + '」的直接詞條。', 'No direct dictionary entry found for "' + rawQ + '".'))}</div>`;
         }
       }
@@ -4882,6 +5189,63 @@
       STATE.lexMode = mode;
       syncLexModeButtons(mode);
       runLexiconSearch();
+    },
+    openBuddhistWith: function (q) {
+      BUD_STATE.query = String(q || '');
+      BUD_STATE.style = 'all';
+      BUD_STATE.cat = 'all';
+      BUD_STATE.len = 'all';
+      BUD_STATE.visible = 36;
+      STATE.lexMode = 'buddhist';
+      syncLexModeButtons('buddhist');
+      runLexiconSearch();
+    },
+    setBudQuery: function (q, keepFocus) {
+      BUD_STATE.query = String(q || '');
+      BUD_STATE.visible = 36;
+      const outEl = document.getElementById('lex-results');
+      if (outEl) {
+        renderBuddhistWorkspace(outEl);
+        if (keepFocus) {
+          const inp = document.getElementById('bud-search-input');
+          if (inp) {
+            inp.focus();
+            inp.setSelectionRange(inp.value.length, inp.value.length);
+          }
+        }
+      }
+    },
+    setBudStyle: function (st) {
+      BUD_STATE.style = st;
+      BUD_STATE.visible = 36;
+      const outEl = document.getElementById('lex-results');
+      if (outEl) renderBuddhistWorkspace(outEl);
+    },
+    setBudCat: function (cat) {
+      BUD_STATE.cat = cat;
+      BUD_STATE.visible = 36;
+      const outEl = document.getElementById('lex-results');
+      if (outEl) renderBuddhistWorkspace(outEl);
+    },
+    setBudLen: function (len) {
+      BUD_STATE.len = len;
+      BUD_STATE.visible = 36;
+      const outEl = document.getElementById('lex-results');
+      if (outEl) renderBuddhistWorkspace(outEl);
+    },
+    budMore: function () {
+      BUD_STATE.visible += 40;
+      const outEl = document.getElementById('lex-results');
+      if (outEl) renderBuddhistWorkspace(outEl);
+    },
+    budReset: function () {
+      BUD_STATE.query = '';
+      BUD_STATE.style = 'all';
+      BUD_STATE.cat = 'all';
+      BUD_STATE.len = 'all';
+      BUD_STATE.visible = 36;
+      const outEl = document.getElementById('lex-results');
+      if (outEl) renderBuddhistWorkspace(outEl);
     },
     setLexSection: function (sec) {
       STATE.lexSection = sec;
