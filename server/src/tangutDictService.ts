@@ -782,6 +782,7 @@ export function searchTangutDictEntries(params?: {
         examples = [];
       }
       const hw = String(r.headword || '');
+      const richDetail = richEnabled ? parseRichDetailJson(r.rich_detail_json) : undefined;
       return {
         id: Number(r.id),
         headword: hw,
@@ -793,18 +794,53 @@ export function searchTangutDictEntries(params?: {
         fourCorner: String(r.four_corner || ''),
         strokes: String(r.strokes || ''),
         chineseTrans: String(r.chinese_trans || ''),
-        glossSummary: String(r.gloss_summary || ''),
+        glossSummary: resolveChineseGlossSummary(String(r.gloss_summary || ''), richDetail),
         shapeNote: String(r.shape_note || ''),
         phonNote: String(r.phon_note || ''),
         sourcePage: String(r.source_page || ''),
         exampleCount: Number(r.example_count || 0),
         examples,
-        richDetail: richEnabled ? parseRichDetailJson(r.rich_detail_json) : undefined,
+        richDetail,
         liPages: getLiPagesForHeadword(hw),
         hanPages: getHanPagesForHeadword(hw),
       };
     }),
   };
+}
+
+const TANGUT_LEADING_RE = /^[\u{17000}-\u{18D7F}]/u;
+const TANGUT_ANY_RE = /[\u{17000}-\u{18D7F}]/u;
+
+function resolveChineseGlossSummary(rawGloss: string, richDetail?: TangutDictRichDetail): string {
+  const gs = (rawGloss || '').trim();
+  if (!gs || !TANGUT_LEADING_RE.test(gs)) return gs;
+  if (richDetail && Array.isArray(richDetail.senses)) {
+    for (const sn of richDetail.senses) {
+      const txt = String(sn?.text || '').split('■')[0].trim();
+      if (!txt) continue;
+      let s = txt.replace(/^[\u{17000}-\u{18D7F}\s×□○·\-—：:]+/u, '').trim();
+      const nextTxg = s.search(TANGUT_ANY_RE);
+      if (nextTxg > 0) s = s.slice(0, nextTxg).trim();
+      s = s
+        .replace(/[（(](?:合编|合編|同音|文海|掌中珠|类林|類林|碎金|杂字|雜字|夏汉|夏漢|立[①-⑳]|[0-9]+\.[0-9]+[ab]?)[^）)]*[）)]/g, '')
+        .trim();
+      const m = s.match(/^[（(]([^）)]{1,10})[）)]\s*(.+)$/);
+      if (m) {
+        const headZh = m[1].trim();
+        const bodyZh = m[2].replace(/^[\u{17000}-\u{18D7F}\s×□]+/u, '').split('。')[0].replace(/[。；;，,\s]+$/, '').trim();
+        if (headZh && !TANGUT_LEADING_RE.test(headZh)) {
+          return (bodyZh ? `${headZh}：${bodyZh}` : headZh).slice(0, 40);
+        }
+      }
+      const clean = s.split('。')[0].replace(/[。；;，,\s]+$/, '').trim();
+      if (clean && !TANGUT_LEADING_RE.test(clean)) return clean.slice(0, 40);
+    }
+  }
+  const nonTxgParts = gs
+    .split(/[；;]/)
+    .map((p) => p.trim())
+    .filter((p) => p && !TANGUT_LEADING_RE.test(p));
+  return nonTxgParts.length ? nonTxgParts.join('；').slice(0, 40) : gs;
 }
 
 export function getLiFanwenPagePng(pageId: string): Buffer | null {
