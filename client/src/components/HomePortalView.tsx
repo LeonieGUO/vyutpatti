@@ -267,18 +267,6 @@ export function HomePortalView({
       onClick: onEnterTangutGloss,
     },
     {
-      id: 'syntax-workbench',
-      title: t('UD 句法與依存樹', 'UD Syntax & Trees'),
-      description: t(
-        'Grew-match 句法檢索、佛經統計與 SVG 依存樹',
-        'Grew-match queries, sūtra stats & SVG trees',
-      ),
-      meta: 'UD_Tangut-MiCA · 503',
-      icon: GitBranch,
-      accentDot: '#a78bfa',
-      onClick: onEnterSyntaxWorkbench,
-    },
-    {
       id: 'tangut-catalog',
       title: t('存世西夏文獻總目', 'Extant Tangut Catalogs'),
       description: t(
@@ -316,6 +304,18 @@ export function HomePortalView({
       icon: Type,
       accentDot: '#38bdf8',
       onClick: onEnterTangutConverter,
+    },
+    {
+      id: 'syntax-workbench',
+      title: t('UD 句法與依存樹', 'UD Syntax & Trees'),
+      description: t(
+        'Grew-match 句法檢索、佛經統計與 SVG 依存樹',
+        'Grew-match queries, sūtra stats & SVG trees',
+      ),
+      meta: 'UD_Tangut-MiCA · 503',
+      icon: GitBranch,
+      accentDot: '#a78bfa',
+      onClick: onEnterSyntaxWorkbench,
     },
     {
       id: 'other-gloss',

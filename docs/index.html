@@ -4244,8 +4244,8 @@
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
                 <p class="card-desc">
-                  <span class="zh-only">多語言論文與專著精讀，內建萊比錫逐詞標註、同步腳註與 HMST 引著規範；線上附 Ma (2025) 完整雙語測試文獻。</span>
-                  <span class="en-only">Close reading of multilingual papers with built-in Leipzig glossing, synced footnotes &amp; HMST standards; includes full Ma (2025) demo.</span>
+                  <span class="zh-only">多語言論文與專著精讀，內建萊比錫逐詞標註、同步腳註與 HMST 引著規範；線上附 Ma (2025) 完整雙語測試文獻與西夏語 OCR 模型入口。</span>
+                  <span class="en-only">Close reading of multilingual papers with built-in Leipzig glossing, synced footnotes &amp; HMST standards; includes full Ma (2025) demo &amp; Tangut OCR suite link.</span>
                 </p>
               </div>
               <div class="card-foot">
@@ -4330,27 +4330,6 @@
               </div>
             </button>
 
-            <!-- 5. UD Syntax Workbench (Desktop) -->
-            <a class="portal-tool-card" href="https://github.com/LeonieGUO/vyutpatti#5-universal-dependencies-syntax-search-statistics-tree-visualization--cross-linguistic-typology" target="_blank" rel="noopener">
-              <div class="card-icon" style="color:#a78bfa">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
-              </div>
-              <div class="portal-tool-body">
-                <div class="portal-tool-head">
-                  <h3><span class="zh-only">UD 句法與依存樹</span><span class="en-only">UD Syntax &amp; Trees</span></h3>
-                  <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-                </div>
-                <p class="portal-tool-desc">
-                  <span class="zh-only">Grew-match 句法檢索、佛經統計對比與 SVG／LaTeX 依存樹視覺化。</span>
-                  <span class="en-only">Grew-match structural queries, dual-sūtra stats &amp; SVG/LaTeX dependency trees.</span>
-                </p>
-                <div class="portal-tool-meta">
-                  <span><span class="zh-only">本機完整版</span><span class="en-only">Desktop App</span></span>
-                  <span>UD_Tangut-MiCA</span>
-                </div>
-              </div>
-            </a>
-
             <!-- 6. Extant Tangut Manuscripts Search (Unified 9 Catalogs!) -->
             <button type="button" class="portal-tool-card" onclick="window.VyutpattiWeb.show('catalog')">
               <div class="card-icon" style="color:#f472b6">
@@ -4413,6 +4392,27 @@
                 </div>
               </div>
             </button>
+
+            <!-- 5. UD Syntax Workbench (Desktop) -->
+            <a class="portal-tool-card" href="https://github.com/LeonieGUO/vyutpatti#5-universal-dependencies-syntax-search-statistics-tree-visualization--cross-linguistic-typology" target="_blank" rel="noopener">
+              <div class="card-icon" style="color:#a78bfa">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+              </div>
+              <div class="portal-tool-body">
+                <div class="portal-tool-head">
+                  <h3><span class="zh-only">UD 句法與依存樹</span><span class="en-only">UD Syntax &amp; Trees</span></h3>
+                  <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+                </div>
+                <p class="portal-tool-desc">
+                  <span class="zh-only">Grew-match 句法檢索、佛經統計對比與 SVG／LaTeX 依存樹視覺化。</span>
+                  <span class="en-only">Grew-match structural queries, dual-sūtra stats &amp; SVG/LaTeX dependency trees.</span>
+                </p>
+                <div class="portal-tool-meta">
+                  <span><span class="zh-only">本機完整版</span><span class="en-only">Desktop App</span></span>
+                  <span>UD_Tangut-MiCA</span>
+                </div>
+              </div>
+            </a>
 
             <!-- 9. Sanskrit & Classical Tibetan (Desktop) -->
             <a class="portal-tool-card" href="https://github.com/LeonieGUO/vyutpatti#2-automated-leipzig-interlinear-glossing--local-fine-tuned-tangut-nlp-model" target="_blank" rel="noopener">
@@ -5465,11 +5465,42 @@ npm start
                   <a class="vr-pill-btn is-emerald" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener" title="下載本機完整版即可自行匯入 PDF/PPT/Word 進行零 Token 處理">
                     <span class="zh-only">零 Token 處理（本機版）</span><span class="en-only">Zero-Token (Desktop)</span>
                   </a>
+                  <a class="vr-pill-btn is-accent" href="https://github.com/LeonieGUO/vyutpatti-tangut-ocr" target="_blank" rel="noopener noreferrer" title="前往 Vyutpatti-Tangut-OCR 開源西夏文 OCR 模型倉庫">
+                    <span class="zh-only">西夏語 OCR 模型 ↗</span><span class="en-only">Tangut OCR Model ↗</span>
+                  </a>
                   <div class="reader-search-wrap">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                     <input id="reader-search" class="txg" type="search" placeholder="檢索本文（Atisa、阿底峽、Inv. 871、𗥃）…" data-ph-zh="檢索本文（Atisa、阿底峽、Inv. 871、𗥃）…" data-ph-en="Search paper (Atisa, Inv. 871, Bio B, 𗥃)…" oninput="window.VyutpattiWeb.renderReader()" />
                   </div>
                 </div>
+              </div>
+
+              <!-- Companion Open-Source Tangut OCR Model Callout -->
+              <div class="glass-box" style="margin:12px 0 14px;padding:13px 16px;border-color:rgba(231,201,138,0.26);background:rgba(231,201,138,0.045);">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="reader-badge" style="color:var(--accent);border-color:rgba(231,201,138,0.4);background:rgba(231,201,138,0.12);font-weight:600;">Vyutpatti-Tangut-OCR</span>
+                    <strong style="font-size:13px;color:var(--text-primary);">
+                      <span class="zh-only">配套開源西夏語專用 OCR 模型（四行對譯混排 ＋ 西夏文草書）</span>
+                      <span class="en-only">Companion Open-Source Tangut OCR Suite (Four-Line Interlinear Layouts + Cursive Manuscripts)</span>
+                    </strong>
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                    <a class="vr-pill-btn is-accent" href="https://github.com/LeonieGUO/vyutpatti-tangut-ocr" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+                      <span class="zh-only">GitHub 模型倉庫 ↗</span><span class="en-only">GitHub Repo ↗</span>
+                    </a>
+                    <a class="vr-pill-btn" href="https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+                      <span>Hugging Face ↗</span>
+                    </a>
+                    <a class="vr-pill-btn" href="https://huggingface.co/XiajieGuo/vyutpatti-tangut-vlm-ocr-3b" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+                      <span>VLM-OCR-3B ↗</span>
+                    </a>
+                  </div>
+                </div>
+                <p style="margin:0;font-size:12.2px;line-height:1.65;color:var(--text-secondary);">
+                  <span class="zh-only">核心優勢：① <strong>專攻現代西夏學出版物混排</strong>——針對社科院等現代西夏學專著與論文中常見的<strong>「四行對譯」法</strong>／三行對照（西夏文＋構擬音標＋逐詞直譯＋漢譯）複雜混排表格進行專項訓練（<code>cass-table-v1</code>），可直接輸出結構化萊比錫（Leipzig）與 LaTeX 格式，方便直接匯入文本閱讀器精讀；② <strong>西夏文草書寫本專項訓練</strong>——針對黑水城等出土<strong>西夏文草書寫本</strong>訓練零遺忘殘差辨識模型（<code>cursive-v2</code>），大幅提升草書寫本字形辨識率並兼顧刻本與現代印刷體。</span>
+                  <span class="en-only">Key Strengths: (1) <strong>Modern Tangutology Mixed-Script Layouts</strong> — specially trained on complex <strong>four-line / three-line interlinear ("四行對譯")</strong> mixed-script tables in CASS and modern Tangut scholarship (<code>cass-table-v1</code>), exporting structured Leipzig &amp; LaTeX ready for this reader; (2) <strong>Cursive Tangut Manuscript Training</strong> — includes a zero-forgetting residual OCR adapter trained on Khara-Khoto &amp; BabelStone <strong>cursive Tangut manuscripts</strong> (<code>cursive-v2</code>), substantially boosting cursive recognition while preserving printed/woodblock accuracy.</span>
+                </p>
               </div>
 
               <div id="reader-status" class="ws-status" style="margin-bottom:10px;"></div>
