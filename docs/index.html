@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vyutpatti · ཚིག་དོན་རིག་པ། — Online Tangut Dictionary, IME, Font Converter &amp; Digital Philology Workbench</title>
-  <meta name="description" content="Vyutpatti is an open-source digital philology workbench centered on Tangut (Xixia) studies &amp; linguistics: online Tangut dictionary lookup (Han Xiaomang 25,209 + Li Fanwen 4,505 entries, 742 radicals &amp; 18,043 compounds), Extant Tangut Manuscripts Search (27,058 cross-catalog entries), browser Unicode Tangut IME, V1.5 font converter, verified Leipzig gloss corpus, and a local citation-grounded research knowledge base with Classical Tibetan &amp; Sanskrit comparative reading support (HMST 2026). 線上即用西夏語辭書查詢、存世西夏文獻檢索、西夏文輸入法、字體轉碼器與萊比錫語料庫。" />
-  <meta name="keywords" content="Vyutpatti, Tangut dictionary, 西夏文詞典, 西夏語辭書查詢, Tangut IME, 西夏文輸入法, Tangut font converter, 西夏字體轉換, Tangut, Xixia, 西夏文, 西夏語, Classical Tibetan, Sanskrit, Buddhist Studies, Leipzig Glossing Rules, 萊比錫標注, Universal Dependencies, HMST, LeonieGUO" />
+  <meta name="description" content="Vyutpatti is an open-source digital philology workbench centered on Tangut (Xixia) studies &amp; linguistics: online Tangut Lexicon &amp; Verbinator (Han Xiaomang 25,209 + Li Fanwen 4,505 + Buddhist Lexicon 802 + Verbinator 617 entries, 742 radicals &amp; 18,043 compounds), Extant Tangut Manuscripts Search (27,058 cross-catalog entries), browser Unicode Tangut IME, V1.5 font converter, verified Leipzig gloss corpus, and a local citation-grounded research knowledge base with Classical Tibetan &amp; Sanskrit comparative reading support (HMST 2026). 線上即用西夏語字詞檢索（辭書・佛教術語・Verbinator 動詞檢索）、存世西夏文獻檢索、西夏文輸入法、字體轉碼器與萊比錫語料庫。" />
+  <meta name="keywords" content="Vyutpatti, Tangut dictionary, Tangut Verbinator, 西夏文詞典, 西夏語字詞檢索, 西夏語佛教詞彙庫, 西夏語動詞檢索, Tangut IME, 西夏文輸入法, Tangut font converter, 西夏字體轉換, Tangut, Xixia, 西夏文, 西夏語, Classical Tibetan, Sanskrit, Buddhist Studies, Leipzig Glossing Rules, 萊比錫標注, Universal Dependencies, HMST, LeonieGUO" />
   <meta name="author" content="Xiajie Guo (LeonieGUO)" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://leonieguo.github.io/vyutpatti/" />
@@ -23,7 +23,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Vyutpatti" />
   <meta property="og:title" content="Vyutpatti — Online Tangut Dictionary, IME, Font Converter &amp; Philological Workbench" />
-  <meta property="og:description" content="Instant browser Tangut dictionary (29,714 Han &amp; Li entries + 742 radicals), Khara-Khoto Catalog 2024 (19,974 shelfmarks), Four-Corner &amp; phonetic IME, V1.5 font converter, and verified Leipzig gloss corpus." />
+  <meta property="og:description" content="Instant browser Tangut Lexicon &amp; Verbinator (31,133 entries across Han, Li, Buddhist terms &amp; verbs + 742 radicals), Khara-Khoto Catalog 2024 (19,974 shelfmarks), Four-Corner &amp; phonetic IME, V1.5 font converter, and verified Leipzig gloss corpus." />
   <meta property="og:url" content="https://leonieguo.github.io/vyutpatti/" />
   <meta property="og:image" content="https://leonieguo.github.io/vyutpatti/og-cover.jpg" />
   <meta property="og:locale" content="en_US" />
@@ -32,7 +32,7 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Vyutpatti — Online Tangut Dictionary, IME &amp; Philological Workbench" />
-  <meta name="twitter:description" content="Instant Tangut lexicon lookup (29,714 Han &amp; Li entries + 742 radicals), Khara-Khoto Catalog 2024, online Unicode IME, V1.5 font converter, and verified Leipzig gloss corpus." />
+  <meta name="twitter:description" content="Instant Tangut Lexicon &amp; Verbinator (31,133 entries across Han, Li, Buddhist terms &amp; verbs + 742 radicals), Khara-Khoto Catalog 2024, online Unicode IME, V1.5 font converter, and verified Leipzig gloss corpus." />
   <meta name="twitter:image" content="https://leonieguo.github.io/vyutpatti/og-cover.jpg" />
 
   <!-- Google Fonts: Cormorant Garamond, Inter, Noto Serif Tibetan & Tangut -->
@@ -4137,7 +4137,7 @@
             <span class="zh-only">閱讀器</span><span class="en-only">Reader</span>
           </button>
           <button type="button" id="nav-lexicon" onclick="window.VyutpattiWeb.show('lexicon');window.VyutpattiNav.close();">
-            <span class="zh-only">西夏辭書查詢</span><span class="en-only">Lexicon</span>
+            <span class="zh-only">西夏字詞檢索</span><span class="en-only">Lexicon</span>
           </button>
           <button type="button" id="nav-ime" onclick="window.VyutpattiWeb.show('ime');window.VyutpattiNav.close();">
             <span class="zh-only">線上輸入法</span><span class="en-only">Tangut IME</span>
@@ -4215,7 +4215,7 @@
 
           <div class="hero-actions">
             <button type="button" class="btn-glass primary" onclick="window.VyutpattiWeb.show('lexicon')">
-              <span class="zh-only">立即線上查詞（29,714 條）</span><span class="en-only">Open Live Lexicon (29,714)</span>
+              <span class="zh-only">立即線上查詞（31,133 條）</span><span class="en-only">Open Live Lexicon (31,133)</span>
             </button>
             <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.show('reader')">
               <span class="zh-only">閱讀器體驗（Ma 2025）</span><span class="en-only">Reader Demo (Ma 2025)</span>
@@ -4289,20 +4289,20 @@
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
                     </div>
                     <div class="card-titles">
-                      <h2><span class="zh-only">西夏語辭書查詢</span><span class="en-only">Tangut Lexicon Lookup</span></h2>
-                      <div class="card-sub"><span class="zh-only">韓 25,209 · 李 4,505 · 文海 3,070 · 742 部首</span><span class="en-only">Han 25,209 · Li 4,505 · Wenhai 3,070 · 742 Radicals</span></div>
+                      <h2><span class="zh-only">西夏語字詞檢索</span><span class="en-only">Tangut Lexicon &amp; Verbinator</span></h2>
+                      <div class="card-sub"><span class="zh-only">韓 25,209 · 李 4,505 · 佛教 802 · 動詞 617 · 文海 3,070</span><span class="en-only">Han 25,209 · Li 4,505 · Buddhist 802 · Verbs 617 · Wenhai 3,070</span></div>
                     </div>
                   </div>
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
                 <p class="card-desc">
-                  <span class="zh-only">整合韓小忙《西夏文詞典》、李範文《簡明夏漢字典》、手寫查字、《文海》反切鏈與西夏韻圖，支援部首、形近字與語料例句聯查。</span>
-                  <span class="en-only">Integrates Han Xiaomang, Li Fanwen, handwriting lookup, Wenhai facsimile &amp; fanqie chains, Tangut rhyme chart, radicals &amp; linked corpus examples.</span>
+                  <span class="zh-only">整合韓小忙《西夏文詞典》、李範文《簡明夏漢字典》、西夏語佛教詞彙庫與 Verbinator 動詞檢索（涵蓋意願性、及物性、詞幹交替與格框結構），並支援手寫查字、部首形近字、《文海》反切鏈與韻圖聯查。</span>
+                  <span class="en-only">Integrates Han Xiaomang &amp; Li Fanwen dictionaries, Tangut Buddhist compounds, and Verbinator (verb volitionality, transitivity, stem alternations &amp; case frames), plus handwriting, radicals, Wenhai fanqie chains &amp; rhyme chart.</span>
                 </p>
               </div>
               <div class="card-foot">
                 <span class="live-pill">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
-                <span class="micro-badge"><span class="zh-only">29,714 詞條</span><span class="en-only">29,714 entries</span></span>
+                <span class="micro-badge"><span class="zh-only">31,133 詞條</span><span class="en-only">31,133 entries</span></span>
               </div>
             </button>
           </div>
@@ -4937,7 +4937,7 @@ npm start
           <div>
             <div class="lex-title-row">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="color:var(--accent)"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-              <h2><span class="zh-only">西夏語辭書與語法功能綜合查詢</span><span class="en-only">Tangut Lexicon &amp; Grammatical Function Lookup</span></h2>
+              <h2><span class="zh-only">西夏語字詞檢索</span><span class="en-only">Tangut Lexicon &amp; Verbinator</span></h2>
               <span class="lex-fts-badge">Web Index · 0 Token</span>
             </div>
             <p class="ws-sub">
@@ -5721,7 +5721,9 @@ npm start
         { key: 'prefs', zh: '外觀與檢視', en: 'Appearance & View' }
       ];
       var items = [
-        { g: 'ws', zh: '西夏語辭書查詢（韓小忙 ＋ 李範文）', en: 'Tangut Lexicon (Han + Li)', sub: '29,714', kw: 'lexicon dict 辭書 詞典 字典 韓小忙 李範文', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('general'); } },
+        { g: 'ws', zh: '西夏語字詞檢索（辭書・佛教・動詞）', en: 'Tangut Lexicon & Verbinator', sub: '31,133', kw: 'lexicon dict verbinator buddhist 字詞 辭書 詞典 字典 佛教 動詞 韓小忙 李範文', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('general'); } },
+        { g: 'tools', zh: '《西夏語佛教詞彙庫》', en: 'Tangut Buddhist Lexicon', sub: '802', kw: 'buddhist dharma 佛教 佛經 術語 漢藏 梵文', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('buddhist'); } },
+        { g: 'tools', zh: '西夏語動詞檢索 Verbinator', en: 'Tangut Verbinator', sub: '617', kw: 'verbinator verb 動詞 意願性 及物性 詞幹 格框', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('verbs'); } },
         { g: 'ws', zh: '文本閱讀器（Ma 2025 雙語精讀）', en: 'Bilingual Reader (Ma 2025)', sub: 'Reader', kw: 'reader 閱讀 閱讀器 論文 ma atisa 阿底峽', run: function () { window.VyutpattiWeb.show('reader'); } },
         { g: 'ws', zh: '西夏語語料庫（居庸關 ＋ 四語勘同）', en: 'Tangut Corpus & Parallels', sub: 'Corpus', kw: 'corpus 語料 語料庫 居庸關 勘同', run: function () { window.VyutpattiWeb.show('corpus'); } },
         { g: 'ws', zh: '古籍豎排 · 《碎金》／《類林》／《俄藏15》', en: 'Vertical Classics · Suijin / Leilin / Ezang 15', sub: 'Ancient', kw: 'suijin leilin ezang ancient 碎金 類林 俄藏 古籍 豎排', run: function () { window.VyutpattiWeb.show('corpus', { tab: 'ancient' }); } },
