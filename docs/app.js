@@ -518,7 +518,7 @@
     return STATE.cache.radicals;
   }
 
-  const DATA_VER = '202612252230';
+  const DATA_VER = '202612252240';
 
   async function loadDictShard(sid) {
     if (STATE.cache.shards.has(sid)) return STATE.cache.shards.get(sid);
