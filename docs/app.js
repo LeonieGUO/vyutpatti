@@ -1068,8 +1068,10 @@
       const e = item.entry;
       let sc = 0;
       if (e.a === rawQ || e.b === rawQ) sc = 2000;
-      else if (isTgt && (rawQ.includes(e.a) || (e.b && rawQ.includes(e.b)))) sc = 1200;
-      else {
+      else if (isTgt) {
+        if (e.deriv && e.deriv.ch === rawQ) sc = 1500;
+        else if (rawQ.includes(e.a) || (e.b && rawQ.includes(e.b))) sc = 1200;
+      } else {
         const zhHead = foldZh(e.zh);
         if (qZh && zhHead === qZh) sc = 950;
         else if (qZh && zhHead.includes(qZh)) sc = 600;
@@ -1467,9 +1469,10 @@
       const e = item.entry;
       let sc = 0;
       if (e.t === rawQ) sc = 1000;
-      else if (isTgt && e.t.includes(rawQ)) sc = 600 + (e.t.startsWith(rawQ) ? 80 : 0) - Array.from(e.t).length * 4;
-      else if (isTgt && rawQ.includes(e.t)) sc = 480 + Array.from(e.t).length * 20;
-      else {
+      else if (isTgt) {
+        if (e.t.includes(rawQ)) sc = 600 + (e.t.startsWith(rawQ) ? 80 : 0) - Array.from(e.t).length * 4;
+        else if (rawQ.includes(e.t)) sc = 480 + Array.from(e.t).length * 20;
+      } else {
         const zhHead = foldZh(e.zh + ' ' + (e.lit || ''));
         if (qZh && zhHead === qZh) sc = 900;
         else if (qZh && zhHead.includes(qZh)) sc = 520 + (zhHead.startsWith(qZh) ? 60 : 0);
