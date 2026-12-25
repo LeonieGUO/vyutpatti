@@ -269,8 +269,9 @@ export function searchTangutVerbs(
     let score = 0;
     if (e.a === q || e.b === q) {
       score = 2000;
-    } else if (isTangut && (q.includes(e.a) || (e.b && q.includes(e.b)))) {
-      score = 1200;
+    } else if (isTangut) {
+      if (e.deriv && e.deriv.ch === q) score = 1500;
+      else if (q.includes(e.a) || (e.b && q.includes(e.b))) score = 1200;
     } else {
       const zhHead = normalizeChineseQuery(e.zh);
       if (qZh && zhHead === qZh) score = 950;

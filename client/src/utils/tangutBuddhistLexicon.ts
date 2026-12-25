@@ -180,10 +180,12 @@ export function searchBuddhistLexicon(
     let score = 0;
     if (e.t === q) {
       score = 1000;
-    } else if (isTangut && e.t.includes(q)) {
-      score = 600 + (e.t.startsWith(q) ? 80 : 0) - Array.from(e.t).length * 4;
-    } else if (isTangut && q.includes(e.t)) {
-      score = 480 + Array.from(e.t).length * 20;
+    } else if (isTangut) {
+      if (e.t.includes(q)) {
+        score = 600 + (e.t.startsWith(q) ? 80 : 0) - Array.from(e.t).length * 4;
+      } else if (q.includes(e.t)) {
+        score = 480 + Array.from(e.t).length * 20;
+      }
     } else {
       const zhField = normalizeChineseQuery(`${e.zh} ${e.lit || ''}`);
       if (qZh && zhField === qZh) {
