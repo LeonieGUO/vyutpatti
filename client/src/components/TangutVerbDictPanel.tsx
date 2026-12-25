@@ -484,7 +484,7 @@ export function TangutVerbDictPanel({
   if (!store) {
     return (
       <div className="py-10 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-        {t('正在載入《西夏語動詞詞典》…', 'Loading Tangut Verb Dictionary…')}
+        {t('正在載入「西夏語動詞檢索 Verbinator」…', 'Loading Tangut Verbinator…')}
       </div>
     );
   }
@@ -523,7 +523,7 @@ export function TangutVerbDictPanel({
             <div className="flex items-center gap-2 text-[14px] font-semibold" style={{ color: '#6ee7b7' }}>
               <GitBranch className="w-4 h-4" />
               <span>
-                {t('《西夏語動詞詞典》——意願性・及物性・詞幹交替・句法格框多維專庫', 'Tangut Verb Dictionary — Volitionality, Valency, Stem Classes & Case Frames')}
+                {t('西夏語動詞檢索 Verbinator——意願性・及物性・詞幹交替・句法格框多維專庫', 'Tangut Verbinator — Volitionality, Valency, Stem Classes & Case Frames')}
               </span>
             </div>
             <p className="text-[11.5px] m-0 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>

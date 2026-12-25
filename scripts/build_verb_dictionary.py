@@ -1448,8 +1448,8 @@ def main() -> None:
 
     payload = {
         "version": "1.0.0",
-        "title": "西夏語動詞詞典",
-        "titleEn": "Tangut Multi-Dimensional Verb Dictionary",
+        "title": "西夏語動詞檢索 Verbinator",
+        "titleEn": "Tangut Verbinator",
         "totalEntries": len(entries),
         "curatedCount": sum(1 for e in entries if e["curated"]),
         "alternatingCount": sum(1 for e in entries if e.get("b")),
