@@ -523,13 +523,22 @@ export function TangutVerbDictPanel({
             <div className="flex items-center gap-2 text-[14px] font-semibold" style={{ color: '#6ee7b7' }}>
               <GitBranch className="w-4 h-4" />
               <span>
-                {t('西夏語動詞檢索 Verbinator——意願性・及物性・詞幹交替・句法格框多維專庫', 'Tangut Verbinator — Volitionality, Valency, Stem Classes & Case Frames')}
+                {t('西夏語動詞檢索 Verbinator', 'Tangut Verbinator')}
               </span>
             </div>
             <p className="text-[11.5px] m-0 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              {t(
-                '系統收錄 768 個西夏語動詞，涵蓋意願性（自主 Autonomous／非自主 Heteronomous）、及物性與配價、詞幹交替類、支配句法格框與趨向前綴等多維語法資訊。',
-                'Multi-dimensional Tangut verb dictionary covering volitionality (Autonomous vs. Heteronomous), transitivity & valency, stem-alternation classes, syntactic case frames, and directional prefixes across 768 verbs.',
+              {t('zh', 'en') === 'en' ? (
+                <>
+                  Compiled to address the under-description of the Tangut verbal system. Unlike Tibetan linguistics—which benefits from systematic reference works such as Nathan W. Hill (2010),{' '}
+                  <em>A Lexicon of Tibetan Verb Stems as Reported by the Grammatical Tradition</em> (Munich: Bayerische Akademie der Wissenschaften,{' '}
+                  <em>Studia Tibetica</em>)—Tangut studies still lacks a dedicated verb lexicon documenting tense, aspect, mood, evidentiality (TAME), volitionality, transitivity, stem alternations, and syntactic case frames. Currently indexing {store.meta.totalEntries.toLocaleString()} Tangut verbs to help bridge this gap.
+                </>
+              ) : (
+                <>
+                  針對西夏語動詞系統尚未得到充分描寫的研究現狀而創制。相較於藏語學界已有 Nathan W. Hill (2010){' '}
+                  <em>A Lexicon of Tibetan Verb Stems as Reported by the Grammatical Tradition</em>（Munich: Bayerische Akademie der Wissenschaften,{' '}
+                  <em>Studia Tibetica</em>）等系統性動詞詞典，西夏語研究迄今仍缺乏全面涵蓋時、體、態、示證（TAME）、意願性、及物性、詞幹交替與句法結構等多維屬性的專用詞典。本庫現收錄 {store.meta.totalEntries.toLocaleString()} 個西夏語動詞，致力於彌補此一空白。
+                </>
               )}
             </p>
           </div>
