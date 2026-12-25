@@ -1523,7 +1523,7 @@
         <div style="border-radius:14px;padding:14px 16px;background:rgba(245,158,11,0.055);border:1px solid rgba(245,158,11,0.26);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
           <div style="flex:1;min-width:260px;">
             <div style="font-size:14.5px;font-weight:600;color:var(--accent);margin-bottom:4px;">${esc(t('《西夏語佛教詞彙庫》——佛教複合詞與漢藏雙軌術語專庫', 'Tangut Buddhist Lexicon — Polysyllabic Compounds & Sino-Tibetan Terminology'))}</div>
-            <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;">${esc(t('系統收錄 1,646 條西夏語佛教多音節複合詞與核心術語，涵蓋藏式意譯詞、漢式音譯詞與漢藏雙譯對照，附 GX/GHC 擬音及藏梵詞源參考。', 'Curated Tangut Buddhist Lexicon indexing 1,646 polysyllabic Buddhist compounds, Tibetan-style calques, Sinitic-based loans, and Sino-Tibetan doublets with GX/GHC readings and Tibetan/Sanskrit equivalents.'))}</div>
+            <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;">${esc(t('系統收錄 1,678 條西夏語佛教多音節複合詞與核心術語，涵蓋藏式意譯詞、漢式音譯詞與漢藏雙譯對照，附 GX/GHC 擬音及藏梵詞源參考。', 'Curated Tangut Buddhist Lexicon indexing 1,678 polysyllabic Buddhist compounds, Tibetan-style calques, Sinitic-based loans, and Sino-Tibetan doublets with GX/GHC readings and Tibetan/Sanskrit equivalents.'))}</div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;font-family:var(--font-mono);font-size:11px;">
             <span class="micro-badge" style="color:var(--text-primary);">${esc(t('共 ', ''))}${meta.totalEntries}${esc(t(' 詞條', ' terms'))}</span>
