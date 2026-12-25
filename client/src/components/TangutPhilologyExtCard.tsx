@@ -43,7 +43,6 @@ export function TangutPhilologyExtCard({
       label: '嚴實 poly 2026',
       value: r.poly || (r.polyPinyin ? `<${r.polyPinyin}>` : ''),
       sub: r.poly && r.polyPinyin ? `<${r.polyPinyin}>` : undefined,
-      accent: true,
       title: '嚴實（polyhedron）2026.11.12 党項語擬音與拼音（ngiam.cn）',
     },
     { label: '龔煌城 GHC', value: r.ghc },
@@ -116,7 +115,7 @@ export function TangutPhilologyExtCard({
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-[10.5px] hover:underline"
-            style={{ color: 'var(--accent)' }}
+            style={{ color: 'var(--text-muted)' }}
           >
             <span>{t('嚴實 (polyhedron · ngiam.cn)', 'Yan Shi (polyhedron · ngiam.cn)')}</span>
             <ExternalLink className="w-3 h-3" />

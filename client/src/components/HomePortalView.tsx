@@ -715,7 +715,6 @@ export function HomePortalView({
               en: 'Yan Shi (polyhedron) · Tangut Pinyin & Reconstruction (2026)',
               host: 'ngiam.cn',
               href: 'https://www.ngiam.cn/tangut/tangut_phone20260416.html',
-              accent: true,
             },
             {
               zh: '古今文字集成（西夏文）',
@@ -773,11 +772,9 @@ export function HomePortalView({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] transition-colors hover:opacity-90"
               style={{
-                backgroundColor: link.accent
-                  ? 'rgba(231, 201, 138, 0.12)'
-                  : 'rgba(255, 255, 255, 0.04)',
-                border: `1px solid ${link.accent ? 'rgba(231, 201, 138, 0.32)' : 'var(--border-hairline)'}`,
-                color: link.accent ? 'var(--accent)' : 'var(--text-primary)',
+                backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                border: '1px solid var(--border-hairline)',
+                color: 'var(--text-primary)',
               }}
             >
               <span>{t(link.zh, link.en)}</span>
