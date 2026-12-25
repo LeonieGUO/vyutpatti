@@ -173,9 +173,9 @@ export function ReaderSearchModal({
         },
         {
           id: 'view-collation',
-          label: t('寫本校勘', 'Manuscript Collation'),
-          hint: t('圖版・豎排・萊比錫', 'Plates · Vertical · Leipzig'),
-          keywords: 'collation manuscript plates 寫本 校勘 圖版 豎排 識典 6776',
+          label: t('圖版對校', 'Plate Collation'),
+          hint: t('原件圖版・豎排・萊比錫', 'Plates · Vertical · Leipzig'),
+          keywords: 'collation plate manuscript woodblock 圖版 對校 校勘 寫本 刻本 刊本 豎排 識典 6776',
           icon: ScrollText,
           run: () => onNavigateView('collation'),
         },
