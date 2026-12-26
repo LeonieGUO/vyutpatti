@@ -95,16 +95,25 @@ def sync_words(src_dir: Path) -> dict[str, int]:
         x["tangut"]: x
         for x in json.loads((src_dir / "words.json").read_text(encoding="utf-8"))
     }
+    chars_rows = json.loads((REPO_ROOT / "docs" / "webdata" / "tangut_chars.json").read_text(encoding="utf-8"))
+    char_readings = {
+        r[0]: (r[3] or "", r[4] or "")
+        for r in chars_rows
+        if isinstance(r, list) and len(r) >= 5
+    }
     docs_path = REPO_ROOT / "docs" / "webdata" / "tangut_words.json"
     rows = json.loads(docs_path.read_text(encoding="utf-8"))
+    existing = set()
 
     zh_updated = 0
     en_updated = 0
+    added = 0
 
     for row in rows:
         if not isinstance(row, list) or len(row) < 5:
             continue
         w = row[0]
+        existing.add(w)
         fr = fr_words.get(w)
         if not fr:
             continue
@@ -117,6 +126,18 @@ def sync_words(src_dir: Path) -> dict[str, int]:
             row[4] = fr_zh
             zh_updated += 1
 
+    for w in sorted(fr_words.keys()):
+        if w in existing:
+            continue
+        fr = fr_words[w]
+        gx = ".".join(char_readings.get(ch, ("", ""))[0] for ch in w if char_readings.get(ch, ("", ""))[0])
+        ghc = ".".join(char_readings.get(ch, ("", ""))[1] for ch in w if char_readings.get(ch, ("", ""))[1])
+        rows.append([w, gx, ghc, (fr.get("english") or "").strip(), (fr.get("chinese") or "").strip()])
+        added += 1
+
+    if added:
+        rows.sort(key=lambda r: r[0])
+
     payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
     docs_path.write_text(payload, encoding="utf-8")
 
@@ -124,6 +145,7 @@ def sync_words(src_dir: Path) -> dict[str, int]:
         "total": len(rows),
         "zh_updated": zh_updated,
         "en_updated": en_updated,
+        "added": added,
     }
 
 
