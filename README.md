@@ -78,7 +78,7 @@ Try six browser-native, zero-token Tangut philology tools immediately at **[leon
 | **Extant Manuscript Search** | 27,058 unified shelfmarks across 9 international Tangut catalogs (Zhang Enfu 2024, Gorbacheva–Kyčanov, Nishida, Kyčanov, Hui–Duan &amp; BabelStone IOM / BL EAP140) with Cyrillic↔Latin normalization | [Open `#catalog`](https://leonieguo.github.io/vyutpatti/#catalog) |
 | **Bilingual Reader Demo** *(Showcase Demo)* | Open-access test page: Zhouyang Ma (*JAOS* 2025) with 171 aligned paragraphs, 94 synced footnotes, 38 inline Leipzig glosses, `Vyutpatti-Tangut-OCR` showcase &amp; `Tangut-Dhvani` audio | [Open `#reader`](https://leonieguo.github.io/vyutpatti/#reader) |
 
-> **Local Desktop App**: Install locally below to unlock full offline SQLite + FTS5 search, scanned dictionary pages (5,602 pages), the **Plate Collation Workbench (`圖版對校`)** for local manuscript/woodblock facsimiles, the **Interactive Ancient-Book Vertical Typesetter (`vRain`-inspired)**, personal grammar knowledge base &amp; corpus concordance in Lexicon, Nishida's *Story of Tangut Script* in the Reader, custom PDF/DOCX/PPT import, inline corpus editing, the **Citation-Grounded Knowledge Base**, the UD syntax workbench, local `Vyutpatti-Tangut-OCR` / FlagRain OCR, and local `tangut-glosser` fine-tuning.
+> **Local Desktop App**: Install locally below to unlock full offline SQLite + FTS5 search, scanned dictionary pages (5,602 pages), the **Plate Collation Workbench (`圖版對校`)** for local manuscript/woodblock facsimiles, the **Interactive Ancient-Book Vertical Typesetter (`vRain`-inspired)**, personal grammar knowledge base &amp; corpus concordance in Lexicon, Nishida's *Story of Tangut Script* in the Reader, custom PDF/DOCX/PPT import, inline corpus editing, the **Citation-Grounded Knowledge Base**, the UD syntax workbench, local `Vyutpatti-Tangut-OCR v3.0` + **Dual-Engine Machine Collation**, and local `tangut-glosser` fine-tuning.
 
 ---
 
@@ -138,7 +138,9 @@ Try six browser-native, zero-token Tangut philology tools immediately at **[leon
 - **Open-Source Tangut-Native Base &amp; Reasoning LLM ([`Vyutpatti-Tangut-4B`](https://github.com/LeonieGUO/vyutpatti-tangut)) + Local Auto-Glosser (`tangut-glosser` V3/V4)**:
   - **`Vyutpatti-Tangut-4B` (Apache-2.0 · A100 BF16 · [`LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut))**: An open-source Tangut-native base and reasoning LLM pipeline for Tangut philology built on `Qwen/Qwen3-4B`. Adds **6,176 atomic Unicode Tangut character tokens** (`3.975 → 1.000` tok/char, **`-74.84%`** length, **`1.84×`** faster evaluation; `6,073` semantically initialized from `GX2024.11` and bilingual glosses) and trains across four stages using only public-domain historical texts and open-licensed datasets (**CPT `7.11M` tokens, loss `0.9464` → 7-task SFT `13,756` examples, `eval_loss 0.1989` → GRPO/RLVR**). On the 150-item balanced `Tangut-Bench` subset (from 675 total items), it raises the 5-task macro average from **`1.98%` to `43.90%`** (**`84.67%`** on `GX2024.11` &amp; *Wenhai* phonology, **`55.68%`** on parallel translation, **`43.05%`** on zero-lexicon Leipzig glossing). The latest **`v1.4`** checkpoint (`XiajieGuo/vyutpatti-tangut-4b-sft-v1.4`, A100-SXM4-80GB BF16, 5,193 examples, `sft_eval_loss = 0.3259`) refactors translations into **clear, fluent, Tangut-syntax-faithful Modern Chinese** (preserving Buddhist terms and proper nouns while achieving **0.0%** boilerplate, **0.0%** pseudo-archaic prose, **100%** valid 4-line format, and **93.33%** 1:1 alignment on held-out *Leilin*, plus **54.54%** translation and **18.67%** cloze on `Tangut-Bench`).
   - **`tangut-glosser` V3/V4 (Local Apple Silicon MLX QLoRA)**: Lexicon-augmented local auto-glosser (`http://127.0.0.1:8765`, zero API tokens, automatic cloud fallback) that also pre-glossed the **38,769 dictionary examples** embedded in the web app. Enriches prompts offline with `GX2024.11` readings, Han/Li dictionary candidates, and deterministic `grammar_kb.json` user-verified overrides (**100.0%** strict alignment, **85.35%** In-Domain Seg F1, **70.75%** Tag F1, **75.54%** function-word accuracy on the full 4,371-sentence V3 refresh).
-- **Standalone Tangut OCR Suite ([`Vyutpatti-Tangut-OCR`](https://github.com/LeonieGUO/vyutpatti-tangut-ocr) · [`Hugging Face`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)) &amp; Local FlagRain OCR**: Open-sourced specialized Tangut OCR suite combining the Khara-Khoto cursive manuscript residual adapter (`cursive-v2`, built atop `FlagRain/tangut-mixocr` with zero regression on printed/woodblock Tangut) and the CASS four-line/three-line interlinear academic table OCR pipeline (`cass-table-v1`) with direct Leipzig/LaTeX export.
+- **Standalone Clean-Room Tangut OCR Suite ([`Vyutpatti-Tangut-OCR v3.0`](https://github.com/LeonieGUO/vyutpatti-tangut-ocr) · [`Hugging Face`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)) &amp; Dual-Engine Machine Collation Workbench**:
+  - **`Vyutpatti-Tangut-OCR v3.0` (MIT · ~64.5 MB Pure-CPU INT8 ONNX)**: 100% independent clean-room Tangut OCR suite (zero third-party Tangut OCR dependencies) combining `Vyutpatti-Glyph-v3.1` (Radical-Aware ConvNeXt + ArcFace across all 6,176 Unicode 16.0 Tangut chars + 402 IDS radicals), `Vyutpatti-Line-v3` (single 11,867-token SVTR-CTC across 7 philological scripts: Tangut H/V, Han, Gong IPA, Sofronov Rhyme, Sanskrit IAST &amp; Leipzig tags), `Vyutpatti-BiLM-v3` (joint bidirectional masked Transformer + 5-gram with native lacuna `□` restoration), and bordered/three-line/borderless CASS interlinear table OCR exporting directly to Leipzig/LaTeX/HTML.
+  - **Dual-Engine Machine Collation Workbench (`雙引擎西夏文機器校勘台`, built into Gloss Studio)**: When uploading a Tangut manuscript image or PDF in Gloss Studio, Vyutpatti can run **two architecturally independent OCR engines in parallel** (`Vyutpatti-Tangut-OCR v3.0` × optional local `tangut-mixocr`) on identical unified `layout_v3` line crops, align results character-by-character via Needleman-Wunsch diff, lock consensus glyphs in green, flag disagreements in red alongside cropped line thumbnails and `Vyutpatti-BiLM-v3` Top-5 contextual suggestions, and let scholars adjudicate 4 ways (**Vyutpatti v3.0** / **tangut-mixocr** / **BiLM-v3 Top-5** / **manual edit, `□`, or delete**) before sending finalized text straight into Leipzig glossing (with optional private local feedback capture under `~/.vyutpatti-ocr/adjudicated_feedback/`).
 - **Publication-Grade Typography &amp; 1-Click Exports**: Bundles unsubsetted **Tangut N4694**, **Plangothic P1 &amp; P2** (70,000+ CJK Ext B–I), **Charis SIL** (full IPA/diacritics), **Tiro Devanagari Sanskrit**, and **Qomolangma Ume**; exports 1-click to **LaTeX (`ExPex`)**, **Obsidian (`obsidian-ling-gloss`)**, and **Typst (`@preview/leipzig-glossing`)**.
 
 ### 5. Universal Dependencies (`Grew-match`) Syntax &amp; Typology Workbench
@@ -160,7 +162,7 @@ Vyutpatti runs natively on **macOS, Windows (10/11), and Linux** with zero nativ
 
 ### Prerequisites
 - **Node.js `>= 22.13`** (LTS or Node 24+) — provides built-in `node:sqlite` + FTS5 (no C++ compiler or `node-gyp` needed).
-- **Python 3** *(optional)* — only needed for local transliteration helpers, FlagRain ONNX OCR, or local MLX/dictionary scripts.
+- **Python 3** *(optional)* — only needed for local transliteration helpers, `Vyutpatti-Tangut-OCR v3.0` / Dual-Engine Collation ONNX runtime, or local MLX/dictionary scripts.
 
 ### Local Setup
 ```bash
@@ -229,16 +231,17 @@ Rebuilt from scratch via `scripts/build_vyutpatti_tangut_shapes.m` (macOS CoreTe
 | Legacy 32×32 forward-warped templates (3 held-out faces) | 26.3% | 53.8% | 68.8% |
 | **Vyutpatti `v2` Inverse-NLN + Zhang-Suen (4 faces + RRF)** | **50.0%** | **81.3%** | **93.8%** |
 
-### 2. Local Cursive Tangut OCR Adapter (`mixocr-v4.9-cursive-v1`)
-Zero-forgetting **Dual-Stream Cursive Residual Adapter** (`scripts/train_tangut_cursive_ocr.py`) trained on Andrew West's BabelStone Cursive Tangut datasets (108 Unicode Tangut characters, 210 real cursive examples + 24 reference plates), evaluated via strict zero-leakage LOOCV (173 unseen real cursive glyphs) + 387 unseen printed/woodblock controls:
+### 2. Clean-Room Tangut OCR Suite (`Vyutpatti-Tangut-OCR v3.0`) &amp; Dual-Engine Machine Collation
+Standalone MIT-licensed repository: **[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **Hugging Face INT8 ONNX Weights (~64.5 MB total)**: **[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)**. Trained from scratch with zero third-party Tangut OCR dependencies and integrated into Vyutpatti Gloss Studio alongside an optional **Dual-Engine Machine Collation Workbench** (`Vyutpatti v3.0 × tangut-mixocr`) for human-in-the-loop manuscript proofreading:
 
-| Benchmark Split | Samples | Baseline `mixocr-v4.9` | `mixocr-v4.9-cursive-v1` | Gain (Δ) |
-| --- | ---: | ---: | ---: | ---: |
-| **Unseen Real Cursive Manuscript (LOOCV Top-1)** | 173 | 30.64% | **61.27%** | **+30.63%** |
-| **Unseen Real Cursive Manuscript (LOOCV Top-5)** | 173 | 47.40% | **82.66%** | **+35.26%** |
-| **Unseen Real Cursive Manuscript (LOOCV Top-24)** | 173 | 65.90% | **89.02%** | **+23.12%** |
-| **All 108 Chars Calligraphic Distortion Stress-Test (Top-1)** | 210 | 30.95% | **100.00%** | **+69.05%** |
-| **Unseen Printed &amp; Degraded Woodblock Holdout (Top-1)** | 387 | 100.00% | **100.00%** | **0.00% (Zero Regression)** |
+| Clean-Room Component / Benchmark | Spec / Holdout Split | Result |
+| --- | --- | ---: |
+| **`Vyutpatti-Glyph-v3.1`** (28.3 MB INT8 ONNX, 6,176 Tangut + 402 IDS) | Clean / Woodblock Printed (Noto, Yinchuan, N4694) | **99.2% – 100.0%** |
+| **`Vyutpatti-Glyph-v3.1`** (Unseen Cursive Holdout) | BabelStone Cursive (71 unseen glyphs) | **53.52% Top-1 / 67.61% Top-5** |
+| **`Vyutpatti-Glyph-v3.1`** (Strictly Blind Manuscript, Raw Visual CPU) | Khara-Khoto `Tang. 5116` (848 glyphs, no LM) | **51.77% Top-1 / 71.34% Top-5 / 86.20% Top-24** |
+| **`Vyutpatti-Line-v3`** (19.5 MB INT8 ONNX, 11,867 tokens, 7 scripts) | Multi-Script Validation CER / Exact Line (8–32 ms CPU) | **4.87% CER / 86.33% Exact** |
+| **`Vyutpatti-BiLM-v3`** (8.7 MB CPU: 6.2 MB INT8 + 2.5 MB 5-gram) | Blind Rescoring Gain (`Tang. 5116` / `Tang. 2892`, 2.5–3.6 s) | **+10.85 pts / +14.11 pts** |
+| **Dual-Engine Machine Collation Workbench** (`GlossStudioView`) | Unified `layout_v3` crops + Needleman-Wunsch + `BiLM-v3` Top-5 | **4-way scholar adjudication + 1-click Gloss** |
 
 ### 3. Open-Source Tangut-Native Base &amp; Reasoning LLM (`Vyutpatti-Tangut-4B` · A100 BF16 · [`LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut))
 Standalone Apache-2.0 repository: **[github.com/LeonieGUO/vyutpatti-tangut](https://github.com/LeonieGUO/vyutpatti-tangut)** (training pipeline, open-licensed datasets, Colab notebooks, and `Tangut-Bench` evaluation reports) · **Hugging Face Weights**: [`base`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-base) · [`sft`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft) · [`rlvr`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr) · [`sft-v1.4`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v1.4). Built on `Qwen/Qwen3-4B` using only public-domain historical texts and open-licensed resources (excluding copyrighted modern monographs) across four stages on **NVIDIA A100**: **Stage 1** adds **6,176 atomic Unicode Tangut tokens** (`151,669 → 157,845`, padded `157,888`; `6,073` initialized from `GX2024.11` and bilingual glosses, reducing length from **`3.975 → 1.000` tok/char / `-74.84%`**); **Stage 2 CPT** (`vyutpatti-tangut-4b-base`, unfrozen `embed_tokens` + LoRA `r=64`, `536.3M` trainable params across `10,051` open docs / `7.11M` tokens, `cpt_train_loss = 0.9464`); **Stage 3 Multi-Task SFT** (`vyutpatti-tangut-4b-sft`, `13,756` train / `723` valid across 7 tasks, `sft_eval_loss = 0.1989`); **Stage 4 GRPO / RLVR** (`vyutpatti-tangut-4b-rlvr`, `320` balanced prompts × 4 deterministic verifiers, `grpo_loss = 0.0003`); plus **`v1.4` Modern-Chinese SFT** (`vyutpatti-tangut-4b-sft-v1.4`, A100-SXM4-80GB BF16, `5,193` examples, `sft_eval_loss = 0.3259`, **0.0%** boilerplate, **0.0%** archaic prose, **100%** valid 4-line format, **93.33%** 1:1 alignment on held-out *Leilin*). Evaluated on a balanced **150-item subset (30 per task)** of the 675-item `Tangut-Bench` suite:
@@ -254,7 +257,7 @@ Standalone Apache-2.0 repository: **[github.com/LeonieGUO/vyutpatti-tangut](http
 | **Held-Out *Leilin* (30 · Boilerplate / Archaic / 1:1 Align)** | — | — | — | **0.0% / 0.0% / 93.33%** |
 
 <details>
-<summary>Local &amp; Colab training commands: <code>Vyutpatti-Tangut-4B</code>, <code>tangut-glosser</code> V3 (MLX QLoRA) &amp; <code>mixocr-v4.9-cursive-v1</code></summary>
+<summary>Local &amp; CLI commands: <code>Vyutpatti-Tangut-4B</code>, <code>tangut-glosser</code> V3 (MLX QLoRA) &amp; <code>Vyutpatti-Tangut-OCR v3.0</code> / Dual-Engine Collation</summary>
 
 **Local `tangut-glosser` V3 (Apple Silicon MLX, ~20 min swap-free on 16 GB M4):**
 ```bash
@@ -265,10 +268,14 @@ bash scripts/run_pipeline.sh
 ```
 Full V3 cross-genre monograph benchmarks, data quarantine rules, and model specs are documented in [MODEL_CARD.md](MODEL_CARD.md).
 
-**Local BabelStone Cursive Tangut OCR Adapter (~1 min on CPU):**
+**Clean-Room `Vyutpatti-Tangut-OCR v3.0` &amp; Dual-Engine Machine Collation (Pure CPU):**
 ```bash
-~/.vyutpatti-flagrain/.venv/bin/python scripts/train_tangut_cursive_ocr.py
-curl -F "file=@cursive_char.jpg" -F "cursiveMode=auto" http://127.0.0.1:3001/api/flagrain/glyph
+pip install vyutpatti-tangut-ocr
+vyutpatti-ocr-download                                        # ~64.5 MB INT8 ONNX -> ~/.vyutpatti-ocr/
+vyutpatti-ocr folio.png --mode page --out folio.json          # General Tangut page / line / lacuna OCR
+vyutpatti-table-ocr --pdf monograph.pdf --format gloss        # Bordered / three-line / borderless CASS tables
+# Dual-Engine Machine Collation API (Vyutpatti v3.0 x optional local tangut-mixocr):
+curl -F "file=@folio.png" -F "mode=dual" http://127.0.0.1:3188/api/gloss/ocr-collate
 ```
 
 </details>
@@ -381,7 +388,7 @@ MIT License. See [LICENSE](LICENSE) for Vyutpatti's source code, and [THIRD_PART
 | **存世西夏文獻檢索** | 統合 9 大中外編目共 27,058 條館藏記錄（張恩輔 2024、戈爾巴切娃—克恰諾夫、西田、克恰諾夫、惠—段及 BabelStone IOM / BL EAP140），支援西里爾↔拉丁自動互通 | [開啟 `#catalog`](https://leonieguo.github.io/vyutpatti/#catalog) |
 | **文本閱讀器示範頁**（展示測試頁） | 收錄馬洲洋（*JAOS* 2025）開放取用論文全文 171 段雙語、94 條同步腳註、38 處段內萊比錫標註、`Vyutpatti-Tangut-OCR` 介紹與 `Tangut-Dhvani` 擬音發音 | [開啟 `#reader`](https://leonieguo.github.io/vyutpatti/#reader) |
 
-> **本機完整版**：依下方指引安裝本機版，即可解鎖離線 SQLite + FTS5 檢索、5,602 頁辭書原書掃描頁、**「圖版對校」寫本／刻本對勘工作台（`#collation`）**、**自訂西夏古籍豎排印坊（參考 `vRain`）**、查詞介面內的個人語法知識庫與全語料庫對齊例句、閱讀器內讀西田龍雄《西夏文字の話》、自行匯入 PDF／Word／PPT、詞典例句原地編修入庫、**可溯源跨文獻知識庫**、UD 句法工作台、本機 `Vyutpatti-Tangut-OCR`／FlagRain OCR 與 `tangut-glosser` 微調。
+> **本機完整版**：依下方指引安裝本機版，即可解鎖離線 SQLite + FTS5 檢索、5,602 頁辭書原書掃描頁、**「圖版對校」寫本／刻本對勘工作台（`#collation`）**、**自訂西夏古籍豎排印坊（參考 `vRain`）**、查詞介面內的個人語法知識庫與全語料庫對齊例句、閱讀器內讀西田龍雄《西夏文字の話》、自行匯入 PDF／Word／PPT、詞典例句原地編修入庫、**可溯源跨文獻知識庫**、UD 句法工作台、本機 **`Vyutpatti-Tangut-OCR v3.0` 與雙引擎機器校勘台**，以及 `tangut-glosser` 微調。
 
 ---
 
@@ -431,7 +438,9 @@ MIT License. See [LICENSE](LICENSE) for Vyutpatti's source code, and [THIRD_PART
 - **開源西夏語原生基座與推理大模型（[`Vyutpatti-Tangut-4B`](https://github.com/LeonieGUO/vyutpatti-tangut)）＋ 本機自動標註引擎（`tangut-glosser` V3/V4）**：
   - **`Vyutpatti-Tangut-4B`（Apache-2.0 · A100 BF16 · [`LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut)）**：面向西夏語文學的開源西夏原生基座與推理大模型管線。基於 `Qwen/Qwen3-4B` 新增 **6,176 個原生 Unicode 西夏字 Token**（`3.975 → 1.000` token/字，壓縮 **`-74.84%`**、評測推論提速 **`1.84×`**；`6,073` 字以 `GX2024.11` 與雙語釋義進行向量初始化），僅使用公版歷史文獻與開放授權語料完成 **CPT（711 萬 tokens，`loss 0.9464`）→ 七任務 SFT（13,756 條，`eval_loss 0.1989`）→ 可驗證強化學習 GRPO**。最新 **`v1.4`**（`XiajieGuo/vyutpatti-tangut-4b-sft-v1.4`，NVIDIA A100-SXM4-80GB BF16，5,193 樣本，`sft_eval_loss = 0.3259`）全面重構為**曉暢明白、遵循西夏語句法的現代漢語**譯文風格（保留佛教術語與專有名詞，杜絕偽文言腔與舊版套話），《類林》留出 30 題實測**套話率 0.0%、偽文言率 0.0%、四行格式合法率 100%、1 對 1 對齊率 93.33%**，`Tangut-Bench` 翻譯 **54.54%**、殘卷補全升至 **18.67%**。
   - **`tangut-glosser` V3/V4（Apple Silicon MLX QLoRA）**：本機詞典增強自動標註引擎（`http://127.0.0.1:8765`，零 API Token，離線自動回退雲端模型），亦用於批次生成網站辭書內嵌之 **38,769 條預標註例句**。推論時離線注入 `GX2024.11` 擬音、韓／李詞典候選與 `grammar_kb.json` 審定規則（4,371 淨句 V3 全量評測：嚴格對齊 **100.0%**、同域分詞 F1 **85.35%**、標籤 F1 **70.75%**、虛詞準確率 **75.54%**）。
-- **獨立開源西夏文 OCR 套件（[`Vyutpatti-Tangut-OCR`](https://github.com/LeonieGUO/vyutpatti-tangut-ocr) · [`Hugging Face`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)）與本機 FlagRain OCR**：整合黑水城寫本草書殘差模型（`cursive-v2`，疊加於 `FlagRain/tangut-mixocr` 且對印刷／刻本維持零退化）與中國社科院四行／三行對譯學術表格 OCR 管線（`cass-table-v1`，直接匯出萊比錫／LaTeX 格式）。
+- **獨立純自研西夏文 OCR 套件（[`Vyutpatti-Tangut-OCR v3.0`](https://github.com/LeonieGUO/vyutpatti-tangut-ocr) · [`Hugging Face`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)）與「雙引擎西夏文機器校勘台」**：
+  - **`Vyutpatti-Tangut-OCR v3.0`（MIT · ~64.5 MB 純 CPU INT8 ONNX）**：100% 獨立從零訓練（零第三方西夏文 OCR 依賴），整合 `Vyutpatti-Glyph-v3.1`（Radical-Aware ConvNeXt + ArcFace，覆蓋全 Unicode 16.0 6,176 西夏字＋402 IDS 部件）、`Vyutpatti-Line-v3`（單模型 11,867 詞表統一 7 種語文學文字：西夏橫豎排／漢字／龔氏正斜體 IPA／索氏韻部／梵文正斜體 IAST／Leipzig 標籤）、`Vyutpatti-BiLM-v3`（雙向掩碼 Transformer＋5-gram，原生支援殘字 `□` 補全），以及有框線／三線／無框線社科院對譯表直出 Leipzig／LaTeX／HTML 校對頁。
+  - **雙引擎西夏文機器校勘台（內建於萊比錫標註工作台）**：上傳西夏文寫本圖片或 PDF 時，可同時驅動**兩套異構 OCR 引擎**（`Vyutpatti-Tangut-OCR v3.0` × 本機選裝 `tangut-mixocr`）辨識同一批 `layout_v3` 切分行圖，以 Needleman-Wunsch 字級對齊自動區分🟢共識字與🔴分歧字，並於原圖切塊下方提供 **`Vyutpatti-BiLM-v3` Top-5 語境推薦**與**四選一人工裁決**（採納 Vyutpatti v3.0／採納 tangut-mixocr／採納 BiLM-v3 推薦／手動輸入正確字或 `□` 殘字／刪字），定稿後一鍵送入萊比錫標註（可選將定稿存入本機私密校對集 `~/.vyutpatti-ocr/adjudicated_feedback/`，絕不上傳）。
 - **出版級多文字字體與一鍵匯出**：完整內嵌 **Tangut N4694**、**遍黑體 Plangothic P1/P2**（70,000+ 生僻漢字 CJK 擴展 B–I）、**Charis SIL**（全覆蓋 IPA）、**Tiro Devanagari Sanskrit** 與 **Qomolangma Ume**；一鍵匯出 **LaTeX（`ExPex`）**、**Obsidian（`obsidian-ling-gloss`）** 與 **Typst**。
 
 ### 5. Universal Dependencies 依存句法與類型學工作台
@@ -453,7 +462,7 @@ Vyutpatti 原生支援 **macOS、Windows（10/11）與 Linux**，無需任何 C+
 
 ### 環境需求
 - **Node.js `>= 22.13`**（LTS 或 Node 24+）：啟用內建 `node:sqlite` + FTS5（Windows 免裝 `node-gyp` 或 C++ 編譯器）。
-- **Python 3**（選裝）：僅於本機轉寫輔助、FlagRain ONNX OCR 或本機 MLX 腳本時需要。
+- **Python 3**（選裝）：僅於本機轉寫輔助、`Vyutpatti-Tangut-OCR v3.0`／雙引擎校勘 ONNX 引擎或本機 MLX 腳本時需要。
 
 ### 本機安裝與啟動
 ```bash
@@ -502,7 +511,7 @@ vyutpatti/
 │   ├── public/                 # 內嵌字體、CHIMERA WASM、vyutpatti-shapes/*、古籍封面與手稿底圖
 │   └── src/                    # 閱讀器、⌘K 全站檢索、標註工作台、語料庫（含古籍印坊）、辭書（含手寫 Worker）、輸入法、UD 樹圖
 ├── server/                     # Node.js 22+ Express API 與零依賴 node:sqlite + FTS5 引擎
-│   ├── src/                    # 語料庫與 worker、AncientBookService、書庫檢索、IME、標註／知識庫、FlagRain OCR、VoxFigura 橋接、WebDAV
+│   ├── src/                    # 語料庫與 worker、AncientBookService、書庫檢索、IME、標註／知識庫、Vyutpatti OCR v3 & 雙引擎校勘、VoxFigura 橋接、WebDAV
 │   ├── philology/              # 離線轉寫／OCR 橋接、內附範例語料、UD 樹庫與倉頡／四角輸入碼表
 │   └── tests/                  # 自動化回歸測試（61 項）
 └── scripts/                    # Vyutpatti Inverse-NLN 手寫模板生成器、辭書下載、9 大編目建置與草書 OCR 訓練腳本
@@ -522,16 +531,17 @@ vyutpatti/
 | 舊版 32×32 正向拉伸模板（3 留一字體） | 26.3% | 53.8% | 68.8% |
 | **Vyutpatti `v2` Inverse-NLN＋中軸骨架（四模態＋RRF）** | **50.0%** | **81.3%** | **93.8%** |
 
-### 2. 本機西夏草書 OCR 擴展適配器（`mixocr-v4.9-cursive-v1`）
-零遺忘**雙流草書殘差適配器**（`scripts/train_tangut_cursive_ocr.py`），訓練於魏安（BabelStone）整理之西夏草書資料（108 字、210 張真實寫本草書例與 24 張圖版），於 173 張未見真實草書 Leave-One-Out 交叉驗證 ＋ 387 張未見印刷／刻本對照集實測如下：
+### 2. 純自研西夏文 OCR 套件（`Vyutpatti-Tangut-OCR v3.0`）與雙引擎機器校勘台
+獨立 MIT 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **Hugging Face INT8 ONNX 權重（全套 ~64.5 MB）**：**[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)**。100% 從零訓練、零第三方西夏文 OCR 依賴，並於 Vyutpatti 標註工作台內建**雙引擎西夏文機器校勘台**（`Vyutpatti v3.0 × tangut-mixocr`），讓學者直接比對異同並人工定稿：
 
-| 評測項目 | 樣本數 | 原版 `mixocr-v4.9` | `mixocr-v4.9-cursive-v1` | 提升幅度 (Δ) |
-| --- | ---: | ---: | ---: | ---: |
-| **未見真實草書寫本（LOOCV Top-1）** | 173 | 30.64% | **61.27%** | **+30.63%** |
-| **未見真實草書寫本（LOOCV Top-5）** | 173 | 47.40% | **82.66%** | **+35.26%** |
-| **未見真實草書寫本（LOOCV Top-24）** | 173 | 65.90% | **89.02%** | **+23.12%** |
-| **全 108 字毛筆形變壓力測試（Top-1）** | 210 | 30.95% | **100.00%** | **+69.05%** |
-| **未見印刷體與退化刻本對照（Top-1）** | 387 | 100.00% | **100.00%** | **0.00%（零退化）** |
+| 純自研模組／功能 | 規格與留出盲測集 | 實測結果 |
+| --- | --- | ---: |
+| **`Vyutpatti-Glyph-v3.1`**（28.3 MB INT8 ONNX，6,176 字＋402 IDS） | 現代／歷史雕版字型（Noto、Yinchuan、N4694） | **99.2% – 100.0%** |
+| **`Vyutpatti-Glyph-v3.1`**（未見草書留出集） | BabelStone 未見草書（71 字） | **53.52% Top-1 / 67.61% Top-5** |
+| **`Vyutpatti-Glyph-v3.1`**（嚴格盲測寫本，純視覺未加 LM） | 黑水城 `Tang. 5116`（848 字，CPU INT8） | **51.77% Top-1 / 71.34% Top-5 / 86.20% Top-24** |
+| **`Vyutpatti-Line-v3`**（19.5 MB INT8 ONNX，11,867 詞表 7 文字） | 多文字驗證 CER／整行一致率（CPU 8–32 ms） | **4.87% CER / 86.33% Exact** |
+| **`Vyutpatti-BiLM-v3`**（8.7 MB CPU：6.2 MB INT8＋2.5 MB 5-gram） | 盲測重排增益（`Tang. 5116`／`Tang. 2892`，2.5–3.6 秒） | **+10.85 pts / +14.11 pts** |
+| **雙引擎西夏文機器校勘台**（`GlossStudioView`） | 統一 `layout_v3` 行圖＋Needleman-Wunsch＋`BiLM-v3` Top-5 | **原圖四選一裁決＋一鍵送入 Gloss** |
 
 ### 3. 開源西夏語原生基座與推理大模型（`Vyutpatti-Tangut-4B` · A100 BF16 · [`LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut)）
 獨立 Apache-2.0 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut](https://github.com/LeonieGUO/vyutpatti-tangut)**（面向西夏語文學的開源西夏原生基座與推理大模型管線，含完整訓練程式碼、開放授權語料、Colab 筆記本與 `Tangut-Bench` 實測報告）· **Hugging Face 公開權重**：[`base`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-base) · [`sft`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft) · [`rlvr`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr) · [`sft-v1.4`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v1.4)。基於 `Qwen/Qwen3-4B`，全程僅以公版歷史文獻與開放授權語料（排除受版權保護之現代專著）於 **NVIDIA A100** 完成四階段訓練：**第一階段**新增 **6,176 個原生 Unicode 西夏字 Token**（`151,669 → 157,845`，對齊至 `157,888`；`6,073` 字以 `GX2024.11` 與雙語釋義初始化，編碼長度由 **`3.975 → 1.000` token/字，壓縮 `-74.84%`**）；**第二階段 CPT**（`vyutpatti-tangut-4b-base`，解凍 `embed_tokens`＋LoRA `r=64`，可訓練約 5.36 億參數，10,051 篇／711 萬 tokens，`cpt_train_loss = 0.9464`）；**第三階段七任務 SFT**（`vyutpatti-tangut-4b-sft`，13,756 訓練／723 驗證，`sft_eval_loss = 0.1989`）；**第四階段 GRPO / RLVR**（`vyutpatti-tangut-4b-rlvr`，320 題四類確定性驗證器，`grpo_loss = 0.0003`）；以及 **`v1.4` 現代漢語重構版**（`vyutpatti-tangut-4b-sft-v1.4`，A100-SXM4-80GB BF16，5,193 訓練樣本，`sft_eval_loss = 0.3259`，《類林》留出 30 題實測套話率 0.0%、偽文言率 0.0%、1 對 1 對齊率 93.33%）。下表為於 `Tangut-Bench` 675 題總基準中抽取 **150 題平衡子集（每類 30 題）** 之實測結果：
@@ -547,7 +557,7 @@ vyutpatti/
 | **《類林》留出驗證（30 題 · 套話／偽文言／1對1對齊）** | — | — | — | **0.0% / 0.0% / 93.33%** |
 
 <details>
-<summary>展開雲端與本機訓練指令：<code>Vyutpatti-Tangut-4B</code>、<code>tangut-glosser</code> V3（MLX QLoRA）與 <code>mixocr-v4.9-cursive-v1</code></summary>
+<summary>展開本機與 CLI 指令：<code>Vyutpatti-Tangut-4B</code>、<code>tangut-glosser</code> V3（MLX QLoRA）與 <code>Vyutpatti-Tangut-OCR v3.0</code>／雙引擎機器校勘</summary>
 
 **本機 `tangut-glosser` V3（16 GB Apple M4 約 20 分鐘，零記憶體置換）：**
 ```bash
@@ -558,10 +568,14 @@ bash scripts/run_pipeline.sh
 ```
 完整跨域專著評測與資料隔離規範請見 [MODEL_CARD.md](MODEL_CARD.md)。
 
-**本機 BabelStone 西夏草書 OCR 擴展適配器（CPU 約 1 分鐘）：**
+**純自研 `Vyutpatti-Tangut-OCR v3.0` 與雙引擎機器校勘（純 CPU）：**
 ```bash
-~/.vyutpatti-flagrain/.venv/bin/python scripts/train_tangut_cursive_ocr.py
-curl -F "file=@cursive_char.jpg" -F "cursiveMode=auto" http://127.0.0.1:3001/api/flagrain/glyph
+pip install vyutpatti-tangut-ocr
+vyutpatti-ocr-download                                        # ~64.5 MB INT8 ONNX -> ~/.vyutpatti-ocr/
+vyutpatti-ocr folio.png --mode page --out folio.json          # 通用西夏文整頁／豎行／殘文補全
+vyutpatti-table-ocr --pdf monograph.pdf --format gloss        # 有框線／三線／無框線社科院對譯表
+# 雙引擎機器校勘 API（Vyutpatti v3.0 × 本機選裝 tangut-mixocr）：
+curl -F "file=@folio.png" -F "mode=dual" http://127.0.0.1:3188/api/gloss/ocr-collate
 ```
 
 </details>
