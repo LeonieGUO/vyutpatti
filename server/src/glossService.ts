@@ -6,6 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { findPythonExecutable } from './platformUtils.js';
 import { GoogleGenAI } from '@google/genai';
 import { runLocalFlagrainOcr, type FlagrainCursiveMode } from './flagrainOcrService.js';
+import {
+  getVyutpattiOcrStatus,
+  runTangutDualCollateOcr,
+  type TangutOcrEngineMode,
+} from './vyutpattiOcrService.js';
 import { getGeminiAccountStatus, runPromptWithGeminiAccount } from './geminiAccountService.js';
 import {
   buildGlossCacheKey,
@@ -423,6 +428,7 @@ export async function runVakbodOcrOnly(params: {
   filename: string;
   lang: GlossLang;
   cursiveMode?: FlagrainCursiveMode;
+  tangutEngine?: TangutOcrEngineMode;
 }): Promise<{
   text: string;
   engine: string;
@@ -446,7 +452,34 @@ export async function runVakbodOcrOnly(params: {
 
   try {
     if (params.lang === 'tangut') {
-      // Prefer locally installed & auto-updated FlagRain tangut-mixocr ONNX engine (zero rate limits, auto-updates from GitHub)
+      const requestedEngine: TangutOcrEngineMode = params.tangutEngine || 'vyutpatti';
+
+      // Prefer clean-room Vyutpatti-Tangut-OCR v3.0 unless user explicitly picked mixocr-only
+      if (requestedEngine !== 'mixocr' && getVyutpattiOcrStatus().installed) {
+        try {
+          const v3Res = await runTangutDualCollateOcr({
+            buffer: params.buffer,
+            filename: params.filename,
+            mode: requestedEngine === 'dual' ? 'dual' : 'vyutpatti',
+            direction: 'auto',
+            script: 'tangut',
+            includeCrops: false,
+            timeoutMs: 240_000,
+          });
+          if (v3Res.text.trim()) {
+            return {
+              text: v3Res.text.trim(),
+              engine: v3Res.engine,
+              lang: 'tangut',
+              uncertainCount: v3Res.summary.diffChars,
+            };
+          }
+        } catch {
+          // Fall through to local mixocr / cloud fallback
+        }
+      }
+
+      // Secondary local Tangut engine (tangut-mixocr) if explicitly requested or v3.0 unavailable
       try {
         const localRes = await runLocalFlagrainOcr({
           inputPath,
