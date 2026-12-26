@@ -419,7 +419,7 @@
   /* -------------------- Lazy Data Loaders -------------------- */
   async function loadChars() {
     if (STATE.cache.chars) return STATE.cache.chars;
-    const res = await fetch('./webdata/tangut_chars.json?v=20261222b');
+    const res = await fetch('./webdata/tangut_chars.json?v=20261226a');
     if (!res.ok) throw new Error('Failed to load tangut_chars.json');
     const raw = await res.json();
     // [ch, lfw, four, gx, ghc, sea, hom, en, cn]
