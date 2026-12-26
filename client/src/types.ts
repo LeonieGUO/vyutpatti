@@ -48,6 +48,54 @@ export interface FootnoteEntry {
 
 export type GlossLang = 'auto' | 'tibetan' | 'sanskrit' | 'tangut';
 
+export type TangutOcrEngineMode = 'dual' | 'vyutpatti' | 'mixocr';
+
+export interface DualCollateBilmCandidate {
+  char: string;
+  prob: number;
+}
+
+export interface DualCollateToken {
+  index: number;
+  charA: string;
+  charB: string;
+  status: 'agree' | 'diff' | 'only_a' | 'only_b';
+  selected: string;
+  bilmCandidates: DualCollateBilmCandidate[];
+}
+
+export interface DualCollateLine {
+  page: number;
+  lineIndex: number;
+  vertical: boolean;
+  bbox: [number, number, number, number];
+  textA: string;
+  textB: string;
+  cropDataUrl: string;
+  tokens: DualCollateToken[];
+}
+
+export interface DualCollateResult {
+  mode: TangutOcrEngineMode;
+  dualActive: boolean;
+  engine: string;
+  engineAName: string;
+  engineBName: string;
+  mixocrAvailable: boolean;
+  text: string;
+  textA: string;
+  textB: string;
+  summary: {
+    lineCount: number;
+    totalChars: number;
+    agreeChars: number;
+    diffChars: number;
+    agreementRate: number;
+    seconds: number;
+  };
+  lines: DualCollateLine[];
+}
+
 export interface GlossCapabilities {
   vakbodAvailable: boolean;
   hasDharmamitraOcr: boolean;

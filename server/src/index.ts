@@ -75,6 +75,13 @@ import {
   transcribeAndPolishAudio,
 } from './geminiService.js';
 import {
+  getVyutpattiOcrStatus,
+  runTangutDualCollateOcr,
+  saveCollationFeedback,
+  type CollationFeedbackLine,
+  type TangutOcrEngineMode,
+} from './vyutpattiOcrService.js';
+import {
   generateLeipzigGloss,
   getGlossCapabilities,
   preprocessWithVakbod,
@@ -1818,6 +1825,10 @@ app.get('/api/gloss/capabilities', (_req, res) => {
   res.json(getGlossCapabilities());
 });
 
+app.get('/api/vyutpatti-ocr/status', (_req, res) => {
+  res.json(getVyutpattiOcrStatus());
+});
+
 app.post('/api/gloss/ocr', upload.single('file'), async (req, res) => {
   if (!req.file) {
     res.status(400).json({ error: '請上傳 PDF 或圖片檔案。' });
@@ -1829,17 +1840,68 @@ app.post('/api/gloss/ocr', upload.single('file'), async (req, res) => {
   const rawCursive = String(req.body?.cursiveMode || 'auto').toLowerCase();
   const cursiveMode: FlagrainCursiveMode =
     rawCursive === 'cursive' || rawCursive === 'off' ? rawCursive : 'auto';
+  const rawEngine = String(req.body?.tangutEngine || 'vyutpatti').toLowerCase();
+  const tangutEngine: TangutOcrEngineMode =
+    rawEngine === 'dual' || rawEngine === 'mixocr' ? rawEngine : 'vyutpatti';
   try {
     const result = await runVakbodOcrOnly({
       buffer: req.file.buffer,
       filename: req.file.originalname || 'upload.png',
       lang,
       cursiveMode,
+      tangutEngine,
     });
     res.json(result);
   } catch (err) {
     res.status(500).json({
       error: err instanceof Error ? err.message : 'VākBod OCR 執行失敗。',
+    });
+  }
+});
+
+app.post('/api/gloss/ocr-collate', upload.single('file'), async (req, res) => {
+  if (!req.file) {
+    res.status(400).json({ error: '請上傳西夏文 PDF 或圖片檔案。' });
+    return;
+  }
+  const rawMode = String(req.body?.mode || 'dual').toLowerCase();
+  const mode: TangutOcrEngineMode =
+    rawMode === 'vyutpatti' || rawMode === 'mixocr' ? rawMode : 'dual';
+  const rawDir = String(req.body?.direction || 'auto').toLowerCase();
+  const direction: 'auto' | 'h' | 'v' =
+    rawDir === 'h' || rawDir === 'v' ? rawDir : 'auto';
+  const rawScript = String(req.body?.script || 'tangut').toLowerCase();
+  const script: 'tangut' | 'auto' = rawScript === 'auto' ? 'auto' : 'tangut';
+  try {
+    const result = await runTangutDualCollateOcr({
+      buffer: req.file.buffer,
+      filename: req.file.originalname || 'upload.png',
+      mode,
+      direction,
+      script,
+      includeCrops: true,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '雙引擎西夏文機器校勘失敗。',
+    });
+  }
+});
+
+app.post('/api/gloss/ocr-collate/save-feedback', (req, res) => {
+  const sourceName = String(req.body?.sourceName || 'upload');
+  const rawLines = Array.isArray(req.body?.lines) ? (req.body.lines as CollationFeedbackLine[]) : [];
+  if (rawLines.length === 0) {
+    res.status(400).json({ error: '沒有可儲存的校對行資料。' });
+    return;
+  }
+  try {
+    const saved = saveCollationFeedback({ sourceName, lines: rawLines });
+    res.json({ ok: true, ...saved });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '儲存本機私密校對集失敗。',
     });
   }
 });
