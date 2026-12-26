@@ -6,6 +6,7 @@ import {
   Copy,
   Database,
   FileUp,
+  GitCompareArrows,
   Languages,
   Loader2,
   ScanText,
@@ -15,6 +16,7 @@ import {
 import {
   fetchGlossCapabilities,
   importMarkdownDocument,
+  runTangutDualCollateApi,
   runVakbodOcrApi,
   saveGlossToCorpusApi,
   streamLeipzigGlossApi,
@@ -24,13 +26,16 @@ import { useI18n } from '../i18n';
 import type {
   AppSettings,
   DocumentRecord,
+  DualCollateResult,
   GlossCapabilities,
   GlossLang,
   LeipzigGlossResult,
+  TangutOcrEngineMode,
 } from '../types';
 import { resolveViewModelOptions } from '../utils/aiProviderModels';
 import { parseGlossContent, toLatexExpex, toTypstLeipzig } from './GlossBlock';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { TangutOcrCollationModal } from './TangutOcrCollationModal';
 
 interface GlossStudioViewProps {
   settings: AppSettings;
@@ -45,7 +50,7 @@ const LANG_OPTIONS: Array<{ id: GlossLang; label: string; ocrHint: string }> = [
   { id: 'auto', label: '自動偵測', ocrHint: 'DharmaMitra 自動 OCR' },
   { id: 'tibetan', label: '古典藏語', ocrHint: 'MITRA BDRC 藏文 OCR' },
   { id: 'sanskrit', label: '梵語天城文', ocrHint: 'MITRA Surya 梵文 OCR' },
-  { id: 'tangut', label: '西夏語', ocrHint: 'FlagRain 西夏文 OCR' },
+  { id: 'tangut', label: '西夏語', ocrHint: 'Vyutpatti v3.0 × tangut-mixocr 雙引擎機器校勘' },
 ];
 
 const GLOSS_MODELS = [
@@ -100,6 +105,10 @@ export function GlossStudioView({
     }
   }, [initialText]);
   const [translitPreview, setTranslitPreview] = useState('');
+  const [tangutOcrMode, setTangutOcrMode] = useState<TangutOcrEngineMode>('dual');
+  const [collationData, setCollationData] = useState<DualCollateResult | null>(null);
+  const [collationSourceName, setCollationSourceName] = useState('');
+  const [collationOpen, setCollationOpen] = useState(false);
   const [ocrRunning, setOcrRunning] = useState(false);
   const [ocrStatus, setOcrStatus] = useState('');
   const [translitRunning, setTranslitRunning] = useState(false);
@@ -133,20 +142,44 @@ export function GlossStudioView({
   const handleOcrFile = async (file: File) => {
     setError('');
     setOcrRunning(true);
+    if (lang === 'tangut' && tangutOcrMode === 'dual') {
+      setOcrStatus(`正在並行執行雙引擎機器校勘（Vyutpatti v3.0 × tangut-mixocr）辨識「${file.name}」…`);
+      try {
+        const res = await runTangutDualCollateApi(file, { mode: 'dual', direction: 'auto', script: 'tangut' });
+        if (!res.lines.length) {
+          setError('雙引擎 OCR 完成但未擷取到西夏文行，請確認圖片清晰度。');
+          setOcrStatus('');
+        } else {
+          setCollationData(res);
+          setCollationSourceName(file.name);
+          setCollationOpen(true);
+          setOcrStatus(
+            `✓ ${res.engine} 完成：共 ${res.summary.totalChars} 字（共識 ${Math.round(res.summary.agreementRate * 100)}%，分歧 ${res.summary.diffChars} 字待校勘）`,
+          );
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : '雙引擎西夏文機器校勘失敗。');
+        setOcrStatus('');
+      } finally {
+        setOcrRunning(false);
+      }
+      return;
+    }
+
     setOcrStatus(
       lang === 'tangut'
-        ? `正在呼叫內建 FlagRain 西夏文 OCR 辨識「${file.name}」…`
+        ? `正在呼叫 ${tangutOcrMode === 'vyutpatti' ? 'Vyutpatti-Tangut-OCR v3.0' : 'tangut-mixocr'} 辨識「${file.name}」…`
         : `正在呼叫內建 DharmaMitra 純 OCR 辨識「${file.name}」（僅執行 OCR，不查詢詞典）…`,
     );
     try {
-      const res = await runVakbodOcrApi(file, lang);
+      const res = await runVakbodOcrApi(file, lang, tangutOcrMode);
       if (!res.text) {
         setError('OCR 完成但未擷取到文字，請確認圖片清晰度或切換語言模型。');
       } else {
         setInputText(res.text);
         setOcrStatus(
           `✓ ${res.engine} 完成` +
-            (res.uncertainCount ? `（含 ${res.uncertainCount} 個低信心度西夏字建議校對）` : ''),
+            (res.uncertainCount ? `（含 ${res.uncertainCount} 個待複查西夏字）` : ''),
         );
       }
     } catch (err) {
@@ -425,7 +458,40 @@ export function GlossStudioView({
             })}
           </div>
 
-          <div>
+          <div className="flex flex-wrap items-center gap-2">
+            {lang === 'tangut' && (
+              <div
+                className="inline-flex items-center rounded-full border p-0.5 text-[11px]"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  borderColor: 'var(--border-subtle)',
+                }}
+                title="選擇西夏文 OCR 執行模式：雙引擎校勘會同時執行 Vyutpatti v3.0 與 tangut-mixocr 並標示異同供人工裁決"
+              >
+                {(
+                  [
+                    { id: 'dual', label: '雙引擎校勘' },
+                    { id: 'vyutpatti', label: 'Vyutpatti v3.0' },
+                    { id: 'mixocr', label: 'tangut-mixocr' },
+                  ] as Array<{ id: TangutOcrEngineMode; label: string }>
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setTangutOcrMode(m.id)}
+                    className="px-2.5 py-1 rounded-full font-medium cursor-pointer transition"
+                    style={
+                      tangutOcrMode === m.id
+                        ? { backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }
+                        : { color: 'var(--text-secondary)' }
+                    }
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <input
               ref={fileInputRef}
               type="file"
@@ -451,27 +517,68 @@ export function GlossStudioView({
             >
               {ocrRunning ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : lang === 'tangut' && tangutOcrMode === 'dual' ? (
+                <GitCompareArrows className="w-3.5 h-3.5" />
               ) : (
                 <ScanText className="w-3.5 h-3.5" />
               )}
-              <span>{ocrRunning ? '內建 OCR 辨識中…' : '上傳圖片 / PDF（純 OCR）'}</span>
+              <span>
+                {ocrRunning
+                  ? lang === 'tangut' && tangutOcrMode === 'dual'
+                    ? '雙引擎機器校勘中…'
+                    : '內建 OCR 辨識中…'
+                  : lang === 'tangut' && tangutOcrMode === 'dual'
+                    ? '上傳圖片 / PDF（雙引擎校勘）'
+                    : '上傳圖片 / PDF（純 OCR）'}
+              </span>
             </button>
           </div>
         </div>
 
         {ocrStatus && (
           <div
-            className="text-xs px-3 py-1.5 rounded-xl border"
+            className="text-xs px-3 py-1.5 rounded-xl border flex flex-wrap items-center justify-between gap-2"
             style={{
               backgroundColor: 'var(--bg-elevated)',
               borderColor: 'var(--border-subtle)',
               color: 'var(--accent)',
             }}
           >
-            {ocrStatus}
+            <span>{ocrStatus}</span>
+            {collationData && (
+              <button
+                type="button"
+                onClick={() => setCollationOpen(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold cursor-pointer hover:opacity-85"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'rgba(231, 201, 138, 0.45)',
+                  color: 'var(--accent)',
+                }}
+              >
+                <GitCompareArrows className="w-3 h-3" />
+                <span>重新開啟校勘台</span>
+              </button>
+            )}
           </div>
         )}
       </div>
+
+      <TangutOcrCollationModal
+        open={collationOpen}
+        sourceName={collationSourceName}
+        data={collationData}
+        onClose={() => setCollationOpen(false)}
+        onConfirm={(finalText, stats) => {
+          setInputText(finalText);
+          setCollationOpen(false);
+          setOcrStatus(
+            `✓ 雙引擎機器校勘已定稿（共 ${stats.totalChars} 字，共識 ${stats.agreeChars} 字，已裁決 ${stats.resolvedDiffs} 處分歧` +
+              (stats.savedFeedback ? `，並存 ${stats.savedFeedback} 行至本機私密校對集` : '') +
+              '）',
+          );
+        }}
+      />
 
       {/* Input & Controls Card */}
       <div

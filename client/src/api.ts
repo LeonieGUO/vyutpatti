@@ -15,6 +15,7 @@ import type {
   DocumentRecord,
   DocumentSummary,
   DomainFocus,
+  DualCollateResult,
   DwBlogSourceId,
   DwBlogsResponse,
   FolderRecord,
@@ -23,6 +24,7 @@ import type {
   GlossCapabilities,
   GlossCorpusResponse,
   GlossLang,
+  TangutOcrEngineMode,
   GrammarKbRecord,
   InterpretationStance,
   KbSession,
@@ -858,13 +860,55 @@ export async function fetchGlossCapabilities(): Promise<GlossCapabilities> {
 export async function runVakbodOcrApi(
   file: File,
   lang: GlossLang = 'auto',
+  tangutEngine: TangutOcrEngineMode = 'vyutpatti',
 ): Promise<{ text: string; engine: string; lang: GlossLang; uncertainCount?: number }> {
   const form = new FormData();
   form.append('file', file);
   form.append('lang', lang);
+  if (lang === 'tangut') {
+    form.append('tangutEngine', tangutEngine);
+  }
   const res = await fetch('/api/gloss/ocr', {
     method: 'POST',
     body: form,
+  });
+  return handleJson(res);
+}
+
+export async function runTangutDualCollateApi(
+  file: File,
+  options?: {
+    mode?: TangutOcrEngineMode;
+    direction?: 'auto' | 'h' | 'v';
+    script?: 'tangut' | 'auto';
+  },
+): Promise<DualCollateResult> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('mode', options?.mode || 'dual');
+  form.append('direction', options?.direction || 'auto');
+  form.append('script', options?.script || 'tangut');
+  const res = await fetch('/api/gloss/ocr-collate', {
+    method: 'POST',
+    body: form,
+  });
+  return handleJson<DualCollateResult>(res);
+}
+
+export async function saveTangutCollateFeedbackApi(payload: {
+  sourceName: string;
+  lines: Array<{
+    goldText: string;
+    textA: string;
+    textB: string;
+    vertical: boolean;
+    cropDataUrl?: string;
+  }>;
+}): Promise<{ ok: boolean; savedLines: number; feedbackDir: string }> {
+  const res = await fetch('/api/gloss/ocr-collate/save-feedback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
   });
   return handleJson(res);
 }
