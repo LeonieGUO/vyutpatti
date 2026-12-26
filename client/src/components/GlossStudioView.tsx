@@ -380,8 +380,8 @@ export function GlossStudioView({
               >
                 <span>
                   {t(
-                    '開源西夏原生基座與推理管線 Vyutpatti-Tangut-4B（Apache-2.0 · Qwen3-4B 擴充 6,176 西夏字 · Tangut-Bench 1.98% → 43.90%）已上線，可量化為 MLX 4-bit 於本機推論。',
-                    'Open-source Tangut-native LLM Vyutpatti-Tangut-4B (Apache-2.0 · Qwen3-4B + 6,176 Tangut tokens · Tangut-Bench 1.98% → 43.90%) is live and convertible to 4-bit MLX for local inference.',
+                    '開源西夏原生基座與推理管線 Vyutpatti-Tangut-4B v2.0（Apache-2.0 · +6,176 西夏字 · V4 萊比錫 + 動詞/佛學詞庫 + 6 驗證器 GRPO · Tangut-Bench 43.73%）已上線，可量化為 MLX 4-bit 於本機推論。',
+                    'Open-source Tangut-native LLM Vyutpatti-Tangut-4B v2.0 (Apache-2.0 · +6,176 Tangut tokens · V4 Leipzig + Verbinator/Buddhist Lexicon + 6-Verifier GRPO · 43.73% Tangut-Bench) is live and convertible to 4-bit MLX for local inference.',
                   )}
                 </span>
                 <a
