@@ -69,6 +69,8 @@ export interface DualCollateLine {
   lineIndex: number;
   vertical: boolean;
   bbox: [number, number, number, number];
+  pageWidth?: number;
+  pageHeight?: number;
   textA: string;
   textB: string;
   cropDataUrl: string;

@@ -107,6 +107,21 @@ def align_strings(a: str, b: str) -> List[Tuple[str, str, str]]:
     return aligned
 
 
+def _detect_vyutpatti_ocr_version(ocr_home: Path) -> str:
+    meta_path = ocr_home / "line_v3" / "vyutpatti_line_v3.json"
+    if meta_path.exists():
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            ver = str(meta.get("version") or "")
+            if "3.2" in ver:
+                return "v3.2"
+            if "3.1" in ver:
+                return "v3.1"
+        except Exception:
+            pass
+    return "v3.0"
+
+
 def _load_vyutpatti_v3(ocr_home: Path, threads: int = 4):
     from vyutpatti_tangut_ocr.engine_v3 import VyutpattiOCREngine
 
@@ -490,6 +505,8 @@ def run_dual_collation(
                     "lineIndex": li,
                     "vertical": is_vert,
                     "bbox": [x0, y0, x1, y1],
+                    "pageWidth": int(gray.shape[1]),
+                    "pageHeight": int(gray.shape[0]),
                     "textA": text_a,
                     "textB": text_b,
                     "cropDataUrl": _encode_crop_png_b64(preview_img) if include_crops else "",
@@ -501,12 +518,13 @@ def run_dual_collation(
     text_b_all = "\n".join(ln["textB"] for ln in out_lines if ln["textB"])
     default_text = "\n".join("".join(tk["selected"] for tk in ln["tokens"]) for ln in out_lines)
 
+    v3_ver = _detect_vyutpatti_ocr_version(v3_home)
     dual_active = bool(mode == "dual" and v3_eng is not None and mix_eng is not None)
     engine_label = (
-        f"雙引擎機器校勘（Vyutpatti-Tangut-OCR v3.0 × tangut-mixocr {mix_name}）"
+        f"雙引擎機器校勘（Vyutpatti-Tangut-OCR {v3_ver} × tangut-mixocr {mix_name}）"
         if dual_active
         else (
-            "Vyutpatti-Tangut-OCR v3.0（純自研 ONNX）"
+            f"Vyutpatti-Tangut-OCR {v3_ver}（純自研 ONNX）"
             if v3_eng is not None
             else f"tangut-mixocr（{mix_name}）"
         )
@@ -516,7 +534,7 @@ def run_dual_collation(
         "mode": mode,
         "dualActive": dual_active,
         "engine": engine_label,
-        "engineAName": "Vyutpatti-Tangut-OCR v3.0",
+        "engineAName": f"Vyutpatti-Tangut-OCR {v3_ver}",
         "engineBName": f"tangut-mixocr ({mix_name})" if mix_eng is not None else "",
         "mixocrAvailable": mix_eng is not None,
         "text": default_text,
