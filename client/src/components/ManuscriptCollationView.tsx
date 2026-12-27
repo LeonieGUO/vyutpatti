@@ -2421,6 +2421,14 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
         open={dualOcrModalOpen}
         sourceName={dualOcrPlateName || currentPlate?.filename || book?.title || 'plate'}
         data={dualOcrResult}
+        referenceLines={
+          currentFolio
+            ? [
+                ...(halfFilter === 'left' ? [] : currentFolio.rightHalf || []),
+                ...(halfFilter === 'right' ? [] : currentFolio.leftHalf || []),
+              ].map((c) => ({ label: c.label || c.id, text: c.text }))
+            : undefined
+        }
         confirmLabel={t('確認定稿並寫回本葉豎排列', 'Apply Finalized Lines to Current Folio')}
         exportingTex={exportingTex}
         onExportTex={(layoutMode, lines) =>
