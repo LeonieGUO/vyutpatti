@@ -268,6 +268,50 @@ export function updateAncientBookColumn(
   return { book: targetBook, column: updatedCol };
 }
 
+export function updateAncientBookColumnsBatch(
+  bookId: string,
+  updates: Array<{ colId: string; text: string }>,
+): { book: AncientBookEdition; updatedCount: number } | null {
+  const cleanBookId = (bookId || '').trim();
+  if (!cleanBookId || !Array.isArray(updates) || updates.length === 0) return null;
+
+  const patchMap = new Map<string, string>();
+  for (const u of updates) {
+    if (u && typeof u.colId === 'string' && typeof u.text === 'string') {
+      patchMap.set(u.colId.trim(), u.text);
+    }
+  }
+  if (patchMap.size === 0) return null;
+
+  const userBooks = loadBooksFromFile(getAncientBooksPath());
+  let idx = userBooks.findIndex((b) => b.id === cleanBookId || b.sourceDoc === cleanBookId);
+  let targetBook: AncientBookEdition | null = idx >= 0 ? userBooks[idx] : null;
+
+  if (!targetBook) {
+    const fallback = getAncientBookById(cleanBookId);
+    if (!fallback) return null;
+    targetBook = JSON.parse(JSON.stringify(fallback)) as AncientBookEdition;
+    userBooks.unshift(targetBook);
+    idx = 0;
+  }
+
+  let updatedCount = 0;
+  for (const folio of targetBook.folios || []) {
+    for (const col of [...(folio.rightHalf || []), ...(folio.leftHalf || [])]) {
+      if (patchMap.has(col.id)) {
+        col.text = patchMap.get(col.id)!;
+        updatedCount += 1;
+      }
+    }
+  }
+
+  if (updatedCount === 0) return null;
+  targetBook.updatedAt = new Date().toISOString();
+  userBooks[idx] = targetBook;
+  writeAncientBooksAtomically(userBooks);
+  return { book: targetBook, updatedCount };
+}
+
 function countTangutChars(text: string): number {
   let n = 0;
   for (const ch of text) {

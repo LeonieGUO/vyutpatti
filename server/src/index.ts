@@ -75,10 +75,12 @@ import {
   transcribeAndPolishAudio,
 } from './geminiService.js';
 import {
+  exportDualOcrLinesToTex,
   getVyutpattiOcrStatus,
   runTangutDualCollateOcr,
   saveCollationFeedback,
   type CollationFeedbackLine,
+  type DualOcrTexLineInput,
   type TangutOcrEngineMode,
 } from './vyutpattiOcrService.js';
 import {
@@ -142,9 +144,11 @@ import {
   listAncientBooks,
   saveCustomAncientBook,
   updateAncientBookColumn,
+  updateAncientBookColumnsBatch,
   type AncientBookEdition,
 } from './ancientBookService.js';
 import {
+  buildManuscriptCollationTex,
   getCollationManuscriptDetail,
   listCollationManuscripts,
   resolvePlateFilePath,
@@ -3749,6 +3753,142 @@ app.post('/api/collation/manuscripts/:bookId/plates', upload.array('files', 120)
   } catch (err) {
     res.status(500).json({
       error: err instanceof Error ? err.message : '原件圖版匯入失敗。',
+    });
+  }
+});
+
+app.put('/api/collation/manuscripts/:bookId/columns-batch', (req, res) => {
+  try {
+    const rawUpdates = Array.isArray(req.body?.updates)
+      ? (req.body.updates as Array<{ colId: string; text: string }>)
+      : [];
+    if (rawUpdates.length === 0) {
+      res.status(400).json({ error: '請提供至少一筆需要更新的列次。' });
+      return;
+    }
+    const result = updateAncientBookColumnsBatch(req.params.bookId, rawUpdates);
+    if (!result) {
+      res.status(404).json({ error: '找不到指定的典籍或列次。' });
+      return;
+    }
+    res.json({ ok: true, book: result.book, updatedCount: result.updatedCount });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '批次寫回豎排列次失敗。',
+    });
+  }
+});
+
+app.post('/api/collation/manuscripts/:bookId/plates/:filename/dual-ocr', async (req, res) => {
+  try {
+    const filePath = resolvePlateFilePath(req.params.bookId, req.params.filename);
+    if (!filePath) {
+      res.status(404).json({ error: '找不到對應的原件圖版檔案。' });
+      return;
+    }
+    const rawMode = String(req.body?.mode || 'dual').toLowerCase();
+    const mode: TangutOcrEngineMode =
+      rawMode === 'vyutpatti' || rawMode === 'mixocr' ? rawMode : 'dual';
+    const rawDir = String(req.body?.direction || 'v').toLowerCase();
+    const direction: 'auto' | 'h' | 'v' =
+      rawDir === 'h' || rawDir === 'auto' ? rawDir : 'v';
+    const rawScript = String(req.body?.script || 'tangut').toLowerCase();
+    const script: 'tangut' | 'auto' = rawScript === 'auto' ? 'auto' : 'tangut';
+    const buffer = fs.readFileSync(filePath);
+    const result = await runTangutDualCollateOcr({
+      buffer,
+      filename: path.basename(filePath),
+      mode,
+      direction,
+      script,
+      includeCrops: true,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '圖版雙引擎西夏文機器校勘失敗。',
+    });
+  }
+});
+
+app.post('/api/collation/manuscripts/:bookId/export-tex', async (req, res) => {
+  try {
+    const detail = getCollationManuscriptDetail(req.params.bookId);
+    if (!detail) {
+      res.status(404).json({ error: '找不到指定的古籍典籍。' });
+      return;
+    }
+    const body = (req.body || {}) as {
+      scope?: 'folio' | 'book' | 'dual-ocr-flow' | 'dual-ocr-absolute';
+      folioNumber?: number;
+      halfFilter?: 'both' | 'right' | 'left';
+      includeGlosses?: boolean;
+      glossPkg?: 'expex' | 'gb4e';
+      tangutFont?: string;
+      cjkFont?: string;
+      mainFont?: string;
+      sourceName?: string;
+      lines?: DualOcrTexLineInput[];
+    };
+    const scope = body.scope || 'folio';
+    const glossPkg: 'expex' | 'gb4e' = body.glossPkg === 'gb4e' ? 'gb4e' : 'expex';
+    const safeBookId = detail.book.id.replace(/[^a-zA-Z0-9._-]/g, '_');
+
+    if (scope === 'dual-ocr-flow' || scope === 'dual-ocr-absolute') {
+      const lines = Array.isArray(body.lines) ? body.lines : [];
+      if (lines.length === 0) {
+        res.status(400).json({ error: '沒有可匯出的雙引擎 OCR 行資料。' });
+        return;
+      }
+      const layoutMode = scope === 'dual-ocr-absolute' ? 'absolute' : 'flow';
+      const tex = await exportDualOcrLinesToTex({
+        sourceName: body.sourceName || safeBookId,
+        title: `${detail.book.title}${body.folioNumber ? ` · 第${body.folioNumber}葉` : ''}`,
+        layoutMode,
+        glossPkg,
+        tangutFont: body.tangutFont,
+        cjkFont: body.cjkFont,
+        mainFont: body.mainFont,
+        standalone: true,
+        lines,
+      });
+      const suffix = layoutMode === 'absolute' ? 'abs' : 'ocr';
+      res.json({
+        ok: true,
+        filename: `${safeBookId}_f${body.folioNumber || 1}_${suffix}.tex`,
+        tex,
+      });
+      return;
+    }
+
+    const glossEntries =
+      body.includeGlosses !== false
+        ? listGlossCorpus({ lang: 'tangut', source: detail.book.sourceDoc, limit: 1500 }).entries.map((e) => ({
+            key: e.key,
+            glossMarkdown: e.markdown,
+          }))
+        : [];
+
+    const tex = buildManuscriptCollationTex({
+      book: detail.book,
+      scope: scope === 'book' ? 'book' : 'folio',
+      folioNumber: typeof body.folioNumber === 'number' ? body.folioNumber : undefined,
+      halfFilter: body.halfFilter === 'right' || body.halfFilter === 'left' ? body.halfFilter : 'both',
+      includeGlosses: body.includeGlosses !== false,
+      glossEntries,
+      glossPkg,
+      tangutFont: body.tangutFont,
+      cjkFont: body.cjkFont,
+      mainFont: body.mainFont,
+    });
+    const filename =
+      scope === 'book'
+        ? `${safeBookId}_full.tex`
+        : `${safeBookId}_folio${body.folioNumber || 1}.tex`;
+    res.json({ ok: true, filename, tex });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '匯出 XeLaTeX (.tex) 失敗。',
     });
   }
 });

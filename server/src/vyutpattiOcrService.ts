@@ -29,6 +29,8 @@ export interface DualCollateLine {
   lineIndex: number;
   vertical: boolean;
   bbox: [number, number, number, number];
+  pageWidth?: number;
+  pageHeight?: number;
   textA: string;
   textB: string;
   cropDataUrl: string;
@@ -99,11 +101,25 @@ function findVyutpattiPythonBin(): string {
 export function getVyutpattiOcrStatus(): VyutpattiOcrStatus {
   const home = getVyutpattiOcrHome();
   const hasGlyphV3 = fs.existsSync(path.join(home, 'glyph_v3', 'vyutpatti_glyph_v3.json'));
-  const hasLineV3 = fs.existsSync(path.join(home, 'line_v3', 'vyutpatti_line_v3.json'));
+  const lineMetaPath = path.join(home, 'line_v3', 'vyutpatti_line_v3.json');
+  const hasLineV3 = fs.existsSync(lineMetaPath);
   const hasBilmV3 = fs.existsSync(path.join(home, 'bilm_v3', 'vyutpatti_bilm_v3.json'));
   const hasTableV3 = fs.existsSync(path.join(home, 'table_v3', 'tangut_phonology.json'));
   const installed = hasLineV3 && hasGlyphV3;
   const mixocrAvailable = fs.existsSync(path.join(getFlagrainRepoDir(), 'web', 'app', 'engine.py'));
+  let version = installed ? '3.0.0' : '';
+  if (hasLineV3) {
+    try {
+      const meta = JSON.parse(fs.readFileSync(lineMetaPath, 'utf-8')) as { version?: string };
+      if (typeof meta.version === 'string' && meta.version.includes('3.2')) {
+        version = '3.2.0';
+      } else if (typeof meta.version === 'string' && meta.version.includes('3.1')) {
+        version = '3.1.0';
+      }
+    } catch {
+      // ignore parse errors
+    }
+  }
   return {
     installed,
     ocrHome: home,
@@ -113,7 +129,7 @@ export function getVyutpattiOcrStatus(): VyutpattiOcrStatus {
     hasTableV3,
     mixocrAvailable,
     dualCollationReady: installed && mixocrAvailable,
-    version: installed ? '3.0.0' : '',
+    version,
   };
 }
 
@@ -237,4 +253,93 @@ export function saveCollationFeedback(params: {
   }
 
   return { savedLines, feedbackDir };
+}
+
+export interface DualOcrTexLineInput {
+  page?: number;
+  vertical: boolean;
+  bbox: [number, number, number, number];
+  pageWidth?: number;
+  pageHeight?: number;
+  text: string;
+}
+
+/**
+ * Exports dual-engine OCR lines (either raw or scholar-adjudicated) into a
+ * layout-preserving standalone XeLaTeX document using `vyutpatti_tangut_ocr.tex_exporter`.
+ */
+export async function exportDualOcrLinesToTex(params: {
+  sourceName: string;
+  title?: string;
+  layoutMode: 'flow' | 'absolute';
+  glossPkg?: 'expex' | 'gb4e';
+  tangutFont?: string;
+  cjkFont?: string;
+  mainFont?: string;
+  standalone?: boolean;
+  lines: DualOcrTexLineInput[];
+}): Promise<string> {
+  const pyBin = findVyutpattiPythonBin();
+  const pageMap = new Map<number, DualOcrTexLineInput[]>();
+  for (const ln of params.lines) {
+    const pno = Number(ln.page) || 1;
+    if (!pageMap.has(pno)) pageMap.set(pno, []);
+    pageMap.get(pno)!.push(ln);
+  }
+  const pages = [...pageMap.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([pno, lns]) => {
+      const first = lns[0];
+      const maxX = Math.max(1000, ...lns.map((l) => l.bbox[2] || 0));
+      const maxY = Math.max(1414, ...lns.map((l) => l.bbox[3] || 0));
+      return {
+        source: `${params.sourceName || 'plate'}#p${pno}`,
+        vertical: Boolean(first?.vertical),
+        width: first?.pageWidth || maxX,
+        height: first?.pageHeight || maxY,
+        lines: lns.map((l) => ({ bbox: l.bbox, text: l.text })),
+      };
+    });
+
+  const payload = {
+    pages,
+    layout_mode: params.layoutMode,
+    standalone: params.standalone !== false,
+    config: {
+      title: params.title || '',
+      gloss_pkg: params.glossPkg === 'gb4e' ? 'gb4e' : 'expex',
+      tangut_font: params.tangutFont || 'BabelStone Tangut Wenhai',
+      cjk_font: params.cjkFont || 'Noto Serif CJK SC',
+      main_font: params.mainFont || 'Charis SIL',
+    },
+  };
+
+  const pyCode = [
+    'import json, sys',
+    'from vyutpatti_tangut_ocr.tex_exporter import TeXConfig, export_page_results_to_tex',
+    'data = json.loads(sys.stdin.read())',
+    'cfg = TeXConfig(**data["config"])',
+    'print(export_page_results_to_tex(data["pages"], layout_mode=data["layout_mode"], standalone=data["standalone"], config=cfg))',
+  ].join('\n');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-tex-export-'));
+  const inPath = path.join(tmpDir, 'payload.json');
+  fs.writeFileSync(inPath, JSON.stringify(payload), 'utf-8');
+  try {
+    const { stdout } = await execFileAsync(
+      pyBin,
+      ['-c', `${pyCode.replace('sys.stdin.read()', `open(${JSON.stringify(inPath)}, encoding="utf-8").read()`)}`],
+      {
+        timeout: 30_000,
+        maxBuffer: 20 * 1024 * 1024,
+      },
+    );
+    return stdout;
+  } finally {
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch {
+      // ignore cleanup error
+    }
+  }
 }

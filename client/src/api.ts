@@ -1559,6 +1559,82 @@ export async function uploadCollationPlatesApi(
   return handleJson(res);
 }
 
+export async function runPlateDualCollateOcrApi(
+  bookId: string,
+  filename: string,
+  options?: {
+    mode?: TangutOcrEngineMode;
+    direction?: 'auto' | 'h' | 'v';
+    script?: 'tangut' | 'auto';
+  },
+): Promise<DualCollateResult> {
+  const res = await fetch(
+    `/api/collation/manuscripts/${encodeURIComponent(bookId)}/plates/${encodeURIComponent(filename)}/dual-ocr`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(options || {}),
+    },
+  );
+  return handleJson<DualCollateResult>(res);
+}
+
+export async function updateCollationColumnsBatchApi(
+  bookId: string,
+  updates: Array<{ colId: string; text: string }>,
+): Promise<{
+  ok: boolean;
+  book: AncientBookEdition;
+  updatedCount: number;
+}> {
+  const res = await fetch(
+    `/api/collation/manuscripts/${encodeURIComponent(bookId)}/columns-batch`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ updates }),
+    },
+  );
+  return handleJson(res);
+}
+
+export async function exportCollationTexApi(
+  bookId: string,
+  params: {
+    scope: 'folio' | 'book' | 'dual-ocr-flow' | 'dual-ocr-absolute';
+    folioNumber?: number;
+    halfFilter?: 'both' | 'right' | 'left';
+    includeGlosses?: boolean;
+    glossPkg?: 'expex' | 'gb4e';
+    tangutFont?: string;
+    cjkFont?: string;
+    mainFont?: string;
+    sourceName?: string;
+    lines?: Array<{
+      page?: number;
+      vertical: boolean;
+      bbox: [number, number, number, number];
+      pageWidth?: number;
+      pageHeight?: number;
+      text: string;
+    }>;
+  },
+): Promise<{
+  ok: boolean;
+  filename: string;
+  tex: string;
+}> {
+  const res = await fetch(
+    `/api/collation/manuscripts/${encodeURIComponent(bookId)}/export-tex`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    },
+  );
+  return handleJson(res);
+}
+
 export async function fetchMorphemeConcordanceApi(params?: {
   lang?: string;
   q?: string;
