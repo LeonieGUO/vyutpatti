@@ -8,7 +8,7 @@
 </p>
 
 <p>
-  <a href="https://doi.org/10.5281/zenodo.25386035"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25386035.svg" alt="DOI 10.5281/zenodo.25386035" /></a>
+  <a href="https://doi.org/10.5281/zenodo.25386035"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25386035-007ec6" alt="DOI 10.5281/zenodo.25386035" /></a>
   <a href="https://leonieguo.github.io/vyutpatti/"><img src="https://img.shields.io/badge/Online%20App-leonieguo.github.io%2Fvyutpatti-d4a853" alt="Online Web App" /></a>
   <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-22.13%2B-339933?logo=node.js&logoColor=white" alt="Node.js 22.13+" /></a>
   <img src="https://img.shields.io/badge/Focus-Tangut%20Philology%20%26%20Linguistics-8b5cf6" alt="Focus: Tangut Philology & Linguistics" />
