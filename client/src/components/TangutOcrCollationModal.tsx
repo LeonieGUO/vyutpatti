@@ -327,7 +327,7 @@ export function TangutOcrCollationModal({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
                   <span>
-                    第 {ln.page} 頁 · 第 {ln.lineIndex + 1} 行（{ln.vertical ? '豎排已自動轉橫便於比對' : '橫排'}）
+                    第 {ln.page} 頁 · 第 {ln.lineIndex + 1} {ln.vertical ? '列（豎排 · 逐字正立切片）' : '行（橫排 · 逐字切片）'}
                   </span>
                   <div className="flex flex-wrap gap-3 font-mono text-[11px]">
                     <span>A({data.engineAName?.match(/v\d+\.\d+/)?.[0] || 'v3.2'}): {ln.textA || '—'}</span>
@@ -335,7 +335,8 @@ export function TangutOcrCollationModal({
                   </div>
                 </div>
 
-                {ln.cropDataUrl && (
+                {/* Only show horizontal full-line banner if per-character upright slices are absent */}
+                {!ln.vertical && ln.cropDataUrl && !ln.tokens.some((tk) => tk.glyphCropDataUrl) && (
                   <div
                     className="rounded-lg border p-2 overflow-x-auto"
                     style={{ backgroundColor: '#ffffff', borderColor: 'var(--border-subtle)' }}
@@ -348,8 +349,8 @@ export function TangutOcrCollationModal({
                   </div>
                 )}
 
-                {/* Aligned Token Pills */}
-                <div className="flex flex-wrap gap-1.5 items-start">
+                {/* Aligned Upright Per-Character Slice Cards */}
+                <div className="flex flex-wrap gap-2 items-start">
                   {ln.tokens.map((tk, ti) => {
                     const selectedNow = activeSlot?.lineIdx === li && activeSlot?.tokIdx === ti;
                     const isAgree = tk.status === 'agree';
@@ -376,13 +377,25 @@ export function TangutOcrCollationModal({
                           setActiveSlot(selectedNow ? null : { lineIdx: li, tokIdx: ti });
                           setCustomChar('');
                         }}
-                        className="rounded-lg px-2 py-1 min-w-[38px] text-center cursor-pointer transition hover:opacity-90"
+                        className="rounded-lg p-1.5 min-w-[56px] flex flex-col items-center text-center cursor-pointer transition hover:opacity-90"
                         style={{
                           backgroundColor: bg,
                           border: selectedNow ? '2px solid var(--accent)' : `1.5px solid ${bd}`,
                         }}
-                        title={`第 ${ti + 1} 位 · A: ${tk.charA || '∅'} | B: ${tk.charB || '∅'}`}
+                        title={`第 ${ti + 1} 字 · A: ${tk.charA || '∅'} | B: ${tk.charB || '∅'}`}
                       >
+                        {tk.glyphCropDataUrl && (
+                          <div
+                            className="w-12 h-12 rounded-md border mb-1 flex items-center justify-center overflow-hidden shrink-0"
+                            style={{ backgroundColor: '#ffffff', borderColor: 'rgba(148, 163, 184, 0.35)' }}
+                          >
+                            <img
+                              src={tk.glyphCropDataUrl}
+                              alt={`第 ${ti + 1} 字正立原圖切片`}
+                              className="max-w-full max-h-full object-contain block"
+                            />
+                          </div>
+                        )}
                         <div className="text-xl leading-snug" style={{ color: 'var(--text-primary)' }}>
                           {tk.selected || '∅'}
                         </div>
@@ -394,7 +407,7 @@ export function TangutOcrCollationModal({
                   })}
                 </div>
 
-                {/* Inline 4-Way Adjudication Popover */}
+                {/* Inline 4-Way Adjudication Popover with Zoomed Upright Glyph Slice */}
                 {activeTok && activeSlot && (
                   <div
                     className="rounded-xl border p-3 space-y-2.5"
@@ -403,16 +416,33 @@ export function TangutOcrCollationModal({
                       borderColor: 'var(--accent)',
                     }}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold">
-                        第 {activeSlot.tokIdx + 1} 字裁決
-                        <span className="ml-2 font-normal" style={{ color: 'var(--text-secondary)' }}>
-                          當前選中：<b className="text-base">{activeTok.selected || '∅（刪除）'}</b>
-                        </span>
-                      </span>
-                      <span className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                        點擊選項即自動定稿並跳至下一個分歧字
-                      </span>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        {activeTok.glyphCropDataUrl && (
+                          <div
+                            className="w-20 h-20 rounded-xl border flex items-center justify-center overflow-hidden shrink-0 shadow-sm"
+                            style={{ backgroundColor: '#ffffff', borderColor: 'rgba(148, 163, 184, 0.45)' }}
+                            title="目前選中字位之原件正立放大切片"
+                          >
+                            <img
+                              src={activeTok.glyphCropDataUrl}
+                              alt={`第 ${activeSlot.tokIdx + 1} 字放大原圖`}
+                              className="max-w-full max-h-full object-contain block"
+                            />
+                          </div>
+                        )}
+                        <div className="space-y-1">
+                          <div className="text-xs font-semibold">
+                            第 {activeSlot.tokIdx + 1} 字裁決
+                            <span className="ml-2 font-normal" style={{ color: 'var(--text-secondary)' }}>
+                              當前選中：<b className="text-lg">{activeTok.selected || '∅（刪除）'}</b>
+                            </span>
+                          </div>
+                          <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                            點擊下方選項即自動定稿並跳至下一個分歧字
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
