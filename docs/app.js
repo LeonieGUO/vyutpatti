@@ -1,6 +1,6 @@
 /* ============================================================================
    Vyutpatti Online Interactive Suite (Zero-Backend Static Web App)
-   - Tangut Lexicon & Compound Lookup (6,175 chars + 19,461 words + KWIC)
+   - Tangut Lexicon & Compound Lookup (6,175 chars + 19,574 words + KWIC)
    - Online Unicode Tangut IME (Four-Corner, LFW ID, GX2024.11/GHC, CN/EN)
    - Tangut Font Converter V1.5 (JYS, TW Tangut, XMXH, L08 <-> Unicode)
    - Juyongguan Verified Leipzig Corpus (177) & 4-Language Parallel Edition (264)
@@ -2553,7 +2553,7 @@
       if (!rawQ) {
         outEl.innerHTML = `
           <div class="empty-state">
-            <p style="margin:0 0 12px;color:var(--text-secondary);">${esc(t('輸入任意繁體或簡體漢字詞義（如：佛、智慧、勝幢、口訣、消、遺），直接反查韓小忙《西夏文詞典》與 19,461 複音詞：', 'Enter any Traditional or Simplified Chinese meaning to jump directly to matching Tangut glyphs & compounds:'))}</p>
+            <p style="margin:0 0 12px;color:var(--text-secondary);">${esc(t('輸入任意繁體或簡體漢字詞義（如：佛、智慧、勝幢、口訣、消、遺），直接反查韓小忙《西夏文詞典》與 19,574 複音詞：', 'Enter any Traditional or Simplified Chinese meaning to jump directly to matching Tangut glyphs & compounds:'))}</p>
             <div class="chip-row">
               ${['佛', '智慧', '口訣', '勝幢', '法華', '天', '王', '善'].map((s) => `<button type="button" class="chip-btn" onclick="document.getElementById('lex-input').value='${s}';window.VyutpattiWeb.runLexicon();">${s}</button>`).join('')}
             </div>
