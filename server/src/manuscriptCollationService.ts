@@ -389,7 +389,7 @@ function buildFontFallbackChain(
   return build(0);
 }
 
-export type ManuscriptTexLayoutStyle = 'woodblock' | 'table' | 'horizontal';
+export type ManuscriptTexLayoutStyle = 'woodblock' | 'table' | 'horizontal' | 'leipzig';
 export type ManuscriptTexBorderTheme = 'black' | 'red' | 'bamboo';
 export type ManuscriptTexFontPreset = 'auto' | 'macos' | 'overleaf' | 'babelstone';
 
@@ -645,21 +645,28 @@ function renderHorizontalColumnsTex(
 }
 
 /**
- * Brace-aware tokenizer for Leipzig gloss lines (`\gla`, `\glb`, `\glc`, `\gld`).
- * Keeps grouped tokens like `{to go}` or `{3SG.ERG}` intact as a single aligned unit.
+ * Grouping-aware tokenizer for Leipzig gloss lines (`\gla`, `\glb`, `\glc`, `\gld`).
+ * Supports BOTH LaTeX `{...}` and Obsidian ling-gloss `[...]` grouped multi-word tokens.
  */
 function splitGlossTokens(raw: string): string[] {
   const tokens: string[] = [];
   let current = '';
-  let depth = 0;
+  let braceDepth = 0;
+  let bracketDepth = 0;
   for (const ch of raw.trim()) {
     if (ch === '{') {
-      depth += 1;
+      braceDepth += 1;
       current += ch;
     } else if (ch === '}') {
-      depth = Math.max(0, depth - 1);
+      braceDepth = Math.max(0, braceDepth - 1);
       current += ch;
-    } else if (/\s/.test(ch) && depth === 0) {
+    } else if (ch === '[') {
+      bracketDepth += 1;
+      current += ch;
+    } else if (ch === ']') {
+      bracketDepth = Math.max(0, bracketDepth - 1);
+      current += ch;
+    } else if (/\s/.test(ch) && braceDepth === 0 && bracketDepth === 0) {
       if (current) {
         tokens.push(current);
         current = '';
@@ -672,33 +679,126 @@ function splitGlossTokens(raw: string): string[] {
   return tokens;
 }
 
-function formatGlossTokenTex(tok: string): string {
+function escapePlainWithLeipzigSmallCaps(text: string): string {
+  // Format standard uppercase Leipzig gloss tags (e.g., GEN, PL, AUX, PFV, 1SG, 3PL) as \textsc{...}
+  // while preserving mixed-case words, CJK, and parenthetical notes like Caṇḍī(tsam-ti).
+  let out = '';
+  let i = 0;
+  let parenDepth = 0;
+  const tagRe = /^([123])(SG|PL|DU)(?=$|[-=.:;\/])|^([A-Z]{2,6})(?=$|[-=.:;\/])/;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === '(' || ch === '（') {
+      parenDepth += 1;
+      out += TEX_SPECIALS[ch] ?? ch;
+      i += 1;
+      continue;
+    }
+    if (ch === ')' || ch === '）') {
+      parenDepth = Math.max(0, parenDepth - 1);
+      out += TEX_SPECIALS[ch] ?? ch;
+      i += 1;
+      continue;
+    }
+    const prev = i > 0 ? text[i - 1] : '';
+    const atBoundary = i === 0 || /[-=.:;\/\s]/.test(prev);
+    if (parenDepth === 0 && atBoundary) {
+      const m = text.slice(i).match(tagRe);
+      if (m) {
+        if (m[1] && m[2]) {
+          out += `${m[1]}\\textsc{${m[2].toLowerCase()}}`;
+          i += m[0].length;
+          continue;
+        }
+        if (m[3]) {
+          out += `\\textsc{${m[3].toLowerCase()}}`;
+          i += m[0].length;
+          continue;
+        }
+      }
+    }
+    out += TEX_SPECIALS[ch] ?? ch;
+    i += 1;
+  }
+  return out;
+}
+
+function formatMultiscriptTexWithSmallCaps(text: string): string {
+  if (!text) return '';
+  type ScriptMode = 'plain' | 'tangut' | 'tibetan';
+  let out = '';
+  let buf = '';
+  let mode: ScriptMode = 'plain';
+  const flush = () => {
+    if (!buf) return;
+    if (mode === 'tangut') {
+      out += `{\\tangutfont ${buf}}`;
+    } else if (mode === 'tibetan') {
+      out += `{\\tibetanfont ${buf}}`;
+    } else {
+      out += escapePlainWithLeipzigSmallCaps(buf);
+    }
+    buf = '';
+  };
+  for (const ch of text) {
+    const cp = ch.codePointAt(0) || 0;
+    const nextMode: ScriptMode = isTangutCp(cp) ? 'tangut' : isTibetanCp(cp) ? 'tibetan' : 'plain';
+    if (buf && nextMode !== mode) flush();
+    mode = nextMode;
+    buf += ch;
+  }
+  flush();
+  return out;
+}
+
+function formatGlossTokenTex(tok: string, isLeipzigGlossTier = false, isFirstToken = false): string {
   const trimmed = tok.trim();
-  const isGrouped = trimmed.startsWith('{') && trimmed.endsWith('}') && trimmed.length >= 2;
-  const inner = isGrouped ? trimmed.slice(1, -1) : trimmed;
-  const formatted = formatMultiscriptTex(inner);
-  if (isGrouped || /\s/.test(inner)) {
+  const isBraceGrouped = trimmed.startsWith('{') && trimmed.endsWith('}') && trimmed.length >= 2;
+  // Obsidian ling-gloss wraps tokens in [...] to group words; unwrap to LaTeX {...} so ExPex never treats [...] as [key=val] options.
+  const isBracketGrouped =
+    !isBraceGrouped && trimmed.startsWith('[') && trimmed.endsWith(']') && trimmed.length >= 2;
+  const inner = isBraceGrouped || isBracketGrouped ? trimmed.slice(1, -1) : trimmed;
+  const formatted = isLeipzigGlossTier
+    ? formatMultiscriptTexWithSmallCaps(inner)
+    : formatMultiscriptTex(inner);
+  const needsBraces =
+    isBraceGrouped ||
+    isBracketGrouped ||
+    /\s/.test(inner) ||
+    (isFirstToken && formatted.startsWith('['));
+  if (needsBraces) {
     return `{${formatted}}`;
   }
   return formatted;
 }
 
-function convertGlossMarkdownToLatex(glossMarkdown: string, glossPkg: 'expex' | 'gb4e'): {
+function convertGlossMarkdownToLatex(
+  glossMarkdown: string,
+  glossPkg: 'expex' | 'gb4e',
+  opts?: { showExampleHeader?: boolean; fallbackLabel?: string },
+): {
   tex: string;
   count: number;
 } {
+  const showHeader = opts?.showExampleHeader !== false;
   const blocks: string[] = [];
   const fenceRe = /```gloss\s*\n([\s\S]*?)```/gi;
   let m: RegExpExecArray | null;
   while ((m = fenceRe.exec(glossMarkdown || '')) !== null) {
     const rawLines = m[1].split('\n').map((l) => l.trim()).filter(Boolean);
-    const tiers: string[][] = [];
-    let exLabel = '';
+    const tiers: Array<{ tag: string; tokens: string[] }> = [];
+    let numLabel = '';
+    let exText = '';
     let ft = '';
     for (const ln of rawLines) {
+      const mNum = ln.match(/^\\num(?:\s+(.*))?$/);
+      if (mNum) {
+        numLabel = (mNum[1] || '').trim();
+        continue;
+      }
       const mEx = ln.match(/^\\ex(?:\s+(.*))?$/);
       if (mEx) {
-        exLabel = (mEx[1] || '').trim();
+        exText = (mEx[1] || '').trim();
         continue;
       }
       const mFt = ln.match(/^\\(?:ft|glft)\s+(.*)$/);
@@ -706,44 +806,64 @@ function convertGlossMarkdownToLatex(glossMarkdown: string, glossPkg: 'expex' | 
         ft = mFt[1].trim().replace(/\s*\/\/\s*$/, '');
         continue;
       }
-      const mTier = ln.match(/^\\(?:gla|glb|glc|gld)\s+(.*)$/);
+      const mTier = ln.match(/^\\(gla|glb|glc|gld)\s+(.*)$/);
       if (mTier) {
-        const cleaned = mTier[1].trim().replace(/\s*\/\/\s*$/, '');
+        const cleaned = mTier[2].trim().replace(/\s*\/\/\s*$/, '');
         const toks = splitGlossTokens(cleaned);
-        if (toks.length > 0) tiers.push(toks);
+        if (toks.length > 0) tiers.push({ tag: mTier[1], tokens: toks });
       }
     }
     if (tiers.length === 0) continue;
-    const fmtTiers = tiers.map((row) => row.map((tok) => formatGlossTokenTex(tok)));
+
+    // Identify which tier carries Leipzig morpheme glosses (typically \glc, or the last tier when >=3 tiers)
+    const fmtTiers = tiers.map((tier, idx) => {
+      const isGlossTier = tier.tag === 'glc' || (tiers.length >= 3 && idx === tiers.length - 1);
+      return tier.tokens.map((tok, tokIdx) => formatGlossTokenTex(tok, isGlossTier, tokIdx === 0));
+    });
+
+    const effectiveNum = numLabel || opts?.fallbackLabel || '';
+    const headerParts: string[] = [];
+    if (effectiveNum) {
+      headerParts.push(`{\\small\\ttfamily\\color{vyutpattiMuted} ${formatMultiscriptTex(effectiveNum)}}`);
+    }
+    if (exText) {
+      headerParts.push(formatMultiscriptTex(exText));
+    }
+    const headerTex = showHeader && headerParts.length > 0 ? headerParts.join('\\quad ') : '';
+    const safeFtTex = ft ? formatMultiscriptTex(ft).replace(/^\[/, '{[}') : '';
+
     if (glossPkg === 'gb4e') {
       const lines = ['\\begin{exe}'];
-      if (exLabel) lines.push(`% ${exLabel}`);
+      if (effectiveNum && !showHeader) lines.push(`% ${effectiveNum}`);
       if (fmtTiers.length === 1) {
-        lines.push(`\\ex ${fmtTiers[0].join(' ')}`);
+        lines.push(`\\ex ${headerTex ? `${headerTex}\\\\` : ''}${fmtTiers[0].join(' ')}`);
       } else if (fmtTiers.length === 2) {
-        lines.push('\\ex');
+        lines.push(headerTex ? `\\ex ${headerTex}` : '\\ex');
         lines.push(`\\gll ${fmtTiers[0].join(' ')} \\\\`);
         lines.push(`     ${fmtTiers[1].join(' ')} \\\\`);
       } else {
         // gb4e supports up to 3 aligned tiers (\glll). If 4+ tiers exist, keep Tangut (0), phonology (1), and gloss (last).
         const tier3 = fmtTiers[fmtTiers.length - 1];
-        lines.push('\\ex');
+        lines.push(headerTex ? `\\ex ${headerTex}` : '\\ex');
         lines.push(`\\glll ${fmtTiers[0].join(' ')} \\\\`);
         lines.push(`      ${fmtTiers[1].join(' ')} \\\\`);
         lines.push(`      ${tier3.join(' ')} \\\\`);
       }
-      if (ft) lines.push(`\\glt \`${formatMultiscriptTex(ft)}'`);
+      if (safeFtTex) lines.push(`\\glt \`${safeFtTex}'`);
       lines.push('\\end{exe}');
       blocks.push(lines.join('\n'));
     } else {
       const lines = ['\\ex'];
-      if (exLabel) lines.push(`% ${exLabel}`);
+      if (effectiveNum && !showHeader) lines.push(`% ${effectiveNum}`);
       lines.push('\\begingl');
+      if (headerTex) {
+        lines.push(`\\glpreamble ${headerTex.replace(/^\[/, '{[}')} //`);
+      }
       fmtTiers.forEach((row, idx) => {
         const cmd = idx === 0 ? '\\gla' : idx === 1 ? '\\glb' : '\\glc';
         lines.push(`${cmd} ${row.join(' ')} //`);
       });
-      if (ft) lines.push(`\\glft ${formatMultiscriptTex(ft)} //`);
+      if (safeFtTex) lines.push(`\\glft ${safeFtTex} //`);
       lines.push('\\endgl', '\\xe');
       blocks.push(lines.join('\n'));
     }
@@ -758,6 +878,8 @@ export interface ManuscriptTexExportOptions {
   halfFilter?: 'both' | 'right' | 'left';
   includeGlosses?: boolean;
   includeSubText?: boolean;
+  showExampleHeader?: boolean;
+  pageBreakPerFolio?: boolean;
   standalone?: boolean;
   layoutStyle?: ManuscriptTexLayoutStyle;
   borderTheme?: ManuscriptTexBorderTheme;
@@ -800,10 +922,16 @@ export function buildManuscriptCollationTexWithMeta(opts: ManuscriptTexExportOpt
 } {
   const glossPkg: 'expex' | 'gb4e' = opts.glossPkg === 'gb4e' ? 'gb4e' : 'expex';
   const layoutStyle: ManuscriptTexLayoutStyle =
-    opts.layoutStyle === 'table' || opts.layoutStyle === 'horizontal' ? opts.layoutStyle : 'woodblock';
+    opts.layoutStyle === 'table' || opts.layoutStyle === 'horizontal' || opts.layoutStyle === 'leipzig'
+      ? opts.layoutStyle
+      : 'woodblock';
   const borderTheme: ManuscriptTexBorderTheme =
     opts.borderTheme === 'red' || opts.borderTheme === 'bamboo' ? opts.borderTheme : 'black';
   const includeSubText = opts.includeSubText !== false;
+  const showExampleHeader = opts.showExampleHeader !== false;
+  const pageBreakPerFolio =
+    typeof opts.pageBreakPerFolio === 'boolean' ? opts.pageBreakPerFolio : layoutStyle !== 'leipzig';
+  const effectiveIncludeGlosses = layoutStyle === 'leipzig' ? true : Boolean(opts.includeGlosses);
   const standalone = opts.standalone !== false;
   const fonts = resolveFontPreset(opts.fontPreset || 'auto', {
     mainFont: opts.mainFont,
@@ -824,6 +952,7 @@ export function buildManuscriptCollationTexWithMeta(opts: ManuscriptTexExportOpt
 
   const runningTitle = opts.book.runningTitle || opts.book.title;
   const folioSections: string[] = [];
+  const emittedGlobalKeys = new Set<string>();
   let totalColumns = 0;
   let totalGlossBlocks = 0;
 
@@ -860,22 +989,26 @@ export function buildManuscriptCollationTexWithMeta(opts: ManuscriptTexExportOpt
           parts.push(renderVerticalColumnsTableTex(allCols, `Folio ${folio.folioLabel}`, includeSubText));
         }
       }
-    } else {
+    } else if (layoutStyle === 'woodblock') {
       // Woodblock spread (四周雙邊 + 版心魚尾)
       const spreadTex = renderWoodblockSpreadTex(rightCols, leftCols, runningTitle, folio.folioLabel, includeSubText);
       if (spreadTex) parts.push(spreadTex);
     }
 
-    if (opts.includeGlosses && entryMap.size > 0) {
+    if (effectiveIncludeGlosses && entryMap.size > 0) {
       const seenKeys = new Set<string>();
       const glossBlocks: string[] = [];
       for (const col of [...rightCols, ...leftCols]) {
         for (const k of col.entryKeys || []) {
           if (!k || seenKeys.has(k)) continue;
           seenKeys.add(k);
+          emittedGlobalKeys.add(k);
           const hit = entryMap.get(k);
           if (hit?.glossMarkdown) {
-            const converted = convertGlossMarkdownToLatex(hit.glossMarkdown, glossPkg);
+            const converted = convertGlossMarkdownToLatex(hit.glossMarkdown, glossPkg, {
+              showExampleHeader,
+              fallbackLabel: col.label || `葉${folio.folioLabel}`,
+            });
             if (converted.tex) {
               glossBlocks.push(converted.tex);
               totalGlossBlocks += converted.count;
@@ -884,15 +1017,41 @@ export function buildManuscriptCollationTexWithMeta(opts: ManuscriptTexExportOpt
         }
       }
       if (glossBlocks.length > 0) {
-        parts.push('\\subsection*{萊比錫逐詞標註}');
+        if (layoutStyle !== 'leipzig') {
+          parts.push('\\subsection*{萊比錫逐詞標註}');
+        }
         parts.push(glossBlocks.join('\n\n'));
+      } else if (layoutStyle === 'leipzig') {
+        parts.push('{\\small\\color{vyutpattiMuted}（本葉尚未連結萊比錫標註條目）}');
       }
     }
 
     folioSections.push(parts.join('\n\n'));
   }
 
-  const bodyContent = folioSections.join('\n\n\\newpage\n\n');
+  // In full-book Leipzig mode, append any unattached corpus entries for this sourceDoc so zero lines are dropped
+  if (layoutStyle === 'leipzig' && opts.scope === 'book' && (opts.glossEntries?.length || 0) > 0) {
+    const extraBlocks: string[] = [];
+    for (const e of opts.glossEntries || []) {
+      if (!e?.key || emittedGlobalKeys.has(e.key)) continue;
+      emittedGlobalKeys.add(e.key);
+      if (e.glossMarkdown) {
+        const converted = convertGlossMarkdownToLatex(e.glossMarkdown, glossPkg, {
+          showExampleHeader,
+          fallbackLabel: e.location || e.key,
+        });
+        if (converted.tex) {
+          extraBlocks.push(converted.tex);
+          totalGlossBlocks += converted.count;
+        }
+      }
+    }
+    if (extraBlocks.length > 0) {
+      folioSections.push(['\\section*{其餘語料條目}', extraBlocks.join('\n\n')].join('\n\n'));
+    }
+  }
+
+  const bodyContent = folioSections.join(pageBreakPerFolio ? '\n\n\\newpage\n\n' : '\n\n\\medskip\n\n');
   const needsTibetan = [...bodyContent, opts.book.title, opts.book.subtitle || ''].some((ch) =>
     isTibetanCp(ch.codePointAt(0) || 0),
   );

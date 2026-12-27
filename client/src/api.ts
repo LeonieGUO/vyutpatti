@@ -1615,8 +1615,10 @@ export async function exportCollationTexApi(
     halfFilter?: 'both' | 'right' | 'left';
     includeGlosses?: boolean;
     includeSubText?: boolean;
+    showExampleHeader?: boolean;
+    pageBreakPerFolio?: boolean;
     standalone?: boolean;
-    layoutStyle?: 'woodblock' | 'table' | 'horizontal';
+    layoutStyle?: 'woodblock' | 'table' | 'horizontal' | 'leipzig';
     borderTheme?: 'black' | 'red' | 'bamboo';
     fontPreset?: 'auto' | 'macos' | 'overleaf' | 'babelstone';
     glossPkg?: 'expex' | 'gb4e';
