@@ -440,9 +440,9 @@ MIT License. See [LICENSE](LICENSE) for Vyutpatti's source code, and [THIRD_PART
 - **開源西夏語原生基座與推理大模型（[`Vyutpatti-Tangut-4B v2.0`](https://github.com/LeonieGUO/vyutpatti-tangut)）＋ 本機自動標註引擎（`tangut-glosser` V3/V4）**：
   - **`Vyutpatti-Tangut-4B v2.0`（Apache-2.0 · [`LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut)）**：基於 `Qwen/Qwen3-4B` 新增 **6,176 個原生 Unicode 西夏字 Token**（壓縮 **`-74.84%`**、提速 **`1.84×`**）。最新旗艦 **`v2.0`**（[`rlvr-v2`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr-v2) 與 [`sft-v2`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v2)）從未漂移的 `sft` 乾淨重訓（19,356 筆 100% Open-Safe 12 任務語料，`sft_eval_loss = 0.3076`）並接續 **6 驗證器 V4 GRPO/RLVR**，統一融合 **V4 嘉絨語支適配萊比錫語素邊界（`-`／`=`／`~`）**、現代漢語譯文（套話與偽文言皆 **`0.0%`**）、**829 條 Verbinator v3.2 動詞**與 **1,791 條藏梵對應佛教詞庫**：`Tangut-Bench` 達 **`43.73%`**（零洩漏 `phonology_wenhai` 拉回 **`80.67%`**、`translation` **`55.49%`**），《類林》舊版 V3 標籤自 `46.67%` 歸零至 **`0.00%`**（V4 合規 **`97.50%`**，1:1 對齊最高 **`96.67%`**），動詞形態留出集飆升 **`+16.61 pts`**（`58.53%`）、佛教詞彙升至 **`52.65%`**。
   - **`tangut-glosser` V3/V4（Apple Silicon MLX QLoRA）**：本機詞典增強自動標註引擎（`http://127.0.0.1:8765`，零 API Token，離線自動回退雲端模型），亦用於批次生成網站辭書內嵌之 **38,769 條預標註例句**。推論時離線注入 `GX2024.11` 擬音、韓／李詞典候選與 `grammar_kb.json` 審定規則（4,371 淨句 V3 全量評測：嚴格對齊 **100.0%**、同域分詞 F1 **85.35%**、標籤 F1 **70.75%**、虛詞準確率 **75.54%**）。
-- **獨立純自研西夏文 OCR 套件（[`Vyutpatti-Tangut-OCR v3.2`](https://github.com/LeonieGUO/vyutpatti-tangut-ocr) · [`Hugging Face`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)）與「雙引擎西夏文機器校勘台」**：
-  - **`Vyutpatti-Tangut-OCR v3.2`（MIT · ~64.5 MB 純 CPU INT8 ONNX）**：100% 獨立從零訓練（零第三方西夏文 OCR 依賴），整合 `Vyutpatti-Glyph-v3.1`（Radical-Aware ConvNeXt + ArcFace，覆蓋全 Unicode 16.0 6,176 西夏字＋402 IDS 部件）、`Vyutpatti-Line-v3.2`（真實 PDF 排版閉環 + 自動難例挖掘，留出集 CER `1.31%`、IPA CER `0.85%`）、`Vyutpatti-BiLM-v3`（雙向掩碼 Transformer＋5-gram，原生支援殘字 `□` 補全）、社科院對譯表辨識器與保留排版獨立 XeLaTeX（`.tex`）匯出器（結構化流式／豎排右至左／1:1 TikZ 座標覆蓋）。
-  - **雙引擎西夏文機器校勘台（內建於萊比錫標註工作台與「圖版對校」工作台）**：支援直接對原件圖版或上傳 PDF 同時驅動**兩套異構 OCR 引擎**（`Vyutpatti-Tangut-OCR v3.2` × 本機選裝 `tangut-mixocr`）辨識同一批 `layout_v3` 切分列圖，以 Needleman-Wunsch 字級對齊自動區分🟢共識字與🔴分歧字，並提供 **`Vyutpatti-BiLM-v3` Top-5 語境推薦**與人工裁決；於「圖版對校」中定稿後可直接**批次寫回本葉豎排列**，或一鍵匯出**可直接編譯的 XeLaTeX（`.tex`）**（含本葉豎排＋萊比錫 `expex`/`gb4e`、全書古籍豎排、雙引擎流式排版與 1:1 TikZ 座標版面）。
+- **獨立純自研西夏文 OCR 套件（[`Vyutpatti-Tangut-OCR v3.3`](https://github.com/LeonieGUO/vyutpatti-tangut-ocr) · [`Hugging Face`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)）與「雙引擎西夏文機器校勘台」**：
+  - **`Vyutpatti-Tangut-OCR v3.3`（MIT · ~64.5 MB 純 CPU INT8 ONNX）**：100% 獨立從零訓練（零第三方西夏文 OCR 依賴），整合 `Vyutpatti-Glyph-v3.1`（Radical-Aware ConvNeXt + ArcFace，覆蓋全 Unicode 16.0 6,176 西夏字＋402 IDS 部件）、`Vyutpatti-Line-v3.3`（抗框線與純負樣本拒識 `67.9% → 0.42%` FPR、含框線行 CER `7.87% → 2.16%`、盲測 `Tang. 5116` 拼列 `-39.56 pts`，並保留真實 PDF 韻部 `0.00%`／IAST `0.06%`／IPA `1.08%` 精度與逐字正立 CTC 切片）、`Vyutpatti-BiLM-v3`（雙向掩碼 Transformer＋5-gram，原生支援殘字 `□` 補全）、社科院對譯表辨識器與保留排版獨立 XeLaTeX（`.tex`）匯出器（結構化流式／豎排右至左／1:1 TikZ 座標覆蓋）。
+  - **雙引擎西夏文機器校勘台（內建於萊比錫標註工作台與「圖版對校」工作台）**：支援直接對原件圖版或上傳 PDF 同時驅動**兩套異構 OCR 引擎**（`Vyutpatti-Tangut-OCR v3.3` × 本機選裝 `tangut-mixocr`）辨識同一批 `layout_v3` 切分列圖，提供**未旋轉正立逐字切片**、三方並校（既有錄文 × v3.3 × mixocr）、`Vyutpatti-BiLM-v3` Top-5 語境推薦與鍵盤快捷鍵極速裁決；於「圖版對校」中定稿後可直接**批次寫回本葉豎排列**，或一鍵匯出**可直接編譯的 XeLaTeX（`.tex`）**（含本葉豎排＋萊比錫 `expex`/`gb4e`、全書古籍豎排、雙引擎流式排版與 1:1 TikZ 座標版面）。
 - **出版級多文字字體與一鍵匯出**：完整內嵌 **Tangut N4694**、**遍黑體 Plangothic P1/P2**（70,000+ 生僻漢字 CJK 擴展 B–I）、**Charis SIL**（全覆蓋 IPA）、**Tiro Devanagari Sanskrit** 與 **Qomolangma Ume**；一鍵匯出 **LaTeX（`ExPex`）**、**Obsidian（`obsidian-ling-gloss`）** 與 **Typst**。
 
 ### 5. Universal Dependencies 依存句法與類型學工作台
@@ -533,8 +533,8 @@ vyutpatti/
 | 舊版 32×32 正向拉伸模板（3 留一字體） | 26.3% | 53.8% | 68.8% |
 | **Vyutpatti `v2` Inverse-NLN＋中軸骨架（四模態＋RRF）** | **50.0%** | **81.3%** | **93.8%** |
 
-### 2. 純自研西夏文 OCR 套件（`Vyutpatti-Tangut-OCR v3.0`）與雙引擎機器校勘台
-獨立 MIT 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **Hugging Face INT8 ONNX 權重（全套 ~64.5 MB）**：**[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)**。100% 從零訓練、零第三方西夏文 OCR 依賴，並於 Vyutpatti 標註工作台內建**雙引擎西夏文機器校勘台**（`Vyutpatti v3.0 × tangut-mixocr`），讓學者直接比對異同並人工定稿：
+### 2. 純自研西夏文 OCR 套件（`Vyutpatti-Tangut-OCR v3.3`）與雙引擎機器校勘台
+獨立 MIT 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **Hugging Face INT8 ONNX 權重（全套 ~64.5 MB）**：**[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)**。100% 從零訓練、零第三方西夏文 OCR 依賴，並於 Vyutpatti 標註工作台與「圖版對校」內建**雙引擎西夏文機器校勘台**（`Vyutpatti v3.3 × tangut-mixocr`，正立逐字切片＋獨立 XeLaTeX `.tex` 匯出），讓學者直接比對異同並人工定稿：
 
 | 純自研模組／功能 | 規格與留出盲測集 | 實測結果 |
 | --- | --- | ---: |
