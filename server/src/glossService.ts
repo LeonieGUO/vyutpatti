@@ -454,7 +454,7 @@ export async function runVakbodOcrOnly(params: {
     if (params.lang === 'tangut') {
       const requestedEngine: TangutOcrEngineMode = params.tangutEngine || 'vyutpatti';
 
-      // Prefer clean-room Vyutpatti-Tangut-OCR v3.0 unless user explicitly picked mixocr-only
+      // Prefer clean-room Vyutpatti-Tangut-OCR v4.0 unless user explicitly picked mixocr-only
       if (requestedEngine !== 'mixocr' && getVyutpattiOcrStatus().installed) {
         try {
           const v3Res = await runTangutDualCollateOcr({
