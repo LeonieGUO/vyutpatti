@@ -22,6 +22,7 @@ export interface DualCollateToken {
   status: 'agree' | 'diff' | 'only_a' | 'only_b';
   selected: string;
   bilmCandidates: DualCollateBilmCandidate[];
+  glyphCropDataUrl?: string;
 }
 
 export interface DualCollateLine {
