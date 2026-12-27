@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -6,6 +7,7 @@ import { getDataDir } from './storage.js';
 import {
   getAncientBookById,
   listAncientBooks,
+  type AncientBookColumn,
   type AncientBookEdition,
   type AncientBookSummary,
 } from './ancientBookService.js';
@@ -316,7 +318,16 @@ const TEX_SPECIALS: Record<string, string> = {
 };
 
 function isTangutCp(cp: number): boolean {
-  return (cp >= 0x17000 && cp <= 0x187ff) || (cp >= 0x18800 && cp <= 0x18aff) || (cp >= 0x18d00 && cp <= 0x18d7f);
+  return (
+    cp === 0x16fe0 ||
+    (cp >= 0x17000 && cp <= 0x187ff) ||
+    (cp >= 0x18800 && cp <= 0x18aff) ||
+    (cp >= 0x18d00 && cp <= 0x18dff)
+  );
+}
+
+function isTibetanCp(cp: number): boolean {
+  return cp >= 0x0f00 && cp <= 0x0fff;
 }
 
 function escapeTexPlain(text: string): string {
@@ -329,26 +340,38 @@ function escapeTexPlain(text: string): string {
 
 function formatMultiscriptTex(text: string): string {
   if (!text) return '';
+  type ScriptMode = 'plain' | 'tangut' | 'tibetan';
   let out = '';
   let buf = '';
-  let inTangut = false;
+  let mode: ScriptMode = 'plain';
   const flush = () => {
     if (!buf) return;
-    out += inTangut ? `{\\tangutfont ${buf}}` : escapeTexPlain(buf);
+    if (mode === 'tangut') {
+      out += `{\\tangutfont ${buf}}`;
+    } else if (mode === 'tibetan') {
+      out += `{\\tibetanfont ${buf}}`;
+    } else {
+      out += escapeTexPlain(buf);
+    }
     buf = '';
   };
   for (const ch of text) {
     const cp = ch.codePointAt(0) || 0;
-    const isT = isTangutCp(cp);
-    if (buf && isT !== inTangut) flush();
-    inTangut = isT;
+    const nextMode: ScriptMode = isTangutCp(cp) ? 'tangut' : isTibetanCp(cp) ? 'tibetan' : 'plain';
+    if (buf && nextMode !== mode) flush();
+    mode = nextMode;
     buf += ch;
   }
   flush();
   return out;
 }
 
-function buildFontFallbackChain(primary: string, defaults: string[], setter: (font: string) => string, emptyFallback = ''): string {
+function buildFontFallbackChain(
+  primary: string,
+  defaults: string[],
+  setter: (font: string) => string,
+  emptyFallback = '',
+): string {
   const ordered: string[] = [];
   for (const name of [primary, ...defaults]) {
     const clean = (name || '').trim();
@@ -366,74 +389,356 @@ function buildFontFallbackChain(primary: string, defaults: string[], setter: (fo
   return build(0);
 }
 
+export type ManuscriptTexLayoutStyle = 'woodblock' | 'table' | 'horizontal';
+export type ManuscriptTexBorderTheme = 'black' | 'red' | 'bamboo';
+export type ManuscriptTexFontPreset = 'auto' | 'macos' | 'overleaf' | 'babelstone';
+
+interface FontPresetConfig {
+  mainPrimary: string;
+  mainFallbacks: string[];
+  cjkPrimary: string;
+  cjkFallbacks: string[];
+  tangutPrimary: string;
+  tangutFallbacks: string[];
+}
+
+function resolveFontPreset(
+  preset: ManuscriptTexFontPreset = 'auto',
+  overrides?: { mainFont?: string; cjkFont?: string; tangutFont?: string },
+): FontPresetConfig {
+  const presets: Record<ManuscriptTexFontPreset, FontPresetConfig> = {
+    auto: {
+      mainPrimary: 'Charis SIL',
+      mainFallbacks: [
+        'Gentium Plus',
+        'Doulos SIL',
+        'Libertinus Serif',
+        'Linux Libertine O',
+        'Times New Roman',
+        'Georgia',
+        'DejaVu Serif',
+      ],
+      cjkPrimary: 'Noto Serif CJK SC',
+      cjkFallbacks: [
+        'Songti SC',
+        'Songti TC',
+        'Source Han Serif SC',
+        'STSong',
+        'FandolSong',
+        'PingFang SC',
+        'PingFang TC',
+        'Hiragino Mincho ProN',
+      ],
+      tangutPrimary: 'BabelStone Tangut Wenhai',
+      tangutFallbacks: ['Noto Serif Tangut', 'Tangut N4694', 'Tangut Yinchuan'],
+    },
+    macos: {
+      mainPrimary: 'Times New Roman',
+      mainFallbacks: ['Charis SIL', 'Georgia', 'Palatino', 'DejaVu Serif'],
+      cjkPrimary: 'Songti TC',
+      cjkFallbacks: ['Songti SC', 'STSong', 'PingFang TC', 'Noto Serif CJK SC'],
+      tangutPrimary: 'Noto Serif Tangut',
+      tangutFallbacks: ['Tangut N4694', 'BabelStone Tangut Wenhai', 'Tangut Yinchuan'],
+    },
+    overleaf: {
+      mainPrimary: 'Charis SIL',
+      mainFallbacks: ['Libertinus Serif', 'DejaVu Serif', 'TeX Gyre Termes'],
+      cjkPrimary: 'Noto Serif CJK SC',
+      cjkFallbacks: ['FandolSong', 'Noto Sans CJK SC'],
+      tangutPrimary: 'Noto Serif Tangut',
+      tangutFallbacks: ['BabelStone Tangut Wenhai', 'Tangut N4694', 'Tangut Yinchuan'],
+    },
+    babelstone: {
+      mainPrimary: 'Charis SIL',
+      mainFallbacks: ['Gentium Plus', 'Doulos SIL', 'Times New Roman', 'DejaVu Serif'],
+      cjkPrimary: 'Source Han Serif TC',
+      cjkFallbacks: ['Noto Serif CJK TC', 'Noto Serif CJK SC', 'Songti TC', 'Songti SC', 'FandolSong'],
+      tangutPrimary: 'BabelStone Tangut Wenhai',
+      tangutFallbacks: ['Tangut Yinchuan', 'Tangut N4694', 'Noto Serif Tangut'],
+    },
+  };
+  const base = presets[preset] || presets.auto;
+  return {
+    mainPrimary: overrides?.mainFont?.trim() || base.mainPrimary,
+    mainFallbacks: base.mainFallbacks,
+    cjkPrimary: overrides?.cjkFont?.trim() || base.cjkPrimary,
+    cjkFallbacks: base.cjkFallbacks,
+    tangutPrimary: overrides?.tangutFont?.trim() || base.tangutPrimary,
+    tangutFallbacks: base.tangutFallbacks,
+  };
+}
+
+function renderVerticalCharStack(text: string, subText?: string, includeSubText = true): string {
+  const chars = [...(text || '')].filter((ch) => !/\s/.test(ch));
+  const stackLines = chars.map((ch) => formatMultiscriptTex(ch));
+  if (includeSubText && subText && subText.trim()) {
+    const subChars = [...subText.trim()].filter((ch) => !/\s/.test(ch));
+    if (subChars.length > 0) {
+      stackLines.push(`{\\scriptsize\\color{vyutpattiMuted}---}`);
+      for (const ch of subChars.slice(0, 28)) {
+        stackLines.push(`{\\scriptsize\\color{vyutpattiMuted}${formatMultiscriptTex(ch)}}`);
+      }
+      if (subChars.length > 28) {
+        stackLines.push(`{\\scriptsize\\color{vyutpattiMuted}\\vdots}`);
+      }
+    }
+  }
+  if (stackLines.length === 0) return '';
+  return `\\begin{tabular}[t]{@{}c@{}}\n      ${stackLines.join(' \\\\\n      ')}\n    \\end{tabular}`;
+}
+
 function renderVerticalColumnsTableTex(
-  cols: Array<{ label?: string; text: string }>,
+  cols: Array<Pick<AncientBookColumn, 'label' | 'text' | 'subText'>>,
   sectionLabel: string,
+  includeSubText: boolean,
 ): string {
   if (cols.length === 0) return '';
   // Visual LTR places Col 1 at the rightmost side to preserve physical woodblock/manuscript reading order (R -> L)
   const visualLtr = [...cols].reverse();
   const colSpec = visualLtr.map(() => 'c').join('|');
-  const headerCells = visualLtr.map((c) => `{\\scriptsize\\ttfamily ${escapeTexPlain(c.label || '')}}`);
-  const bodyCells = visualLtr.map((c) => {
-    const chars = [...(c.text || '')].filter((ch) => !/\s/.test(ch));
-    if (chars.length === 0) return '';
-    const inner = chars.map((ch) => formatMultiscriptTex(ch)).join(' \\\\\n      ');
-    return `\\begin{tabular}[t]{@{}c@{}}\n      ${inner}\n    \\end{tabular}`;
-  });
+  const headerCells = visualLtr.map((c) => `{\\scriptsize\\ttfamily\\color{vyutpattiMuted} ${escapeTexPlain(c.label || '')}}`);
+  const bodyCells = visualLtr.map((c) => renderVerticalCharStack(c.text, c.subText, includeSubText));
   return [
     sectionLabel ? `% ${sectionLabel} (visual right-to-left)` : '% Vertical columns (visual right-to-left)',
     '\\begin{center}',
+    '\\resizebox{\\ifdim\\width>\\textwidth\\textwidth\\else\\width\\fi}{!}{%',
     `\\begin{tabular}{|${colSpec}|}`,
     '\\hline',
     `${headerCells.join(' & ')} \\\\`,
     '\\hline',
     `  ${bodyCells.join(' &\n  ')} \\\\`,
     '\\hline',
-    '\\end{tabular}',
+    '\\end{tabular}%',
+    '}',
     '\\end{center}',
   ].join('\n');
 }
 
-function convertGlossMarkdownToLatex(glossMarkdown: string, glossPkg: 'expex' | 'gb4e'): string {
+function renderWoodblockBanxinCell(runningTitle: string, folioLabel: string): string {
+  const titleChars = [...(runningTitle || '').replace(/\s+/g, '')].slice(0, 14);
+  const labelChars = [...`第${folioLabel}葉`];
+  const lines: string[] = [];
+  for (const ch of titleChars) {
+    lines.push(`{\\scriptsize\\color{vyutpattiRule}${formatMultiscriptTex(ch)}}`);
+  }
+  lines.push(`{\\color{vyutpattiRule}\\rule{0.75em}{2.2pt}}`);
+  lines.push(`{\\scriptsize\\color{vyutpattiRule}$\\blacktriangledown$}`);
+  lines.push(`\\rule{0pt}{1.1em}`);
+  for (const ch of labelChars) {
+    lines.push(`{\\scriptsize\\color{vyutpattiRule}${formatMultiscriptTex(ch)}}`);
+  }
+  lines.push(`\\rule{0pt}{1.1em}`);
+  lines.push(`{\\scriptsize\\color{vyutpattiRule}$\\blacktriangle$}`);
+  lines.push(`{\\color{vyutpattiRule}\\rule{0.75em}{2.2pt}}`);
+  return `\\begin{tabular}[t]{@{}c@{}}\n      ${lines.join(' \\\\\n      ')}\n    \\end{tabular}`;
+}
+
+function renderWoodblockSpreadTex(
+  rightCols: Array<Pick<AncientBookColumn, 'label' | 'text' | 'subText'>>,
+  leftCols: Array<Pick<AncientBookColumn, 'label' | 'text' | 'subText'>>,
+  runningTitle: string,
+  folioLabel: string,
+  includeSubText: boolean,
+): string {
+  const hasBoth = rightCols.length > 0 && leftCols.length > 0;
+  const combineSpread = hasBoth && rightCols.length + leftCols.length <= 16;
+
+  const wrapDoubleBorder = (innerTabular: string, comment: string) =>
+    [
+      `% ${comment}`,
+      '\\begin{center}',
+      '\\resizebox{\\ifdim\\width>\\textwidth\\textwidth\\else\\width\\fi}{!}{%',
+      '{\\fboxsep=2.6pt\\fboxrule=1.1pt\\fcolorbox{vyutpattiRule}{white}{%',
+      '\\fboxsep=1.4pt\\fboxrule=0.45pt\\fcolorbox{vyutpattiRule}{white}{%',
+      '\\arrayrulecolor{vyutpattiRule}%',
+      innerTabular,
+      '}}}%',
+      '}',
+      '\\end{center}',
+    ].join('\n');
+
+  if (combineSpread) {
+    // Authentic woodblock folio spread: Left Half (b, L_n..L_1) || Banxin (版心) || Right Half (a, R_n..R_1)
+    const leftVisual = [...leftCols].reverse();
+    const rightVisual = [...rightCols].reverse();
+    const colSpec = [
+      leftVisual.map(() => 'c').join('|'),
+      'c',
+      rightVisual.map(() => 'c').join('|'),
+    ].join('||');
+    const headerCells = [
+      ...leftVisual.map((c) => `{\\scriptsize\\ttfamily\\color{vyutpattiMuted} ${escapeTexPlain(c.label || '')}}`),
+      `{\\scriptsize\\color{vyutpattiRule}版心}`,
+      ...rightVisual.map((c) => `{\\scriptsize\\ttfamily\\color{vyutpattiMuted} ${escapeTexPlain(c.label || '')}}`),
+    ];
+    const bodyCells = [
+      ...leftVisual.map((c) => renderVerticalCharStack(c.text, c.subText, includeSubText)),
+      renderWoodblockBanxinCell(runningTitle, folioLabel),
+      ...rightVisual.map((c) => renderVerticalCharStack(c.text, c.subText, includeSubText)),
+    ];
+    const tab = [
+      `\\begin{tabular}{${colSpec}}`,
+      `${headerCells.join(' & ')} \\\\`,
+      '\\hline',
+      `  ${bodyCells.join(' &\n  ')} \\\\`,
+      '\\end{tabular}%',
+    ].join('\n');
+    return wrapDoubleBorder(tab, `Woodblock Folio ${folioLabel} Full Spread (Left b || Banxin || Right a)`);
+  }
+
+  const parts: string[] = [];
+  const renderHalf = (
+    cols: Array<Pick<AncientBookColumn, 'label' | 'text' | 'subText'>>,
+    halfTitle: string,
+  ) => {
+    if (cols.length === 0) return;
+    const visual = [...cols].reverse();
+    const colSpec = visual.map(() => 'c').join('|');
+    const headerCells = visual.map((c) => `{\\scriptsize\\ttfamily\\color{vyutpattiMuted} ${escapeTexPlain(c.label || '')}}`);
+    const bodyCells = visual.map((c) => renderVerticalCharStack(c.text, c.subText, includeSubText));
+    const tab = [
+      `\\begin{tabular}{${colSpec}}`,
+      `${headerCells.join(' & ')} \\\\`,
+      '\\hline',
+      `  ${bodyCells.join(' &\n  ')} \\\\`,
+      '\\end{tabular}%',
+    ].join('\n');
+    if (halfTitle) parts.push(`\\subsection*{${formatMultiscriptTex(halfTitle)}}`);
+    parts.push(wrapDoubleBorder(tab, `Woodblock Folio ${folioLabel} ${halfTitle}`));
+  };
+
+  if (hasBoth) {
+    renderHalf(rightCols, '右半葉（a面）');
+    renderHalf(leftCols, '左半葉（b面）');
+  } else {
+    renderHalf([...rightCols, ...leftCols], '');
+  }
+  return parts.join('\n\n');
+}
+
+function renderHorizontalColumnsTex(
+  cols: Array<Pick<AncientBookColumn, 'label' | 'text' | 'subText'>>,
+  sectionLabel: string,
+  includeSubText: boolean,
+): string {
+  if (cols.length === 0) return '';
+  const rows = cols.map((c, idx) => {
+    const lbl = escapeTexPlain(c.label || String(idx + 1));
+    const main = formatMultiscriptTex((c.text || '').trim());
+    const sub =
+      includeSubText && c.subText && c.subText.trim()
+        ? `\\newline{\\small\\color{vyutpattiMuted}（${formatMultiscriptTex(c.subText.trim())}）}`
+        : '';
+    return `  {\\ttfamily\\small\\color{vyutpattiMuted} ${lbl}} & ${main}${sub} \\\\`;
+  });
+  return [
+    sectionLabel ? `% ${sectionLabel} (horizontal critical transcription)` : '% Horizontal critical transcription',
+    '\\begin{longtable}{@{}r p{0.84\\textwidth}@{}}',
+    '\\toprule',
+    '{\\small\\bfseries 列號} & {\\small\\bfseries 錄文} \\\\',
+    '\\midrule',
+    '\\endhead',
+    ...rows,
+    '\\bottomrule',
+    '\\end{longtable}',
+  ].join('\n');
+}
+
+/**
+ * Brace-aware tokenizer for Leipzig gloss lines (`\gla`, `\glb`, `\glc`, `\gld`).
+ * Keeps grouped tokens like `{to go}` or `{3SG.ERG}` intact as a single aligned unit.
+ */
+function splitGlossTokens(raw: string): string[] {
+  const tokens: string[] = [];
+  let current = '';
+  let depth = 0;
+  for (const ch of raw.trim()) {
+    if (ch === '{') {
+      depth += 1;
+      current += ch;
+    } else if (ch === '}') {
+      depth = Math.max(0, depth - 1);
+      current += ch;
+    } else if (/\s/.test(ch) && depth === 0) {
+      if (current) {
+        tokens.push(current);
+        current = '';
+      }
+    } else {
+      current += ch;
+    }
+  }
+  if (current) tokens.push(current);
+  return tokens;
+}
+
+function formatGlossTokenTex(tok: string): string {
+  const trimmed = tok.trim();
+  const isGrouped = trimmed.startsWith('{') && trimmed.endsWith('}') && trimmed.length >= 2;
+  const inner = isGrouped ? trimmed.slice(1, -1) : trimmed;
+  const formatted = formatMultiscriptTex(inner);
+  if (isGrouped || /\s/.test(inner)) {
+    return `{${formatted}}`;
+  }
+  return formatted;
+}
+
+function convertGlossMarkdownToLatex(glossMarkdown: string, glossPkg: 'expex' | 'gb4e'): {
+  tex: string;
+  count: number;
+} {
   const blocks: string[] = [];
   const fenceRe = /```gloss\s*\n([\s\S]*?)```/gi;
   let m: RegExpExecArray | null;
   while ((m = fenceRe.exec(glossMarkdown || '')) !== null) {
     const rawLines = m[1].split('\n').map((l) => l.trim()).filter(Boolean);
     const tiers: string[][] = [];
+    let exLabel = '';
     let ft = '';
     for (const ln of rawLines) {
-      const mFt = ln.match(/^\\ft\s+(.*)$/);
-      if (mFt) {
-        ft = mFt[1].trim();
+      const mEx = ln.match(/^\\ex(?:\s+(.*))?$/);
+      if (mEx) {
+        exLabel = (mEx[1] || '').trim();
         continue;
       }
-      const mTier = ln.match(/^\\(?:ex|gla|glb|glc|gld)\s+(.*)$/);
+      const mFt = ln.match(/^\\(?:ft|glft)\s+(.*)$/);
+      if (mFt) {
+        ft = mFt[1].trim().replace(/\s*\/\/\s*$/, '');
+        continue;
+      }
+      const mTier = ln.match(/^\\(?:gla|glb|glc|gld)\s+(.*)$/);
       if (mTier) {
-        const toks = mTier[1].trim().split(/\s+/).filter(Boolean);
+        const cleaned = mTier[1].trim().replace(/\s*\/\/\s*$/, '');
+        const toks = splitGlossTokens(cleaned);
         if (toks.length > 0) tiers.push(toks);
       }
     }
     if (tiers.length === 0) continue;
-    const fmtTiers = tiers.map((row) => row.map((tok) => formatMultiscriptTex(tok)));
+    const fmtTiers = tiers.map((row) => row.map((tok) => formatGlossTokenTex(tok)));
     if (glossPkg === 'gb4e') {
-      const lines = ['\\begin{exe}', '\\ex'];
+      const lines = ['\\begin{exe}'];
+      if (exLabel) lines.push(`% ${exLabel}`);
       if (fmtTiers.length === 1) {
-        lines[1] = `\\ex ${fmtTiers[0].join(' ')}`;
+        lines.push(`\\ex ${fmtTiers[0].join(' ')}`);
       } else if (fmtTiers.length === 2) {
+        lines.push('\\ex');
         lines.push(`\\gll ${fmtTiers[0].join(' ')} \\\\`);
         lines.push(`     ${fmtTiers[1].join(' ')} \\\\`);
       } else {
+        // gb4e supports up to 3 aligned tiers (\glll). If 4+ tiers exist, keep Tangut (0), phonology (1), and gloss (last).
+        const tier3 = fmtTiers[fmtTiers.length - 1];
+        lines.push('\\ex');
         lines.push(`\\glll ${fmtTiers[0].join(' ')} \\\\`);
         lines.push(`      ${fmtTiers[1].join(' ')} \\\\`);
-        lines.push(`      ${fmtTiers[fmtTiers.length - 1].join(' ')} \\\\`);
+        lines.push(`      ${tier3.join(' ')} \\\\`);
       }
       if (ft) lines.push(`\\glt \`${formatMultiscriptTex(ft)}'`);
       lines.push('\\end{exe}');
       blocks.push(lines.join('\n'));
     } else {
-      const lines = ['\\ex', '\\begingl'];
+      const lines = ['\\ex'];
+      if (exLabel) lines.push(`% ${exLabel}`);
+      lines.push('\\begingl');
       fmtTiers.forEach((row, idx) => {
         const cmd = idx === 0 ? '\\gla' : idx === 1 ? '\\glb' : '\\glc';
         lines.push(`${cmd} ${row.join(' ')} //`);
@@ -443,7 +748,7 @@ function convertGlossMarkdownToLatex(glossMarkdown: string, glossPkg: 'expex' | 
       blocks.push(lines.join('\n'));
     }
   }
-  return blocks.join('\n\n');
+  return { tex: blocks.join('\n\n'), count: blocks.length };
 }
 
 export interface ManuscriptTexExportOptions {
@@ -452,6 +757,11 @@ export interface ManuscriptTexExportOptions {
   folioNumber?: number;
   halfFilter?: 'both' | 'right' | 'left';
   includeGlosses?: boolean;
+  includeSubText?: boolean;
+  standalone?: boolean;
+  layoutStyle?: ManuscriptTexLayoutStyle;
+  borderTheme?: ManuscriptTexBorderTheme;
+  fontPreset?: ManuscriptTexFontPreset;
   glossEntries?: Array<{ key: string; glossMarkdown: string; location?: string }>;
   glossPkg?: 'expex' | 'gb4e';
   tangutFont?: string;
@@ -459,8 +769,48 @@ export interface ManuscriptTexExportOptions {
   mainFont?: string;
 }
 
-export function buildManuscriptCollationTex(opts: ManuscriptTexExportOptions): string {
+export interface ManuscriptTexExportStats {
+  folioCount: number;
+  columnCount: number;
+  tangutChars: number;
+  glossCount: number;
+  lineCount: number;
+  byteLength: number;
+}
+
+export function computeTexStats(tex: string, folioCount: number, columnCount: number, glossCount: number): ManuscriptTexExportStats {
+  let tangutChars = 0;
+  for (const ch of tex) {
+    const cp = ch.codePointAt(0) || 0;
+    if (isTangutCp(cp)) tangutChars += 1;
+  }
+  return {
+    folioCount,
+    columnCount,
+    tangutChars,
+    glossCount,
+    lineCount: tex ? tex.split('\n').length : 0,
+    byteLength: Buffer.byteLength(tex, 'utf-8'),
+  };
+}
+
+export function buildManuscriptCollationTexWithMeta(opts: ManuscriptTexExportOptions): {
+  tex: string;
+  stats: ManuscriptTexExportStats;
+} {
   const glossPkg: 'expex' | 'gb4e' = opts.glossPkg === 'gb4e' ? 'gb4e' : 'expex';
+  const layoutStyle: ManuscriptTexLayoutStyle =
+    opts.layoutStyle === 'table' || opts.layoutStyle === 'horizontal' ? opts.layoutStyle : 'woodblock';
+  const borderTheme: ManuscriptTexBorderTheme =
+    opts.borderTheme === 'red' || opts.borderTheme === 'bamboo' ? opts.borderTheme : 'black';
+  const includeSubText = opts.includeSubText !== false;
+  const standalone = opts.standalone !== false;
+  const fonts = resolveFontPreset(opts.fontPreset || 'auto', {
+    mainFont: opts.mainFont,
+    cjkFont: opts.cjkFont,
+    tangutFont: opts.tangutFont,
+  });
+
   const entryMap = new Map<string, { glossMarkdown: string; location?: string }>();
   for (const e of opts.glossEntries || []) {
     if (e && e.key) entryMap.set(e.key, e);
@@ -472,42 +822,11 @@ export function buildManuscriptCollationTex(opts: ManuscriptTexExportOptions): s
       : opts.book.folios;
   const targetFolios = folios.length > 0 ? folios : opts.book.folios.slice(0, 1);
 
-  const preamble = [
-    '% !TEX program = xelatex',
-    '% Generated by Vyutpatti Plate Collation Workbench (Layout-Preserving XeLaTeX)',
-    '\\documentclass[11pt,a4paper]{article}',
-    '\\usepackage[margin=2cm]{geometry}',
-    '\\usepackage{fontspec}',
-    '\\usepackage{xeCJK}',
-    '\\usepackage{array}',
-    '\\usepackage{booktabs}',
-    glossPkg === 'expex' ? '\\usepackage{expex}' : '\\usepackage{gb4e}\n\\noautomath',
-    '',
-    buildFontFallbackChain(
-      opts.mainFont || 'Charis SIL',
-      ['Charis SIL', 'Gentium Plus', 'Doulos SIL', 'DejaVu Serif'],
-      (f) => `\\setmainfont{${f}}`,
-    ),
-    buildFontFallbackChain(
-      opts.cjkFont || 'Noto Serif CJK SC',
-      ['Noto Serif CJK SC', 'Songti SC', 'Source Han Serif SC', 'FandolSong', 'PingFang SC'],
-      (f) => `\\setCJKmainfont{${f}}`,
-    ),
-    buildFontFallbackChain(
-      opts.tangutFont || 'BabelStone Tangut Wenhai',
-      ['BabelStone Tangut Wenhai', 'Noto Serif Tangut', 'Tangut N4694', 'Tangut Yinchuan'],
-      (f) => `\\newfontfamily\\tangutfont{${f}}`,
-      '\\newcommand{\\tangutfont}{}',
-    ),
-    '',
-    '\\setlength{\\parskip}{0.45em}',
-    '\\setlength{\\parindent}{0pt}',
-    `\\title{${formatMultiscriptTex(opts.book.title)}}`,
-    '\\author{}',
-    '\\date{}',
-  ].join('\n');
-
+  const runningTitle = opts.book.runningTitle || opts.book.title;
   const folioSections: string[] = [];
+  let totalColumns = 0;
+  let totalGlossBlocks = 0;
+
   for (const folio of targetFolios) {
     const parts: string[] = [];
     const heading = `第 ${folio.folioLabel} 葉${folio.section ? ` · ${folio.section}` : ''}`;
@@ -515,17 +834,36 @@ export function buildManuscriptCollationTex(opts: ManuscriptTexExportOptions): s
 
     const rightCols = opts.halfFilter === 'left' ? [] : folio.rightHalf || [];
     const leftCols = opts.halfFilter === 'right' ? [] : folio.leftHalf || [];
+    totalColumns += rightCols.length + leftCols.length;
 
-    if (rightCols.length > 0 && leftCols.length > 0) {
-      parts.push(`\\subsection*{右半葉（a面）}`);
-      parts.push(renderVerticalColumnsTableTex(rightCols, `Folio ${folio.folioLabel} Right Half (a)`));
-      parts.push(`\\subsection*{左半葉（b面）}`);
-      parts.push(renderVerticalColumnsTableTex(leftCols, `Folio ${folio.folioLabel} Left Half (b)`));
-    } else {
-      const allCols = [...rightCols, ...leftCols];
-      if (allCols.length > 0) {
-        parts.push(renderVerticalColumnsTableTex(allCols, `Folio ${folio.folioLabel}`));
+    if (layoutStyle === 'horizontal') {
+      if (rightCols.length > 0 && leftCols.length > 0) {
+        parts.push('\\subsection*{右半葉（a面）}');
+        parts.push(renderHorizontalColumnsTex(rightCols, `Folio ${folio.folioLabel} Right Half (a)`, includeSubText));
+        parts.push('\\subsection*{左半葉（b面）}');
+        parts.push(renderHorizontalColumnsTex(leftCols, `Folio ${folio.folioLabel} Left Half (b)`, includeSubText));
+      } else {
+        const allCols = [...rightCols, ...leftCols];
+        if (allCols.length > 0) {
+          parts.push(renderHorizontalColumnsTex(allCols, `Folio ${folio.folioLabel}`, includeSubText));
+        }
       }
+    } else if (layoutStyle === 'table') {
+      if (rightCols.length > 0 && leftCols.length > 0) {
+        parts.push('\\subsection*{右半葉（a面）}');
+        parts.push(renderVerticalColumnsTableTex(rightCols, `Folio ${folio.folioLabel} Right Half (a)`, includeSubText));
+        parts.push('\\subsection*{左半葉（b面）}');
+        parts.push(renderVerticalColumnsTableTex(leftCols, `Folio ${folio.folioLabel} Left Half (b)`, includeSubText));
+      } else {
+        const allCols = [...rightCols, ...leftCols];
+        if (allCols.length > 0) {
+          parts.push(renderVerticalColumnsTableTex(allCols, `Folio ${folio.folioLabel}`, includeSubText));
+        }
+      }
+    } else {
+      // Woodblock spread (四周雙邊 + 版心魚尾)
+      const spreadTex = renderWoodblockSpreadTex(rightCols, leftCols, runningTitle, folio.folioLabel, includeSubText);
+      if (spreadTex) parts.push(spreadTex);
     }
 
     if (opts.includeGlosses && entryMap.size > 0) {
@@ -538,12 +876,15 @@ export function buildManuscriptCollationTex(opts: ManuscriptTexExportOptions): s
           const hit = entryMap.get(k);
           if (hit?.glossMarkdown) {
             const converted = convertGlossMarkdownToLatex(hit.glossMarkdown, glossPkg);
-            if (converted) glossBlocks.push(converted);
+            if (converted.tex) {
+              glossBlocks.push(converted.tex);
+              totalGlossBlocks += converted.count;
+            }
           }
         }
       }
       if (glossBlocks.length > 0) {
-        parts.push(`\\subsection*{萊比錫逐詞標註}`);
+        parts.push('\\subsection*{萊比錫逐詞標註}');
         parts.push(glossBlocks.join('\n\n'));
       }
     }
@@ -551,13 +892,207 @@ export function buildManuscriptCollationTex(opts: ManuscriptTexExportOptions): s
     folioSections.push(parts.join('\n\n'));
   }
 
-  return [
-    preamble,
+  const bodyContent = folioSections.join('\n\n\\newpage\n\n');
+  const needsTibetan = [...bodyContent, opts.book.title, opts.book.subtitle || ''].some((ch) =>
+    isTibetanCp(ch.codePointAt(0) || 0),
+  );
+
+  const ruleColorHex =
+    borderTheme === 'red' ? 'A83227' : borderTheme === 'bamboo' ? '3B5B46' : '242424';
+
+  const titleParts = [formatMultiscriptTex(opts.book.title)];
+  if (opts.book.tangutTitle) {
+    titleParts.push(`\\\\[0.35em]{\\large ${formatMultiscriptTex(opts.book.tangutTitle)}}`);
+  }
+  const subtitleBits = [opts.book.subtitle, opts.book.citation].filter(Boolean) as string[];
+  const authorLine = subtitleBits.length > 0 ? formatMultiscriptTex(subtitleBits.join(' · ')) : '';
+
+  if (!standalone) {
+    const fragment = [
+      `% Vyutpatti XeLaTeX Fragment (${layoutStyle}, ${glossPkg})`,
+      '% Required packages in your host document: fontspec, xeCJK, graphicx, array, booktabs, longtable, amssymb, [table]xcolor, ' +
+        (glossPkg === 'gb4e' ? 'gb4e (with \\noautomath)' : 'expex'),
+      `% Color definitions: \\definecolor{vyutpattiRule}{HTML}{${ruleColorHex}} \\definecolor{vyutpattiMuted}{HTML}{595E66}`,
+      '',
+      bodyContent,
+      '',
+    ].join('\n');
+    return {
+      tex: fragment,
+      stats: computeTexStats(fragment, targetFolios.length, totalColumns, totalGlossBlocks),
+    };
+  }
+
+  // Note: gb4e modifies _ and ^ catcodes, so it MUST be loaded last in the preamble (followed immediately by \noautomath).
+  const preambleLines = [
+    '% !TEX program = xelatex',
+    '% Generated by Vyutpatti Plate Collation Workbench (Publication-Grade XeLaTeX)',
+    `% Style: ${layoutStyle} | Gloss Package: ${glossPkg} | Font Preset: ${opts.fontPreset || 'auto'}`,
+    '\\documentclass[11pt,a4paper]{article}',
+    '\\usepackage[margin=1.8cm]{geometry}',
+    '\\usepackage{fontspec}',
+    '\\usepackage{xeCJK}',
+    '\\usepackage{graphicx}',
+    '\\usepackage{array}',
+    '\\usepackage{booktabs}',
+    '\\usepackage{longtable}',
+    '\\usepackage{amssymb}',
+    '\\usepackage[table]{xcolor}',
+    '',
+    `\\definecolor{vyutpattiRule}{HTML}{${ruleColorHex}}`,
+    '\\definecolor{vyutpattiMuted}{HTML}{595E66}',
+    '',
+    buildFontFallbackChain(fonts.mainPrimary, fonts.mainFallbacks, (f) => `\\setmainfont{${f}}`),
+    buildFontFallbackChain(fonts.cjkPrimary, fonts.cjkFallbacks, (f) => `\\setCJKmainfont{${f}}`),
+    buildFontFallbackChain(
+      fonts.tangutPrimary,
+      fonts.tangutFallbacks,
+      (f) => `\\newfontfamily\\tangutfont{${f}}`,
+      '\\newcommand{\\tangutfont}{}',
+    ),
+  ];
+
+  if (needsTibetan) {
+    preambleLines.push(
+      buildFontFallbackChain(
+        'Qomolangma-Betsu',
+        ['Qomolangma-Uchen Sarchen', 'Noto Serif Tibetan', 'Kailasa', 'BabelStone Tibetan'],
+        (f) => `\\newfontfamily\\tibetanfont[Script=Tibetan]{${f}}`,
+        '\\newcommand{\\tibetanfont}{}',
+      ),
+    );
+  }
+
+  preambleLines.push(
+    '',
+    glossPkg === 'expex'
+      ? '\\usepackage{expex}\n\\lingset{everygla=\\normalsize, everyglb=\\small\\itshape, everyglc=\\small, glhangstyle=normal}'
+      : '\\usepackage{gb4e}\n\\noautomath',
+    '',
+    '\\setlength{\\parskip}{0.45em}',
+    '\\setlength{\\parindent}{0pt}',
+    '\\renewcommand{\\arraystretch}{1.12}',
+    `\\title{${titleParts.join('')}}`,
+    `\\author{${authorLine}}`,
+    '\\date{}',
+  );
+
+  const tex = [
+    preambleLines.join('\n'),
     '',
     '\\begin{document}',
     '\\maketitle',
-    folioSections.join('\n\n\\newpage\n\n'),
+    bodyContent,
     '\\end{document}',
     '',
   ].join('\n');
+
+  return {
+    tex,
+    stats: computeTexStats(tex, targetFolios.length, totalColumns, totalGlossBlocks),
+  };
+}
+
+export function buildManuscriptCollationTex(opts: ManuscriptTexExportOptions): string {
+  return buildManuscriptCollationTexWithMeta(opts).tex;
+}
+
+// ---------------------------------------------------------------------------
+// Local XeLaTeX PDF Compiler (Safe -no-shell-escape Sandbox)
+// ---------------------------------------------------------------------------
+let cachedXelatexBin: string | null | undefined;
+
+export function findXelatexBinary(): string | null {
+  if (cachedXelatexBin !== undefined) return cachedXelatexBin;
+  const candidates = [
+    process.env.XELATEX_BIN,
+    '/Library/TeX/texbin/xelatex',
+    '/usr/local/bin/xelatex',
+    '/opt/homebrew/bin/xelatex',
+    '/usr/bin/xelatex',
+  ].filter(Boolean) as string[];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) {
+      cachedXelatexBin = c;
+      return c;
+    }
+  }
+  // Check PATH via standard env split
+  const pathDirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  for (const dir of pathDirs) {
+    const candidate = path.join(dir, process.platform === 'win32' ? 'xelatex.exe' : 'xelatex');
+    if (fs.existsSync(candidate)) {
+      cachedXelatexBin = candidate;
+      return candidate;
+    }
+  }
+  cachedXelatexBin = null;
+  return null;
+}
+
+export async function compileTexSourceToPdf(texSource: string, baseName = 'manuscript'): Promise<{
+  pdfBuffer: Buffer;
+  pdfFilename: string;
+  compileMs: number;
+}> {
+  const xelatexBin = findXelatexBinary();
+  if (!xelatexBin) {
+    const err = new Error('本機未偵測到 XeLaTeX（TeX Live / MacTeX）。請下載 .tex 檔案後於 Overleaf 或本機 TeX 環境編譯。');
+    (err as Error & { code?: string }).code = 'XELATEX_NOT_FOUND';
+    throw err;
+  }
+  const safeBase = (baseName || 'manuscript').replace(/\.tex$/i, '').replace(/[^a-zA-Z0-9._-]/g, '_') || 'manuscript';
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-xelatex-'));
+  const texPath = path.join(tmpDir, `${safeBase}.tex`);
+  const pdfPath = path.join(tmpDir, `${safeBase}.pdf`);
+  const logPath = path.join(tmpDir, `${safeBase}.log`);
+  const startedAt = Date.now();
+  fs.writeFileSync(texPath, texSource, 'utf-8');
+
+  try {
+    const env = {
+      ...process.env,
+      PATH: `/Library/TeX/texbin:/usr/local/bin:/opt/homebrew/bin:${process.env.PATH || ''}`,
+    };
+    try {
+      await execFileAsync(
+        xelatexBin,
+        ['-no-shell-escape', '-interaction=nonstopmode', '-halt-on-error', `${safeBase}.tex`],
+        {
+          cwd: tmpDir,
+          env,
+          timeout: 60_000,
+          maxBuffer: 12 * 1024 * 1024,
+        },
+      );
+    } catch (runErr) {
+      let logTail = '';
+      if (fs.existsSync(logPath)) {
+        const fullLog = fs.readFileSync(logPath, 'utf-8');
+        const errIdx = fullLog.indexOf('\n!');
+        logTail = errIdx >= 0 ? fullLog.slice(errIdx, errIdx + 1200) : fullLog.slice(-1200);
+      } else if (runErr && typeof runErr === 'object' && 'stdout' in runErr) {
+        logTail = String((runErr as { stdout?: string }).stdout || '').slice(-1200);
+      }
+      const err = new Error(`XeLaTeX 編譯失敗${logTail ? `：\n${logTail.trim()}` : '。'}`);
+      (err as Error & { logTail?: string }).logTail = logTail.trim();
+      throw err;
+    }
+
+    if (!fs.existsSync(pdfPath)) {
+      throw new Error('XeLaTeX 未產生輸出 PDF 檔案。');
+    }
+    const pdfBuffer = fs.readFileSync(pdfPath);
+    return {
+      pdfBuffer,
+      pdfFilename: `${safeBase}.pdf`,
+      compileMs: Date.now() - startedAt,
+    };
+  } finally {
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch {
+      // ignore temp cleanup failure
+    }
+  }
 }
