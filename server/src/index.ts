@@ -148,11 +148,17 @@ import {
   type AncientBookEdition,
 } from './ancientBookService.js';
 import {
-  buildManuscriptCollationTex,
+  buildManuscriptCollationTexWithMeta,
+  compileTexSourceToPdf,
+  computeTexStats,
+  findXelatexBinary,
   getCollationManuscriptDetail,
   listCollationManuscripts,
   resolvePlateFilePath,
   uploadManuscriptPlates,
+  type ManuscriptTexBorderTheme,
+  type ManuscriptTexFontPreset,
+  type ManuscriptTexLayoutStyle,
 } from './manuscriptCollationService.js';
 import {
   applyPhoneticGlossaryToDocument,
@@ -3823,6 +3829,11 @@ app.post('/api/collation/manuscripts/:bookId/export-tex', async (req, res) => {
       folioNumber?: number;
       halfFilter?: 'both' | 'right' | 'left';
       includeGlosses?: boolean;
+      includeSubText?: boolean;
+      standalone?: boolean;
+      layoutStyle?: ManuscriptTexLayoutStyle;
+      borderTheme?: ManuscriptTexBorderTheme;
+      fontPreset?: ManuscriptTexFontPreset;
       glossPkg?: 'expex' | 'gb4e';
       tangutFont?: string;
       cjkFont?: string;
@@ -3833,6 +3844,7 @@ app.post('/api/collation/manuscripts/:bookId/export-tex', async (req, res) => {
     const scope = body.scope || 'folio';
     const glossPkg: 'expex' | 'gb4e' = body.glossPkg === 'gb4e' ? 'gb4e' : 'expex';
     const safeBookId = detail.book.id.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const xelatexAvailable = Boolean(findXelatexBinary());
 
     if (scope === 'dual-ocr-flow' || scope === 'dual-ocr-absolute') {
       const lines = Array.isArray(body.lines) ? body.lines : [];
@@ -3849,7 +3861,7 @@ app.post('/api/collation/manuscripts/:bookId/export-tex', async (req, res) => {
         tangutFont: body.tangutFont,
         cjkFont: body.cjkFont,
         mainFont: body.mainFont,
-        standalone: true,
+        standalone: body.standalone !== false,
         lines,
       });
       const suffix = layoutMode === 'absolute' ? 'abs' : 'ocr';
@@ -3857,6 +3869,8 @@ app.post('/api/collation/manuscripts/:bookId/export-tex', async (req, res) => {
         ok: true,
         filename: `${safeBookId}_f${body.folioNumber || 1}_${suffix}.tex`,
         tex,
+        stats: computeTexStats(tex, 1, lines.length, 0),
+        xelatexAvailable,
       });
       return;
     }
@@ -3869,26 +3883,69 @@ app.post('/api/collation/manuscripts/:bookId/export-tex', async (req, res) => {
           }))
         : [];
 
-    const tex = buildManuscriptCollationTex({
+    const { tex, stats } = buildManuscriptCollationTexWithMeta({
       book: detail.book,
       scope: scope === 'book' ? 'book' : 'folio',
       folioNumber: typeof body.folioNumber === 'number' ? body.folioNumber : undefined,
       halfFilter: body.halfFilter === 'right' || body.halfFilter === 'left' ? body.halfFilter : 'both',
       includeGlosses: body.includeGlosses !== false,
+      includeSubText: body.includeSubText !== false,
+      standalone: body.standalone !== false,
+      layoutStyle:
+        body.layoutStyle === 'table' || body.layoutStyle === 'horizontal' ? body.layoutStyle : 'woodblock',
+      borderTheme:
+        body.borderTheme === 'red' || body.borderTheme === 'bamboo' ? body.borderTheme : 'black',
+      fontPreset:
+        body.fontPreset === 'macos' || body.fontPreset === 'overleaf' || body.fontPreset === 'babelstone'
+          ? body.fontPreset
+          : 'auto',
       glossEntries,
       glossPkg,
       tangutFont: body.tangutFont,
       cjkFont: body.cjkFont,
       mainFont: body.mainFont,
     });
+    const styleSuffix =
+      body.layoutStyle === 'horizontal' ? '_horiz' : body.layoutStyle === 'table' ? '_tbl' : '';
     const filename =
       scope === 'book'
-        ? `${safeBookId}_full.tex`
-        : `${safeBookId}_folio${body.folioNumber || 1}.tex`;
-    res.json({ ok: true, filename, tex });
+        ? `${safeBookId}_full${styleSuffix}.tex`
+        : `${safeBookId}_folio${body.folioNumber || 1}${styleSuffix}.tex`;
+    res.json({ ok: true, filename, tex, stats, xelatexAvailable });
   } catch (err) {
     res.status(500).json({
       error: err instanceof Error ? err.message : '匯出 XeLaTeX (.tex) 失敗。',
+    });
+  }
+});
+
+app.post('/api/collation/manuscripts/:bookId/compile-tex-pdf', async (req, res) => {
+  try {
+    const body = (req.body || {}) as { tex?: string; filename?: string };
+    const tex = typeof body.tex === 'string' ? body.tex : '';
+    if (!tex.trim()) {
+      res.status(400).json({ error: '缺少可編譯的 XeLaTeX 原始碼。' });
+      return;
+    }
+    if (tex.length > 4_000_000) {
+      res.status(413).json({ error: 'XeLaTeX 原始碼過大，請改下載 .tex 後於本機編譯。' });
+      return;
+    }
+    const { pdfBuffer, pdfFilename, compileMs } = await compileTexSourceToPdf(
+      tex,
+      body.filename || req.params.bookId,
+    );
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${pdfFilename}"`);
+    res.setHeader('X-Compile-Ms', String(compileMs));
+    res.send(pdfBuffer);
+  } catch (err) {
+    const e = err as Error & { code?: string; logTail?: string };
+    const status = e.code === 'XELATEX_NOT_FOUND' ? 501 : 422;
+    res.status(status).json({
+      error: e.message || '本機 XeLaTeX 編譯 PDF 失敗。',
+      xelatexMissing: e.code === 'XELATEX_NOT_FOUND',
+      logTail: e.logTail || '',
     });
   }
 });

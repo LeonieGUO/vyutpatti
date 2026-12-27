@@ -1598,6 +1598,15 @@ export async function updateCollationColumnsBatchApi(
   return handleJson(res);
 }
 
+export interface CollationTexExportStats {
+  folioCount: number;
+  columnCount: number;
+  tangutChars: number;
+  glossCount: number;
+  lineCount: number;
+  byteLength: number;
+}
+
 export async function exportCollationTexApi(
   bookId: string,
   params: {
@@ -1605,6 +1614,11 @@ export async function exportCollationTexApi(
     folioNumber?: number;
     halfFilter?: 'both' | 'right' | 'left';
     includeGlosses?: boolean;
+    includeSubText?: boolean;
+    standalone?: boolean;
+    layoutStyle?: 'woodblock' | 'table' | 'horizontal';
+    borderTheme?: 'black' | 'red' | 'bamboo';
+    fontPreset?: 'auto' | 'macos' | 'overleaf' | 'babelstone';
     glossPkg?: 'expex' | 'gb4e';
     tangutFont?: string;
     cjkFont?: string;
@@ -1623,6 +1637,8 @@ export async function exportCollationTexApi(
   ok: boolean;
   filename: string;
   tex: string;
+  stats?: CollationTexExportStats;
+  xelatexAvailable?: boolean;
 }> {
   const res = await fetch(
     `/api/collation/manuscripts/${encodeURIComponent(bookId)}/export-tex`,
@@ -1633,6 +1649,41 @@ export async function exportCollationTexApi(
     },
   );
   return handleJson(res);
+}
+
+export async function compileCollationTexPdfApi(
+  bookId: string,
+  params: { tex: string; filename?: string },
+): Promise<{ blob: Blob; filename: string; compileMs?: number }> {
+  const res = await fetch(
+    `/api/collation/manuscripts/${encodeURIComponent(bookId)}/compile-tex-pdf`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    },
+  );
+  if (!res.ok) {
+    let msg = `XeLaTeX 編譯失敗 (${res.status})`;
+    try {
+      const errData = (await res.json()) as { error?: string };
+      if (errData?.error) msg = errData.error;
+    } catch {
+      // ignore non-json error body
+    }
+    throw new Error(msg);
+  }
+  const blob = await res.blob();
+  const cd = res.headers.get('Content-Disposition') || '';
+  const m = cd.match(/filename="([^"]+)"/i);
+  const fallbackName = (params.filename || `${bookId}.tex`).replace(/\.tex$/i, '') + '.pdf';
+  const msHeader = res.headers.get('X-Compile-Ms');
+  const compileMs = msHeader ? Number(msHeader) : undefined;
+  return {
+    blob,
+    filename: m?.[1] || fallbackName,
+    compileMs: Number.isFinite(compileMs) ? compileMs : undefined,
+  };
 }
 
 export async function fetchMorphemeConcordanceApi(params?: {
