@@ -158,12 +158,14 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
     xelatexAvailable?: boolean;
     config: {
       scope: 'folio' | 'book' | 'dual-ocr-flow' | 'dual-ocr-absolute';
-      layoutStyle: 'woodblock' | 'table' | 'horizontal';
+      layoutStyle: 'woodblock' | 'table' | 'horizontal' | 'leipzig';
       borderTheme: 'black' | 'red' | 'bamboo';
       fontPreset: 'auto' | 'macos' | 'overleaf' | 'babelstone';
       glossPkg: 'expex' | 'gb4e';
       includeGlosses: boolean;
       includeSubText: boolean;
+      showExampleHeader: boolean;
+      pageBreakPerFolio: boolean;
       standalone: boolean;
       customLines?: Array<{
         page?: number;
@@ -222,7 +224,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
           const corpusRes = await fetchGlossCorpus({
             lang: 'tangut',
             source: res.book.sourceDoc,
-            limit: 400,
+            limit: 5000,
             offset: 0,
           });
           if (alive) setEntries(corpusRes.entries || []);
@@ -731,8 +733,10 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
     options?: {
       includeGlosses?: boolean;
       includeSubText?: boolean;
+      showExampleHeader?: boolean;
+      pageBreakPerFolio?: boolean;
       standalone?: boolean;
-      layoutStyle?: 'woodblock' | 'table' | 'horizontal';
+      layoutStyle?: 'woodblock' | 'table' | 'horizontal' | 'leipzig';
       borderTheme?: 'black' | 'red' | 'bamboo';
       fontPreset?: 'auto' | 'macos' | 'overleaf' | 'babelstone';
       glossPkg?: 'expex' | 'gb4e';
@@ -773,16 +777,21 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
       const borderTheme = options?.borderTheme || defaultBorderThemeFromPaper();
       const fontPreset = options?.fontPreset || 'auto';
       const glossPkg = options?.glossPkg || 'expex';
-      const includeGlosses = options?.includeGlosses ?? (scope !== 'book');
+      const includeGlosses = layoutStyle === 'leipzig' ? true : (options?.includeGlosses ?? (scope !== 'book'));
       const includeSubText = options?.includeSubText ?? true;
+      const showExampleHeader = options?.showExampleHeader ?? true;
+      const pageBreakPerFolio =
+        typeof options?.pageBreakPerFolio === 'boolean' ? options.pageBreakPerFolio : layoutStyle !== 'leipzig';
       const standalone = options?.standalone ?? true;
 
       const res = await exportCollationTexApi(book.id, {
         scope,
         folioNumber: currentFolio?.folioNumber,
-        halfFilter,
+        halfFilter: scope === 'book' ? 'both' : halfFilter,
         includeGlosses,
         includeSubText,
+        showExampleHeader,
+        pageBreakPerFolio,
         standalone,
         layoutStyle,
         borderTheme,
@@ -796,7 +805,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
         triggerDownloadTex(res.filename, res.tex);
         setDualOcrBanner(
           t(
-            `已下載 XeLaTeX 排版檔 ${res.filename}（${res.stats ? `${res.stats.lineCount} 行 · ${res.stats.tangutChars} 西夏字` : '可直接以 xelatex 編譯'}）`,
+            `已下載 XeLaTeX 排版檔 ${res.filename}（${res.stats ? `${res.stats.glossCount ? `${res.stats.glossCount} 條標註 · ` : ''}${res.stats.lineCount} 行 · ${res.stats.tangutChars} 西夏字` : '可直接以 xelatex 編譯'}）`,
             `Downloaded ${res.filename}`,
           ),
         );
@@ -804,17 +813,21 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
       }
 
       const defaultLabel =
-        scope === 'book'
-          ? t('全書古籍 XeLaTeX 排版', 'Full Edition XeLaTeX')
-          : scope === 'dual-ocr-absolute'
-            ? t('雙引擎 1:1 TikZ 座標排版 XeLaTeX', 'Dual-OCR 1:1 TikZ Coordinate XeLaTeX')
-            : scope === 'dual-ocr-flow'
-              ? t('雙引擎結構化豎排 XeLaTeX', 'Dual-OCR Structured Vertical XeLaTeX')
-              : layoutStyle === 'horizontal'
-                ? t('本葉橫排逐列校錄 XeLaTeX', 'Current Folio Horizontal Transcription XeLaTeX')
-                : layoutStyle === 'table'
-                  ? t('本葉學術表格豎排 XeLaTeX', 'Current Folio Table Vertical XeLaTeX')
-                  : t('本葉古籍版心豎排 XeLaTeX', 'Current Folio Woodblock Spread XeLaTeX');
+        layoutStyle === 'leipzig'
+          ? scope === 'book'
+            ? t('全書所有行 · 萊比錫標註 XeLaTeX', 'Full Manuscript Leipzig Glosses XeLaTeX')
+            : t('本葉萊比錫標註 XeLaTeX', 'Current Folio Leipzig Glosses XeLaTeX')
+          : scope === 'book'
+            ? t('全書古籍 XeLaTeX 排版', 'Full Edition XeLaTeX')
+            : scope === 'dual-ocr-absolute'
+              ? t('雙引擎 1:1 TikZ 座標排版 XeLaTeX', 'Dual-OCR 1:1 TikZ Coordinate XeLaTeX')
+              : scope === 'dual-ocr-flow'
+                ? t('雙引擎結構化豎排 XeLaTeX', 'Dual-OCR Structured Vertical XeLaTeX')
+                : layoutStyle === 'horizontal'
+                  ? t('本葉橫排逐列校錄 XeLaTeX', 'Current Folio Horizontal Transcription XeLaTeX')
+                  : layoutStyle === 'table'
+                    ? t('本葉學術表格豎排 XeLaTeX', 'Current Folio Table Vertical XeLaTeX')
+                    : t('本葉古籍版心豎排 XeLaTeX', 'Current Folio Woodblock Spread XeLaTeX');
 
       setTexPreview({
         filename: res.filename,
@@ -830,6 +843,8 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
           glossPkg,
           includeGlosses,
           includeSubText,
+          showExampleHeader,
+          pageBreakPerFolio,
           standalone,
           customLines: ocrLines,
         },
@@ -848,6 +863,10 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
   ) => {
     if (!texPreview) return;
     const next = { ...texPreview.config, ...patch };
+    if (patch.layoutStyle === 'leipzig') {
+      next.includeGlosses = true;
+      if (patch.pageBreakPerFolio === undefined) next.pageBreakPerFolio = false;
+    }
     void handleExportCollationTex(next.scope, {
       layoutStyle: next.layoutStyle,
       borderTheme: next.borderTheme,
@@ -855,6 +874,8 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
       glossPkg: next.glossPkg,
       includeGlosses: next.includeGlosses,
       includeSubText: next.includeSubText,
+      showExampleHeader: next.showExampleHeader,
+      pageBreakPerFolio: next.pageBreakPerFolio,
       standalone: next.standalone,
       customLines: next.customLines,
     });
@@ -1473,10 +1494,28 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
 
                   {[
                     {
+                      key: 'book-all-leipzig-expex',
+                      title: t('全書所有行 · 萊比錫標註 (.tex)', 'Full Manuscript · All Leipzig Glosses'),
+                      desc: t(
+                        `依葉次匯出全本 ${book?.folios.length || 0} 葉 · ${orderedBookEntries.length || '全部'} 條萊比錫逐詞標註`,
+                        `Export all ${book?.folios.length || 0} folios · ${orderedBookEntries.length || 'all'} Leipzig glosses in reading order`,
+                      ),
+                      badge: t('全書標註', 'Full Gloss'),
+                      run: (directDownload: boolean) =>
+                        void handleExportCollationTex('book', {
+                          layoutStyle: 'leipzig',
+                          includeGlosses: true,
+                          glossPkg: 'expex',
+                          showExampleHeader: true,
+                          pageBreakPerFolio: false,
+                          directDownload,
+                        }),
+                    },
+                    {
                       key: 'folio-woodblock-expex',
                       title: t('本葉古籍版心豎排 + expex (.tex)', 'Folio Woodblock Spread + expex'),
                       desc: t('四周雙邊・魚尾版心・對齊萊比錫標註', 'Double border, banxin spine & Leipzig glosses'),
-                      badge: t('推薦', 'Rec'),
+                      badge: t('版心', 'Spread'),
                       run: (directDownload: boolean) =>
                         void handleExportCollationTex('folio', {
                           layoutStyle: 'woodblock',
@@ -2517,6 +2556,32 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                     {t('全書全部', 'All')} ({orderedBookEntries.length})
                   </span>
                 </button>
+                <button
+                  type="button"
+                  disabled={exportingTex || orderedBookEntries.length === 0}
+                  onClick={() =>
+                    void handleExportCollationTex('book', {
+                      layoutStyle: 'leipzig',
+                      includeGlosses: true,
+                      glossPkg: 'expex',
+                      showExampleHeader: true,
+                      pageBreakPerFolio: false,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-medium cursor-pointer transition disabled:opacity-40 hover:opacity-90 ml-1"
+                  style={{
+                    backgroundColor: 'rgba(231, 201, 138, 0.16)',
+                    border: '1px solid var(--border-accent)',
+                    color: 'var(--accent)',
+                  }}
+                  title={t(
+                    `將整部寫本共 ${orderedBookEntries.length} 行萊比錫逐詞標註匯出為可編譯 XeLaTeX (.tex) 或 PDF`,
+                    `Export all ${orderedBookEntries.length} Leipzig interlinear glosses of this manuscript to XeLaTeX (.tex) / PDF`,
+                  )}
+                >
+                  {exportingTex ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileCode2 className="w-3 h-3" />}
+                  <span>{t('匯出全書萊比錫 .tex', 'Export All Leipzig .tex')}</span>
+                </button>
               </div>
             </div>
           </div>
@@ -2841,6 +2906,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                     >
                       {(
                         [
+                          { id: 'leipzig', zh: '純萊比錫標註', en: 'Leipzig Only' },
                           { id: 'woodblock', zh: '古籍版心', en: 'Woodblock' },
                           { id: 'table', zh: '學術表格', en: 'Table' },
                           { id: 'horizontal', zh: '橫排校錄', en: 'Horizontal' },
@@ -2950,24 +3016,50 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                   </div>
 
                   {/* Toggles */}
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={texPreview.config.includeGlosses}
-                      disabled={exportingTex}
-                      onChange={(e) => handleUpdateTexPreviewConfig({ includeGlosses: e.target.checked })}
-                    />
-                    <span>{t('附萊比錫標註', 'Include Glosses')}</span>
-                  </label>
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={texPreview.config.includeSubText}
-                      disabled={exportingTex}
-                      onChange={(e) => handleUpdateTexPreviewConfig({ includeSubText: e.target.checked })}
-                    />
-                    <span>{t('含小字夾註', 'Sub-notes')}</span>
-                  </label>
+                  {texPreview.config.layoutStyle !== 'leipzig' && (
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={texPreview.config.includeGlosses}
+                        disabled={exportingTex}
+                        onChange={(e) => handleUpdateTexPreviewConfig({ includeGlosses: e.target.checked })}
+                      />
+                      <span>{t('附萊比錫標註', 'Include Glosses')}</span>
+                    </label>
+                  )}
+                  {(texPreview.config.layoutStyle === 'leipzig' || texPreview.config.includeGlosses) && (
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={texPreview.config.showExampleHeader}
+                        disabled={exportingTex}
+                        onChange={(e) => handleUpdateTexPreviewConfig({ showExampleHeader: e.target.checked })}
+                      />
+                      <span>{t('含行號原句', 'Line Header')}</span>
+                    </label>
+                  )}
+                  {texPreview.config.layoutStyle !== 'leipzig' && (
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={texPreview.config.includeSubText}
+                        disabled={exportingTex}
+                        onChange={(e) => handleUpdateTexPreviewConfig({ includeSubText: e.target.checked })}
+                      />
+                      <span>{t('含小字夾註', 'Sub-notes')}</span>
+                    </label>
+                  )}
+                  {texPreview.config.scope === 'book' && (
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={texPreview.config.pageBreakPerFolio}
+                        disabled={exportingTex}
+                        onChange={(e) => handleUpdateTexPreviewConfig({ pageBreakPerFolio: e.target.checked })}
+                      />
+                      <span>{t('每葉換頁', 'Pagebreak/Folio')}</span>
+                    </label>
+                  )}
                   <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
                     <input
                       type="checkbox"

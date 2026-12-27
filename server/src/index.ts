@@ -3830,6 +3830,8 @@ app.post('/api/collation/manuscripts/:bookId/export-tex', async (req, res) => {
       halfFilter?: 'both' | 'right' | 'left';
       includeGlosses?: boolean;
       includeSubText?: boolean;
+      showExampleHeader?: boolean;
+      pageBreakPerFolio?: boolean;
       standalone?: boolean;
       layoutStyle?: ManuscriptTexLayoutStyle;
       borderTheme?: ManuscriptTexBorderTheme;
@@ -3875,24 +3877,31 @@ app.post('/api/collation/manuscripts/:bookId/export-tex', async (req, res) => {
       return;
     }
 
-    const glossEntries =
-      body.includeGlosses !== false
-        ? listGlossCorpus({ lang: 'tangut', source: detail.book.sourceDoc, limit: 1500 }).entries.map((e) => ({
-            key: e.key,
-            glossMarkdown: e.markdown,
-          }))
-        : [];
+    const layoutStyle: ManuscriptTexLayoutStyle =
+      body.layoutStyle === 'table' || body.layoutStyle === 'horizontal' || body.layoutStyle === 'leipzig'
+        ? body.layoutStyle
+        : 'woodblock';
+    const needGlosses = layoutStyle === 'leipzig' || body.includeGlosses !== false;
+
+    const glossEntries = needGlosses
+      ? listGlossCorpus({ lang: 'tangut', source: detail.book.sourceDoc, limit: 5000 }).entries.map((e) => ({
+          key: e.key,
+          glossMarkdown: e.markdown,
+          location: e.key,
+        }))
+      : [];
 
     const { tex, stats } = buildManuscriptCollationTexWithMeta({
       book: detail.book,
       scope: scope === 'book' ? 'book' : 'folio',
       folioNumber: typeof body.folioNumber === 'number' ? body.folioNumber : undefined,
       halfFilter: body.halfFilter === 'right' || body.halfFilter === 'left' ? body.halfFilter : 'both',
-      includeGlosses: body.includeGlosses !== false,
+      includeGlosses: needGlosses,
       includeSubText: body.includeSubText !== false,
+      showExampleHeader: body.showExampleHeader !== false,
+      pageBreakPerFolio: typeof body.pageBreakPerFolio === 'boolean' ? body.pageBreakPerFolio : undefined,
       standalone: body.standalone !== false,
-      layoutStyle:
-        body.layoutStyle === 'table' || body.layoutStyle === 'horizontal' ? body.layoutStyle : 'woodblock',
+      layoutStyle,
       borderTheme:
         body.borderTheme === 'red' || body.borderTheme === 'bamboo' ? body.borderTheme : 'black',
       fontPreset:
@@ -3906,7 +3915,13 @@ app.post('/api/collation/manuscripts/:bookId/export-tex', async (req, res) => {
       mainFont: body.mainFont,
     });
     const styleSuffix =
-      body.layoutStyle === 'horizontal' ? '_horiz' : body.layoutStyle === 'table' ? '_tbl' : '';
+      layoutStyle === 'leipzig'
+        ? '_leipzig'
+        : layoutStyle === 'horizontal'
+          ? '_horiz'
+          : layoutStyle === 'table'
+            ? '_tbl'
+            : '';
     const filename =
       scope === 'book'
         ? `${safeBookId}_full${styleSuffix}.tex`
