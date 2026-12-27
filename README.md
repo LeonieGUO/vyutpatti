@@ -232,16 +232,17 @@ Rebuilt from scratch via `scripts/build_vyutpatti_tangut_shapes.m` (macOS CoreTe
 | Legacy 32×32 forward-warped templates (3 held-out faces) | 26.3% | 53.8% | 68.8% |
 | **Vyutpatti `v2` Inverse-NLN + Zhang-Suen (4 faces + RRF)** | **50.0%** | **81.3%** | **93.8%** |
 
-### 2. Clean-Room Tangut OCR Suite (`Vyutpatti-Tangut-OCR v3.0`) &amp; Dual-Engine Machine Collation
-Standalone MIT-licensed repository: **[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **Hugging Face INT8 ONNX Weights (~64.5 MB total)**: **[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)**. Trained from scratch with zero third-party Tangut OCR dependencies and integrated into Vyutpatti Gloss Studio alongside an optional **Dual-Engine Machine Collation Workbench** (`Vyutpatti v3.0 × tangut-mixocr`) for human-in-the-loop manuscript proofreading:
+### 2. Clean-Room Tangut OCR Suite (`Vyutpatti-Tangut-OCR v3.2`) &amp; Flagship `DocVLM-7B-v3`
+Standalone MIT-licensed repository: **[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **Pure-CPU INT8 ONNX (~64.5 MB)**: **[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)** · **Whole-Page GPU DocVLM-7B**: **[XiajieGuo/vyutpatti-tangut-docvlm-7b-v3](https://huggingface.co/XiajieGuo/vyutpatti-tangut-docvlm-7b-v3)**. Trained from scratch with zero third-party Tangut OCR dependencies — upgraded in **v3.2** via Document-Level Real-PDF Round-Trip across 69 open-source OpenType fonts + Self-Audit Hard-Example Mining — and integrated into Vyutpatti Gloss Studio alongside an optional **Dual-Engine Machine Collation Workbench** (`Vyutpatti v3.2 × tangut-mixocr`) for human-in-the-loop manuscript proofreading:
 
 | Clean-Room Component / Benchmark | Spec / Holdout Split | Result |
 | --- | --- | ---: |
 | **`Vyutpatti-Glyph-v3.1`** (28.3 MB INT8 ONNX, 6,176 Tangut + 402 IDS) | Clean / Woodblock Printed (Noto, Yinchuan, N4694) | **99.2% – 100.0%** |
 | **`Vyutpatti-Glyph-v3.1`** (Unseen Cursive Holdout) | BabelStone Cursive (71 unseen glyphs) | **53.52% Top-1 / 67.61% Top-5** |
 | **`Vyutpatti-Glyph-v3.1`** (Strictly Blind Manuscript, Raw Visual CPU) | Khara-Khoto `Tang. 5116` (848 glyphs, no LM) | **51.77% Top-1 / 71.34% Top-5 / 86.20% Top-24** |
-| **`Vyutpatti-Line-v3`** (19.5 MB INT8 ONNX, 11,867 tokens, 7 scripts) | Multi-Script Validation CER / Exact Line (8–32 ms CPU) | **4.87% CER / 86.33% Exact** |
+| **`Vyutpatti-Line-v3.2`** (19.5 MB INT8 ONNX, 69 OpenType fonts) | Held-Out Real-PDF Benchmark (7,442 lines/cells, 8–32 ms CPU) | **1.31% CER / 96.12% Exact** (`0.85%` IPA · `0.00%` Tangut-V) |
 | **`Vyutpatti-BiLM-v3`** (8.7 MB CPU: 6.2 MB INT8 + 2.5 MB 5-gram) | Blind Rescoring Gain (`Tang. 5116` / `Tang. 2892`, 2.5–3.6 s) | **+10.85 pts / +14.11 pts** |
+| **`Vyutpatti-Tangut-DocVLM-7B-v3`** (`Qwen2.5-VL-7B` ViT+LLM LoRA `r=64`) | Held-Out Degraded Academic PDFs (36 pages, 6 layouts) | **6.07% Overall CER** (`1.97%` CASS4 · `1.32%` Dhāraṇī3 · `0.86%` IPA/IAST) |
 | **Dual-Engine Machine Collation Workbench** (`GlossStudioView`) | Unified `layout_v3` crops + Needleman-Wunsch + `BiLM-v3` Top-5 | **4-way scholar adjudication + 1-click Gloss** |
 
 ### 3. Open-Source Tangut-Native Base &amp; Reasoning LLM (`Vyutpatti-Tangut-4B v2.0` · [`LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut))
