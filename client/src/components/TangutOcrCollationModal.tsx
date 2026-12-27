@@ -20,12 +20,14 @@ interface EditableToken extends DualCollateToken {
 
 interface EditableLine extends Omit<DualCollateLine, 'tokens'> {
   tokens: EditableToken[];
+  excluded?: boolean;
 }
 
 interface TangutOcrCollationModalProps {
   open: boolean;
   sourceName: string;
   data: DualCollateResult | null;
+  referenceLines?: Array<{ label?: string; text: string }>;
   confirmLabel?: string;
   exportingTex?: boolean;
   onExportTex?: (
@@ -47,6 +49,7 @@ export function TangutOcrCollationModal({
   open,
   sourceName,
   data,
+  referenceLines,
   confirmLabel,
   exportingTex,
   onExportTex,
@@ -94,6 +97,7 @@ export function TangutOcrCollationModal({
     let totalDiffs = 0;
     let unresolved = 0;
     for (const ln of lines) {
+      if (ln.excluded) continue;
       for (const tk of ln.tokens) {
         total += 1;
         if (tk.status === 'agree') agree += 1;
@@ -108,9 +112,48 @@ export function TangutOcrCollationModal({
   }, [lines]);
 
   const finalText = useMemo(
-    () => lines.map((ln) => ln.tokens.map((tk) => tk.selected).join('')).filter(Boolean).join('\n'),
+    () =>
+      lines
+        .filter((ln) => !ln.excluded)
+        .map((ln) => ln.tokens.map((tk) => tk.selected).join(''))
+        .filter(Boolean)
+        .join('\n'),
     [lines],
   );
+
+  // Rapid keyboard adjudication shortcuts when not typing in an input field
+  useEffect(() => {
+    if (!open || !data || !activeSlot) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const ln = lines[activeSlot.lineIdx];
+      const tk = ln?.tokens[activeSlot.tokIdx];
+      if (!ln || !tk) return;
+      if (e.key === '1') {
+        e.preventDefault();
+        applyChoice(activeSlot.lineIdx, activeSlot.tokIdx, tk.charA);
+      } else if (e.key === '2' && data.mixocrAvailable) {
+        e.preventDefault();
+        applyChoice(activeSlot.lineIdx, activeSlot.tokIdx, tk.charB);
+      } else if (e.key === '0') {
+        e.preventDefault();
+        applyChoice(activeSlot.lineIdx, activeSlot.tokIdx, '□');
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        applyChoice(activeSlot.lineIdx, activeSlot.tokIdx, '');
+      } else if (e.key === 'ArrowRight' || e.key === 'Tab') {
+        e.preventDefault();
+        const next = findNextUnresolved(lines, activeSlot.lineIdx, activeSlot.tokIdx);
+        if (next) {
+          setActiveSlot(next);
+          setCustomChar('');
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   if (!open || !data) return null;
 
@@ -120,12 +163,14 @@ export function TangutOcrCollationModal({
     fromTok: number,
   ): { lineIdx: number; tokIdx: number } | null => {
     for (let li = fromLine; li < curLines.length; li += 1) {
+      if (curLines[li].excluded) continue;
       const startT = li === fromLine ? fromTok + 1 : 0;
       for (let ti = startT; ti < curLines[li].tokens.length; ti += 1) {
         if (!curLines[li].tokens[ti].resolved) return { lineIdx: li, tokIdx: ti };
       }
     }
     for (let li = 0; li <= fromLine; li += 1) {
+      if (curLines[li].excluded) continue;
       const endT = li === fromLine ? fromTok : curLines[li].tokens.length;
       for (let ti = 0; ti < endT; ti += 1) {
         if (!curLines[li].tokens[ti].resolved) return { lineIdx: li, tokIdx: ti };
@@ -181,13 +226,15 @@ export function TangutOcrCollationModal({
       try {
         const res = await saveTangutCollateFeedbackApi({
           sourceName,
-          lines: lines.map((ln) => ({
-            goldText: ln.tokens.map((tk) => tk.selected).join(''),
-            textA: ln.textA,
-            textB: ln.textB,
-            vertical: ln.vertical,
-            cropDataUrl: ln.cropDataUrl,
-          })),
+          lines: lines
+            .filter((ln) => !ln.excluded)
+            .map((ln) => ({
+              goldText: ln.tokens.map((tk) => tk.selected).join(''),
+              textA: ln.textA,
+              textB: ln.textB,
+              vertical: ln.vertical,
+              cropDataUrl: ln.cropDataUrl,
+            })),
         });
         savedFeedback = res.savedLines;
       } catch {
@@ -314,22 +361,50 @@ export function TangutOcrCollationModal({
         {/* Scrollable Lines List */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {lines.map((ln, li) => {
-            const isLineActive = activeSlot?.lineIdx === li;
+            const isLineActive = !ln.excluded && activeSlot?.lineIdx === li;
             const activeTok = isLineActive && activeSlot ? ln.tokens[activeSlot.tokIdx] : null;
+            const refLine = referenceLines?.[li];
             return (
               <div
                 key={`${ln.page}-${ln.lineIndex}`}
-                className="rounded-xl border p-3.5 space-y-2.5"
+                className="rounded-xl border p-3.5 space-y-2.5 transition"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
                   borderColor: isLineActive ? 'var(--accent)' : 'var(--border-subtle)',
+                  opacity: ln.excluded ? 0.48 : 1,
                 }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                  <span>
-                    第 {ln.page} 頁 · 第 {ln.lineIndex + 1} {ln.vertical ? '列（豎排 · 逐字正立切片）' : '行（橫排 · 逐字切片）'}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                      第 {ln.page} 頁 · 第 {ln.lineIndex + 1} {ln.vertical ? '列' : '行'}
+                      {refLine?.label ? `（${refLine.label}）` : ''}
+                    </span>
+                    <span>{ln.vertical ? '豎排 · 逐字正立切片' : '橫排 · 逐字切片'}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLines((prev) =>
+                          prev.map((row, idx) => (idx === li ? { ...row, excluded: !row.excluded } : row)),
+                        );
+                        if (activeSlot?.lineIdx === li) setActiveSlot(null);
+                      }}
+                      className="px-2 py-0.5 rounded border text-[10.5px] cursor-pointer hover:opacity-85"
+                      style={{
+                        borderColor: 'var(--border-subtle)',
+                        backgroundColor: ln.excluded ? 'rgba(231, 201, 138, 0.16)' : 'transparent',
+                        color: ln.excluded ? 'var(--accent)' : 'var(--text-secondary)',
+                      }}
+                    >
+                      {ln.excluded ? '恢復此列' : '排除此列'}
+                    </button>
+                  </div>
                   <div className="flex flex-wrap gap-3 font-mono text-[11px]">
+                    {refLine?.text && (
+                      <span style={{ color: 'var(--accent)' }} title="本葉右側既有錄文對照">
+                        既有錄文: {refLine.text}
+                      </span>
+                    )}
                     <span>A({data.engineAName?.match(/v\d+\.\d+/)?.[0] || 'v3.2'}): {ln.textA || '—'}</span>
                     {data.mixocrAvailable && <span>B(mixocr): {ln.textB || '—'}</span>}
                   </div>
@@ -439,7 +514,7 @@ export function TangutOcrCollationModal({
                             </span>
                           </div>
                           <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                            點擊下方選項即自動定稿並跳至下一個分歧字
+                            點擊選項即自動定稿並跳至下一個分歧字 · 快捷鍵：1=v3.2 · 2=mixocr · 0=□ · Del=刪除 · →=下一個
                           </div>
                         </div>
                       </div>
@@ -598,14 +673,16 @@ export function TangutOcrCollationModal({
                   onClick={() =>
                     void onExportTex(
                       'flow',
-                      lines.map((ln) => ({
-                        page: ln.page,
-                        vertical: ln.vertical,
-                        bbox: ln.bbox,
-                        pageWidth: ln.pageWidth,
-                        pageHeight: ln.pageHeight,
-                        text: ln.tokens.map((tk) => tk.selected).join(''),
-                      })),
+                      lines
+                        .filter((ln) => !ln.excluded)
+                        .map((ln) => ({
+                          page: ln.page,
+                          vertical: ln.vertical,
+                          bbox: ln.bbox,
+                          pageWidth: ln.pageWidth,
+                          pageHeight: ln.pageHeight,
+                          text: ln.tokens.map((tk) => tk.selected).join(''),
+                        })),
                     )
                   }
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer disabled:opacity-45 hover:opacity-90"
@@ -625,14 +702,16 @@ export function TangutOcrCollationModal({
                   onClick={() =>
                     void onExportTex(
                       'absolute',
-                      lines.map((ln) => ({
-                        page: ln.page,
-                        vertical: ln.vertical,
-                        bbox: ln.bbox,
-                        pageWidth: ln.pageWidth,
-                        pageHeight: ln.pageHeight,
-                        text: ln.tokens.map((tk) => tk.selected).join(''),
-                      })),
+                      lines
+                        .filter((ln) => !ln.excluded)
+                        .map((ln) => ({
+                          page: ln.page,
+                          vertical: ln.vertical,
+                          bbox: ln.bbox,
+                          pageWidth: ln.pageWidth,
+                          pageHeight: ln.pageHeight,
+                          text: ln.tokens.map((tk) => tk.selected).join(''),
+                        })),
                     )
                   }
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer disabled:opacity-45 hover:opacity-90"

@@ -247,16 +247,36 @@ def _fallback_uniform_spans(gray: np.ndarray, count: int, *, vertical: bool) -> 
     return [(cuts[i], max(cuts[i] + 4, cuts[i + 1])) for i in range(count)]
 
 
+def _measure_slice_ink(gray_patch: np.ndarray) -> Tuple[float, int, int, int]:
+    """Return `(ink_fill, ink_h, ink_w, strong_px)` for a single upright character slice."""
+    if gray_patch is None or gray_patch.size == 0:
+        return 0.0, 0, 0, 0
+    bg = float(np.percentile(gray_patch, 90))
+    if bg < 60.0:
+        bg = 255.0
+    norm_ink = np.clip((bg - gray_patch.astype(np.float32)) / max(bg, 1.0), 0.0, 1.0)
+    mask = norm_ink > 0.22
+    strong_px = int((norm_ink > 0.35).sum())
+    ink_fill = float(mask.mean())
+    ys, xs = np.nonzero(mask)
+    if len(ys) == 0:
+        return 0.0, 0, 0, 0
+    ink_h = int(ys.max() - ys.min() + 1)
+    ink_w = int(xs.max() - xs.min() + 1)
+    return ink_fill, ink_h, ink_w, strong_px
+
+
 def _attach_upright_glyph_slices(
     crop: np.ndarray,
     tokens: List[Dict[str, Any]],
     char_spans_a: List[Tuple[int, int]],
     *,
     vertical: bool,
-) -> None:
+    include_png: bool = True,
+) -> List[Tuple[float, int, int, int]]:
     """Slice and attach an upright `glyphCropDataUrl` to every aligned token directly from `crop`."""
     if not tokens or crop.size == 0:
-        return
+        return []
     axis_len = int(crop.shape[0] if vertical else crop.shape[1])
     n_toks = len(tokens)
 
@@ -299,17 +319,87 @@ def _attach_upright_glyph_slices(
                 p0 = max(0, p1 - int(round(med_w)))
                 raw_spans[ti] = (p0, max(p0 + 4, p1))
 
+    stats_out: List[Tuple[float, int, int, int]] = []
     for ti, tk in enumerate(tokens):
         sp = raw_spans[ti]
         if not sp:
             tk["glyphCropDataUrl"] = ""
+            stats_out.append((0.0, 0, 0, 0))
             continue
         p0, p1 = max(0, int(sp[0])), min(axis_len, int(sp[1]))
         if p1 <= p0 + 1:
             tk["glyphCropDataUrl"] = ""
+            stats_out.append((0.0, 0, 0, 0))
             continue
         patch = crop[p0:p1, :] if vertical else crop[:, p0:p1]
-        tk["glyphCropDataUrl"] = _encode_glyph_slice_b64(patch, max_side=96)
+        stats_out.append(_measure_slice_ink(patch))
+        tk["glyphCropDataUrl"] = _encode_glyph_slice_b64(patch, max_side=96) if include_png else ""
+    return stats_out
+
+
+def _prune_edge_noise_tokens(
+    tokens: List[Dict[str, Any]],
+    slice_stats: List[Tuple[float, int, int, int]],
+    char_probs_a: List[float],
+    *,
+    col_w: int,
+    vertical: bool,
+    dual_with_mixocr: bool,
+) -> List[Dict[str, Any]]:
+    """Drop blank-whitespace punctuation and flat/empty leading or trailing `only_a` border artifacts."""
+    if not tokens or len(tokens) != len(slice_stats):
+        return tokens
+
+    # Map each token to its Engine A CTC probability (if it has charA)
+    tok_prob_a: List[float] = []
+    ai = 0
+    for tk in tokens:
+        if tk.get("charA"):
+            tok_prob_a.append(char_probs_a[ai] if ai < len(char_probs_a) else 1.0)
+            ai += 1
+        else:
+            tok_prob_a.append(1.0)
+
+    paired = list(zip(tokens, slice_stats, tok_prob_a))
+
+    # 1. Drop punctuation tokens sitting on virtually blank whitespace
+    punct_set = set("，。、；：")
+    paired = [
+        item
+        for item in paired
+        if not (
+            (item[0].get("charA") in punct_set or item[0].get("charB") in punct_set)
+            and (not item[0].get("charA") or item[0].get("charA") in punct_set)
+            and (not item[0].get("charB") or item[0].get("charB") in punct_set)
+            and (item[1][0] < 0.03 or item[1][3] < 16)
+        )
+    ]
+
+    if dual_with_mixocr and paired:
+        def _is_flat_or_empty(stat: Tuple[float, int, int, int]) -> bool:
+            ink_fill, ink_h, ink_w, strong_px = stat
+            if ink_fill < 0.03 or strong_px < 18:
+                return True
+            if vertical and ink_w > 0 and (ink_h / float(ink_w)) < 0.48 and ink_h <= max(22, int(round(col_w * 0.44))):
+                return True
+            return False
+
+        # Prune leading `only_a` flat border bars / empty stubs
+        while paired and paired[0][0]["status"] == "only_a" and _is_flat_or_empty(paired[0][1]):
+            paired.pop(0)
+
+        # Prune trailing `only_a` flat border bars, blank paper, or faint margin pencil marks
+        while paired and paired[-1][0]["status"] == "only_a":
+            tk_last, st_last, p_last = paired[-1]
+            if _is_flat_or_empty(st_last) or (p_last < 0.35 and st_last[0] < 0.10) or tk_last.get("charA") in punct_set:
+                paired.pop()
+            else:
+                break
+
+    cleaned = [item[0] for item in paired]
+    for idx, tk in enumerate(cleaned):
+        tk["index"] = idx
+    return cleaned
 
 
 def _bilm_suggestions_for_line(bilm, tokens: List[Dict[str, Any]], top_k: int = 5) -> None:
@@ -552,12 +642,14 @@ def run_dual_collation(
             text_a = ""
             score_a = 1.0
             char_spans_a: List[Tuple[int, int]] = []
+            char_probs_a: List[float] = []
             if v3_eng is not None and v3_eng.line is not None:
                 if hasattr(v3_eng.line, "recognize_with_alignment"):
                     res_a = v3_eng.line.recognize_with_alignment(crop, script=script, vertical=is_vert)
                     text_a = (res_a.get("text") or "").strip()
                     score_a = float(res_a.get("score") or 0.0)
                     char_spans_a = list(res_a.get("char_spans") or [])
+                    char_probs_a = list(res_a.get("char_probs") or [])
                 else:
                     res_a = v3_eng.read_line(crop, script=script, vertical=is_vert)
                     text_a = (res_a.get("text") or "").strip()
@@ -622,8 +714,25 @@ def run_dual_collation(
                 if v3_eng is not None and v3_eng.bilm is not None:
                     _bilm_suggestions_for_line(v3_eng.bilm, tokens, top_k=5)
 
-            if include_crops:
-                _attach_upright_glyph_slices(crop, tokens, char_spans_a, vertical=is_vert)
+            slice_stats = _attach_upright_glyph_slices(
+                crop,
+                tokens,
+                char_spans_a,
+                vertical=is_vert,
+                include_png=include_crops,
+            )
+            tokens = _prune_edge_noise_tokens(
+                tokens,
+                slice_stats,
+                char_probs_a,
+                col_w=int(crop.shape[1]),
+                vertical=is_vert,
+                dual_with_mixocr=(mode == "dual" and mix_eng is not None),
+            )
+            if not tokens:
+                continue
+            text_a = "".join(tk["charA"] for tk in tokens if tk.get("charA"))
+            text_b = "".join(tk["charB"] for tk in tokens if tk.get("charB"))
 
             for tk in tokens:
                 total_chars += 1
