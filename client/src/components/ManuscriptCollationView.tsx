@@ -36,6 +36,7 @@ import {
 import {
   compileCollationTexPdfApi,
   exportCollationTexApi,
+  exportCollationTxtApi,
   fetchCollationManuscriptDetailApi,
   fetchCollationManuscriptsApi,
   fetchGlossCorpus,
@@ -151,6 +152,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
   const texMenuRef = useRef<HTMLDivElement | null>(null);
   const [exportingTex, setExportingTex] = useState(false);
   const [texPreview, setTexPreview] = useState<{
+    format: 'tex' | 'txt';
     filename: string;
     tex: string;
     label: string;
@@ -167,6 +169,9 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
       showExampleHeader: boolean;
       pageBreakPerFolio: boolean;
       standalone: boolean;
+      includeTranslation: boolean;
+      includeFolioHeaders: boolean;
+      columnGap: number;
       customLines?: Array<{
         page?: number;
         vertical: boolean;
@@ -616,7 +621,10 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
   };
 
   const triggerDownloadTex = (filename: string, tex: string) => {
-    const blob = new Blob([tex], { type: 'application/x-tex;charset=utf-8' });
+    const isTxt = filename.toLowerCase().endsWith('.txt');
+    const blob = new Blob([tex], {
+      type: isTxt ? 'text/plain;charset=utf-8' : 'application/x-tex;charset=utf-8',
+    });
     triggerDownloadBlob(filename, blob);
     setDownloadedTex(true);
     window.setTimeout(() => setDownloadedTex(false), 1800);
@@ -830,6 +838,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                     : t('本葉古籍版心豎排 XeLaTeX', 'Current Folio Woodblock Spread XeLaTeX');
 
       setTexPreview({
+        format: 'tex',
         filename: res.filename,
         tex: res.tex,
         label: options?.label || defaultLabel,
@@ -846,6 +855,9 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
           showExampleHeader,
           pageBreakPerFolio,
           standalone,
+          includeTranslation: true,
+          includeFolioHeaders: true,
+          columnGap: 2,
           customLines: ocrLines,
         },
       });
@@ -858,11 +870,102 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
     }
   };
 
+  const handleExportCollationTxt = async (
+    scope: 'folio' | 'book',
+    options?: {
+      showExampleHeader?: boolean;
+      includeTranslation?: boolean;
+      includeFolioHeaders?: boolean;
+      columnGap?: number;
+      directDownload?: boolean;
+      label?: string;
+    },
+  ) => {
+    if (!book) return;
+    setTexMenuOpen(false);
+    setExportingTex(true);
+    setUploadError(null);
+    setPdfCompileStatus(null);
+    try {
+      const showExampleHeader = options?.showExampleHeader ?? true;
+      const includeTranslation = options?.includeTranslation ?? true;
+      const includeFolioHeaders = options?.includeFolioHeaders ?? true;
+      const columnGap = options?.columnGap ?? 2;
+
+      const res = await exportCollationTxtApi(book.id, {
+        scope,
+        folioNumber: currentFolio?.folioNumber,
+        halfFilter: scope === 'book' ? 'both' : halfFilter,
+        showExampleHeader,
+        includeTranslation,
+        includeFolioHeaders,
+        columnGap,
+      });
+
+      if (options?.directDownload) {
+        triggerDownloadTex(res.filename, res.txt);
+        setDualOcrBanner(
+          t(
+            `已下載空格對齊純文字檔 ${res.filename}（${res.stats ? `${res.stats.glossCount} 條標註 · ${res.stats.lineCount} 行 · ${res.stats.tangutChars} 西夏字` : 'UTF-8'}）`,
+            `Downloaded ${res.filename}`,
+          ),
+        );
+        return;
+      }
+
+      const defaultLabel =
+        scope === 'book'
+          ? t('全書所有行 · 空格對齊純文字 (.txt)', 'Full Manuscript · Space-Aligned Text (.txt)')
+          : t('本葉 · 空格對齊純文字 (.txt)', 'Current Folio · Space-Aligned Text (.txt)');
+
+      setTexPreview({
+        format: 'txt',
+        filename: res.filename,
+        tex: res.txt,
+        label: options?.label || defaultLabel,
+        stats: res.stats,
+        xelatexAvailable: false,
+        config: {
+          scope,
+          layoutStyle: 'leipzig',
+          borderTheme: defaultBorderThemeFromPaper(),
+          fontPreset: 'auto',
+          glossPkg: 'expex',
+          includeGlosses: true,
+          includeSubText: true,
+          showExampleHeader,
+          pageBreakPerFolio: false,
+          standalone: true,
+          includeTranslation,
+          includeFolioHeaders,
+          columnGap,
+        },
+      });
+      setCopiedTex(false);
+      setDownloadedTex(false);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : t('匯出純文字對齊檔 (.txt) 失敗', 'Failed to export aligned .txt'));
+    } finally {
+      setExportingTex(false);
+    }
+  };
+
   const handleUpdateTexPreviewConfig = (
-    patch: Partial<NonNullable<typeof texPreview>['config']>,
+    patch: Partial<NonNullable<typeof texPreview>['config']> & { format?: 'tex' | 'txt' },
   ) => {
     if (!texPreview) return;
+    const nextFormat = patch.format || texPreview.format;
     const next = { ...texPreview.config, ...patch };
+    if (nextFormat === 'txt') {
+      const txtScope: 'folio' | 'book' = next.scope === 'book' ? 'book' : 'folio';
+      void handleExportCollationTxt(txtScope, {
+        showExampleHeader: next.showExampleHeader,
+        includeTranslation: next.includeTranslation,
+        includeFolioHeaders: next.includeFolioHeaders,
+        columnGap: next.columnGap,
+      });
+      return;
+    }
     if (patch.layoutStyle === 'leipzig') {
       next.includeGlosses = true;
       if (patch.pageBreakPerFolio === undefined) next.pageBreakPerFolio = false;
@@ -1458,10 +1561,10 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                     }
                   : undefined
               }
-              title={t('匯出保留排版、可直接編譯之 XeLaTeX (.tex)', 'Export layout-preserving standalone XeLaTeX (.tex)')}
+              title={t('匯出對齊純文字 (.txt) 或可編譯 XeLaTeX (.tex)', 'Export Space-Aligned Text (.txt) or Standalone XeLaTeX (.tex)')}
             >
               {exportingTex ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileCode2 className="w-3.5 h-3.5" />}
-              <span>{exportingTex ? t('生成 .tex…', 'Exporting…') : t('匯出 .tex', 'Export .tex')}</span>
+              <span>{exportingTex ? t('匯出中…', 'Exporting…') : t('匯出 .tex / .txt', 'Export')}</span>
               <ChevronDown className={`w-3 h-3 transition-transform ${texMenuOpen ? 'rotate-180' : ''}`} />
             </button>
 
@@ -1484,6 +1587,91 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                     boxShadow: '0 22px 54px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.05)',
                   }}
                 >
+                  <div
+                    className="px-2.5 py-1.5 flex items-center justify-between text-[10.5px] font-semibold"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    <span>{t('空格對齊純文字匯出 (.txt)', 'Space-Aligned Plain Text (.txt)')}</span>
+                    <span className="font-mono opacity-80">{t('預覽 / 直下', 'Preview / DL')}</span>
+                  </div>
+
+                  {[
+                    {
+                      key: 'book-aligned-txt',
+                      title: t('全書所有行 · 空格對齊純文字 (.txt)', 'Full Manuscript · Aligned Text (.txt)'),
+                      desc: t(
+                        `原文／分詞／IPA／字義逐欄空格對齊（全本 ${book?.folios.length || 0} 葉 · ${orderedBookEntries.length || '全部'} 條）`,
+                        `Space-aligned raw / tokens / IPA / gloss (${book?.folios.length || 0} folios)`,
+                      ),
+                      badge: 'TXT',
+                      run: (directDownload: boolean) =>
+                        void handleExportCollationTxt('book', {
+                          showExampleHeader: true,
+                          includeTranslation: true,
+                          includeFolioHeaders: true,
+                          columnGap: 2,
+                          directDownload,
+                        }),
+                    },
+                    {
+                      key: 'folio-aligned-txt',
+                      title: t('本葉 · 空格對齊純文字 (.txt)', 'Current Folio · Aligned Text (.txt)'),
+                      desc: t('僅匯出目前葉次之原文／分詞／IPA／字義對齊文本', 'Export space-aligned 4-tier text for current folio'),
+                      run: (directDownload: boolean) =>
+                        void handleExportCollationTxt('folio', {
+                          showExampleHeader: true,
+                          includeTranslation: true,
+                          includeFolioHeaders: true,
+                          columnGap: 2,
+                          directDownload,
+                        }),
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.key}
+                      className="flex items-stretch gap-1 rounded-lg hover:bg-white/10 transition-colors"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => item.run(false)}
+                        className="flex-1 min-w-0 text-left px-2.5 py-2 cursor-pointer flex flex-col gap-0.5"
+                      >
+                        <span className="font-medium flex items-center gap-1.5">
+                          <span className="truncate">{item.title}</span>
+                          {item.badge && (
+                            <span
+                              className="text-[9.5px] px-1.5 py-0.5 rounded font-semibold shrink-0"
+                              style={{
+                                backgroundColor: 'rgba(16, 185, 129, 0.18)',
+                                color: '#6ee7b7',
+                              }}
+                            >
+                              {item.badge}
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-[10.5px] truncate" style={{ color: 'var(--text-muted)' }}>
+                          {item.desc}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          item.run(true);
+                        }}
+                        className="px-2 my-1 mr-1 rounded-md hover:bg-white/15 cursor-pointer flex items-center justify-center shrink-0"
+                        style={{ color: 'var(--text-secondary)' }}
+                        title={t('直接下載 .txt 檔案', 'Download .txt immediately')}
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+
+                  <div className="my-1 border-t" style={{ borderColor: 'var(--border-hairline)' }} />
+
                   <div
                     className="px-2.5 py-1.5 flex items-center justify-between text-[10.5px] font-semibold"
                     style={{ color: 'var(--text-muted)' }}
@@ -2582,6 +2770,31 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                   {exportingTex ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileCode2 className="w-3 h-3" />}
                   <span>{t('匯出全書萊比錫 .tex', 'Export All Leipzig .tex')}</span>
                 </button>
+                <button
+                  type="button"
+                  disabled={exportingTex || orderedBookEntries.length === 0}
+                  onClick={() =>
+                    void handleExportCollationTxt('book', {
+                      showExampleHeader: true,
+                      includeTranslation: true,
+                      includeFolioHeaders: true,
+                      columnGap: 2,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-medium cursor-pointer transition disabled:opacity-40 hover:opacity-90"
+                  style={{
+                    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                    border: '1px solid rgba(16, 185, 129, 0.35)',
+                    color: '#6ee7b7',
+                  }}
+                  title={t(
+                    `將整部寫本共 ${orderedBookEntries.length} 行萊比錫標註匯出為空格排版對齊純文字檔 (.txt：原文／分詞／IPA／字義)`,
+                    `Export all ${orderedBookEntries.length} Leipzig glosses as space-aligned plain text (.txt)`,
+                  )}
+                >
+                  {exportingTex ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileText className="w-3 h-3" />}
+                  <span>{t('匯出全書對齊 .txt', 'Export Aligned .txt')}</span>
+                </button>
               </div>
             </div>
           </div>
@@ -2835,7 +3048,11 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <FileCode2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                    {texPreview.format === 'txt' ? (
+                      <FileText className="w-4 h-4 shrink-0 text-emerald-400" />
+                    ) : (
+                      <FileCode2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                    )}
                     <h2 className="text-sm font-bold m-0">{texPreview.label}</h2>
                     <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-white/10">
                       {texPreview.filename}
@@ -2843,10 +3060,15 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                     {exportingTex && <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: 'var(--accent)' }} />}
                   </div>
                   <p className="text-[11px] m-0 mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-                    {t(
-                      '含西夏文 / 藏文 / CJK / IPA 字體自動回退、自動適配頁寬防溢出與萊比錫對齊轉義；可即時切換排版參數，或直接於本機 XeLaTeX 編譯為 PDF。',
-                      'Auto Tangut/Tibetan/CJK/IPA font fallbacks, auto-fit width, and brace-safe Leipzig glossing. Tweak options live or compile directly to PDF.',
-                    )}
+                    {texPreview.format === 'txt'
+                      ? t(
+                          '依西夏文全形（2 欄）、東亞漢字（2 欄）與 GX2024.11 組合附加符號（0 欄）精確計算字寬並以空格對齊：一行西夏原文、一行分詞、一行 IPA、一行字義。',
+                          'Exact visual-width space alignment (Tangut/CJK=2, combining marks=0, IPA/Latin=1): raw text, segmented tokens, IPA, and gloss.',
+                        )
+                      : t(
+                          '含西夏文 / 藏文 / CJK / IPA 字體自動回退、自動適配頁寬防溢出與萊比錫對齊轉義；可即時切換排版參數，或直接於本機 XeLaTeX 編譯為 PDF。',
+                          'Auto Tangut/Tibetan/CJK/IPA font fallbacks, auto-fit width, and brace-safe Leipzig glossing. Tweak options live or compile directly to PDF.',
+                        )}
                   </p>
                 </div>
                 <button
@@ -2866,6 +3088,37 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                   className="px-5 py-2.5 border-b flex flex-wrap items-center gap-x-4 gap-y-2 text-[11.5px]"
                   style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'rgba(255,255,255,0.025)' }}
                 >
+                  {/* Output Format (.txt / .tex) */}
+                  <div className="inline-flex items-center gap-1.5">
+                    <span style={{ color: 'var(--text-muted)' }}>{t('格式', 'Format')}</span>
+                    <div
+                      className="inline-flex rounded-lg p-0.5 border"
+                      style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)' }}
+                    >
+                      {(
+                        [
+                          { id: 'txt', label: '對齊 .txt' },
+                          { id: 'tex', label: 'XeLaTeX .tex' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          disabled={exportingTex}
+                          onClick={() => handleUpdateTexPreviewConfig({ format: opt.id })}
+                          className="px-2 py-0.5 rounded-md cursor-pointer transition font-mono"
+                          style={
+                            texPreview.format === opt.id
+                              ? { backgroundColor: 'rgba(231, 201, 138, 0.2)', color: 'var(--accent)', fontWeight: 600 }
+                              : { color: 'var(--text-secondary)' }
+                          }
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   {/* Scope */}
                   <div className="inline-flex items-center gap-1.5">
                     <span style={{ color: 'var(--text-muted)' }}>{t('範圍', 'Scope')}</span>
@@ -2897,178 +3150,238 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                     </div>
                   </div>
 
-                  {/* Layout Style */}
-                  <div className="inline-flex items-center gap-1.5">
-                    <span style={{ color: 'var(--text-muted)' }}>{t('版式', 'Layout')}</span>
-                    <div
-                      className="inline-flex rounded-lg p-0.5 border"
-                      style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)' }}
-                    >
-                      {(
-                        [
-                          { id: 'leipzig', zh: '純萊比錫標註', en: 'Leipzig Only' },
-                          { id: 'woodblock', zh: '古籍版心', en: 'Woodblock' },
-                          { id: 'table', zh: '學術表格', en: 'Table' },
-                          { id: 'horizontal', zh: '橫排校錄', en: 'Horizontal' },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          disabled={exportingTex}
-                          onClick={() => handleUpdateTexPreviewConfig({ layoutStyle: opt.id })}
-                          className="px-2 py-0.5 rounded-md cursor-pointer transition"
-                          style={
-                            texPreview.config.layoutStyle === opt.id
-                              ? { backgroundColor: 'rgba(231, 201, 138, 0.2)', color: 'var(--accent)', fontWeight: 600 }
-                              : { color: 'var(--text-secondary)' }
-                          }
+                  {texPreview.format === 'txt' ? (
+                    <>
+                      {/* Column Gap */}
+                      <div className="inline-flex items-center gap-1.5">
+                        <span style={{ color: 'var(--text-muted)' }}>{t('欄間空格', 'Gap')}</span>
+                        <div
+                          className="inline-flex rounded-lg p-0.5 border"
+                          style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)' }}
                         >
-                          {t(opt.zh, opt.en)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Border Theme (woodblock only) */}
-                  {texPreview.config.layoutStyle === 'woodblock' && (
-                    <div className="inline-flex items-center gap-1.5">
-                      <span style={{ color: 'var(--text-muted)' }}>{t('欄色', 'Ruling')}</span>
-                      <div
-                        className="inline-flex rounded-lg p-0.5 border"
-                        style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)' }}
-                      >
-                        {(
-                          [
-                            { id: 'black', zh: '烏絲欄', en: 'Ink' },
-                            { id: 'red', zh: '硃絲欄', en: 'Vermilion' },
-                            { id: 'bamboo', zh: '竹青欄', en: 'Bamboo' },
-                          ] as const
-                        ).map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            disabled={exportingTex}
-                            onClick={() => handleUpdateTexPreviewConfig({ borderTheme: opt.id })}
-                            className="px-2 py-0.5 rounded-md cursor-pointer transition"
-                            style={
-                              texPreview.config.borderTheme === opt.id
-                                ? { backgroundColor: 'rgba(231, 201, 138, 0.2)', color: 'var(--accent)', fontWeight: 600 }
-                                : { color: 'var(--text-secondary)' }
-                            }
-                          >
-                            {t(opt.zh, opt.en)}
-                          </button>
-                        ))}
+                          {([2, 3, 4] as const).map((g) => (
+                            <button
+                              key={g}
+                              type="button"
+                              disabled={exportingTex}
+                              onClick={() => handleUpdateTexPreviewConfig({ columnGap: g })}
+                              className="px-2 py-0.5 rounded-md font-mono cursor-pointer transition"
+                              style={
+                                texPreview.config.columnGap === g
+                                  ? { backgroundColor: 'rgba(231, 201, 138, 0.2)', color: 'var(--accent)', fontWeight: 600 }
+                                  : { color: 'var(--text-secondary)' }
+                              }
+                            >
+                              {g}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
 
-                  {/* Font Preset */}
-                  <label className="inline-flex items-center gap-1.5">
-                    <span style={{ color: 'var(--text-muted)' }}>{t('字體', 'Fonts')}</span>
-                    <select
-                      value={texPreview.config.fontPreset}
-                      disabled={exportingTex}
-                      onChange={(e) =>
-                        handleUpdateTexPreviewConfig({
-                          fontPreset: e.target.value as 'auto' | 'macos' | 'overleaf' | 'babelstone',
-                        })
-                      }
-                      className="rounded-md px-2 py-0.5 border text-[11px] cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--bg-subtle)',
-                        borderColor: 'var(--border-hairline)',
-                        color: 'var(--text-primary)',
-                      }}
-                    >
-                      <option value="auto">{t('自動回退 (通用)', 'Auto Fallback')}</option>
-                      <option value="macos">{t('macOS (Noto西夏 + 宋體)', 'macOS (Noto Tangut + Songti)')}</option>
-                      <option value="overleaf">{t('Overleaf / TeX Live', 'Overleaf / TeX Live')}</option>
-                      <option value="babelstone">{t('BabelStone 專業字體', 'BabelStone Tangut')}</option>
-                    </select>
-                  </label>
-
-                  {/* Gloss Package */}
-                  <div className="inline-flex items-center gap-1.5">
-                    <span style={{ color: 'var(--text-muted)' }}>{t('標註', 'Gloss')}</span>
-                    <div
-                      className="inline-flex rounded-lg p-0.5 border"
-                      style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)' }}
-                    >
-                      {(['expex', 'gb4e'] as const).map((pkg) => (
-                        <button
-                          key={pkg}
-                          type="button"
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={texPreview.config.showExampleHeader}
                           disabled={exportingTex}
-                          onClick={() => handleUpdateTexPreviewConfig({ glossPkg: pkg })}
-                          className="px-2 py-0.5 rounded-md font-mono cursor-pointer transition"
-                          style={
-                            texPreview.config.glossPkg === pkg
-                              ? { backgroundColor: 'rgba(231, 201, 138, 0.2)', color: 'var(--accent)', fontWeight: 600 }
-                              : { color: 'var(--text-secondary)' }
-                          }
+                          onChange={(e) => handleUpdateTexPreviewConfig({ showExampleHeader: e.target.checked })}
+                        />
+                        <span>{t('含行號標題', 'Line ID')}</span>
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={texPreview.config.includeFolioHeaders}
+                          disabled={exportingTex}
+                          onChange={(e) => handleUpdateTexPreviewConfig({ includeFolioHeaders: e.target.checked })}
+                        />
+                        <span>{t('含葉次標題', 'Folio Headers')}</span>
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={texPreview.config.includeTranslation}
+                          disabled={exportingTex}
+                          onChange={(e) => handleUpdateTexPreviewConfig({ includeTranslation: e.target.checked })}
+                        />
+                        <span>{t('含譯文 (\\ft)', 'Translation')}</span>
+                      </label>
+                    </>
+                  ) : (
+                    <>
+                      {/* Layout Style */}
+                      <div className="inline-flex items-center gap-1.5">
+                        <span style={{ color: 'var(--text-muted)' }}>{t('版式', 'Layout')}</span>
+                        <div
+                          className="inline-flex rounded-lg p-0.5 border"
+                          style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)' }}
                         >
-                          {pkg}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                          {(
+                            [
+                              { id: 'leipzig', zh: '純萊比錫標註', en: 'Leipzig Only' },
+                              { id: 'woodblock', zh: '古籍版心', en: 'Woodblock' },
+                              { id: 'table', zh: '學術表格', en: 'Table' },
+                              { id: 'horizontal', zh: '橫排校錄', en: 'Horizontal' },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              disabled={exportingTex}
+                              onClick={() => handleUpdateTexPreviewConfig({ layoutStyle: opt.id })}
+                              className="px-2 py-0.5 rounded-md cursor-pointer transition"
+                              style={
+                                texPreview.config.layoutStyle === opt.id
+                                  ? { backgroundColor: 'rgba(231, 201, 138, 0.2)', color: 'var(--accent)', fontWeight: 600 }
+                                  : { color: 'var(--text-secondary)' }
+                              }
+                            >
+                              {t(opt.zh, opt.en)}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
 
-                  {/* Toggles */}
-                  {texPreview.config.layoutStyle !== 'leipzig' && (
-                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={texPreview.config.includeGlosses}
-                        disabled={exportingTex}
-                        onChange={(e) => handleUpdateTexPreviewConfig({ includeGlosses: e.target.checked })}
-                      />
-                      <span>{t('附萊比錫標註', 'Include Glosses')}</span>
-                    </label>
+                      {/* Border Theme (woodblock only) */}
+                      {texPreview.config.layoutStyle === 'woodblock' && (
+                        <div className="inline-flex items-center gap-1.5">
+                          <span style={{ color: 'var(--text-muted)' }}>{t('欄色', 'Ruling')}</span>
+                          <div
+                            className="inline-flex rounded-lg p-0.5 border"
+                            style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)' }}
+                          >
+                            {(
+                              [
+                                { id: 'black', zh: '烏絲欄', en: 'Ink' },
+                                { id: 'red', zh: '硃絲欄', en: 'Vermilion' },
+                                { id: 'bamboo', zh: '竹青欄', en: 'Bamboo' },
+                              ] as const
+                            ).map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                disabled={exportingTex}
+                                onClick={() => handleUpdateTexPreviewConfig({ borderTheme: opt.id })}
+                                className="px-2 py-0.5 rounded-md cursor-pointer transition"
+                                style={
+                                  texPreview.config.borderTheme === opt.id
+                                    ? { backgroundColor: 'rgba(231, 201, 138, 0.2)', color: 'var(--accent)', fontWeight: 600 }
+                                    : { color: 'var(--text-secondary)' }
+                                }
+                              >
+                                {t(opt.zh, opt.en)}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Font Preset */}
+                      <label className="inline-flex items-center gap-1.5">
+                        <span style={{ color: 'var(--text-muted)' }}>{t('字體', 'Fonts')}</span>
+                        <select
+                          value={texPreview.config.fontPreset}
+                          disabled={exportingTex}
+                          onChange={(e) =>
+                            handleUpdateTexPreviewConfig({
+                              fontPreset: e.target.value as 'auto' | 'macos' | 'overleaf' | 'babelstone',
+                            })
+                          }
+                          className="rounded-md px-2 py-0.5 border text-[11px] cursor-pointer"
+                          style={{
+                            backgroundColor: 'var(--bg-subtle)',
+                            borderColor: 'var(--border-hairline)',
+                            color: 'var(--text-primary)',
+                          }}
+                        >
+                          <option value="auto">{t('自動回退 (通用)', 'Auto Fallback')}</option>
+                          <option value="macos">{t('macOS (Noto西夏 + 宋體)', 'macOS (Noto Tangut + Songti)')}</option>
+                          <option value="overleaf">{t('Overleaf / TeX Live', 'Overleaf / TeX Live')}</option>
+                          <option value="babelstone">{t('BabelStone 專業字體', 'BabelStone Tangut')}</option>
+                        </select>
+                      </label>
+
+                      {/* Gloss Package */}
+                      <div className="inline-flex items-center gap-1.5">
+                        <span style={{ color: 'var(--text-muted)' }}>{t('標註', 'Gloss')}</span>
+                        <div
+                          className="inline-flex rounded-lg p-0.5 border"
+                          style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-subtle)' }}
+                        >
+                          {(['expex', 'gb4e'] as const).map((pkg) => (
+                            <button
+                              key={pkg}
+                              type="button"
+                              disabled={exportingTex}
+                              onClick={() => handleUpdateTexPreviewConfig({ glossPkg: pkg })}
+                              className="px-2 py-0.5 rounded-md font-mono cursor-pointer transition"
+                              style={
+                                texPreview.config.glossPkg === pkg
+                                  ? { backgroundColor: 'rgba(231, 201, 138, 0.2)', color: 'var(--accent)', fontWeight: 600 }
+                                  : { color: 'var(--text-secondary)' }
+                              }
+                            >
+                              {pkg}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Toggles */}
+                      {texPreview.config.layoutStyle !== 'leipzig' && (
+                        <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={texPreview.config.includeGlosses}
+                            disabled={exportingTex}
+                            onChange={(e) => handleUpdateTexPreviewConfig({ includeGlosses: e.target.checked })}
+                          />
+                          <span>{t('附萊比錫標註', 'Include Glosses')}</span>
+                        </label>
+                      )}
+                      {(texPreview.config.layoutStyle === 'leipzig' || texPreview.config.includeGlosses) && (
+                        <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={texPreview.config.showExampleHeader}
+                            disabled={exportingTex}
+                            onChange={(e) => handleUpdateTexPreviewConfig({ showExampleHeader: e.target.checked })}
+                          />
+                          <span>{t('含行號原句', 'Line Header')}</span>
+                        </label>
+                      )}
+                      {texPreview.config.layoutStyle !== 'leipzig' && (
+                        <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={texPreview.config.includeSubText}
+                            disabled={exportingTex}
+                            onChange={(e) => handleUpdateTexPreviewConfig({ includeSubText: e.target.checked })}
+                          />
+                          <span>{t('含小字夾註', 'Sub-notes')}</span>
+                        </label>
+                      )}
+                      {texPreview.config.scope === 'book' && (
+                        <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={texPreview.config.pageBreakPerFolio}
+                            disabled={exportingTex}
+                            onChange={(e) => handleUpdateTexPreviewConfig({ pageBreakPerFolio: e.target.checked })}
+                          />
+                          <span>{t('每葉換頁', 'Pagebreak/Folio')}</span>
+                        </label>
+                      )}
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={texPreview.config.standalone}
+                          disabled={exportingTex}
+                          onChange={(e) => handleUpdateTexPreviewConfig({ standalone: e.target.checked })}
+                        />
+                        <span>{t('完整獨立文檔', 'Standalone')}</span>
+                      </label>
+                    </>
                   )}
-                  {(texPreview.config.layoutStyle === 'leipzig' || texPreview.config.includeGlosses) && (
-                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={texPreview.config.showExampleHeader}
-                        disabled={exportingTex}
-                        onChange={(e) => handleUpdateTexPreviewConfig({ showExampleHeader: e.target.checked })}
-                      />
-                      <span>{t('含行號原句', 'Line Header')}</span>
-                    </label>
-                  )}
-                  {texPreview.config.layoutStyle !== 'leipzig' && (
-                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={texPreview.config.includeSubText}
-                        disabled={exportingTex}
-                        onChange={(e) => handleUpdateTexPreviewConfig({ includeSubText: e.target.checked })}
-                      />
-                      <span>{t('含小字夾註', 'Sub-notes')}</span>
-                    </label>
-                  )}
-                  {texPreview.config.scope === 'book' && (
-                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={texPreview.config.pageBreakPerFolio}
-                        disabled={exportingTex}
-                        onChange={(e) => handleUpdateTexPreviewConfig({ pageBreakPerFolio: e.target.checked })}
-                      />
-                      <span>{t('每葉換頁', 'Pagebreak/Folio')}</span>
-                    </label>
-                  )}
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={texPreview.config.standalone}
-                      disabled={exportingTex}
-                      onChange={(e) => handleUpdateTexPreviewConfig({ standalone: e.target.checked })}
-                    />
-                    <span>{t('完整獨立文檔', 'Standalone')}</span>
-                  </label>
                 </div>
               )}
 
@@ -3089,9 +3402,11 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                     </div>
                   )}
                   <div className="text-[10.5px] font-mono" style={{ color: 'var(--text-muted)' }}>
-                    {texPreview.config.standalone
-                      ? `xelatex ${texPreview.filename}`
-                      : `\\input{${texPreview.filename.replace(/\.tex$/, '')}}`}
+                    {texPreview.format === 'txt'
+                      ? `UTF-8 Monospace · ${texPreview.filename}`
+                      : texPreview.config.standalone
+                        ? `xelatex ${texPreview.filename}`
+                        : `\\input{${texPreview.filename.replace(/\.tex$/, '')}}`}
                   </div>
                 </div>
               )}
@@ -3120,7 +3435,11 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
               {/* Code Preview */}
               <div className="flex-1 overflow-auto p-4" style={{ backgroundColor: 'rgba(0,0,0,0.24)' }}>
                 <pre
-                  className="text-[12px] leading-relaxed font-mono whitespace-pre-wrap break-words m-0"
+                  className={
+                    texPreview.format === 'txt'
+                      ? 'text-[12.5px] leading-relaxed font-mono whitespace-pre m-0'
+                      : 'text-[12px] leading-relaxed font-mono whitespace-pre-wrap break-words m-0'
+                  }
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {texPreview.tex}
@@ -3133,9 +3452,11 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                 style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
               >
                 <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  {texPreview.xelatexAvailable
-                    ? t('已偵測到本機 XeLaTeX，支援一鍵即時編譯 PDF。', 'Local XeLaTeX detected — one-click PDF compilation ready.')
-                    : t('下載 .tex 後可上傳 Overleaf（選擇 XeLaTeX 編譯器）或於本機編譯。', 'Upload .tex to Overleaf (XeLaTeX compiler) or compile locally.')}
+                  {texPreview.format === 'txt'
+                    ? t('建議以等寬字體（如 Sarasa Mono / Noto Sans Mono + Noto Serif Tangut）開啟檢視最佳空格對齊效果。', 'Open with a monospace + Tangut font (e.g. Sarasa Mono / Noto Serif Tangut) for exact column alignment.')
+                    : texPreview.xelatexAvailable
+                      ? t('已偵測到本機 XeLaTeX，支援一鍵即時編譯 PDF。', 'Local XeLaTeX detected — one-click PDF compilation ready.')
+                      : t('下載 .tex 後可上傳 Overleaf（選擇 XeLaTeX 編譯器）或於本機編譯。', 'Upload .tex to Overleaf (XeLaTeX compiler) or compile locally.')}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -3149,10 +3470,16 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                     className="ghost-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs cursor-pointer"
                   >
                     {copiedTex ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedTex ? t('已複製', 'Copied') : t('複製原始碼', 'Copy Source')}</span>
+                    <span>
+                      {copiedTex
+                        ? t('已複製', 'Copied')
+                        : texPreview.format === 'txt'
+                          ? t('複製對齊純文字', 'Copy Aligned Text')
+                          : t('複製原始碼', 'Copy Source')}
+                    </span>
                   </button>
 
-                  {texPreview.xelatexAvailable && (
+                  {texPreview.format === 'tex' && texPreview.xelatexAvailable && (
                     <button
                       type="button"
                       disabled={compilingPdf || exportingTex || !texPreview.config.standalone}
@@ -3181,7 +3508,11 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                     style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
                   >
                     {downloadedTex ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
-                    <span>{downloadedTex ? t('已下載 .tex', 'Downloaded') : t('下載 .tex 檔案', 'Download .tex')}</span>
+                    <span>
+                      {downloadedTex
+                        ? t(texPreview.format === 'txt' ? '已下載 .txt' : '已下載 .tex', 'Downloaded')
+                        : t(texPreview.format === 'txt' ? '下載 .txt 檔案' : '下載 .tex 檔案', texPreview.format === 'txt' ? 'Download .txt' : 'Download .tex')}
+                    </span>
                   </button>
                 </div>
               </div>
