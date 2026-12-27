@@ -5,6 +5,8 @@ import {
   Check,
   Copy,
   Database,
+  Download,
+  FileText,
   FileUp,
   GitCompareArrows,
   Languages,
@@ -33,7 +35,7 @@ import type {
   TangutOcrEngineMode,
 } from '../types';
 import { resolveViewModelOptions } from '../utils/aiProviderModels';
-import { parseGlossContent, toLatexExpex, toTypstLeipzig } from './GlossBlock';
+import { parseGlossContent, toAlignedPlainText, toLatexExpex, toTypstLeipzig } from './GlossBlock';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { TangutOcrCollationModal } from './TangutOcrCollationModal';
 
@@ -118,7 +120,7 @@ export function GlossStudioView({
   const [streamPreview, setStreamPreview] = useState('');
   const [result, setResult] = useState<LeipzigGlossResult | null>(null);
   const [error, setError] = useState('');
-  const [copiedAll, setCopiedAll] = useState<'obsidian' | 'latex' | 'typst' | null>(null);
+  const [copiedAll, setCopiedAll] = useState<'obsidian' | 'latex' | 'typst' | 'txt' | null>(null);
   const [savingToLib, setSavingToLib] = useState(false);
   const [savingToCorpus, setSavingToCorpus] = useState(false);
   const [savedToCorpus, setSavedToCorpus] = useState(false);
@@ -273,7 +275,7 @@ export function GlossStudioView({
     return blocks;
   };
 
-  const handleCopyAll = async (format: 'obsidian' | 'latex' | 'typst') => {
+  const handleCopyAll = async (format: 'obsidian' | 'latex' | 'typst' | 'txt') => {
     if (!result?.markdown) return;
     let text = result.markdown;
     if (format === 'latex') {
@@ -283,10 +285,29 @@ export function GlossStudioView({
       const blocks = extractAllGlossBlocks(result.markdown);
       const header = '#import "@preview/leipzig-glossing:0.5.0": example\n\n';
       text = header + blocks.map((b) => toTypstLeipzig(parseGlossContent(b), false)).join('\n\n');
+    } else if (format === 'txt') {
+      const blocks = extractAllGlossBlocks(result.markdown);
+      text = blocks.map((b) => toAlignedPlainText(parseGlossContent(b))).join('\n\n');
     }
     await navigator.clipboard.writeText(text);
     setCopiedAll(format);
     setTimeout(() => setCopiedAll(null), 1800);
+  };
+
+  const handleDownloadAlignedTxt = () => {
+    if (!result?.markdown) return;
+    const blocks = extractAllGlossBlocks(result.markdown);
+    if (blocks.length === 0) return;
+    const text = blocks.map((b) => toAlignedPlainText(parseGlossContent(b))).join('\n\n') + '\n';
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `leipzig_gloss_${lang}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   };
 
   const handleSaveToCorpusDraft = async () => {
@@ -901,6 +922,38 @@ export function GlossStudioView({
                   <Copy className="w-3.5 h-3.5" />
                 )}
                 <span>{copiedAll === 'typst' ? '已複製' : 'Typst'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyAll('txt')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer hover:opacity-85"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+                title="複製全部為空格排版對齊純文字（原文／分詞／IPA／字義）"
+              >
+                {copiedAll === 'txt' ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                ) : (
+                  <FileText className="w-3.5 h-3.5" />
+                )}
+                <span>{copiedAll === 'txt' ? '已複製' : '對齊 TXT'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadAlignedTxt}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer hover:opacity-85"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+                title="下載空格排版對齊純文字檔 (.txt)"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>下載 .txt</span>
               </button>
               <button
                 type="button"

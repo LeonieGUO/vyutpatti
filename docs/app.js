@@ -2103,6 +2103,7 @@
                 <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportDictGloss('${gid}','obsidian',this)">Obsidian</button>
                 <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportDictGloss('${gid}','latex',this)">LaTeX</button>
                 <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportDictGloss('${gid}','typst',this)">Typst</button>
+                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportDictGloss('${gid}','txt',this)">TXT</button>
               </span>
             </div>
             <div class="han-ex-et txg" style="font-size:16.5px;">${esc(et)}</div>
@@ -4515,6 +4516,7 @@
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(storeId)}','obsidian',this)">Obsidian</button>
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(storeId)}','latex',this)">LaTeX</button>
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(storeId)}','typst',this)">Typst</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(storeId)}','txt',this)">TXT</button>
           </span>
         </div>
         ${
@@ -4761,6 +4763,51 @@
     return '#example((\n  source: (' + q(g.t.map((x) => x[0])) + '),\n  transliteration: (' + q(g.t.map((x) => x[1])) + '),\n  gloss: (' + q(g.t.map((x) => x[2])) + '),\n  translation: "' + String(g.ft).replace(/"/g, '\\"') + '",\n))';
   }
 
+  function visualWidthTxt(str) {
+    let w = 0;
+    for (const ch of String(str || '')) {
+      if (/^[\p{Mn}\p{Me}\p{Cf}]$/u.test(ch)) continue;
+      const cp = ch.codePointAt(0) || 0;
+      if (cp === 0x0f71 || (cp >= 0x0f72 && cp <= 0x0f84) || cp === 0x0f86 || cp === 0x0f87 || (cp >= 0x0f90 && cp <= 0x0fbc)) continue;
+      const wide =
+        (cp >= 0x17000 && cp <= 0x18aff) ||
+        (cp >= 0x18d00 && cp <= 0x18d7f) ||
+        cp === 0x16fe0 ||
+        (cp >= 0x2e80 && cp <= 0x303e) ||
+        (cp >= 0x3040 && cp <= 0xa4cf) ||
+        (cp >= 0xac00 && cp <= 0xd7a3) ||
+        (cp >= 0xf900 && cp <= 0xfaff) ||
+        (cp >= 0xff01 && cp <= 0xff60) ||
+        (cp >= 0x20000 && cp <= 0x3fffd);
+      w += wide ? 2 : 1;
+    }
+    return w;
+  }
+
+  function formatAlignedTxt(g) {
+    const toks = g.t || [];
+    const tiers = [
+      toks.map((x) => String(x[0] || '')),
+      toks.map((x) => String(x[1] || '')),
+      toks.map((x) => String(x[2] || '').replace(/^\[(.*)\]$/, '$1')),
+    ];
+    const colWidths = toks.map((_, i) =>
+      Math.max(visualWidthTxt(tiers[0][i]), visualWidthTxt(tiers[1][i]), visualWidthTxt(tiers[2][i]))
+    );
+    const pad = (s, w) => {
+      const dw = visualWidthTxt(s);
+      return dw >= w ? s : s + ' '.repeat(w - dw);
+    };
+    const lines = [];
+    if (g.n) lines.push('[' + g.n + ']');
+    lines.push(g.ex || tiers[0].join(''));
+    for (const row of tiers) {
+      lines.push(colWidths.map((w, i) => pad(row[i] || '', w)).join('  ').trimEnd());
+    }
+    if (g.ft) lines.push('譯文：' + g.ft);
+    return lines.join('\n');
+  }
+
   const GLOSS_STORE = new Map();
 
   function renderGlossCard(g, forcedTier) {
@@ -4802,6 +4849,7 @@
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(g.n)}','obsidian',this)">Obsidian</button>
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(g.n)}','latex',this)">LaTeX</button>
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(g.n)}','typst',this)">Typst</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(g.n)}','txt',this)">TXT</button>
           </span>
         </div>
         <div class="gloss-row">${toks}</div>
@@ -5384,6 +5432,7 @@
                 <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','obsidian',this)">Obsidian</button>
                 <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','latex',this)">LaTeX</button>
                 <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','typst',this)">Typst</button>
+                <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','txt',this)">TXT</button>
               </span>
             </div>
             <div class="reader-gloss-ex phil-script">${esc(exText)}</div>
@@ -5916,7 +5965,7 @@
     exportDictGloss: function (gid, fmt, btn) {
       const g = DICT_GLOSS_STORE.get(gid);
       if (!g) return;
-      const out = fmt === 'latex' ? formatLatex(g) : fmt === 'typst' ? formatTypst(g) : formatObsidian(g);
+      const out = fmt === 'latex' ? formatLatex(g) : fmt === 'typst' ? formatTypst(g) : fmt === 'txt' ? formatAlignedTxt(g) : formatObsidian(g);
       copyText(out, btn);
     },
     setRadPos: function (pos) {
@@ -6078,7 +6127,7 @@
     exportGloss: function (num, fmt, btn) {
       const g = GLOSS_STORE.get(num);
       if (!g) return;
-      const out = fmt === 'latex' ? formatLatex(g) : fmt === 'typst' ? formatTypst(g) : formatObsidian(g);
+      const out = fmt === 'latex' ? formatLatex(g) : fmt === 'typst' ? formatTypst(g) : fmt === 'txt' ? formatAlignedTxt(g) : formatObsidian(g);
       copyText(out, btn);
     },
     searchCatalog: function (q) {
@@ -6191,7 +6240,7 @@
     exportReaderGloss: function (gid, fmt, btn) {
       const g = READER_GLOSS_STORE.get(gid);
       if (!g) return;
-      const out = fmt === 'latex' ? formatLatex(g) : fmt === 'typst' ? formatTypst(g) : g.raw || formatObsidian(g);
+      const out = fmt === 'latex' ? formatLatex(g) : fmt === 'typst' ? formatTypst(g) : fmt === 'txt' ? formatAlignedTxt(g) : g.raw || formatObsidian(g);
       copyText(out, btn);
     },
     speakBtn: speakFromButton,

@@ -1653,6 +1653,34 @@ export async function exportCollationTexApi(
   return handleJson(res);
 }
 
+export async function exportCollationTxtApi(
+  bookId: string,
+  params: {
+    scope?: 'folio' | 'book';
+    folioNumber?: number;
+    halfFilter?: 'both' | 'right' | 'left';
+    showExampleHeader?: boolean;
+    includeTranslation?: boolean;
+    includeFolioHeaders?: boolean;
+    columnGap?: number;
+  },
+): Promise<{
+  ok: boolean;
+  filename: string;
+  txt: string;
+  stats?: CollationTexExportStats;
+}> {
+  const res = await fetch(
+    `/api/collation/manuscripts/${encodeURIComponent(bookId)}/export-txt`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    },
+  );
+  return handleJson(res);
+}
+
 export async function compileCollationTexPdfApi(
   bookId: string,
   params: { tex: string; filename?: string },
