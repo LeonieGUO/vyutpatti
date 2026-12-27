@@ -66,7 +66,9 @@ export interface VyutpattiOcrStatus {
   ocrHome: string;
   hasGlyphV3: boolean;
   hasLineV3: boolean;
+  hasLineHistV4: boolean;
   hasBilmV3: boolean;
+  hasBilmV4: boolean;
   hasTableV3: boolean;
   mixocrAvailable: boolean;
   dualCollationReady: boolean;
@@ -104,12 +106,16 @@ export function getVyutpattiOcrStatus(): VyutpattiOcrStatus {
   const hasGlyphV3 = fs.existsSync(path.join(home, 'glyph_v3', 'vyutpatti_glyph_v3.json'));
   const lineMetaPath = path.join(home, 'line_v3', 'vyutpatti_line_v3.json');
   const hasLineV3 = fs.existsSync(lineMetaPath);
-  const hasBilmV3 = fs.existsSync(path.join(home, 'bilm_v3', 'vyutpatti_bilm_v3.json'));
+  const hasLineHistV4 = fs.existsSync(path.join(home, 'line_hist_v4', 'vyutpatti_line_hist_v4.json'));
+  const hasBilmV4 = fs.existsSync(path.join(home, 'bilm_v4', 'vyutpatti_bilm_v4.json'));
+  const hasBilmV3 = hasBilmV4 || fs.existsSync(path.join(home, 'bilm_v3', 'vyutpatti_bilm_v3.json'));
   const hasTableV3 = fs.existsSync(path.join(home, 'table_v3', 'tangut_phonology.json'));
-  const installed = hasLineV3 && hasGlyphV3;
+  const installed = (hasLineV3 || hasLineHistV4) && hasGlyphV3;
   const mixocrAvailable = fs.existsSync(path.join(getFlagrainRepoDir(), 'web', 'app', 'engine.py'));
   let version = installed ? '3.0.0' : '';
-  if (hasLineV3) {
+  if (hasLineHistV4 || hasBilmV4) {
+    version = '4.0.0';
+  } else if (hasLineV3) {
     try {
       const meta = JSON.parse(fs.readFileSync(lineMetaPath, 'utf-8')) as { version?: string };
       if (typeof meta.version === 'string' && meta.version.includes('3.3')) {
@@ -128,7 +134,9 @@ export function getVyutpattiOcrStatus(): VyutpattiOcrStatus {
     ocrHome: home,
     hasGlyphV3,
     hasLineV3,
+    hasLineHistV4,
     hasBilmV3,
+    hasBilmV4,
     hasTableV3,
     mixocrAvailable,
     dualCollationReady: installed && mixocrAvailable,
