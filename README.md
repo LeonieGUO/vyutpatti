@@ -163,7 +163,7 @@ Vyutpatti runs natively on **macOS, Windows (10/11), and Linux** with zero nativ
 
 ### Prerequisites
 - **Node.js `>= 22.13`** (LTS or Node 24+) — provides built-in `node:sqlite` + FTS5 (no C++ compiler or `node-gyp` needed).
-- **Python 3** *(optional)* — only needed for local transliteration helpers, `Vyutpatti-Tangut-OCR v4.0` / Dual-Engine Collation ONNX runtime, or local MLX/dictionary scripts.
+- **Python 3** *(optional)* — only needed for local transliteration helpers, `Vyutpatti-Tangut-OCR v4.2` / Dual-Engine Collation ONNX runtime, or local MLX/dictionary scripts.
 
 ### Local Setup
 ```bash
@@ -532,13 +532,13 @@ vyutpatti/
 | 舊版 32×32 正向拉伸模板（3 留一字體） | 26.3% | 53.8% | 68.8% |
 | **Vyutpatti `v2` Inverse-NLN＋中軸骨架（四模態＋RRF）** | **50.0%** | **81.3%** | **93.8%** |
 
-### 2. 純自研西夏文 OCR 套件（`Vyutpatti-Tangut-OCR v4.0`）與旗艦 `DocVLM-7B-v3`
-獨立 MIT 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **純 CPU INT8 ONNX 權重（~131 MB，0.24 秒冷啟動）**：**[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)** · **整頁 GPU DocVLM-7B**：**[XiajieGuo/vyutpatti-tangut-docvlm-7b-v3](https://huggingface.co/XiajieGuo/vyutpatti-tangut-docvlm-7b-v3)**。100% 從零訓練、零第三方西夏文 OCR 依賴，**v4.0** 全面升級為 96px 豎排古籍專用分支（`Line-Historical-V-v4`）、三級級聯解碼、6 層 `BiLM-v4`（PPL `35.07`）、±6° 自動糾偏、Hybrid `DocVLM-7B`（`--docvlm-hybrid`）與主動學習飛輪（`vyutpatti-feedback`），並於 Vyutpatti 標註工作台與「圖版對校」內建**雙引擎西夏文機器校勘台**（`Vyutpatti v4.0 × tangut-mixocr`）：
+### 2. 純自研西夏文 OCR 套件（`Vyutpatti-Tangut-OCR v4.2`）與旗艦 `DocVLM-7B-v3`
+獨立 MIT 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **純 CPU INT8 ONNX 權重（~176.6 MB，0.22 秒冷啟動）**：**[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)** · **整頁 GPU DocVLM-7B**：**[XiajieGuo/vyutpatti-tangut-docvlm-7b-v3](https://huggingface.co/XiajieGuo/vyutpatti-tangut-docvlm-7b-v3)**。100% 從零訓練、零第三方西夏文 OCR 依賴，**v4.2** 透過 1.4 萬真實 12 世紀《同音》／《文海》雕版西夏字頭與 4.5 萬列 MTHv2 刻本漢文實訓，全面升級 `Line-Historical-V-v4.2`（96px Stride-4 文字帶歸一化 + EMA）、`Glyph-v4.2`、三級級聯解碼、6 層 `BiLM-v4`（PPL `35.07`）、±6° 自動糾偏、Hybrid `DocVLM-7B`（`--docvlm-hybrid`）與主動學習飛輪（`vyutpatti-feedback`），並於 Vyutpatti 標註工作台與「圖版對校」內建**雙引擎西夏文機器校勘台**（`Vyutpatti v4.2 × tangut-mixocr`）：
 
 | 純自研模組／功能 | 規格與留出盲測集 | 實測結果 |
 | --- | --- | ---: |
-| **`Vyutpatti-Line-Historical-V-v4`**（48.7 MB INT8 ONNX，96px 三段 BiLSTM+Transformer） | 嚴格零洩漏 `FlagRain/TangutOCR-Bench`（6,176 西夏＋10,500 漢字） | **豎排西夏宏平均 `59.24%`（+16.85 pts）** · **邊框誤報 `0.00%`** · **`zzz_typeset 100.0%`** |
-| **`Vyutpatti-Glyph-v3.1`**（28.3 MB INT8 ONNX，6,176 字＋402 IDS） | 雕版字型 · 未見草書 · 盲測 `Tang. 5116`（純視覺 CPU） | **99.2–100.0%** · **53.52% / 67.61%** · **51.77% Top-1 / 86.20% Top-24** |
+| **`Vyutpatti-Line-Historical-V-v4.2`**（48.7 MB INT8 ONNX，96px Stride-4 TextBand + 12.8k 真實西夏雕版字 + 44.9k MTHv2 漢文列） | 嚴格零洩漏 `FlagRain/TangutOCR-Bench` 三級級聯（6,176 西夏＋10,500 漢字） | **豎排西夏宏平均 `85.86%`（+43.47 pts）** · **總 CER `16.81%`** · **`luo_preface 93.55%` / `jingang 93.17%` / `jinglu 92.24%`** · **邊框誤報 `0.00%`** |
+| **`Vyutpatti-Glyph-v4.2`**（73.5 MB INT8 ONNX，6,176 字＋402 IDS，12.8k 真實 12 世紀西夏雕版實訓） | 未見 12 世紀雕版葉（1,355 字）· 盲測 `Tang. 5116`（848 字，純視覺 CPU） | **未見雕版 `93.58%` Top-1 / `99.41%` Top-24** · **盲測 `Tang. 5116` `60.73%` Top-1 / `89.27%` Top-24** |
 | **`Vyutpatti-Line-v3.3`**（19.5 MB INT8 ONNX，7 模態 Real-PDF SVTR-CTC） | 學術論文 PDF 與抗框線負樣本拒識（CPU 8–32 ms） | **韻部 0.00% / IAST 0.06% / IPA 1.08% CER** · **負樣本誤報 0.42%** |
 | **`Vyutpatti-BiLM-v4`**（26.9 MB CPU：6 層 13.08M INT8＋5-gram，65.2 萬字零洩漏語料） | 驗證困惑度與原生殘字 `□` 補全 | **PPL `35.07`**（原 `40.18`）· **三級級聯＋雙輪完形重排** |
 | **`Vyutpatti-Tangut-DocVLM-7B-v3`**（`Qwen2.5-VL-7B` ViT+LLM LoRA `r=64`＋`--docvlm-hybrid`） | 退化學術 PDF 留出盲測（36 頁、6 種版面） | **整體 CER `6.07%`**（社科院四行 `1.97%` · 密咒三行 `1.32%` · IPA/IAST `0.86%`） |
