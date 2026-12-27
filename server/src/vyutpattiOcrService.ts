@@ -112,7 +112,9 @@ export function getVyutpattiOcrStatus(): VyutpattiOcrStatus {
   if (hasLineV3) {
     try {
       const meta = JSON.parse(fs.readFileSync(lineMetaPath, 'utf-8')) as { version?: string };
-      if (typeof meta.version === 'string' && meta.version.includes('3.2')) {
+      if (typeof meta.version === 'string' && meta.version.includes('3.3')) {
+        version = '3.3.0';
+      } else if (typeof meta.version === 'string' && meta.version.includes('3.2')) {
         version = '3.2.0';
       } else if (typeof meta.version === 'string' && meta.version.includes('3.1')) {
         version = '3.1.0';

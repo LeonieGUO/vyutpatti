@@ -113,6 +113,8 @@ def _detect_vyutpatti_ocr_version(ocr_home: Path) -> str:
         try:
             meta = json.loads(meta_path.read_text(encoding="utf-8"))
             ver = str(meta.get("version") or "")
+            if "3.3" in ver:
+                return "v3.3"
             if "3.2" in ver:
                 return "v3.2"
             if "3.1" in ver:
