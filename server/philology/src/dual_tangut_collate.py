@@ -195,6 +195,123 @@ def _segment_lines(gray: np.ndarray, direction: str) -> Tuple[bool, List[Tuple[i
     return bool(seg["vertical"]), [tuple(int(v) for v in b) for b in boxes]
 
 
+def _encode_glyph_slice_b64(gray_patch: np.ndarray, *, max_side: int = 96) -> str:
+    """Encode a single upright character slice as a crisp PNG data URL (never rotated sideways)."""
+    if gray_patch is None or gray_patch.size == 0:
+        return ""
+    h, w = gray_patch.shape[:2]
+    if h < 2 or w < 2:
+        return ""
+    # Lightly trim excessive outer paper margins while keeping balanced upright framing
+    bg = float(np.percentile(gray_patch, 90))
+    if bg < 60.0:
+        bg = 255.0
+    ink_mask = (bg - gray_patch.astype(np.float32)) / max(bg, 1.0) > 0.16
+    ys, xs = np.nonzero(ink_mask)
+    if len(ys) >= 4:
+        pad = 4
+        y0 = max(0, int(ys.min()) - pad)
+        y1 = min(h, int(ys.max()) + 1 + pad)
+        x0 = max(0, int(xs.min()) - pad)
+        x1 = min(w, int(xs.max()) + 1 + pad)
+        # Keep generous box if trim is reasonable
+        if (y1 - y0) >= 8 and (x1 - x0) >= 8:
+            gray_patch = gray_patch[y0:y1, x0:x1]
+    return _encode_crop_png_b64(gray_patch, max_side=max_side)
+
+
+def _fallback_uniform_spans(gray: np.ndarray, count: int, *, vertical: bool) -> List[Tuple[int, int]]:
+    """Fallback upright valley-aware slicing when only Engine B produced tokens."""
+    axis_len = int(gray.shape[0] if vertical else gray.shape[1])
+    if count <= 0 or axis_len <= 0:
+        return []
+    bg = float(np.percentile(gray, 90))
+    if bg < 60.0:
+        bg = 255.0
+    ink = np.clip((bg - gray.astype(np.float32)) / max(bg, 1.0), 0.0, 1.0)
+    proj = ink.mean(axis=1) if vertical else ink.mean(axis=0)
+    nz = np.where(proj > 0.04)[0]
+    lo = int(nz[0]) if len(nz) else 0
+    hi = int(nz[-1]) + 1 if len(nz) else axis_len
+    span_len = max(count * 4, hi - lo)
+    step = span_len / float(count)
+    cuts = [max(0, lo - 2)]
+    for i in range(1, count):
+        est = lo + int(round(i * step))
+        rad = max(3, int(round(step * 0.25)))
+        w_lo = max(cuts[-1] + 4, est - rad)
+        w_hi = min(axis_len - 1, est + rad)
+        cut = w_lo + int(np.argmin(proj[w_lo : w_hi + 1])) if w_hi > w_lo else est
+        cuts.append(max(cuts[-1] + 4, min(axis_len - 1, cut)))
+    cuts.append(min(axis_len, hi + 2))
+    return [(cuts[i], max(cuts[i] + 4, cuts[i + 1])) for i in range(count)]
+
+
+def _attach_upright_glyph_slices(
+    crop: np.ndarray,
+    tokens: List[Dict[str, Any]],
+    char_spans_a: List[Tuple[int, int]],
+    *,
+    vertical: bool,
+) -> None:
+    """Slice and attach an upright `glyphCropDataUrl` to every aligned token directly from `crop`."""
+    if not tokens or crop.size == 0:
+        return
+    axis_len = int(crop.shape[0] if vertical else crop.shape[1])
+    n_toks = len(tokens)
+
+    # Map every token index to an upright pixel span (p0, p1) along the reading axis
+    raw_spans: List[Optional[Tuple[int, int]]] = [None] * n_toks
+    a_idx = 0
+    for ti, tk in enumerate(tokens):
+        if tk.get("charA"):
+            if a_idx < len(char_spans_a):
+                raw_spans[ti] = char_spans_a[a_idx]
+            a_idx += 1
+
+    known_widths = [s[1] - s[0] for s in raw_spans if s is not None and s[1] > s[0]]
+    if not known_widths:
+        fb = _fallback_uniform_spans(crop, n_toks, vertical=vertical)
+        for ti in range(min(n_toks, len(fb))):
+            raw_spans[ti] = fb[ti]
+    else:
+        med_w = float(np.median(known_widths))
+        half_w = max(8, int(round(0.5 * med_w)))
+        for ti in range(n_toks):
+            if raw_spans[ti] is not None:
+                continue
+            prev_s = next((raw_spans[k] for k in range(ti - 1, -1, -1) if raw_spans[k] is not None), None)
+            next_s = next((raw_spans[k] for k in range(ti + 1, n_toks) if raw_spans[k] is not None), None)
+            if prev_s and next_s:
+                mid = int(round(0.5 * (prev_s[1] + next_s[0])))
+                p0 = max(0, min(prev_s[1] - 2, mid - half_w))
+                p1 = min(axis_len, max(next_s[0] + 2, mid + half_w))
+                if p1 - p0 < 8:
+                    p0 = max(0, mid - half_w)
+                    p1 = min(axis_len, mid + half_w)
+                raw_spans[ti] = (p0, max(p0 + 4, p1))
+            elif prev_s:
+                p0 = min(axis_len - 4, prev_s[1])
+                p1 = min(axis_len, p0 + int(round(med_w)))
+                raw_spans[ti] = (max(0, p0), max(p0 + 4, p1))
+            elif next_s:
+                p1 = max(4, next_s[0])
+                p0 = max(0, p1 - int(round(med_w)))
+                raw_spans[ti] = (p0, max(p0 + 4, p1))
+
+    for ti, tk in enumerate(tokens):
+        sp = raw_spans[ti]
+        if not sp:
+            tk["glyphCropDataUrl"] = ""
+            continue
+        p0, p1 = max(0, int(sp[0])), min(axis_len, int(sp[1]))
+        if p1 <= p0 + 1:
+            tk["glyphCropDataUrl"] = ""
+            continue
+        patch = crop[p0:p1, :] if vertical else crop[:, p0:p1]
+        tk["glyphCropDataUrl"] = _encode_glyph_slice_b64(patch, max_side=96)
+
+
 def _bilm_suggestions_for_line(bilm, tokens: List[Dict[str, Any]], top_k: int = 5) -> None:
     """Attach bidirectional `BiLM-v3` contextual suggestions for every disagreed Tangut slot."""
     if bilm is None or not tokens:
@@ -433,9 +550,17 @@ def run_dual_collation(
                 continue
 
             text_a = ""
-            if v3_eng is not None:
-                res_a = v3_eng.read_line(crop, script=script, vertical=is_vert)
-                text_a = (res_a.get("text") or "").strip()
+            score_a = 1.0
+            char_spans_a: List[Tuple[int, int]] = []
+            if v3_eng is not None and v3_eng.line is not None:
+                if hasattr(v3_eng.line, "recognize_with_alignment"):
+                    res_a = v3_eng.line.recognize_with_alignment(crop, script=script, vertical=is_vert)
+                    text_a = (res_a.get("text") or "").strip()
+                    score_a = float(res_a.get("score") or 0.0)
+                    char_spans_a = list(res_a.get("char_spans") or [])
+                else:
+                    res_a = v3_eng.read_line(crop, script=script, vertical=is_vert)
+                    text_a = (res_a.get("text") or "").strip()
 
             text_b = ""
             if mix_eng is not None:
@@ -448,6 +573,11 @@ def run_dual_collation(
             if not text_a and not text_b:
                 continue
 
+            # Reject phantom non-text border/shadow strips where Engine B detects nothing
+            # and Engine A emits <= 4 low-confidence CTC hallucinations
+            if mode == "dual" and mix_eng is not None and not text_b and len(text_a) <= 4 and score_a < 0.42:
+                continue
+
             if mode == "vyutpatti" or (mode == "dual" and mix_eng is None):
                 tokens = [
                     {
@@ -457,6 +587,7 @@ def run_dual_collation(
                         "status": "agree",
                         "selected": ch,
                         "bilmCandidates": [],
+                        "glyphCropDataUrl": "",
                     }
                     for idx, ch in enumerate(text_a)
                 ]
@@ -469,6 +600,7 @@ def run_dual_collation(
                         "status": "agree",
                         "selected": ch,
                         "bilmCandidates": [],
+                        "glyphCropDataUrl": "",
                     }
                     for idx, ch in enumerate(text_b)
                 ]
@@ -484,10 +616,14 @@ def run_dual_collation(
                             "status": st,
                             "selected": ca if ca else cb,
                             "bilmCandidates": [],
+                            "glyphCropDataUrl": "",
                         }
                     )
                 if v3_eng is not None and v3_eng.bilm is not None:
                     _bilm_suggestions_for_line(v3_eng.bilm, tokens, top_k=5)
+
+            if include_crops:
+                _attach_upright_glyph_slices(crop, tokens, char_spans_a, vertical=is_vert)
 
             for tk in tokens:
                 total_chars += 1
@@ -496,20 +632,18 @@ def run_dual_collation(
                 else:
                     diff_chars += 1
 
-            # Rotate vertical line preview 90 deg CCW so it reads horizontally left-to-right above tokens?
-            # Keep original orientation for vertical manuscripts OR include upright horizontal display cleanly:
-            preview_img = np.rot90(crop, k=1) if is_vert else crop
+            # Keep original unrotated crop (never rotate vertical Tangut columns sideways!)
             out_lines.append(
                 {
                     "page": page_no,
-                    "lineIndex": li,
+                    "lineIndex": len(out_lines),
                     "vertical": is_vert,
                     "bbox": [x0, y0, x1, y1],
                     "pageWidth": int(gray.shape[1]),
                     "pageHeight": int(gray.shape[0]),
                     "textA": text_a,
                     "textB": text_b,
-                    "cropDataUrl": _encode_crop_png_b64(preview_img) if include_crops else "",
+                    "cropDataUrl": _encode_crop_png_b64(crop) if include_crops else "",
                     "tokens": tokens,
                 }
             )
