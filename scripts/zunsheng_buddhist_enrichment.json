@@ -1,0 +1,1280 @@
+{
+  "version": "2.3.0",
+  "description": "Curated Tangut Buddhist Lexicon expansion from the Tangut Uṣṇīṣavijayādhāraṇīsūtra (《勝相頂尊總持功能依經錄》), Khara-Khoto & Dunhuang Uṣṇīṣavijayā tantric offering rituals (Инв. № 5140 / 4869 / 4896, Or.12380-3863), Инв. № 7832, and the Juyongguan Cloud Platform East Wall inscription.",
+  "typo_fixes": [
+    {
+      "t": "𗶻𘚻",
+      "field": "tib",
+      "old": "rijes su yi rang ba",
+      "new": "rjes su yi rang ba"
+    }
+  ],
+  "buddhist_terms": [
+    {
+      "t": "𗖰𗖵𗰖",
+      "zh": "依經錄；依經輯錄",
+      "lit": "依經集",
+      "tib": "mdo ltar btus pa",
+      "en": "compiled from the sūtras; sūtra-based compendium (canonical title suffix)",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"],
+      "note": "西夏仁宗朝新譯陀羅尼經常見題尾，直接對譯俄藏黑水城藏文本 XT67 經題中的 mdo ltar btus pa，並與 mdor bsdus pa / bsdus pa（「略攝／攝」）形成連續文獻體裁譜系。",
+      "replace_tib": true
+    },
+    {
+      "t": "𗟦𘃕𗥰",
+      "zh": "曼荼羅；壇城",
+      "tib": "dkyil 'khor",
+      "skt": "maṇḍala",
+      "en": "maṇḍala; sacred ritual circle (phonetic transcription)",
+      "cat": "tantra",
+      "st": "sinitic-loan",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）", "俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗮀𗤋𗮔𗟻",
+      "zh": "《能照無明》",
+      "tib": "ma rig gsal byed",
+      "en": "Illuminator of Ignorance (title)",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗶻𘚻",
+      "zh": "隨喜",
+      "tib": "rjes su yi rang ba",
+      "skt": "anumodanā",
+      "en": "rejoicing in merit; sympathetic joy",
+      "cat": "common",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗠁𘍳",
+      "zh": "殊勝",
+      "tib": "khyad par 'phags pa",
+      "skt": "viśiṣṭa",
+      "en": "excellent; supreme; extraordinary",
+      "cat": "common",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗡡𗕎",
+      "zh": "止息；寂靜；柔和",
+      "tib": "zhi ba",
+      "skt": "śānta",
+      "en": "pacified; peaceful; gentle",
+      "cat": "terms",
+      "st": "general",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"]
+    },
+    {
+      "t": "𘞗𗥺",
+      "zh": "明咒；持明真言",
+      "tib": "rig sngags",
+      "skt": "vidyāmantra",
+      "en": "vidyāmantra; knowledge-incantation",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"]
+    },
+    {
+      "t": "𘝵𗦳",
+      "zh": "自在；自主",
+      "tib": "dbang phyug",
+      "skt": "īśvara",
+      "en": "sovereign; self-mastering; lordship",
+      "cat": "terms",
+      "st": "general",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"]
+    },
+    {
+      "t": "𘜶𗫔",
+      "zh": "大眾；僧伽",
+      "tib": "dge 'dun",
+      "skt": "saṅgha",
+      "en": "great assembly; monastic community (saṅgha)",
+      "cat": "vinaya",
+      "st": "general",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"]
+    },
+    {
+      "t": "𗷅𘋨",
+      "zh": "帝釋；因陀羅",
+      "tib": "brgya byin",
+      "skt": "Śakra",
+      "en": "Śakra; Indra, lord of the Trāyastriṃśa gods",
+      "cat": "terms",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗁦𗡙",
+      "zh": "高讚；盛讚；禮讚",
+      "tib": "bstod pa",
+      "skt": "stotra",
+      "en": "exalted praise; eulogy; liturgical hymn (stotra)",
+      "cat": "tantra",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"],
+      "note": "西夏文尊勝佛母供養儀軌正行各尊讚頌段落之核心體裁標目，常與敬禮（𗍺𘐔）連用。"
+    },
+    {
+      "t": "𗍺𘐔",
+      "zh": "敬禮；頂禮",
+      "tib": "phyag 'tshal ba",
+      "skt": "namaskāra",
+      "en": "homage; respectful salutation; veneration",
+      "cat": "common",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗵣𗖻𘍦𗠁𗢳𗴺",
+      "zh": "勝相頂尊佛母；佛頂尊勝佛母",
+      "lit": "頂尊勝相佛母",
+      "tib": "gtsug tor rnam par rgyal ma",
+      "skt": "Uṣṇīṣavijayā",
+      "en": "Uṣṇīṣavijayā; Goddess of the Victorious Crown Protuberance",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》", "《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"],
+      "note": "西夏密教尊勝修法主尊全稱，與無量壽佛、白度母合稱長壽三尊，兼具淨除惡趣與延壽功德。"
+    },
+    {
+      "t": "𘍦𗠁𗢳𗴺",
+      "zh": "勝相佛母；尊勝佛母",
+      "lit": "勝相佛母",
+      "tib": "rnam par rgyal ma",
+      "skt": "Vijayā",
+      "en": "Uṣṇīṣavijayā (abbreviated title); Victorious Mother",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗵣𗖻",
+      "zh": "頂尊；佛頂",
+      "lit": "頂尊",
+      "tib": "gtsug tor",
+      "skt": "uṣṇīṣa",
+      "en": "uṣṇīṣa; crown protuberance of the Buddha",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"]
+    },
+    {
+      "t": "𗖻𗠁",
+      "zh": "尊勝",
+      "lit": "尊勝",
+      "tib": "rnam par rgyal ba",
+      "skt": "vijaya",
+      "en": "victorious; supreme; Vijaya",
+      "cat": "tantra",
+      "st": "general",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"]
+    },
+    {
+      "t": "𗵣𗖻𗄊𗧯",
+      "zh": "頂尊總持；佛頂尊勝陀羅尼",
+      "lit": "頂尊總持",
+      "tib": "gtsug tor gzungs",
+      "skt": "Uṣṇīṣavijayādhāraṇī",
+      "en": "Uṣṇīṣavijayā Dhāraṇī (abbreviated Tangut title)",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）", "俄藏 Инв. № 7832《頂尊總持》"]
+    },
+    {
+      "t": "𘍦𗠁𗄊𗧯",
+      "zh": "勝相總持；頂尊總持",
+      "lit": "勝相總持",
+      "tib": "rnam par rgyal ma'i gzungs",
+      "skt": "Uṣṇīṣavijayādhāraṇī",
+      "en": "Uṣṇīṣavijayā Dhāraṇī (short title in Khara-Khoto Inv. No. 7832)",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 7832《頂尊總持》"],
+      "note": "俄藏袖珍經折裝寫本 Инв. № 7832 卷首原題作「𘍦𗠁𗄊𗧯」（勝相總持），即《勝相頂尊總持功能依經錄》的陀羅尼單行本。"
+    },
+    {
+      "t": "𗵣𗖻𘍦𗠁𗄊𗧯𗣩𘉐𗖰𗖵𗰖",
+      "zh": "《勝相頂尊總持功能依經錄》（《佛頂尊勝陀羅尼經》西夏譯本）",
+      "tib": "gtsug tor rnam par rgyal ma'i gzungs phan yon dang bcas pa mdo ltar btus pa",
+      "skt": "Uṣṇīṣavijayādhāraṇīsūtra",
+      "en": "Uṣṇīṣavijayādhāraṇīsūtra (Tangut canonical title compiled from Tibetan)",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）", "俄藏 Инв. № 7832《頂尊總持》"],
+      "note": "西夏仁宗朝由藏文本（對應俄藏 XT63–64/67–68）並譯夏、漢二本的《尊勝經》傳本，常與《聖觀自在大悲心總持功能依經錄》合刊。"
+    },
+    {
+      "t": "𗼃𘝯𘝵𗦳𘜶𗈁𗤶𗄊𗧯𗣩𘉐𗖰𗖵𗰖",
+      "zh": "《聖觀自在大悲心總持功能依經錄》",
+      "tib": "'phags pa spyan ras gzigs dbang phyug thugs rje chen po'i gzungs phan yon dang bcas pa mdo ltar btus pa",
+      "skt": "Āryāvalokiteśvaramahākāruṇikadhāraṇīsūtra",
+      "en": "Ārya-Avalokiteśvara Great Compassion Dhāraṇī Sūtra (Tangut title)",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）", "俄藏 Инв. № 7832《頂尊總持》"]
+    },
+    {
+      "t": "𗢳𘎪𘗽𘙲𗖰𗚩",
+      "zh": "《佛說長壽經》",
+      "tib": "tshe dang ye shes dpag tu med pa'i mdo",
+      "skt": "Aparimitāyurjñānasūtra",
+      "en": "Sūtra of Boundless Longevity (Tangut title)",
+      "cat": "texts",
+      "st": "general",
+      "src": ["俄藏 Инв. № 7832《頂尊總持》"],
+      "note": "俄藏 Инв. № 7832 合抄本三經之一，西夏佛典目錄第 342 號。"
+    },
+    {
+      "t": "𗑗𗂧𘎳𗴿𗡶𘄴𗑾",
+      "zh": "《求生淨土法要門》；《淨土求生順要論》",
+      "en": "Essential Gate of Seeking Rebirth in the Pure Land (Tangut title, parallel to T1984)",
+      "cat": "texts",
+      "st": "general",
+      "src": ["俄藏 Инв. № 7832《頂尊總持》"],
+      "note": "對應《大正藏》第 1984 號《往生懺願儀》，見於俄藏 Инв. № 7832 合抄本。"
+    },
+    {
+      "t": "𗯨𗙏𘝯𘋢𗥤",
+      "zh": "觀世音菩薩",
+      "lit": "世觀視菩薩",
+      "tib": "spyan ras gzigs byang chub sems dpa'",
+      "skt": "Avalokiteśvara Bodhisattva",
+      "en": "Avalokiteśvara Bodhisattva",
+      "cat": "tantra",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗙏𘝯𘋢𗥤",
+      "zh": "觀音菩薩",
+      "tib": "spyan ras gzigs",
+      "skt": "Avalokiteśvara",
+      "en": "Avalokiteśvara Bodhisattva (short form)",
+      "cat": "tantra",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗁅𗍥𘟙𘋢𗥤",
+      "zh": "金剛手菩薩",
+      "lit": "手石王菩薩",
+      "tib": "phyag na rdo rje byang chub sems dpa'",
+      "skt": "Vajrapāṇi Bodhisattva",
+      "en": "Vajrapāṇi Bodhisattva",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"],
+      "note": "「𗁅」（手）與藏式意譯「𗍥𘟙」（石王＝金剛）構成典型藏式意譯詞，為尊勝佛母曼荼羅左脅侍。"
+    },
+    {
+      "t": "𗕣𗴧",
+      "zh": "忿怒；明王；忿怒尊",
+      "tib": "khro bo",
+      "skt": "Krodha",
+      "en": "wrathful deity; Krodha",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗕣𗴧𘟙",
+      "zh": "忿怒王；明王",
+      "tib": "khro bo'i rgyal po",
+      "skt": "Krodharāja",
+      "en": "Wrathful King; Krodharāja",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗅋𗚛𗕣𗴧",
+      "zh": "不動忿怒；不動明王",
+      "tib": "mi g.yo ba khro bo",
+      "skt": "Acala",
+      "en": "Acala; Immovable Wrathful Deity (guardian of the Uṣṇīṣavijayā maṇḍala)",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗧠𘟙𗕣𗴧",
+      "zh": "欲王忿怒；愛染明王；大欲明王",
+      "tib": "'dod rgyal khro bo",
+      "skt": "Ṭakkirāja",
+      "en": "Ṭakkirāja; Wrathful King of Desire (one of the four wrathful guardians in Uṣṇīṣavijayā ritual)",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘐬𗘍𗕣𗴧",
+      "zh": "青杖忿怒；藍杖明王",
+      "tib": "dbyug sngon can khro bo",
+      "skt": "Nīladaṇḍa",
+      "en": "Nīladaṇḍa; Blue-Staff Wrathful Deity",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘐬𗘍𗕣𗴧𘟙",
+      "zh": "青杖忿怒王；藍杖明王",
+      "tib": "dbyug sngon can khro bo'i rgyal po",
+      "skt": "Nīladaṇḍa Krodharāja",
+      "en": "Nīladaṇḍa Krodharāja; Blue-Staff Wrathful King",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗪺𘜶𗕣𗴧",
+      "zh": "大力忿怒；大力明王",
+      "tib": "stobs po che khro bo",
+      "skt": "Mahābala",
+      "en": "Mahābala; Great-Strength Wrathful Deity",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗪺𗕣𗕣𗴧",
+      "zh": "大力忿怒（異寫）；大力明王",
+      "tib": "stobs po che khro bo",
+      "skt": "Mahābala",
+      "en": "Mahābala (variant Tangut orthography in Khara-Khoto ritual manuscripts)",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗥃𘜶𗕣𗴧",
+      "zh": "四大忿怒；四大明王",
+      "tib": "khro bo chen po bzhi",
+      "skt": "Caturmahākrodha",
+      "en": "Four Great Wrathful Deities (Acala, Ṭakkirāja, Nīladaṇḍa, Mahābala)",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘆽𗒕𗕣𗴧𘟙",
+      "zh": "馬頭忿怒王；馬頭明王",
+      "lit": "馬頭忿怒王",
+      "tib": "rta mgrin khro bo'i rgyal po",
+      "skt": "Hayagrīva Krodharāja",
+      "en": "Hayagrīva; Horse-Headed Wrathful King",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘓺𗸮𗷅𘋨",
+      "zh": "帝釋天主；天主帝釋",
+      "tib": "lha'i dbang po brgya byin",
+      "skt": "Devendra Śakra",
+      "en": "Śakra, Lord of the Gods (principal interlocutor of the Uṣṇīṣavijayādhāraṇīsūtra)",
+      "cat": "terms",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》", "《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"]
+    },
+    {
+      "t": "𗑗𗎭𘓺𘈷",
+      "zh": "淨居天子；善住天子",
+      "lit": "淨宮天子",
+      "tib": "gnas gtsang lha'i bu",
+      "skt": "Śuddhāvāsa Devaputra",
+      "en": "Devaputra of the Pure Abodes (liturgical figure in Uṣṇīṣavijayā ritual)",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗑗𘈈",
+      "zh": "淨居",
+      "tib": "gnas gtsang",
+      "skt": "Śuddhāvāsa",
+      "en": "Pure Abodes (Śuddhāvāsa heavens)",
+      "cat": "terms",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗥃𘜶𘓺𘟙",
+      "zh": "四大天王；四天王",
+      "tib": "rgyal po chen po bzhi",
+      "skt": "Caturmahārāja",
+      "en": "Four Heavenly Kings; Four Guardian Kings of the Directions",
+      "cat": "terms",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗂧𗧯𘓺𘟙",
+      "zh": "持國天王",
+      "tib": "yul 'khor srung",
+      "skt": "Dhṛtarāṣṭra",
+      "en": "Dhṛtarāṣṭra; Guardian King of the East",
+      "cat": "terms",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘎲𘞵𘓺𘟙",
+      "zh": "增長天王",
+      "tib": "'phags skyes po",
+      "skt": "Virūḍhaka",
+      "en": "Virūḍhaka; Guardian King of the South",
+      "cat": "terms",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗑉𗾟𘓺𘟙",
+      "zh": "廣目天王",
+      "tib": "spyan mi bzang",
+      "skt": "Virūpākṣa",
+      "en": "Virūpākṣa; Guardian King of the West",
+      "cat": "terms",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗑉𗾟𘜶𘓺𘟙",
+      "zh": "廣目大天王",
+      "tib": "rgyal po chen po spyan mi bzang",
+      "skt": "Virūpākṣa Mahārāja",
+      "en": "Great Heavenly King Virūpākṣa",
+      "cat": "terms",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗮅𗓁𘓺𘟙",
+      "zh": "多聞天王；毗沙門天",
+      "tib": "rnam thos sras",
+      "skt": "Vaiśravaṇa",
+      "en": "Vaiśravaṇa; Guardian King of the North",
+      "cat": "terms",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗮅𗓁𘜶𘓺𘟙",
+      "zh": "多聞大天王",
+      "tib": "rgyal po chen po rnam thos sras",
+      "skt": "Vaiśravaṇa Mahārāja",
+      "en": "Great Heavenly King Vaiśravaṇa",
+      "cat": "terms",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗓁𗁬",
+      "zh": "彌陀；阿彌陀佛（略稱）",
+      "tib": "'od dpag med",
+      "skt": "Amitābha",
+      "en": "Amitābha Buddha (abbreviated phonetic form)",
+      "cat": "terms",
+      "st": "sinitic-loan",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗆤𗈜",
+      "zh": "羅剎",
+      "tib": "srin po",
+      "skt": "Rākṣasa",
+      "en": "rākṣasa; flesh-eating demon",
+      "cat": "terms",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗞩𘛧",
+      "zh": "甕睾；鳩槃荼",
+      "lit": "甕睾",
+      "tib": "grul bum",
+      "skt": "Kumbhāṇḍa",
+      "en": "kumbhāṇḍa (class of guardian spirits under Virūḍhaka)",
+      "cat": "terms",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘛂𘝿𗀌",
+      "zh": "彌戾車；邊地野人",
+      "tib": "kla klo",
+      "skt": "mleccha",
+      "en": "mleccha; borderland barbarian (phonetic transcription)",
+      "cat": "terms",
+      "st": "sinitic-loan",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗋪𗹰",
+      "zh": "眷屬；隨從聖眾",
+      "tib": "'khor",
+      "skt": "parivāra",
+      "en": "retinue; attendant deities of a maṇḍala",
+      "cat": "tantra",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗼻𗎭𗪲𗒐",
+      "zh": "攝受地宮；加持壇地",
+      "tib": "sa gzhi byin rlabs",
+      "skt": "bhūmyadhiṣṭhāna",
+      "en": "consecration and blessing of the ritual site/ground",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"],
+      "note": "西夏文密教儀軌以「地宮」（𗼻𗎭）指代修法壇城聖地，並見於《大乘要道密集》西夏漢譯語。"
+    },
+    {
+      "t": "𗼻𗎭𗪲𗒐𗡶",
+      "zh": "攝受地宮法",
+      "tib": "sa gzhi byin rlabs kyi cho ga",
+      "skt": "bhūmyadhiṣṭhānavidhi",
+      "en": "rite of consecrating the ritual ground",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"],
+      "ex": {
+        "tangut": "𗦎𗤋𗒘𘄡𗣼𘉐𗄑𗄑𘆊，𘌽𗎭𗩾𗴴𗑗𗂧𗍊𗗐𗵆。",
+        "chinese": "無漏真智是一切功德的源泉，願此壇宮如極樂淨土般成就。",
+        "source": "俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"
+      }
+    },
+    {
+      "t": "𗴿𗒀𗪲𗒐",
+      "zh": "攝受供養；加持供品",
+      "tib": "mchod pa byin rlabs",
+      "skt": "pūjādhiṣṭhāna",
+      "en": "consecration and blessing of ritual offerings",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗴿𗒀𗪲𗒐𗡶",
+      "zh": "攝受供養法",
+      "tib": "mchod pa byin rlabs kyi cho ga",
+      "skt": "pūjādhiṣṭhānavidhi",
+      "en": "rite of consecrating ritual offerings",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗢳𗗒𗾤",
+      "zh": "召請佛；迎請諸佛",
+      "tib": "sangs rgyas spyan 'dren pa",
+      "skt": "buddhāvāhana",
+      "en": "invocation of the Buddhas into the maṇḍala",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗢳𗗒𗾤𗡶",
+      "zh": "召請佛法；迎請儀軌",
+      "tib": "spyan 'dren pa'i cho ga",
+      "skt": "āvāhanavidhi",
+      "en": "ritual of invoking the Buddhas",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗍺𘐔𗖍",
+      "zh": "敬禮頌；禮讚偈",
+      "tib": "phyag 'tshal bstod pa",
+      "skt": "vandanastotra",
+      "en": "verses of homage and veneration",
+      "cat": "tantra",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘕋𗍓𗛆",
+      "zh": "懺罪支；懺悔支（七支供之一）",
+      "tib": "sdig pa bshags pa'i yan lag",
+      "skt": "pāpadeśanāṅga",
+      "en": "branch of confession of faults (in the Seven-Branch Offering)",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗶻𘚻𗛆",
+      "zh": "隨喜支（七支供之一）",
+      "tib": "rjes su yi rang ba'i yan lag",
+      "skt": "anumodanāṅga",
+      "en": "branch of rejoicing in merit (in the Seven-Branch Offering)",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘒮𘒩𘕤",
+      "zh": "乞忍納；祈請寬恕儀軌過失",
+      "tib": "bzod par gsol ba",
+      "skt": "kṣamāpaṇa",
+      "en": "requesting forbearance for ritual omissions or errors",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘒮𘒩𘕤𗖍",
+      "zh": "乞忍納頌",
+      "tib": "bzod gsol gyi tshigs bcad",
+      "skt": "kṣamāpaṇagāthā",
+      "en": "verses requesting forbearance (concluding ritual section)",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘆏𗷖𘃡𗡶",
+      "zh": "回向法；回向儀軌",
+      "tib": "bsngo ba'i cho ga",
+      "skt": "pariṇāmanāvidhi",
+      "en": "rite of dedicating merit",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘆏𗷖𘃡𗡶𗖍",
+      "zh": "回向法頌",
+      "tib": "bsngo ba'i tshigs bcad",
+      "skt": "pariṇāmanāgāthā",
+      "en": "verses for the dedication of merit",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗷏𗐤𗖍",
+      "zh": "奉獻頌；奉送諸尊頌",
+      "tib": "gshegs gsol gyi tshigs bcad",
+      "skt": "visarjanagāthā",
+      "en": "verses of offering and requesting the deities to return to their pure lands",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗑗𗂧",
+      "zh": "淨土；清淨佛國",
+      "tib": "zhing khams dag pa",
+      "skt": "buddhakṣetra",
+      "en": "Pure Land; purified Buddha-field",
+      "cat": "terms",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》", "俄藏 Инв. № 7832《頂尊總持》"]
+    },
+    {
+      "t": "𗩾𗴴𗑗𗂧",
+      "zh": "極樂淨土；安樂淨國",
+      "tib": "bde ba can gyi zhing",
+      "skt": "Sukhāvatī",
+      "en": "Sukhāvatī; Pure Land of Ultimate Bliss",
+      "cat": "terms",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗑗𗂧𘎳𗴿",
+      "zh": "求生淨土",
+      "tib": "bde ba can du skye bar smon pa",
+      "en": "aspiration for rebirth in the Pure Land",
+      "cat": "common",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》", "俄藏 Инв. № 7832《頂尊總持》"]
+    },
+    {
+      "t": "𗑗𗂧𘎳𗴿𗖍",
+      "zh": "求生淨土頌",
+      "tib": "bde smon",
+      "en": "aspiration verses for rebirth in the Pure Land",
+      "cat": "tantra",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗦎𗤋𗒘𘄡",
+      "zh": "無漏真智；無漏正智",
+      "tib": "zag pa med pa'i ye shes",
+      "skt": "anāsravajñāna",
+      "en": "untainted true gnosis; uncontaminated wisdom",
+      "cat": "terms",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗹙𘚢𘈧",
+      "zh": "轉法輪",
+      "tib": "chos kyi 'khor lo bskor ba",
+      "skt": "dharmacakrapravartana",
+      "en": "turning the Wheel of the Dharma",
+      "cat": "terms",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘜶𗈁𗰜𘓞",
+      "zh": "大悲本願",
+      "tib": "thugs rje chen po'i smon lam",
+      "skt": "mahākaruṇāpraṇidhāna",
+      "en": "original vow of great compassion",
+      "cat": "common",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘈈𗸮",
+      "zh": "施主；檀越",
+      "tib": "sbyin bdag",
+      "skt": "dānapati",
+      "en": "patron; benefactor; donor (dānapati)",
+      "cat": "vinaya",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘄎𘞐𘉌𗗘",
+      "zh": "清涼甘露",
+      "tib": "bsil ba'i bdud rtsi",
+      "skt": "śītalāmṛta",
+      "en": "cooling ambrosia; refreshing nectar (amṛta)",
+      "cat": "tantra",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗤓𗒪",
+      "zh": "妙壇；曼荼羅勝壇",
+      "tib": "dkyil 'khor bzang po",
+      "en": "wondrous maṇḍala altar",
+      "cat": "tantra",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗥃𗒪",
+      "zh": "四壇；四曼荼羅",
+      "tib": "dkyil 'khor bzhi",
+      "skt": "caturmaṇḍala",
+      "en": "four maṇḍalas",
+      "cat": "tantra",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗥃𗒪𗵆𗨄",
+      "zh": "四壇成就；四種曼荼羅悉地",
+      "tib": "dkyil 'khor bzhi'i dngos grub",
+      "en": "accomplishment of the four maṇḍalas",
+      "cat": "tantra",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗜐𘕴",
+      "zh": "火隅；東南方（火天方位）",
+      "tib": "me mtshams",
+      "skt": "āgneya",
+      "en": "southeast; fire-corner (directional position of Agni in maṇḍala)",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘚶𘕴",
+      "zh": "風隅；西北方（風天方位）",
+      "tib": "rlung mtshams",
+      "skt": "vāyavya",
+      "en": "northwest; wind-corner (directional position of Vāyu in maṇḍala)",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗏁𗮀",
+      "zh": "五明（聲明、因明、工巧明、醫方明、內明）",
+      "tib": "rig gnas lnga",
+      "skt": "pañcavidyā",
+      "en": "five sciences; five fields of traditional Buddhist learning",
+      "cat": "terms",
+      "st": "general",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"]
+    },
+    {
+      "t": "𗏁𗅋𗍣𘍒",
+      "zh": "五無間罪；五不斷罪",
+      "lit": "五不斷罪",
+      "tib": "mtshams med lnga",
+      "skt": "pañcānantarya",
+      "en": "five heinous crimes of immediate retribution (pañcānantarya)",
+      "cat": "vinaya",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗰗𗅋𗩴𘈽",
+      "zh": "十不善業；十惡業",
+      "tib": "mi dge ba bcu",
+      "skt": "daśākuśalakarmapatha",
+      "en": "ten unwholesome deeds; ten non-virtuous actions",
+      "cat": "vinaya",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗠁𘍳𗩴𗺉",
+      "zh": "殊勝善根",
+      "tib": "dge ba'i rtsa ba khyad par can",
+      "skt": "viśiṣṭakuśalamūla",
+      "en": "supreme roots of virtue",
+      "cat": "common",
+      "st": "general",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"]
+    },
+    {
+      "t": "𘜶𗣼𘉐𗗚",
+      "zh": "大功德海",
+      "tib": "yon tan rgya mtsho chen po",
+      "skt": "mahāguṇasāgara",
+      "en": "great ocean of meritorious qualities",
+      "cat": "common",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘜶𗹙𘆊𗨻",
+      "zh": "大法根源；大法所生處",
+      "tib": "chos chen po'i 'byung gnas",
+      "skt": "mahādharmākara",
+      "en": "source of the great Dharma",
+      "cat": "terms",
+      "st": "tibetan-calque",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"]
+    },
+    {
+      "t": "𗼻𗎘",
+      "zh": "邊地（八無暇之一）",
+      "tib": "mtha' 'khob",
+      "skt": "pratyantajanapada",
+      "en": "borderland without Dharma (one of the eight non-leisures)",
+      "cat": "terms",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘇚𗓑",
+      "zh": "饒益；利益安樂",
+      "tib": "phan pa",
+      "skt": "hita",
+      "en": "benefit; welfare; spiritual nourishment",
+      "cat": "common",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗢳𗿢𗨉𗨙",
+      "zh": "聞受佛敕；奉承佛旨",
+      "en": "receiving and upholding the Buddha's command",
+      "cat": "common",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗹙𗏴𗂧𘘚",
+      "zh": "詮教國師（西夏譯場佛教僧官號）",
+      "en": "State Preceptor Expounding the Teaching (Tangut imperial Buddhist title)",
+      "cat": "vinaya",
+      "st": "general",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"]
+    },
+    {
+      "t": "𗵒𘗁𘛃𗹙𘘚",
+      "zh": "金剛座法師",
+      "tib": "rdo rje gdan pa",
+      "skt": "Vajrāsanapāda",
+      "en": "Master Vajrāsana (Indian tantric lineage master)",
+      "cat": "tantra",
+      "st": "sinitic-loan",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𘜶𘂀𗌗𗫔𗎭",
+      "zh": "大度民寺（西夏皇家大寺）",
+      "en": "Dadu Min Monastery (major Tangut imperial Buddhist monastery)",
+      "cat": "vinaya",
+      "st": "general",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"]
+    },
+    {
+      "t": "𗰗𗍫𘔼𗄈𗥺",
+      "zh": "十二緣起咒；緣起法頌陀羅尼",
+      "tib": "rten 'brel snying po",
+      "skt": "Pratītyasamutpādagāthā",
+      "en": "Dhāraṇī of Dependent Origination (Ye dharmā consecration verse)",
+      "cat": "tantra",
+      "st": "tibetan-calque",
+      "src": ["居庸關雲台東壁西夏文《頂尊總持》刻石"],
+      "note": "佛塔與佛像裝藏核心密咒，刻於居庸關雲台東壁西夏文刻石附加咒文第二首。"
+    },
+    {
+      "t": "𗙫𗠝𗦀",
+      "zh": "三字總持咒（唵阿吽）",
+      "tib": "oṃ āḥ hūṃ",
+      "skt": "oṃ āḥ hūṃ",
+      "en": "Three-Syllable Dhāraṇī (oṃ āḥ hūṃ, representing body, speech, and mind)",
+      "cat": "tantra",
+      "st": "sinitic-loan",
+      "src": ["居庸關雲台東壁西夏文《頂尊總持》刻石"],
+      "note": "居庸關雲台東壁西夏文刻石附加咒文末首，具加持攝受功用，分別表徵大遍照、無量壽、阿閦三佛。"
+    },
+    {
+      "t": "𗙫𗲫𗨬𗢀𗓌𗶴𗓌",
+      "zh": "尊勝心咒（唵沒隆莎訶）",
+      "tib": "oṃ bhrūṃ svāhā",
+      "skt": "oṃ bhrūṃ svāhā",
+      "en": "Uṣṇīṣavijayā Heart Mantra (oṃ bhrūṃ svāhā)",
+      "cat": "tantra",
+      "st": "sinitic-loan",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）", "俄藏 Инв. № 7832《頂尊總持》", "居庸關雲台東壁西夏文《頂尊總持》刻石"]
+    },
+    {
+      "t": "𗙫𗠝𗓁𘈪𗠝𘌈𘙇𗞞𗿿𗢀𗶴",
+      "zh": "《尊勝親心咒》",
+      "tib": "oṃ amṛta āyurdade svāhā",
+      "skt": "oṃ amṛtāyurdade svāhā",
+      "en": "Uṣṇīṣavijayā Close-Heart Mantra (longevity dhāraṇī on Juyongguan East Wall)",
+      "cat": "tantra",
+      "st": "sinitic-loan",
+      "src": ["居庸關雲台東壁西夏文《頂尊總持》刻石"]
+    },
+    {
+      "t": "𗙫𗍏𗟱𘃜𘆨𗶴𗏤𗍣𗱩𘃜𗗟𗢀𗶴",
+      "zh": "《鞏固善住咒》",
+      "tib": "oṃ supratiṣṭha vajre svāhā",
+      "skt": "oṃ supratiṣṭha vajre svāhā",
+      "en": "Mantra of Firm Consecration (supratiṣṭha consecration mantra)",
+      "cat": "tantra",
+      "st": "sinitic-loan",
+      "src": ["居庸關雲台東壁西夏文《頂尊總持》刻石"]
+    },
+    {
+      "t": "𗏁𗴮𗖰𗚩",
+      "zh": "《五部經》；《五守護經》",
+      "tib": "bsrung ba lnga",
+      "skt": "Pañcarakṣā",
+      "en": "Pañcarakṣā; Five Protective Dhāraṇī Sūtras",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𘞗𗥺𘟙𗶈𘜶𗀝𗀪𗖰𗚩",
+      "zh": "《佛母大孔雀明王經》",
+      "tib": "rig sngags kyi rgyal mo rma bya chen mo",
+      "skt": "Mahāmāyūrīvidyārājñīsūtra",
+      "en": "Mahāmāyūrī Vidyārājñī Sūtra (Great Peacock Queen of Spells)",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗼃𘜶𗥤𗶈𘟙𗴿𗖵𗄊𘜘𗖰𗚩",
+      "zh": "《聖大隨求陀羅尼經》",
+      "tib": "'phags pa so sor 'brang ma chen mo",
+      "skt": "Mahāpratisarāvidyārājñīsūtra",
+      "en": "Mahāpratisarā Dhāraṇī Sūtra",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𘜶𗓦𗥺𗒐𗧯𗖰𗚩",
+      "zh": "《大密咒受持經》",
+      "tib": "gsang sngags chen po rjes su 'dzin pa'i mdo",
+      "skt": "Mahāmantrānudhāriṇīsūtra",
+      "en": "Mahāmantrānudhāriṇī Sūtra (one of the Pañcarakṣā)",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𘜶𘞐𘊳𗖰𗚩",
+      "zh": "《大寒林經》",
+      "tib": "bsil ba'i tshal chen po'i mdo",
+      "skt": "Mahāśītavatīsūtra",
+      "en": "Mahāśītavatī Sūtra (one of the Pañcarakṣā)",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗼃𗍥𘟙𗧤𗩱𗠁𘟛𗳌𘋟𗫡𘜶𗖰𗚩",
+      "zh": "《聖金剛能斷到勝慧彼岸大經》（《金剛經》藏譯系西夏本）",
+      "tib": "'phags pa shes rab kyi pha rol tu phyin pa rdo rje gcod pa",
+      "skt": "Vajracchedikā Prajñāpāramitā Sūtra",
+      "en": "Diamond Sūtra (Tibetan-lineage Tangut translation)",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗵒𘗁𘄒𘎑𘏞𗓽𗕥𗸰𗖰𗚩",
+      "zh": "《金剛般若波羅蜜多經》（漢譯系西夏本）",
+      "skt": "Vajracchedikā Prajñāpāramitā Sūtra",
+      "en": "Diamond Sūtra (Sinitic-lineage Tangut translation)",
+      "cat": "texts",
+      "st": "sinitic-loan",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗢳𘎪𗠝𗓁𗁬𗖰𗚩",
+      "zh": "《佛說阿彌陀經》",
+      "skt": "Sukhāvatīvyūhasūtra",
+      "en": "Shorter Sukhāvatīvyūha Sūtra (Amitābha Sūtra)",
+      "cat": "texts",
+      "st": "sinitic-loan",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𘏞𘛛𗹡𗹬𗗙𘝦𘂤𘃽𗡶",
+      "zh": "《入菩提行論》",
+      "tib": "byang chub sems dpa'i spyod pa la 'jug pa",
+      "skt": "Bodhicaryāvatāra",
+      "en": "Bodhicaryāvatāra (Entering the Way of the Bodhisattva)",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗠁𘟛𗳌𘋟𗫡𘄴𗑾𘘝𗫦𗌮𗙼𗥤𗵽𘆡𘓆𗏴𗖍",
+      "zh": "《勝慧到彼岸要門教學現前解莊嚴論顯頌》（《現觀莊嚴論》）",
+      "tib": "shes rab kyi pha rol tu phyin pa'i man ngag gi bstan bcos mngon par rtogs pa'i rgyan",
+      "skt": "Abhisamayālaṅkāra",
+      "en": "Abhisamayālaṅkāra (Ornament of Clear Realization)",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗠁𗫻𗟻𗡶𗹙𘅫",
+      "zh": "《勝住法事》；《勝住儀軌》（開光安座儀軌）",
+      "tib": "rab gnas kyi cho ga",
+      "skt": "Pratiṣṭhāvidhi",
+      "en": "Consecration Ritual (Rab gnas / Pratiṣṭhāvidhi)",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["居庸關雲台東壁西夏文《頂尊總持》刻石", "西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗄭𘚢𗴿𗒀𘃡𗡶𘐡",
+      "zh": "《聚輪供養儀軌》；會供儀軌",
+      "tib": "tshogs 'khor mchod pa'i cho ga",
+      "skt": "Gaṇacakrapūjāvidhi",
+      "en": "Gaṇacakra Feast-Offering Ritual",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗳦𗧯𗄭𗶅",
+      "zh": "《等持集品》；《三摩地集品》",
+      "tib": "ting nge 'dzin tshogs kyi le'u",
+      "skt": "Samādhisambhāraparivarta",
+      "en": "Chapter on the Accumulation of Samādhi",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗵣𗖻𘍦𗠁𗢳𗴺𗴿𗒀𗺉",
+      "zh": "《勝相頂尊佛母供養典》",
+      "tib": "gtsug tor rnam rgyal ma'i mchod chog",
+      "en": "Offering Manual of Uṣṇīṣavijayā (Khara-Khoto Inv. No. 5140)",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗵣𗖻𘍦𗠁𗢳𗴺𗗙𗡞𗢶𘝵𗒀𘃡𗡶",
+      "zh": "《勝相頂尊佛母千遍自供儀軌》",
+      "tib": "gtsug tor rnam rgyal ma'i stong mchod cho ga",
+      "en": "Thousand-Offering Ritual of Uṣṇīṣavijayā (Khara-Khoto Inv. No. 4896)",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗵣𗖻𘍦𗠁𗢳𗴺𘆄𗗙𗴿𗒀𘕋𗍓𘃡𗡶",
+      "zh": "《勝相頂尊佛母供養懺罪儀軌》",
+      "en": "Offering and Confession Ritual of Uṣṇīṣavijayā (Khara-Khoto Inv. No. 4869)",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗼃𗵣𗖻𘍦𗠁𗴺𗴿𗡶",
+      "zh": "《聖佛頂尊勝母成就法》",
+      "tib": "'phags ma gtsug tor rnam par rgyal ma'i sgrub thabs",
+      "skt": "Āryoṣṇīṣavijayāsādhana",
+      "en": "Sādhana of Noble Uṣṇīṣavijayā",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗆫𗅆𗦁𗷰𘄴𗑾",
+      "zh": "《除念定礙劑門》",
+      "en": "Essential Instructions on Removing Obstacles to Mindfulness and Meditation",
+      "cat": "texts",
+      "st": "general",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𘚶𗦁𗇫𗡶𘄴𗑾",
+      "zh": "《治風礙劑門》",
+      "tib": "rlung gegs sel ba'i man ngag",
+      "en": "Essential Instructions on Remedying Wind-Channel Obstacles",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗅆𗇫𘍦𗑠𗈪𗡶𘄴𗑾",
+      "zh": "《對治定相劑門》",
+      "en": "Essential Instructions on Antidotes to Meditative Signs",
+      "cat": "texts",
+      "st": "general",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗩾𗴴𗑗𗂧𘎳𗡶𗆫𗅆",
+      "zh": "《極樂淨土求生念定》",
+      "en": "Mindfulness and Contemplation for Rebirth in Sukhāvatī",
+      "cat": "texts",
+      "st": "general",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𘉋𘋠𗁊𗊢𘄩𗒯",
+      "zh": "《八種粗重犯墮》",
+      "tib": "sbom po brgyad",
+      "skt": "aṣṭasthūlāpatti",
+      "en": "Eight Gross Tantric Downfalls",
+      "cat": "vinaya",
+      "st": "tibetan-calque",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗍥𘟙𗒛𗰗𗥃𘋠𗺉𘄩𗒯",
+      "zh": "《金剛乘十四種根本犯墮》",
+      "tib": "rdo rje theg pa'i rtsa ltung bcu bzhi",
+      "skt": "caturdaśamūlāpatti",
+      "en": "Fourteen Root Downfalls of the Vajrayāna",
+      "cat": "vinaya",
+      "st": "tibetan-calque",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗒹𘋠𗣼𘉐𘀼",
+      "zh": "《七種功德譚》",
+      "tib": "yon tan bdun yongs su brjod pa'i gtam",
+      "skt": "Saptaguṇaparivarṇanakathā",
+      "en": "Discourse on the Seven Virtuous Qualities",
+      "cat": "texts",
+      "st": "tibetan-calque",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗰗𗤁𘋠𘄴𗧘",
+      "zh": "《十六種要義》",
+      "en": "Sixteen Essential Meanings (Tangut Buddhist treatise)",
+      "cat": "texts",
+      "st": "general",
+      "src": ["西夏藏傳佛教文獻"]
+    },
+    {
+      "t": "𗾈𘄡𗰖",
+      "zh": "《賢智集》",
+      "en": "Compendium of the Wise and Learned",
+      "cat": "texts",
+      "st": "general",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"]
+    },
+    {
+      "t": "𘞵𘁂𗠝𘀍𘃕",
+      "zh": "拶也阿難捺（西夏傳法上師）",
+      "tib": "dza ya a nan da",
+      "skt": "Jayānanda",
+      "en": "Jayānanda (Kashmiri paṇḍita and master active in Tangut Xia)",
+      "cat": "madhyamaka",
+      "st": "sinitic-loan",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"],
+      "note": "喀什米爾班智達，《入中論廣釋》作者，亦為西夏傳本《尊勝經》之傳法上師。"
+    },
+    {
+      "t": "𗭐𗙴𗟲𗧤𗂧𘘚",
+      "zh": "波羅斷言國師",
+      "en": "State Preceptor Pāla-Duan'yan (Tangut Buddhist lineage title)",
+      "cat": "tantra",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗹙𗨉𘔼",
+      "zh": "因聽法；聞法故",
+      "tib": "chos nyan pas",
+      "en": "because of listening to the Dharma",
+      "cat": "common",
+      "st": "tibetan-calque",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"]
+    },
+    {
+      "t": "𘞌𗬢𗸁",
+      "zh": "實堅固；堅實",
+      "tib": "shin tu brtan pa",
+      "en": "truly firm and steadfast",
+      "cat": "common",
+      "st": "tibetan-calque",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"]
+    },
+    {
+      "t": "𘕕𘏨𗁦𗡙𗡶",
+      "zh": "高讚三寶法",
+      "tib": "dkon mchog gsum la bstod pa'i cho ga",
+      "en": "rite of exalted praise to the Three Jewels",
+      "cat": "tantra",
+      "st": "general",
+      "src": ["俄藏 Инв. № 5140 / 4869 / 4896《勝相頂尊佛母儀軌》"]
+    },
+    {
+      "t": "𗣩𘉐",
+      "zh": "功能；功德利益",
+      "tib": "phan yon",
+      "skt": "anuśaṃsa",
+      "en": "spiritual benefits; efficacious virtues (of a dhāraṇī or practice)",
+      "cat": "terms",
+      "st": "tibetan-calque",
+      "src": ["《勝相頂尊總持功能依經錄》（《尊勝經》西夏譯本）"],
+      "note": "在西夏新譯陀羅尼經題中對應藏語 phan yon（勝利／功德）。"
+    }
+  ]
+}
