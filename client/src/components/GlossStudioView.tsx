@@ -50,7 +50,7 @@ const LANG_OPTIONS: Array<{ id: GlossLang; label: string; ocrHint: string }> = [
   { id: 'auto', label: '自動偵測', ocrHint: 'DharmaMitra 自動 OCR' },
   { id: 'tibetan', label: '古典藏語', ocrHint: 'MITRA BDRC 藏文 OCR' },
   { id: 'sanskrit', label: '梵語天城文', ocrHint: 'MITRA Surya 梵文 OCR' },
-  { id: 'tangut', label: '西夏語', ocrHint: 'Vyutpatti v3.0 × tangut-mixocr 雙引擎機器校勘' },
+  { id: 'tangut', label: '西夏語', ocrHint: 'Vyutpatti v4.0 × tangut-mixocr 雙引擎機器校勘' },
 ];
 
 const GLOSS_MODELS = [
@@ -143,7 +143,7 @@ export function GlossStudioView({
     setError('');
     setOcrRunning(true);
     if (lang === 'tangut' && tangutOcrMode === 'dual') {
-      setOcrStatus(`正在並行執行雙引擎機器校勘（Vyutpatti v3.0 × tangut-mixocr）辨識「${file.name}」…`);
+      setOcrStatus(`正在並行執行雙引擎機器校勘（Vyutpatti v4.0 × tangut-mixocr）辨識「${file.name}」…`);
       try {
         const res = await runTangutDualCollateApi(file, { mode: 'dual', direction: 'auto', script: 'tangut' });
         if (!res.lines.length) {
@@ -168,7 +168,7 @@ export function GlossStudioView({
 
     setOcrStatus(
       lang === 'tangut'
-        ? `正在呼叫 ${tangutOcrMode === 'vyutpatti' ? 'Vyutpatti-Tangut-OCR v3.0' : 'tangut-mixocr'} 辨識「${file.name}」…`
+        ? `正在呼叫 ${tangutOcrMode === 'vyutpatti' ? 'Vyutpatti-Tangut-OCR v4.0' : 'tangut-mixocr'} 辨識「${file.name}」…`
         : `正在呼叫內建 DharmaMitra 純 OCR 辨識「${file.name}」（僅執行 OCR，不查詢詞典）…`,
     );
     try {
@@ -466,12 +466,12 @@ export function GlossStudioView({
                   backgroundColor: 'var(--bg-subtle)',
                   borderColor: 'var(--border-subtle)',
                 }}
-                title="選擇西夏文 OCR 執行模式：雙引擎校勘會同時執行 Vyutpatti v3.0 與 tangut-mixocr 並標示異同供人工裁決"
+                title="選擇西夏文 OCR 執行模式：雙引擎校勘會同時執行 Vyutpatti v4.0 與 tangut-mixocr 並標示異同供人工裁決"
               >
                 {(
                   [
                     { id: 'dual', label: '雙引擎校勘' },
-                    { id: 'vyutpatti', label: 'Vyutpatti v3.0' },
+                    { id: 'vyutpatti', label: 'Vyutpatti v4.0' },
                     { id: 'mixocr', label: 'tangut-mixocr' },
                   ] as Array<{ id: TangutOcrEngineMode; label: string }>
                 ).map((m) => (

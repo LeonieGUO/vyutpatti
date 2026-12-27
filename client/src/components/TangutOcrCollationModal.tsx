@@ -339,7 +339,7 @@ export function TangutOcrCollationModal({
                 color: 'var(--text-primary)',
               }}
             >
-              分歧全選 {data.engineAName || 'Vyutpatti v3.2'}
+              分歧全選 {data.engineAName || 'Vyutpatti v4.0'}
             </button>
             {data.mixocrAvailable && (
               <button
@@ -534,7 +534,7 @@ export function TangutOcrCollationModal({
                       >
                         <span className="text-lg font-medium">{activeTok.charA || '∅'}</span>
                         <span className="text-[11px] font-semibold" style={{ color: 'var(--accent)' }}>
-                          {data.engineAName || 'Vyutpatti-Tangut-OCR v3.2'}
+                          {data.engineAName || 'Vyutpatti-Tangut-OCR v4.0'}
                         </span>
                       </button>
 
@@ -585,12 +585,12 @@ export function TangutOcrCollationModal({
                       </button>
                     </div>
 
-                    {/* BiLM-v3 Bidirectional Contextual Suggestions */}
+                    {/* BiLM-v4 Bidirectional Contextual Suggestions */}
                     {activeTok.bilmCandidates.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                         <span className="inline-flex items-center gap-1 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
                           <Sparkles className="w-3 h-3" style={{ color: 'var(--accent)' }} />
-                          BiLM-v3 語境推薦：
+                          BiLM-v4 語境推薦：
                         </span>
                         {activeTok.bilmCandidates.map((cand, ci) => (
                           <button

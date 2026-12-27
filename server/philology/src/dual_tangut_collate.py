@@ -3,8 +3,8 @@
 Dual-Engine Tangut Machine Collation Orchestrator (`dual_tangut_collate.py`).
 
 Runs TWO architecturally independent local CPU Tangut OCR engines in parallel on
-identical unified line crops:
-  - Engine A: Clean-room `Vyutpatti-Tangut-OCR v3.0` (`Vyutpatti-Line-v3` + `Vyutpatti-BiLM-v3`)
+identical unified (auto-deskewed) line crops:
+  - Engine A: Clean-room `Vyutpatti-Tangut-OCR v4.0` (`Line-Historical-V-v4` / `Line-v3.3` + `Glyph-v3.1` + `BiLM-v4` 3-stage cascade)
   - Engine B: Optional local `tangut-mixocr` (`mixocr-v4.9`) if installed under `VYUTPATTI_FLAGRAIN_HOME`
 
 Performs character-level Needleman-Wunsch alignment per line, classifies every slot into:
@@ -13,7 +13,7 @@ Performs character-level Needleman-Wunsch alignment per line, classifies every s
   - `only_a` (Red)  : Present only in Engine A
   - `only_b` (Red)  : Present only in Engine B
 
-For every disagreed Tangut position, queries `Vyutpatti-BiLM-v3` joint bidirectional
+For every disagreed Tangut position, queries `Vyutpatti-BiLM-v4` (or `BiLM-v3` fallback) joint bidirectional
 masked attention over the surrounding line context to provide Top-5 contextual suggestions.
 
 Outputs structured JSON (for Vyutpatti Reader UI) and an optional standalone interactive
@@ -108,6 +108,11 @@ def align_strings(a: str, b: str) -> List[Tuple[str, str, str]]:
 
 
 def _detect_vyutpatti_ocr_version(ocr_home: Path) -> str:
+    if (
+        (ocr_home / "line_hist_v4" / "vyutpatti_line_hist_v4.json").exists()
+        or (ocr_home / "bilm_v4" / "vyutpatti_bilm_v4.json").exists()
+    ):
+        return "v4.0"
     meta_path = ocr_home / "line_v3" / "vyutpatti_line_v3.json"
     if meta_path.exists():
         try:
@@ -127,7 +132,7 @@ def _detect_vyutpatti_ocr_version(ocr_home: Path) -> str:
 def _load_vyutpatti_v3(ocr_home: Path, threads: int = 4):
     from vyutpatti_tangut_ocr.engine_v3 import VyutpattiOCREngine
 
-    return VyutpattiOCREngine(ocr_home=ocr_home, threads=threads, load_glyph=False, load_line=True, load_bilm=True)
+    return VyutpattiOCREngine(ocr_home=ocr_home, threads=threads, load_glyph=True, load_line=True, load_bilm=True)
 
 
 def _load_optional_mixocr(flagrain_home: Path, threads: int = 4):
@@ -173,28 +178,158 @@ def _read_pages_gray(input_path: Path, dpi: int = 200, max_pages: int = 12) -> L
     return [(1, gray)]
 
 
-def _segment_lines(gray: np.ndarray, direction: str) -> Tuple[bool, List[Tuple[int, int, int, int]]]:
+def _segment_lines(gray: np.ndarray, direction: str) -> Tuple[bool, List[Tuple[int, int, int, int]], np.ndarray]:
     from vyutpatti_tangut_ocr.layout_v3 import segment_page_lines
 
     h, w = gray.shape[:2]
     # Fast path for an already-cropped single line image
     if direction == "h" and h <= 140 and w > h * 2.2:
-        return False, [(0, 0, w, h)]
+        return False, [(0, 0, w, h)], gray
     if direction == "v" and w <= 140 and h > w * 2.2:
-        return True, [(0, 0, w, h)]
+        return True, [(0, 0, w, h)], gray
     if direction == "auto":
         if h <= 120 and w > h * 2.8:
-            return False, [(0, 0, w, h)]
+            return False, [(0, 0, w, h)], gray
         if w <= 120 and h > w * 2.8:
-            return True, [(0, 0, w, h)]
+            return True, [(0, 0, w, h)], gray
 
     vert = {"auto": None, "v": True, "h": False}[direction]
     seg = segment_page_lines(gray, vertical=vert)
+    work_gray = seg.get("gray")
+    if work_gray is None:
+        work_gray = gray
+    wh, ww = work_gray.shape[:2]
     boxes = seg.get("boxes") or []
     if not boxes:
-        is_v = (h > w * 1.4) if vert is None else bool(vert)
-        return is_v, [(0, 0, w, h)]
-    return bool(seg["vertical"]), [tuple(int(v) for v in b) for b in boxes]
+        is_v = (wh > ww * 1.4) if vert is None else bool(vert)
+        return is_v, [(0, 0, ww, wh)], work_gray
+    return bool(seg["vertical"]), [tuple(int(v) for v in b) for b in boxes], work_gray
+
+
+def _recognize_line_with_cascade(
+    v3_eng,
+    crop: np.ndarray,
+    *,
+    script: str,
+    vertical: bool,
+    glyph_verify_thresh: float = 0.85,
+) -> Tuple[str, float, List[Tuple[int, int]], List[float]]:
+    """
+    Run Vyutpatti-Tangut-OCR v4.0 single-pass alignment + 3-stage cascade:
+      Stage 1: `Line-Historical-V-v4` (vertical Tangut/auto when installed) or `Line-v3.3`
+      Stage 2: Upright `Glyph-v3.1` verification on low-confidence Tangut slots (< 0.85)
+      Stage 3: Bidirectional `BiLM-v4` (or `BiLM-v3`) rescoring over contiguous Tangut runs
+    Preserves `char_spans` and `char_probs` for upright glyph slicing and edge-noise pruning.
+    """
+    line_hist = getattr(v3_eng, "line_hist", None)
+    active_line = line_hist if (vertical and script in ("auto", "tangut") and line_hist is not None) else v3_eng.line
+    if active_line is None:
+        return "", 0.0, [], []
+
+    if not hasattr(active_line, "recognize_with_alignment"):
+        res_a = v3_eng.read_line(crop, script=script, vertical=vertical)
+        return (res_a.get("text") or "").strip(), 1.0, [], []
+
+    aligned = active_line.recognize_with_alignment(crop, script=script, vertical=vertical)
+    raw_text = aligned.get("text") or ""
+    score_a = float(aligned.get("score") or 0.0)
+    spans = list(aligned.get("char_spans") or [])
+    probs = [float(p) for p in (aligned.get("char_probs") or [])]
+
+    # Trim leading/trailing whitespace while keeping spans/probs aligned
+    chars = list(raw_text)
+    char_topk = list(aligned.get("char_topk") or [[(c, probs[i] if i < len(probs) else 1.0)] for i, c in enumerate(chars)])
+    while chars and chars[0].isspace():
+        chars.pop(0)
+        if spans:
+            spans.pop(0)
+        if probs:
+            probs.pop(0)
+        if char_topk:
+            char_topk.pop(0)
+    while chars and chars[-1].isspace():
+        chars.pop()
+        if spans and len(spans) > len(chars):
+            spans.pop()
+        if probs and len(probs) > len(chars):
+            probs.pop()
+        if char_topk and len(char_topk) > len(chars):
+            char_topk.pop()
+
+    if not chars:
+        return "", score_a, [], []
+
+    # Stage 2: Batched upright Glyph-v3.1 verification on low-confidence Tangut characters
+    fused_cands = [list(c) for c in char_topk]
+    glyph_eng = getattr(v3_eng, "glyph", None)
+    if glyph_eng is not None and len(chars) == len(spans):
+        try:
+            from vyutpatti_tangut_ocr.engine_v3 import _fuse_line_glyph_cands
+            from vyutpatti_tangut_ocr.glyph_v3 import normalize_ink_96
+
+            H, W = crop.shape[:2]
+            batch_pos: List[int] = []
+            batch_probs: List[float] = []
+            batch_sq: List[np.ndarray] = []
+            for i, ch in enumerate(chars):
+                if not _is_tangut(ch):
+                    continue
+                p_i = probs[i] if i < len(probs) else 1.0
+                if p_i >= glyph_verify_thresh:
+                    continue
+                s0, s1 = spans[i]
+                if s1 - s0 < 6:
+                    continue
+                patch = crop[max(0, s0) : min(H, s1), :] if vertical else crop[:, max(0, s0) : min(W, s1)]
+                if patch.size == 0:
+                    continue
+                sq = normalize_ink_96(patch)
+                if sq is not None:
+                    batch_pos.append(i)
+                    batch_probs.append(p_i)
+                    batch_sq.append(sq)
+            if batch_sq:
+                g_probs, _, _ = glyph_eng.infer_batch(batch_sq, three_view=False, cursive_boost=0.0)
+                g_chars = glyph_eng.chars
+                for bi, pos_i in enumerate(batch_pos):
+                    pv = g_probs[bi]
+                    top_ids = np.argsort(-pv)[:16]
+                    g_cands = [(g_chars[int(j)], float(pv[int(j)])) for j in top_ids]
+                    fused_cands[pos_i] = _fuse_line_glyph_cands(fused_cands[pos_i], g_cands, batch_probs[bi])
+                    chars[pos_i] = fused_cands[pos_i][0][0]
+        except Exception:
+            pass
+
+    # Stage 3: Bidirectional BiLM-v4/v3 rescoring over contiguous Tangut runs (length >= 2)
+    bilm_eng = getattr(v3_eng, "bilm", None)
+    if bilm_eng is not None and chars:
+        try:
+            n = len(chars)
+            idx_i = 0
+            while idx_i < n:
+                if _is_tangut(chars[idx_i]):
+                    j = idx_i
+                    while j < n and _is_tangut(chars[j]):
+                        j += 1
+                    if j - idx_i >= 2:
+                        run_cands = []
+                        for pos in range(idx_i, j):
+                            tg_only = [(c, p) for c, p in fused_cands[pos] if _is_tangut(c)]
+                            if not tg_only:
+                                tg_only = [(chars[pos], 1.0)]
+                            run_cands.append(tg_only)
+                        resc = bilm_eng.rescore(run_cands)
+                        new_run = list(resc.get("text") or "")
+                        if len(new_run) == (j - idx_i):
+                            for off, new_ch in enumerate(new_run):
+                                chars[idx_i + off] = new_ch
+                    idx_i = j
+                else:
+                    idx_i += 1
+        except Exception:
+            pass
+
+    return "".join(chars), score_a, spans, probs
 
 
 def _encode_glyph_slice_b64(gray_patch: np.ndarray, *, max_side: int = 96) -> str:
@@ -405,7 +540,7 @@ def _prune_edge_noise_tokens(
 
 
 def _bilm_suggestions_for_line(bilm, tokens: List[Dict[str, Any]], top_k: int = 5) -> None:
-    """Attach bidirectional `BiLM-v3` contextual suggestions for every disagreed Tangut slot."""
+    """Attach bidirectional `BiLM-v4`/`BiLM-v3` contextual suggestions for every disagreed Tangut slot."""
     if bilm is None or not tokens:
         return
     # Build context sequence using consensus chars and Engine-A fallback (masking disputed positions during inference)
@@ -439,6 +574,7 @@ def _bilm_suggestions_for_line(bilm, tokens: List[Dict[str, Any]], top_k: int = 
 def build_interactive_html(result: Dict[str, Any]) -> str:
     """Generate a self-contained interactive Dual-Engine Machine Collation HTML workbench."""
     payload_json = json.dumps(result, ensure_ascii=False).replace("</", "<\\/")
+    engine_a_label = html.escape(str(result.get("engineAName") or "Vyutpatti-Tangut-OCR v4.0"))
     return f"""<!doctype html>
 <html lang="zh-Hant">
 <head>
@@ -473,10 +609,10 @@ def build_interactive_html(result: Dict[str, Any]) -> str:
 </style>
 </head>
 <body>
-<h1>Vyutpatti 雙引擎西夏文機器校勘台（Vyutpatti v3.0 × tangut-mixocr）</h1>
+<h1>Vyutpatti 雙引擎西夏文機器校勘台（{engine_a_label} × tangut-mixocr）</h1>
 <div class="bar">
   <span class="stat" id="stats"></span>
-  <button class="btn" onclick="bulkPick('a')">分歧全選 Vyutpatti v3.0</button>
+  <button class="btn" onclick="bulkPick('a')">分歧全選 {engine_a_label}</button>
   <button class="btn" onclick="bulkPick('b')">分歧全選 tangut-mixocr</button>
   <button class="btn primary" onclick="copyFinal()">複製定稿錄文</button>
 </div>
@@ -568,7 +704,7 @@ function render() {{
         b.onclick = () => setChoice(li, ti, ch);
         pr.appendChild(b);
       }};
-      addOpt('Vyutpatti v3.0', tk.charA);
+      addOpt(DATA.engineAName || 'Vyutpatti-Tangut-OCR v4.0', tk.charA);
       addOpt('tangut-mixocr', tk.charB);
       addOpt('殘字 □', '□');
       addOpt('刪除此位 ∅', '');
@@ -621,11 +757,11 @@ def run_dual_collation(
     mix_eng, mix_name = _load_optional_mixocr(fg_home, threads=threads) if mode in ("dual", "mixocr") else (None, "")
 
     if mode == "vyutpatti" and v3_eng is None:
-        raise RuntimeError(f"Vyutpatti-Tangut-OCR v3.0 weights not found under {v3_home}")
+        raise RuntimeError(f"Vyutpatti-Tangut-OCR v4.0 weights not found under {v3_home}")
     if mode == "mixocr" and mix_eng is None:
         raise RuntimeError(f"Local tangut-mixocr runtime not found under {fg_home}")
     if v3_eng is None and mix_eng is None:
-        raise RuntimeError("Neither Vyutpatti-Tangut-OCR v3.0 nor local tangut-mixocr is available.")
+        raise RuntimeError("Neither Vyutpatti-Tangut-OCR v4.0 nor local tangut-mixocr is available.")
 
     pages = _read_pages_gray(input_path, dpi=dpi, max_pages=max_pages)
     out_lines: List[Dict[str, Any]] = []
@@ -634,10 +770,10 @@ def run_dual_collation(
     diff_chars = 0
 
     for page_no, gray in pages:
-        is_vert, boxes = _segment_lines(gray, direction=direction)
+        is_vert, boxes, work_gray = _segment_lines(gray, direction=direction)
         for li, box in enumerate(boxes):
             x0, y0, x1, y1 = box
-            crop = gray[y0:y1, x0:x1]
+            crop = work_gray[y0:y1, x0:x1]
             if crop.size == 0:
                 continue
 
@@ -645,16 +781,13 @@ def run_dual_collation(
             score_a = 1.0
             char_spans_a: List[Tuple[int, int]] = []
             char_probs_a: List[float] = []
-            if v3_eng is not None and v3_eng.line is not None:
-                if hasattr(v3_eng.line, "recognize_with_alignment"):
-                    res_a = v3_eng.line.recognize_with_alignment(crop, script=script, vertical=is_vert)
-                    text_a = (res_a.get("text") or "").strip()
-                    score_a = float(res_a.get("score") or 0.0)
-                    char_spans_a = list(res_a.get("char_spans") or [])
-                    char_probs_a = list(res_a.get("char_probs") or [])
-                else:
-                    res_a = v3_eng.read_line(crop, script=script, vertical=is_vert)
-                    text_a = (res_a.get("text") or "").strip()
+            if v3_eng is not None and (getattr(v3_eng, "line_hist", None) is not None or v3_eng.line is not None):
+                text_a, score_a, char_spans_a, char_probs_a = _recognize_line_with_cascade(
+                    v3_eng,
+                    crop,
+                    script=script,
+                    vertical=is_vert,
+                )
 
             text_b = ""
             if mix_eng is not None:
@@ -750,8 +883,8 @@ def run_dual_collation(
                     "lineIndex": len(out_lines),
                     "vertical": is_vert,
                     "bbox": [x0, y0, x1, y1],
-                    "pageWidth": int(gray.shape[1]),
-                    "pageHeight": int(gray.shape[0]),
+                    "pageWidth": int(work_gray.shape[1]),
+                    "pageHeight": int(work_gray.shape[0]),
                     "textA": text_a,
                     "textB": text_b,
                     "cropDataUrl": _encode_crop_png_b64(crop) if include_crops else "",
@@ -798,7 +931,7 @@ def run_dual_collation(
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Dual-Engine Tangut Machine Collation (Vyutpatti v3.0 x tangut-mixocr)")
+    ap = argparse.ArgumentParser(description="Dual-Engine Tangut Machine Collation (Vyutpatti v4.0 x tangut-mixocr)")
     ap.add_argument("input", type=Path, help="Input Tangut image or PDF")
     ap.add_argument("--mode", choices=("dual", "vyutpatti", "mixocr"), default="dual")
     ap.add_argument("--direction", choices=("auto", "h", "v"), default="auto")
