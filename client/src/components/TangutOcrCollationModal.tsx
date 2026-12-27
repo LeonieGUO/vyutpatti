@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Database,
+  FileCode2,
   GitCompareArrows,
   Sparkles,
   Trash2,
@@ -25,6 +26,19 @@ interface TangutOcrCollationModalProps {
   open: boolean;
   sourceName: string;
   data: DualCollateResult | null;
+  confirmLabel?: string;
+  exportingTex?: boolean;
+  onExportTex?: (
+    layoutMode: 'flow' | 'absolute',
+    lines: Array<{
+      page: number;
+      vertical: boolean;
+      bbox: [number, number, number, number];
+      pageWidth?: number;
+      pageHeight?: number;
+      text: string;
+    }>,
+  ) => void | Promise<void>;
   onClose: () => void;
   onConfirm: (finalText: string, stats: { totalChars: number; agreeChars: number; resolvedDiffs: number; savedFeedback?: number }) => void;
 }
@@ -33,6 +47,9 @@ export function TangutOcrCollationModal({
   open,
   sourceName,
   data,
+  confirmLabel,
+  exportingTex,
+  onExportTex,
   onClose,
   onConfirm,
 }: TangutOcrCollationModalProps) {
@@ -275,7 +292,7 @@ export function TangutOcrCollationModal({
                 color: 'var(--text-primary)',
               }}
             >
-              分歧全選 Vyutpatti v3.0
+              分歧全選 {data.engineAName || 'Vyutpatti v3.2'}
             </button>
             {data.mixocrAvailable && (
               <button
@@ -313,7 +330,7 @@ export function TangutOcrCollationModal({
                     第 {ln.page} 頁 · 第 {ln.lineIndex + 1} 行（{ln.vertical ? '豎排已自動轉橫便於比對' : '橫排'}）
                   </span>
                   <div className="flex flex-wrap gap-3 font-mono text-[11px]">
-                    <span>A(v3.0): {ln.textA || '—'}</span>
+                    <span>A({data.engineAName?.match(/v\d+\.\d+/)?.[0] || 'v3.2'}): {ln.textA || '—'}</span>
                     {data.mixocrAvailable && <span>B(mixocr): {ln.textB || '—'}</span>}
                   </div>
                 </div>
@@ -412,7 +429,7 @@ export function TangutOcrCollationModal({
                       >
                         <span className="text-lg font-medium">{activeTok.charA || '∅'}</span>
                         <span className="text-[11px] font-semibold" style={{ color: 'var(--accent)' }}>
-                          Vyutpatti v3.0
+                          {data.engineAName || 'Vyutpatti-Tangut-OCR v3.2'}
                         </span>
                       </button>
 
@@ -542,7 +559,65 @@ export function TangutOcrCollationModal({
             <span>同步將本次人工定稿存入本機私密校對集（用於後續微調，絕不上傳）</span>
           </label>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {onExportTex && (
+              <>
+                <button
+                  type="button"
+                  disabled={Boolean(exportingTex) || !finalText.trim()}
+                  onClick={() =>
+                    void onExportTex(
+                      'flow',
+                      lines.map((ln) => ({
+                        page: ln.page,
+                        vertical: ln.vertical,
+                        bbox: ln.bbox,
+                        pageWidth: ln.pageWidth,
+                        pageHeight: ln.pageHeight,
+                        text: ln.tokens.map((tk) => tk.selected).join(''),
+                      })),
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer disabled:opacity-45 hover:opacity-90"
+                  style={{
+                    backgroundColor: 'rgba(231, 201, 138, 0.14)',
+                    borderColor: 'var(--border-accent)',
+                    color: 'var(--accent)',
+                  }}
+                  title="匯出保留豎排／流式排版的可編譯 XeLaTeX (.tex)"
+                >
+                  <FileCode2 className="w-3.5 h-3.5" />
+                  <span>{exportingTex ? '匯出中…' : '匯出排版 .tex'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(exportingTex) || !finalText.trim()}
+                  onClick={() =>
+                    void onExportTex(
+                      'absolute',
+                      lines.map((ln) => ({
+                        page: ln.page,
+                        vertical: ln.vertical,
+                        bbox: ln.bbox,
+                        pageWidth: ln.pageWidth,
+                        pageHeight: ln.pageHeight,
+                        text: ln.tokens.map((tk) => tk.selected).join(''),
+                      })),
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer disabled:opacity-45 hover:opacity-90"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-primary)',
+                  }}
+                  title="匯出 1:1 TikZ 絕對座標覆蓋排版 XeLaTeX (.tex)"
+                >
+                  <FileCode2 className="w-3.5 h-3.5" />
+                  <span>1:1 座標 .tex</span>
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -563,7 +638,7 @@ export function TangutOcrCollationModal({
               style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
             >
               <Check className="w-3.5 h-3.5" />
-              <span>{saving ? '儲存並匯入中…' : '確認定稿並送入 Gloss'}</span>
+              <span>{saving ? '儲存並匯入中…' : confirmLabel || '確認定稿並送入 Gloss'}</span>
             </button>
           </div>
         </div>
