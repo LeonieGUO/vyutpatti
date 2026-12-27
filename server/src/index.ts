@@ -149,6 +149,7 @@ import {
 } from './ancientBookService.js';
 import {
   buildManuscriptCollationTexWithMeta,
+  buildManuscriptCollationTxtWithMeta,
   compileTexSourceToPdf,
   computeTexStats,
   findXelatexBinary,
@@ -3930,6 +3931,59 @@ app.post('/api/collation/manuscripts/:bookId/export-tex', async (req, res) => {
   } catch (err) {
     res.status(500).json({
       error: err instanceof Error ? err.message : '匯出 XeLaTeX (.tex) 失敗。',
+    });
+  }
+});
+
+app.post('/api/collation/manuscripts/:bookId/export-txt', (req, res) => {
+  try {
+    const detail = getCollationManuscriptDetail(req.params.bookId);
+    if (!detail) {
+      res.status(404).json({ error: `找不到寫本：${req.params.bookId}` });
+      return;
+    }
+    const body = (req.body || {}) as {
+      scope?: 'folio' | 'book';
+      folioNumber?: number;
+      halfFilter?: 'both' | 'right' | 'left';
+      showExampleHeader?: boolean;
+      includeTranslation?: boolean;
+      includeFolioHeaders?: boolean;
+      columnGap?: number;
+    };
+    const scope = body.scope === 'book' ? 'book' : 'folio';
+    const safeBookId = detail.book.id.replace(/[^a-zA-Z0-9._-]/g, '_');
+
+    const glossEntries = listGlossCorpus({
+      lang: 'tangut',
+      source: detail.book.sourceDoc,
+      limit: 5000,
+    }).entries.map((e) => ({
+      key: e.key,
+      glossMarkdown: e.markdown,
+      location: e.key,
+    }));
+
+    const { txt, stats } = buildManuscriptCollationTxtWithMeta({
+      book: detail.book,
+      scope,
+      folioNumber: typeof body.folioNumber === 'number' ? body.folioNumber : undefined,
+      halfFilter: body.halfFilter === 'right' || body.halfFilter === 'left' ? body.halfFilter : 'both',
+      showExampleHeader: body.showExampleHeader !== false,
+      includeTranslation: body.includeTranslation !== false,
+      includeFolioHeaders: body.includeFolioHeaders !== false,
+      columnGap: typeof body.columnGap === 'number' ? body.columnGap : 2,
+      glossEntries,
+    });
+
+    const filename =
+      scope === 'book'
+        ? `${safeBookId}_full_leipzig.txt`
+        : `${safeBookId}_folio${body.folioNumber || 1}_leipzig.txt`;
+    res.json({ ok: true, filename, txt, stats });
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : '匯出純文字對齊檔 (.txt) 失敗。',
     });
   }
 });

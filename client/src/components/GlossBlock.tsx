@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Check, Code2, Copy, FileCode, Languages } from 'lucide-react';
+import { Check, Code2, Copy, FileCode, FileText, Languages } from 'lucide-react';
 
 interface ParsedGloss {
   num: string;
@@ -184,6 +184,107 @@ export function toTypstLeipzig(parsed: ParsedGloss, includeImport = true): strin
   return lines.join('\n');
 }
 
+const ZERO_WIDTH_CHAR_RE = /^[\p{Mn}\p{Me}\p{Cf}]$/u;
+
+function isEastAsianWideCp(cp: number): boolean {
+  return (
+    (cp >= 0x17000 && cp <= 0x18aff) ||
+    (cp >= 0x18d00 && cp <= 0x18d7f) ||
+    cp === 0x16fe0 ||
+    (cp >= 0x1100 && cp <= 0x115f) ||
+    cp === 0x2329 ||
+    cp === 0x232a ||
+    (cp >= 0x2e80 && cp <= 0x303e) ||
+    (cp >= 0x3040 && cp <= 0xa4cf) ||
+    (cp >= 0xac00 && cp <= 0xd7a3) ||
+    (cp >= 0xf900 && cp <= 0xfaff) ||
+    (cp >= 0xfe10 && cp <= 0xfe19) ||
+    (cp >= 0xfe30 && cp <= 0xfe6f) ||
+    (cp >= 0xff01 && cp <= 0xff60) ||
+    (cp >= 0xffe0 && cp <= 0xffe6) ||
+    (cp >= 0x1f300 && cp <= 0x1f64f) ||
+    (cp >= 0x1f900 && cp <= 0x1f9ff) ||
+    (cp >= 0x20000 && cp <= 0x3fffd)
+  );
+}
+
+export function visualDisplayWidth(text: string): number {
+  let width = 0;
+  for (const ch of text || '') {
+    if (ZERO_WIDTH_CHAR_RE.test(ch)) continue;
+    const cp = ch.codePointAt(0) || 0;
+    if (
+      cp === 0x0f71 ||
+      (cp >= 0x0f72 && cp <= 0x0f84) ||
+      cp === 0x0f86 ||
+      cp === 0x0f87 ||
+      (cp >= 0x0f90 && cp <= 0x0fbc)
+    ) {
+      continue;
+    }
+    width += isEastAsianWideCp(cp) ? 2 : 1;
+  }
+  return width;
+}
+
+function padVisualRight(text: string, targetWidth: number): string {
+  const w = visualDisplayWidth(text);
+  return w >= targetWidth ? text : text + ' '.repeat(targetWidth - w);
+}
+
+/**
+ * Generates space-aligned monospace plain text (.txt):
+ * Line 1: original text (\ex)
+ * Line 2: segmented tokens (\gla)
+ * Line 3: IPA / transliteration (\glb)
+ * Line 4: morpheme gloss (\glc)
+ * (Optional header [num] and free translation \ft)
+ */
+export function toAlignedPlainText(
+  parsed: ParsedGloss,
+  opts?: { showHeader?: boolean; includeTranslation?: boolean; columnGap?: number },
+): string {
+  const showHeader = opts?.showHeader !== false;
+  const includeTranslation = opts?.includeTranslation !== false;
+  const gapSpaces = ' '.repeat(Math.max(1, Math.min(8, Math.round(opts?.columnGap ?? 2))));
+
+  const tiers: string[][] = [];
+  if (parsed.glaTokens.length) tiers.push(parsed.glaTokens);
+  if (parsed.glbTokens.length) tiers.push(parsed.glbTokens);
+  if (parsed.glcTokens.length) tiers.push(parsed.glcTokens);
+
+  const colCount = tiers.reduce((acc, row) => Math.max(acc, row.length), 0);
+  const colWidths = Array.from({ length: colCount }, (_, idx) => {
+    let maxW = 0;
+    for (const row of tiers) {
+      const w = visualDisplayWidth(row[idx] ?? '');
+      if (w > maxW) maxW = w;
+    }
+    return maxW;
+  });
+
+  const out: string[] = [];
+  if (showHeader && parsed.num) {
+    out.push(`[${parsed.num}]`);
+  }
+  const orig = parsed.ex || (parsed.glaTokens.length ? parsed.glaTokens.join('') : '');
+  if (orig) {
+    out.push(orig);
+  }
+  for (const row of tiers) {
+    out.push(
+      colWidths
+        .map((w, idx) => padVisualRight(row[idx] ?? '', w))
+        .join(gapSpaces)
+        .trimEnd(),
+    );
+  }
+  if (includeTranslation && parsed.ft) {
+    out.push(`譯文：${parsed.ft}`);
+  }
+  return out.join('\n');
+}
+
 export function parseGlossContentAll(raw: string): ParsedGloss[] {
   const lines = raw
     .replace(/\r\n/g, '\n')
@@ -336,6 +437,7 @@ function SingleGlossBlock({
   const [copied, setCopied] = useState(false);
   const [copiedTex, setCopiedTex] = useState(false);
   const [copiedTypst, setCopiedTypst] = useState(false);
+  const [copiedTxt, setCopiedTxt] = useState(false);
 
   const displayNum = exampleNumber ? formatExampleNum(exampleNumber) : parsed.num;
   const maxCols = Math.max(
@@ -361,6 +463,12 @@ function SingleGlossBlock({
     await navigator.clipboard.writeText(toTypstLeipzig(parsed, true));
     setCopiedTypst(true);
     setTimeout(() => setCopiedTypst(false), 1800);
+  };
+
+  const handleCopyTxt = async () => {
+    await navigator.clipboard.writeText(toAlignedPlainText(parsed));
+    setCopiedTxt(true);
+    setTimeout(() => setCopiedTxt(false), 1800);
   };
 
   const headingStyleNum = Boolean(displayNum && isHeadingStyleNum(displayNum));
@@ -441,6 +549,15 @@ function SingleGlossBlock({
           >
             {copiedTypst ? <Check className="w-3 h-3 text-emerald-500" /> : <FileCode className="w-3 h-3" />}
             <span>{copiedTypst ? '已複製' : 'Typst'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleCopyTxt()}
+            className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 cursor-pointer whitespace-nowrap"
+            title="複製空格排版對齊純文字（原文／分詞／IPA／字義）"
+          >
+            {copiedTxt ? <Check className="w-3 h-3 text-emerald-500" /> : <FileText className="w-3 h-3" />}
+            <span>{copiedTxt ? '已複製' : 'TXT'}</span>
           </button>
         </div>
       </div>
