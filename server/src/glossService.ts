@@ -27,6 +27,10 @@ import {
   streamOpenAiCompatChat,
 } from './openaiCompatService.js';
 import { getSettings, resolveApiKey } from './storage.js';
+import {
+  buildTangutRagCard,
+  repairTangutGlbDeterministic,
+} from './tangutRagGrounding.js';
 import { sanitizeThinkingLevelForModel } from './thinkingRouter.js';
 import { recordUsage } from './usageService.js';
 
@@ -902,6 +906,16 @@ Spec:
   ) {
     blocks.push(`【轉寫參考】\n${params.pre.transliteration.trim()}`);
   }
+  if (script === 'tangut') {
+    const ragCard = buildTangutRagCard(canonicalText);
+    if (ragCard) {
+      blocks.push(
+        isEn
+          ? `${ragCard}\n(Strict Anti-Hallucination Rule: Ground all Tangut GX2024.11 phonology, Buddhist terms, and verb stems strictly in this reference card; never fabricate unprovided Tibetan/Sanskrit parallels or catalog IDs; mark uncertain readings [存疑].)`
+          : `${ragCard}\n（嚴格反幻覺紀律：所有擬音、佛學專名與動詞詞幹請優先忠實依據上述卡片進行語境消歧；嚴禁憑空捏造未提供的藏文／梵文平行本或 Unicode／李範文編號；不確定處請標記 [存疑]。）`,
+      );
+    }
+  }
   if (params.pre.tangutHints) {
     blocks.push(
       isEn
@@ -1065,8 +1079,9 @@ export async function streamGenerateLeipzigGloss(params: {
 
       if (allSentences.length > 0) {
         const applied = applyVerifiedTermOverridesToSentences(allSentences, verifiedOverrides);
-        const md = compileLeipzigSentencesToMarkdown(applied.sentences);
-        if (hasSufficientScriptCoverage(targetText, applied.sentences, 'tangut')) {
+        const repaired = repairTangutGlbDeterministic(applied.sentences);
+        const md = compileLeipzigSentencesToMarkdown(repaired.sentences);
+        if (hasSufficientScriptCoverage(targetText, repaired.sentences, 'tangut')) {
           storeGlossCache({
             key: cacheKey,
             lang: 'tangut',
@@ -1074,20 +1089,22 @@ export async function streamGenerateLeipzigGloss(params: {
             engine: detectedEngine,
             textSnippet: targetText.slice(0, 120),
             markdown: md,
-            sentences: applied.sentences,
+            sentences: repaired.sentences,
             detectedScript: 'tangut',
             updatedAt: new Date().toISOString(),
           });
         }
         const overrideSuffix =
           applied.appliedCount > 0 ? ` · 已套用 ${applied.appliedCount} 處個人審定詞彙` : '';
+        const repairSuffix =
+          repaired.repairedTokens > 0 ? ` · 已校核修復 ${repaired.repairedTokens} 處 GX2024 擬音` : '';
         params.onStatus?.(
-          `✓ 本地西夏語 NLP 模型完成（${detectedEngine}${overrideSuffix} · 0 Token）`,
+          `✓ 本地西夏語 NLP 模型完成（${detectedEngine}${overrideSuffix}${repairSuffix} · 0 Token）`,
         );
         params.onTextDelta?.(md);
         return {
           markdown: md,
-          sentences: applied.sentences,
+          sentences: repaired.sentences,
           detectedScript: 'tangut',
           engineUsed: 'local-tangut-glosser',
           tokenUsage: { inputTokens: 0, outputTokens: 0, thoughtTokens: 0, totalTokens: 0 },
@@ -1129,9 +1146,13 @@ export async function streamGenerateLeipzigGloss(params: {
     if (parsed.sentences.length === 0) {
       throw new Error('模型未輸出有效的萊比錫 \\gla / \\glb / \\glc 結構，請重試。');
     }
+    const finalSentences =
+      pre.script === 'tangut'
+        ? repairTangutGlbDeterministic(parsed.sentences).sentences
+        : parsed.sentences;
     const syntaxNote = params.includeSyntaxNote && parsed.syntaxNote ? parsed.syntaxNote : undefined;
-    const markdown = compileLeipzigSentencesToMarkdown(parsed.sentences, syntaxNote);
-    if (hasSufficientScriptCoverage(pre.normalized || raw, parsed.sentences, pre.script)) {
+    const markdown = compileLeipzigSentencesToMarkdown(finalSentences, syntaxNote);
+    if (hasSufficientScriptCoverage(pre.normalized || raw, finalSentences, pre.script)) {
       storeGlossCache({
         key: cacheKey,
         lang: pre.script,
@@ -1139,7 +1160,7 @@ export async function streamGenerateLeipzigGloss(params: {
         engine: `${res.provider}:${res.modelUsed}`,
         textSnippet: (pre.normalized || raw).slice(0, 120),
         markdown,
-        sentences: parsed.sentences,
+        sentences: finalSentences,
         syntaxNote,
         detectedScript: pre.script,
         updatedAt: new Date().toISOString(),
@@ -1147,7 +1168,7 @@ export async function streamGenerateLeipzigGloss(params: {
     }
     return {
       markdown,
-      sentences: parsed.sentences,
+      sentences: finalSentences,
       syntaxNote,
       detectedScript: pre.script,
       engineUsed: 'openai-compat',
@@ -1192,9 +1213,13 @@ export async function streamGenerateLeipzigGloss(params: {
 
       const parsed = parseGlossBlocksFromOutput(cliRes.text);
       if (parsed.sentences.length > 0) {
+        const finalSentences =
+          pre.script === 'tangut'
+            ? repairTangutGlbDeterministic(parsed.sentences).sentences
+            : parsed.sentences;
         const syntaxNote = params.includeSyntaxNote && parsed.syntaxNote ? parsed.syntaxNote : undefined;
-        const markdown = compileLeipzigSentencesToMarkdown(parsed.sentences, syntaxNote);
-        if (hasSufficientScriptCoverage(pre.normalized || raw, parsed.sentences, pre.script)) {
+        const markdown = compileLeipzigSentencesToMarkdown(finalSentences, syntaxNote);
+        if (hasSufficientScriptCoverage(pre.normalized || raw, finalSentences, pre.script)) {
           storeGlossCache({
             key: cacheKey,
             lang: pre.script,
@@ -1202,7 +1227,7 @@ export async function streamGenerateLeipzigGloss(params: {
             engine: `${cliRes.engine}:${requestedAgyModel}`,
             textSnippet: (pre.normalized || raw).slice(0, 120),
             markdown,
-            sentences: parsed.sentences,
+            sentences: finalSentences,
             syntaxNote,
             detectedScript: pre.script,
             updatedAt: new Date().toISOString(),
@@ -1210,7 +1235,7 @@ export async function streamGenerateLeipzigGloss(params: {
         }
         return {
           markdown,
-          sentences: parsed.sentences,
+          sentences: finalSentences,
           syntaxNote,
           detectedScript: pre.script,
           engineUsed: cliRes.engine,
@@ -1295,10 +1320,14 @@ export async function streamGenerateLeipzigGloss(params: {
     throw new Error('模型未輸出有效的萊比錫 \\gla / \\glb / \\glc 結構，請重試。');
   }
 
+  const finalSentences =
+    pre.script === 'tangut'
+      ? repairTangutGlbDeterministic(parsed.sentences).sentences
+      : parsed.sentences;
   const syntaxNote = params.includeSyntaxNote && parsed.syntaxNote ? parsed.syntaxNote : undefined;
-  const markdown = compileLeipzigSentencesToMarkdown(parsed.sentences, syntaxNote);
+  const markdown = compileLeipzigSentencesToMarkdown(finalSentences, syntaxNote);
 
-  if (hasSufficientScriptCoverage(pre.normalized || raw, parsed.sentences, pre.script)) {
+  if (hasSufficientScriptCoverage(pre.normalized || raw, finalSentences, pre.script)) {
     storeGlossCache({
       key: cacheKey,
       lang: pre.script,
@@ -1306,7 +1335,7 @@ export async function streamGenerateLeipzigGloss(params: {
       engine: `gemini-api:${model}`,
       textSnippet: (pre.normalized || raw).slice(0, 120),
       markdown,
-      sentences: parsed.sentences,
+      sentences: finalSentences,
       syntaxNote,
       detectedScript: pre.script,
       updatedAt: new Date().toISOString(),
@@ -1315,7 +1344,7 @@ export async function streamGenerateLeipzigGloss(params: {
 
   return {
     markdown,
-    sentences: parsed.sentences,
+    sentences: finalSentences,
     syntaxNote,
     detectedScript: pre.script,
     engineUsed: 'gemini-api',
