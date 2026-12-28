@@ -616,7 +616,8 @@ export async function testOpenAiCompatConnection(params: {
       },
       body: JSON.stringify({
         model,
-        max_tokens: 16,
+        max_tokens: 32,
+        ...(isLocal ? { reasoning_effort: 'none' } : {}),
         messages: [{ role: 'user', content: 'Reply OK' }],
       }),
     });
@@ -632,8 +633,11 @@ export async function testOpenAiCompatConnection(params: {
         message: `HTTP ${resp.status}: ${txt.slice(0, 180) || resp.statusText}`,
       };
     }
-    const json = (await resp.json()) as { choices?: Array<{ message?: { content?: string } }> };
-    const reply = json.choices?.[0]?.message?.content?.trim() || 'OK';
+    const json = (await resp.json()) as {
+      choices?: Array<{ message?: { content?: string; reasoning?: string; reasoning_content?: string } }>;
+    };
+    const msg = json.choices?.[0]?.message;
+    const reply = msg?.content?.trim() || msg?.reasoning?.trim() || msg?.reasoning_content?.trim() || 'OK';
     return {
       ok: true,
       provider: params.provider,
