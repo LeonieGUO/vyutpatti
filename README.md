@@ -163,7 +163,7 @@ Vyutpatti runs natively on **macOS, Windows (10/11), and Linux** with zero nativ
 
 ### Prerequisites
 - **Node.js `>= 22.13`** (LTS or Node 24+) — provides built-in `node:sqlite` + FTS5 (no C++ compiler or `node-gyp` needed).
-- **Python 3** *(optional)* — only needed for local transliteration helpers, `Vyutpatti-Tangut-OCR v4.4` / Dual-Engine Collation ONNX runtime, or local MLX/dictionary scripts.
+- **Python 3** *(optional)* — only needed for local transliteration helpers, `Vyutpatti-Tangut-OCR v4.5` / Dual-Engine Collation ONNX runtime, or local MLX/dictionary scripts.
 
 ### Local Setup
 ```bash
@@ -532,12 +532,12 @@ vyutpatti/
 | 舊版 32×32 正向拉伸模板（3 留一字體） | 26.3% | 53.8% | 68.8% |
 | **Vyutpatti `v2` Inverse-NLN＋中軸骨架（四模態＋RRF）** | **50.0%** | **81.3%** | **93.8%** |
 
-### 2. 純自研西夏文 OCR 套件（`Vyutpatti-Tangut-OCR v4.4`）與旗艦 `DocVLM-7B-v3`
-獨立 MIT 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **純 CPU INT8 ONNX 權重（~266.3 MB，~0.29 秒冷啟動）**：**[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)** · **整頁 GPU DocVLM-7B**：**[XiajieGuo/vyutpatti-tangut-docvlm-7b-v3](https://huggingface.co/XiajieGuo/vyutpatti-tangut-docvlm-7b-v3)**。100% 從零訓練、零第三方西夏文 OCR 依賴，**v4.4** 採用三分支雙文字三級級聯架構：新增擴詞表橫排夏漢專精 **`Line-H-v4.4`**（17,253 詞表、`MAX_W=2048`、31 個簡繁中文字體面，將現代排印漢文推升至 **`96.10%`**），結合 **`Line-Historical-V-v4.3`**、**`HanGlyph-v4.3`**（留出真實 MTHv2 Top-1 **`98.64%`**）、**7.15 MB 古籍漢文 5-gram LM** 與 **`Line-v3.3`**（7 模態零退化），並於 Vyutpatti 標註工作台與「圖版對校」內建**雙引擎西夏文機器校勘台**（`Vyutpatti v4.4 × tangut-mixocr`）：
+### 2. 純自研西夏文 OCR 套件（`Vyutpatti-Tangut-OCR v4.5`）與旗艦 `DocVLM-7B-v3`
+獨立 MIT 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **純 CPU INT8 ONNX 權重（~266.3 MB，~0.29 秒冷啟動）**：**[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)** · **整頁 GPU DocVLM-7B**：**[XiajieGuo/vyutpatti-tangut-docvlm-7b-v3](https://huggingface.co/XiajieGuo/vyutpatti-tangut-docvlm-7b-v3)**。100% 從零訓練、零第三方西夏文 OCR 依賴，**v4.5** 採用三分支雙文字三級級聯架構：升級豎排歷史刻本 **`Line-Historical-V-v4.5`**（新增 42,563 條真實 MTHv2 1–5 字古籍短行刻本漢字切塊＋44,928 列完整 MTHv2 古籍漢文＋12,791 真實 12 世紀西夏雕版字，將 `luo_glossary` 漢文推破 **`80.23%`**、`zzz_wb` 推升至 **`91.60%` 西夏 / `64.10%` 漢文**、`jinglu` **`95.22%`**、`luo_preface` **`95.16%`**、`jingang` **`94.43%`**），搭配擴詞表橫排夏漢專精 **`Line-H-v4.4`**（17,253 詞表、`MAX_W=2048`、`zzz_typeset` 漢文 **`96.10%`**）、**`HanGlyph-v4.3`**（留出真實 MTHv2 Top-1 **`98.64%`**）、**7.15 MB 古籍漢文 5-gram LM** 與 **`Line-v3.3`**（7 模態零退化），並於 Vyutpatti 標註工作台與「圖版對校」內建**雙引擎西夏文機器校勘台**（`Vyutpatti v4.5 × tangut-mixocr`）：
 
 | 純自研模組／功能 | 規格與留出盲測集 | 實測結果 |
 | --- | --- | ---: |
-| **`Vyutpatti-Line-H-v4.4` + `Line-Historical-V-v4.3` + `HanGlyph-v4.3`**（45.8 + 48.7 + 36.8 MB INT8 ONNX + 7.15 MB 漢文 5-gram LM） | 嚴格零洩漏 `FlagRain/TangutOCR-Bench` 三分支雙文字三級級聯（6,176 西夏＋10,600+ 漢字） | **豎排西夏宏平均 `86.98%`（+44.59 pts）** · **漢文合併 `86.12%`（+46.28 pts）** · **總 CER `13.94%`** · **整行完全一致 `40.62%`** · **`zzz_typeset 98.02%/96.10%` / `luo_preface 93.95%` / `jinglu 93.36%` / `suijin741 70.60%`** · **邊框誤報 `0.00%`** |
+| **`Vyutpatti-Line-Historical-V-v4.5` + `Line-H-v4.4` + `HanGlyph-v4.3`**（48.7 + 45.8 + 36.8 MB INT8 ONNX + 7.15 MB 漢文 5-gram LM） | 嚴格零洩漏 `FlagRain/TangutOCR-Bench` 三分支雙文字三級級聯（6,176 西夏＋10,600+ 漢字） | **豎排西夏宏平均 `88.33%`（+45.94 pts）** · **漢文合併 `88.33%`（+48.49 pts）** · **總 CER `12.77%`** · **整行完全一致 `47.74%`** · **`zzz_typeset 98.02%/96.10%` / `jinglu 95.22%` / `luo_preface 95.16%` / `jingang 94.43%` / `zzz_wb 91.60%/64.10%` / `luo_glossary 89.52%/80.23%`** · **邊框誤報 `0.00%`** |
 | **`Vyutpatti-Glyph-v4.2`**（73.5 MB INT8 ONNX，6,176 字＋402 IDS，12.8k 真實 12 世紀西夏雕版實訓） | 未見 12 世紀雕版葉（1,355 字）· 盲測 `Tang. 5116`（848 字，純視覺 CPU） | **未見雕版 `93.58%` Top-1 / `99.41%` Top-24** · **盲測 `Tang. 5116` `60.73%` Top-1 / `89.27%` Top-24** |
 | **`Vyutpatti-Line-v3.3`**（19.5 MB INT8 ONNX，7 模態 Real-PDF SVTR-CTC） | 學術論文 PDF 與抗框線負樣本拒識（CPU 8–32 ms） | **韻部 0.00% / IAST 0.06% / IPA 1.08% CER** · **負樣本誤報 0.42%** |
 | **`Vyutpatti-BiLM-v4`**（26.9 MB CPU：6 層 13.08M INT8＋5-gram，65.2 萬字零洩漏語料） | 驗證困惑度與原生殘字 `□` 補全 | **PPL `35.07`**（原 `40.18`）· **三級級聯＋雙輪完形重排** |
