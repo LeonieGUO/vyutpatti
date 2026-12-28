@@ -397,7 +397,7 @@ export function SettingsModal({
                   { id: 'zhipu' as const, label: '智譜清言 GLM', region: 'china' as const, defaultBaseUrl: 'https://open.bigmodel.cn/api/paas/v4', defaultModel: 'glm-4-plus', models: [], consoleUrl: 'https://open.bigmodel.cn/finance/overview', consoleLabel: '智譜', currency: 'CNY' as const, labelEn: 'Zhipu GLM' },
                   { id: 'moonshot' as const, label: 'Kimi / Moonshot', region: 'china' as const, defaultBaseUrl: 'https://api.moonshot.cn/v1', defaultModel: 'kimi-k2-0711-preview', models: [], consoleUrl: 'https://platform.moonshot.cn/console/account', consoleLabel: 'Moonshot', currency: 'CNY' as const, labelEn: 'Kimi' },
                   { id: 'volcengine' as const, label: '火山方舟 · 豆包', region: 'china' as const, defaultBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3', defaultModel: 'doubao-1-5-pro-32k-250115', models: [], consoleUrl: 'https://console.volcengine.com/ark', consoleLabel: '火山方舟', currency: 'CNY' as const, labelEn: 'Doubao' },
-                  { id: 'custom_openai' as const, label: '自訂 OpenAI / Ollama', region: 'custom' as const, defaultBaseUrl: 'http://127.0.0.1:11434/v1', defaultModel: 'qwen2.5:14b', models: [], consoleUrl: '', consoleLabel: '自訂', currency: 'CNY' as const, labelEn: 'Custom OpenAI' },
+                  { id: 'custom_openai' as const, label: '自訂 OpenAI / Ollama', region: 'custom' as const, defaultBaseUrl: 'http://127.0.0.1:11434/v1', defaultModel: 'gemma4:e2b-it-q4_K_M', models: [], consoleUrl: '', consoleLabel: '自訂', currency: 'CNY' as const, labelEn: 'Custom OpenAI' },
                 ]
               ).map((p) => {
                 const active = aiProvider === p.id;

@@ -124,9 +124,9 @@ export const AI_PROVIDER_PRESETS: AiProviderPreset[] = [
     labelEn: 'Custom OpenAI-Compatible (Relay / Ollama)',
     region: 'custom',
     defaultBaseUrl: 'http://127.0.0.1:11434/v1',
-    defaultModel: 'qwen2.5:14b',
+    defaultModel: 'gemma4:e2b-it-q4_K_M',
     models: [
-      { id: 'qwen2.5:14b', label: '自訂模型（請於下方直接輸入模型 ID）', desc: '相容 OneAPI / NewAPI / SiliconFlow / OpenRouter / 本地 Ollama' },
+      { id: 'gemma4:e2b-it-q4_K_M', label: '自訂模型（請於下方直接輸入模型 ID）', desc: '相容 OneAPI / NewAPI / SiliconFlow / OpenRouter / 本地 Ollama' },
     ],
     consoleUrl: '',
     consoleLabel: '自訂控制台',
@@ -424,11 +424,14 @@ const DEFAULT_OLLAMA_BASE = 'http://127.0.0.1:11434';
 function pickPreferredOllamaModel(models: string[]): string | null {
   if (models.length === 0) return null;
   const preferredPatterns = [
+    /^gemma4:e4b/i,
+    /^gemma4:e2b/i,
+    /^gemma4/i,
+    /^gemma3/i,
     /^qwen2\.5:7b/i,
     /^qwen2\.5:14b/i,
     /^qwen3/i,
     /^qwen2\.5/i,
-    /^gemma3/i,
     /^deepseek-r1/i,
     /^llama3/i,
   ];
@@ -498,7 +501,7 @@ export async function streamLocalOllamaChat(params: {
     params.model?.trim();
 
   if (!chosenModel) {
-    throw new Error('本機 Ollama 尚未下載任何模型，請先執行 `ollama pull qwen2.5:7b`。');
+    throw new Error('本機 Ollama 尚未下載任何模型，請先執行 `ollama pull gemma4:e2b-it-q4_K_M`。');
   }
 
   const resp = await fetch(`${status.baseUrl}/v1/chat/completions`, {
@@ -551,13 +554,14 @@ export async function streamLocalOllamaChat(params: {
       try {
         const parsed = JSON.parse(payload) as {
           choices?: Array<{
-            delta?: { content?: string | null; reasoning_content?: string | null };
+            delta?: { content?: string | null; reasoning_content?: string | null; reasoning?: string | null };
           }>;
         };
         const delta = parsed.choices?.[0]?.delta;
-        if (delta?.reasoning_content) {
-          thoughtSummary += delta.reasoning_content;
-          params.onThoughtDelta?.(delta.reasoning_content);
+        const reasoningChunk = delta?.reasoning_content || delta?.reasoning;
+        if (reasoningChunk) {
+          thoughtSummary += reasoningChunk;
+          params.onThoughtDelta?.(reasoningChunk);
         }
         if (delta?.content) {
           fullText += delta.content;
