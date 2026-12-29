@@ -6,6 +6,12 @@ import {
   updateBuddhistOverlayEntry,
   type BuddhistVerificationStatus,
 } from '../buddhistProvenanceService.js';
+import {
+  loadVerbPrivateOverlay,
+  rebuildVerbPrivateOverlay,
+  updateVerbOverlayEntry,
+  type VerbVerificationStatus,
+} from '../verbProvenanceService.js';
 import { isLoopbackRemoteAddress } from '../security.js';
 import { addCorpusInterpretation, clearRuntimeGlossCache, deleteCorpusInterpretation, deleteGlossCorpusEntry, getGrammarKb, mergeGrammarRules, saveGlossBlocksToCorpus, saveGrammarKb, updateGlossCorpusEntry, type CorpusVerificationStatus, type GrammarLanguage, type InterpretationStance } from '../grammarKbService.js';
 import { getTangutCatalogMeta, searchTangutCatalog } from '../tangutCatalogService.js';
@@ -515,6 +521,66 @@ export function createTangutLexiconRouter(ctx: RouteContext): Router {
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? err.message : '更新本機審定狀態失敗。',
+      });
+    }
+  });
+
+  // --- Local-Only Private Tangut Verbinator Provenance & Verification Overlay ---
+  // Strictly isolated to local loopback desktop instances; NEVER exposed on Cloud Run or LAN peers.
+  router.get('/api/tangut-lexicon/verb-overlay', (req, res) => {
+    if (ctx.isCloudRun || !isLoopbackRemoteAddress(req.socket?.remoteAddress)) {
+      res.json({ available: false, reason: 'local_only' });
+      return;
+    }
+    try {
+      const overlay = loadVerbPrivateOverlay();
+      if (!overlay) {
+        res.json({ available: false, reason: 'not_built' });
+        return;
+      }
+      res.json({ available: true, overlay });
+    } catch (err) {
+      res.status(500).json({
+        available: false,
+        error: err instanceof Error ? err.message : '無法讀取本機動詞私有考據層。',
+      });
+    }
+  });
+
+  router.post('/api/tangut-lexicon/verb-overlay/rebuild', ctx.requireLocalHostAdmin, (_req, res) => {
+    try {
+      const overlay = rebuildVerbPrivateOverlay();
+      res.json({ available: true, overlay });
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : '重掃本機書庫動詞考據失敗。',
+      });
+    }
+  });
+
+  router.put('/api/tangut-lexicon/verb-overlay/entry', ctx.requireLocalHostAdmin, (req, res) => {
+    try {
+      const body = req.body || {};
+      const stemA = typeof body.stemA === 'string' ? body.stemA.trim() : '';
+      if (!stemA) {
+        res.status(400).json({ error: '缺少動詞詞幹（stemA）。' });
+        return;
+      }
+      const status =
+        body.status === 'verified' || body.status === 'scholarly' || body.status === 'draft'
+          ? (body.status as VerbVerificationStatus)
+          : undefined;
+      const result = updateVerbOverlayEntry({
+        stemA,
+        status,
+        resetManualStatus: Boolean(body.resetManualStatus),
+        manualNote: typeof body.manualNote === 'string' ? body.manualNote : undefined,
+        manualRef: typeof body.manualRef === 'string' ? body.manualRef : undefined,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : '更新本機動詞審定狀態失敗。',
       });
     }
   });

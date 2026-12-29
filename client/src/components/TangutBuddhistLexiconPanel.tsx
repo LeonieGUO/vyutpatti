@@ -115,7 +115,8 @@ export function TangutBuddhistEntryCard({
   const styleTone = STYLE_TONE[entry.st] || STYLE_TONE.general;
   const charLen = Array.from(entry.t).length;
   const overlayEntry = store?.privateOverlay?.entries?.[entry.t] || null;
-  const statusMeta = overlayEntry ? STATUS_BADGE_META[overlayEntry.status] : null;
+  const effectiveStatus = overlayEntry?.status || entry.status || null;
+  const statusMeta = effectiveStatus ? STATUS_BADGE_META[effectiveStatus] : null;
   const localExamples = overlayEntry?.privateExamples || [];
   const localProvenance = overlayEntry?.provenance || [];
   const totalExCount = (entry.ex ? 1 : 0) + localExamples.length;
@@ -209,12 +210,14 @@ export function TangutBuddhistEntryCard({
                 border: `1px solid ${statusMeta.border}`,
               }}
               title={
-                overlayEntry?.statusSource === 'manual'
-                  ? t('本機人工審定狀態（僅存本機）', 'Manually verified locally')
-                  : t('依本機語料與論文出處自動判級（僅存本機）', 'Auto-classified from local library')
+                overlayEntry
+                  ? overlayEntry.statusSource === 'manual'
+                    ? t('本機人工審定狀態（僅存本機）', 'Manually verified locally')
+                    : t('依本機語料與論文出處自動判級（僅存本機）', 'Auto-classified from local library')
+                  : t('公開版脫敏審定層級', 'Public neutral verification tier')
               }
             >
-              <Lock className="w-2.5 h-2.5 opacity-75" />
+              {overlayEntry && <Lock className="w-2.5 h-2.5 opacity-75" />}
               <span>{t(statusMeta.zh, statusMeta.en)}</span>
             </span>
           )}

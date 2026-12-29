@@ -34,6 +34,7 @@ export { renderToStaticMarkup } from 'react-dom/server';
 export { I18nProvider } from './src/i18n';
 export { TangutCorpusTierBadge, TangutCorpusTierNotice } from './src/components/TangutCorpusTierBadge';
 export { TangutBuddhistEntryCard } from './src/components/TangutBuddhistLexiconPanel';
+export { TangutVerbEntryCard } from './src/components/TangutVerbDictPanel';
 `;
 
 async function main() {
