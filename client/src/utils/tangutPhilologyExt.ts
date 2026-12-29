@@ -1,3 +1,5 @@
+import { webdataUrl } from '../generated/projectStats';
+
 export interface TangutPhilologyExtEntry {
   ch: string;
   gx: string;
@@ -78,7 +80,7 @@ export function loadTangutPhilologyExt(): Promise<TangutPhilologyExtStore | null
   if (cachedPromise) return cachedPromise;
   cachedPromise = (async () => {
     try {
-      const raw = (await fetchGzipJson('/webdata/tangut_philology_ext.json.gz?v=20261229b')) as {
+      const raw = (await fetchGzipJson(webdataUrl('tangut_philology_ext.json.gz'))) as {
         c?: Record<string, string[][]>;
         xiazangTib?: Record<string, { sof?: string; s?: Array<{ w: string; z: string }> }>;
         gong2025?: { r21_aw?: { examples?: Record<string, string> } };
