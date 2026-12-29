@@ -118,6 +118,13 @@ function validateBuddhistLexicon() {
     if (typeof e.freq !== 'number' || !Number.isFinite(e.freq) || e.freq < 0) {
       fail(`tangut_buddhist_lexicon.json[${e.t}]: invalid freq`);
     }
+    if (e.ex !== undefined) {
+      if (Array.isArray(e.ex) || typeof e.ex !== 'object' || !e.ex || typeof e.ex.tangut !== 'string' || !e.ex.tangut.trim()) {
+        fail(`tangut_buddhist_lexicon.json[${e.t}]: malformed ex field`);
+      } else if (typeof e.ex.chinese === 'string' && /[ \t]{3,}/.test(e.ex.chinese)) {
+        fail(`tangut_buddhist_lexicon.json[${e.t}]: multi-space alignment noise in ex.chinese`);
+      }
+    }
     if (typeof e.tib === 'string' && e.tib.trim()) withTib++;
     if (typeof e.skt === 'string' && e.skt.trim()) withSkt++;
   }
@@ -166,6 +173,13 @@ function validateVerbDict() {
       fail(`tangut_verb_dictionary.json[${e.a}]: invalid status "${e.status}"`);
     } else {
       statusCounts[e.status]++;
+    }
+    if (e.ex !== undefined) {
+      if (Array.isArray(e.ex) || typeof e.ex !== 'object' || !e.ex || typeof e.ex.tangut !== 'string' || !e.ex.tangut.trim()) {
+        fail(`tangut_verb_dictionary.json[${e.a}]: malformed ex field (must be object with tangut, not array)`);
+      } else if (typeof e.ex.chinese === 'string' && /[ \t]{3,}/.test(e.ex.chinese)) {
+        fail(`tangut_verb_dictionary.json[${e.a}]: multi-space alignment noise in ex.chinese`);
+      }
     }
   }
   if (!doc.freqBasis || typeof doc.freqBasis.zh !== 'string' || !doc.freqBasis.zh.trim()) {
