@@ -3,6 +3,7 @@ import {
   Check,
   Cloud,
   Copy,
+  Download,
   ExternalLink,
   FolderSync,
   Globe,
@@ -197,6 +198,49 @@ export function SettingsModal({
       setDirError(err instanceof Error ? err.message : '切換目錄失敗。');
     } finally {
       setSwitchingDir(false);
+    }
+  };
+
+  const [exportingBackup, setExportingBackup] = useState(false);
+
+  const handleDownloadBackupSnapshot = async () => {
+    if (exportingBackup) return;
+    setExportingBackup(true);
+    setDirError('');
+    setPurgeMsg('');
+    try {
+      const res = await fetch('/api/storage/backup-snapshot', { credentials: 'include' });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const cd = res.headers.get('content-disposition') || '';
+      const fnMatch = cd.match(/filename="([^"]+)"/);
+      const filename = fnMatch ? fnMatch[1] : 'vyutpatti-library-backup.zip';
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      const fileCount = res.headers.get('x-vyutpatti-backup-files') || '';
+      setPurgeMsg(
+        t(
+          `✓ 已匯出書庫快照備份 ${filename}${fileCount ? `（含 ${fileCount} 個檔案，API 金鑰與密碼已自動遮罩）` : ''}`,
+          `✓ Exported library snapshot ${filename}${fileCount ? ` (${fileCount} files; API keys & passwords redacted)` : ''}`,
+        ),
+      );
+    } catch (err) {
+      setDirError(
+        err instanceof Error
+          ? err.message
+          : t('匯出書庫備份失敗。', 'Failed to export library backup snapshot.'),
+      );
+    } finally {
+      setExportingBackup(false);
     }
   };
 
@@ -1327,6 +1371,28 @@ export function SettingsModal({
                     <div className="font-mono font-semibold mt-0.5">{formatBytes(storageInfo.pdfBytes)}</div>
                   </div>
                 </div>
+
+                <button
+                  type="button"
+                  disabled={exportingBackup}
+                  onClick={() => void handleDownloadBackupSnapshot()}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full border text-xs cursor-pointer hover:opacity-85 disabled:opacity-50"
+                  style={{
+                    backgroundColor: 'var(--bg-subtle)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <Download className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+                  <span>
+                    {exportingBackup
+                      ? t('正在打包書庫快照 (.zip)…', 'Packing library snapshot (.zip)…')
+                      : t(
+                          '一鍵匯出書庫快照備份 (.zip · 自動剝離 API 金鑰與密碼)',
+                          'Export Library Backup Snapshot (.zip · API keys & passwords redacted)',
+                        )}
+                  </span>
+                </button>
 
                 {storageInfo.completedPdfCount > 0 && (
                   <button

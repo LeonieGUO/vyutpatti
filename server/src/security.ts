@@ -598,3 +598,59 @@ export function createSlidingWindowRateLimiter(opts: {
     next();
   };
 }
+
+export interface StructuredRequestLogEntry {
+  ts: string;
+  level: 'info' | 'warn' | 'error';
+  method: string;
+  path: string;
+  status: number;
+  durationMs: number;
+}
+
+/**
+ * Lightweight structured JSON logger for API requests.
+ * Logs slow requests (`>= slowThresholdMs`) and `4xx`/`5xx` responses (or all API
+ * requests when `logAll` / `VYUTPATTI_LOG_ALL_REQUESTS=1` is set) without ever
+ * logging request bodies, query secrets, headers, or cookies.
+ */
+export function createStructuredRequestLogger(opts?: {
+  slowThresholdMs?: number;
+  logAll?: boolean;
+  sink?: (entry: StructuredRequestLogEntry) => void;
+}): RequestHandler {
+  const slowThresholdMs = opts?.slowThresholdMs ?? 500;
+  const logAll = opts?.logAll ?? process.env.VYUTPATTI_LOG_ALL_REQUESTS === '1';
+  const sink =
+    opts?.sink ||
+    ((entry: StructuredRequestLogEntry) => {
+      const line = JSON.stringify(entry);
+      if (entry.level === 'error') console.error(line);
+      else if (entry.level === 'warn') console.warn(line);
+      else console.log(line);
+    });
+
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.path.startsWith('/api/') || req.path === '/api/events') {
+      next();
+      return;
+    }
+    const startMs = Date.now();
+    res.on('finish', () => {
+      const durationMs = Date.now() - startMs;
+      const status = res.statusCode;
+      if (!logAll && status < 400 && durationMs < slowThresholdMs) return;
+      const level: StructuredRequestLogEntry['level'] =
+        status >= 500 ? 'error' : status >= 400 || durationMs >= slowThresholdMs ? 'warn' : 'info';
+      sink({
+        ts: new Date().toISOString(),
+        level,
+        method: req.method,
+        path: req.path,
+        status,
+        durationMs,
+      });
+    });
+    next();
+  };
+}
