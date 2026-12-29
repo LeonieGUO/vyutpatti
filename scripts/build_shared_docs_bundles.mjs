@@ -35,6 +35,12 @@ const BUNDLES = [
     outRel: 'docs/tangut-lexicon-core.js',
     globalName: '__VyutpattiLexiconCoreBundle',
   },
+  {
+    entryRel: 'shared/provenanceAndCitationDocsEntry.ts',
+    coreRel: 'shared/provenanceAndCitation.ts',
+    outRel: 'docs/vyutpatti-citation.js',
+    globalName: '__VyutpattiCitationBundle',
+  },
 ];
 
 async function buildBundle({ entryRel, coreRel, outRel, globalName }) {

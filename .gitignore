@@ -5,7 +5,9 @@ server/node_modules/
 
 # Build outputs
 client/dist/
+client/dist-static/
 server/dist/
+dist-datasets/
 *.tsbuildinfo
 
 # User personal data, library, API keys, notes & PDFs (NEVER COMMIT)

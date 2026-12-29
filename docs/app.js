@@ -1276,6 +1276,7 @@
             <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:${tm.bg};color:${tm.color};border:1px solid ${tm.border};">${esc(t(tm.zh, tm.en))}</span>
           </div>
           <div style="display:inline-flex;gap:4px;flex-shrink:0;">
+            ${renderCiteBtnHtml({ kind: 'verb', headword: e.b ? `${e.a}/${e.b}` : e.a })}
             <button type="button" class="mini-act" style="color:var(--accent);" data-vaction="lookup" data-varg="${esc(e.a)}">${esc(t('查辭書', 'Dict'))}</button>
             <button type="button" class="mini-act" data-vaction="copy" data-varg="${esc(e.a)}">${esc(t('複製', 'Copy'))}</button>
           </div>
@@ -1689,6 +1690,7 @@
             <span style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">${cLen}${esc(t('音節', ' syl'))}</span>
           </div>
           <div style="display:inline-flex;gap:4px;flex-shrink:0;">
+            ${renderCiteBtnHtml({ kind: 'buddhist', headword: e.t })}
             <button type="button" class="mini-act" style="color:var(--accent);" data-vaction="lookup" data-varg="${esc(e.t)}">${esc(t('查辭書', 'Dict'))}</button>
             <button type="button" class="mini-act" data-vaction="copy" data-varg="${esc(e.t)}">${esc(t('複製', 'Copy'))}</button>
           </div>
@@ -2207,13 +2209,36 @@
     if (inputEl && !presetQuery && !SELF_CONTAINED_MODES.includes(STATE.lexMode)) inputEl.focus();
   }
 
+  function buildOnlineCitationText(opts) {
+    if (window.VyutpattiCitation && typeof window.VyutpattiCitation.buildEntryCitation === 'function') {
+      const res = window.VyutpattiCitation.buildEntryCitation({
+        ...opts,
+        appVersion: (PROJECT_STATS && PROJECT_STATS.appVersion) || '1.55.0',
+      });
+      return {
+        stableId: res.stableId,
+        text: getLang() === 'en' ? res.plainTextEn : res.plainTextZh,
+      };
+    }
+    const label = [opts.headword, opts.title, opts.entryId, opts.page].filter(Boolean).join(' · ');
+    return {
+      stableId: `vyutpatti:${opts.kind || 'entry'}`,
+      text: `${label} — Vyutpatti (DOI: 10.5281/zenodo.25386035)`,
+    };
+  }
+
+  function renderCiteBtnHtml(opts) {
+    const c = buildOnlineCitationText(opts);
+    return `<button type="button" class="mini-act" title="${esc(t('複製條目引文', 'Copy entry citation') + ' · ' + c.stableId)}" onclick="window.VyutpattiWeb.copy('${escJsAttr(c.text)}', this)">${esc(t('複製引文', 'Cite'))}</button>`;
+  }
+
   function showScanToast(label) {
     const el = document.getElementById('lex-scan-toast');
     if (!el) return;
     el.style.display = 'block';
     el.innerHTML = `
       <div class="scan-toast">
-        <span>${esc(t('原書掃描圖頁（' + label + ' · 共 5,602 頁）受版權保護未內嵌於線上版，下載本機完整版 Vyutpatti 即可自行配置安裝原書掃描頁。', 'Original scanned pages (' + label + ') are copyright-protected and not bundled online; install the local Vyutpatti desktop app to configure your own local scans.'))}</span>
+        <span>${esc(t('原書掃描頁（' + label + '）受出版物版權保護，Vyutpatti 不公開分發掃描圖檔。若您合法持有原書並已自製本機 SQLite 掃描庫，請於本機完整版「設定 → 儲存空間」自行匯入查閱。', 'Original scanned pages (' + label + ') are copyright-protected and not distributed by Vyutpatti. Users who own legal copies may import their own local SQLite scan pack via Settings → Storage in the desktop app.'))}</span>
         <span style="display:inline-flex;gap:8px;align-items:center;">
           <a class="mini-act" style="color:var(--accent);" href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener">${esc(t('本機安裝 →', 'Local Setup →'))}</a>
           <button type="button" class="mini-act" onclick="document.getElementById('lex-scan-toast').style.display='none'">✕</button>
@@ -2263,8 +2288,8 @@
         <div class="han-ex-card">
           <div class="han-ex-top">
             <span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:7px;">
-              <span class="draft-badge" title="${esc(t('自動規則／詞典對齊預標註初稿，尚未經人工語文學審定', 'Automated rule-based dictionary pre-gloss draft (not human-verified)'))}">${esc(t('詞典預標註 Draft', 'Auto-Pre-Gloss Draft'))}</span>
-              <span style="font-size:11px;color:var(--text-muted);">${esc(t('自動規則初稿，尚未經人工語文學審定；下載本機版可自行校訂入庫', 'Auto rule-based draft, not human-verified; install desktop app to proofread & commit'))}</span>
+              <span class="draft-badge" title="${esc(t('機器自動預標註初稿（V4 MLX），尚未經人工語文學審定，引用前請人工核校', 'Machine-generated pre-gloss draft (V4 MLX); not human-verified'))}">${esc(t('機器預標註 Machine · V4 MLX', 'Machine · V4 MLX'))}</span>
+              <span style="font-size:11px;color:var(--text-muted);">${esc(t('自動模型初稿，尚未經人工語文學審定；下載本機版可自行校訂入庫', 'Machine draft, not human-verified; install desktop app to proofread & commit'))}</span>
               ${cit ? `<span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(cit)}</span>${renderTierBadgeHtml(classifyTangutTier(cit, false), true)}` : ''}
             </span>
             <span style="display:inline-flex;align-items:center;gap:4px;">
@@ -2416,6 +2441,7 @@
             ${vbs.map((b) => `<span class="han-verify-badge">${esc(b)}</span>`).join('')}
           </div>
           <div class="han-head-btns">
+            ${renderCiteBtnHtml({ kind: 'han', headword: hw, entryId: rec.kls || hw, page: rec.sp || hanScan || '' })}
             ${isHead ? `<button type="button" class="pill-sim" onclick="window.VyutpattiWeb.findSimilar('${escJsAttr(hw)}')">${ICONS.shapes}<span>${esc(t('形近字', 'Similar'))}</span></button>` : ''}
             ${isHead && STATE.cache.wenhai && STATE.cache.wenhai.byChar.has(hw) ? `<button type="button" class="pill-wenhai" onclick="window.VyutpattiWeb.openWenhai('${escJsAttr(hw)}')" title="${esc(t('於《文海》刻本影印定位此字', 'Open in Wenhai facsimile viewer'))}">${ICONS.scroll}<span>${esc(t('文海 ', 'Wenhai '))}${esc(STATE.cache.wenhai.byChar.get(hw).ref)}</span></button>` : ''}
             ${hanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('${escJsAttr(t('韓小忙 ', 'Han '))}${esc(hanScan)}')">${ICONS.fileImage}<span>${esc(t('韓小忙 ', 'Han '))}${esc(hanScan + hanExtra)}</span></button>` : ''}
@@ -2447,8 +2473,10 @@
             ${renderSpeakBtnHtml(hw, '', { compact: true, label: t('朗讀', 'Speak') })}
             ${li.ln ? `<span class="micro-badge">LFW ${esc(li.ln)}</span>` : ''}
             ${li.fc ? `<span class="micro-badge">${esc(t('四角', '4C'))} ${esc(li.fc)}</span>` : ''}
+            <span class="draft-badge" title="${esc(t('機器 OCR 辨識文本（未經逐條人工校對；請以原書頁碼為準）', 'Machine OCR transcription (mixocr-v4.9); not human-proofread'))}">Machine · mixocr-v4.9</span>
           </div>
           <div class="han-head-btns">
+            ${renderCiteBtnHtml({ kind: 'li', headword: hw, entryId: li.ln ? 'L' + li.ln : hw, page: li.pg || '' })}
             ${STATE.cache.wenhai && STATE.cache.wenhai.byChar.has(hw) ? `<button type="button" class="pill-wenhai" onclick="window.VyutpattiWeb.openWenhai('${escJsAttr(hw)}')" title="${esc(t('於《文海》刻本影印定位此字', 'Open in Wenhai facsimile viewer'))}">${ICONS.scroll}<span>${esc(t('文海 ', 'Wenhai '))}${esc(STATE.cache.wenhai.byChar.get(hw).ref)}</span></button>` : ''}
             ${li.pg ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${escJsAttr(t('李範文 ', 'Li '))}${esc(li.pg)}')">${ICONS.fileImage}<span>${esc(t('李範文 ', 'Li '))}${esc(li.pg)}</span></button>` : ''}
           </div>
@@ -3721,6 +3749,7 @@
 
       const rightActsHtml = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
         ${sel.entry ? renderSpeakBtnHtml(sel.entry.char, '', { compact: true, label: t('朗讀', 'Speak') }) : ''}
+        ${sel.entry ? renderCiteBtnHtml({ kind: 'wenhai', headword: sel.entry.char, entryId: sel.ref, page: sel.ref }) : ''}
         ${sel.entry ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.lookup('${escJsAttr(sel.entry.char)}')">${esc(t('查綜合詞典 →', 'Open in Lexicon →'))}</button>` : ''}
         <a class="mini-act" style="text-decoration:none;" href="https://www.babelstone.co.uk/Tangut/WenhaiLookup.html?wh=${encodeURIComponent(sel.ref)}" target="_blank" rel="noopener noreferrer">BabelStone 文海 ↗</a>
         ${sel.entry ? `<a class="mini-act" style="text-decoration:none;" href="https://www.babelstone.co.uk/Tangut/TongyinLookup.html?lfw=${sel.entry.lfw}" target="_blank" rel="noopener noreferrer">BabelStone 同音 ↗</a>` : ''}
@@ -4812,6 +4841,7 @@
               <svg class="ui-ico ui-ico-md" style="color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg>
               <h3>${esc(bTitle)}</h3>
               ${book.tangutTitle ? `<span class="ab-txg-badge">${esc(book.tangutTitle)}</span>` : ''}
+              <span class="draft-badge" title="${esc(bid === 'leilin' ? t('機器預標註數位展演本（V4 + 現代漢語，部分行目尚未經逐字人工審定）', 'Machine-glossed vertical edition (V4 + Modern Chinese); verify against primary witness before citing') : t('本豎排古籍由機器 OCR + 自動萊比錫預標註生成，尚未經人工語文學審校，僅供流程展示', 'Machine-OCR & Machine-glossed showcase edition (not human-proofread)'))}">${esc(bid === 'leilin' ? t('機器預標註 Machine · V4 Draft', 'Machine · V4 Draft') : t('機器辨識與預標註 Machine · OCR + V4 Draft', 'Machine · OCR + V4 Draft'))}</span>
               <span class="ab-meta-badge">${esc(t('右起豎排 · 筒子頁古籍版式 · 共 ' + book.folios.length + ' 葉', 'Vertical RTL Woodblock Spread · ' + book.folios.length + ' Folios'))}</span>
             </div>
             <p class="ab-sub">${esc(bSub)}${isEn ? ' (' : '（'}${esc(t('點擊任一豎欄即可定位下方對應之萊比錫標註', 'Click any vertical column to focus its Leipzig gloss below'))}${isEn ? ')' : '）'}</p>
@@ -5324,7 +5354,14 @@
         const srcBadge = srcInfo ? `<span class="cat-src-badge">${esc(t(srcInfo.shortZh, srcInfo.shortEn))}</span>` : '';
         const citParts = [item.call, item.tTitle, item.title].filter(Boolean).join(' ');
         const metaParts = [item.colName, item.vpg, item.xref, item.src === 'zhang2024' && item.cpg ? '張恩輔《存世西夏及黑水城文獻總目録》2024版 p. ' + item.cpg : ''].filter(Boolean);
-        const cit = `${citParts}（${metaParts.join('；')}）`;
+        const catCite = buildOnlineCitationText({
+          kind: 'catalog',
+          entryId: item.call || item.id,
+          title: item.title || item.tTitle || item.call,
+          page: item.cpg ? String(item.cpg) : item.vpg || '',
+          sourceLabel: item.colName,
+        });
+        const cit = `${citParts}（${metaParts.join('；')}） [${catCite.stableId}]`;
         const linksHtml = [
           item.idpUrl ? `<a class="cat-out-link" href="${esc(item.idpUrl)}" target="_blank" rel="noopener">IDP ↗</a>` : '',
           item.eapUrl ? `<a class="cat-out-link" href="${esc(item.eapUrl)}" target="_blank" rel="noopener">EAP140 ↗</a>` : '',

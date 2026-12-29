@@ -16,7 +16,7 @@ import {
 import { isLoopbackRemoteAddress } from '../security.js';
 import { addCorpusInterpretation, clearRuntimeGlossCache, deleteCorpusInterpretation, deleteGlossCorpusEntry, getGrammarKb, mergeGrammarRules, saveGlossBlocksToCorpus, saveGrammarKb, updateGlossCorpusEntry, type CorpusVerificationStatus, type GrammarLanguage, type InterpretationStance } from '../grammarKbService.js';
 import { getTangutCatalogMeta, searchTangutCatalog } from '../tangutCatalogService.js';
-import { ensureTangutDictionariesBootstrapped, getHanXiaomangPagePng, getLiFanwenPagePng, getTangutDictBootstrapStatus, getTangutDictMeta, lookupTangutLexicon, searchTangutDictEntries, searchTangutDictExamples, stepHanXiaomangPage } from '../tangutDictService.js';
+import { ensureTangutDictionariesBootstrapped, getHanXiaomangPagePng, getLiFanwenPagePng, getTangutDictBootstrapStatus, getTangutDictMeta, importLocalDictionaryScanPack, lookupTangutLexicon, searchTangutDictEntries, searchTangutDictExamples, stepHanXiaomangPage } from '../tangutDictService.js';
 import { findSimilarTangutGlyphs, getTangutCangjieRoots, listTangutRadicals, queryTangutIme, searchTangutByChineseMeaning, searchTangutByRadicals, type TangutImeMode } from '../tangutImeService.js';
 import { getSettings } from '../storage.js';
 import { notifyDataChanged, scheduleQuietCloudPush } from '../syncService.js';
@@ -122,6 +122,34 @@ export function createTangutLexiconRouter(ctx: RouteContext): Router {
     void ensureTangutDictionariesBootstrapped({ textOnly, force: true });
     res.json(getTangutDictBootstrapStatus());
   });
+
+  // --- User-Supplied Local Dictionary Scan Pack Import (Copyright-Safe Local Only) ---
+  router.post(
+    '/api/tangut-lexicon/import-scan-db',
+    ctx.requireLocalHostAdmin,
+    ctx.upload.single('file'),
+    (req, res) => {
+      try {
+        const rawDict = String(req.body?.dict || req.query?.dict || '').trim().toLowerCase();
+        if (rawDict !== 'han' && rawDict !== 'li') {
+          res.status(400).json({ error: 'dict 參數必須為 "han" 或 "li"。' });
+          return;
+        }
+        const sourcePath = typeof req.body?.sourcePath === 'string' ? req.body.sourcePath.trim() : '';
+        const buffer = req.file?.buffer;
+        const result = importLocalDictionaryScanPack({
+          dict: rawDict,
+          sourcePath: sourcePath || undefined,
+          buffer,
+        });
+        res.json({ ok: true, ...result });
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : '本機辭書掃描圖庫匯入失敗。',
+        });
+      }
+    },
+  );
 
   // --- Zhang Enfu (2024) Extant Tangut & Khara-Khoto Manuscript Catalog ---
   router.get('/api/tangut-catalog/meta', (_req, res) => {
