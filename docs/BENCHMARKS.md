@@ -80,11 +80,11 @@ curl -F "file=@folio.png" -F "mode=dual" http://127.0.0.1:3188/api/gloss/ocr-col
 | 舊版 32×32 正向拉伸模板（3 留一字體） | 26.3% | 53.8% | 68.8% |
 | **Vyutpatti `v2` Inverse-NLN＋中軸骨架（四模態＋RRF）** | **50.0%** | **81.3%** | **93.8%** |
 
-### 2. 純自研西夏文 OCR 套件（`Vyutpatti-Tangut-OCR v4.7`）與旗艦 `DocVLM-7B-v3`
+### 2. 西夏文 OCR 套件（`Vyutpatti-Tangut-OCR v4.7`）與旗艦 `DocVLM-7B-v3`
 
 獨立 MIT 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **純 CPU INT8 ONNX 權重（~314.5 MB，~0.35 秒冷啟動）**：**[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)** · **整頁 GPU DocVLM-7B**：**[XiajieGuo/vyutpatti-tangut-docvlm-7b-v3](https://huggingface.co/XiajieGuo/vyutpatti-tangut-docvlm-7b-v3)**。
 
-| 純自研模組／功能 | 規格與留出盲測集 | 實測結果 |
+| 模組／功能 | 規格與留出盲測集 | 實測結果 |
 | --- | --- | ---: |
 | **`Vyutpatti-Line-Historical-V-v4.7` + `Line-Manuscript-V-v4.7` + `Line-H-v4.7` + `HanGlyph-v4.4`** | `FlagRain/TangutOCR-Bench` **全集 8,675 行**無幀移字級專家融合三級級聯（6,176 西夏＋11,700 刻本漢字＋西里爾＋檢索符號） | **全集 8,675 行總 CER `10.20%`**（`-3.40 pts` vs v4.6） · **整行完全一致 `70.21%`** · **豎排西夏宏平均 `92.57%`** · **合併漢字 `82.77%`** · **`zzz_typeset 3.52% CER (82.6% 精確)` / `jinglu 97.86%` / `jingang 96.63%`** · **邊框誤報 `0.00%`** |
 | **`Vyutpatti-Glyph-v4.2`**（73.5 MB INT8 ONNX，6,176 字＋402 IDS，12.8k 真實 12 世紀西夏雕版實訓） | 未見 12 世紀雕版葉（1,355 字）· 盲測 `Tang. 5116`（848 字，純視覺 CPU） | **未見雕版 `93.58%` Top-1 / `99.41%` Top-24** · **盲測 `Tang. 5116` `60.73%` Top-1 / `89.27%` Top-24** |

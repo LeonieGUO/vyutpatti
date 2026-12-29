@@ -902,7 +902,7 @@ def run_dual_collation(
         f"雙引擎機器校勘（Vyutpatti-Tangut-OCR {v3_ver} × tangut-mixocr {mix_name}）"
         if dual_active
         else (
-            f"Vyutpatti-Tangut-OCR {v3_ver}（純自研 ONNX）"
+            f"Vyutpatti-Tangut-OCR {v3_ver}（ONNX）"
             if v3_eng is not None
             else f"tangut-mixocr（{mix_name}）"
         )
