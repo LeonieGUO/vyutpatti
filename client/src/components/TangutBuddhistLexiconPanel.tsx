@@ -292,8 +292,12 @@ export function TangutBuddhistLexiconPanel({
     }
   }, [initialQuery]);
 
+  const hasActiveSearch = Boolean(
+    query.trim() || styleFilter !== 'all' || catFilter !== 'all' || lenFilter !== 'all',
+  );
+
   const filtered = useMemo(() => {
-    if (!store) return [];
+    if (!store || !hasActiveSearch) return [];
     const q = query.trim();
     const qZh = normalizeChineseQuery(q);
     const qPhon = normalizeAsciiPhon(q);
@@ -335,7 +339,7 @@ export function TangutBuddhistLexiconPanel({
       out.sort((a, b) => b.score - a.score);
     }
     return out.map((x) => x.entry);
-  }, [store, query, styleFilter, catFilter, lenFilter]);
+  }, [store, hasActiveSearch, query, styleFilter, catFilter, lenFilter]);
 
   if (!store) {
     return (
@@ -546,82 +550,84 @@ export function TangutBuddhistLexiconPanel({
         </div>
       </div>
 
-      {/* Results Count */}
-      <div className="flex items-center justify-between text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
-        <span>
-          {t(`符合條件的佛教詞條：${filtered.length} 條`, `Matching Buddhist entries: ${filtered.length}`)}
-        </span>
-        {(query || styleFilter !== 'all' || catFilter !== 'all' || lenFilter !== 'all') && (
-          <button
-            type="button"
-            onClick={() => {
-              setQuery('');
-              setStyleFilter('all');
-              setCatFilter('all');
-              setLenFilter('all');
-            }}
-            className="underline cursor-pointer"
-            style={{ color: 'var(--accent)' }}
-          >
-            {t('重設篩選', 'Reset filters')}
-          </button>
-        )}
-      </div>
-
-      {/* Entry Cards Grid */}
-      {visibleEntries.length === 0 ? (
-        <div
-          className="rounded-xl p-8 text-center text-xs"
-          style={{
-            backgroundColor: 'rgba(255,255,255,0.02)',
-            border: '1px dashed var(--border-hairline)',
-            color: 'var(--text-muted)',
-          }}
-        >
-          {t('查無符合條件的西夏語佛教詞條，請嘗試更換關鍵字或重設篩選。', 'No matching Buddhist entries found.')}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          {visibleEntries.map((entry) => (
-            <TangutBuddhistEntryCard
-              key={entry.t}
-              entry={entry}
-              store={store}
-              onSelectPair={(pairTangut) => {
-                setQuery(pairTangut);
+      {/* Results Section — only rendered once the user searches or selects a filter */}
+      {hasActiveSearch && (
+        <>
+          <div className="flex items-center justify-between text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+            <span>
+              {t(`符合條件的佛教詞條：${filtered.length} 條`, `Matching Buddhist entries: ${filtered.length}`)}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
                 setStyleFilter('all');
                 setCatFilter('all');
                 setLenFilter('all');
               }}
-              onJumpToLexicon={onJumpToLexicon}
-              onSendToGloss={onSendToGloss}
-            />
-          ))}
-        </div>
-      )}
+              className="underline cursor-pointer"
+              style={{ color: 'var(--accent)' }}
+            >
+              {t('重設篩選', 'Reset filters')}
+            </button>
+          </div>
 
-      {/* Load More Button */}
-      {filtered.length > visibleCount && (
-        <div className="flex justify-center pt-2">
-          <button
-            type="button"
-            onClick={() => setVisibleCount((n) => n + 40)}
-            className="ghost-btn inline-flex items-center gap-1.5 px-4 py-2 text-[12px] cursor-pointer border"
-            style={{
-              backgroundColor: 'var(--bg-subtle)',
-              borderColor: 'var(--border-hairline)',
-              color: 'var(--accent)',
-            }}
-          >
-            <ChevronDown className="w-3.5 h-3.5" />
-            <span>
-              {t(
-                `載入更多佛教詞條（已顯示 ${visibleCount} / ${filtered.length}）`,
-                `Load more (${visibleCount} / ${filtered.length})`,
-              )}
-            </span>
-          </button>
-        </div>
+          {/* Entry Cards Grid */}
+          {visibleEntries.length === 0 ? (
+            <div
+              className="rounded-xl p-8 text-center text-xs"
+              style={{
+                backgroundColor: 'rgba(255,255,255,0.02)',
+                border: '1px dashed var(--border-hairline)',
+                color: 'var(--text-muted)',
+              }}
+            >
+              {t('查無符合條件的西夏語佛教詞條，請嘗試更換關鍵字或重設篩選。', 'No matching Buddhist entries found.')}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {visibleEntries.map((entry) => (
+                <TangutBuddhistEntryCard
+                  key={entry.t}
+                  entry={entry}
+                  store={store}
+                  onSelectPair={(pairTangut) => {
+                    setQuery(pairTangut);
+                    setStyleFilter('all');
+                    setCatFilter('all');
+                    setLenFilter('all');
+                  }}
+                  onJumpToLexicon={onJumpToLexicon}
+                  onSendToGloss={onSendToGloss}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Load More Button */}
+          {filtered.length > visibleCount && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((n) => n + 40)}
+                className="ghost-btn inline-flex items-center gap-1.5 px-4 py-2 text-[12px] cursor-pointer border"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  borderColor: 'var(--border-hairline)',
+                  color: 'var(--accent)',
+                }}
+              >
+                <ChevronDown className="w-3.5 h-3.5" />
+                <span>
+                  {t(
+                    `載入更多佛教詞條（已顯示 ${visibleCount} / ${filtered.length}）`,
+                    `Load more (${visibleCount} / ${filtered.length})`,
+                  )}
+                </span>
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

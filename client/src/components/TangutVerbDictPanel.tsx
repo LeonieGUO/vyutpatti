@@ -506,8 +506,17 @@ export function TangutVerbDictPanel({
     }
   }, [initialQuery]);
 
+  const hasActiveSearch = Boolean(
+    query.trim() ||
+      volFilter !== 'all' ||
+      trFilter !== 'all' ||
+      clsFilter !== 'all' ||
+      frameFilter !== 'all' ||
+      dirFlexFilter !== 'all',
+  );
+
   const filtered = useMemo(() => {
-    if (!store) return [];
+    if (!store || !hasActiveSearch) return [];
     const q = query.trim();
     const qZh = normalizeChineseQuery(q);
     const qPhon = normalizeAsciiPhon(q);
@@ -550,7 +559,7 @@ export function TangutVerbDictPanel({
     }
     if (q) out.sort((a, b) => b.score - a.score);
     return out.map((x) => x.entry);
-  }, [store, query, volFilter, trFilter, clsFilter, frameFilter, dirFlexFilter]);
+  }, [store, hasActiveSearch, query, volFilter, trFilter, clsFilter, frameFilter, dirFlexFilter]);
 
   if (!store) {
     return (
@@ -1050,64 +1059,66 @@ export function TangutVerbDictPanel({
         </div>
       </div>
 
-      {/* Results Header */}
-      <div className="flex items-center justify-between text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
-        <span>符合條件的西夏語動詞：{filtered.length} 條</span>
-        {(query || volFilter !== 'all' || trFilter !== 'all' || clsFilter !== 'all' || frameFilter !== 'all' || dirFlexFilter !== 'all') && (
-          <button type="button" onClick={resetAll} className="underline cursor-pointer" style={{ color: '#6ee7b7' }}>
-            重設全部篩選
-          </button>
-        )}
-      </div>
+      {/* Results Section — only rendered once the user searches or selects a filter */}
+      {hasActiveSearch && (
+        <>
+          <div className="flex items-center justify-between text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+            <span>符合條件的西夏語動詞：{filtered.length} 條</span>
+            <button type="button" onClick={resetAll} className="underline cursor-pointer" style={{ color: '#6ee7b7' }}>
+              重設全部篩選
+            </button>
+          </div>
 
-      {/* Verb Cards Grid */}
-      {visibleEntries.length === 0 ? (
-        <div
-          className="rounded-xl p-8 text-center text-xs"
-          style={{
-            backgroundColor: 'rgba(255,255,255,0.02)',
-            border: '1px dashed var(--border-hairline)',
-            color: 'var(--text-muted)',
-          }}
-        >
-          查無符合條件的西夏語動詞，請更換條件或點擊「重設全部篩選」。
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          {visibleEntries.map((entry) => (
-            <TangutVerbEntryCard
-              key={entry.a}
-              entry={entry}
-              store={store}
-              onSelectVerb={(ch) => {
-                resetAll();
-                setQuery(ch);
+          {/* Verb Cards Grid */}
+          {visibleEntries.length === 0 ? (
+            <div
+              className="rounded-xl p-8 text-center text-xs"
+              style={{
+                backgroundColor: 'rgba(255,255,255,0.02)',
+                border: '1px dashed var(--border-hairline)',
+                color: 'var(--text-muted)',
               }}
-              onJumpToLexicon={onJumpToLexicon}
-              onSendToGloss={onSendToGloss}
-            />
-          ))}
-        </div>
-      )}
+            >
+              查無符合條件的西夏語動詞，請更換條件或點擊「重設全部篩選」。
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {visibleEntries.map((entry) => (
+                <TangutVerbEntryCard
+                  key={entry.a}
+                  entry={entry}
+                  store={store}
+                  onSelectVerb={(ch) => {
+                    resetAll();
+                    setQuery(ch);
+                  }}
+                  onJumpToLexicon={onJumpToLexicon}
+                  onSendToGloss={onSendToGloss}
+                />
+              ))}
+            </div>
+          )}
 
-      {filtered.length > visibleCount && (
-        <div className="flex justify-center pt-2">
-          <button
-            type="button"
-            onClick={() => setVisibleCount((n) => n + 40)}
-            className="ghost-btn inline-flex items-center gap-1.5 px-4 py-2 text-[12px] cursor-pointer border"
-            style={{
-              backgroundColor: 'var(--bg-subtle)',
-              borderColor: 'var(--border-hairline)',
-              color: '#6ee7b7',
-            }}
-          >
-            <ChevronDown className="w-3.5 h-3.5" />
-            <span>
-              載入更多動詞（已顯示 {visibleCount} / {filtered.length}）
-            </span>
-          </button>
-        </div>
+          {filtered.length > visibleCount && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((n) => n + 40)}
+                className="ghost-btn inline-flex items-center gap-1.5 px-4 py-2 text-[12px] cursor-pointer border"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  borderColor: 'var(--border-hairline)',
+                  color: '#6ee7b7',
+                }}
+              >
+                <ChevronDown className="w-3.5 h-3.5" />
+                <span>
+                  載入更多動詞（已顯示 {visibleCount} / {filtered.length}）
+                </span>
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

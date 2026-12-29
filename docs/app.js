@@ -1184,36 +1184,46 @@
     }
     const meta = store.meta;
     const q = VERB_STATE.query.trim();
+    const hasActiveSearch = Boolean(
+      q ||
+        VERB_STATE.vol !== 'all' ||
+        VERB_STATE.tr !== 'all' ||
+        VERB_STATE.cls !== 'all' ||
+        VERB_STATE.frame !== 'all' ||
+        VERB_STATE.dirFlex !== 'all'
+    );
     const qZh = foldZh(q);
     const qPhon = normBudPhon(q);
     const isTgt = /[\u{17000}-\u{187FF}\u{18D00}-\u{18D7F}]/u.test(q);
 
     const matched = [];
-    for (const item of store.searchIndex) {
-      const e = item.entry;
-      if (VERB_STATE.vol !== 'all' && e.vol !== VERB_STATE.vol) continue;
-      if (VERB_STATE.tr !== 'all' && e.tr !== VERB_STATE.tr) continue;
-      if (VERB_STATE.cls === 'curated' && !e.curated) continue;
-      if (VERB_STATE.cls === 'alternating' && !e.b) continue;
-      if (!['all', 'curated', 'alternating'].includes(VERB_STATE.cls) && e.cls !== VERB_STATE.cls) continue;
-      if (VERB_STATE.frame !== 'all' && e.frame !== VERB_STATE.frame) continue;
-      if (VERB_STATE.dirFlex === 'tpl_suffix') {
-        if (!e.tplSlot || !['deriv_1', 'deriv_2', 'deriv_3', 'deriv_4', 'infl_6', 'infl_7', 'tame_prefix'].includes(e.tplSlot)) continue;
-      } else if (VERB_STATE.dirFlex === 'aux_true') {
-        if (e.tplSlot !== 'aux_true') continue;
-      } else if (VERB_STATE.dirFlex === 'clause_matrix') {
-        if (e.tplSlot !== 'clause_matrix') continue;
-      } else if (VERB_STATE.dirFlex !== 'all' && e.dirFlex !== VERB_STATE.dirFlex) {
-        continue;
+    if (hasActiveSearch) {
+      for (const item of store.searchIndex) {
+        const e = item.entry;
+        if (VERB_STATE.vol !== 'all' && e.vol !== VERB_STATE.vol) continue;
+        if (VERB_STATE.tr !== 'all' && e.tr !== VERB_STATE.tr) continue;
+        if (VERB_STATE.cls === 'curated' && !e.curated) continue;
+        if (VERB_STATE.cls === 'alternating' && !e.b) continue;
+        if (!['all', 'curated', 'alternating'].includes(VERB_STATE.cls) && e.cls !== VERB_STATE.cls) continue;
+        if (VERB_STATE.frame !== 'all' && e.frame !== VERB_STATE.frame) continue;
+        if (VERB_STATE.dirFlex === 'tpl_suffix') {
+          if (!e.tplSlot || !['deriv_1', 'deriv_2', 'deriv_3', 'deriv_4', 'infl_6', 'infl_7', 'tame_prefix'].includes(e.tplSlot)) continue;
+        } else if (VERB_STATE.dirFlex === 'aux_true') {
+          if (e.tplSlot !== 'aux_true') continue;
+        } else if (VERB_STATE.dirFlex === 'clause_matrix') {
+          if (e.tplSlot !== 'clause_matrix') continue;
+        } else if (VERB_STATE.dirFlex !== 'all' && e.dirFlex !== VERB_STATE.dirFlex) {
+          continue;
+        }
+        let sc = 0;
+        if (!q) sc = (e.curated ? 500 : 0) + (e.b ? 80 : 0) + Math.min(e.freq || 0, 150);
+        else if (e.a === q || e.b === q) sc = 3000;
+        else if (isTgt && (q.includes(e.a) || (e.b && q.includes(e.b)))) sc = 1800;
+        else if (qZh && item.zhNorm.includes(qZh)) sc = foldZh(e.zh).includes(qZh) ? 1100 : 600;
+        else if (qPhon.length >= 2 && item.phonNorm.includes(qPhon)) sc = 750;
+        else continue;
+        matched.push({ e, sc });
       }
-      let sc = 0;
-      if (!q) sc = (e.curated ? 500 : 0) + (e.b ? 80 : 0) + Math.min(e.freq || 0, 150);
-      else if (e.a === q || e.b === q) sc = 3000;
-      else if (isTgt && (q.includes(e.a) || (e.b && q.includes(e.b)))) sc = 1800;
-      else if (qZh && item.zhNorm.includes(qZh)) sc = foldZh(e.zh).includes(qZh) ? 1100 : 600;
-      else if (qPhon.length >= 2 && item.phonNorm.includes(qPhon)) sc = 750;
-      else continue;
-      matched.push({ e, sc });
     }
     if (q) matched.sort((a, b) => b.sc - a.sc);
     const list = matched.map((x) => x.e);
@@ -1376,9 +1386,12 @@
           </div>
         </div>
 
+        ${
+          hasActiveSearch
+            ? `
         <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text-muted);">
           <span>${esc(t(`符合條件的西夏語動詞：${list.length} 條`, `Matching Tangut verbs: ${list.length}`))}</span>
-          ${q || VERB_STATE.vol !== 'all' || VERB_STATE.tr !== 'all' || VERB_STATE.cls !== 'all' || VERB_STATE.frame !== 'all' || VERB_STATE.dirFlex !== 'all' ? `<button type="button" class="mini-act" style="color:#6ee7b7;" onclick="window.VyutpattiWeb.verbReset()">${esc(t('重設全部篩選', 'Reset'))}</button>` : ''}
+          <button type="button" class="mini-act" style="color:#6ee7b7;" onclick="window.VyutpattiWeb.verbReset()">${esc(t('重設全部篩選', 'Reset'))}</button>
         </div>
 
         ${
@@ -1390,6 +1403,8 @@
         ${
           list.length > visible.length
             ? `<div style="text-align:center;padding-top:6px;"><button type="button" class="btn-glass" onclick="window.VyutpattiWeb.verbMore()">${esc(t(`載入更多動詞（已顯示 ${visible.length} / ${list.length}）`, `Load more (${visible.length} / ${list.length})`))}</button></div>`
+            : ''
+        }`
             : ''
         }
       </div>`;
@@ -1564,29 +1579,34 @@
     }
     const meta = store.meta;
     const q = BUD_STATE.query.trim();
+    const hasActiveSearch = Boolean(
+      q || BUD_STATE.style !== 'all' || BUD_STATE.cat !== 'all' || BUD_STATE.len !== 'all'
+    );
     const qZh = foldZh(q);
     const qPhon = normBudPhon(q);
     const isTgt = /[\u{17000}-\u{187FF}\u{18D00}-\u{18D7F}]/u.test(q);
 
     const matched = [];
-    for (const item of store.searchIndex) {
-      const e = item.entry;
-      if (BUD_STATE.style !== 'all' && e.st !== BUD_STATE.style) continue;
-      if (BUD_STATE.cat !== 'all' && e.cat !== BUD_STATE.cat) continue;
-      const cLen = Array.from(e.t).length;
-      if (BUD_STATE.len === '2' && cLen !== 2) continue;
-      if (BUD_STATE.len === '3' && cLen !== 3) continue;
-      if (BUD_STATE.len === '4+' && cLen < 4) continue;
-      let sc = 0;
-      if (!q) {
-        sc = (e.ma2022 ? 500 : 0) + (!e.inHan ? 40 : 0) + Math.min(e.freq || 1, 100);
-      } else if (e.t === q) sc = 2000;
-      else if (isTgt && e.t.includes(q)) sc = 1200 + (e.t.startsWith(q) ? 100 : 0);
-      else if (isTgt && q.includes(e.t)) sc = 900;
-      else if (qZh && item.zhNorm.includes(qZh)) sc = foldZh(e.zh + ' ' + (e.lit || '')).includes(qZh) ? 1000 : 600;
-      else if (qPhon.length >= 2 && item.phonNorm.includes(qPhon)) sc = 700;
-      else continue;
-      matched.push({ e, sc });
+    if (hasActiveSearch) {
+      for (const item of store.searchIndex) {
+        const e = item.entry;
+        if (BUD_STATE.style !== 'all' && e.st !== BUD_STATE.style) continue;
+        if (BUD_STATE.cat !== 'all' && e.cat !== BUD_STATE.cat) continue;
+        const cLen = Array.from(e.t).length;
+        if (BUD_STATE.len === '2' && cLen !== 2) continue;
+        if (BUD_STATE.len === '3' && cLen !== 3) continue;
+        if (BUD_STATE.len === '4+' && cLen < 4) continue;
+        let sc = 0;
+        if (!q) {
+          sc = (e.ma2022 ? 500 : 0) + (!e.inHan ? 40 : 0) + Math.min(e.freq || 1, 100);
+        } else if (e.t === q) sc = 2000;
+        else if (isTgt && e.t.includes(q)) sc = 1200 + (e.t.startsWith(q) ? 100 : 0);
+        else if (isTgt && q.includes(e.t)) sc = 900;
+        else if (qZh && item.zhNorm.includes(qZh)) sc = foldZh(e.zh + ' ' + (e.lit || '')).includes(qZh) ? 1000 : 600;
+        else if (qPhon.length >= 2 && item.phonNorm.includes(qPhon)) sc = 700;
+        else continue;
+        matched.push({ e, sc });
+      }
     }
     if (q) matched.sort((a, b) => b.sc - a.sc);
     const list = matched.map((x) => x.e);
@@ -1658,9 +1678,12 @@
           </div>
         </div>
 
+        ${
+          hasActiveSearch
+            ? `
         <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text-muted);">
           <span>${esc(t(`符合條件的佛教詞條：${list.length} 條`, `Matching Buddhist entries: ${list.length}`))}</span>
-          ${q || BUD_STATE.style !== 'all' || BUD_STATE.cat !== 'all' || BUD_STATE.len !== 'all' ? `<button type="button" class="mini-act" style="color:var(--accent);" onclick="window.VyutpattiWeb.budReset()">${esc(t('重設篩選', 'Reset'))}</button>` : ''}
+          <button type="button" class="mini-act" style="color:var(--accent);" onclick="window.VyutpattiWeb.budReset()">${esc(t('重設篩選', 'Reset'))}</button>
         </div>
 
         ${
@@ -1672,6 +1695,8 @@
         ${
           list.length > visible.length
             ? `<div style="text-align:center;padding-top:6px;"><button type="button" class="btn-glass" onclick="window.VyutpattiWeb.budMore()">${esc(t(`載入更多佛教詞條（已顯示 ${visible.length} / ${list.length}）`, `Load more (${visible.length} / ${list.length})`))}</button></div>`
+            : ''
+        }`
             : ''
         }
       </div>`;
@@ -5752,6 +5777,7 @@
       VERB_STATE.tr = 'all';
       VERB_STATE.cls = 'all';
       VERB_STATE.frame = 'all';
+      VERB_STATE.dirFlex = 'all';
       VERB_STATE.visible = 32;
       STATE.lexMode = 'verbs';
       syncLexModeButtons('verbs');
@@ -5782,6 +5808,7 @@
       }
       VERB_STATE.cls = 'all';
       VERB_STATE.frame = 'all';
+      VERB_STATE.dirFlex = 'all';
       VERB_STATE.visible = 32;
       const outEl = document.getElementById('lex-results');
       if (outEl) renderVerbWorkspace(outEl);
