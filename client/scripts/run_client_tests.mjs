@@ -37,6 +37,7 @@ export { TangutCorpusTierBadge, TangutCorpusTierNotice } from './src/components/
 export { TangutBuddhistEntryCard } from './src/components/TangutBuddhistLexiconPanel';
 export { TangutVerbEntryCard } from './src/components/TangutVerbDictPanel';
 export { ErrorBoundary } from './src/components/ErrorBoundary';
+export { ConfirmDialogView } from './src/components/ConfirmDialog';
 `;
 
 async function main() {

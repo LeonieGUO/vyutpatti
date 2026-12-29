@@ -21,6 +21,12 @@ import { deletePdfFile, detectCloudDrives, getInboxDir, getLanUrls, getSettings,
 import { getAutoSyncStatus, registerSyncClient, triggerImmediateSync } from '../syncService.js';
 import type { DocumentRecord } from '../types.js';
 import { clearUsageLog, getUsageDashboardSummary } from '../usageService.js';
+import {
+  optionalNumber,
+  optionalString,
+  requireString,
+  respondValidationError,
+} from '../validation.js';
 import { extractWordToAcademicMarkdown } from '../wordParser.js';
 let inboxScanning = false;
 
@@ -310,17 +316,17 @@ export function createSystemAndSettingsRouter(ctx: RouteContext): Router {
   // --- Study & Reading Time Statistics (Stacked Bars) ---
   router.post('/api/study-time/heartbeat', (req, res) => {
     try {
-      const body = req.body && typeof req.body === 'object' ? req.body : {};
       const result = recordStudyTimeHeartbeat({
-        date: typeof body.date === 'string' ? body.date : undefined,
-        module: typeof body.module === 'string' ? body.module : 'reader',
-        seconds: Number(body.seconds) || 0,
-        docId: typeof body.docId === 'string' ? body.docId : undefined,
-        docTitle: typeof body.docTitle === 'string' ? body.docTitle : undefined,
-        docAuthor: typeof body.docAuthor === 'string' ? body.docAuthor : undefined,
+        date: optionalString(req.body, 'date', { maxLength: 32 }),
+        module: optionalString(req.body, 'module', { maxLength: 48 }) || 'reader',
+        seconds: optionalNumber(req.body, 'seconds', { min: 0, max: 3600 }) ?? 0,
+        docId: optionalString(req.body, 'docId', { maxLength: 128 }),
+        docTitle: optionalString(req.body, 'docTitle', { maxLength: 300 }),
+        docAuthor: optionalString(req.body, 'docAuthor', { maxLength: 200 }),
       });
       res.json(result);
     } catch (err) {
+      if (respondValidationError(res, err)) return;
       res.status(500).json({ error: err instanceof Error ? err.message : '記錄研讀時間失敗。' });
     }
   });
@@ -380,7 +386,17 @@ export function createSystemAndSettingsRouter(ctx: RouteContext): Router {
       });
       return;
     }
-    const password = String(req.body?.password || '');
+    let password: string;
+    try {
+      password = requireString(req.body, 'password', {
+        maxLength: 512,
+        trim: false,
+        message: '請輸入存取密碼。',
+      });
+    } catch (err) {
+      if (respondValidationError(res, err)) return;
+      throw err;
+    }
     if (!verifyPassword(password)) {
       ctx.loginRateLimiter.recordFailure(clientKey);
       res.status(401).json({ error: '存取密碼不正確，請重新輸入。' });

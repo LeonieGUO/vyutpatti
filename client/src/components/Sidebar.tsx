@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { useConfirm } from './ConfirmDialog';
 import { normalizeForSearch, tokenizeSearchQuery } from '../utils/searchNormalize';
 import {
   getTagStyle,
@@ -127,6 +128,7 @@ export function Sidebar({
   widthPx,
 }: SidebarProps) {
   const { t } = useI18n();
+  const confirm = useConfirm();
   const [tab, setTab] = useState<'library' | 'outline'>('library');
   const [libraryQuery, setLibraryQuery] = useState('');
   const [selectedFolderFilter, setSelectedFolderFilter] = useState<string>('all'); // 'all' | 'uncategorized' | folderId
@@ -917,11 +919,16 @@ export function Sidebar({
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
+                            onClick={async () => {
                               if (
-                                window.confirm(
-                                  `確定要刪除收藏夾「${folder.name}」嗎？（夾內的論文將移回「未分類」，不會刪除）`,
-                                )
+                                await confirm({
+                                  title: t('刪除收藏夾', 'Delete Folder'),
+                                  message: t(
+                                    `確定要刪除收藏夾「${folder.name}」嗎？（夾內的論文將移回「未分類」，不會刪除）`,
+                                    `Delete folder "${folder.name}"? Documents inside will be moved back to Uncategorized.`,
+                                  ),
+                                  confirmLabel: t('刪除', 'Delete'),
+                                })
                               ) {
                                 if (selectedFolderFilter === folder.id) {
                                   setSelectedFolderFilter('all');
@@ -1365,9 +1372,18 @@ export function Sidebar({
                           </button>
                           <button
                             type="button"
-                            onClick={(e) => {
+                            onClick={async (e) => {
                               e.stopPropagation();
-                              if (window.confirm(`確定要刪除《${doc.title}》及其所有筆記嗎？`)) {
+                              if (
+                                await confirm({
+                                  title: t('刪除文獻', 'Delete Document'),
+                                  message: t(
+                                    `確定要刪除《${doc.title}》及其所有筆記嗎？`,
+                                    `Delete "${doc.title}" and all of its notes?`,
+                                  ),
+                                  confirmLabel: t('刪除', 'Delete'),
+                                })
+                              ) {
                                 onDeleteDocument(doc.id);
                               }
                             }}

@@ -28,6 +28,7 @@ import {
   updateLiteratureReviewApi,
 } from '../api';
 import { useI18n } from '../i18n';
+import { useConfirm } from './ConfirmDialog';
 import type {
   AppSettings,
   CitationItem,
@@ -79,6 +80,7 @@ export function LiteratureReviewView({
   onNotesChanged,
 }: LiteratureReviewViewProps) {
   const { t } = useI18n();
+  const confirm = useConfirm();
   const [selectedDocIds, setSelectedDocIds] = useState<string[]>(() =>
     documents.map((d) => d.id),
   );
@@ -257,7 +259,15 @@ export function LiteratureReviewView({
   };
 
   const handleDeleteReview = async (id: string) => {
-    if (!window.confirm('確定要刪除此篇已保存的文獻綜述嗎？')) return;
+    if (
+      !(await confirm({
+        title: t('刪除文獻綜述', 'Delete Literature Review'),
+        message: t('確定要刪除此篇已保存的文獻綜述嗎？', 'Delete this saved literature review?'),
+        confirmLabel: t('刪除', 'Delete'),
+      }))
+    ) {
+      return;
+    }
     const updated = await deleteLiteratureReviewApi(id);
     setReviews(updated);
     if (activeReviewId === id) {

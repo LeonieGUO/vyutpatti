@@ -25,6 +25,7 @@ import {
   updateStandaloneNote,
 } from '../api';
 import { useI18n } from '../i18n';
+import { useConfirm } from './ConfirmDialog';
 import type { NotesHubResponse, ParagraphNoteSummary, StandaloneNote } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
@@ -44,6 +45,7 @@ export function NotesHubView({
   onNotesChanged,
 }: NotesHubViewProps) {
   const { t } = useI18n();
+  const confirm = useConfirm();
   const [data, setData] = useState<NotesHubResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<HubFilter>('all');
@@ -134,7 +136,15 @@ export function NotesHubView({
   };
 
   const handleDeleteStandalone = async (note: StandaloneNote) => {
-    if (!window.confirm(`確定要刪除獨立筆記《${note.title}》嗎？`)) return;
+    if (
+      !(await confirm({
+        title: t('刪除獨立筆記', 'Delete Standalone Note'),
+        message: t(`確定要刪除獨立筆記《${note.title}》嗎？`, `Delete standalone note "${note.title}"?`),
+        confirmLabel: t('刪除', 'Delete'),
+      }))
+    ) {
+      return;
+    }
     await deleteStandaloneNote(note.id);
     await load();
     onNotesChanged();

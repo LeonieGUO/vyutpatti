@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useI18n } from '../i18n';
+import { useConfirm } from './ConfirmDialog';
 import {
   Bookmark,
   BookOpen,
@@ -171,6 +173,8 @@ export function ReaderOutlineSidebar({
   onSwitchToLibrary,
   widthPx,
 }: ReaderOutlineSidebarProps) {
+  const { t } = useI18n();
+  const confirm = useConfirm();
   const [tab, setTab] = useState<'toc' | 'bookmarks'>('toc');
   const [bookmarkFilter, setBookmarkFilter] = useState<'bookmarks' | 'all_marked'>('bookmarks');
   const [bookmarkQuery, setBookmarkQuery] = useState('');
@@ -432,10 +436,17 @@ export function ReaderOutlineSidebar({
     await persistManualList([...outlineItems, created]);
   };
 
-  const handleRequestAiRecognize = () => {
+  const handleRequestAiRecognize = async () => {
     if (
       isManualOutline &&
-      !window.confirm('此目錄包含您手動修改的內容，確定要由 AI 重新識別並覆蓋嗎？')
+      !(await confirm({
+        title: t('重新識別並覆蓋目錄', 'Overwrite Manual Outline'),
+        message: t(
+          '此目錄包含您手動修改的內容，確定要由 AI 重新識別並覆蓋嗎？',
+          'This outline contains manual edits. Re-generate with AI and overwrite them?',
+        ),
+        confirmLabel: t('覆蓋重算', 'Overwrite'),
+      }))
     ) {
       return;
     }
