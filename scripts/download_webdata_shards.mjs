@@ -41,7 +41,7 @@ async function main() {
   const dictCount = countJson(path.join(WEBDATA_DIR, 'dict_shards'));
   const preglossCount = countJson(path.join(WEBDATA_DIR, 'pregloss_shards'));
 
-  if (!force && dictCount >= 200 && preglossCount >= 200) {
+  if (!force && dictCount >= 128 && preglossCount >= 256) {
     console.log(
       `✓ Webdata shards already present (${dictCount} dict_shards, ${preglossCount} pregloss_shards).`,
     );

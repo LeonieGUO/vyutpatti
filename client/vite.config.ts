@@ -109,9 +109,13 @@ function sharedDocsAssetsPlugin(): Plugin {
   };
 }
 
+const isStaticMode = process.env.VITE_STATIC_MODE === '1';
+
 export default defineConfig({
+  base: isStaticMode ? './' : '/',
   plugins: [react(), tailwindcss(), sharedDocsAssetsPlugin()],
   build: {
+    outDir: isStaticMode ? 'dist-static' : 'dist',
     rollupOptions: {
       output: {
         manualChunks(id) {

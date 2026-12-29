@@ -78,7 +78,10 @@ import { ParagraphCard } from './components/ParagraphCard';
 import { ReaderOutlineSidebar } from './components/ReaderOutlineSidebar';
 import { Sidebar, type ParagraphFilter } from './components/Sidebar';
 import { ReaderDocumentHeader } from './components/app/ReaderDocumentHeader';
+import { AppModalsHost } from './components/app/AppModalsHost';
 import { ReaderFloatingOverlays, ReaderStreamingStatus } from './components/app/ReaderStreamingAndOverlays';
+import type { MainViewId } from './config/featureTiers';
+import { useWorkspaceUiStore } from './stores/useWorkspaceUiStore';
 import { normalizeForSearch, tokenizeSearchQuery } from './utils/searchNormalize';
 import { I18nProvider, LanguageSwitcher, useI18n } from './i18n';
 import { useStudyTimeTracker } from './utils/useStudyTimeTracker';
@@ -93,18 +96,12 @@ import {
   writeLocalProgress,
 } from './utils/readerHelpers';
 
-// Code-split secondary workspace views, slide-over panels & modals to keep initial bundle lean
-const FloatingKbAssistant = lazy(() =>
-  import('./components/FloatingKbAssistant').then((m) => ({ default: m.FloatingKbAssistant })),
-);
+// Code-split secondary workspace views & slide-over panels to keep initial bundle lean
 const FootnoteSidePanel = lazy(() =>
   import('./components/FootnoteSidePanel').then((m) => ({ default: m.FootnoteSidePanel })),
 );
 const GeminiPanel = lazy(() =>
   import('./components/GeminiPanel').then((m) => ({ default: m.GeminiPanel })),
-);
-const ReaderSearchModal = lazy(() =>
-  import('./components/ReaderSearchModal').then((m) => ({ default: m.ReaderSearchModal })),
 );
 const DwBlogsView = lazy(() =>
   import('./components/DwBlogsView').then((m) => ({ default: m.DwBlogsView })),
@@ -120,9 +117,6 @@ const LiteratureReviewView = lazy(() =>
 );
 const NotesHubView = lazy(() =>
   import('./components/NotesHubView').then((m) => ({ default: m.NotesHubView })),
-);
-const PhoneticGlossaryModal = lazy(() =>
-  import('./components/PhoneticGlossaryModal').then((m) => ({ default: m.PhoneticGlossaryModal })),
 );
 const TangutConverterView = lazy(() =>
   import('./components/TangutConverterView').then((m) => ({ default: m.TangutConverterView })),
@@ -147,27 +141,6 @@ const TangutCatalogView = lazy(() =>
 const SyntaxWorkbenchView = lazy(() =>
   import('./components/SyntaxWorkbenchView').then((m) => ({ default: m.SyntaxWorkbenchView })),
 );
-const ImportModal = lazy(() =>
-  import('./components/ImportModal').then((m) => ({ default: m.ImportModal })),
-);
-const SettingsModal = lazy(() =>
-  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal })),
-);
-const StyleGuideModal = lazy(() =>
-  import('./components/StyleGuideModal').then((m) => ({ default: m.StyleGuideModal })),
-);
-const TagManagerModal = lazy(() =>
-  import('./components/TagManagerModal').then((m) => ({ default: m.TagManagerModal })),
-);
-const UsageModal = lazy(() =>
-  import('./components/UsageModal').then((m) => ({ default: m.UsageModal })),
-);
-const AppUpdateModal = lazy(() =>
-  import('./components/AppUpdateModal').then((m) => ({ default: m.AppUpdateModal })),
-);
-const ZeroTokenBridgeModal = lazy(() =>
-  import('./components/ZeroTokenBridgeModal').then((m) => ({ default: m.ZeroTokenBridgeModal })),
-);
 
 function LazyViewFallback() {
   return (
@@ -184,7 +157,6 @@ import {
   type AppLanguage,
   type AppSettings,
   type AppUpdateStatus,
-  type BridgeTaskRecord,
   type DocumentRecord,
   type DocumentSummary,
   type FolderRecord,
@@ -212,7 +184,64 @@ function AppWorkspace({
 
   const [settings, setSettings] = useState<AppSettings>(FALLBACK_SETTINGS);
   const [appUpdateStatus, setAppUpdateStatus] = useState<AppUpdateStatus | null>(null);
-  const [updateModalOpen, setUpdateModalOpen] = useState(false);
+  const {
+    mainView,
+    setMainView,
+    lexiconPrefillQuery,
+    setLexiconPrefillQuery,
+    sidebarOpen,
+    setSidebarOpen,
+    outlineSidebarOpen,
+    setOutlineSidebarOpen,
+    focusMode,
+    setFocusMode,
+    tangutMenuOpen,
+    setTangutMenuOpen,
+    docToolsMenuOpen,
+    setDocToolsMenuOpen,
+    exportMenuOpen,
+    setExportMenuOpen,
+    leftPaneWidth,
+    setLeftPaneWidth,
+    rightPaneWidth,
+    setRightPaneWidth,
+    resizingPane,
+    setResizingPane,
+    panelOpen,
+    setPanelOpen,
+    footnotePanelOpen,
+    setFootnotePanelOpen,
+    activeNoteId,
+    setActiveNoteId,
+    updateModalOpen,
+    setUpdateModalOpen,
+    tagManagerOpen,
+    setTagManagerOpen,
+    styleGuideOpen,
+    setStyleGuideOpen,
+    bridgeOpen,
+    setBridgeOpen,
+    bridgeInitialTask,
+    setBridgeInitialTask,
+    docTagPickerOpen,
+    setDocTagPickerOpen,
+    phoneticModalOpen,
+    setPhoneticModalOpen,
+    importOpen,
+    setImportOpen,
+    importDefaultFolderId,
+    setImportDefaultFolderId,
+    settingsOpen,
+    setSettingsOpen,
+    usageOpen,
+    setUsageOpen,
+    readerSearchOpen,
+    setReaderSearchOpen,
+    readerSearchInitialQuery,
+    setReaderSearchInitialQuery,
+    readerSearchInitialScope,
+    setReaderSearchInitialScope,
+  } = useWorkspaceUiStore();
   const serverLangSyncedRef = useRef(false);
 
   // Background check for GitHub updates on local desktop installs (4s after mount + every 30 min)
@@ -255,31 +284,9 @@ function AppWorkspace({
   const [tags, setTags] = useState<TagRecord[]>([]);
   const [activeDoc, setActiveDoc] = useState<DocumentRecord | null>(null);
   const [notes, setNotes] = useState<NotesMap>({});
-  const [tagManagerOpen, setTagManagerOpen] = useState(false);
-  const [styleGuideOpen, setStyleGuideOpen] = useState(false);
   const [styleGuide, setStyleGuide] = useState<StyleGuideRecord | null>(null);
-  const [bridgeOpen, setBridgeOpen] = useState(false);
-  const [bridgeInitialTask, setBridgeInitialTask] = useState<BridgeTaskRecord | null>(null);
-  const [docTagPickerOpen, setDocTagPickerOpen] = useState(false);
   const [quickTagDraft, setQuickTagDraft] = useState('');
 
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [outlineSidebarOpen, setOutlineSidebarOpen] = useState(() => {
-    try {
-      const saved = localStorage.getItem(OUTLINE_SIDEBAR_OPEN_KEY);
-      if (saved === '0') return false;
-      if (saved === '1') return true;
-    } catch {
-      // ignore
-    }
-    return false;
-  });
-  const [focusMode, setFocusMode] = useState(false);
-  const [tangutMenuOpen, setTangutMenuOpen] = useState(false);
-  const [docToolsMenuOpen, setDocToolsMenuOpen] = useState(false);
-  const [leftPaneWidth, setLeftPaneWidth] = useState(276);
-  const [rightPaneWidth, setRightPaneWidth] = useState(340);
-  const [resizingPane, setResizingPane] = useState<'left' | 'right' | null>(null);
   const [generatingOutline, setGeneratingOutline] = useState(false);
   const [outlineError, setOutlineError] = useState('');
   const [retryCountdownSec, setRetryCountdownSec] = useState<number | null>(null);
@@ -307,25 +314,6 @@ function AppWorkspace({
     scrollRatio: number;
   } | null>(null);
 
-  type MainViewId =
-    | 'home'
-    | 'reader'
-    | 'corpus'
-    | 'collation'
-    | 'syntax'
-    | 'lexicon'
-    | 'catalog'
-    | 'converter'
-    | 'ime'
-    | 'dw-blogs'
-    | 'kb'
-    | 'notes'
-    | 'gloss'
-    | 'review';
-
-  const [mainView, setMainView] = useState<MainViewId>('home');
-  const [lexiconPrefillQuery, setLexiconPrefillQuery] = useState('');
-
   // Track active reading & workspace study time (idle-aware, persisted in Vyutpatti-Library/study_time.json)
   useStudyTimeTracker({
     view: mainView,
@@ -343,15 +331,11 @@ function AppWorkspace({
   const [glossingParaIds, setGlossingParaIds] = useState<Record<string, boolean>>({});
   const [notesHubCounts, setNotesHubCounts] = useState({ total: 0, standalone: 0 });
   const [activeParagraphId, setActiveParagraphId] = useState<string | null>(null);
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [footnotePanelOpen, setFootnotePanelOpen] = useState(false);
-  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const userClosedFootnotesRef = useRef(false);
   const [formattingHmst, setFormattingHmst] = useState(false);
   const [optimizingLayout, setOptimizingLayout] = useState(false);
   const [layoutOptimizeToast, setLayoutOptimizeToast] = useState('');
   const [copiedCitation, setCopiedCitation] = useState(false);
-  const [phoneticModalOpen, setPhoneticModalOpen] = useState(false);
   const [showPhoneticOverlay, setShowPhoneticOverlay] = useState(true);
   const [editingHeaderTitle, setEditingHeaderTitle] = useState(false);
   const [headerTitleDraft, setHeaderTitleDraft] = useState('');
@@ -360,9 +344,6 @@ function AppWorkspace({
   const [autoBindingGDrive, setAutoBindingGDrive] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [readerSearchOpen, setReaderSearchOpen] = useState(false);
-  const [readerSearchInitialQuery, setReaderSearchInitialQuery] = useState('');
-  const [readerSearchInitialScope, setReaderSearchInitialScope] = useState<'all' | 'metadata' | 'fulltext'>('all');
 
   const openReaderSearch = useCallback(
     (initialQuery = '', scope: 'all' | 'metadata' | 'fulltext' = 'all') => {
@@ -370,7 +351,7 @@ function AppWorkspace({
       setReaderSearchInitialScope(scope);
       setReaderSearchOpen(true);
     },
-    [],
+    [setReaderSearchInitialQuery, setReaderSearchInitialScope, setReaderSearchOpen],
   );
 
   useEffect(() => {
@@ -387,7 +368,7 @@ function AppWorkspace({
     };
     window.addEventListener('keydown', onGlobalSearchShortcut);
     return () => window.removeEventListener('keydown', onGlobalSearchShortcut);
-  }, [focusMode, readerSearchOpen]);
+  }, [focusMode, readerSearchOpen, setFocusMode, setReaderSearchOpen]);
 
   const startPaneResize = useCallback(
     (side: 'left' | 'right', e: React.MouseEvent) => {
@@ -411,12 +392,10 @@ function AppWorkspace({
       window.addEventListener('mousemove', onMove);
       window.addEventListener('mouseup', onUp);
     },
-    [leftPaneWidth, rightPaneWidth],
+    [leftPaneWidth, rightPaneWidth, setLeftPaneWidth, setResizingPane, setRightPaneWidth],
   );
   const [filter, setFilter] = useState<ParagraphFilter>('all');
 
-  const [importOpen, setImportOpen] = useState(false);
-  const [importDefaultFolderId, setImportDefaultFolderId] = useState<string | undefined>(undefined);
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
   const [droppedConverterFile, setDroppedConverterFile] = useState<File | null>(null);
   const [windowDragActive, setWindowDragActive] = useState(false);
@@ -429,10 +408,6 @@ function AppWorkspace({
   const [syncState, setSyncState] = useState<'connected' | 'syncing' | 'reconnecting'>('connected');
   const activeDocIdRef = useRef<string | null>(null);
   const translatingRef = useRef(false);
-
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [usageOpen, setUsageOpen] = useState(false);
-  const [exportMenuOpen, setExportMenuOpen] = useState(false);
 
   // Floating selection quick-ask popover
   const [selectionPopover, setSelectionPopover] = useState<{
@@ -490,7 +465,7 @@ function AppWorkspace({
         }
       }
     },
-    [],
+    [setMainView],
   );
 
   const canGoBack = navIndex > 0;
@@ -1115,7 +1090,7 @@ function AppWorkspace({
       window.removeEventListener('blur', dismissOverlay);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, []);
+  }, [setImportOpen]);
 
   // Real-Time Multi-Device Sync (SSE /api/events + wake-up visibility resync)
   useEffect(() => {
@@ -1937,12 +1912,15 @@ function AppWorkspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDoc?.id, footnoteEntries.length > 0]);
 
-  const handleFootnoteClick = useCallback((noteId: string) => {
-    setActiveNoteId(noteId);
-    setPanelOpen(false);
-    userClosedFootnotesRef.current = false;
-    setFootnotePanelOpen(true);
-  }, []);
+  const handleFootnoteClick = useCallback(
+    (noteId: string) => {
+      setActiveNoteId(noteId);
+      setPanelOpen(false);
+      userClosedFootnotesRef.current = false;
+      setFootnotePanelOpen(true);
+    },
+    [setActiveNoteId, setFootnotePanelOpen, setPanelOpen],
+  );
 
   const filteredParagraphs = useMemo(() => {
     if (!activeDoc) return [];
@@ -3103,145 +3081,86 @@ function AppWorkspace({
         onDismissRestoredToast={() => setRestoredToast(null)}
       />
 
-      {/* Lazy-loaded Modals (only fetched when opened) */}
-      <Suspense fallback={null}>
-        {importOpen && (
-          <ImportModal
-            open={importOpen}
-            settings={settings}
-            folders={folders}
-            defaultFolderId={importDefaultFolderId}
-            droppedFile={droppedFile}
-            onDroppedFileConsumed={() => setDroppedFile(null)}
-            onSendFileToConverter={(file) => {
-              setImportOpen(false);
-              setDroppedFile(null);
-              setDroppedConverterFile(file);
-              setMainView('converter');
-            }}
-            onClose={() => setImportOpen(false)}
-            onDocumentImported={(doc, auto) => void handleDocumentImported(doc, auto)}
-          />
-        )}
-
-        {usageOpen && (
-          <UsageModal
-            open={usageOpen}
-            onClose={() => setUsageOpen(false)}
-            onOpenDocument={(docId) => {
-              setUsageOpen(false);
-              void handleSelectDocument(docId);
-            }}
-          />
-        )}
-
-        {styleGuideOpen && (
-          <StyleGuideModal
-            open={styleGuideOpen}
-            onClose={() => setStyleGuideOpen(false)}
-            documents={documents}
-            onOpenDocument={(docId) => void handleSelectDocument(docId)}
-            onOpenBridgeWithTask={(task) => {
-              setBridgeInitialTask(task);
-              setBridgeOpen(true);
-            }}
-            onStyleGuideChanged={setStyleGuide}
-          />
-        )}
-
-        {bridgeOpen && (
-          <ZeroTokenBridgeModal
-            open={bridgeOpen}
-            onClose={() => setBridgeOpen(false)}
-            documents={documents}
-            activeDocId={activeDoc?.id}
-            initialTask={bridgeInitialTask}
-            onDocumentUpdated={(docId) => {
-              void loadLibrary(docId);
-            }}
-          />
-        )}
-
-        {tagManagerOpen && (
-          <TagManagerModal
-            open={tagManagerOpen}
-            tags={tags}
-            documents={documents}
-            onClose={() => setTagManagerOpen(false)}
-            onCreateTag={handleCreateTag}
-            onUpdateTag={handleUpdateTag}
-            onDeleteTag={handleDeleteTag}
-          />
-        )}
-
-        {phoneticModalOpen && activeDoc && (
-          <PhoneticGlossaryModal
-            open={phoneticModalOpen}
-            document={activeDoc}
-            defaultModel={settings.translationModel || 'gemini-4-hydrogen'}
-            onClose={() => setPhoneticModalOpen(false)}
-            onDocumentUpdated={(updatedDoc) => setActiveDoc(updatedDoc)}
-          />
-        )}
-
-        {updateModalOpen && (
-          <AppUpdateModal
-            open={updateModalOpen}
-            status={appUpdateStatus}
-            onStatusChange={setAppUpdateStatus}
-            onClose={() => setUpdateModalOpen(false)}
-          />
-        )}
-
-        {settingsOpen && (
-          <SettingsModal
-            open={settingsOpen}
-            settings={settings}
-            onClose={() => setSettingsOpen(false)}
-            onSaved={(next) => {
-              setSettings(next);
-              if (next.appLanguage === 'en' || next.appLanguage === 'zh') {
-                onServerLangLoaded(next.appLanguage);
-              }
-              if (next.hasApiKey && activeDocIdRef.current) {
-                autoOutlineAttemptedRef.current.delete(activeDocIdRef.current);
-                outlineRetryPausedRef.current.delete(activeDocIdRef.current);
-                outlineRetryCountRef.current[activeDocIdRef.current] = 0;
-              }
-            }}
-            onStorageSwitched={() => {
-              void loadLibrary();
-              void fetchSettings().then(setSettings).catch(() => {});
-            }}
-          />
-        )}
-      <ReaderSearchModal
-        open={readerSearchOpen}
-        initialQuery={readerSearchInitialQuery}
-        initialScope={readerSearchInitialScope}
+      {/* Lazy-loaded Modals (extracted into AppModalsHost) */}
+      <AppModalsHost
+        settings={settings}
+        documents={documents}
         folders={folders}
-        onClose={() => setReaderSearchOpen(false)}
-        onJumpToDoc={(docId, paragraphId) => void handleJumpToDocAndParagraph(docId, paragraphId)}
+        tags={tags}
+        activeDoc={activeDoc}
+        appUpdateStatus={appUpdateStatus}
+        notesHubStandaloneCount={notesHubCounts.standalone}
+        importOpen={importOpen}
+        importDefaultFolderId={importDefaultFolderId}
+        droppedFile={droppedFile}
+        usageOpen={usageOpen}
+        styleGuideOpen={styleGuideOpen}
+        bridgeOpen={bridgeOpen}
+        bridgeInitialTask={bridgeInitialTask}
+        tagManagerOpen={tagManagerOpen}
+        phoneticModalOpen={phoneticModalOpen}
+        updateModalOpen={updateModalOpen}
+        settingsOpen={settingsOpen}
+        readerSearchOpen={readerSearchOpen}
+        readerSearchInitialQuery={readerSearchInitialQuery}
+        readerSearchInitialScope={readerSearchInitialScope}
+        onCloseImport={() => setImportOpen(false)}
+        onDroppedFileConsumed={() => setDroppedFile(null)}
+        onSendFileToConverter={(file) => {
+          setImportOpen(false);
+          setDroppedFile(null);
+          setDroppedConverterFile(file);
+          setMainView('converter');
+        }}
+        onDocumentImported={(doc, auto) => void handleDocumentImported(doc, auto)}
+        onCloseUsage={() => setUsageOpen(false)}
+        onSelectDocument={(docId) => void handleSelectDocument(docId)}
+        onCloseStyleGuide={() => setStyleGuideOpen(false)}
+        onOpenBridgeWithTask={(task) => {
+          setBridgeInitialTask(task);
+          setBridgeOpen(true);
+        }}
+        onStyleGuideChanged={setStyleGuide}
+        onCloseBridge={() => setBridgeOpen(false)}
+        onReloadLibrary={(docId) => {
+          void loadLibrary(docId);
+        }}
+        onCloseTagManager={() => setTagManagerOpen(false)}
+        onCreateTag={handleCreateTag}
+        onUpdateTag={handleUpdateTag}
+        onDeleteTag={handleDeleteTag}
+        onClosePhonetic={() => setPhoneticModalOpen(false)}
+        onActiveDocUpdated={(updatedDoc) => setActiveDoc(updatedDoc)}
+        onCloseUpdate={() => setUpdateModalOpen(false)}
+        onUpdateStatusChange={setAppUpdateStatus}
+        onCloseSettings={() => setSettingsOpen(false)}
+        onSettingsSaved={(next) => {
+          setSettings(next);
+          if (next.appLanguage === 'en' || next.appLanguage === 'zh') {
+            onServerLangLoaded(next.appLanguage);
+          }
+          if (next.hasApiKey && activeDocIdRef.current) {
+            autoOutlineAttemptedRef.current.delete(activeDocIdRef.current);
+            outlineRetryPausedRef.current.delete(activeDocIdRef.current);
+            outlineRetryCountRef.current[activeDocIdRef.current] = 0;
+          }
+        }}
+        onStorageSwitched={() => {
+          void loadLibrary();
+          void fetchSettings().then(setSettings).catch(() => {});
+        }}
+        onCloseReaderSearch={() => setReaderSearchOpen(false)}
+        onJumpToDocAndParagraph={(docId, paragraphId) =>
+          void handleJumpToDocAndParagraph(docId, paragraphId)
+        }
         onNavigateView={(viewId) => {
           if (viewId === 'gloss') setGlossPresetMode(undefined);
-          setMainView(viewId as MainViewId);
+          setMainView(viewId);
         }}
         onCycleTheme={() => void handleCycleTheme()}
         onToggleFocusMode={() => setFocusMode((v) => !v)}
-      />
-
-      <FloatingKbAssistant
-        documents={documents}
-        activeDoc={activeDoc}
-        settings={settings}
-        standaloneNotesCount={notesHubCounts.standalone}
-        onJumpToDoc={(docId, paragraphId) => void handleJumpToDocAndParagraph(docId, paragraphId)}
-        onOpenNotesHub={() => setMainView('notes')}
-        onOpenKnowledgeBase={() => setMainView('kb')}
         onOpenSettings={() => setSettingsOpen(true)}
       />
-
-      </Suspense>
     </div>
   );
 }
