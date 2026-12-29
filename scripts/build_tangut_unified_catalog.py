@@ -139,15 +139,30 @@ def main():
         )
     bs = json.load(open(full_path, encoding="utf-8"))
 
-    # Optional fresh catalog_2015.json if available; otherwise preserve existing SQLite jieti2015 rows
-    cat2015_path = os.path.join(PARSED_DIR, "catalog_2015.json")
+    # Load optional full monograph PDF extractions (2015 full untruncated, 1963 Russian secular 1-60, 1999 Russian 1-768)
     cat2015_fresh = None
-    if os.path.exists(cat2015_path):
-        raw_2015 = json.load(open(cat2015_path, encoding="utf-8"))
-        cat2015_fresh = [
-            e for e in raw_2015
-            if e.get("title") not in ("前 言", "凡 例", "索略语") and (e.get("desc") or e.get("holdings"))
-        ]
+    for cand in ("catalog_2015_full.json", "catalog_2015.json"):
+        p = os.path.join(PARSED_DIR, cand)
+        if os.path.exists(p):
+            raw_2015 = json.load(open(p, encoding="utf-8"))
+            cat2015_fresh = [
+                e for e in raw_2015
+                if e.get("title") not in ("前 言", "凡 例", "索略语") and (e.get("desc") or e.get("holdings") or e.get("studies"))
+            ]
+            print(f"Loaded {len(cat2015_fresh)} full entries from {cand}")
+            break
+
+    g1963_ru = {}
+    g1963_ru_path = os.path.join(PARSED_DIR, "gorbacheva1963_ru.json")
+    if os.path.exists(g1963_ru_path):
+        g1963_ru = json.load(open(g1963_ru_path, encoding="utf-8"))
+        print(f"Loaded {len(g1963_ru)} Russian secular descriptions from gorbacheva1963_ru.json")
+
+    k1999_ru = {}
+    k1999_ru_path = os.path.join(PARSED_DIR, "kychanov1999_ru.json")
+    if os.path.exists(k1999_ru_path):
+        k1999_ru = json.load(open(k1999_ru_path, encoding="utf-8"))
+        print(f"Loaded {len(k1999_ru)} Russian codicological entries from kychanov1999_ru.json")
 
     # ==================== Build Cross-Reference Lookups ====================
     # 1. Inv.No -> concordance lookup from IOM_Inv_Nos
@@ -346,9 +361,15 @@ def main():
             xref_parts.append("圖版 " + ", ".join(plate_list))
 
         items = row.get("items") or []
-        desc_str = " | ".join(items)
+        desc_parts_ent = []
+        if items:
+            desc_parts_ent.append(" | ".join(items))
+        ru_ent = k1999_ru.get(no_label) or k1999_ru.get(str(cn_int))
+        if ru_ent and ru_ent.get("russianText"):
+            desc_parts_ent.append("【1999 俄文原目詳錄】\n" + ru_ent["russianText"])
         if note_list:
-            desc_str = (desc_str + " ；考證：" + " ".join(note_list)).strip(" ；")
+            desc_parts_ent.append("【考證】" + " ".join(note_list))
+        desc_str = "\n".join(desc_parts_ent).strip()
 
         extra_entries.append({
             "catalogSource": "kychanov1999_entries",
@@ -359,7 +380,7 @@ def main():
             "tangutTitle": row.get("tangutTitle") or "",
             "volumePage": f"p.{page_label}" if page_label else f"No. {no_label}",
             "catalogPage": int(row.get("page") or 0),
-            "pdfPage": 0,
+            "pdfPage": int(ru_ent["pdfPage"]) if ru_ent and ru_ent.get("pdfPage") else 0,
             "crossRefs": " · ".join(x for x in xref_parts if x),
             "description": desc_str,
             "externalUrl": f"{BS_BASE}1999_Catalog.html#{row['anchor']}",
@@ -401,6 +422,12 @@ def main():
             xrefs.append(f"1999: {row['cat1999']}")
         if row.get("invNos"):
             xrefs.append(f"Inv.No. {row['invNos']}")
+        ru_63 = g1963_ru.get(str(num_int))
+        desc_63_parts = []
+        if recon:
+            desc_63_parts.append(f"擬音：{recon}")
+        if ru_63 and ru_63.get("russianText"):
+            desc_63_parts.append(f"【1963 俄文原目 p.{ru_63['pageStart']}】\n" + ru_63["russianText"])
         extra_entries.append({
             "catalogSource": "gorbacheva1963",
             "collection": "戈爾巴切娃・克恰諾夫 1963《西夏文寫本與刊本》（俄藏特藏號原目）",
@@ -408,11 +435,11 @@ def main():
             "callNumber": f"Tang. {no} (1963 No. {no})",
             "title": display_title,
             "tangutTitle": row.get("tangutTitle") or "",
-            "volumePage": f"№ {no}",
+            "volumePage": f"№ {no}" + (f" (p.{ru_63['pageStart']})" if ru_63 and ru_63.get("pageStart") else ""),
             "catalogPage": num_int,
-            "pdfPage": 0,
+            "pdfPage": int(ru_63["pageStart"]) if ru_63 and ru_63.get("pageStart") else 0,
             "crossRefs": " · ".join(xrefs),
-            "description": f"擬音：{recon}" if recon else "",
+            "description": "\n".join(desc_63_parts),
             "externalUrl": f"{BS_BASE}1963_Catalog.html#No_{no}",
             "idpUrl": "",
             "eapUrl": "",
@@ -841,11 +868,13 @@ def main():
             col_to_idx[cn] = len(col_names)
             col_names.append(cn)
         desc_web = e["description"]
-        if e["catalogSource"] == "jieti2015" and len(desc_web) > 260:
-            desc_web = desc_web[:260].rstrip() + "…"
-        elif e["catalogSource"] == "kychanov1999_entries" and len(desc_web) > 700:
-            # Keep first ~700 chars of very long Tang.334 scroll lists in compact web bundle (full text in SQLite & BabelStone link)
-            desc_web = desc_web[:700].rstrip() + "…"
+        if e["catalogSource"] == "jieti2015" and len(desc_web) > 300:
+            desc_web = desc_web[:300].rstrip() + "…"
+        elif e["catalogSource"] == "gorbacheva1963" and len(desc_web) > 480:
+            desc_web = desc_web[:480].rstrip() + "…"
+        elif e["catalogSource"] == "kychanov1999_entries" and len(desc_web) > 650:
+            # Keep compact web bundle fast (~650 chars online; full untruncated Russian text in local SQLite!)
+            desc_web = desc_web[:650].rstrip() + "…"
         compact_rows.append([
             e["catalogSource"],
             col_to_idx[cn],
