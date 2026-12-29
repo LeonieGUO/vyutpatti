@@ -31,6 +31,7 @@ import {
   createLoginRateLimiter,
   createSecurityHeadersMiddleware,
   createSlidingWindowRateLimiter,
+  createStructuredRequestLogger,
   isLoopbackBindHost,
   resolveBindHost,
 } from './security.js';
@@ -94,6 +95,7 @@ const routeContext: RouteContext = {
 };
 
 app.use(createSecurityHeadersMiddleware());
+app.use(createStructuredRequestLogger());
 app.use(cors(createCorsOptionsDelegate(PORT)));
 app.use(createCsrfOriginGuardMiddleware(PORT));
 app.use(createLanAuthRequirementMiddleware(isAuthEnabled));
@@ -111,6 +113,14 @@ app.use(
     windowMs: 60_000,
     maxRequests: 12,
     errorMessage: 'XeLaTeX PDF 編譯請求過於頻繁，請稍候再試。',
+  }),
+);
+app.use(
+  '/api/storage/backup-snapshot',
+  createSlidingWindowRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 10,
+    errorMessage: '書庫快照匯出過於頻繁，請稍候再試。',
   }),
 );
 app.use(
