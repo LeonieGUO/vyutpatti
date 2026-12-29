@@ -237,3 +237,15 @@ export function buildEntryCitation(input: EntryCitationInput): EntryCitationResu
     bibtex,
   };
 }
+
+export function buildErratumUrl(input: EntryCitationInput): string {
+  const cite = buildEntryCitation(input);
+  const label = String(input.headword || input.entryId || input.title || '').trim();
+  const params = new URLSearchParams({
+    template: 'lexicon-erratum.yml',
+    title: `[Erratum] ${label || cite.stableId}`,
+    entry_id: cite.stableId,
+    headword: label,
+  });
+  return `https://github.com/LeonieGUO/vyutpatti/issues/new?${params.toString()}`;
+}

@@ -1,31 +1,31 @@
-name: Bug Report / Setup Issue（錯誤回報／安裝問題）
-description: Report a bug in the Vyutpatti desktop app or the online web workbench.
+name: "Bug Report · 程式錯誤回報"
+description: Report a bug in the online web app, local desktop workbench, or Electron installer.
 title: "[Bug] "
 labels: ["bug"]
 body:
   - type: dropdown
-    id: platform
+    id: environment
     attributes:
-      label: Environment / 運行環境
+      label: Environment / 執行環境
       options:
         - Online Web App (leonieguo.github.io/vyutpatti)
-        - Desktop App — macOS (Apple Silicon)
-        - Desktop App — macOS (Intel)
-        - Desktop App — Windows 10/11
-        - Desktop App — Linux
+        - Local Desktop (npm start / Node.js)
+        - Electron Packaged App (.dmg / .exe / .AppImage)
+        - Docker / Cloud Run
     validations:
       required: true
 
   - type: textarea
-    id: description
+    id: steps
     attributes:
-      label: What happened? / 問題描述與復現步驟
-      placeholder: Describe the steps to reproduce and the expected vs. actual behavior.
+      label: Steps to Reproduce / 重現步驟
+      placeholder: "1. Open ...\n2. Click ...\n3. Observed error ..."
     validations:
       required: true
 
   - type: textarea
-    id: logs
+    id: expected
     attributes:
-      label: Console / Terminal Output (Optional) / 終端或瀏覽器報錯（選填）
-      render: shell
+      label: Expected vs. Actual Behavior / 預期與實際結果
+    validations:
+      required: true
