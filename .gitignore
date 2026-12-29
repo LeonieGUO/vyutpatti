@@ -10,6 +10,10 @@ server/dist/
 dist-datasets/
 *.tsbuildinfo
 
+# Offloaded large webdata shards (~71 MB, hydrated via `npm run download-webdata` from Release `webdata-shards-v1`)
+docs/webdata/dict_shards/
+docs/webdata/pregloss_shards/
+
 # User personal data, library, API keys, notes & PDFs (NEVER COMMIT)
 data/
 .vyutpatti_data_dir.json
