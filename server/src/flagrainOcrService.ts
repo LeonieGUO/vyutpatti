@@ -413,6 +413,7 @@ export async function checkAndUpdateFlagrainModel(options?: {
 }
 
 let autoUpdateTimer: ReturnType<typeof setInterval> | null = null;
+let autoUpdateBootTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * Starts non-blocking background auto-update checks for FlagRain/tangut-mixocr
@@ -424,14 +425,27 @@ export function startFlagrainAutoUpdateScheduler(): void {
   if (!fs.existsSync(path.join(repoDir, '.git'))) return;
 
   // Initial check 15s after boot (respects 12h throttle)
-  setTimeout(() => {
+  autoUpdateBootTimer = setTimeout(() => {
+    autoUpdateBootTimer = null;
     void checkAndUpdateFlagrainModel({ autoApply: true, force: false }).catch(() => {});
-  }, 15_000).unref();
+  }, 15_000);
+  autoUpdateBootTimer.unref();
 
   autoUpdateTimer = setInterval(() => {
     void checkAndUpdateFlagrainModel({ autoApply: true, force: false }).catch(() => {});
   }, AUTO_CHECK_INTERVAL_MS);
   autoUpdateTimer.unref();
+}
+
+export function stopFlagrainAutoUpdateScheduler(): void {
+  if (autoUpdateBootTimer) {
+    clearTimeout(autoUpdateBootTimer);
+    autoUpdateBootTimer = null;
+  }
+  if (autoUpdateTimer) {
+    clearInterval(autoUpdateTimer);
+    autoUpdateTimer = null;
+  }
 }
 
 /**
