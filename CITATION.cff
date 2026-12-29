@@ -17,8 +17,8 @@ identifiers:
     value: "10.5281/zenodo.25386036"
     description: "Zenodo Version DOI for v1.54.0"
 license: MIT
-version: "1.54.0"
-date-released: "2026-12-18"
+version: "1.55.0"
+date-released: "2026-12-29"
 abstract: >-
   Vyutpatti is an open-source digital philology workbench centered on Tangut
   (Xixia) linguistics, lexicography, manuscript cataloging, and Buddhist textual
