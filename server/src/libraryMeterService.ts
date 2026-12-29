@@ -154,8 +154,8 @@ export function getLibraryCompositionSummary(force = false): LibraryCompositionS
       labelZh: '存世文獻編目',
       labelEn: 'Manuscript Catalogs',
       value: catalogTotal,
-      detailZh: `統合 9 大中外西夏館藏編目 · ${catalogTotal.toLocaleString()} 筆館藏記錄`,
-      detailEn: `9 unified Tangut manuscript catalogs · ${catalogTotal.toLocaleString()} shelfmarks`,
+      detailZh: `統合 11 大中外西夏館藏編目 · ${catalogTotal.toLocaleString()} 筆館藏記錄`,
+      detailEn: `11 unified Tangut manuscript catalogs · ${catalogTotal.toLocaleString()} shelfmarks`,
       navTarget: 'catalog',
     },
     {

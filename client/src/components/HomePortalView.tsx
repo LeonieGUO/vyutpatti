@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { fetchHomeSummary, fetchLibraryComposition, fetchStudyTimeSummary, resetStudyTimeApi } from '../api';
 import { useI18n } from '../i18n';
+import { useConfirm } from './ConfirmDialog';
 import type {
   DocumentSummary,
   LibraryCompositionSummary,
@@ -73,6 +74,7 @@ export function HomePortalView({
   onOpenUsage,
 }: HomePortalViewProps) {
   const { t, isEn } = useI18n();
+  const confirm = useConfirm();
   const [corpusStats, setCorpusStats] = useState<{
     entries: number;
     sentences: number;
@@ -180,9 +182,14 @@ export function HomePortalView({
 
   const handleResetStudyTime = async () => {
     if (
-      !window.confirm(
-        t('確定要清空所有板塊與文章的研讀時間紀錄嗎？', 'Reset all workspace and paper reading time logs?'),
-      )
+      !(await confirm({
+        title: t('清空研讀時間紀錄', 'Reset Reading Time Logs'),
+        message: t(
+          '確定要清空所有板塊與文章的研讀時間紀錄嗎？',
+          'Reset all workspace and paper reading time logs?',
+        ),
+        confirmLabel: t('清空', 'Reset'),
+      }))
     ) {
       return;
     }
@@ -286,13 +293,13 @@ export function HomePortalView({
       id: 'tangut-catalog',
       title: t('存世西夏文獻總目', 'Extant Tangut Catalogs'),
       description: t(
-        '9 大黑水城與西夏寫本／刊本特藏號跨目錄對照',
-        '9 unified Khara-Khoto & BabelStone catalogs',
+        '11 大黑水城與西夏寫本／刊本特藏號跨目錄對照',
+        '11 unified Khara-Khoto & BabelStone catalogs',
       ),
       meta:
         corpusStats.catalogEntries > 0
           ? t(`${corpusStats.catalogEntries.toLocaleString()} 條目錄`, `${corpusStats.catalogEntries.toLocaleString()} entries`)
-          : t('27,058 條目錄', '27,058 entries'),
+          : t('28,050 條目錄', '28,050 entries'),
       icon: Archive,
       accentDot: '#f472b6',
       onClick: onEnterTangutCatalog,

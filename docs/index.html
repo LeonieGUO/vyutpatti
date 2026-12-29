@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vyutpatti · ཚིག་དོན་རིག་པ། — Online Tangut Dictionary, IME, Font Converter &amp; Digital Philology Workbench</title>
-  <meta name="description" content="Vyutpatti is an open-source digital philology workbench centered on Tangut (Xixia) studies &amp; linguistics: online Tangut Lexicon &amp; Verbinator (Han Xiaomang 25,209 + Li Fanwen 4,505 + Buddhist Lexicon 1,866 + Verbinator 831 entries, 742 radicals &amp; 19,765 compounds), Extant Tangut Manuscripts Search (27,058 cross-catalog entries), browser Unicode Tangut IME, V1.5 font converter, verified Leipzig gloss corpus, and a local citation-grounded research knowledge base with Classical Tibetan &amp; Sanskrit comparative reading support (HMST 2026). 線上即用西夏語字詞檢索（辭書・佛教術語・Verbinator 動詞檢索）、存世西夏文獻檢索、西夏文輸入法、字體轉碼器與萊比錫語料庫。" />
+  <meta name="description" content="Vyutpatti is an open-source digital philology workbench centered on Tangut (Xixia) studies &amp; linguistics: online Tangut Lexicon &amp; Verbinator (Han Xiaomang 25,209 + Li Fanwen 4,505 + Buddhist Lexicon 1,866 + Verbinator 831 entries, 742 radicals &amp; 19,765 compounds), Extant Tangut Manuscripts Search (28,050 cross-catalog entries), browser Unicode Tangut IME, V1.5 font converter, verified Leipzig gloss corpus, and a local citation-grounded research knowledge base with Classical Tibetan &amp; Sanskrit comparative reading support (HMST 2026). 線上即用西夏語字詞檢索（辭書・佛教術語・Verbinator 動詞檢索）、存世西夏文獻檢索、西夏文輸入法、字體轉碼器與萊比錫語料庫。" />
   <meta name="keywords" content="Vyutpatti, Tangut dictionary, Tangut Verbinator, 西夏文詞典, 西夏語字詞檢索, 西夏語佛教詞彙庫, 西夏語動詞檢索, Tangut IME, 西夏文輸入法, Tangut font converter, 西夏字體轉換, Tangut, Xixia, 西夏文, 西夏語, Classical Tibetan, Sanskrit, Buddhist Studies, Leipzig Glossing Rules, 萊比錫標注, Universal Dependencies, HMST, LeonieGUO" />
   <meta name="author" content="Xiajie Guo (LeonieGUO)" />
   <meta name="robots" content="index, follow" />
@@ -4519,7 +4519,7 @@
               </div>
             </button>
 
-            <!-- 6. Extant Tangut Manuscripts Search (Unified 9 Catalogs!) -->
+            <!-- 6. Extant Tangut Manuscripts Search (Unified 11 Catalogs!) -->
             <button type="button" class="portal-tool-card" onclick="window.VyutpattiWeb.show('catalog')">
               <div class="card-icon" style="color:#f472b6">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="4" width="20" height="5" rx="2"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
@@ -4530,12 +4530,12 @@
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
                 <p class="portal-tool-desc">
-                  <span class="zh-only">統合張恩輔 2024、俄藏目錄與 BabelStone 9 大特藏號／登記號跨目錄對照。</span>
-                  <span class="en-only">Unified 9-catalog search: Zhang 2024, 1963/77/99/15 &amp; BabelStone Tang/Inv.</span>
+                  <span class="zh-only">統合張恩輔 2024、俄藏目錄、葛林斯泰大藏經與 BabelStone 11 大特藏號／細目跨目錄對照。</span>
+                  <span class="en-only">Unified 11-catalog search: Zhang 2024, 1963/71/77/99 (768 entries)/15 &amp; BabelStone.</span>
                 </p>
                 <div class="portal-tool-meta">
                   <span style="color:var(--status-verified-fg);">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
-                  <span><span class="zh-only">27,058 條 · 9 大目錄</span><span class="en-only">27,058 · 9 Catalogs</span></span>
+                  <span><span class="zh-only">28,050 條 · 11 大目錄</span><span class="en-only">28,050 · 11 Catalogs</span></span>
                 </div>
               </div>
             </button>
@@ -5605,7 +5605,7 @@ npm start
       </section>
 
       <!-- ===================================================================
-           VIEW 5: LIVE EXTANT TANGUT MANUSCRIPTS SEARCH (Unified 9 Catalogs)
+           VIEW 5: LIVE EXTANT TANGUT MANUSCRIPTS SEARCH (Unified 11 Catalogs)
            =================================================================== -->
       <section id="view-catalog" style="display:none;" aria-label="Extant Tangut Manuscripts Search">
         <div class="lex-header" style="margin-bottom:10px;">
@@ -5613,21 +5613,24 @@ npm start
             <div class="lex-title-row">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="color:var(--accent)"><rect x="2" y="4" width="20" height="5" rx="2"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
               <h2><span class="zh-only">存世西夏文獻檢索</span><span class="en-only">Extant Tangut Manuscripts Search</span></h2>
-              <span class="lex-fts-badge"><span class="zh-only">27,058 條 · 9 大目錄</span><span class="en-only">27,058 · 9 catalogs</span></span>
+              <span class="lex-fts-badge"><span class="zh-only">28,050 條 · 11 大目錄</span><span class="en-only">28,050 · 11 catalogs</span></span>
             </div>
             <details class="info-inline-details">
               <summary>
-                <span class="zh-only">ⓘ 收錄 9 大目錄體系與魏安（BabelStone）線上對照說明 ▾</span>
-                <span class="en-only">ⓘ 9 Catalog Systems &amp; BabelStone Concordance Sources ▾</span>
+                <span class="zh-only">ⓘ 收錄 11 大目錄體系與魏安（BabelStone）全量線上對照說明 ▾</span>
+                <span class="en-only">ⓘ 11 Catalog Systems &amp; Full BabelStone Concordance Sources ▾</span>
               </summary>
               <div class="info-inline-body">
                 <p style="margin:0 0 8px;">
-                  <span class="zh-only">統合收錄：《存世西夏及黑水城文獻總目録（2024 年版）》（張恩輔，19,974 條）、戈爾巴切娃・克恰諾夫 1963（405 條）、西田龍雄 1977（314 條）、克恰諾夫 1999（370 條）、惠宏・段玉泉 2015（732 條），以及魏安（Andrew West / BabelStone）俄藏特藏號（Tang.）、登記號（Inv.）、西夏書題總索引與大英圖書館 EAP140 數位化目錄對照。</span>
-                  <span class="en-only">Unified cross-catalog index integrating Zhang Enfu 2024 (19,974), Gorbacheva &amp; Kyčanov 1963 (405), Nishida 1977 (314), Kyčanov 1999 (370), Hui &amp; Duan 2015 (732), and Andrew West’s BabelStone IOM Pressmarks (Tang.), Inv. Nos., Tangut Titles &amp; BL EAP140 concordances.</span>
+                  <span class="zh-only">統合收錄：《存世西夏及黑水城文獻總目録（2024 年版）》（張恩輔，19,974 條）、戈爾巴切娃・克恰諾夫 1963（405 條）、葛林斯泰 1971《西夏文大藏經》（185 條）、西田龍雄 1977（314 條）、克恰諾夫 1999 書目總表（370 條，含 26 類俄英分類、梵藏題名與圖版）及逐條細目＋附錄（798 條，含裝幀、尺寸、葉數與 IDP/EAP 連結）、惠宏・段玉泉 2015（732 條），以及魏安（Andrew West / BabelStone）全量特藏號（Tang. 471 條）、登記號（Inv. 4,097 條）、西夏書題總索引（491 條）與大英圖書館 EAP140（213 條）。</span>
+                  <span class="en-only">Unified cross-catalog index integrating Zhang Enfu 2024 (19,974), Gorbacheva &amp; Kyčanov 1963 (405), Grinstead 1971 Tangut Tripiṭaka (185), Nishida 1977 (314), Kyčanov 1999 Titles (370, w/ 26 sections, Sanskrit/Tibetan indexes &amp; plates) &amp; Physical Entries + Appendix (798), Hui &amp; Duan 2015 (732), and Andrew West’s full BabelStone IOM Pressmarks (471), Inv. Nos. (4,097), Tangut Titles (491) &amp; BL EAP140 (213).</span>
                 </p>
                 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
                   <a class="cat-out-link" href="https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_" target="_blank" rel="noopener"><span class="zh-only">張恩輔 2024 原書頁</span><span class="en-only">Zhang Enfu 2024</span> ↗</a>
                   <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/1999_Catalog.html" target="_blank" rel="noopener"><span class="zh-only">克氏 1999 目錄</span><span class="en-only">1999 Catalog</span> ↗</a>
+                  <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/1999_Sanskrit_index.html" target="_blank" rel="noopener"><span class="zh-only">1999 梵題索引</span><span class="en-only">1999 Sanskrit</span> ↗</a>
+                  <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/1999_Tibetan_index.html" target="_blank" rel="noopener"><span class="zh-only">1999 藏題索引</span><span class="en-only">1999 Tibetan</span> ↗</a>
+                  <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/Tangut_Tripitaka.html" target="_blank" rel="noopener"><span class="zh-only">西夏大藏經 1971</span><span class="en-only">Tangut Tripiṭaka</span> ↗</a>
                   <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/IOM_Pressmarks.html" target="_blank" rel="noopener"><span class="zh-only">俄藏 Tang. 特藏號</span><span class="en-only">IOM Pressmarks</span> ↗</a>
                   <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/IOM_Inv_Nos.html" target="_blank" rel="noopener"><span class="zh-only">俄藏 Inv. 登記號</span><span class="en-only">IOM Inv. Nos.</span> ↗</a>
                   <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/TangutTitles.html" target="_blank" rel="noopener"><span class="zh-only">西夏書題總索引</span><span class="en-only">Tangut Titles</span> ↗</a>
@@ -6071,7 +6074,7 @@ npm start
         { g: 'tools', zh: '西夏反切鏈分析', en: 'Tangut Fanqie Chains', sub: 'Fanqie', kw: 'fanqie chains 反切 反切鏈', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('chains'); } },
         { g: 'tools', zh: '西夏韻圖', en: 'Tangut Rhyme Chart', sub: 'Rhyme Chart', kw: 'rhyme chart 韻圖 音系', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('chart'); } },
         { g: 'tools', zh: '西夏文手寫查字', en: 'Tangut Handwriting Lookup', sub: 'Draw', kw: 'draw handwriting 手寫 畫字', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('draw'); } },
-        { g: 'tools', zh: '存世西夏文獻檢索（9 大目錄）', en: 'Extant Tangut Manuscripts (9 Catalogs)', sub: '27,058', kw: 'catalog manuscripts 目錄 文獻 黑水城 babelstone', run: function () { window.VyutpattiWeb.show('catalog'); } },
+        { g: 'tools', zh: '存世西夏文獻檢索（11 大目錄）', en: 'Extant Tangut Manuscripts (11 Catalogs)', sub: '28,050', kw: 'catalog manuscripts 目錄 文獻 黑水城 babelstone grinstead tripitaka', run: function () { window.VyutpattiWeb.show('catalog'); } },
         { g: 'tools', zh: '西夏文在線輸入法', en: 'Online Tangut IME', sub: 'Four-Corner', kw: 'ime input 輸入法 四角號碼 夏漢', run: function () { window.VyutpattiWeb.show('ime'); } },
         { g: 'tools', zh: '西夏語字體轉換器 V1.5', en: 'Tangut Font Converter V1.5', sub: 'JYS ↔ Uni', kw: 'converter font 轉碼 轉換 字體 景永時', run: function () { window.VyutpattiWeb.show('converter'); } },
         { g: 'prefs', zh: '切換閱讀主題（曜石 / 象牙 / 羊皮）', en: 'Cycle Theme (Obsidian / Ivory / Sepia)', sub: 'Theme', kw: 'theme dark light obsidian ivory sepia 主題 深色 淺色 曜石 象牙 羊皮', run: function () { cycleTheme(); } },
