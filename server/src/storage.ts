@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as zlib from 'node:zlib';
 import { exportBilingualMarkdown } from './bilingualParser.js';
 import { createNishidaSampleDocument, createSampleDocument } from './sampleData.js';
 import {
@@ -837,6 +838,13 @@ export function seedSampleIfEmpty(): void {
       'starter-data',
       'ezang15_gloss_corpus.json',
     );
+    const starterTinbreakerGzPath = path.join(
+      PROJECT_ROOT,
+      'server',
+      'philology',
+      'starter-data',
+      'tinbreaker_tangut_text_corpus.json.gz',
+    );
     const starterTinbreakerPath = path.join(
       PROJECT_ROOT,
       'server',
@@ -847,9 +855,17 @@ export function seedSampleIfEmpty(): void {
     if (!fs.existsSync(glossCachePath) && fs.existsSync(starterCorpusPath)) {
       try {
         const merged = JSON.parse(fs.readFileSync(starterCorpusPath, 'utf-8')) as Record<string, unknown>;
-        for (const extraPath of [starterSuijinPath, starterEzang15Path, starterTinbreakerPath]) {
+        const extraSources = [
+          starterSuijinPath,
+          starterEzang15Path,
+          fs.existsSync(starterTinbreakerGzPath) ? starterTinbreakerGzPath : starterTinbreakerPath,
+        ];
+        for (const extraPath of extraSources) {
           if (fs.existsSync(extraPath)) {
-            const extraMap = JSON.parse(fs.readFileSync(extraPath, 'utf-8')) as Record<string, unknown>;
+            const rawText = extraPath.endsWith('.gz')
+              ? zlib.gunzipSync(fs.readFileSync(extraPath)).toString('utf-8')
+              : fs.readFileSync(extraPath, 'utf-8');
+            const extraMap = JSON.parse(rawText) as Record<string, unknown>;
             Object.assign(merged, extraMap);
           }
         }
