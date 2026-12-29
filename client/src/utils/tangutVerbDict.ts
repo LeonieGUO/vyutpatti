@@ -378,9 +378,12 @@ export function loadTangutVerbDict(): Promise<TangutVerbStore | null> {
   if (cachedPromise) return cachedPromise;
   cachedPromise = (async () => {
     try {
+      const isStatic =
+        (import.meta as unknown as { env?: { VITE_STATIC_MODE?: string } }).env
+          ?.VITE_STATIC_MODE === '1';
       const [res, overlayRes] = await Promise.all([
         fetch(webdataUrl('tangut_verb_dictionary.json')),
-        fetch('/api/tangut-lexicon/verb-overlay').catch(() => null),
+        isStatic ? Promise.resolve(null) : fetch('/api/tangut-lexicon/verb-overlay').catch(() => null),
       ]);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = (await res.json()) as TangutVerbDictPayload;

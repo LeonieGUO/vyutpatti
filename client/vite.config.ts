@@ -81,7 +81,7 @@ function createStaticFallbackMiddleware(baseDir: string) {
   };
 }
 
-function sharedDocsAssetsPlugin(): Plugin {
+function sharedDocsAssetsPlugin(outDirName: string): Plugin {
   return {
     name: 'vyutpatti-shared-docs-assets',
     configureServer(server) {
@@ -92,7 +92,7 @@ function sharedDocsAssetsPlugin(): Plugin {
     closeBundle() {
       const copySubset = (srcDir: string, distSubDir: string, entries: string[]) => {
         if (!fs.existsSync(srcDir)) return;
-        const dstDir = path.resolve(__dirname, 'dist', distSubDir);
+        const dstDir = path.resolve(__dirname, outDirName, distSubDir);
         fs.mkdirSync(dstDir, { recursive: true });
         for (const entry of entries) {
           const src = path.join(srcDir, entry);
@@ -110,12 +110,13 @@ function sharedDocsAssetsPlugin(): Plugin {
 }
 
 const isStaticMode = process.env.VITE_STATIC_MODE === '1';
+const outDirName = isStaticMode ? 'dist-static' : 'dist';
 
 export default defineConfig({
   base: isStaticMode ? './' : '/',
-  plugins: [react(), tailwindcss(), sharedDocsAssetsPlugin()],
+  plugins: [react(), tailwindcss(), sharedDocsAssetsPlugin(outDirName)],
   build: {
-    outDir: isStaticMode ? 'dist-static' : 'dist',
+    outDir: outDirName,
     rollupOptions: {
       output: {
         manualChunks(id) {
