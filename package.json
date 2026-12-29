@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "concurrently -k -n server,client -c cyan,magenta \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
     "build": "npm run sync-stats && npm run build-shared-docs && npm --prefix client run build && npm --prefix server run build",
+    "build:static": "npm run sync-stats && npm --prefix client run build:static",
     "start": "npm --prefix server run start",
     "test": "npm --prefix client test && npm --prefix server test",
     "test:e2e": "node scripts/e2e_smoke.mjs",
