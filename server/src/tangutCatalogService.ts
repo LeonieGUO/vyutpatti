@@ -85,15 +85,44 @@ function getCatalogDb(): SqliteDatabase | null {
     }
   }
 
-  // Mirror onto local tmpfs/NVMe so Google Drive & Cloud Run GCS FUSE never see SQLite lock files
-  const dir = path.join(os.tmpdir(), 'vyutpatti-sqlite-index');
-  fs.mkdirSync(dir, { recursive: true });
-  const srcHash = createHash('sha256').update(path.resolve(sourcePath)).digest('hex').slice(0, 12);
-  const localPath = safeMirrorCopyFile(
-    sourcePath,
-    path.join(dir, `${srcHash}_tangut_catalog_2024.sqlite`),
-    st,
+  // Local ~/.vyutpatti-dictionaries is already on local SSD; mirror only if inside getDataDir()
+  const resolvedSource = path.resolve(sourcePath);
+  const tmpRoots = [path.resolve(os.tmpdir())];
+  try {
+    const realTmp = fs.realpathSync(os.tmpdir());
+    if (!tmpRoots.includes(realTmp)) tmpRoots.push(realTmp);
+  } catch {
+    // ignore
+  }
+  const sourceAlreadyInTmp = tmpRoots.some(
+    (root) => resolvedSource === root || resolvedSource.startsWith(root + path.sep),
   );
+  const needsMirror =
+    !sourceAlreadyInTmp && resolvedSource.startsWith(path.resolve(getDataDir()));
+  let localPath = sourcePath;
+  if (needsMirror) {
+    const dir = path.join(os.tmpdir(), 'vyutpatti-sqlite-index');
+    fs.mkdirSync(dir, { recursive: true });
+    const srcHash = createHash('sha256').update(resolvedSource).digest('hex').slice(0, 12);
+    const targetName = `${srcHash}_tangut_catalog_2024.sqlite`;
+    localPath = safeMirrorCopyFile(sourcePath, path.join(dir, targetName), st);
+    const cutoffMs = Date.now() - 10 * 60 * 1000;
+    try {
+      for (const entry of fs.readdirSync(dir)) {
+        if (entry === targetName || !entry.endsWith('_tangut_catalog_2024.sqlite')) continue;
+        const stalePath = path.join(dir, entry);
+        try {
+          if (fs.statSync(stalePath).mtimeMs < cutoffMs) {
+            fs.unlinkSync(stalePath);
+          }
+        } catch {
+          // ignore
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
 
   const db = new Ctor(localPath, { readOnly: true });
   catalogCache = { sourcePath, mtimeMs, size, db };
