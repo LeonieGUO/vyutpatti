@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { type RouteContext, extractArticleFromHtml, initSse, sendSse } from './context.js';
+import { optionalNumber, optionalString, respondValidationError } from '../validation.js';
 import * as fs from 'node:fs';
 import { v4 as uuidv4 } from 'uuid';
 import { splitTextIntoSections } from '../bilingualParser.js';
@@ -136,29 +137,33 @@ export function createNotesAndLibraryRouter(ctx: RouteContext): Router {
   });
 
   router.post('/api/standalone-notes', (req, res) => {
-    const title = String(req.body?.title || '').trim() || '未命名研讀筆記';
-    const content = String(req.body?.content || '').trim();
-    const tags = Array.isArray(req.body?.tags)
-      ? req.body.tags.map((t: unknown) => String(t).trim()).filter(Boolean)
-      : [];
-    const now = new Date().toISOString();
-    const note: StandaloneNote = {
-      id: `sn-${uuidv4().slice(0, 8)}`,
-      title,
-      content,
-      tags,
-      linkedDocId: req.body?.linkedDocId ? String(req.body.linkedDocId) : undefined,
-      linkedDocTitle: req.body?.linkedDocTitle ? String(req.body.linkedDocTitle) : undefined,
-      linkedParagraphId: req.body?.linkedParagraphId ? String(req.body.linkedParagraphId) : undefined,
-      linkedParagraphIndex:
-        typeof req.body?.linkedParagraphIndex === 'number' ? req.body.linkedParagraphIndex : undefined,
-      createdAt: now,
-      updatedAt: now,
-    };
-    const all = getStandaloneNotes();
-    all.unshift(note);
-    saveStandaloneNotes(all);
-    res.json({ note, standaloneNotes: all });
+    try {
+      const title = optionalString(req.body, 'title', { maxLength: 300 }) || '未命名研讀筆記';
+      const content = optionalString(req.body, 'content', { maxLength: 500_000 }) || '';
+      const tags = Array.isArray(req.body?.tags)
+        ? req.body.tags.map((t: unknown) => String(t).trim()).filter(Boolean).slice(0, 64)
+        : [];
+      const now = new Date().toISOString();
+      const note: StandaloneNote = {
+        id: `sn-${uuidv4().slice(0, 8)}`,
+        title,
+        content,
+        tags,
+        linkedDocId: optionalString(req.body, 'linkedDocId', { maxLength: 128 }),
+        linkedDocTitle: optionalString(req.body, 'linkedDocTitle', { maxLength: 300 }),
+        linkedParagraphId: optionalString(req.body, 'linkedParagraphId', { maxLength: 128 }),
+        linkedParagraphIndex: optionalNumber(req.body, 'linkedParagraphIndex', { min: 0, max: 100_000 }),
+        createdAt: now,
+        updatedAt: now,
+      };
+      const all = getStandaloneNotes();
+      all.unshift(note);
+      saveStandaloneNotes(all);
+      res.json({ note, standaloneNotes: all });
+    } catch (err) {
+      if (respondValidationError(res, err)) return;
+      res.status(500).json({ error: err instanceof Error ? err.message : '新增獨立筆記失敗。' });
+    }
   });
 
   router.patch('/api/standalone-notes/:id', (req, res) => {

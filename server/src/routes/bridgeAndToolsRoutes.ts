@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { validateAccountEmail } from '../security.js';
+import { optionalEnum, optionalNumber, optionalString, respondValidationError } from '../validation.js';
 import { applyGeminiWebPasteToTask, createZeroTokenTask, deleteBridgeTask, dispatchTaskToAntigravity, getBridgeCapabilities, listBridgeTasks } from '../bridgeService.js';
 import { checkVoxFiguraStatus, synthesizeWithVoxFigura } from '../voxfiguraBridgeService.js';
 import { autoRunBridgeTask, getGeminiAccountStatus, launchGeminiAccountLogin } from '../geminiAccountService.js';
@@ -452,31 +453,27 @@ export function createBridgeAndToolsRouter(ctx: RouteContext): Router {
 
   router.post('/api/ud/search', (req, res) => {
     try {
-      const {
-        treebankId = 'txg_mica',
+      const treebankId = optionalString(req.body, 'treebankId', { maxLength: 64 }) || 'txg_mica';
+      const grewQuery = optionalString(req.body, 'grewQuery', { maxLength: 2000 });
+      const headUpos = optionalString(req.body, 'headUpos', { maxLength: 32 });
+      const depUpos = optionalString(req.body, 'depUpos', { maxLength: 32 });
+      const deprel = optionalString(req.body, 'deprel', { maxLength: 64 });
+      const order = optionalEnum(req.body, 'order', ['dep_before_head', 'head_before_dep', 'any']) || 'any';
+      const keyword = optionalString(req.body, 'keyword', { maxLength: 200 });
+      const limit = optionalNumber(req.body, 'limit', { min: 1, max: 2000 });
+      const result = searchUdTreebank({
+        treebankId,
         grewQuery,
         headUpos,
         depUpos,
         deprel,
         order,
         keyword,
-        limit,
-      } = req.body || {};
-      const result = searchUdTreebank({
-        treebankId: String(treebankId || 'txg_mica'),
-        grewQuery: typeof grewQuery === 'string' ? grewQuery : undefined,
-        headUpos: typeof headUpos === 'string' ? headUpos : undefined,
-        depUpos: typeof depUpos === 'string' ? depUpos : undefined,
-        deprel: typeof deprel === 'string' ? deprel : undefined,
-        order:
-          order === 'dep_before_head' || order === 'head_before_dep' || order === 'any'
-            ? order
-            : 'any',
-        keyword: typeof keyword === 'string' ? keyword : undefined,
         limit: limit ? Number(limit) : 60,
       });
       res.json(result);
     } catch (err) {
+      if (respondValidationError(res, err)) return;
       res.status(400).json({ error: err instanceof Error ? err.message : 'UD 句法檢索失敗。' });
     }
   });
