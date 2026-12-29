@@ -1,5 +1,7 @@
 import type { CorsOptionsDelegate } from 'cors';
 import type { NextFunction, Request, Response } from 'express';
+import * as dns from 'node:dns/promises';
+import * as net from 'node:net';
 
 const EMAIL_RE = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,63}$/;
 const GCP_PROJECT_ID_RE = /^(?:[a-z0-9.-]{1,100}:)?[a-z][a-z0-9-]{4,29}$/;
@@ -345,4 +347,178 @@ export function createLoginRateLimiter(opts?: { windowMs?: number; maxFailures?:
       failures.delete(clientKey || 'unknown');
     },
   };
+}
+
+/**
+ * Checks whether an IPv4 or IPv6 address belongs to a loopback, private, link-local,
+ * cloud-metadata, CGNAT, multicast, or unspecified range that must be blocked from SSRF fetches.
+ */
+export function isBlockedSsrfIp(rawIp: string): boolean {
+  const clean = String(rawIp || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+    .replace(/%.+$/, '');
+  if (!clean) return true;
+
+  // Handle IPv4-mapped IPv6 addresses (e.g. ::ffff:127.0.0.1 or ::ffff:169.254.169.254)
+  if (clean.startsWith('::ffff:')) {
+    const mappedV4 = clean.slice(7);
+    if (net.isIPv4(mappedV4)) {
+      return isBlockedSsrfIp(mappedV4);
+    }
+  }
+
+  if (net.isIPv4(clean)) {
+    const parts = clean.split('.').map((n) => Number(n));
+    if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+      return true;
+    }
+    const [a, b] = parts;
+    if (a === 0) return true; // 0.0.0.0/8 unspecified
+    if (a === 10) return true; // 10.0.0.0/8 RFC1918 private
+    if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 CGNAT / Tailscale
+    if (a === 127) return true; // 127.0.0.0/8 loopback
+    if (a === 169 && b === 254) return true; // 169.254.0.0/16 link-local & cloud metadata
+    if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12 RFC1918 private
+    if (a === 192 && b === 168) return true; // RFC1918 Class-C private /16
+    if (a >= 224) return true; // multicast & reserved
+    return false;
+  }
+
+  if (net.isIPv6(clean)) {
+    if (clean === '::' || clean === '::1') return true;
+    const firstHextet = parseInt(clean.split(':')[0] || '0', 16);
+    if (Number.isNaN(firstHextet)) return true;
+    if ((firstHextet & 0xfe00) === 0xfc00) return true; // fc00::/7 unique local (ULA)
+    if ((firstHextet & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+    if ((firstHextet & 0xff00) === 0xff00) return true; // ff00::/8 multicast
+    return false;
+  }
+
+  return true;
+}
+
+const BLOCKED_SSRF_HOSTNAMES = new Set([
+  'localhost',
+  'localhost.localdomain',
+  'metadata.google.internal',
+  'metadata.goog',
+  'metadata',
+]);
+
+/**
+ * Validates that a user-supplied URL is a public `http://` or `https://` target
+ * and does not resolve to any loopback, LAN, link-local, or cloud metadata IP address.
+ */
+export async function assertSafeExternalUrl(rawUrl: string): Promise<URL> {
+  let parsed: URL;
+  try {
+    parsed = new URL(String(rawUrl || '').trim());
+  } catch {
+    throw new Error('請輸入有效的 http:// 或 https:// 文章網址。');
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('僅支援抓取 http:// 或 https:// 公開網頁網址。');
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error('不允許包含帳密憑證的網址。');
+  }
+
+  const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (
+    !hostname ||
+    BLOCKED_SSRF_HOSTNAMES.has(hostname) ||
+    hostname.endsWith('.local') ||
+    hostname.endsWith('.internal') ||
+    hostname.endsWith('.localhost')
+  ) {
+    throw new Error('基於安全防護（SSRF），不允許抓取本機或內網主機網址。');
+  }
+
+  if (net.isIP(hostname)) {
+    if (isBlockedSsrfIp(hostname)) {
+      throw new Error('基於安全防護（SSRF），不允許抓取私有網路、回環或雲端中繼資料 IP。');
+    }
+    return parsed;
+  }
+
+  let records: Array<{ address: string }>;
+  try {
+    records = await dns.lookup(hostname, { all: true, verbatim: true });
+  } catch {
+    throw new Error(`無法解析目標網域：${hostname}`);
+  }
+  if (!records || records.length === 0) {
+    throw new Error(`無法解析目標網域：${hostname}`);
+  }
+  for (const rec of records) {
+    if (isBlockedSsrfIp(rec.address)) {
+      throw new Error('基於安全防護（SSRF），目標網域解析至私有或受保護之內網位址，已拒絕存取。');
+    }
+  }
+
+  return parsed;
+}
+
+/**
+ * Fetches an external HTML/text document safely with SSRF validation on every redirect hop,
+ * strict timeout, and maximum byte cap.
+ */
+export async function safeFetchExternalHtml(
+  rawUrl: string,
+  opts?: { maxRedirects?: number; timeoutMs?: number; maxBytes?: number },
+): Promise<{ finalUrl: string; status: number; text: string }> {
+  const maxRedirects = opts?.maxRedirects ?? 5;
+  const timeoutMs = opts?.timeoutMs ?? 15_000;
+  const maxBytes = opts?.maxBytes ?? 5 * 1024 * 1024;
+
+  let currentUrl = (await assertSafeExternalUrl(rawUrl)).toString();
+
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    const response = await fetch(currentUrl, {
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+    if (response.status >= 300 && response.status < 400) {
+      const loc = response.headers.get('location');
+      if (!loc) {
+        throw new Error(`目標網頁回傳無效重導向（HTTP ${response.status}）。`);
+      }
+      if (hop === maxRedirects) {
+        throw new Error('目標網頁重導向次數過多，已中止抓取。');
+      }
+      const nextUrl = new URL(loc, currentUrl).toString();
+      currentUrl = (await assertSafeExternalUrl(nextUrl)).toString();
+      continue;
+    }
+
+    if (!response.ok) {
+      return { finalUrl: currentUrl, status: response.status, text: '' };
+    }
+
+    const contentLength = Number(response.headers.get('content-length') || '0');
+    if (contentLength > maxBytes) {
+      throw new Error('目標網頁內容過大（超過 5 MB 上限），已中止抓取。');
+    }
+
+    const buf = new Uint8Array(await response.arrayBuffer());
+    if (buf.byteLength > maxBytes) {
+      throw new Error('目標網頁內容過大（超過 5 MB 上限），已中止抓取。');
+    }
+
+    return {
+      finalUrl: currentUrl,
+      status: response.status,
+      text: new TextDecoder('utf-8').decode(buf),
+    };
+  }
+
+  throw new Error('目標網頁重導向次數過多，已中止抓取。');
 }

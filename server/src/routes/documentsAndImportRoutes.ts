@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { type RouteContext, extractArticleFromHtml, initSse, sendSse } from './context.js';
+import { safeFetchExternalHtml } from '../security.js';
 import * as fs from 'node:fs';
 import { v4 as uuidv4 } from 'uuid';
 import { exportBilingualMarkdown, exportObsidianNotesMarkdown, parseBilingualMarkdown, parseGeminiPairOutput, splitTextIntoSections } from '../bilingualParser.js';
@@ -878,20 +879,18 @@ export function createDocumentsAndImportRouter(ctx: RouteContext): Router {
         return;
       }
 
-      const response = await fetch(rawUrl, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36',
-          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        },
-        redirect: 'follow',
+      const fetched = await safeFetchExternalHtml(rawUrl, {
+        maxRedirects: 5,
+        timeoutMs: 15_000,
+        maxBytes: 5 * 1024 * 1024,
       });
 
-      if (!response.ok) {
-        res.status(400).json({ error: `無法抓取該網頁（HTTP ${response.status}）。` });
+      if (fetched.status < 200 || fetched.status >= 300) {
+        res.status(400).json({ error: `無法抓取該網頁（HTTP ${fetched.status}）。` });
         return;
       }
 
-      const html = await response.text();
+      const html = fetched.text;
       const extracted = extractArticleFromHtml(html);
       if (!extracted.text || extracted.text.length < 40) {
         res.status(400).json({ error: '未能從該網址解析出正文，建議複製文章內容改用「外語文本翻譯」貼上。' });
