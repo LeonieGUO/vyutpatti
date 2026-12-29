@@ -106,8 +106,10 @@ jobs:
             console.log("Web workbench checks passed!");
           '
 
-      - name: Run headless browser E2E smoke test (docs/)
-        run: npm run test:e2e
+      - name: Run headless browser E2E smoke tests (docs/ & desktop React+Express)
+        run: |
+          npm run test:e2e
+          npm run test:e2e:desktop
 
       - name: Syntax-check Python utility scripts & guard against hardcoded local paths
         run: |

@@ -50,6 +50,24 @@ import type {
 } from '../types';
 import { resolveViewModelOptions } from '../utils/aiProviderModels';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import {
+  copyStylesToPipDocument,
+  formatDuration,
+  getDocumentPiP,
+  getSpeechRecognitionCtor,
+  loadPrefs,
+  pickSupportedAudioMime,
+  savePrefs,
+  syncRootThemeToPip,
+  type AssistantTab,
+  type DictationEntry,
+  type DocumentPiPWindowLike,
+  type LocalOllamaStatus,
+  type SavedPrefs,
+  type ScopePreset,
+  type SpeechRecognitionLike,
+  type VoiceEngine,
+} from './kb/kbAssistantHelpers';
 
 interface FloatingKbAssistantProps {
   documents: DocumentSummary[];
@@ -60,168 +78,6 @@ interface FloatingKbAssistantProps {
   onOpenNotesHub: () => void;
   onOpenKnowledgeBase: () => void;
   onOpenSettings: () => void;
-}
-
-type AssistantTab = 'chat' | 'dictate' | 'search';
-type VoiceEngine = 'browser' | 'gemini';
-type AiBackendMode = 'local_ollama' | 'cloud';
-type ScopePreset = 'all' | 'current' | 'custom';
-
-interface DictationEntry {
-  id: string;
-  text: string;
-  engine: string;
-  createdAt: string;
-}
-
-interface LocalOllamaStatus {
-  running: boolean;
-  baseUrl: string;
-  models: string[];
-  recommendedModel: string | null;
-}
-
-interface SpeechRecognitionEventLike {
-  resultIndex: number;
-  results: ArrayLike<{
-    isFinal: boolean;
-    0: { transcript: string };
-  }>;
-}
-
-interface SpeechRecognitionLike {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  onresult: ((e: SpeechRecognitionEventLike) => void) | null;
-  onerror: ((e: { error?: string }) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-}
-
-interface DocumentPiPWindowLike extends Window {
-  document: Document;
-}
-
-interface DocumentPiPApiLike {
-  requestWindow: (opts?: { width?: number; height?: number }) => Promise<DocumentPiPWindowLike>;
-  window?: DocumentPiPWindowLike | null;
-}
-
-function getDocumentPiP(): DocumentPiPApiLike | null {
-  if (typeof window === 'undefined') return null;
-  const pip = (window as unknown as { documentPictureInPicture?: DocumentPiPApiLike })
-    .documentPictureInPicture;
-  return pip && typeof pip.requestWindow === 'function' ? pip : null;
-}
-
-function getSpeechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
-  if (typeof window === 'undefined') return null;
-  const w = window as unknown as {
-    SpeechRecognition?: new () => SpeechRecognitionLike;
-    webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-  };
-  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
-}
-
-function pickSupportedAudioMime(): string {
-  if (typeof MediaRecorder === 'undefined') return 'audio/webm';
-  const candidates = [
-    'audio/webm;codecs=opus',
-    'audio/webm',
-    'audio/mp4',
-    'audio/ogg;codecs=opus',
-  ];
-  for (const mime of candidates) {
-    if (MediaRecorder.isTypeSupported(mime)) return mime;
-  }
-  return '';
-}
-
-function formatDuration(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-function copyStylesToPipDocument(targetDoc: Document) {
-  targetDoc.head.innerHTML = '';
-  for (const node of Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))) {
-    if (node.tagName === 'LINK') {
-      const link = node as HTMLLinkElement;
-      const cloned = targetDoc.createElement('link');
-      cloned.rel = 'stylesheet';
-      cloned.href = link.href;
-      targetDoc.head.appendChild(cloned);
-    } else if (node.tagName === 'STYLE') {
-      const cloned = targetDoc.createElement('style');
-      cloned.textContent = node.textContent;
-      targetDoc.head.appendChild(cloned);
-    }
-  }
-}
-
-function syncRootThemeToPip(targetDoc: Document) {
-  const srcRoot = document.documentElement;
-  const dstRoot = targetDoc.documentElement;
-  dstRoot.className = srcRoot.className;
-  for (const attr of Array.from(srcRoot.attributes)) {
-    if (attr.name.startsWith('data-') || attr.name === 'style') {
-      dstRoot.setAttribute(attr.name, attr.value);
-    }
-  }
-  targetDoc.body.className = document.body.className;
-  targetDoc.body.style.margin = '0';
-  targetDoc.body.style.overflow = 'hidden';
-  targetDoc.body.style.backgroundColor = 'var(--bg-surface)';
-  targetDoc.body.style.color = 'var(--text-primary)';
-}
-
-const VOICE_PREFS_KEY = 'vyutpatti.floating_kb_prefs.v2';
-
-interface SavedPrefs {
-  voiceEngine: VoiceEngine;
-  aiBackend: AiBackendMode;
-  localOllamaModel: string;
-  speechLang: string;
-  autoPolishBrowserVoice: boolean;
-  autoSendVoice: boolean;
-  autoCopyDictation: boolean;
-  userExplicitBackend?: boolean;
-}
-
-function loadPrefs(speechSupported: boolean): SavedPrefs {
-  try {
-    const raw = localStorage.getItem(VOICE_PREFS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<SavedPrefs>;
-      return {
-        voiceEngine:
-          parsed.voiceEngine === 'gemini' || !speechSupported ? 'gemini' : 'browser',
-        aiBackend: parsed.aiBackend === 'cloud' ? 'cloud' : 'local_ollama',
-        localOllamaModel: typeof parsed.localOllamaModel === 'string' ? parsed.localOllamaModel : '',
-        speechLang: typeof parsed.speechLang === 'string' ? parsed.speechLang : 'zh-TW',
-        autoPolishBrowserVoice: parsed.autoPolishBrowserVoice !== false,
-        autoSendVoice: Boolean(parsed.autoSendVoice),
-        autoCopyDictation: parsed.autoCopyDictation !== false,
-        userExplicitBackend: Boolean(parsed.userExplicitBackend),
-      };
-    }
-  } catch {
-    // ignore
-  }
-  return {
-    voiceEngine: speechSupported ? 'browser' : 'gemini',
-    aiBackend: 'local_ollama',
-    localOllamaModel: '',
-    speechLang: 'zh-TW',
-    autoPolishBrowserVoice: true,
-    autoSendVoice: false,
-    autoCopyDictation: true,
-    userExplicitBackend: false,
-  };
 }
 
 export function FloatingKbAssistant({
@@ -250,11 +106,7 @@ export function FloatingKbAssistant({
   const updatePrefs = useCallback((patch: Partial<SavedPrefs>) => {
     setPrefs((prev) => {
       const next = { ...prev, ...patch };
-      try {
-        localStorage.setItem(VOICE_PREFS_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      savePrefs(next);
       return next;
     });
   }, []);
@@ -283,11 +135,7 @@ export function FloatingKbAssistant({
         } else if (!next.userExplicitBackend && !st.running) {
           next.aiBackend = 'cloud';
         }
-        try {
-          localStorage.setItem(VOICE_PREFS_KEY, JSON.stringify(next));
-        } catch {
-          // ignore
-        }
+        savePrefs(next);
         return next;
       });
     } catch {
