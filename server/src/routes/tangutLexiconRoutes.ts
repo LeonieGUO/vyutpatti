@@ -1,5 +1,12 @@
 import { Router } from 'express';
 import { type RouteContext } from './context.js';
+import {
+  loadBuddhistPrivateOverlay,
+  rebuildBuddhistPrivateOverlay,
+  updateBuddhistOverlayEntry,
+  type BuddhistVerificationStatus,
+} from '../buddhistProvenanceService.js';
+import { isLoopbackRemoteAddress } from '../security.js';
 import { addCorpusInterpretation, clearRuntimeGlossCache, deleteCorpusInterpretation, deleteGlossCorpusEntry, getGrammarKb, mergeGrammarRules, saveGlossBlocksToCorpus, saveGrammarKb, updateGlossCorpusEntry, type CorpusVerificationStatus, type GrammarLanguage, type InterpretationStance } from '../grammarKbService.js';
 import { getTangutCatalogMeta, searchTangutCatalog } from '../tangutCatalogService.js';
 import { ensureTangutDictionariesBootstrapped, getHanXiaomangPagePng, getLiFanwenPagePng, getTangutDictBootstrapStatus, getTangutDictMeta, lookupTangutLexicon, searchTangutDictEntries, searchTangutDictExamples, stepHanXiaomangPage } from '../tangutDictService.js';
@@ -452,5 +459,65 @@ export function createTangutLexiconRouter(ctx: RouteContext): Router {
       res.status(500).json({ error: err instanceof Error ? err.message : '儲存語法知識庫失敗。' });
     }
   });
+  // --- Local-Only Private Buddhist Lexicon Provenance & Verification Overlay ---
+  // Strictly isolated to local loopback desktop instances; NEVER exposed on Cloud Run or LAN peers.
+  router.get('/api/tangut-lexicon/buddhist-overlay', (req, res) => {
+    if (ctx.isCloudRun || !isLoopbackRemoteAddress(req.socket?.remoteAddress)) {
+      res.json({ available: false, reason: 'local_only' });
+      return;
+    }
+    try {
+      const overlay = loadBuddhistPrivateOverlay();
+      if (!overlay) {
+        res.json({ available: false, reason: 'not_built' });
+        return;
+      }
+      res.json({ available: true, overlay });
+    } catch (err) {
+      res.status(500).json({
+        available: false,
+        error: err instanceof Error ? err.message : '無法讀取本機私有考據層。',
+      });
+    }
+  });
+
+  router.post('/api/tangut-lexicon/buddhist-overlay/rebuild', ctx.requireLocalHostAdmin, (_req, res) => {
+    try {
+      const overlay = rebuildBuddhistPrivateOverlay();
+      res.json({ available: true, overlay });
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : '重掃本機書庫考據失敗。',
+      });
+    }
+  });
+
+  router.put('/api/tangut-lexicon/buddhist-overlay/entry', ctx.requireLocalHostAdmin, (req, res) => {
+    try {
+      const body = req.body || {};
+      const headword = typeof body.headword === 'string' ? body.headword.trim() : '';
+      if (!headword) {
+        res.status(400).json({ error: '缺少詞頭（headword）。' });
+        return;
+      }
+      const status =
+        body.status === 'verified' || body.status === 'scholarly' || body.status === 'draft'
+          ? (body.status as BuddhistVerificationStatus)
+          : undefined;
+      const result = updateBuddhistOverlayEntry({
+        headword,
+        status,
+        resetManualStatus: Boolean(body.resetManualStatus),
+        manualNote: typeof body.manualNote === 'string' ? body.manualNote : undefined,
+        manualRef: typeof body.manualRef === 'string' ? body.manualRef : undefined,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : '更新本機審定狀態失敗。',
+      });
+    }
+  });
+
   return router;
 }

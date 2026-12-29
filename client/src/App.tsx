@@ -2738,6 +2738,7 @@ function AppWorkspace({
                   setGlossPrefillText(prefill || '');
                   setMainView('gloss');
                 }}
+                onJumpToParagraph={(docId, pid) => void handleJumpToDocAndParagraph(docId, pid)}
               />
             </Suspense>
           ) : mainView === 'ime' ? (
