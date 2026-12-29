@@ -92,6 +92,7 @@ export interface TangutBuddhistEntry {
   en?: string; // English gloss
   cat: BuddhistCategory;
   st: BuddhistStyle;
+  status?: BuddhistVerificationStatus;
   src?: string[];
   freq: number;
   pair?: string[]; // Paired Han/Tibetan variant Tangut forms
@@ -106,6 +107,10 @@ export interface TangutBuddhistLexiconPayload {
   totalEntries: number;
   withTibetan: number;
   withSanskrit: number;
+  withExample?: number;
+  statusCounts?: { verified: number; scholarly: number; draft: number };
+  freqBasis?: { zh: string; en: string };
+  auditMethodology?: { zh: string; en: string };
   categories: Record<string, number>;
   styles: Record<string, number>;
   entries: TangutBuddhistEntry[];

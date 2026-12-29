@@ -134,6 +134,120 @@ test('React SSR: TangutBuddhistEntryCard renders public entries cleanly and show
   assert.ok(localHtml.includes('42/14'), 'Should render public/local frequency breakdown');
 });
 
+test('React SSR: TangutVerbEntryCard renders public status, public witness & local-only provenance overlay cleanly', async () => {
+  const { createElement, renderToStaticMarkup, I18nProvider, TangutVerbEntryCard } =
+    await importBundle('reactComponentsSsr.mjs');
+
+  const sampleVerb = {
+    a: '𘃡',
+    b: '𗣬',
+    gxA: 'vi¹',
+    ghcA: 'wji¹',
+    gxB: 'vo¹',
+    ghcB: 'wjo¹',
+    zh: '做；為',
+    en: 'do, make',
+    vol: 'autonomous',
+    tr: 'vt',
+    quad: 'tr_auto',
+    cls: 'class1',
+    frame: 'ERG-ABS/AntiERG',
+    frameDetail: 'ERG-ABS frame',
+    curated: true,
+    status: 'verified',
+    freq: 1151,
+    ex: { tangut: '𗯩𘒏𘏷𘎐𘃡', chinese: '分番到達', source: '《類林》西夏譯本' },
+  };
+
+  const publicHtml = renderToStaticMarkup(
+    createElement(
+      I18nProvider,
+      null,
+      createElement(TangutVerbEntryCard, {
+        entry: sampleVerb,
+        store: null,
+        onJumpToLexicon: () => {},
+        onSendToGloss: () => {},
+      }),
+    ),
+  );
+  assert.ok(publicHtml.includes('𘃡') && publicHtml.includes('𗣬'));
+  assert.ok(publicHtml.includes('已審定'), 'Should render public verified badge');
+  assert.ok(publicHtml.includes('《類林》西夏譯本'), 'Should render public corpus witness citation');
+  assert.ok(!publicHtml.includes('僅存本機'), 'Public mode must not show local-only overlay');
+
+  const localVerbStore = {
+    meta: {},
+    entries: [sampleVerb],
+    byStem: new Map([[sampleVerb.a, sampleVerb]]),
+    searchIndex: [],
+    privateOverlay: {
+      version: 1,
+      builtAt: '2026-12-29T00:00:00Z',
+      totalVerbs: 1,
+      countsByStatus: { verified: 1, scholarly: 0, draft: 0 },
+      withProvenance: 1,
+      withPrivateExamples: 1,
+      withAnyExample: 1,
+      freqBasisZh: 'test',
+      freqBasisEn: 'test',
+      entries: {
+        [sampleVerb.a]: {
+          status: 'verified',
+          statusSource: 'auto',
+          freqBreakdown: {
+            totalLocalHits: 27,
+            stemAHits: 20,
+            stemBHits: 7,
+            verifiedGlossHits: 10,
+            importedGlossHits: 5,
+            draftGlossHits: 2,
+            documentHits: 6,
+            parallelHits: 2,
+            ancientBookHits: 2,
+            glossaryMdHits: 0,
+            topSources: [],
+          },
+          provenance: [
+            {
+              kind: 'document',
+              label: 'Local Verb Study',
+              ref: 'p.10',
+              docId: 'doc-1',
+              paragraphId: 'p-1',
+              localOnly: true,
+            },
+          ],
+          privateExamples: [
+            {
+              tangut: '𗣬𗧓',
+              chinese: '我做',
+              source: 'Local Corpus',
+              status: 'verified',
+              localOnly: true,
+            },
+          ],
+        },
+      },
+    },
+  };
+
+  const localHtml = renderToStaticMarkup(
+    createElement(
+      I18nProvider,
+      null,
+      createElement(TangutVerbEntryCard, {
+        entry: sampleVerb,
+        store: localVerbStore,
+        onJumpToLexicon: () => {},
+        onSendToGloss: () => {},
+      }),
+    ),
+  );
+  assert.ok(localHtml.includes('1151/27例'), 'Should display public/local verb frequency breakdown');
+  assert.ok(localHtml.includes('僅存本機'), 'Should display local-only provenance overlay');
+});
+
 test('docs/app.js helpers: esc(), escJsAttr(), and preglossSid() prevent XSS/quote breakout and match shards', () => {
   const appJs = fs.readFileSync(path.join(REPO_ROOT, 'docs/app.js'), 'utf8');
 

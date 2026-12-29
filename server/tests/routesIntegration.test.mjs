@@ -173,6 +173,12 @@ test('HTTP route integration across all 6 modular Express routers & security mid
     const overlay = await overlayRes.json();
     assert.equal(overlay.available, false);
     assert.equal(overlay.reason, 'not_built');
+
+    const verbOverlayRes = await fetch(`${baseUrl}/api/tangut-lexicon/verb-overlay`);
+    assert.equal(verbOverlayRes.status, 200);
+    const verbOverlay = await verbOverlayRes.json();
+    assert.equal(verbOverlay.available, false);
+    assert.equal(verbOverlay.reason, 'not_built');
   });
 
   await t.test('Bridge & Tools router: /api/tangut-converter/meta & login shell-injection rejection', async () => {
