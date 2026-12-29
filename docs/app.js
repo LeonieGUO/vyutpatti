@@ -622,7 +622,7 @@
         fixedGlb.push(cur);
       }
     }
-    let rows = g.t.map((tk, i) => [tk[0], fixedGlb[i] != null ? fixedGlb[i] : (String(tk[0]).includes('□') ? '[ ]' : '—'), tk[2]]);
+    const rows = g.t.map((tk, i) => [tk[0], fixedGlb[i] != null ? fixedGlb[i] : (String(tk[0]).includes('□') ? '[ ]' : '—'), tk[2]]);
     while (rows.length > 1 && rows[rows.length - 1][0] === '—' && rows[rows.length - 1][2] === '—' && (rows[rows.length - 1][1] === '—' || rows[rows.length - 1][1] === '')) {
       rows.pop();
     }
@@ -774,7 +774,7 @@
   };
 
   function normCatalog(raw) {
-    let s = String(raw || '')
+    const s = String(raw || '')
       .replace(/Инв\.?\s*(?:No\.?|№)?/gi, 'inv.no.')
       .replace(/Inv\.?\s*(?:No\.?|№)?/gi, 'inv.no.')
       .replace(/(?:ТАНГ|Танг)\.?\s*/gi, 'tang.')
@@ -1007,7 +1007,7 @@
       return [];
     }
   }
-  let recentDebounceTimers = {};
+  const recentDebounceTimers = {};
   function pushRecentDebounced(bucket, q, onDone) {
     if (recentDebounceTimers[bucket]) clearTimeout(recentDebounceTimers[bucket]);
     const s = String(q || '').trim();
@@ -1107,11 +1107,15 @@
     clause_matrix: { zh: '子句論元動詞', en: 'Clause-taking V' },
     tame_prefix: { zh: '槽位 -3/-2 TAME 前綴', en: 'Slot -3/-2 TAME' },
   };
-  const LEX_STATUS_META = {
+  const LEX_CORE = typeof window !== 'undefined' && window.VyutpattiLexiconCore ? window.VyutpattiLexiconCore : null;
+  const LEX_STATUS_META = (LEX_CORE && LEX_CORE.LEXICON_STATUS_META) || {
     verified: { zh: '已審定', en: 'Verified', fg: 'var(--status-verified-fg)', bg: 'var(--status-verified-bg)', border: 'var(--status-verified-border)' },
     scholarly: { zh: '文獻引證', en: 'Scholarly', fg: 'var(--status-info-fg)', bg: 'var(--status-info-bg)', border: 'var(--status-info-border)' },
     draft: { zh: '待核初稿', en: 'Draft', fg: 'var(--status-warn-fg)', bg: 'var(--status-warn-bg)', border: 'var(--status-warn-border)' },
   };
+  function normLexZh(s) {
+    return LEX_CORE ? LEX_CORE.normalizeChineseQuery(s) : foldZh(s);
+  }
   const VERB_STATE = { query: '', vol: 'all', tr: 'all', status: 'all', cls: 'all', frame: 'all', dirFlex: 'all', showTemplate: false, showAdvanced: false, visible: 32 };
 
   async function loadVerbDict() {
@@ -1128,7 +1132,7 @@
         const allTxt = [e.a, e.b || '', e.zh, e.en, e.tib || '', e.frame, e.frameDetail, e.trigger || '', e.note || '', e.dirNote || '', (e.deriv && e.deriv.rel) || ''].join(' ');
         return {
           entry: e,
-          zhNorm: foldZh(allTxt),
+          zhNorm: normLexZh(allTxt),
           phonNorm: normBudPhon([e.gxA, e.ghcA, e.gxB || '', e.ghcB || '', e.en, e.tib || '', e.frame].join(' ')),
         };
       });
@@ -1145,7 +1149,7 @@
     if (!store || !q) return [];
     const rawQ = String(q).trim();
     if (!rawQ) return [];
-    const qZh = foldZh(rawQ);
+    const qZh = normLexZh(rawQ);
     const qPhon = normBudPhon(rawQ);
     const isTgt = /[\u{17000}-\u{187FF}\u{18D00}-\u{18D7F}]/u.test(rawQ);
     const scored = [];
@@ -1157,7 +1161,7 @@
         if (e.deriv && e.deriv.ch === rawQ) sc = 1500;
         else if (rawQ.includes(e.a) || (e.b && rawQ.includes(e.b))) sc = 1200;
       } else {
-        const zhHead = foldZh(e.zh);
+        const zhHead = normLexZh(e.zh);
         if (qZh && zhHead === qZh) sc = 950;
         else if (qZh && zhHead.includes(qZh)) sc = 600;
         else if (qPhon.length >= 2 && item.phonNorm.includes(qPhon)) sc = 420;
@@ -1287,42 +1291,17 @@
         VERB_STATE.frame !== 'all' ||
         VERB_STATE.dirFlex !== 'all'
     );
-    const qZh = foldZh(q);
-    const qPhon = normBudPhon(q);
-    const isTgt = /[\u{17000}-\u{187FF}\u{18D00}-\u{18D7F}]/u.test(q);
-
-    const matched = [];
-    if (hasActiveSearch) {
-      for (const item of store.searchIndex) {
-        const e = item.entry;
-        if (VERB_STATE.status !== 'all' && (e.status || (e.curated ? 'verified' : 'draft')) !== VERB_STATE.status) continue;
-        if (VERB_STATE.vol !== 'all' && e.vol !== VERB_STATE.vol) continue;
-        if (VERB_STATE.tr !== 'all' && e.tr !== VERB_STATE.tr) continue;
-        if (VERB_STATE.cls === 'curated' && !e.curated) continue;
-        if (VERB_STATE.cls === 'alternating' && !e.b) continue;
-        if (!['all', 'curated', 'alternating'].includes(VERB_STATE.cls) && e.cls !== VERB_STATE.cls) continue;
-        if (VERB_STATE.frame !== 'all' && e.frame !== VERB_STATE.frame) continue;
-        if (VERB_STATE.dirFlex === 'tpl_suffix') {
-          if (!e.tplSlot || !['deriv_1', 'deriv_2', 'deriv_3', 'deriv_4', 'infl_6', 'infl_7', 'tame_prefix'].includes(e.tplSlot)) continue;
-        } else if (VERB_STATE.dirFlex === 'aux_true') {
-          if (e.tplSlot !== 'aux_true') continue;
-        } else if (VERB_STATE.dirFlex === 'clause_matrix') {
-          if (e.tplSlot !== 'clause_matrix') continue;
-        } else if (VERB_STATE.dirFlex !== 'all' && e.dirFlex !== VERB_STATE.dirFlex) {
-          continue;
-        }
-        let sc = 0;
-        if (!q) sc = (e.curated ? 500 : 0) + (e.b ? 80 : 0) + Math.min(e.freq || 0, 150);
-        else if (e.a === q || e.b === q) sc = 3000;
-        else if (isTgt && (q.includes(e.a) || (e.b && q.includes(e.b)))) sc = 1800;
-        else if (qZh && item.zhNorm.includes(qZh)) sc = foldZh(e.zh).includes(qZh) ? 1100 : 600;
-        else if (qPhon.length >= 2 && item.phonNorm.includes(qPhon)) sc = 750;
-        else continue;
-        matched.push({ e, sc });
-      }
-    }
-    if (q) matched.sort((a, b) => b.sc - a.sc);
-    const list = matched.map((x) => x.e);
+    const list = hasActiveSearch && LEX_CORE
+      ? LEX_CORE.filterAndRankVerbEntries(store.searchIndex, {
+          query: q,
+          vol: VERB_STATE.vol,
+          tr: VERB_STATE.tr,
+          status: VERB_STATE.status,
+          cls: VERB_STATE.cls,
+          frame: VERB_STATE.frame,
+          dirFlex: VERB_STATE.dirFlex,
+        })
+      : [];
     const visible = list.slice(0, VERB_STATE.visible);
 
     const quads = [
@@ -1545,10 +1524,11 @@
   const BUD_STATE = { query: '', style: 'all', status: 'all', cat: 'all', len: 'all', showAdvanced: false, visible: 36 };
 
   function normBudPhon(s) {
+    if (LEX_CORE) return LEX_CORE.normalizeAsciiPhon(s);
     return String(s || '')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[¹²⁰'’`·ˑ\-_.,;:()\[\]{}]/g, '')
+      .replace(/[¹²⁰'’`·ˑ\-_.,;:()[\]{}]/g, '')
       .replace(/ŋ/g, 'ng')
       .replace(/ś/g, 's')
       .replace(/ź/g, 'z')
@@ -1572,7 +1552,7 @@
         const rawAll = [e.t, e.zh, e.lit || '', e.tib || '', e.skt || '', e.en || '', e.note || '', ...(e.src || [])].join(' ');
         return {
           entry: e,
-          zhNorm: foldZh(rawAll),
+          zhNorm: normLexZh(rawAll),
           phonNorm: normBudPhon([e.gx, e.ghc, e.tib || '', e.skt || '', e.en || ''].join(' ')),
         };
       });
@@ -1589,7 +1569,7 @@
     if (!store || !q) return [];
     const rawQ = String(q).trim();
     if (!rawQ) return [];
-    const qZh = foldZh(rawQ);
+    const qZh = normLexZh(rawQ);
     const qPhon = normBudPhon(rawQ);
     const isTgt = /[\u{17000}-\u{187FF}\u{18D00}-\u{18D7F}]/u.test(rawQ);
     const scored = [];
@@ -1601,7 +1581,7 @@
         if (e.t.includes(rawQ)) sc = 600 + (e.t.startsWith(rawQ) ? 80 : 0) - Array.from(e.t).length * 4;
         else if (rawQ.includes(e.t)) sc = 480 + Array.from(e.t).length * 20;
       } else {
-        const zhHead = foldZh(e.zh + ' ' + (e.lit || ''));
+        const zhHead = normLexZh(e.zh + ' ' + (e.lit || ''));
         if (qZh && zhHead === qZh) sc = 900;
         else if (qZh && zhHead.includes(qZh)) sc = 520 + (zhHead.startsWith(qZh) ? 60 : 0);
         else if (qPhon.length >= 2 && item.phonNorm.includes(qPhon)) sc = 380;
@@ -1714,35 +1694,15 @@
     const hasActiveSearch = Boolean(
       q || BUD_STATE.style !== 'all' || BUD_STATE.status !== 'all' || BUD_STATE.cat !== 'all' || BUD_STATE.len !== 'all'
     );
-    const qZh = foldZh(q);
-    const qPhon = normBudPhon(q);
-    const isTgt = /[\u{17000}-\u{187FF}\u{18D00}-\u{18D7F}]/u.test(q);
-
-    const matched = [];
-    if (hasActiveSearch) {
-      for (const item of store.searchIndex) {
-        const e = item.entry;
-        if (BUD_STATE.style !== 'all' && e.st !== BUD_STATE.style) continue;
-        if (BUD_STATE.status !== 'all' && (e.status || 'draft') !== BUD_STATE.status) continue;
-        if (BUD_STATE.cat !== 'all' && e.cat !== BUD_STATE.cat) continue;
-        const cLen = Array.from(e.t).length;
-        if (BUD_STATE.len === '2' && cLen !== 2) continue;
-        if (BUD_STATE.len === '3' && cLen !== 3) continue;
-        if (BUD_STATE.len === '4+' && cLen < 4) continue;
-        let sc = 0;
-        if (!q) {
-          sc = (e.ma2022 ? 500 : 0) + (!e.inHan ? 40 : 0) + Math.min(e.freq || 1, 100);
-        } else if (e.t === q) sc = 2000;
-        else if (isTgt && e.t.includes(q)) sc = 1200 + (e.t.startsWith(q) ? 100 : 0);
-        else if (isTgt && q.includes(e.t)) sc = 900;
-        else if (qZh && item.zhNorm.includes(qZh)) sc = foldZh(e.zh + ' ' + (e.lit || '')).includes(qZh) ? 1000 : 600;
-        else if (qPhon.length >= 2 && item.phonNorm.includes(qPhon)) sc = 700;
-        else continue;
-        matched.push({ e, sc });
-      }
-    }
-    if (q) matched.sort((a, b) => b.sc - a.sc);
-    const list = matched.map((x) => x.e);
+    const list = hasActiveSearch && LEX_CORE
+      ? LEX_CORE.filterAndRankBuddhistEntries(store.searchIndex, {
+          query: q,
+          style: BUD_STATE.style,
+          status: BUD_STATE.status,
+          cat: BUD_STATE.cat,
+          len: BUD_STATE.len,
+        })
+      : [];
     const visible = list.slice(0, BUD_STATE.visible);
 
     const styleTabs = [
@@ -2951,9 +2911,9 @@
     const showGram = STATE.lexSection === 'grammar' || STATE.lexSection === 'all';
     const showCorp = STATE.lexSection === 'corpus' || STATE.lexSection === 'all';
 
-    let tocHanMeta = [];
-    let tocLiMeta = [];
-    let tocExtMeta = [];
+    const tocHanMeta = [];
+    const tocLiMeta = [];
+    const tocExtMeta = [];
     let tocVerbCount = 0;
     let tocBudCount = 0;
     let hasDictOutline = false;
@@ -3406,18 +3366,6 @@
     return { treeHtml: tree, anchorIds: anchorIds };
   }
 
-  function renderLexiconEmpty() {
-    return `
-      <div class="empty-state" style="padding:44px 22px;">
-        <div style="font-size:13.5px;color:var(--text-secondary);margin-bottom:8px;">
-          ${esc(t('輸入任意西夏字、詞語、模糊讀音或漢語關鍵字開始查詢', 'Enter any Tangut glyph, compound, fuzzy phonetic reading, or Chinese/English gloss to begin'))}
-        </div>
-        <div style="font-size:11.5px;color:var(--text-muted);">
-          ${esc(t('系統依序呈現：① 韓小忙《西夏文詞典》＋李範文《簡明夏漢字典》完整釋義與例句 ② 語法功能與語言學現象（需安裝本機版） ③ 全語料庫對齊例句（需安裝本機版）。', 'Displays: (1) Han Xiaomang + Li Fanwen full dictionary entries & examples, (2) Grammatical rules (Desktop Local Only), (3) Full corpus examples (Desktop Local Only).'))}
-        </div>
-      </div>`;
-  }
-
   /* --- Inline Mini-IME inside Lexicon Search Card --- */
   function runMiniIme() {
     if (!lexReady) return;
@@ -3429,7 +3377,7 @@
     const digitsOnly = /^\d{1,6}$/.test(q);
     const qLow = foldZh(q);
     const qPhon = normPhon(q);
-    let list = [];
+    let list;
     if (!q) {
       list = chars.slice(0, 12);
     } else if (digitsOnly) {
@@ -3487,7 +3435,7 @@
     STATE.wenhai.unicodeVal = trimmed;
     const chars = extractTangutChars(trimmed);
     STATE.wenhai.multiChars = chars.length > 1 ? chars : [];
-    let target = '';
+    let target;
     const hexM = trimmed.match(/^(?:U\+)?(1[78][0-9A-Fa-f]{3})$/i);
     if (hexM) {
       target = String.fromCodePoint(parseInt(hexM[1], 16));
@@ -3581,7 +3529,7 @@
     const rest = trimmed.slice(1).toUpperCase();
     const abM = rest.match(/^(\d{1,2})([AB])$/);
     const dotM = rest.match(/^(\d{1,2})\.([12])([1-7])?([0-4])?$/);
-    let folioNum = '', half = '', colStr = '', posStr = '';
+    let folioNum, half, colStr = '', posStr = '';
     if (abM) {
       folioNum = abM[1].padStart(2, '0');
       half = abM[2] === 'A' ? '1' : '2';
@@ -3696,10 +3644,10 @@
         }).join('') + `</div>`;
     }
 
-    let bodyHtml = '';
+    let bodyHtml;
     if (wh.subTab === 'lookup' && sel && pInfo) {
       const pageItems = store.byPage.get(sel.page) || [];
-      let folioColsHtml = '';
+      let folioColsHtml;
       if (pageItems.length === 0) {
         folioColsHtml = `<div style="font-size:12px;color:var(--text-muted);">${esc(t('本葉為卷首序目／題簽或未收正文立目字頭。', 'Prefatory / heading folio with no indexed headwords.'))}</div>`;
       } else {
@@ -3796,7 +3744,7 @@
     } else {
       // Sub-tab 2: 97 Level Rhymes + 11 Mixed Classes
       const filterLow = (wh.rhymeFilter || '').trim().toLowerCase();
-      let selectorHtml = '';
+      let selectorHtml;
       if (wh.rhymeVol === 'level') {
         const list = store.rhymes.filter((r) => !filterLow || String(r.num) === filterLow || r.headword.includes(filterLow) || r.startPage.toLowerCase().includes(filterLow));
         selectorHtml = `<div class="wh-rhyme-grid">` + list.map((r) => {
@@ -4161,7 +4109,7 @@
     STATE.imeNearMatch = false;
     STATE.imeNextKeys = null;
 
-    let res = [];
+    let res;
     if (STATE.imeMode === 'cangjie') {
       const cjRes = searchCangjieCodes(q);
       STATE.imeNearMatch = cjRes.near;
@@ -4806,7 +4754,7 @@
         .join('');
 
     // Canvas HTML (paged vs all — for multi-volume books, 'all' expands the active volume cleanly)
-    let canvasInner = '';
+    let canvasInner;
     if (st.viewMode === 'paged') {
       canvasInner = `<div class="ab-canvas-min">${curIdx === -1 ? renderWoodblockCoverHtml(book) : curFolio ? renderWoodblockFolioHtml(book, curFolio) : ''}</div>`;
     } else {
@@ -5809,7 +5757,7 @@
             </span>
           </div>`;
 
-        let innerHtml = '';
+        let innerHtml;
         if (isHeading) {
           innerHtml = `
             ${mode !== 'translation' ? `<div class="reader-heading-src ${hCls}">${renderReaderMd(p.source, knownFnSet)}</div>` : ''}

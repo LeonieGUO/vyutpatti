@@ -1,4 +1,7 @@
 import { webdataUrl } from '../generated/projectStats';
+import { normalizeAsciiPhon, normalizeChineseQuery } from '../../../shared/tangutLexiconCore';
+
+export { normalizeAsciiPhon, normalizeChineseQuery };
 
 export type BuddhistCategory =
   | 'tantra'
@@ -149,52 +152,6 @@ export const BUDDHIST_STYLE_META: Record<
   'sinitic-loan': { zh: '漢式音譯·直譯', en: 'Sinitic-Based', color: '#7dd3fc', bg: 'rgba(56, 189, 248, 0.14)' },
   general: { zh: '佛教複合詞', en: 'Buddhist Compound', color: '#c4b5fd', bg: 'rgba(167, 139, 250, 0.13)' },
 };
-
-// Lightweight S/T Chinese normalization so users can search in either Traditional or Simplified Chinese
-const SIMP_TO_TRAD: Record<string, string> = {
-  萨: '薩', 来: '來', 觉: '覺', 刚: '剛', 须: '須', 弥: '彌', 罗: '羅', 刹: '剎', 药: '藥',
-  紧: '緊', 楼: '樓', 叶: '葉', 护: '護', 夺: '奪', 坏: '壞', 满: '滿', 蕴: '蘊', 胜: '勝',
-  论: '論', 属: '屬', 义: '義', 圆: '圓', 净: '淨', 灭: '滅', 恼: '惱', 烦: '煩', 众: '眾',
-  门: '門', 经: '經', 语: '語', 顶: '頂', 礼: '禮', 养: '養', 脱: '脫', 严: '嚴', 无: '無',
-  圣: '聖', 观: '觀', 师: '師', 国: '國', 实: '實', 诸: '諸', 虚: '虛', 续: '續', 诀: '訣',
-  导: '導', 识: '識', 汉: '漢', 译: '譯', 词: '詞', 汇: '彙', 狱: '獄', 饿: '餓',
-  轮: '輪', 业: '業', 禅: '禪', 华: '華', 莲: '蓮', 宝: '寶', 仪: '儀',
-  轨: '軌', 坛: '壇', 释: '釋', 卢: '盧', 贤: '賢', 闻: '聞',
-  独: '獨', 缘: '緣', 谛: '諦', 执: '執', 颠: '顛', 戏: '戲', 忏: '懺', 随: '隨', 资: '資',
-  粮: '糧', 显: '顯', 边: '邊', 尽: '盡', 进: '進', 转: '轉', 归: '歸',
-  现: '現', 证: '證', 应: '應', 体: '體', 阴: '陰', 迁: '遷', 气: '氣', 脉: '脈', 点: '點',
-  开: '開', 变: '變', 灵: '靈', 验: '驗', 悯: '憫', 赞: '讚', 叹: '歎', 颂: '頌',
-  称: '稱', 说: '說', 听: '聽', 读: '讀', 诵: '誦', 书: '書', 写: '寫', 愿: '願', 请: '請',
-  济: '濟', 团: '團', 蓝: '藍', 庙: '廟', 斋: '齋', 锡: '錫', 璎: '瓔', 盖: '蓋',
-  狮: '獅', 鸟: '鳥', 龙: '龍', 鹏: '鵬', 碍: '礙', 难: '難', 钵: '缽', 筹: '籌',
-  头: '頭', 脑: '腦', 颅: '顱', 铃: '鈴', 达: '達', 阁: '閣', 广: '廣',
-  总: '總', 诃: '訶', 呐: '吶', 啰: '囉', 哒: '噠',
-};
-
-export function normalizeChineseQuery(s: string): string {
-  let out = '';
-  for (const ch of s) {
-    out += SIMP_TO_TRAD[ch] || ch;
-  }
-  return out.toLowerCase().trim();
-}
-
-export function normalizeAsciiPhon(s: string): string {
-  return (s || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[¹²⁰'’`·ˑ\-_.,;:()\[\]{}]/g, '')
-    .replace(/ŋ/g, 'ng')
-    .replace(/ś/g, 's')
-    .replace(/ź/g, 'z')
-    .replace(/ɣ/g, 'g')
-    .replace(/ɨ/g, 'i')
-    .replace(/ə/g, 'e')
-    .replace(/ɛ/g, 'e')
-    .replace(/ɔ/g, 'o')
-    .toLowerCase()
-    .trim();
-}
 
 let cachedPromise: Promise<TangutBuddhistStore | null> | null = null;
 
