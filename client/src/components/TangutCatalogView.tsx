@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Archive,
-  BookOpen,
   Check,
   Copy,
   ExternalLink,
@@ -82,7 +81,17 @@ export function TangutCatalogView() {
     return () => window.clearTimeout(timer);
   }, [query]);
 
+  const hasActiveCatalogQuery = Boolean(
+    debouncedQuery || selectedSource !== 'all' || selectedCollection !== 'all',
+  );
+
   useEffect(() => {
+    if (!hasActiveCatalogQuery) {
+      setEntries([]);
+      setFilteredEntries(0);
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     setLoading(true);
     void searchTangutCatalogApi({
@@ -102,7 +111,7 @@ export function TangutCatalogView() {
     return () => {
       cancelled = true;
     };
-  }, [debouncedQuery, selectedSource, selectedCollection, limit]);
+  }, [hasActiveCatalogQuery, debouncedQuery, selectedSource, selectedCollection, limit]);
 
   const sourceCounts = useMemo(() => {
     const m = new Map<string, number>();
@@ -136,10 +145,10 @@ export function TangutCatalogView() {
     <div className="max-w-5xl mx-auto space-y-4 pb-16">
       {/* Header */}
       <div
-        className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b"
+        className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b"
         style={{ borderColor: 'var(--border-hairline)' }}
       >
-        <div className="space-y-1.5 min-w-0 flex-1">
+        <div className="space-y-1 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <Archive className="w-5 h-5" style={{ color: 'var(--accent)' }} />
             <h1 className="text-lg font-semibold tracking-tight m-0" style={{ color: 'var(--text-primary)' }}>
@@ -147,66 +156,74 @@ export function TangutCatalogView() {
             </h1>
             <span
               className="px-2 py-0.5 rounded-md font-mono text-[11px]"
-              style={{ backgroundColor: 'rgba(52, 211, 153, 0.12)', color: 'var(--emerald)' }}
+              style={{ backgroundColor: 'var(--status-verified-bg)', color: 'var(--status-verified-fg)' }}
             >
               {t(
-                `${(meta?.totalEntries || 27058).toLocaleString()} 條跨目錄紀錄 · 9 大目錄體系`,
-                `${(meta?.totalEntries || 27058).toLocaleString()} entries · 9 catalogs`,
+                `${(meta?.totalEntries || 27058).toLocaleString()} 條 · 9 大目錄`,
+                `${(meta?.totalEntries || 27058).toLocaleString()} · 9 catalogs`,
               )}
             </span>
           </div>
-          <p className="text-[12px] m-0 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-            {t(
-              '統合收錄：《存世西夏及黑水城文獻總目録（2024 年版）》（編者：張恩輔 · 19,974 條）、戈爾巴切娃・克恰諾夫 1963《西夏文寫本與刊本》（Тангутские рукописи и ксилографы，405 條）、西田龍雄 1977《西夏譯佛典目錄》（314 條）、克恰諾夫 1999《西夏文佛典目錄》（370 條）、惠宏・段玉泉 2015《西夏文獻解題目錄》（732 條），以及魏安（Andrew West / BabelStone）編製之俄藏特藏號（ТАНГ/Tang.）、登記號（Инв./Inv.）、西夏書題總索引與大英圖書館 EAP140 數位化目錄對照。支援西里爾／拉丁字母、Tang.／Inv.／西田號／大正藏號／西夏文原題互通檢索。',
-              'Unified cross-catalog index integrating General Catalog of Extant Tangut & Khara-Khoto Manuscripts (2024, ed. Zhang Enfu / 張恩輔, 19,974 entries), Gorbacheva & Kyčanov 1963 (405 entries), Nishida 1977 (314 entries), Kyčanov 1999 (370 entries), Hui & Duan 2015 Annotated Catalog (732 entries), and Andrew West’s BabelStone IOM Pressmarks (Tang.), Inv. Nos., Tangut Titles & BL EAP140 concordances.',
-            )}
-          </p>
+          <details className="text-[11.5px]">
+            <summary
+              className="cursor-pointer select-none inline-flex items-center gap-1 transition hover:opacity-90"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <span>{t('ⓘ 收錄 9 大目錄體系與魏安（BabelStone）線上對照說明 ▾', 'ⓘ 9 Catalog Systems & BabelStone Concordance Sources ▾')}</span>
+            </summary>
+            <div
+              className="mt-2 rounded-xl p-3 space-y-2 leading-relaxed"
+              style={{
+                backgroundColor: 'var(--bg-subtle)',
+                border: '1px solid var(--border-hairline)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <p className="m-0">
+                {t(
+                  '統合收錄：《存世西夏及黑水城文獻總目録（2024 年版）》（編者：張恩輔 · 19,974 條）、戈爾巴切娃・克恰諾夫 1963《西夏文寫本與刊本》（405 條）、西田龍雄 1977《西夏譯佛典目錄》（314 條）、克恰諾夫 1999《西夏文佛典目錄》（370 條）、惠宏・段玉泉 2015《西夏文獻解題目錄》（732 條），以及魏安（Andrew West / BabelStone）俄藏特藏號（Tang.）、登記號（Inv.）、西夏書題總索引與大英圖書館 EAP140 數位化目錄對照。支援西里爾／拉丁字母、Tang.／Inv.／西田號／大正藏號／西夏文原題互通檢索。',
+                  'Unified cross-catalog index integrating General Catalog of Extant Tangut & Khara-Khoto Manuscripts (2024, ed. Zhang Enfu / 張恩輔, 19,974 entries), Gorbacheva & Kyčanov 1963 (405 entries), Nishida 1977 (314 entries), Kyčanov 1999 (370 entries), Hui & Duan 2015 Annotated Catalog (732 entries), and Andrew West’s BabelStone IOM Pressmarks (Tang.), Inv. Nos., Tangut Titles & BL EAP140 concordances.',
+                )}
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <a
+                  href={
+                    meta?.academiaUrl ||
+                    'https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_'
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md no-underline hover:underline transition"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    color: 'var(--accent)',
+                    border: '1px solid var(--border-accent)',
+                  }}
+                >
+                  <span>{t('張恩輔 2024 原書頁', 'Zhang Enfu 2024')}</span>
+                  <ExternalLink className="w-2.5 h-2.5 opacity-80" />
+                </a>
+                {BABELSTONE_LINKS.map((lk) => (
+                  <a
+                    key={lk.url}
+                    href={lk.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md no-underline hover:underline transition"
+                    style={{
+                      backgroundColor: 'var(--bg-card)',
+                      color: 'var(--text-secondary)',
+                      border: '1px solid var(--border-hairline)',
+                    }}
+                  >
+                    <span>{isEn ? lk.labelEn : lk.labelZh}</span>
+                    <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          </details>
         </div>
-
-        <a
-          href={
-            meta?.academiaUrl ||
-            'https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_'
-          }
-          target="_blank"
-          rel="noopener noreferrer"
-          className="ghost-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[11.5px] font-medium no-underline shrink-0"
-          style={{ color: 'var(--accent)' }}
-        >
-          <span>{t('張恩輔 2024 原書頁', 'Zhang Enfu 2024')}</span>
-          <ExternalLink className="w-3.5 h-3.5" />
-        </a>
-      </div>
-
-      {/* BabelStone Reference Quick Links */}
-      <div
-        className="rounded-xl px-3.5 py-2 flex flex-wrap items-center gap-2 text-[11.5px]"
-        style={{
-          backgroundColor: 'rgba(231, 201, 138, 0.055)',
-          border: '1px solid rgba(231, 201, 138, 0.18)',
-        }}
-      >
-        <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: 'var(--accent)' }}>
-          <BookOpen className="w-3.5 h-3.5" />
-          {t('魏安（Andrew West / BabelStone）線上目錄來源：', 'Andrew West (BabelStone) Catalogs:')}
-        </span>
-        {BABELSTONE_LINKS.map((lk) => (
-          <a
-            key={lk.url}
-            href={lk.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md no-underline hover:underline transition"
-            style={{
-              backgroundColor: 'rgba(255,255,255,0.04)',
-              color: 'var(--text-secondary)',
-              border: '1px solid var(--border-hairline)',
-            }}
-          >
-            <span>{isEn ? lk.labelEn : lk.labelZh}</span>
-            <ExternalLink className="w-2.5 h-2.5 opacity-70" />
-          </a>
-        ))}
       </div>
 
       {/* Search Bar */}
@@ -214,8 +231,8 @@ export function TangutCatalogView() {
         <div
           className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5"
           style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.035)',
-            border: '1px solid var(--border-hairline)',
+            backgroundColor: 'var(--bg-inset)',
+            border: '1px solid var(--border-subtle)',
           }}
         >
           <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
@@ -346,8 +363,8 @@ export function TangutCatalogView() {
         </div>
       )}
 
-      {/* Results List */}
-      {loading && entries.length === 0 ? (
+      {/* Results List — clean empty state until a query or catalog tab is chosen */}
+      {!hasActiveCatalogQuery ? null : loading && entries.length === 0 ? (
         <div className="py-16 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
           <Loader2 className="w-4 h-4 animate-spin" />
           <span>{t('檢索存世西夏文獻目錄…', 'Searching extant Tangut manuscript catalogs…')}</span>

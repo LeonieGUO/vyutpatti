@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Clock,
   Download,
   FileImage,
   GitBranch,
@@ -63,6 +64,7 @@ import { TangutHandwritingPanel } from './TangutHandwritingPanel';
 import { TangutFanqieChainsPanel } from './TangutFanqieChainsPanel';
 import { TangutRhymeChartPanel } from './TangutRhymeChartPanel';
 import { TangutCorpusTierBadge } from './TangutCorpusTierBadge';
+import { clearRecentLookups, loadRecentLookups, pushRecentLookup } from '../utils/recentLookups';
 import { classifyTangutCorpusTier } from '../utils/tangutCorpusTier';
 import { loadWenhaiStore, type WenhaiEntry, type WenhaiStore } from '../utils/wenhaiIndex';
 import {
@@ -1646,6 +1648,14 @@ export function TangutLexiconLookupView({
     };
   }, [result]);
 
+  const [recentGeneral, setRecentGeneral] = useState<string[]>(() => loadRecentLookups('general'));
+
+  useEffect(() => {
+    const q = debouncedQuery.trim();
+    if (!q || lookupTool !== 'general') return;
+    setRecentGeneral(pushRecentLookup('general', q));
+  }, [debouncedQuery, lookupTool]);
+
   const buddhistMatches = useMemo(() => {
     if (!buddhistStore || !debouncedQuery) return [];
     return searchBuddhistLexicon(buddhistStore, debouncedQuery, 8);
@@ -2275,7 +2285,7 @@ export function TangutLexiconLookupView({
               <div
                 className="flex-1 min-w-[240px] flex items-center gap-2.5 rounded-xl px-3.5 py-2.5"
                 style={{
-                  backgroundColor: 'rgba(0, 0, 0, 0.28)',
+                  backgroundColor: 'var(--bg-inset)',
                   border: '1px solid var(--border-subtle)',
                 }}
               >
@@ -2336,14 +2346,47 @@ export function TangutLexiconLookupView({
                   onClick={() => setQuery(ex.q)}
                   className="px-2.5 py-1 rounded-lg cursor-pointer transition hover:opacity-90 script-safe"
                   style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                    backgroundColor: 'var(--bg-subtle)',
                     color: 'var(--text-secondary)',
+                    border: '1px solid var(--border-hairline)',
                   }}
                 >
                   {ex.label}
                 </button>
               ))}
             </div>
+
+            {recentGeneral.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="inline-flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
+                  <Clock className="w-3 h-3" />
+                  <span>{t('最近查詢：', 'Recent:')}</span>
+                </span>
+                {recentGeneral.map((rq) => (
+                  <button
+                    key={rq}
+                    type="button"
+                    onClick={() => setQuery(rq)}
+                    className="px-2 py-0.5 rounded-md cursor-pointer transition hover:opacity-90 script-safe"
+                    style={{
+                      backgroundColor: 'var(--bg-subtle)',
+                      color: 'var(--text-secondary)',
+                      border: '1px solid var(--border-hairline)',
+                    }}
+                  >
+                    {rq}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setRecentGeneral(clearRecentLookups('general'))}
+                  className="text-[10.5px] cursor-pointer hover:underline ml-1"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  {t('清除', 'Clear')}
+                </button>
+              </div>
+            )}
 
             <TangutVoiceControls />
 
