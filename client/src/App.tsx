@@ -72,6 +72,8 @@ import { BottomUtilityBar } from './components/BottomUtilityBar';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ConfirmDialogProvider } from './components/ConfirmDialog';
 import { useThemeAndTypography } from './hooks/useThemeAndTypography';
+import { useGlobalFileDrop } from './hooks/useGlobalFileDrop';
+import { useRealtimeSync } from './hooks/useRealtimeSync';
 import { HomePortalView } from './components/HomePortalView';
 import { LoginGate } from './components/LoginGate';
 import { ParagraphCard } from './components/ParagraphCard';
@@ -398,14 +400,6 @@ function AppWorkspace({
 
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
   const [droppedConverterFile, setDroppedConverterFile] = useState<File | null>(null);
-  const [windowDragActive, setWindowDragActive] = useState(false);
-  const importOpenRef = useRef(false);
-  const mainViewRef = useRef(mainView);
-  const dragHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Real-time multi-device sync state (SSE /api/events)
-  const [syncRevision, setSyncRevision] = useState(0);
-  const [syncState, setSyncState] = useState<'connected' | 'syncing' | 'reconnecting'>('connected');
   const activeDocIdRef = useRef<string | null>(null);
   const translatingRef = useRef(false);
 
@@ -1014,172 +1008,41 @@ function AppWorkspace({
     translatingRef.current = translating;
   }, [translating]);
 
-  useEffect(() => {
-    importOpenRef.current = importOpen;
-  }, [importOpen]);
+  const handleClearSelectionPopover = useCallback(() => {
+    setSelectionPopover(null);
+  }, []);
 
-  useEffect(() => {
-    mainViewRef.current = mainView;
-  }, [mainView]);
+  const handleDropForImport = useCallback(
+    (file: File) => {
+      setDroppedFile(file);
+      setImportOpen(true);
+    },
+    [setImportOpen],
+  );
 
-  // Freeze-proof global file drag-and-drop (uses 350ms dragover heartbeat so overlay can NEVER get stuck)
-  useEffect(() => {
-    const isExternalFileDrag = (e: DragEvent): boolean => {
-      const dt = e.dataTransfer;
-      if (!dt) return false;
-      const types = Array.from(dt.types || []);
-      if (!types.includes('Files')) return false;
-      const items = Array.from(dt.items || []);
-      if (items.length > 0 && !items.some((i) => i.kind === 'file')) return false;
-      return true;
-    };
+  const { windowDragActive, setWindowDragActive } = useGlobalFileDrop({
+    importOpen,
+    mainView,
+    onClearSelectionPopover: handleClearSelectionPopover,
+    onDropForConverter: setDroppedConverterFile,
+    onDropForImport: handleDropForImport,
+  });
 
-    const dismissOverlay = () => {
-      if (dragHideTimerRef.current) {
-        clearTimeout(dragHideTimerRef.current);
-        dragHideTimerRef.current = null;
-      }
-      setWindowDragActive(false);
-    };
+  const handleActiveDocRefreshed = useCallback((doc: DocumentRecord, loadedNotes: NotesMap) => {
+    setActiveDoc(doc);
+    setNotes(loadedNotes);
+  }, []);
 
-    const onDragOver = (e: DragEvent) => {
-      if (!isExternalFileDrag(e)) return;
-      e.preventDefault();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
-      setSelectionPopover(null);
-      if (!importOpenRef.current) {
-        setWindowDragActive(true);
-      }
-      if (dragHideTimerRef.current) clearTimeout(dragHideTimerRef.current);
-      dragHideTimerRef.current = setTimeout(() => {
-        setWindowDragActive(false);
-        dragHideTimerRef.current = null;
-      }, 350);
-    };
-
-    const onDrop = (e: DragEvent) => {
-      dismissOverlay();
-      if (!isExternalFileDrag(e)) return;
-      e.preventDefault();
-      const file = e.dataTransfer?.files?.[0];
-      if (file) {
-        if (mainViewRef.current === 'converter' && !importOpenRef.current) {
-          setDroppedConverterFile(file);
-        } else {
-          setDroppedFile(file);
-          setImportOpen(true);
-        }
-      }
-    };
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') dismissOverlay();
-    };
-
-    window.addEventListener('dragover', onDragOver);
-    window.addEventListener('drop', onDrop);
-    window.addEventListener('dragend', dismissOverlay);
-    window.addEventListener('blur', dismissOverlay);
-    window.addEventListener('keydown', onKeyDown);
-
-    return () => {
-      dismissOverlay();
-      window.removeEventListener('dragover', onDragOver);
-      window.removeEventListener('drop', onDrop);
-      window.removeEventListener('dragend', dismissOverlay);
-      window.removeEventListener('blur', dismissOverlay);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [setImportOpen]);
-
-  // Real-Time Multi-Device Sync (SSE /api/events + wake-up visibility resync)
-  useEffect(() => {
-    if (!authenticated || authChecking) return;
-
-    const pullLatest = async (kind: string, changedDocId?: string) => {
-      try {
-        setSyncState('syncing');
-        const [list, folderList, tagList] = await Promise.all([
-          fetchDocuments(),
-          fetchFolders().catch(() => null),
-          fetchTags().catch(() => null),
-        ]);
-        setDocuments(list);
-        if (folderList) setFolders(folderList);
-        if (tagList) setTags(tagList);
-        void refreshNotesCounts();
-
-        const currentId = activeDocIdRef.current;
-        if (
-          currentId &&
-          !translatingRef.current &&
-          (kind === 'all' ||
-            kind === 'notes' ||
-            (kind === 'document' && (!changedDocId || changedDocId === currentId)))
-        ) {
-          if (list.some((d) => d.id === currentId)) {
-            const { document, notes: loadedNotes } = await fetchDocument(currentId);
-            setActiveDoc(document);
-            setNotes(loadedNotes);
-          }
-        }
-        setSyncRevision((r) => r + 1);
-      } catch {
-        // ignore transient errors
-      } finally {
-        setSyncState('connected');
-      }
-    };
-
-    const es = new EventSource('/api/events');
-
-    es.onopen = () => {
-      setSyncState('connected');
-    };
-
-    es.addEventListener('sync', (ev) => {
-      try {
-        const data = JSON.parse((ev as MessageEvent).data) as {
-          kind?: string;
-          docId?: string;
-        };
-        void pullLatest(data.kind || 'all', data.docId);
-      } catch {
-        void pullLatest('all');
-      }
-    });
-
-    es.addEventListener('status', (ev) => {
-      try {
-        const st = JSON.parse((ev as MessageEvent).data) as {
-          cloudBucketSync?: { state?: string };
-        };
-        if (st.cloudBucketSync?.state === 'syncing') {
-          setSyncState('syncing');
-        } else {
-          setSyncState('connected');
-        }
-      } catch {
-        // ignore
-      }
-    });
-
-    es.onerror = () => {
-      setSyncState('reconnecting');
-    };
-
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        void pullLatest('all');
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-
-    return () => {
-      es.close();
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [authenticated, authChecking, refreshNotesCounts]);
+  const { syncRevision, setSyncRevision, syncState, setSyncState } = useRealtimeSync({
+    enabled: authenticated && !authChecking,
+    activeDocIdRef,
+    translatingRef,
+    onRefreshNotesCounts: refreshNotesCounts,
+    onDocumentsLoaded: setDocuments,
+    onFoldersLoaded: setFolders,
+    onTagsLoaded: setTags,
+    onActiveDocRefreshed: handleActiveDocRefreshed,
+  });
 
   // Auto-scan for newly mounted Google Drive & refresh library on window focus (picks up inbox/ auto-imports)
   useEffect(() => {
