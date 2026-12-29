@@ -25,6 +25,8 @@ const TARGETS = [
   ['shared/tangutSynthCore.ts', 'tangutSynthCore.mjs'],
   ['shared/tangutLexiconCore.ts', 'tangutLexiconCore.mjs'],
   ['shared/provenanceAndCitation.ts', 'provenanceAndCitation.mjs'],
+  ['client/src/config/featureTiers.ts', 'featureTiers.mjs'],
+  ['client/src/stores/useWorkspaceUiStore.ts', 'useWorkspaceUiStore.mjs'],
   ['client/src/generated/projectStats.ts', 'projectStats.mjs'],
   ['client/src/utils/tangutBuddhistLexicon.ts', 'tangutBuddhistLexicon.mjs'],
   ['client/src/utils/tangutCorpusTier.ts', 'tangutCorpusTier.mjs'],

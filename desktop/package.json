@@ -1,0 +1,77 @@
+{
+  "name": "vyutpatti-desktop",
+  "version": "1.55.0",
+  "private": true,
+  "description": "Vyutpatti Desktop App — Packaged Electron shell for macOS (.dmg), Windows (.exe) & Linux (.AppImage)",
+  "main": "main.mjs",
+  "type": "module",
+  "scripts": {
+    "start": "electron .",
+    "dist:mac": "electron-builder --mac dmg",
+    "dist:win": "electron-builder --win nsis",
+    "dist:linux": "electron-builder --linux AppImage"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "org.vyutpatti.workbench",
+    "productName": "Vyutpatti",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.mjs",
+      "preload.mjs"
+    ],
+    "extraResources": [
+      {
+        "from": "../server/dist",
+        "to": "app/server/dist"
+      },
+      {
+        "from": "../server/node_modules",
+        "to": "app/server/node_modules"
+      },
+      {
+        "from": "../server/package.json",
+        "to": "app/server/package.json"
+      },
+      {
+        "from": "../server/philology",
+        "to": "app/server/philology"
+      },
+      {
+        "from": "../client/dist",
+        "to": "app/client/dist"
+      },
+      {
+        "from": "../package.json",
+        "to": "app/package.json"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.education",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["arm64", "x64"]
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "linux": {
+      "category": "Education",
+      "target": ["AppImage"]
+    }
+  }
+}
