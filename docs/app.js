@@ -976,58 +976,117 @@
   const ALL_LEX_MODES = ['general', 'buddhist', 'verbs', 'draw', 'radical', 'similar', 'chinese', 'wenhai', 'chains', 'chart'];
   const SELF_CONTAINED_MODES = ['buddhist', 'verbs', 'wenhai', 'draw', 'chains', 'chart'];
 
+  /* --- Shared Recent Lookups (localStorage, max 8 per bucket) --- */
+  function loadRecent(bucket) {
+    try {
+      const raw = window.localStorage.getItem('vyutpatti_recent_lookups_' + bucket);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter((x) => typeof x === 'string' && x.trim()).slice(0, 8) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+  let recentDebounceTimers = {};
+  function pushRecentDebounced(bucket, q, onDone) {
+    if (recentDebounceTimers[bucket]) clearTimeout(recentDebounceTimers[bucket]);
+    const s = String(q || '').trim();
+    if (!s) return;
+    recentDebounceTimers[bucket] = setTimeout(() => {
+      pushRecent(bucket, s);
+      if (onDone) onDone();
+    }, 800);
+  }
+  function pushRecent(bucket, q) {
+    const s = String(q || '').trim();
+    if (!s) return loadRecent(bucket);
+    const next = [s, ...loadRecent(bucket).filter((x) => x !== s)].slice(0, 8);
+    try {
+      window.localStorage.setItem('vyutpatti_recent_lookups_' + bucket, JSON.stringify(next));
+    } catch (_) {}
+    return next;
+  }
+  function clearRecent(bucket) {
+    try {
+      window.localStorage.removeItem('vyutpatti_recent_lookups_' + bucket);
+    } catch (_) {}
+    return [];
+  }
+  function renderRecentStripHtml(bucket, onClickFn) {
+    const items = loadRecent(bucket);
+    if (!items.length) return '';
+    return `<div class="recent-row">
+      <span>${esc(t('最近查詢：', 'Recent:'))}</span>
+      ${items.map((rq) => `<button type="button" class="recent-chip txg" onclick="${onClickFn}('${esc(rq)}')">${esc(rq)}</button>`).join('')}
+      <button type="button" style="background:none;border:0;color:var(--text-muted);font-size:10.5px;cursor:pointer;padding:0 4px;" onclick="window.VyutpattiWeb.clearRecent('${esc(bucket)}')">${esc(t('清除', 'Clear'))}</button>
+    </div>`;
+  }
+  function syncGeneralRecentBar() {
+    const el = document.getElementById('lex-recent-bar');
+    if (!el) return;
+    const items = loadRecent('general');
+    if (!items.length) {
+      el.style.display = 'none';
+      el.innerHTML = '';
+      return;
+    }
+    el.style.display = 'flex';
+    el.innerHTML = `<span>${esc(t('最近查詢：', 'Recent:'))}</span>` +
+      items.map((rq) => `<button type="button" class="recent-chip txg" onclick="window.VyutpattiWeb.lookup('${esc(rq)}')">${esc(rq)}</button>`).join('') +
+      `<button type="button" style="background:none;border:0;color:var(--text-muted);font-size:10.5px;cursor:pointer;padding:0 4px;" onclick="window.VyutpattiWeb.clearRecent('general')">${esc(t('清除', 'Clear'))}</button>`;
+  }
+
   const VERB_VOL_META = {
-    autonomous: { zh: '自主 Autonomous', en: 'Autonomous', color: '#34d399', bg: 'rgba(52,211,153,0.14)' },
-    heteronomous: { zh: '非自主 Heteronomous', en: 'Heteronomous', color: '#f472b6', bg: 'rgba(244,114,182,0.14)' },
-    both: { zh: '雙向 Both', en: 'Both', color: '#fbbf24', bg: 'rgba(251,191,36,0.13)' },
+    autonomous: { zh: '自主 Autonomous', en: 'Autonomous', color: 'var(--status-verified-fg)', bg: 'var(--status-verified-bg)', border: 'var(--status-verified-border)' },
+    heteronomous: { zh: '非自主 Heteronomous', en: 'Heteronomous', color: 'var(--tone-rose-fg)', bg: 'var(--tone-rose-bg)', border: 'var(--tone-rose-border)' },
+    both: { zh: '雙向 Both', en: 'Both', color: 'var(--status-warn-fg)', bg: 'var(--status-warn-bg)', border: 'var(--status-warn-border)' },
   };
   const VERB_TR_META = {
-    vt: { zh: '及物 vt', en: 'vt', color: '#60a5fa', bg: 'rgba(96,165,250,0.14)' },
-    vdt: { zh: '雙及物 vdt', en: 'vdt', color: '#a78bfa', bg: 'rgba(167,139,250,0.15)' },
-    vi: { zh: '不及物 vi', en: 'vi', color: '#38bdf8', bg: 'rgba(56,189,248,0.13)' },
-    'vi/vt': { zh: '雙用 vi/vt', en: 'vi/vt', color: '#2dd4bf', bg: 'rgba(45,212,191,0.13)' },
-    aux: { zh: '助動/繫詞', en: 'aux', color: '#fb923c', bg: 'rgba(251,146,60,0.15)' },
+    vt: { zh: '及物 vt', en: 'vt', color: 'var(--status-info-fg)', bg: 'var(--status-info-bg)', border: 'var(--status-info-border)' },
+    vdt: { zh: '雙及物 vdt', en: 'vdt', color: 'var(--tone-violet-fg)', bg: 'var(--tone-violet-bg)', border: 'var(--tone-violet-border)' },
+    vi: { zh: '不及物 vi', en: 'vi', color: 'var(--tone-teal-fg)', bg: 'var(--tone-teal-bg)', border: 'var(--tone-teal-border)' },
+    'vi/vt': { zh: '雙用 vi/vt', en: 'vi/vt', color: 'var(--status-warn-fg)', bg: 'var(--status-warn-bg)', border: 'var(--status-warn-border)' },
+    aux: { zh: '助動/繫詞', en: 'aux', color: 'var(--accent)', bg: 'var(--accent-soft)', border: 'var(--border-accent)' },
   };
   const VERB_CLS_META = {
-    class1: { zh: 'Class I (i/e→o 人稱)', en: 'Class I', color: '#fbbf24', bg: 'rgba(251,191,36,0.15)' },
-    class2: { zh: 'Class II (u→o 人稱)', en: 'Class II', color: '#fb923c', bg: 'rgba(251,146,60,0.15)' },
-    class3: { zh: 'Class III (時制 Σ₂/Σ₁)', en: 'Class III', color: '#f472b6', bg: 'rgba(244,114,182,0.15)' },
-    class4: { zh: 'Class IV (jij→ji 人稱)', en: 'Class IV', color: '#c084fc', bg: 'rgba(192,132,252,0.15)' },
-    class5: { zh: 'Class V / 不規則', en: 'Class V', color: '#f87171', bg: 'rgba(248,113,113,0.15)' },
-    voicing: { zh: '清濁交替 §41', en: 'Voicing §41', color: '#34d399', bg: 'rgba(52,211,153,0.15)' },
-    tense_vowel: { zh: '緊元音增價 §45', en: 'Tense-Vowel §45', color: '#2dd4bf', bg: 'rgba(45,212,191,0.15)' },
-    invariant: { zh: '無交替弱動詞', en: 'Invariant', color: '#94a3b8', bg: 'rgba(148,163,184,0.12)' },
+    class1: { zh: 'Class I (i/e→o 人稱)', en: 'Class I' },
+    class2: { zh: 'Class II (u→o 人稱)', en: 'Class II' },
+    class3: { zh: 'Class III (時制 Σ₂/Σ₁)', en: 'Class III' },
+    class4: { zh: 'Class IV (jij→ji 人稱)', en: 'Class IV' },
+    class5: { zh: 'Class V / 不規則', en: 'Class V' },
+    voicing: { zh: '清濁交替 §41', en: 'Voicing §41' },
+    tense_vowel: { zh: '緊元音增價 §45', en: 'Tense-Vowel §45' },
+    invariant: { zh: '無交替弱動詞', en: 'Invariant' },
   };
   const VERB_FRAME_META = {
-    'ERG-ABS/AntiERG': { zh: 'ERG-ABS / ABS-AntiERG(𗗙)', color: '#93c5fd', bg: 'rgba(59,130,246,0.14)' },
-    'ERG/ABS-DAT-ABS': { zh: 'ERG/ABS-DAT(𗗙)-ABS 次位格', color: '#c4b5fd', bg: 'rgba(139,92,246,0.15)' },
-    'EXP-ABS/AntiERG': { zh: 'EXP(ABS)-ABS/AntiERG 經歷者', color: '#f9a8d4', bg: 'rgba(236,72,153,0.14)' },
-    'ABS-LOC/ALL': { zh: 'ABS-LOC/ALL 位移處所', color: '#67e8f9', bg: 'rgba(6,182,212,0.14)' },
-    'ABS-COM': { zh: 'ABS-COM(𗑠) 伴隨格', color: '#5eead4', bg: 'rgba(20,184,166,0.14)' },
-    ABS: { zh: 'ABS 純通格一價', color: '#cbd5e1', bg: 'rgba(148,163,184,0.13)' },
-    'CAUS/APPL': { zh: '派生增價／助動詞', color: '#fdba74', bg: 'rgba(249,115,22,0.15)' },
-    'COP/EQU': { zh: 'ABS-ABS 判斷繫詞', color: '#fde68a', bg: 'rgba(245,158,11,0.14)' },
+    'ERG-ABS/AntiERG': { zh: 'ERG-ABS / ABS-AntiERG(𗗙)' },
+    'ERG/ABS-DAT-ABS': { zh: 'ERG/ABS-DAT(𗗙)-ABS 次位格' },
+    'EXP-ABS/AntiERG': { zh: 'EXP(ABS)-ABS/AntiERG 經歷者' },
+    'ABS-LOC/ALL': { zh: 'ABS-LOC/ALL 位移處所' },
+    'ABS-COM': { zh: 'ABS-COM(𗑠) 伴隨格' },
+    ABS: { zh: 'ABS 純通格一價' },
+    'CAUS/APPL': { zh: '派生增價／助動詞' },
+    'COP/EQU': { zh: 'ABS-ABS 判斷繫詞' },
   };
   const VERB_DIR_FLEX_META = {
-    orientable_motion: { zh: '空間位移趨向可易', en: 'Orientable Motion', color: '#38bdf8', bg: 'rgba(56,189,248,0.14)' },
-    coexpression: { zh: '協同表意（前綴換義）', en: 'Co-expression', color: '#f59e0b', bg: 'rgba(245,158,11,0.16)' },
-    aspectual_dja2: { zh: 'PFV / IPFV 𗞞 交替', en: 'PFV/IPFV dja²-', color: '#f472b6', bg: 'rgba(244,114,182,0.15)' },
-    non_strict: { zh: '非嚴格詞彙化', en: 'Non-strict Lex.', color: '#a78bfa', bg: 'rgba(167,139,250,0.14)' },
-    lexical_virtual: { zh: '虛擬位移詞彙化', en: 'Fictive Motion Lex.', color: '#34d399', bg: 'rgba(52,211,153,0.13)' },
-    lexical_opaque: { zh: '不透明特質詞彙化', en: 'Opaque Lex.', color: '#94a3b8', bg: 'rgba(148,163,184,0.14)' },
+    orientable_motion: { zh: '空間位移趨向可易', en: 'Orientable Motion' },
+    coexpression: { zh: '協同表意（前綴換義）', en: 'Co-expression' },
+    aspectual_dja2: { zh: 'PFV / IPFV 𗞞 交替', en: 'PFV/IPFV dja²-' },
+    non_strict: { zh: '非嚴格詞彙化', en: 'Non-strict Lex.' },
+    lexical_virtual: { zh: '虛擬位移詞彙化', en: 'Fictive Motion Lex.' },
+    lexical_opaque: { zh: '不透明特質詞彙化', en: 'Opaque Lex.' },
   };
   const VERB_TPL_SLOT_META = {
-    deriv_1: { zh: '槽位 +1 派生施用 APPL', en: 'Slot +1 APPL', color: '#34d399', bg: 'rgba(52,211,153,0.16)' },
-    deriv_2: { zh: '槽位 +2 伴隨運動 AM', en: 'Slot +2 AM', color: '#2dd4bf', bg: 'rgba(45,212,191,0.15)' },
-    deriv_3: { zh: '槽位 +3 派生使役 CAUS', en: 'Slot +3 CAUS', color: '#fb923c', bg: 'rgba(251,146,60,0.16)' },
-    deriv_4: { zh: '槽位 +4 派生應然 DEON', en: 'Slot +4 DEON', color: '#fbbf24', bg: 'rgba(251,191,36,0.16)' },
-    infl_6: { zh: '槽位 +6 屈折將來 FUT', en: 'Slot +6 FUT', color: '#c084fc', bg: 'rgba(192,132,252,0.16)' },
-    infl_7: { zh: '槽位 +7 屈折 TAME', en: 'Slot +7 TAME', color: '#a78bfa', bg: 'rgba(167,139,250,0.16)' },
-    aux_true: { zh: '模板外助動詞（屈折後移）', en: 'Migrating Aux', color: '#f472b6', bg: 'rgba(244,114,182,0.16)' },
-    clause_matrix: { zh: '子句論元動詞', en: 'Clause-taking V', color: '#60a5fa', bg: 'rgba(96,165,250,0.15)' },
-    tame_prefix: { zh: '槽位 -3/-2 TAME 前綴', en: 'Slot -3/-2 TAME', color: '#f87171', bg: 'rgba(248,113,113,0.15)' },
+    deriv_1: { zh: '槽位 +1 派生施用 APPL', en: 'Slot +1 APPL' },
+    deriv_2: { zh: '槽位 +2 伴隨運動 AM', en: 'Slot +2 AM' },
+    deriv_3: { zh: '槽位 +3 派生使役 CAUS', en: 'Slot +3 CAUS' },
+    deriv_4: { zh: '槽位 +4 派生應然 DEON', en: 'Slot +4 DEON' },
+    infl_6: { zh: '槽位 +6 屈折將來 FUT', en: 'Slot +6 FUT' },
+    infl_7: { zh: '槽位 +7 屈折 TAME', en: 'Slot +7 TAME' },
+    aux_true: { zh: '模板外助動詞（屈折後移）', en: 'Migrating Aux' },
+    clause_matrix: { zh: '子句論元動詞', en: 'Clause-taking V' },
+    tame_prefix: { zh: '槽位 -3/-2 TAME 前綴', en: 'Slot -3/-2 TAME' },
   };
-  const VERB_STATE = { query: '', vol: 'all', tr: 'all', cls: 'all', frame: 'all', dirFlex: 'all', showTemplate: false, visible: 32 };
+  const VERB_STATE = { query: '', vol: 'all', tr: 'all', cls: 'all', frame: 'all', dirFlex: 'all', showTemplate: false, showAdvanced: false, visible: 32 };
 
   async function loadVerbDict() {
     if (STATE.cache.verbs) return STATE.cache.verbs;
@@ -1097,79 +1156,85 @@
     const fm = VERB_FRAME_META[e.frame] || VERB_FRAME_META.ABS;
     const tpm = e.tplSlot ? VERB_TPL_SLOT_META[e.tplSlot] : null;
     const dfm = e.dirFlex ? VERB_DIR_FLEX_META[e.dirFlex] : null;
-    const borderCol = e.b ? 'rgba(251,191,36,0.32)' : e.curated ? 'rgba(52,211,153,0.24)' : 'var(--border-hairline)';
-    const bgCol = e.curated ? 'rgba(52,211,153,0.036)' : 'rgba(255,255,255,0.024)';
+    const borderCol = e.b ? 'var(--status-warn-border)' : e.curated ? 'var(--status-verified-border)' : 'var(--border-hairline)';
 
     const stemBHtml = e.b
       ? `<span style="color:var(--text-muted);font-family:var(--font-mono);font-size:12px;">/</span>
-         <span style="padding:1px 5px;border-radius:4px;font-size:9.5px;font-family:var(--font-mono);background:rgba(192,132,252,0.16);color:#c084fc;">${e.cls === 'class3' ? 'Σ₁/B' : 'B'}</span>
-         <span class="txg" style="font-size:${compact ? '24px' : '28px'};line-height:1;color:#e9d5ff;">${esc(e.b)}</span>
+         <span style="padding:1px 5px;border-radius:4px;font-size:9.5px;font-weight:600;font-family:var(--font-mono);background:var(--tone-violet-bg);color:var(--tone-violet-fg);">${e.cls === 'class3' ? 'Σ₁/B' : 'B'}</span>
+         <span class="txg" style="font-size:${compact ? '24px' : '27px'};line-height:1;color:var(--tone-violet-fg);">${esc(e.b)}</span>
          ${renderSpeakBtnHtml(e.b, e.ghcB || e.gxB || '', { compact: true, label: '' })}`
       : '';
 
     const dirsHtml =
-      e.dirs && e.dirs.length
+      (e.dirs && e.dirs.length) || (e.negs && e.negs.length) || (e.agrAtt && e.agrAtt.length)
         ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:10.5px;">
-             <span style="color:var(--text-muted);">${esc(t('趨向前綴：', 'DIR:'))}</span>
-             ${e.dirs.slice(0, compact ? 2 : 4).map((d) => `<span style="padding:1px 6px;border-radius:4px;background:rgba(231,201,138,0.12);color:var(--accent);font-family:var(--font-mono);">${esc(d)}</span>`).join('')}
-             ${!compact && e.negs && e.negs.length ? `<span style="color:var(--text-muted);margin-left:4px;">${esc(t('否定：', 'NEG:'))}</span>` + e.negs.map((n) => `<span style="padding:1px 6px;border-radius:4px;background:rgba(248,113,113,0.12);color:#fca5a5;font-family:var(--font-mono);">${esc(n)}</span>`).join('') : ''}
-             ${!compact && e.agrAtt && e.agrAtt.length ? `<span style="color:var(--text-muted);margin-left:4px;">${esc(t('一致：', 'AGR:'))}</span>` + e.agrAtt.map((a) => `<span style="padding:1px 6px;border-radius:4px;background:rgba(167,139,250,0.12);color:#c4b5fd;font-family:var(--font-mono);">${esc(a)}</span>`).join('') : ''}
+             ${e.dirs && e.dirs.length ? `<span style="color:var(--text-muted);">${esc(t('趨向：', 'DIR:'))}</span>` + e.dirs.slice(0, 6).map((d) => `<span style="padding:1px 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);font-family:var(--font-mono);">${esc(d)}</span>`).join('') : ''}
+             ${e.negs && e.negs.length ? `<span style="color:var(--text-muted);margin-left:4px;">${esc(t('否定：', 'NEG:'))}</span>` + e.negs.map((n) => `<span style="padding:1px 6px;border-radius:4px;background:var(--status-danger-bg);color:var(--status-danger-fg);font-family:var(--font-mono);">${esc(n)}</span>`).join('') : ''}
+             ${e.agrAtt && e.agrAtt.length ? `<span style="color:var(--text-muted);margin-left:4px;">${esc(t('一致：', 'AGR:'))}</span>` + e.agrAtt.map((a) => `<span style="padding:1px 6px;border-radius:4px;background:var(--tone-violet-bg);color:var(--tone-violet-fg);font-family:var(--font-mono);">${esc(a)}</span>`).join('') : ''}
            </div>`
         : '';
 
     const derivHtml = e.deriv
-      ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.06);font-size:11.5px;">
-           <span style="color:#2dd4bf;">⇄ ${esc(t('派生／對立配對：', 'Contrast / Deriv:'))}</span>
-           <button type="button" class="mini-act" style="display:inline-flex;align-items:center;gap:5px;border-color:rgba(45,212,191,0.28);background:rgba(45,212,191,0.1);" onclick="${compact ? `window.VyutpattiWeb.lookup('${esc(e.deriv.ch)}')` : `window.VyutpattiWeb.setVerbQuery('${esc(e.deriv.ch)}')`}">
+      ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:6px;border-top:1px solid var(--border-hairline);font-size:11.5px;">
+           <span style="color:var(--tone-teal-fg);">⇄ ${esc(t('派生／對立配對：', 'Contrast / Deriv:'))}</span>
+           <button type="button" class="mini-act" style="display:inline-flex;align-items:center;gap:5px;border-color:var(--tone-teal-border);background:var(--tone-teal-bg);" onclick="${compact ? `window.VyutpattiWeb.lookup('${esc(e.deriv.ch)}')` : `window.VyutpattiWeb.setVerbQuery('${esc(e.deriv.ch)}')`}">
              <span class="txg" style="font-size:15px;color:var(--text-primary);">${esc(e.deriv.ch)}</span>
              <span style="color:var(--text-secondary);font-size:11px;">${esc(e.deriv.rel)}</span>
            </button>
          </div>`
       : '';
 
+    const hasDetails = !compact && Boolean(e.frameDetail || e.trigger || e.agr || dirsHtml || derivHtml || e.dirNote || e.note || e.ex);
+    const detailsMetaHint = (e.dirs && e.dirs.length ? `DIR×${e.dirs.length}` : '') + (e.ex ? (e.dirs && e.dirs.length ? ' · ' : '') + t('例句', 'ex') : '');
+    const detailsHtml = hasDetails
+      ? `<details class="entry-details">
+           <summary>${esc(t('展開語法考辨、趨向前綴與例句 ▾', 'Grammar details, prefixes & examples ▾'))}${detailsMetaHint ? ` <span style="font-family:var(--font-mono);font-size:10px;opacity:.8;">(${esc(detailsMetaHint)})</span>` : ''}</summary>
+           <div style="display:flex;flex-direction:column;gap:7px;font-size:11.5px;">
+             ${e.frameDetail ? `<div style="border-radius:8px;padding:6px 9px;background:var(--status-info-bg);border:1px solid var(--status-info-border);color:var(--text-secondary);line-height:1.5;"><strong style="color:var(--status-info-fg);">${esc(t('句法論元：', 'Frame: '))}</strong>${esc(e.frameDetail)}</div>` : ''}
+             ${e.trigger ? `<div style="color:var(--text-secondary);"><strong style="color:var(--status-warn-fg);">${esc(t('詞幹交替條件：', 'Trigger: '))}</strong>${esc(e.trigger)}</div>` : ''}
+             ${e.agr ? `<div style="color:var(--text-secondary);"><strong style="color:var(--tone-violet-fg);">${esc(t('人稱一致／變位：', 'Agreement: '))}</strong>${esc(e.agr)}</div>` : ''}
+             ${dirsHtml}
+             ${derivHtml}
+             ${e.dirNote ? `<div style="border-radius:8px;padding:6px 9px;background:var(--status-info-bg);border:1px solid var(--status-info-border);color:var(--text-secondary);line-height:1.55;"><strong style="color:var(--status-info-fg);">${esc(t('趨向／模板行為：', 'DIR / Template: '))}</strong>${esc(e.dirNote)}</div>` : ''}
+             ${e.note ? `<div style="border-radius:8px;padding:6px 9px;background:var(--accent-soft);border:1px solid var(--border-accent);color:var(--text-secondary);line-height:1.55;">${esc(e.note)}</div>` : ''}
+             ${e.ex ? `<div style="border-radius:8px;padding:6px 9px;background:var(--bg-inset);border:1px solid var(--border-hairline);"><div class="txg" style="font-size:14.5px;color:var(--text-primary);">${esc(e.ex.tangut)}</div><div style="color:var(--text-secondary);margin-top:2px;">${esc(e.ex.chinese)}</div></div>` : ''}
+           </div>
+         </details>`
+      : '';
+
+    const metaParts = [t(cm.zh, cm.en), tpm ? t(tpm.zh, tpm.en) : '', dfm ? t(dfm.zh, dfm.en) : '', e.freq > 0 ? `${e.freq}${t('例', '')}` : ''].filter(Boolean);
+
     return `
-      <div style="border-radius:12px;padding:13px 14px;background:${bgCol};border:1px solid ${borderCol};display:flex;flex-direction:column;gap:7px;">
-        <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px;">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
-            ${e.b ? `<span style="padding:1px 5px;border-radius:4px;font-size:9.5px;font-family:var(--font-mono);background:rgba(251,191,36,0.16);color:#fbbf24;">${e.cls === 'class3' ? 'Σ₂/A' : 'A'}</span>` : ''}
-            <span class="txg" style="font-size:${compact ? '24px' : '28px'};line-height:1;color:var(--text-primary);">${esc(e.a)}</span>
+      <div style="border-radius:12px;padding:12px 14px;background:var(--bg-card);border:1px solid ${borderCol};display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;">
+            ${e.b ? `<span style="padding:1px 5px;border-radius:4px;font-size:9.5px;font-weight:600;font-family:var(--font-mono);background:var(--status-warn-bg);color:var(--status-warn-fg);">${e.cls === 'class3' ? 'Σ₂/A' : 'A'}</span>` : ''}
+            <span class="txg" style="font-size:${compact ? '24px' : '27px'};line-height:1;color:var(--text-primary);">${esc(e.a)}</span>
             ${renderSpeakBtnHtml(e.a, e.ghcA || e.gxA || '', { compact: true, label: '' })}
             ${stemBHtml}
-            <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:${vm.bg};color:${vm.color};">${esc(t(vm.zh, vm.en))}</span>
-            <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:${tm.bg};color:${tm.color};">${esc(t(tm.zh, tm.en))}</span>
-            <span style="padding:2px 6px;border-radius:5px;font-size:10px;background:${cm.bg};color:${cm.color};">${esc(t(cm.zh, cm.en))}</span>
-            ${tpm ? `<span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:${tpm.bg};color:${tpm.color};">${esc(t(tpm.zh, tpm.en))}</span>` : ''}
-            ${dfm ? `<span style="padding:2px 6px;border-radius:5px;font-size:10px;background:${dfm.bg};color:${dfm.color};">${esc(t(dfm.zh, dfm.en))}</span>` : ''}
+            <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:${vm.bg};color:${vm.color};border:1px solid ${vm.border};">${esc(t(vm.zh, vm.en))}</span>
+            <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:${tm.bg};color:${tm.color};border:1px solid ${tm.border};">${esc(t(tm.zh, tm.en))}</span>
           </div>
-          <div style="display:inline-flex;gap:5px;flex-shrink:0;">
+          <div style="display:inline-flex;gap:4px;flex-shrink:0;">
             <button type="button" class="mini-act" style="color:var(--accent);" onclick="window.VyutpattiWeb.lookup('${esc(e.a)}')">${esc(t('查辭書', 'Dict'))}</button>
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(e.a)}', this)">${esc(t('複製', 'Copy'))}</button>
           </div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;font-family:var(--font-mono);">
-          <span><span style="color:var(--text-muted);">${e.b ? 'A: ' : ''}GX </span><span style="color:var(--accent);">${esc(e.gxA || '—')}</span>${e.ghcA ? `<span style="color:var(--text-muted);"> (${esc(e.ghcA)})</span>` : ''}</span>
-          ${e.b ? `<span><span style="color:var(--text-muted);">B: GX </span><span style="color:#d8b4fe;">${esc(e.gxB || '—')}</span>${e.ghcB ? `<span style="color:var(--text-muted);"> (${esc(e.ghcB)})</span>` : ''}</span>` : ''}
-          ${e.freq > 0 ? `<span style="color:var(--text-muted);font-size:10.5px;">${esc(t('語料 ', 'Corpus '))}${e.freq}</span>` : ''}
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11.5px;font-family:var(--font-mono);">
+          <span><span style="color:var(--text-muted);">${e.b ? 'A ' : ''}GX </span><span style="color:var(--accent);">${esc(e.gxA || '—')}</span>${e.ghcA ? `<span style="color:var(--text-muted);"> (${esc(e.ghcA)})</span>` : ''}</span>
+          ${e.b ? `<span><span style="color:var(--text-muted);">B </span><span style="color:var(--tone-violet-fg);">${esc(e.gxB || '—')}</span>${e.ghcB ? `<span style="color:var(--text-muted);"> (${esc(e.ghcB)})</span>` : ''}</span>` : ''}
+          <span style="font-family:var(--font-sans);color:var(--text-muted);font-size:10.5px;">· ${esc(metaParts.join(' · '))}</span>
         </div>
         <div>
           <span style="font-size:13.5px;font-weight:500;color:var(--text-primary);">${esc(e.zh)}</span>
-          ${e.en ? `<span style="font-size:11.5px;font-style:italic;color:var(--text-secondary);margin-left:8px;">${esc(e.en)}</span>` : ''}
-          ${e.tib ? `<div style="margin-top:4px;"><span style="padding:2px 7px;border-radius:6px;background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.22);color:#6ee7b7;font-size:11px;font-family:var(--font-mono);"><span style="font-family:var(--font-sans);font-size:10px;opacity:.8;margin-right:4px;">藏語平行</span>${esc(e.tib)}</span></div>` : ''}
-        </div>
-        <div style="border-radius:8px;padding:7px 10px;background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.18);font-size:11.5px;">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:3px;">
-            <span style="color:#93c5fd;font-weight:600;font-size:10.5px;">${esc(t('支配句法格框：', 'Case Frame:'))}</span>
-            <span style="padding:1px 6px;border-radius:4px;font-family:var(--font-mono);font-size:10.5px;font-weight:600;background:${fm.bg};color:${fm.color};">${esc(fm.zh)}</span>
+          ${e.en ? `<span style="font-size:11.5px;font-style:italic;color:var(--text-secondary);margin-left:7px;">${esc(e.en)}</span>` : ''}
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px;font-size:11px;">
+            <span style="padding:1px 7px;border-radius:5px;background:var(--status-info-bg);border:1px solid var(--status-info-border);color:var(--status-info-fg);font-family:var(--font-mono);"><span style="font-family:var(--font-sans);font-size:10px;opacity:.8;margin-right:4px;">${esc(t('格框', 'Frame'))}</span>${esc(fm.zh)}</span>
+            ${e.tib ? `<span style="padding:1px 7px;border-radius:5px;background:var(--status-verified-bg);border:1px solid var(--status-verified-border);color:var(--status-verified-fg);font-family:var(--font-mono);"><span style="font-family:var(--font-sans);font-size:10px;opacity:.8;margin-right:4px;">藏</span>${esc(e.tib)}</span>` : ''}
+            ${compact && e.dirs && e.dirs.length ? `<span style="color:var(--text-muted);font-family:var(--font-mono);font-size:10.5px;">DIR: ${esc(e.dirs.slice(0, 2).join(' '))}</span>` : ''}
           </div>
-          <div style="color:var(--text-secondary);line-height:1.5;">${esc(e.frameDetail)}</div>
         </div>
-        ${!compact && e.trigger ? `<div style="font-size:11.5px;color:var(--text-secondary);"><strong style="color:#fbbf24;">${esc(t('詞幹交替條件：', 'Trigger: '))}</strong>${esc(e.trigger)}</div>` : ''}
-        ${!compact && e.agr ? `<div style="font-size:11.5px;color:var(--text-secondary);"><strong style="color:#c4b5fd;">${esc(t('人稱一致／變位：', 'Agreement: '))}</strong>${esc(e.agr)}</div>` : ''}
-        ${dirsHtml}
-        ${derivHtml}
-        ${!compact && e.dirNote ? `<div style="border-radius:8px;padding:7px 10px;background:rgba(56,189,248,0.065);border:1px solid rgba(56,189,248,0.2);font-size:11.5px;color:var(--text-secondary);line-height:1.55;"><strong style="color:#7dd3fc;">${esc(t('趨向／模板行為：', 'DIR / Template: '))}</strong>${esc(e.dirNote)}</div>` : ''}
-        ${!compact && e.note ? `<div style="border-radius:8px;padding:7px 10px;background:rgba(231,201,138,0.06);border:1px solid rgba(231,201,138,0.16);font-size:11.5px;color:var(--text-secondary);line-height:1.55;">${esc(e.note)}</div>` : ''}
-        ${!compact && e.ex ? `<div style="border-radius:8px;padding:7px 10px;background:rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.05);font-size:11.5px;"><div class="txg" style="font-size:14.5px;color:var(--text-primary);">${esc(e.ex.tangut)}</div><div style="color:var(--text-secondary);margin-top:2px;">${esc(e.ex.chinese)}</div></div>` : ''}
+        ${detailsHtml}
       </div>`;
   }
 
@@ -1292,98 +1357,106 @@
       ['invariant', '無交替弱動詞'],
     ];
 
+    const verbAdvCount = (VERB_STATE.cls !== 'all' ? 1 : 0) + (VERB_STATE.frame !== 'all' ? 1 : 0) + (VERB_STATE.dirFlex !== 'all' ? 1 : 0);
+
     const html = `
-      <div style="display:flex;flex-direction:column;gap:14px;">
-        <div style="border-radius:14px;padding:14px 16px;background:rgba(52,211,153,0.045);border:1px solid rgba(52,211,153,0.24);display:flex;flex-direction:column;gap:11px;">
-          <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px;">
-            <div style="flex:1;min-width:260px;">
-              <div style="font-size:14.5px;font-weight:600;color:#6ee7b7;margin-bottom:4px;">${esc(t('西夏語動詞檢索 Verbinator', 'Tangut Verbinator'))}</div>
-              <div style="font-size:12px;color:var(--text-secondary);line-height:1.6;">${t(
-                `針對西夏語動詞系統尚未得到充分描寫的研究現狀而創制。相較於藏語學界已有 Nathan W. Hill (2010) <em>A Lexicon of Tibetan Verb Stems as Reported by the Grammatical Tradition</em>（Munich: Bayerische Akademie der Wissenschaften, <em>Studia Tibetica</em>）等系統性動詞詞典，西夏語研究迄今仍缺乏全面涵蓋時、體、態、示證（TAME）、意願性、及物性、詞幹交替與句法結構等多維屬性的專用詞典。本庫現收錄 ${Number(meta.totalEntries || 0).toLocaleString()} 個西夏語動詞，致力於彌補此一空白。`,
-                `Compiled to address the under-description of the Tangut verbal system. Unlike Tibetan linguistics—which benefits from systematic reference works such as Nathan W. Hill (2010), <em>A Lexicon of Tibetan Verb Stems as Reported by the Grammatical Tradition</em> (Munich: Bayerische Akademie der Wissenschaften, <em>Studia Tibetica</em>)—Tangut studies still lacks a dedicated verb lexicon documenting tense, aspect, mood, evidentiality (TAME), volitionality, transitivity, stem alternations, and syntactic case frames. Currently indexing ${Number(meta.totalEntries || 0).toLocaleString()} Tangut verbs to help bridge this gap.`
-              )}</div>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;font-family:var(--font-mono);font-size:11px;">
-              <span class="micro-badge" style="color:var(--text-primary);">共 ${meta.totalEntries} 動詞</span>
-              <span class="micro-badge" style="background:rgba(251,191,36,0.16);color:#fbbf24;">詞幹交替 ${meta.alternatingCount} 組</span>
-              <span class="micro-badge" style="background:rgba(52,211,153,0.15);color:#6ee7b7;">精校核心 ${meta.curatedCount}</span>
-              <span class="micro-badge" style="background:rgba(96,165,250,0.14);color:#93c5fd;">趨向前綴 ${meta.withDirPrefix}</span>
-              <button type="button" onclick="window.VyutpattiWeb.toggleVerbTemplate()" style="padding:3px 9px;border-radius:7px;cursor:pointer;font-size:11px;font-family:var(--font-sans);background:${VERB_STATE.showTemplate ? 'rgba(251,191,36,0.22)' : 'rgba(251,191,36,0.1)'};border:1px solid rgba(251,191,36,0.34);color:#fbbf24;">${esc(t('十四槽位模板 (-6..+7)', '14-Slot Template (-6..+7)'))} ${VERB_STATE.showTemplate ? '▴' : '▾'}</button>
-            </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <span style="font-size:14.5px;font-weight:600;color:var(--status-verified-fg);">${esc(t('西夏語動詞檢索 Verbinator', 'Tangut Verbinator'))}</span>
+            <span class="micro-badge" style="color:var(--text-secondary);">${meta.totalEntries} ${esc(t('動詞', 'verbs'))} · ${esc(t('交替', 'alt.'))} ${meta.alternatingCount} · ${esc(t('精校', 'curated'))} ${meta.curatedCount}</span>
           </div>
-          ${VERB_STATE.showTemplate ? `
-          <div style="border-radius:11px;padding:11px 12px;background:rgba(0,0,0,0.28);border:1px solid rgba(251,191,36,0.24);display:flex;flex-direction:column;gap:8px;font-size:11px;">
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;">
-              <strong style="color:#fbbf24;">${esc(t('西夏語十四槽位動詞模板（屈折 vs. 派生嚴格二分）', '14-Slot Tangut Verbal Template (Inflectional vs. Derivational)'))}</strong>
-              <span style="font-size:10px;display:flex;flex-wrap:wrap;gap:8px;">
-                <span style="color:#93c5fd;">■ 屈折前綴 (-6..-2)</span>
-                <span style="color:#fde68a;">■ 詞幹區 (-1, 0)</span>
-                <span style="color:#34d399;">■ 派生後綴 (+1..+4 留主動詞)</span>
-                <span style="color:#c084fc;">■ 屈折後綴 (+5..+7 隨助動詞後移)</span>
-              </span>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:6px;">
-              ${tplSlots.map(([sl, col, bg, zh, gl, cl]) => `<div style="border-radius:7px;padding:6px 8px;background:${bg};border:1px solid ${col}33;">
-                <div style="display:flex;justify-content:space-between;gap:4px;"><span style="font-family:var(--font-mono);font-weight:700;color:${col};">${esc(sl)}</span><span style="color:var(--text-primary);font-size:10px;">${esc(zh)}</span></div>
-                <div class="txg" style="font-family:var(--font-mono);color:var(--text-secondary);margin-top:2px;">${esc(gl)}</div>
-                ${cl.length ? `<div style="display:flex;gap:4px;margin-top:4px;">${cl.map((g) => `<button type="button" class="mini-act txg" style="padding:1px 5px;font-size:10px;color:${col};" onclick="window.VyutpattiWeb.setVerbQuery('${esc(g)}')">查 ${esc(g)}</button>`).join('')}</div>` : ''}
-              </div>`).join('')}
-            </div>
-            <div class="txg" style="border-radius:7px;padding:7px 9px;background:rgba(244,114,182,0.08);border:1px solid rgba(244,114,182,0.24);color:var(--text-secondary);display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
-              <strong style="color:#f472b6;">模板外助動詞屈折遷移規律：</strong>
-              <code style="font-family:var(--font-mono);color:var(--text-primary);">[主動詞 + (+1..+4 派生)] + [(-6..-2 屈折前綴) + 助動詞 + (+5..+7 屈折後綴)]</code>
-              ${['𗩱', '𗟭', '𗰁', '𗬬', '𘘭'].map((ax) => `<button type="button" class="mini-act txg" style="padding:1px 6px;color:#f9a8d4;background:rgba(244,114,182,0.16);" onclick="window.VyutpattiWeb.setVerbQuery('${ax}')">${ax}</button>`).join('')}
-            </div>
-          </div>` : ''}
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;">
-            ${quads
-              .map(([title, sub, cnt, vol, tr, col, bg]) => {
-                const act = VERB_STATE.vol === vol && VERB_STATE.tr === tr;
-                return `<button type="button" onclick="window.VyutpattiWeb.setVerbQuad('${vol}','${tr}')" style="text-align:left;padding:9px 11px;border-radius:9px;cursor:pointer;background:${act ? bg : 'rgba(0,0,0,0.2)'};border:1px solid ${act ? col : 'rgba(255,255,255,0.08)'};">
-                  <div style="display:flex;justify-content:space-between;gap:6px;font-size:11.5px;font-weight:600;color:${col};"><span>${esc(title)}</span><span style="font-family:var(--font-mono);">${cnt}</span></div>
-                  <div class="txg" style="font-size:10.5px;color:var(--text-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(sub)}</div>
-                </button>`;
-              })
-              .join('')}
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <button type="button" class="mini-act ${VERB_STATE.showTemplate ? 'is-active' : ''}" onclick="window.VyutpattiWeb.toggleVerbTemplate()">${esc(t('十四槽位模板 (-6..+7)', '14-Slot Template'))} ${VERB_STATE.showTemplate ? '▴' : '▾'}</button>
+            <details class="info-inline-details" style="margin:0;">
+              <summary>${esc(t('ⓘ 編纂說明 ▾', 'ⓘ About ▾'))}</summary>
+              <div class="info-inline-body">${t(
+                `參考 Nathan W. Hill (2010) <em>A Lexicon of Tibetan Verb Stems</em> 架構，收錄 ${Number(meta.totalEntries || 0).toLocaleString()} 個西夏語動詞，涵蓋時體態示證（TAME）、意願性、及物性、詞幹交替、趨向前綴、十四槽位模板與支配句法格框。`,
+                `Inspired by Nathan W. Hill (2010), <em>A Lexicon of Tibetan Verb Stems</em>, indexing ${Number(meta.totalEntries || 0).toLocaleString()} Tangut verbs across TAME, volitionality, transitivity, stem alternations, directional prefixes, 14-slot templates, and syntactic case frames.`
+              )}</div>
+            </details>
           </div>
         </div>
 
+        ${VERB_STATE.showTemplate ? `
+        <div style="border-radius:11px;padding:11px 12px;background:var(--bg-inset);border:1px solid var(--status-warn-border);display:flex;flex-direction:column;gap:8px;font-size:11px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;">
+            <strong style="color:var(--status-warn-fg);">${esc(t('西夏語十四槽位動詞模板（屈折 vs. 派生嚴格二分）', '14-Slot Tangut Verbal Template (Inflectional vs. Derivational)'))}</strong>
+            <span style="font-size:10px;display:flex;flex-wrap:wrap;gap:8px;">
+              <span style="color:var(--status-info-fg);">■ 屈折前綴 (-6..-2)</span>
+              <span style="color:var(--status-warn-fg);">■ 詞幹區 (-1, 0)</span>
+              <span style="color:var(--status-verified-fg);">■ 派生後綴 (+1..+4)</span>
+              <span style="color:var(--tone-violet-fg);">■ 屈折後綴 (+5..+7)</span>
+            </span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:6px;">
+            ${tplSlots.map(([sl, , , zh, gl, cl]) => `<div style="border-radius:7px;padding:6px 8px;background:var(--bg-card);border:1px solid var(--border-hairline);">
+              <div style="display:flex;justify-content:space-between;gap:4px;"><span style="font-family:var(--font-mono);font-weight:700;color:var(--accent);">${esc(sl)}</span><span style="color:var(--text-primary);font-size:10px;">${esc(zh)}</span></div>
+              <div class="txg" style="font-family:var(--font-mono);color:var(--text-secondary);margin-top:2px;">${esc(gl)}</div>
+              ${cl.length ? `<div style="display:flex;gap:4px;margin-top:4px;">${cl.map((g) => `<button type="button" class="mini-act txg" style="padding:1px 5px;font-size:10px;" onclick="window.VyutpattiWeb.setVerbQuery('${esc(g)}')">查 ${esc(g)}</button>`).join('')}</div>` : ''}
+            </div>`).join('')}
+          </div>
+          <div class="txg" style="border-radius:7px;padding:7px 9px;background:var(--tone-rose-bg);border:1px solid var(--tone-rose-border);color:var(--text-secondary);display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <strong style="color:var(--tone-rose-fg);">模板外助動詞屈折遷移規律：</strong>
+            <code style="font-family:var(--font-mono);color:var(--text-primary);">[主動詞 + (+1..+4 派生)] + [(-6..-2 屈折前綴) + 助動詞 + (+5..+7 屈折後綴)]</code>
+            ${['𗩱', '𗟭', '𗰁', '𗬬', '𘘭'].map((ax) => `<button type="button" class="mini-act txg" style="padding:1px 6px;color:var(--tone-rose-fg);" onclick="window.VyutpattiWeb.setVerbQuery('${ax}')">${ax}</button>`).join('')}
+          </div>
+        </div>` : ''}
+
         <div class="lex-search-card" style="display:block;">
           <div class="lex-input-shell" style="display:flex;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#6ee7b7;flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--status-verified-fg);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             <input id="verb-search-input" class="txg" type="search" value="${esc(VERB_STATE.query)}" placeholder="${esc(t('檢索西夏動詞 A/B 詞幹（如 𗓁、𗔘、𘃡、𗣬、𗶹）、漢英釋義（聽見、傾聽、斷、給）、藏語平行詞（thos, nyan, mthong）或擬音…', 'Search Tangut verb Stem A/B, CN/EN gloss, Tibetan parallel (thos, nyan, mthong), or GX/GHC reading…'))}" oninput="window.VyutpattiWeb.setVerbQuery(this.value, true)" />
             ${q ? `<button type="button" class="mini-act" onclick="window.VyutpattiWeb.setVerbQuery('')">✕</button>` : ''}
           </div>
           <div class="quick-row" style="display:flex;margin-top:8px;">
-            <span>${esc(t('經典對比範例：', 'Examples:'))}</span>
-            ${quickV.map(([lb, qv]) => `<button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.setVerbQuery('${esc(qv)}')">${esc(lb)}</button>`).join('')}
+            <span>${esc(t('經典範例：', 'Examples:'))}</span>
+            ${quickV.slice(0, 8).map(([lb, qv]) => `<button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.setVerbQuery('${esc(qv)}')">${esc(lb)}</button>`).join('')}
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:11px;">
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;">
-              <span style="color:var(--text-muted);">意願性：</span>
-              ${[['all', '全部'], ['autonomous', '自主 Autonomous'], ['heteronomous', '非自主 Heteronomous'], ['both', '雙向 Both']].map(([id, lb]) => `<button type="button" class="mini-act ${VERB_STATE.vol === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbVol('${id}')">${esc(lb)}</button>`).join('')}
+          ${renderRecentStripHtml('verbs', 'window.VyutpattiWeb.setVerbQuery')}
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:11px;">
+            <div style="display:flex;flex-wrap:wrap;gap:10px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;">
+                <span style="color:var(--text-muted);">意願性：</span>
+                ${[['all', '全部'], ['autonomous', '自主'], ['heteronomous', '非自主'], ['both', '雙向']].map(([id, lb]) => `<button type="button" class="mini-act ${VERB_STATE.vol === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbVol('${id}')">${esc(lb)}</button>`).join('')}
+              </div>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;">
+                <span style="color:var(--text-muted);">及物性：</span>
+                ${[['all', '全部'], ['vt', '及物 vt'], ['vdt', '雙及物'], ['vi', '不及物 vi'], ['vi/vt', '雙用'], ['aux', '助動']].map(([id, lb]) => `<button type="button" class="mini-act ${VERB_STATE.tr === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbTr('${id}')">${esc(lb)}</button>`).join('')}
+              </div>
+            </div>
+            <button type="button" class="mini-act ${VERB_STATE.showAdvanced || verbAdvCount > 0 ? 'is-active' : ''}" onclick="window.VyutpattiWeb.toggleVerbAdv()">${esc(t('進階篩選（四象限・形態・格框・趨向）', 'Advanced Filters'))}${verbAdvCount > 0 ? ` (${verbAdvCount})` : ''} ${VERB_STATE.showAdvanced ? '▴' : '▾'}</button>
+          </div>
+          ${VERB_STATE.showAdvanced ? `
+          <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-hairline);display:flex;flex-direction:column;gap:9px;font-size:11px;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:7px;">
+              ${quads
+                .map(([title, sub, cnt, vol, tr]) => {
+                  const act = VERB_STATE.vol === vol && VERB_STATE.tr === tr;
+                  return `<button type="button" onclick="window.VyutpattiWeb.setVerbQuad('${vol}','${tr}')" style="text-align:left;padding:7px 9px;border-radius:8px;cursor:pointer;background:${act ? 'var(--accent-soft)' : 'var(--bg-card)'};border:1px solid ${act ? 'var(--border-accent)' : 'var(--border-hairline)'};">
+                    <div style="display:flex;justify-content:space-between;gap:6px;font-size:11px;font-weight:600;color:${act ? 'var(--accent)' : 'var(--text-primary)'};"><span>${esc(title)}</span><span style="font-family:var(--font-mono);">${cnt}</span></div>
+                    <div class="txg" style="font-size:10px;color:var(--text-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(sub)}</div>
+                  </button>`;
+                })
+                .join('')}
             </div>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;">
-              <span style="color:var(--text-muted);">及物性：</span>
-              ${[['all', '全部'], ['vt', '及物 vt'], ['vdt', '雙及物 vdt'], ['vi', '不及物 vi'], ['vi/vt', '雙用 vi/vt'], ['aux', '助動/繫詞']].map(([id, lb]) => `<button type="button" class="mini-act ${VERB_STATE.tr === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbTr('${id}')">${esc(lb)}</button>`).join('')}
+              <span style="color:var(--text-muted);">詞幹交替／形態類：</span>
+              ${clsTabs.map(([id, lb]) => `<button type="button" class="mini-act ${VERB_STATE.cls === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbCls('${id}')">${esc(lb)}</button>`).join('')}
             </div>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;font-size:11px;">
-            <span style="color:var(--text-muted);">詞幹交替／形態類：</span>
-            ${clsTabs.map(([id, lb]) => `<button type="button" class="mini-act ${VERB_STATE.cls === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbCls('${id}')">${esc(lb)}</button>`).join('')}
-          </div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;font-size:11px;">
-            <span style="color:var(--text-muted);">支配句法格框：</span>
-            <button type="button" class="mini-act ${VERB_STATE.frame === 'all' ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbFrame('all')">全部格框</button>
-            ${Object.keys(VERB_FRAME_META)
-              .filter((k) => (meta.frames && meta.frames[k]) > 0)
-              .map((k) => `<button type="button" class="mini-act ${VERB_STATE.frame === k ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbFrame('${esc(k)}')">${esc(VERB_FRAME_META[k].zh)} (${meta.frames[k]})</button>`)
-              .join('')}
-          </div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;font-size:11px;">
-            <span style="color:var(--text-muted);">趨向可易性／模板槽位：</span>
-            ${dirFlexTabs.map(([id, lb]) => `<button type="button" class="mini-act ${VERB_STATE.dirFlex === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbDirFlex('${id}')">${esc(lb)}</button>`).join('')}
-          </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;">
+              <span style="color:var(--text-muted);">支配句法格框：</span>
+              <button type="button" class="mini-act ${VERB_STATE.frame === 'all' ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbFrame('all')">全部格框</button>
+              ${Object.keys(VERB_FRAME_META)
+                .filter((k) => (meta.frames && meta.frames[k]) > 0)
+                .map((k) => `<button type="button" class="mini-act ${VERB_STATE.frame === k ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbFrame('${esc(k)}')">${esc(VERB_FRAME_META[k].zh)} (${meta.frames[k]})</button>`)
+                .join('')}
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;">
+              <span style="color:var(--text-muted);">趨向可易性／模板槽位：</span>
+              ${dirFlexTabs.map(([id, lb]) => `<button type="button" class="mini-act ${VERB_STATE.dirFlex === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbDirFlex('${id}')">${esc(lb)}</button>`).join('')}
+            </div>
+          </div>` : ''}
         </div>
 
         ${
@@ -1391,13 +1464,13 @@
             ? `
         <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text-muted);">
           <span>${esc(t(`符合條件的西夏語動詞：${list.length} 條`, `Matching Tangut verbs: ${list.length}`))}</span>
-          <button type="button" class="mini-act" style="color:#6ee7b7;" onclick="window.VyutpattiWeb.verbReset()">${esc(t('重設全部篩選', 'Reset'))}</button>
+          <button type="button" class="mini-act" style="color:var(--status-verified-fg);" onclick="window.VyutpattiWeb.verbReset()">${esc(t('重設全部篩選', 'Reset'))}</button>
         </div>
 
         ${
           visible.length === 0
             ? `<div class="empty-state">${esc(t('查無符合條件的西夏語動詞。', 'No matching Tangut verbs found.'))}</div>`
-            : `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:12px;">${visible.map((e) => renderVerbCardWeb(e, { compact: false })).join('')}</div>`
+            : `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px;">${visible.map((e) => renderVerbCardWeb(e, { compact: false })).join('')}</div>`
         }
 
         ${
@@ -1424,12 +1497,12 @@
     common: { zh: '佛典常用詞', en: 'General Usage', color: '#94a3b8', bg: 'rgba(148,163,184,0.13)' },
   };
   const BUD_STYLE_META = {
-    'bilingual-pair': { zh: '漢藏雙譯對照', en: 'Sino-Tibetan Pair', color: '#f59e0b', bg: 'rgba(245,158,11,0.16)' },
-    'tibetan-calque': { zh: '藏式意譯詞', en: 'Tibetan Calque', color: '#34d399', bg: 'rgba(52,211,153,0.14)' },
-    'sinitic-loan': { zh: '漢式音譯·直譯', en: 'Sinitic-Based', color: '#7dd3fc', bg: 'rgba(56,189,248,0.14)' },
-    general: { zh: '佛教複合詞', en: 'Buddhist Compound', color: '#c4b5fd', bg: 'rgba(167,139,250,0.13)' },
+    'bilingual-pair': { zh: '漢藏雙譯對照', en: 'Sino-Tibetan Pair', color: 'var(--status-warn-fg)', bg: 'var(--status-warn-bg)', border: 'var(--status-warn-border)' },
+    'tibetan-calque': { zh: '藏式意譯詞', en: 'Tibetan Calque', color: 'var(--status-verified-fg)', bg: 'var(--status-verified-bg)', border: 'var(--status-verified-border)' },
+    'sinitic-loan': { zh: '漢式音譯·直譯', en: 'Sinitic-Based', color: 'var(--status-info-fg)', bg: 'var(--status-info-bg)', border: 'var(--status-info-border)' },
+    general: { zh: '佛教複合詞', en: 'Buddhist Compound', color: 'var(--tone-violet-fg)', bg: 'var(--tone-violet-bg)', border: 'var(--tone-violet-border)' },
   };
-  const BUD_STATE = { query: '', style: 'all', cat: 'all', len: 'all', visible: 36 };
+  const BUD_STATE = { query: '', style: 'all', cat: 'all', len: 'all', showAdvanced: false, visible: 36 };
 
   function normBudPhon(s) {
     return String(s || '')
@@ -1511,19 +1584,19 @@
     const cm = BUD_CAT_META[e.cat] || BUD_CAT_META.common;
     const sm = BUD_STYLE_META[e.st] || BUD_STYLE_META.general;
     const cLen = Array.from(e.t).length;
-    const borderCol = e.st === 'bilingual-pair' ? 'rgba(245,158,11,0.32)' : 'var(--border-hairline)';
-    const bgCol = e.st === 'bilingual-pair' ? 'rgba(245,158,11,0.045)' : 'rgba(255,255,255,0.025)';
+    const borderCol = e.st === 'bilingual-pair' ? 'var(--status-warn-border)' : 'var(--border-hairline)';
+    const bgCol = e.st === 'bilingual-pair' ? 'var(--status-warn-bg)' : 'var(--bg-card)';
 
     const pairHtml =
       e.pair && e.pair.length
-        ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:7px;margin-top:4px;border-top:1px solid rgba(255,255,255,0.06);font-size:11.5px;">
-            <span style="color:#fbbf24;">⇄ ${esc(t('漢藏對照異譯：', 'Paired Variant:'))}</span>
+        ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:6px;margin-top:2px;border-top:1px solid var(--border-hairline);font-size:11.5px;">
+            <span style="color:var(--status-warn-fg);">⇄ ${esc(t('漢藏對照異譯：', 'Paired Variant:'))}</span>
             ${e.pair
               .map((pt) => {
                 const pe = store && store.byTangut.get(pt);
                 const sub = pe ? (pe.lit || pe.zh.split('；')[0]) : '';
                 const fn = compact ? `window.VyutpattiWeb.lookup('${esc(pt)}')` : `window.VyutpattiWeb.setBudQuery('${esc(pt)}')`;
-                return `<button type="button" class="mini-act" style="display:inline-flex;align-items:center;gap:5px;border-color:rgba(245,158,11,0.28);background:rgba(245,158,11,0.1);" onclick="${fn}"><span class="txg" style="font-size:15px;color:var(--text-primary);">${esc(pt)}</span>${sub ? `<span style="color:var(--text-secondary);font-size:11px;">${esc(sub)}</span>` : ''}</button>`;
+                return `<button type="button" class="mini-act" style="display:inline-flex;align-items:center;gap:5px;border-color:var(--status-warn-border);background:var(--status-warn-bg);" onclick="${fn}"><span class="txg" style="font-size:15px;color:var(--text-primary);">${esc(pt)}</span>${sub ? `<span style="color:var(--text-secondary);font-size:11px;">${esc(sub)}</span>` : ''}</button>`;
               })
               .join('')}
           </div>`
@@ -1532,23 +1605,39 @@
     const tibSktHtml =
       e.tib || e.skt || e.en
         ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px;font-size:11.5px;">
-            ${e.tib ? `<span style="padding:2px 7px;border-radius:6px;background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.24);color:#6ee7b7;font-family:var(--font-mono);"><span style="font-family:var(--font-sans);font-size:10px;opacity:.8;margin-right:4px;">藏</span>${esc(e.tib)}</span>` : ''}
-            ${e.skt ? `<span style="padding:2px 7px;border-radius:6px;background:rgba(167,139,250,0.1);border:1px solid rgba(167,139,250,0.24);color:#c4b5fd;font-style:italic;"><span style="font-style:normal;font-size:10px;opacity:.8;margin-right:4px;">梵</span>${esc(e.skt)}</span>` : ''}
+            ${e.tib ? `<span style="padding:1px 7px;border-radius:6px;background:var(--status-verified-bg);border:1px solid var(--status-verified-border);color:var(--status-verified-fg);font-family:var(--font-mono);"><span style="font-family:var(--font-sans);font-size:10px;opacity:.8;margin-right:4px;">藏</span>${esc(e.tib)}</span>` : ''}
+            ${e.skt ? `<span style="padding:1px 7px;border-radius:6px;background:var(--tone-violet-bg);border:1px solid var(--tone-violet-border);color:var(--tone-violet-fg);font-style:italic;"><span style="font-style:normal;font-size:10px;opacity:.8;margin-right:4px;">梵</span>${esc(e.skt)}</span>` : ''}
             ${e.en ? `<span style="color:var(--text-secondary);">${esc(e.en)}</span>` : ''}
           </div>`
         : '';
 
+    const hasDetails = !compact && Boolean(e.note || e.ex);
+    const detailsLabel = e.note && e.ex
+      ? t('展開語文學註記與語料例句 ▾', 'Philological note & corpus example ▾')
+      : e.note
+        ? t('展開語文學註記 ▾', 'Philological note ▾')
+        : t('展開語料例句 ▾', 'Corpus example ▾');
+    const detailsHtml = hasDetails
+      ? `<details class="entry-details">
+           <summary>${esc(detailsLabel)}</summary>
+           <div style="display:flex;flex-direction:column;gap:7px;font-size:11.5px;">
+             ${e.note ? `<div style="border-radius:8px;padding:6px 9px;background:var(--accent-soft);border:1px solid var(--border-accent);color:var(--text-secondary);line-height:1.55;">${esc(e.note)}</div>` : ''}
+             ${e.ex ? `<div style="border-radius:8px;padding:6px 9px;background:var(--bg-inset);border:1px solid var(--border-hairline);"><div class="txg" style="font-size:14.5px;color:var(--text-primary);margin-bottom:2px;">${esc(e.ex.tangut)}</div><div style="color:var(--text-secondary);">${esc(e.ex.chinese)}</div></div>` : ''}
+           </div>
+         </details>`
+      : '';
+
     return `
-      <div style="border-radius:12px;padding:13px 14px;background:${bgCol};border:1px solid ${borderCol};display:flex;flex-direction:column;gap:7px;">
-        <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px;">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-            <span class="txg" style="font-size:${compact ? '23px' : '27px'};line-height:1.05;color:var(--text-primary);">${esc(e.t)}</span>
-            ${renderSpeakBtnHtml(e.t, e.ghc || e.gx || '', { compact: true, label: t('朗讀', 'Speak') })}
-            <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:500;background:${sm.bg};color:${sm.color};">${esc(t(sm.zh, sm.en))}</span>
-            <span style="padding:2px 6px;border-radius:5px;font-size:10px;background:${cm.bg};color:${cm.color};">${esc(t(cm.zh, cm.en))}</span>
-            <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-family:var(--font-mono);background:rgba(255,255,255,0.05);color:var(--text-muted);">${cLen}${esc(t('音節', ' syl'))}</span>
+      <div style="border-radius:12px;padding:12px 14px;background:${bgCol};border:1px solid ${borderCol};display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0;">
+            <span class="txg" style="font-size:${compact ? '23px' : '26px'};line-height:1.05;color:var(--text-primary);">${esc(e.t)}</span>
+            ${renderSpeakBtnHtml(e.t, e.ghc || e.gx || '', { compact: true, label: '' })}
+            <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:500;background:${sm.bg};color:${sm.color};border:1px solid ${sm.border};">${esc(t(sm.zh, sm.en))}</span>
+            <span style="padding:2px 6px;border-radius:5px;font-size:10px;background:var(--bg-subtle);color:var(--text-secondary);border:1px solid var(--border-hairline);">${esc(t(cm.zh, cm.en))}</span>
+            <span style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">${cLen}${esc(t('音節', ' syl'))}</span>
           </div>
-          <div style="display:inline-flex;gap:5px;flex-shrink:0;">
+          <div style="display:inline-flex;gap:4px;flex-shrink:0;">
             <button type="button" class="mini-act" style="color:var(--accent);" onclick="window.VyutpattiWeb.lookup('${esc(e.t)}')">${esc(t('查辭書', 'Dict'))}</button>
             <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(e.t)}', this)">${esc(t('複製', 'Copy'))}</button>
           </div>
@@ -1556,15 +1645,14 @@
         <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;font-family:var(--font-mono);">
           ${e.gx ? `<span><span style="color:var(--text-muted);">GX </span><span style="color:var(--accent);">${esc(e.gx)}</span></span>` : ''}
           ${e.ghc ? `<span><span style="color:var(--text-muted);">GHC </span><span style="color:var(--text-secondary);">${esc(e.ghc)}</span></span>` : ''}
-          ${e.lit ? `<span style="font-family:var(--font-sans);color:#fde68a;">${esc(t('字面：', 'Lit: '))}${esc(e.lit)}</span>` : ''}
+          ${e.lit ? `<span style="font-family:var(--font-sans);color:var(--status-warn-fg);">${esc(t('字面：', 'Lit: '))}${esc(e.lit)}</span>` : ''}
         </div>
         <div>
           <div style="font-size:13.5px;font-weight:500;color:var(--text-primary);line-height:1.5;">${esc(e.zh)}</div>
           ${tibSktHtml}
         </div>
         ${pairHtml}
-        ${!compact && e.note ? `<div style="border-radius:8px;padding:7px 10px;background:rgba(231,201,138,0.06);border:1px solid rgba(231,201,138,0.16);font-size:11.5px;color:var(--text-secondary);line-height:1.55;">${esc(e.note)}</div>` : ''}
-        ${!compact && e.ex ? `<div style="border-radius:8px;padding:7px 10px;background:rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.05);font-size:11.5px;"><div class="txg" style="font-size:14.5px;color:var(--text-primary);margin-bottom:3px;">${esc(e.ex.tangut)}</div><div style="color:var(--text-secondary);">${esc(e.ex.chinese)}</div></div>` : ''}
+        ${detailsHtml}
       </div>`;
   }
 
@@ -1634,21 +1722,22 @@
       .map((k) => {
         const cm = BUD_CAT_META[k];
         const act = BUD_STATE.cat === k;
-        return `<button type="button" class="mini-act" style="${act ? `background:${cm.bg};border-color:${cm.color};color:${cm.color};` : ''}" onclick="window.VyutpattiWeb.setBudCat('${k}')">${esc(t(cm.zh, cm.en))} (${meta.categories[k]})</button>`;
+        return `<button type="button" class="mini-act ${act ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setBudCat('${k}')">${esc(t(cm.zh, cm.en))} (${meta.categories[k]})</button>`;
       })
       .join('');
+    const budAdvCount = (BUD_STATE.cat !== 'all' ? 1 : 0) + (BUD_STATE.len !== 'all' ? 1 : 0);
 
     const html = `
-      <div style="display:flex;flex-direction:column;gap:14px;">
-        <div style="border-radius:14px;padding:14px 16px;background:rgba(245,158,11,0.055);border:1px solid rgba(245,158,11,0.26);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-          <div style="flex:1;min-width:260px;">
-            <div style="font-size:14.5px;font-weight:600;color:var(--accent);margin-bottom:4px;">${esc(t('《西夏語佛教詞彙庫》', 'Tangut Buddhist Lexicon'))}</div>
-            <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;">${esc(t(`針對目前公開出版的西夏文辭書多以世俗文獻為主、佛教術語與多音節複合詞收錄偏少的檢索困境而編製。現收錄 ${Number(meta.totalEntries || 0).toLocaleString()} 條西夏語佛教詞彙，涵蓋密教、中觀、因明量論、唯識法相、戒律、禪定與基本名相等，附 GX/GHC 擬音及藏文 Wylie／梵文 IAST 對照。`, `Compiled to address the limited coverage of Buddhist terminology and polysyllabic compounds in existing published Tangut dictionaries, which primarily draw on secular texts. Indexes ${Number(meta.totalEntries || 0).toLocaleString()} Tangut Buddhist terms across Tantra, Madhyamaka, Pramāṇa, Yogācāra, Vinaya, Meditation, and basic terms, with GX/GHC readings and Tibetan Wylie / Sanskrit IAST equivalents.`))}</div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <span style="font-size:14.5px;font-weight:600;color:var(--accent);">${esc(t('《西夏語佛教詞彙庫》', 'Tangut Buddhist Lexicon'))}</span>
+            <span class="micro-badge" style="color:var(--text-secondary);">${meta.totalEntries} ${esc(t('詞條', 'terms'))} · ${esc(t('藏', 'Tib'))} ${meta.withTibetan} · ${esc(t('梵', 'Skt'))} ${meta.withSanskrit}</span>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;font-family:var(--font-mono);font-size:11px;">
-            <span class="micro-badge" style="color:var(--text-primary);">${esc(t('共 ', ''))}${meta.totalEntries}${esc(t(' 詞條', ' terms'))}</span>
-            <span class="micro-badge" style="background:rgba(167,139,250,0.14);color:#c4b5fd;">${esc(t('藏 ', 'Tib '))}${meta.withTibetan} · ${esc(t('梵 ', 'Skt '))}${meta.withSanskrit}</span>
-          </div>
+          <details class="info-inline-details" style="margin:0;">
+            <summary>${esc(t('ⓘ 編纂說明 ▾', 'ⓘ About ▾'))}</summary>
+            <div class="info-inline-body">${esc(t(`針對目前公開出版的西夏文辭書多以世俗文獻為主、佛教術語與多音節複合詞收錄偏少的檢索困境而編製。現收錄 ${Number(meta.totalEntries || 0).toLocaleString()} 條西夏語佛教詞彙，涵蓋密教、中觀、因明量論、唯識法相、戒律、禪定與基本名相等，附 GX/GHC 擬音及藏文 Wylie／梵文 IAST 對照。`, `Compiled to address the limited coverage of Buddhist terminology and polysyllabic compounds in existing published Tangut dictionaries. Indexes ${Number(meta.totalEntries || 0).toLocaleString()} Tangut Buddhist terms across Tantra, Madhyamaka, Pramāṇa, Yogācāra, Vinaya, Meditation, and basic terms, with GX/GHC readings and Tibetan Wylie / Sanskrit IAST equivalents.`))}</div>
+          </details>
         </div>
 
         <div class="lex-search-card" style="display:block;">
@@ -1661,21 +1750,26 @@
             <span>${esc(t('常用檢索：', 'Quick:'))}</span>
             ${quickChips.map(([lb, qv]) => `<button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.setBudQuery('${esc(qv)}')">${esc(lb)}</button>`).join('')}
           </div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:11.5px;">
-            <span style="color:var(--text-muted);">${esc(t('譯經體系：', 'Tradition:'))}</span>
-            ${styleTabs.map(([id, lb]) => `<button type="button" class="mini-act ${BUD_STATE.style === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setBudStyle('${id}')">${esc(lb)}</button>`).join('')}
+          ${renderRecentStripHtml('buddhist', 'window.VyutpattiWeb.setBudQuery')}
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:11.5px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+              <span style="color:var(--text-muted);">${esc(t('譯經體系：', 'Tradition:'))}</span>
+              ${styleTabs.map(([id, lb]) => `<button type="button" class="mini-act ${BUD_STATE.style === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setBudStyle('${id}')">${esc(id === 'all' ? t('全部', 'All') : lb)}</button>`).join('')}
+            </div>
+            <button type="button" class="mini-act ${BUD_STATE.showAdvanced || budAdvCount > 0 ? 'is-active' : ''}" onclick="window.VyutpattiWeb.toggleBudAdv()">${esc(t('進階篩選', 'Filters'))}${budAdvCount > 0 ? ` (${budAdvCount})` : ''} ${BUD_STATE.showAdvanced ? '▴' : '▾'}</button>
           </div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:11px;">
+          ${BUD_STATE.showAdvanced ? `
+          <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-hairline);display:flex;flex-direction:column;gap:8px;font-size:11px;">
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">
               <span style="color:var(--text-muted);">${esc(t('佛學門類：', 'Domain:'))}</span>
               <button type="button" class="mini-act ${BUD_STATE.cat === 'all' ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setBudCat('all')">${esc(t('全部門類', 'All'))}</button>
               ${catsHtml}
             </div>
             <div style="display:inline-flex;align-items:center;gap:4px;">
-              <span style="color:var(--text-muted);">${esc(t('字長：', 'Len:'))}</span>
+              <span style="color:var(--text-muted);">${esc(t('字長：', 'Length:'))}</span>
               ${[['all', t('全部', 'All')], ['2', t('2字', '2')], ['3', t('3字', '3')], ['4+', t('4+字', '4+')]].map(([id, lb]) => `<button type="button" class="mini-act ${BUD_STATE.len === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setBudLen('${id}')">${esc(lb)}</button>`).join('')}
             </div>
-          </div>
+          </div>` : ''}
         </div>
 
         ${
@@ -1689,7 +1783,7 @@
         ${
           visible.length === 0
             ? `<div class="empty-state">${esc(t('查無符合條件的西夏語佛教詞條，請更換關鍵字或重設篩選。', 'No matching Buddhist entries found.'))}</div>`
-            : `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;">${visible.map((e) => renderBuddhistCardWeb(e, { compact: false })).join('')}</div>`
+            : `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;">${visible.map((e) => renderBuddhistCardWeb(e, { compact: false })).join('')}</div>`
         }
 
         ${
@@ -2415,7 +2509,8 @@
     const words = STATE.cache.words;
     const corpus = STATE.cache.corpus;
 
-    if (secBar) secBar.style.display = STATE.lexMode === 'general' ? 'flex' : 'none';
+    if (secBar) secBar.style.display = 'none';
+    if (STATE.lexMode === 'general') syncGeneralRecentBar();
     const searchCard = document.querySelector('#view-lexicon .lex-search-card');
     const inputShell = document.querySelector('#view-lexicon .lex-input-shell');
     const quickRow = document.querySelector('#view-lexicon .quick-row');
@@ -2640,15 +2735,10 @@
     if (!rawQ) {
       setLexBadge('lsec-dict-cnt', 0);
       setLexBadge('lsec-corpus-cnt', 0);
-      if (STATE.lexSection === 'grammar') {
-        outEl.innerHTML = renderLocalInstallCard('grammar');
-      } else if (STATE.lexSection === 'corpus') {
-        outEl.innerHTML = renderLocalInstallCard('corpus');
-      } else {
-        outEl.innerHTML = renderLexiconEmpty();
-      }
+      outEl.innerHTML = '';
       return;
     }
+    pushRecentDebounced('general', rawQ, syncGeneralRecentBar);
 
     const tangutChars = extractTangutChars(rawQ);
     const qNoSpace = rawQ.replace(/\s+/g, '');
@@ -2980,6 +3070,13 @@
           html += `<div class="empty-state">${esc(t('詞典中未找到「' + rawQ + '」的直接詞條。', 'No direct dictionary entry found for "' + rawQ + '".'))}</div>`;
         }
       }
+    }
+
+    if (html && !showGram && !showCorp) {
+      html += `<div class="local-hint-foot">
+        <span>${esc(t('需要原書高清掃描頁（5,602 頁）、個人語法規則庫與全語料庫對齊例句？', 'Need 5,602 original dictionary scan pages, personal grammar KB & full corpus KWIC?'))}</span>
+        <a href="https://github.com/LeonieGUO/vyutpatti#quick-start" target="_blank" rel="noopener" style="color:var(--accent);font-weight:500;">${esc(t('安裝本機完整版 ↗', 'Install Desktop Edition ↗'))}</a>
+      </div>`;
     }
 
     if (showGram) {
@@ -5148,6 +5245,11 @@
 
     const srcFilter = STATE.catalogSource || 'all';
     const colFilter = srcFilter === 'zhang2024' ? STATE.catalogCol : -1;
+    if (!rawQ && srcFilter === 'all' && colFilter === -1) {
+      if (statusEl) statusEl.textContent = '';
+      outEl.innerHTML = '';
+      return;
+    }
     const qNorm = normCatalog(rawQ);
     const qTight = normCallTight(rawQ);
     const terms = qNorm ? qNorm.split(/\s+/).filter(Boolean) : [];
@@ -5727,6 +5829,11 @@
     setBudQuery: function (q, keepFocus) {
       BUD_STATE.query = String(q || '');
       BUD_STATE.visible = 36;
+      if (keepFocus) {
+        pushRecentDebounced('buddhist', BUD_STATE.query);
+      } else if (BUD_STATE.query.trim()) {
+        pushRecent('buddhist', BUD_STATE.query);
+      }
       const outEl = document.getElementById('lex-results');
       if (outEl) {
         renderBuddhistWorkspace(outEl);
@@ -5738,6 +5845,11 @@
           }
         }
       }
+    },
+    toggleBudAdv: function () {
+      BUD_STATE.showAdvanced = !BUD_STATE.showAdvanced;
+      const outEl = document.getElementById('lex-results');
+      if (outEl) renderBuddhistWorkspace(outEl);
     },
     setBudStyle: function (st) {
       BUD_STATE.style = st;
@@ -5786,6 +5898,11 @@
     setVerbQuery: function (q, keepFocus) {
       VERB_STATE.query = String(q || '');
       VERB_STATE.visible = 32;
+      if (keepFocus) {
+        pushRecentDebounced('verbs', VERB_STATE.query);
+      } else if (VERB_STATE.query.trim()) {
+        pushRecent('verbs', VERB_STATE.query);
+      }
       const outEl = document.getElementById('lex-results');
       if (outEl) {
         renderVerbWorkspace(outEl);
@@ -5796,6 +5913,22 @@
             inp.setSelectionRange(inp.value.length, inp.value.length);
           }
         }
+      }
+    },
+    toggleVerbAdv: function () {
+      VERB_STATE.showAdvanced = !VERB_STATE.showAdvanced;
+      const outEl = document.getElementById('lex-results');
+      if (outEl) renderVerbWorkspace(outEl);
+    },
+    clearRecent: function (bucket) {
+      clearRecent(bucket);
+      if (bucket === 'general') {
+        syncGeneralRecentBar();
+      } else {
+        const outEl = document.getElementById('lex-results');
+        if (!outEl) return;
+        if (bucket === 'buddhist') renderBuddhistWorkspace(outEl);
+        if (bucket === 'verbs') renderVerbWorkspace(outEl);
       }
     },
     setVerbQuad: function (vol, tr) {
