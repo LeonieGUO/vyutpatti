@@ -42,6 +42,7 @@ import {
   type VerbVolitionality,
 } from '../utils/tangutVerbDict';
 import { TangutSpeakButton } from './TangutSpeakButton';
+import { CopyCitationButton } from './CopyCitationButton';
 
 interface TangutVerbDictPanelProps {
   store: TangutVerbStore | null;
@@ -349,6 +350,12 @@ export function TangutVerbEntryCard({
               <span>{t('審定', 'Verify')}</span>
             </button>
           )}
+          <CopyCitationButton
+            kind="verb"
+            headword={entry.b ? `${entry.a}/${entry.b}` : entry.a}
+            datasetVersion={store?.meta.version ? `v${store.meta.version}` : undefined}
+            compact
+          />
           <button
             type="button"
             onClick={() => onJumpToLexicon(entry.a)}

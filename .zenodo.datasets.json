@@ -1,0 +1,36 @@
+{
+  "upload_type": "dataset",
+  "title": "Vyutpatti Open Tangut Philology Datasets (Buddhist Lexicon, Verbinator & Verified Juyongguan Corpus)",
+  "description": "Versioned open-access Tangut (Xixia) linguistic and philological datasets compiled for the Vyutpatti Digital Philology Workbench: the Tangut Buddhist Lexicon (1,866 entries with Classical Tibetan and Sanskrit equivalents), the Tangut Verbinator (831 verbs with Stem A/B alternations, volitionality, valency, and directional prefixes), and the verified Juyongguan Cloud Platform hexaglot Leipzig-glossed corpus (177 verified clauses + 264 four-language parallel units). Excludes all third-party copyrighted dictionary scans and private manuscripts.",
+  "creators": [
+    {
+      "name": "Guo, Xiajie",
+      "affiliation": "Universität Hamburg",
+      "orcid": ""
+    }
+  ],
+  "license": "cc-by-sa-4.0",
+  "keywords": [
+    "Tangut",
+    "Xixia",
+    "Digital Philology",
+    "Buddhist Studies",
+    "Historical Linguistics",
+    "Leipzig Glossing Rules",
+    "Classical Tibetan",
+    "Sanskrit",
+    "Lexicography"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.25386035",
+      "relation": "isSupplementTo",
+      "resource_type": "software"
+    },
+    {
+      "identifier": "https://github.com/LeonieGUO/vyutpatti",
+      "relation": "isDerivedFrom",
+      "resource_type": "software"
+    }
+  ]
+}

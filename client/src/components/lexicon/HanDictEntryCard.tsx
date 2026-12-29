@@ -3,6 +3,7 @@ import { ChevronDown, FileImage, ScrollText, Shapes } from 'lucide-react';
 import type { TangutDictEntry } from '../../types';
 import type { WenhaiEntry } from '../../utils/wenhaiIndex';
 import { TangutSpeakButton } from '../TangutSpeakButton';
+import { CopyCitationButton } from '../CopyCitationButton';
 import { DictExampleItem, SenseBlock } from './DictExampleItem';
 import type { ActiveScanState } from './lexiconShared';
 
@@ -125,6 +126,12 @@ export function HanDictEntryCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <CopyCitationButton
+            kind="han"
+            headword={e.headword}
+            entryId={e.klsCode || e.headword}
+            page={e.sourcePage || hanPages[0]?.label || ''}
+          />
           {e.entryType === 'head' && (
             <button
               type="button"

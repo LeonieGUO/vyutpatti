@@ -10,6 +10,8 @@ import {
   X,
 } from 'lucide-react';
 import { fetchTangutCatalogMetaApi, searchTangutCatalogApi } from '../api';
+import { buildEntryCitation } from '../../../shared/provenanceAndCitation';
+import { PROJECT_STATS } from '../generated/projectStats';
 import { useI18n } from '../i18n';
 import type { TangutCatalogEntry, TangutCatalogMeta } from '../types';
 
@@ -141,7 +143,16 @@ export function TangutCatalogView() {
     if (entry.catalogSource === 'zhang2024' && entry.catalogPage) {
       metaParts.push(`張恩輔《存世西夏及黑水城文獻總目録》2024版 p. ${entry.catalogPage}`);
     }
-    const text = `${parts.join(' ')}（${metaParts.join('；')}）`;
+    const cite = buildEntryCitation({
+      kind: 'catalog',
+      entryId: entry.callNumber || entry.id,
+      title: entry.title || entry.tangutTitle || entry.callNumber,
+      page: entry.catalogPage ? String(entry.catalogPage) : entry.volumePage || '',
+      sourceLabel: entry.collection,
+      appVersion: PROJECT_STATS.appVersion,
+      datasetVersion: PROJECT_STATS.versions.catalogExtra || `v${PROJECT_STATS.appVersion}`,
+    });
+    const text = `${parts.join(' ')}（${metaParts.join('；')}） [${cite.stableId}] ${cite.permalink}`;
     await navigator.clipboard.writeText(text);
     setCopiedId(entry.id);
     setTimeout(() => setCopiedId(null), 1600);

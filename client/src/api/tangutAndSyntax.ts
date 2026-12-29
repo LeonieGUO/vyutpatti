@@ -448,6 +448,7 @@ export interface TangutDictBootstrapStatus {
   textDbReady: boolean;
   liPagesReady: boolean;
   hanPagesReady: boolean;
+  scanPolicy?: 'user-supplied-local-only';
   currentAsset?: string;
   currentLabel?: string;
   downloadedBytes: number;
@@ -474,5 +475,34 @@ export async function triggerTangutDictBootstrapApi(options?: {
     body: JSON.stringify(options || {}),
   });
   return handleJson<TangutDictBootstrapStatus>(res);
+}
+
+export async function importTangutScanDbApi(
+  dict: 'han' | 'li',
+  fileOrPath: File | string,
+): Promise<{
+  ok: boolean;
+  dict: 'han' | 'li';
+  targetFile: string;
+  pageCount: number;
+  sizeBytes: number;
+  status: TangutDictBootstrapStatus;
+}> {
+  if (typeof fileOrPath === 'string') {
+    const res = await fetch('/api/tangut-lexicon/import-scan-db', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dict, sourcePath: fileOrPath }),
+    });
+    return handleJson(res);
+  }
+  const form = new FormData();
+  form.append('dict', dict);
+  form.append('file', fileOrPath);
+  const res = await fetch('/api/tangut-lexicon/import-scan-db', {
+    method: 'POST',
+    body: form,
+  });
+  return handleJson(res);
 }
 
