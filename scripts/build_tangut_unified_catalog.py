@@ -4,15 +4,16 @@ Build unified multi-catalog Tangut manuscript database for Vyutpatti:
   1. Preserves & cross-enriches Zhang Enfu (張恩輔) 2024 《存世西夏及黑水城文獻總目録》 (19,974 rows)
   2. Integrates Gorbacheva & Kyčanov 1963 《西夏文寫本與刊本》 (405 rows)
   3. Integrates Nishida Tatsuo 1977 《西夏譯佛典目錄》 (314 rows)
-  4. Integrates Kyčanov 1999 《西夏文佛典目錄》 (370 rows)
-  5. Integrates Hui Hong & Duan Yuquan 2015 《西夏文獻解題目錄》 (732 rows)
-  6. Integrates Andrew West (BabelStone) IOM Pressmarks (462), IOM Inv. Nos (4,097),
-     Tangut Titles Index (491), and British Library EAP140 (213).
+  4. Integrates Kyčanov 1999 《西夏文佛典目錄》 書目總表 (370 rows, enriched w/ 26 sections, Sanskrit, Tibetan, Plates & Notes)
+  5. Integrates Kyčanov 1999 《西夏文佛典目錄》 細目＋附錄 (768 physical entries + 30 Appendix = 798 rows)
+  6. Integrates Eric Grinstead 1971 《The Tangut Tripiṭaka》 Vols. 1-9 (185 rows)
+  7. Preserves / integrates Hui Hong & Duan Yuquan 2015 《西夏文獻解題目錄》 (732 rows)
+  8. Integrates Andrew West (BabelStone) full rowspan-expanded IOM Pressmarks (471 rows),
+     IOM Inv. Nos (4,097 rows), Tangut Titles Index (491 rows), and British Library EAP140 (213 rows).
 
 Writes:
-  - Local SQLite: <Vyutpatti-Library>/tangut_catalog_2024.sqlite (backward-compatible + enriched)
+  - Local SQLite: <Vyutpatti-Library>/tangut_catalog_2024.sqlite (idempotent & backward-compatible)
   - Online compact gzipped supplementary catalog: docs/webdata/tangut_catalog_extra.json.gz
-  - Enriches docs/webdata/tangut_catalog_2024.json with Tang/1963/1999/IDP/EAP cross-links on Russian Inv rows
 """
 
 import gzip
@@ -27,7 +28,6 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB_DIR = os.environ.get("VYUTPATTI_LIBRARY_DIR", os.path.join(REPO, "data"))
 SQLITE_PATH = os.environ.get("VYUTPATTI_CATALOG_SQLITE", os.path.join(LIB_DIR, "tangut_catalog_2024.sqlite"))
 PARSED_DIR = os.environ.get("VYUTPATTI_PARSED_CATALOG_DIR", os.path.join(REPO, "tmp_parsed_catalogs"))
-ONLINE_2024 = os.path.join(REPO, "docs/webdata/tangut_catalog_2024.json")
 ONLINE_EXTRA_GZ = os.path.join(REPO, "docs/webdata/tangut_catalog_extra.json.gz")
 
 BS_BASE = "https://www.babelstone.co.uk/Tangut/"
@@ -53,9 +53,7 @@ def norm_search(raw: str) -> str:
     s = re.sub(r"А(?=\d)", "A", s)
     s = re.sub(r"Х(?=\d)", "X", s)
     out = "".join(CYR_TO_LAT.get(ch, ch) for ch in s)
-    # Also normalize spaces around Tang.123 and Inv.No.123
     out = re.sub(r"\s+", " ", out).strip().lower()
-    # Add space-free aliases for Tang.N and Inv.No.N so both "tang 79", "tang.79", "tang79" match
     extras = []
     for m in re.finditer(r"tang\.?\s*(\d+)", out):
         n = m.group(1)
@@ -69,73 +67,252 @@ def norm_search(raw: str) -> str:
     for m in re.finditer(r"taish[oō]\s*(?:no\.?)?\s*0*(\d+)", out):
         n = m.group(1)
         extras.append(f"taisho {n} t{n.zfill(4)} t{n} 大正藏{n}")
+    for m in re.finditer(r"toh\.?\s*0*(\d+)", out):
+        n = m.group(1)
+        extras.append(f"toh.{n} toh {n} d{n}")
     if extras:
         out = out + " " + " ".join(set(extras))
     return out
 
 
-def abs_bs_url(href: str, default_page: str) -> str:
-    if not href:
-        return BS_BASE + default_page
-    if href.startswith("http://") or href.startswith("https://"):
-        return href
-    if href.startswith("#"):
-        return BS_BASE + default_page + href
-    return BS_BASE + href.lstrip("./")
+def extract_tang_nums(text: str) -> list[str]:
+    """Extract numeric Tang pressmark keys from strings like 'Tang. 138, 139' or 'Tang. 83 (B)'."""
+    if not text:
+        return []
+    return re.findall(r"\d+", text)
+
+
+def expand_cat_no_range(text: str) -> list[int]:
+    out = []
+    for m in re.finditer(r"(\d+)(?:\s*[–\-]\s*(\d+))?", text or ""):
+        lo = int(m.group(1))
+        hi = int(m.group(2) or m.group(1))
+        if hi >= lo and hi - lo < 200:
+            out.extend(range(lo, hi + 1))
+    return out
+
+
+def load_existing_jieti2015(sqlite_path: str) -> list[dict]:
+    """Preserve existing jieti2015 rows from SQLite when catalog_2015.json is not present."""
+    if not os.path.exists(sqlite_path):
+        return []
+    conn = sqlite3.connect(sqlite_path)
+    try:
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(catalog_entries)").fetchall()}
+        if "catalog_source" not in cols:
+            return []
+        rows = conn.execute(
+            """SELECT collection, section, call_number, title, tangut_title, volume_page,
+                      catalog_page, pdf_page, cross_refs, description, external_url, idp_url, eap_url
+               FROM catalog_entries
+               WHERE catalog_source = 'jieti2015'
+               ORDER BY id ASC"""
+        ).fetchall()
+        out = []
+        for r in rows:
+            out.append({
+                "catalogSource": "jieti2015",
+                "collection": r[0],
+                "section": r[1],
+                "callNumber": r[2],
+                "title": r[3],
+                "tangutTitle": r[4],
+                "volumePage": r[5],
+                "catalogPage": r[6],
+                "pdfPage": r[7],
+                "crossRefs": r[8],
+                "description": r[9],
+                "externalUrl": r[10],
+                "idpUrl": r[11],
+                "eapUrl": r[12],
+            })
+        return out
+    finally:
+        conn.close()
 
 
 def main():
-    bs1 = json.load(open(os.path.join(PARSED_DIR, "babelstone_parsed.json"), encoding="utf-8"))
-    bs2 = json.load(open(os.path.join(PARSED_DIR, "babelstone_1963_nishida.json"), encoding="utf-8"))
-    cat2015_raw = json.load(open(os.path.join(PARSED_DIR, "catalog_2015.json"), encoding="utf-8"))
-    cat2015 = [e for e in cat2015_raw if e.get("title") not in ("前 言", "凡 例", "索略语") and (e.get("desc") or e.get("holdings"))]
+    full_path = os.path.join(PARSED_DIR, "babelstone_full.json")
+    if not os.path.exists(full_path):
+        raise FileNotFoundError(
+            f"Missing {full_path}. Run `scripts/fetch_babelstone_catalogs.py` first."
+        )
+    bs = json.load(open(full_path, encoding="utf-8"))
 
-    # Build fast Inv.No -> concordance lookup from IOM_Inv_Nos
+    # Optional fresh catalog_2015.json if available; otherwise preserve existing SQLite jieti2015 rows
+    cat2015_path = os.path.join(PARSED_DIR, "catalog_2015.json")
+    cat2015_fresh = None
+    if os.path.exists(cat2015_path):
+        raw_2015 = json.load(open(cat2015_path, encoding="utf-8"))
+        cat2015_fresh = [
+            e for e in raw_2015
+            if e.get("title") not in ("前 言", "凡 例", "索略语") and (e.get("desc") or e.get("holdings"))
+        ]
+
+    # ==================== Build Cross-Reference Lookups ====================
+    # 1. Inv.No -> concordance lookup from IOM_Inv_Nos
     inv_lookup = {}
-    for row in bs1["invNos"]:
+    for row in bs["invNos"]:
         inv_key = re.sub(r"\s+", "", str(row["inv"])).lstrip("0") or "0"
         if inv_key not in inv_lookup:
             inv_lookup[inv_key] = row
 
-    # Build fast Tang.No -> 1999 title & anchor lookup
-    tang_1999_lookup = {}
-    for row in bs1["cat1999"]:
-        m = re.search(r"Tang\.?\s*(\d+)", row["pressmark"], re.I)
+    # 2. 1963 No -> Gorbacheva & Kyčanov 1963 row (covers Tang. 1-60 secular + 61-405!)
+    cat1963_lookup = {}
+    for row in bs["cat1963"]:
+        m = re.search(r"\d+", str(row["no"]))
         if m:
-            tang_1999_lookup[m.group(1)] = row
+            cat1963_lookup[m.group(0)] = row
 
-    # Build all supplementary entries in a uniform format
-    # Tuple / dict fields:
-    # catalogSource, collection, section, callNumber, title, tangutTitle, volumePage,
-    # catalogPage, pdfPage, crossRefs, description, externalUrl, idpUrl, eapUrl
+    # 3. 1999 lookups by anchor / pressmark number / 1999 catNo
+    tang_1999_by_num = {}
+    tang_1999_by_anchor = {}
+    tang_1999_by_catno = {}
+    for row in bs["cat1999"]:
+        anc = (row.get("anchor") or "").strip()
+        if anc:
+            tang_1999_by_anchor[anc] = row
+        for n in extract_tang_nums(row["pressmark"]):
+            if n not in tang_1999_by_num:
+                tang_1999_by_num[n] = row
+        for cn in expand_cat_no_range(row.get("entries") or ""):
+            tang_1999_by_catno[cn] = row
+
+    # 4. Sanskrit / Tibetan / Images / Notes lookups for enriching Kyčanov 1999!
+    skt_by_catno: dict[int, list[str]] = {}
+    skt_by_tang: dict[str, list[str]] = {}
+    for row in bs.get("cat1999Sanskrit", []):
+        skt = row["sanskrit"]
+        for cn in expand_cat_no_range(row.get("catNos") or ""):
+            skt_by_catno.setdefault(cn, [])
+            if skt not in skt_by_catno[cn]:
+                skt_by_catno[cn].append(skt)
+        for pm in row.get("pressmarks") or []:
+            for n in extract_tang_nums(pm):
+                skt_by_tang.setdefault(n, [])
+                if skt not in skt_by_tang[n]:
+                    skt_by_tang[n].append(skt)
+
+    tib_by_catno: dict[int, list[str]] = {}
+    tib_by_tang: dict[str, list[str]] = {}
+    for row in bs.get("cat1999Tibetan", []):
+        toh = f"Toh.{row['tohoku']} " if row.get("tohoku") else ""
+        label = f"{toh}{row['tibetan']}" + (f" ({row['wylie']})" if row.get("wylie") else "")
+        for cn in expand_cat_no_range(row.get("catNos") or ""):
+            tib_by_catno.setdefault(cn, [])
+            if label not in tib_by_catno[cn]:
+                tib_by_catno[cn].append(label)
+        for pm in row.get("pressmarks") or []:
+            for n in extract_tang_nums(pm):
+                tib_by_tang.setdefault(n, [])
+                if label not in tib_by_tang[n]:
+                    tib_by_tang[n].append(label)
+
+    imgs_by_catno: dict[int, list[str]] = {}
+    imgs_by_tang: dict[str, list[str]] = {}
+    for row in bs.get("cat1999Images", []):
+        pg = f"p.{row['page']}" if row.get("page") else ""
+        if row.get("catNo"):
+            imgs_by_catno.setdefault(row["catNo"], [])
+            if pg and pg not in imgs_by_catno[row["catNo"]]:
+                imgs_by_catno[row["catNo"]].append(pg)
+        for n in extract_tang_nums(row.get("pressmark") or ""):
+            imgs_by_tang.setdefault(n, [])
+            if pg and pg not in imgs_by_tang[n]:
+                imgs_by_tang[n].append(pg)
+
+    notes_by_tang: dict[str, list[str]] = {}
+    notes_by_catno: dict[int, list[str]] = {}
+    for row in bs.get("cat1999Notes", []):
+        nt = f"[{row['header']}] {row['text']}"
+        if row.get("catNo"):
+            notes_by_catno.setdefault(row["catNo"], []).append(nt)
+        elif row.get("tangNum"):
+            notes_by_tang.setdefault(row["tangNum"], []).append(nt)
+
+    def format_1963_title(r63: dict) -> tuple[str, str]:
+        tls = [ln for ln in (r63.get("titleLines") or []) if ln]
+        disp = " / ".join(tls[1:3]) if len(tls) > 1 else (tls[0] if tls else "")
+        return disp, (r63.get("tangutTitle") or "")
+
+    def format_1999_title(r99: dict) -> tuple[str, str]:
+        tls = [ln for ln in (r99.get("titleLines") or []) if ln]
+        disp = " / ".join(tls[1:4]) if len(tls) > 1 else (tls[0] if tls else "")
+        return disp, (r99.get("tangutTitle") or "")
+
+    # ==================== Assemble All Supplementary Entries ====================
     extra_entries = []
 
-    # 1. Kyčanov 1999 《西夏文佛典目錄》 (370 entries)
-    for row in bs1["cat1999"]:
+    # 1. Kyčanov 1999 《西夏文佛典目錄》 書目總表 (370 titles, enriched w/ 26 sections + Skt + Tib + Plates + Notes)
+    for row in bs["cat1999"]:
         pm = row["pressmark"].strip()
         ent_no = row["entries"].strip()
         call_no = " · ".join(x for x in [pm, f"1999 {ent_no}" if ent_no else ""] if x)
         title_lines = [ln for ln in row["titleLines"] if ln]
-        # Pick best human-readable title (Chinese + Russian/English if present, skipping pure reconstruction line 0 when line 1 exists)
         display_title = " / ".join(title_lines[1:4]) if len(title_lines) > 1 else (title_lines[0] if title_lines else pm)
         recon = title_lines[0] if len(title_lines) > 1 else ""
-        refs = " · ".join(row["refs"])
+        cat_nos = expand_cat_no_range(ent_no)
+        tang_nums = extract_tang_nums(pm)
+
+        skt_list = []
+        tib_list = []
+        plate_list = []
+        note_list = []
+        for cn in cat_nos:
+            for s in skt_by_catno.get(cn, []):
+                if s not in skt_list: skt_list.append(s)
+            for tb in tib_by_catno.get(cn, []):
+                if tb not in tib_list: tib_list.append(tb)
+            for pg in imgs_by_catno.get(cn, []):
+                if pg not in plate_list: plate_list.append(pg)
+        if not skt_list:
+            for tn in tang_nums:
+                for s in skt_by_tang.get(tn, []):
+                    if s not in skt_list: skt_list.append(s)
+        if not tib_list:
+            for tn in tang_nums:
+                for tb in tib_by_tang.get(tn, []):
+                    if tb not in tib_list: tib_list.append(tb)
+        for tn in tang_nums:
+            for nt in notes_by_tang.get(tn, []):
+                if nt not in note_list: note_list.append(nt)
+
+        refs_list = list(row.get("refs") or [])
+        if plate_list:
+            refs_list.append("圖版 " + ", ".join(plate_list[:12]))
+        refs = " · ".join(refs_list)
+
         anchor = row.get("anchor") or (pm.replace(". ", "_").replace(" ", "_") if pm else "")
         ext_url = f"{BS_BASE}1999_Catalog.html#{anchor}" if anchor else f"{BS_BASE}1999_Catalog.html"
         desc_parts = []
         if recon:
             desc_parts.append(f"擬音：{recon}")
-        if len(title_lines) > 4:
-            desc_parts.append(" / ".join(title_lines[4:]))
+        extra_title_lines = [ln.replace("\u200b", "").strip() for ln in title_lines[4:] if ln.strip()]
+        # Deduplicate extra_title_lines against skt_list & tib_list (avoid repeating identical Sanskrit/Tibetan title!)
+        skt_norm = {s.lower() for s in skt_list}
+        tib_clean_join = " ".join(tib_list).replace("\u200b", "")
+        unique_extra = [
+            ln for ln in extra_title_lines
+            if ln.lower() not in skt_norm and ln not in tib_clean_join
+        ]
+        if unique_extra:
+            desc_parts.append(" / ".join(unique_extra))
+        if skt_list:
+            desc_parts.append("梵題：" + " ; ".join(skt_list))
+        if tib_list:
+            desc_parts.append("藏題：" + " ; ".join(tib_list))
+        if note_list:
+            desc_parts.append("考證：" + " ".join(note_list))
+
         extra_entries.append({
             "catalogSource": "kychanov1999",
-            "collection": "克恰諾夫 1999《西夏文佛典目錄》（魏安 BabelStone 整理）",
+            "collection": "克恰諾夫 1999《西夏文佛典目錄》書目總表（魏安 BabelStone）",
             "section": row.get("section") or "俄藏西夏文佛教文獻（Kyčanov 1999）",
             "callNumber": call_no,
             "title": display_title,
             "tangutTitle": row.get("tangutTitle") or "",
             "volumePage": ent_no,
-            "catalogPage": 0,
+            "catalogPage": cat_nos[0] if cat_nos else 0,
             "pdfPage": 0,
             "crossRefs": refs,
             "description": "；".join(desc_parts),
@@ -144,8 +321,75 @@ def main():
             "eapUrl": "",
         })
 
-    # 2. Gorbacheva & Kyčanov 1963 《西夏文寫本與刊本》 (405 entries)
-    for row in bs2["cat1963"]:
+    # 2. Kyčanov 1999 細目（No. 1–768 原書頁碼、裝幀、尺寸、葉數、Inv.No.、IDP/EAP）＋ 附錄未定卷（30 條）
+    for row in bs.get("cat1999Entries", []):
+        no_label = row.get("noLabel") or str(row["no"])
+        pm = row.get("pressmark") or ""
+        page_label = row.get("pageLabel") or (str(row["page"]) if row.get("page") else "")
+        title_lines = [ln for ln in (row.get("titleLines") or []) if ln]
+        display_title = " / ".join(title_lines) if title_lines else pm
+        cn_int = row["no"]
+
+        skt_list = skt_by_catno.get(cn_int, [])
+        tib_list = tib_by_catno.get(cn_int, [])
+        plate_list = imgs_by_catno.get(cn_int, [])
+        note_list = notes_by_catno.get(cn_int, [])
+
+        xref_parts = [pm]
+        if page_label:
+            xref_parts.append(f"1999 原書 p.{page_label}")
+        if skt_list:
+            xref_parts.append("梵：" + " ; ".join(skt_list[:2]))
+        if tib_list:
+            xref_parts.append("藏：" + " ; ".join(tib_list[:2]))
+        if plate_list:
+            xref_parts.append("圖版 " + ", ".join(plate_list))
+
+        items = row.get("items") or []
+        desc_str = " | ".join(items)
+        if note_list:
+            desc_str = (desc_str + " ；考證：" + " ".join(note_list)).strip(" ；")
+
+        extra_entries.append({
+            "catalogSource": "kychanov1999_entries",
+            "collection": "克恰諾夫 1999《西夏文佛典目錄》逐條細目＋附錄（No.1–768）",
+            "section": row.get("section") or "俄藏西夏文佛教文獻細目（Kyčanov 1999）",
+            "callNumber": f"1999 No. {no_label} ({pm})",
+            "title": display_title,
+            "tangutTitle": row.get("tangutTitle") or "",
+            "volumePage": f"p.{page_label}" if page_label else f"No. {no_label}",
+            "catalogPage": int(row.get("page") or 0),
+            "pdfPage": 0,
+            "crossRefs": " · ".join(x for x in xref_parts if x),
+            "description": desc_str,
+            "externalUrl": f"{BS_BASE}1999_Catalog.html#{row['anchor']}",
+            "idpUrl": row.get("idpUrl") or "",
+            "eapUrl": row.get("eapUrl") or "",
+        })
+
+    for idx, row in enumerate(bs.get("cat1999Appendix", []), 1):
+        prov = row.get("provisionalNo") or ""
+        inv = row.get("inv") or ""
+        pm = row.get("pressmark") or "Tang. 334"
+        extra_entries.append({
+            "catalogSource": "kychanov1999_entries",
+            "collection": "克恰諾夫 1999《西夏文佛典目錄》逐條細目＋附錄（No.1–768）",
+            "section": "附錄：未著錄／未定卷 IDP・EAP 寫本（Appendix: Unidentified Items）",
+            "callNumber": f"1999 App. {prov} · Inv.No.{inv}" if inv else f"1999 App. {prov} #{idx}",
+            "title": row.get("title") or "大般若波羅蜜多經 / Mahāprajñāpāramitā-sūtra",
+            "tangutTitle": row.get("tangutTitle") or "",
+            "volumePage": f"{pm} ({prov})",
+            "catalogPage": 769 + idx,
+            "pdfPage": 0,
+            "crossRefs": f"{pm} · Provisional {prov}" + (f" · Inv.No.{inv}" if inv else ""),
+            "description": row.get("detail") or "",
+            "externalUrl": f"{BS_BASE}1999_Catalog.html#Appendix",
+            "idpUrl": row.get("idpUrl") or "",
+            "eapUrl": row.get("eapUrl") or "",
+        })
+
+    # 3. Gorbacheva & Kyčanov 1963 《西夏文寫本與刊本》 (405 entries)
+    for row in bs["cat1963"]:
         no = str(row["no"]).strip()
         num_int = int(re.search(r"\d+", no).group(0)) if re.search(r"\d+", no) else 0
         sec = "世俗著作（1963 № 1–60）" if 1 <= num_int <= 60 else "佛教文獻（1963 № 61–405）"
@@ -174,12 +418,11 @@ def main():
             "eapUrl": "",
         })
 
-    # 3. Nishida Tatsuo 1977 《西夏譯佛典目錄》 (314 entries)
-    for row in bs2["nishida"]:
+    # 4. Nishida Tatsuo 1977 《西夏譯佛典目錄》 (314 entries)
+    for row in bs["nishida"]:
         no = str(row["no"]).strip()
         num_int = int(re.search(r"\d+", no).group(0)) if re.search(r"\d+", no) else 0
         title_lines = [ln for ln in row["titleLines"] if ln]
-        # Extract source line (Translated from Chinese / Tibetan ...)
         source_lines = [ln for ln in title_lines if "Translated from" in ln or "Taishō" in ln or "Tib." in ln]
         non_src = [ln for ln in title_lines if ln not in source_lines]
         display_title = " / ".join(non_src[1:3]) if len(non_src) > 1 else (non_src[0] if non_src else f"Nishida No. {no}")
@@ -203,59 +446,119 @@ def main():
             "eapUrl": "",
         })
 
-    # 4. 2015 《西夏文獻解題目錄》 (惠宏、段玉泉編，陽光出版社 2015) — 732 entries
-    for row in cat2015:
-        holdings = row.get("holdings") or ""
-        tang_refs = row.get("tangRefs") or []
-        # Extract short call-number badge from holdings if available
-        first_call = ""
-        m_inv = re.search(r"(?:Инв\.?№?|Or\.?\s*12380/|G\d+[·.]\d+|M\d+[·.]\d+|TK\d+|Dx\d+)[A-Za-z0-9\-/、，,.\s]{0,28}", holdings)
-        if m_inv:
-            first_call = m_inv.group(0).strip(" 、，,;；")
-        if tang_refs and not first_call:
-            first_call = ", ".join(tang_refs[:2])
+    # 5. Eric Grinstead 1971 《The Tangut Tripiṭaka》 Vols. 1–9 (185 entries)
+    for idx, row in enumerate(bs.get("grinstead1971", []), 1):
+        taisho = row.get("taisho") or ""
+        tls = [ln for ln in (row.get("titleLines") or []) if ln]
+        disp = " / ".join(tls) if tls else (f"Taishō {taisho}" if taisho else f"Tangut Tripiṭaka #{idx}")
+        ch = row.get("chapter") or ""
+        pg = row.get("page") or ""
+        pms = row.get("pressmarks") or []
+        t_title = ""
+        for pm in pms:
+            for tn in extract_tang_nums(pm):
+                if tn in tang_1999_by_num:
+                    t_title = tang_1999_by_num[tn].get("tangutTitle") or ""
+                    break
+            if t_title:
+                break
         xref_parts = []
-        if tang_refs:
-            xref_parts.append(" · ".join(tang_refs))
-        if row.get("provenance"):
-            xref_parts.append(f"出土：{row['provenance']}")
-        if holdings:
-            xref_parts.append(holdings[:220])
-        desc_parts = []
-        if row.get("desc"):
-            desc_parts.append(row["desc"][:480])
-        if row.get("studies"):
-            desc_parts.append(f"【相關研究】{row['studies'][:340]}")
+        if taisho and taisho.isdigit():
+            xref_parts.append(f"Taishō {taisho}")
+        elif taisho:
+            xref_parts.append(taisho)
+        if pms:
+            xref_parts.append(" · ".join(pms))
+        if ch:
+            xref_parts.append(ch)
+        call_no = f"TT p.{pg}" if pg else f"TT #{idx}"
+        if taisho and taisho.isdigit():
+            call_no = f"TT p.{pg} · T.{taisho}" if pg else f"TT T.{taisho}"
         extra_entries.append({
-            "catalogSource": "jieti2015",
-            "collection": "惠宏・段玉泉 2015《西夏文獻解題目錄》（陽光出版社）",
-            "section": row.get("section") or "西夏文獻解題",
-            "callNumber": first_call or f"解題 p.{row['bookPage']}",
-            "title": row["title"],
-            "tangutTitle": "",
-            "volumePage": f"p.{row['bookPage']}",
-            "catalogPage": int(row["bookPage"]),
-            "pdfPage": int(row["pdfPage"]),
+            "catalogSource": "grinstead1971",
+            "collection": "葛林斯泰 1971《西夏文大藏經》（The Tangut Tripiṭaka · 魏安整理）",
+            "section": row.get("volume") or "The Tangut Tripiṭaka Vols. 1–9",
+            "callNumber": call_no,
+            "title": disp,
+            "tangutTitle": t_title,
+            "volumePage": f"p.{pg}" if pg else "",
+            "catalogPage": int(re.match(r"(\d+)", pg).group(1)) if re.match(r"(\d+)", pg) else idx,
+            "pdfPage": 0,
             "crossRefs": " · ".join(xref_parts),
-            "description": " ".join(desc_parts),
-            "externalUrl": "",
+            "description": f"卷次／備註：{ch}" if ch else "",
+            "externalUrl": row.get("extUrl") or f"{BS_BASE}Tangut_Tripitaka.html",
             "idpUrl": "",
             "eapUrl": "",
         })
 
-    # 5. BabelStone IOM Pressmarks (ТАНГ / Tang. 462 entries)
-    for row in bs1["pressmarks"]:
+    # 6. 2015 《西夏文獻解題目錄》 (preserve existing SQLite rows if catalog_2015.json not on disk)
+    if cat2015_fresh is not None:
+        for row in cat2015_fresh:
+            holdings = row.get("holdings") or ""
+            tang_refs = row.get("tangRefs") or []
+            first_call = ""
+            m_inv = re.search(r"(?:Инв\.?№?|Or\.?\s*12380/|G\d+[·.]\d+|M\d+[·.]\d+|TK\d+|Dx\d+)[A-Za-z0-9\-/、，,.\s]{0,28}", holdings)
+            if m_inv:
+                first_call = m_inv.group(0).strip(" 、，,;；")
+            if tang_refs and not first_call:
+                first_call = ", ".join(tang_refs[:2])
+            xref_parts = []
+            if tang_refs:
+                xref_parts.append(" · ".join(tang_refs))
+            if row.get("provenance"):
+                xref_parts.append(f"出土：{row['provenance']}")
+            if holdings:
+                xref_parts.append(holdings)
+            desc_parts = []
+            if row.get("desc"):
+                desc_parts.append(row["desc"])
+            if row.get("studies"):
+                desc_parts.append(f"【相關研究】{row['studies']}")
+            extra_entries.append({
+                "catalogSource": "jieti2015",
+                "collection": "惠宏・段玉泉 2015《西夏文獻解題目錄》（陽光出版社）",
+                "section": row.get("section") or "西夏文獻解題",
+                "callNumber": first_call or f"解題 p.{row['bookPage']}",
+                "title": row["title"],
+                "tangutTitle": "",
+                "volumePage": f"p.{row['bookPage']}",
+                "catalogPage": int(row["bookPage"]),
+                "pdfPage": int(row["pdfPage"]),
+                "crossRefs": " · ".join(xref_parts),
+                "description": " ".join(desc_parts),
+                "externalUrl": "",
+                "idpUrl": "",
+                "eapUrl": "",
+            })
+    else:
+        preserved_2015 = load_existing_jieti2015(SQLITE_PATH)
+        print(f"Preserved {len(preserved_2015)} existing jieti2015 rows from SQLite.")
+        extra_entries.extend(preserved_2015)
+
+    # 7. BabelStone IOM Pressmarks (FULL rowspan-expanded 471 entries, zero dropped continuations, 1963 title fallback!)
+    for row in bs["pressmarks"]:
         num = row["num"].strip()
         pm = row["pressmark"].strip()
-        # Look up human title from 1999 or 1963 if available
-        t_title = ""
+        href99 = row.get("href99") or ""
+        anc99 = href99.split("#", 1)[1] if "#" in href99 else ""
+
         disp_title = ""
-        m_n = re.search(r"\d+", pm)
-        if m_n and m_n.group(0) in tang_1999_lookup:
-            r99 = tang_1999_lookup[m_n.group(0)]
-            t_title = r99.get("tangutTitle") or ""
-            tls = r99.get("titleLines") or []
-            disp_title = " / ".join(tls[1:3]) if len(tls) > 1 else (tls[0] if tls else "")
+        t_title = ""
+        # Priority 1: exact 1999 anchor match (handles Tang_83A vs Tang_83B, Tang_227A/B/C!)
+        if anc99 and anc99 in tang_1999_by_anchor:
+            disp_title, t_title = format_1999_title(tang_1999_by_anchor[anc99])
+        # Priority 2: match via first 1999 Cat. number
+        if not disp_title and row.get("cat1999"):
+            cns = expand_cat_no_range(row["cat1999"])
+            if cns and cns[0] in tang_1999_by_catno:
+                disp_title, t_title = format_1999_title(tang_1999_by_catno[cns[0]])
+        # Priority 3: fallback to Gorbacheva & Kyčanov 1963 (recovers Tang. 1-60 secular + 1963-only texts!)
+        if not disp_title and num in cat1963_lookup:
+            disp_title, t_title = format_1963_title(cat1963_lookup[num])
+        # Priority 4: title attribute on link from IOM_Pressmarks.html
+        if not disp_title:
+            disp_title = row.get("titleAttr99") or row.get("titleAttr63") or f"IOM RAS {pm}"
+
         xrefs = []
         if row.get("cat1999"):
             xrefs.append(f"1999 Cat. {row['cat1999']}")
@@ -265,35 +568,46 @@ def main():
             xrefs.append(f"1963 No. {row['cat1963']}")
         if row.get("inv1963"):
             xrefs.append(f"1963 Inv.No. {row['inv1963']}")
+        m_n = re.search(r"\d+", num)
         extra_entries.append({
             "catalogSource": "iom_pressmarks",
             "collection": "俄藏 ТАНГ／Tang. 特藏號總表（魏安 BabelStone）",
-            "section": "聖彼得堡東方所特藏號 ↔ 1999/1963 目錄 ↔ Inv. 登記號對照",
+            "section": "聖彼得堡東方所特藏號 ↔ 1999/1963 目錄 ↔ Inv. 登記號全量對照",
             "callNumber": pm,
-            "title": disp_title or f"IOM RAS {pm}",
+            "title": disp_title,
             "tangutTitle": t_title,
             "volumePage": f"Tang. {num}",
             "catalogPage": int(m_n.group(0)) if m_n else 0,
             "pdfPage": 0,
             "crossRefs": " · ".join(xrefs),
             "description": "",
-            "externalUrl": f"{BS_BASE}IOM_Pressmarks.html#Tang_{num}",
+            "externalUrl": f"{BS_BASE}{href99}" if href99 else f"{BS_BASE}IOM_Pressmarks.html#Tang_{num}",
             "idpUrl": "",
             "eapUrl": "",
         })
 
-    # 6. BabelStone IOM Inventory Numbers (Инв. / Inv. 4,097 entries)
-    for row in bs1["invNos"]:
+    # 8. BabelStone IOM Inventory Numbers (4,097 entries, with 1999 + 1963 title fallback!)
+    for row in bs["invNos"]:
         inv = str(row["inv"]).strip()
         pm = row.get("pressmark") or ""
         t_title = ""
         disp_title = ""
-        m_pm = re.search(r"Tang\.?\s*(\d+)", pm, re.I)
-        if m_pm and m_pm.group(1) in tang_1999_lookup:
-            r99 = tang_1999_lookup[m_pm.group(1)]
-            t_title = r99.get("tangutTitle") or ""
-            tls = r99.get("titleLines") or []
-            disp_title = " / ".join(tls[1:3]) if len(tls) > 1 else ""
+        # Try 1999 Cat. No first (exact for split Tang. pressmarks!)
+        if row.get("cat1999"):
+            cns = expand_cat_no_range(row["cat1999"])
+            if cns and cns[0] in tang_1999_by_catno:
+                disp_title, t_title = format_1999_title(tang_1999_by_catno[cns[0]])
+        # Try 1999 pressmark number
+        if not disp_title:
+            m_pm = re.search(r"Tang\.?\s*(\d+)", pm, re.I)
+            if m_pm and m_pm.group(1) in tang_1999_by_num:
+                disp_title, t_title = format_1999_title(tang_1999_by_num[m_pm.group(1)])
+        # Fallback to 1963 catalog (covers secular Tang. 1-60 and 1963-only Buddhist items!)
+        if not disp_title and row.get("cat1963"):
+            m_63 = re.search(r"\d+", row["cat1963"])
+            if m_63 and m_63.group(0) in cat1963_lookup:
+                disp_title, t_title = format_1963_title(cat1963_lookup[m_63.group(0)])
+
         xrefs = []
         if pm:
             xrefs.append(pm)
@@ -321,10 +635,9 @@ def main():
             "eapUrl": row.get("eapUrl") or "",
         })
 
-    # 7. BabelStone General Index of Tangut Titles (491 entries)
-    for idx, row in enumerate(bs1["tangutTitles"], 1):
+    # 9. BabelStone General Index of Tangut Titles (491 entries)
+    for idx, row in enumerate(bs["tangutTitles"], 1):
         others = [ln for ln in row.get("otherTitles") or [] if ln]
-        # Skip pure Gong/West Latin phonetic lines when choosing display title
         disp = " / ".join(others[2:5]) if len(others) > 2 else " / ".join(others)
         recon = " | ".join(others[:2]) if len(others) > 2 else ""
         xrefs = " · ".join(x for x in [row.get("copies") or "", " · ".join(row.get("refs") or [])] if x)
@@ -345,8 +658,8 @@ def main():
             "eapUrl": "",
         })
 
-    # 8. British Library EAP140 Digitized Tangut Manuscripts (213 entries)
-    for idx, row in enumerate(bs1["eap140"], 1):
+    # 10. British Library EAP140 Digitized Tangut Manuscripts (213 entries)
+    for idx, row in enumerate(bs["eap140"], 1):
         xrefs = []
         if row.get("inv"):
             xrefs.append(f"Inv.No.{row['inv']}")
@@ -372,22 +685,15 @@ def main():
             "eapUrl": row.get("eapUrl") or "",
         })
 
-    print(f"Prepared {len(extra_entries)} supplementary entries across 8 catalogs.")
+    print(f"Prepared {len(extra_entries)} supplementary entries across 10 supplementary sources.")
 
     # ==================== Update Local SQLite cleanly & idempotently ====================
-    backup_path = SQLITE_PATH + ".bak_pre_unified"
-    if not os.path.exists(backup_path):
-        shutil.copy2(SQLITE_PATH, backup_path)
-        print("Backed up original SQLite ->", backup_path)
-
-    # Work on a local copy in /tmp then atomically replace on Google Drive (fast & safe!)
     tmp_db = "/tmp/tangut_catalog_unified_build.sqlite"
     shutil.copy2(SQLITE_PATH, tmp_db)
     db = sqlite3.connect(tmp_db)
     db.execute("PRAGMA journal_mode = OFF")
     db.execute("PRAGMA synchronous = OFF")
 
-    # Ensure new columns exist on catalog_entries
     existing_cols = {r[1] for r in db.execute("PRAGMA table_info(catalog_entries)").fetchall()}
     for col_name, col_def in [
         ("catalog_source", "TEXT NOT NULL DEFAULT 'zhang2024'"),
@@ -402,16 +708,13 @@ def main():
             db.execute(f"ALTER TABLE catalog_entries ADD COLUMN {col_name} {col_def}")
 
     db.execute("CREATE INDEX IF NOT EXISTS idx_cat_source ON catalog_entries(catalog_source)")
-
-    # Remove previously inserted non-zhang2024 entries so script is 100% idempotent
     db.execute("DELETE FROM catalog_entries WHERE catalog_source != 'zhang2024'")
 
-    # Cross-enrich Zhang 2024 Russian Inv rows using BabelStone IOM_Inv_Nos
+    # Cross-enrich Zhang 2024 Russian Inv rows using BabelStone IOM_Inv_Nos + 1999 + 1963
     enriched_count = 0
     z_rows = db.execute(
         "SELECT id, collection, section, call_number, title, volume_page FROM catalog_entries WHERE catalog_source = 'zhang2024'"
     ).fetchall()
-    zhang_enrichment_for_web = {}
 
     for rid, coll, sec, call_no, title, vol_page in z_rows:
         m_inv = re.search(r"(?:Инв|Inv)\.?\s*(?:No\.?|№)?\s*0*(\d+[A-Za-zа-яА-Я]?)", call_no or "", re.I)
@@ -437,20 +740,20 @@ def main():
                     parts.append(hit["eap"])
                 xref_str = " · ".join(parts)
                 m_pm = re.search(r"Tang\.?\s*(\d+)", pm, re.I)
-                if m_pm and m_pm.group(1) in tang_1999_lookup:
-                    t_title = tang_1999_lookup[m_pm.group(1)].get("tangutTitle") or ""
+                if m_pm and m_pm.group(1) in tang_1999_by_num:
+                    t_title = tang_1999_by_num[m_pm.group(1)].get("tangutTitle") or ""
                     ext_url = f"{BS_BASE}1999_Catalog.html#Tang_{m_pm.group(1)}"
+                elif hit.get("cat1963"):
+                    m_63 = re.search(r"\d+", hit["cat1963"])
+                    if m_63 and m_63.group(0) in cat1963_lookup:
+                        t_title = cat1963_lookup[m_63.group(0)].get("tangutTitle") or ""
+                        ext_url = f"{BS_BASE}1963_Catalog.html#No_{m_63.group(0)}"
+                    else:
+                        ext_url = f"{BS_BASE}IOM_Inv_Nos.html#Inv_{inv_k}"
                 else:
                     ext_url = f"{BS_BASE}IOM_Inv_Nos.html#Inv_{inv_k}"
                 idp_url = hit.get("idpUrl") or ""
                 eap_url = hit.get("eapUrl") or ""
-                zhang_enrichment_for_web[call_no] = {
-                    "x": xref_str,
-                    "t": t_title,
-                    "u": ext_url,
-                    "i": idp_url,
-                    "e": eap_url,
-                }
         blob = norm_search(" ".join([coll or "", sec or "", call_no or "", title or "", t_title, xref_str, vol_page or ""]))
         db.execute(
             """UPDATE catalog_entries
@@ -461,7 +764,6 @@ def main():
 
     print(f"Cross-enriched {enriched_count} Zhang 2024 Russian Inv.No rows with BabelStone Tang/1963/1999/IDP/EAP links.")
 
-    # Insert all supplementary catalog entries
     ins_sql = """
         INSERT INTO catalog_entries (
             collection, section, call_number, call_number_norm, title,
@@ -505,17 +807,15 @@ def main():
             ),
         )
 
-    # Rebuild FTS index
     db.execute("DELETE FROM catalog_fts")
     db.execute("INSERT INTO catalog_fts (entry_id, content) SELECT id, search_blob_lower FROM catalog_entries")
 
     total_entries = db.execute("SELECT COUNT(*) FROM catalog_entries").fetchone()[0]
     zhang_entries = db.execute("SELECT COUNT(*) FROM catalog_entries WHERE catalog_source = 'zhang2024'").fetchone()[0]
 
-    # Update catalog_meta
     meta_updates = {
         "title": "存世西夏文獻檢索",
-        "editor": "張恩輔（2024《總目録》）· 戈爾巴切娃／克恰諾夫（1963）· 西田龍雄（1977）· 克恰諾夫（1999）· 惠宏／段玉泉（2015）· 魏安 BabelStone",
+        "editor": "張恩輔（2024《總目録》）· 戈爾巴切娃／克恰諾夫（1963）· 葛林斯泰（1971）· 西田龍雄（1977）· 克恰諾夫（1999 書目＋768 細目＋梵藏索引）· 惠宏／段玉泉（2015）· 魏安 BabelStone",
         "totalEntries": str(total_entries),
         "zhangEntries": str(zhang_entries),
         "builtAt": datetime.now(timezone.utc).isoformat(),
@@ -532,8 +832,6 @@ def main():
     print(f"Updated SQLite ({total_entries} total rows, {zhang_entries} Zhang 2024 + {len(extra_entries)} supplementary) -> {SQLITE_PATH}")
 
     # ==================== Export compact Online Static Web Index ====================
-    # Compact array representation for docs/webdata/tangut_catalog_extra.json.gz
-    # Columns: [srcId, colIdx, section, callNo, title, tangutTitle, volPage, catPage, crossRefs, desc, extUrl, idpUrl, eapUrl]
     col_names = []
     col_to_idx = {}
     compact_rows = []
@@ -542,10 +840,12 @@ def main():
         if cn not in col_to_idx:
             col_to_idx[cn] = len(col_names)
             col_names.append(cn)
-        # Keep online descriptions concise (~240 chars) for fast loading & fair-use scholarly index
         desc_web = e["description"]
         if e["catalogSource"] == "jieti2015" and len(desc_web) > 260:
             desc_web = desc_web[:260].rstrip() + "…"
+        elif e["catalogSource"] == "kychanov1999_entries" and len(desc_web) > 700:
+            # Keep first ~700 chars of very long Tang.334 scroll lists in compact web bundle (full text in SQLite & BabelStone link)
+            desc_web = desc_web[:700].rstrip() + "…"
         compact_rows.append([
             e["catalogSource"],
             col_to_idx[cn],
@@ -562,8 +862,7 @@ def main():
             e["eapUrl"],
         ])
 
-    # Compact Inv concordance map for enriching Zhang 2024 rows on the fly in docs/app.js!
-    # invKey -> [crossRefs, tangutTitle, extUrl, idpUrl, eapUrl]
+    # Compact Inv concordance map for enriching Zhang 2024 rows on the fly in docs/app.js
     inv_web_map = {}
     for inv_k, row in inv_lookup.items():
         pm = row.get("pressmark") or ""
@@ -573,12 +872,20 @@ def main():
         if row.get("cat1963"): parts.append(f"1963 No. {row['cat1963']}")
         if row.get("eap"): parts.append(row["eap"])
         m_pm = re.search(r"Tang\.?\s*(\d+)", pm, re.I)
-        tt = tang_1999_lookup[m_pm.group(1)].get("tangutTitle", "") if (m_pm and m_pm.group(1) in tang_1999_lookup) else ""
-        eu = f"{BS_BASE}1999_Catalog.html#Tang_{m_pm.group(1)}" if (m_pm and m_pm.group(1) in tang_1999_lookup) else f"{BS_BASE}IOM_Inv_Nos.html#Inv_{inv_k}"
+        tt = ""
+        eu = f"{BS_BASE}IOM_Inv_Nos.html#Inv_{inv_k}"
+        if m_pm and m_pm.group(1) in tang_1999_by_num:
+            tt = tang_1999_by_num[m_pm.group(1)].get("tangutTitle", "")
+            eu = f"{BS_BASE}1999_Catalog.html#Tang_{m_pm.group(1)}"
+        elif row.get("cat1963"):
+            m_63 = re.search(r"\d+", row["cat1963"])
+            if m_63 and m_63.group(0) in cat1963_lookup:
+                tt = cat1963_lookup[m_63.group(0)].get("tangutTitle", "")
+                eu = f"{BS_BASE}1963_Catalog.html#No_{m_63.group(0)}"
         inv_web_map[inv_k] = [" · ".join(parts), tt, eu, row.get("idpUrl") or "", row.get("eapUrl") or ""]
 
     payload = {
-        "version": "2026.12",
+        "version": "2026.12.2",
         "builtAt": datetime.now(timezone.utc).isoformat(),
         "collections": col_names,
         "rows": compact_rows,

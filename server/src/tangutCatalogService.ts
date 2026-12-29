@@ -185,7 +185,7 @@ export function getTangutCatalogMeta(): TangutCatalogMeta {
   const defaultMeta: TangutCatalogMeta = {
     available: false,
     title: '存世西夏文獻檢索',
-    editor: '張恩輔（2024《存世西夏及黑水城文獻總目録》）· 戈爾巴切娃／克恰諾夫（1963）· 西田龍雄（1977）· 克恰諾夫（1999）· 惠宏／段玉泉（2015）· 魏安 BabelStone',
+    editor: '張恩輔（2024《存世西夏及黑水城文獻總目録》）· 戈爾巴切娃／克恰諾夫（1963）· 葛林斯泰（1971）· 西田龍雄（1977）· 克恰諾夫（1999 書目＋768 細目＋梵藏索引）· 惠宏／段玉泉（2015）· 魏安 BabelStone',
     academiaUrl:
       'https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_',
     totalPages: 815,
