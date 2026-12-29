@@ -402,7 +402,7 @@ export interface AppSettings {
   autoHmstTitle?: boolean;
   localTangutGlosserEnabled?: boolean;
   localTangutGlosserUrl?: string;
-  /** Optional local VoxFigura neural vocal-tract sidecar engine (user-installed, default http://127.0.0.1:8765) */
+  /** Optional local VoxFigura neural vocal-tract sidecar engine (user-installed, default http://127.0.0.1:8766; avoids 8765 MLX glosser) */
   voxfiguraEnabled?: boolean;
   voxfiguraUrl?: string;
   voxfiguraToken?: string;
@@ -449,6 +449,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoHmstTitle: true,
   localTangutGlosserEnabled: true,
   localTangutGlosserUrl: 'http://127.0.0.1:8765',
+  voxfiguraEnabled: false,
+  voxfiguraUrl: 'http://127.0.0.1:8766',
   customFonts: {
     latin: "'Gentium Plus', 'Cormorant Garamond', Georgia, serif",
     cjk: "'Noto Serif TC', 'Songti TC', 'PingFang TC', serif",
