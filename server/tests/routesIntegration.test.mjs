@@ -100,6 +100,66 @@ test('HTTP route integration across all 6 modular Express routers & security mid
     assert.equal(storage.lanEnabled, false);
   });
 
+  await t.test('Backup & Restore HTTP routes: export ZIP, dryRun preview, apply restore & missing-file 400', async () => {
+    const snapRes = await fetch(`${baseUrl}/api/storage/backup-snapshot`);
+    assert.equal(snapRes.status, 200);
+    assert.match(snapRes.headers.get('content-type') || '', /application\/zip/);
+    assert.ok(Number(snapRes.headers.get('x-vyutpatti-backup-files')) >= 1);
+    const zipBytes = Buffer.from(await snapRes.arrayBuffer());
+    assert.equal(zipBytes.readUInt32LE(0), 0x04034b50, 'Backup HTTP response must be a valid PKZIP');
+
+    // Plain HTML form multipart POST without X-Vyutpatti-Admin header must be rejected with 415
+    const noHdrFd = new FormData();
+    noHdrFd.append('file', new Blob([zipBytes], { type: 'application/zip' }), 'backup.zip');
+    const noHdrRes = await fetch(`${baseUrl}/api/storage/restore-snapshot?dryRun=1`, {
+      method: 'POST',
+      body: noHdrFd,
+    });
+    assert.equal(noHdrRes.status, 415);
+
+    // Empty multipart FormData with X-Vyutpatti-Admin header must return 400 JSON
+    const emptyFd = new FormData();
+    const emptyRes = await fetch(`${baseUrl}/api/storage/restore-snapshot`, {
+      method: 'POST',
+      headers: { 'X-Vyutpatti-Admin': '1' },
+      body: emptyFd,
+    });
+    assert.equal(emptyRes.status, 400);
+
+    // Dry-run preview via multipart FormData
+    const dryFd = new FormData();
+    dryFd.append('file', new Blob([zipBytes], { type: 'application/zip' }), 'backup.zip');
+    const dryRes = await fetch(`${baseUrl}/api/storage/restore-snapshot?dryRun=1`, {
+      method: 'POST',
+      headers: { 'X-Vyutpatti-Admin': '1' },
+      body: dryFd,
+    });
+    assert.equal(dryRes.status, 200);
+    const dryBody = await dryRes.json();
+    assert.equal(dryBody.ok, true);
+    assert.equal(dryBody.dryRun, true);
+
+    // Apply restore via multipart FormData
+    const applyFd = new FormData();
+    applyFd.append('file', new Blob([zipBytes], { type: 'application/zip' }), 'backup.zip');
+    const applyRes = await fetch(`${baseUrl}/api/storage/restore-snapshot`, {
+      method: 'POST',
+      headers: { 'X-Vyutpatti-Admin': '1' },
+      body: applyFd,
+    });
+    assert.equal(applyRes.status, 200);
+    const applyBody = await applyRes.json();
+    assert.equal(applyBody.ok, true);
+    assert.equal(applyBody.dryRun, false);
+
+    // Cross-site Origin must be rejected with 403 by CSRF guard
+    const csrfRes = await fetch(`${baseUrl}/api/storage/restore-snapshot`, {
+      method: 'POST',
+      headers: { Origin: 'https://evil.example' },
+    });
+    assert.equal(csrfRes.status, 403);
+  });
+
   await t.test('Notes & Library router: folders CRUD + /api/notes-hub', async () => {
     const createRes = await fetch(`${baseUrl}/api/folders`, {
       method: 'POST',
