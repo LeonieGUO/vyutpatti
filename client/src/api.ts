@@ -2346,6 +2346,7 @@ export async function applyAppUpdateApi(): Promise<ApplyAppUpdateResult> {
   const res = await fetch('/api/app-update/apply', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    body: '{}',
   });
   return handleJson<ApplyAppUpdateResult>(res);
 }
