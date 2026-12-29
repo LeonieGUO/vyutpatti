@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { applyAppUpdateApi, fetchAppUpdateStatus } from '../api';
+import { useModalEscape } from '../hooks/useModalEscape';
 import { useI18n } from '../i18n';
 import type { AppUpdateStatus } from '../types';
 
@@ -51,6 +52,8 @@ export function AppUpdateModal({
     }, 1500);
     return () => window.clearInterval(timer);
   }, [updating, restarting]);
+
+  useModalEscape(open, onClose, updating || restarting);
 
   if (!open) return null;
 

@@ -25,6 +25,7 @@ import {
   launchGeminiAccountLoginApi,
   updateGeminiAccountConfigApi,
 } from '../api';
+import { useModalEscape } from '../hooks/useModalEscape';
 import type {
   BridgeCapabilities,
   BridgeTaskAction,
@@ -196,6 +197,8 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
     if (activeDocId) setTargetDocId(activeDocId);
     void loadStatusRef.current(initialTask?.id);
   }, [open, activeDocId, initialTask?.id]);
+
+  useModalEscape(open, onClose);
 
   if (!open) return null;
 

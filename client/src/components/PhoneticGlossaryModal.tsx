@@ -15,6 +15,7 @@ import {
   extractPhoneticGlossaryApi,
   savePhoneticGlossaryApi,
 } from '../api';
+import { useModalEscape } from '../hooks/useModalEscape';
 import type {
   DocumentRecord,
   PhoneticGlossaryCategory,
@@ -84,6 +85,8 @@ export function PhoneticGlossaryModal({
       setErrorMsg('');
     }
   }, [open, doc.id, doc.phoneticGlossary]);
+
+  useModalEscape(open, onClose);
 
   if (!open) return null;
 

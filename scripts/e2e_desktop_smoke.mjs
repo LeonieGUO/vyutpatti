@@ -333,12 +333,15 @@ async function main() {
       'Settings modal accessible dialog landmark',
       `Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'))`,
     );
-    // Close via backdrop click or close button
-    await cdp.evaluate(`(() => {
-      const dlg = document.querySelector('[role="dialog"][aria-modal="true"]');
-      if (dlg && dlg.parentElement) dlg.parentElement.click();
-    })()`);
-    console.log('✔ [3/4] Settings modal rendered with role="dialog" aria-modal="true"');
+    // Dismiss Settings modal via real Escape keypress (verifies useModalEscape)
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await waitForCondition(
+      cdp,
+      'Settings modal dismissed via Escape key',
+      `!document.querySelector('[role="dialog"][aria-modal="true"]')`,
+    );
+    console.log('✔ [3/4] Settings modal rendered with role="dialog" aria-modal="true" and dismissed cleanly via Escape');
 
     // 4. Verify live Express API & seeded starter documents over HTTP
     const apiCheck = await cdp.evaluate(`(async () => {
