@@ -17,9 +17,11 @@ const SHARED_WASM_SRC = path.join(DOCS_DIR, 'wasm');
  */
 const SHARED_WEBDATA_ENTRIES = [
   'project_stats.json',
+  'font_maps.json',
   'tangut_buddhist_fewshot_bank.json',
   'tangut_buddhist_lexicon.json',
   'tangut_cangjie.json.gz',
+  'tangut_catalog_2024.json',
   'tangut_chars.json',
   'tangut_philology_ext.json.gz',
   'tangut_verb_dictionary.json',

@@ -1,5 +1,16 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { BookOpen, GitBranch, Grid3X3, Loader2, PenTool, ScrollText, Sparkles } from 'lucide-react';
+import {
+  Archive,
+  BookOpen,
+  GitBranch,
+  Grid3X3,
+  Keyboard,
+  Loader2,
+  PenTool,
+  ScrollText,
+  Sparkles,
+  Type,
+} from 'lucide-react';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { PROJECT_STATS } from '../generated/projectStats';
 import { I18nProvider, LanguageSwitcher, useI18n } from '../i18n';
@@ -39,8 +50,26 @@ const TangutRhymeChartPanel = lazy(() =>
     default: m.TangutRhymeChartPanel,
   })),
 );
+const StaticConverterPanel = lazy(() =>
+  import('./StaticConverterPanel').then((m) => ({ default: m.StaticConverterPanel })),
+);
+const StaticImePanel = lazy(() =>
+  import('./StaticImePanel').then((m) => ({ default: m.StaticImePanel })),
+);
+const StaticCatalogPanel = lazy(() =>
+  import('./StaticCatalogPanel').then((m) => ({ default: m.StaticCatalogPanel })),
+);
 
-type StaticTabId = 'buddhist' | 'verbs' | 'wenhai' | 'draw' | 'chains' | 'rhymes';
+type StaticTabId =
+  | 'buddhist'
+  | 'verbs'
+  | 'wenhai'
+  | 'draw'
+  | 'chains'
+  | 'rhymes'
+  | 'ime'
+  | 'converter'
+  | 'catalog';
 
 function StaticWorkbenchShell() {
   const { t } = useI18n();
@@ -84,6 +113,9 @@ function StaticWorkbenchShell() {
       en: `Wenhai (${PROJECT_STATS.counts.wenhaiEntries})`,
       icon: ScrollText,
     },
+    { id: 'ime', zh: '輸入法', en: 'IME', icon: Keyboard },
+    { id: 'converter', zh: '字體轉碼', en: 'Converter', icon: Type },
+    { id: 'catalog', zh: '文獻目錄', en: 'Catalog', icon: Archive },
     { id: 'draw', zh: '手寫查字', en: 'Handwriting', icon: PenTool },
     { id: 'chains', zh: '反切鏈', en: 'Fanqie Chains', icon: GitBranch },
     { id: 'rhymes', zh: '韻圖', en: 'Rhyme Chart', icon: Grid3X3 },
@@ -125,6 +157,7 @@ function StaticWorkbenchShell() {
               <button
                 key={item.id}
                 type="button"
+                data-static-tab={item.id}
                 onClick={() => setTab(item.id)}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs cursor-pointer transition"
                 style={{
@@ -173,6 +206,9 @@ function StaticWorkbenchShell() {
           {tab === 'wenhai' && (
             <TangutWenhaiPanel externalQuery={query} onJumpToLexicon={handleJump} />
           )}
+          {tab === 'ime' && <StaticImePanel onSelectChar={handleJump} />}
+          {tab === 'converter' && <StaticConverterPanel />}
+          {tab === 'catalog' && <StaticCatalogPanel />}
           {tab === 'draw' && (
             <TangutHandwritingPanel onSelectChar={handleJump} onSendToGloss={handleJump} />
           )}
