@@ -450,7 +450,7 @@
 
   async function loadWords() {
     if (STATE.cache.words) return STATE.cache.words;
-    const res = await fetch('./webdata/tangut_words.json?v=20261229b');
+    const res = await fetch('./webdata/tangut_words.json?v=20261229c');
     if (!res.ok) throw new Error('Failed to load tangut_words.json');
     const raw = await res.json();
     // [word, gx, ghc, en, cn]
@@ -1434,7 +1434,7 @@
   async function loadBuddhistLexicon() {
     if (STATE.cache.buddhist) return STATE.cache.buddhist;
     try {
-      const res = await fetch('./webdata/tangut_buddhist_lexicon.json?v=20261229b');
+      const res = await fetch('./webdata/tangut_buddhist_lexicon.json?v=20261229c');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const raw = await res.json();
       const entries = Array.isArray(raw.entries) ? raw.entries : [];
@@ -1682,13 +1682,15 @@
   async function loadPhilologyExt() {
     if (STATE.cache.philExt) return STATE.cache.philExt;
     try {
-      const raw = await fetchGzJson('./webdata/tangut_philology_ext.json.gz?v=20261229b');
+      const raw = await fetchGzJson('./webdata/tangut_philology_ext.json.gz?v=20261229c');
       const byChar = new Map();
       const byId = new Map();
       const byCangjie = new Map();
       const byTongyin = new Map();
       const byPolyPinyin = new Map();
       const cMap = (raw && raw.c) || {};
+      const xiazangTib = (raw && raw.xiazangTib) || {};
+      const gongExamples = (raw && raw.gong2025 && raw.gong2025.r21_aw && raw.gong2025.r21_aw.examples) || {};
       for (const ch of Object.keys(cMap)) {
         const arr = cMap[ch];
         if (!Array.isArray(arr) || arr.length < 6) continue;
@@ -1741,6 +1743,8 @@
           enKeyword: enMeta[1] || '',
           enPos: enMeta[2] || '',
           enPhonClass: enMeta[3] || '',
+          tibSenses: (xiazangTib[ch] && Array.isArray(xiazangTib[ch].s)) ? xiazangTib[ch].s : [],
+          gong2025Note: gongExamples[ch] || '',
         };
         byChar.set(ch, rec);
         for (const idVal of [rec.kycId, rec.sofId, rec.nisId]) {
@@ -1942,6 +1946,20 @@
           </div>`
         : '';
 
+    const tibBannerHtml =
+      r.tibSenses && r.tibSenses.length
+        ? `<div class="en-gloss-banner" style="margin-top:6px;background:rgba(167,139,250,0.07);border-color:rgba(167,139,250,0.24);">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+              <span style="font-size:11px;font-weight:600;color:#c4b5fd;">${esc(t('夏藏佛典單字對譯', 'Tibetan Gloss (Xiazang)'))}</span>
+              ${r.tibSenses.slice(0, 6).map((s) => `<span class="micro-badge" style="background:rgba(167,139,250,0.12);color:var(--text-primary);border-color:rgba(167,139,250,0.26);">${s.w ? `<code style="color:#c4b5fd;">${esc(s.w)}</code>` : ''}${s.w && s.z ? ' · ' : ''}${s.z ? esc(s.z) : ''}</span>`).join('')}
+            </div>
+          </div>`
+        : '';
+
+    const gongNoteHtml = r.gong2025Note
+      ? `<div style="font-size:11.5px;color:#fcd34d;margin:6px 0 8px;"><strong>${esc(t('龔勳 (2025) R.21 考證：', 'Gong (2025) R.21 Note: '))}</strong>${esc(r.gong2025Note)}</div>`
+      : '';
+
     const otherGlyphMeta = [
       r.ids ? `<span><strong style="color:var(--text-muted);font-weight:500;">IDS：</strong><span class="txg" style="font-size:14px;">${esc(r.ids)}</span></span>` : '',
       r.comp ? `<span><strong style="color:var(--text-muted);font-weight:500;">${esc(t('部件：', 'Parts: '))}</strong><span class="txg" style="font-size:14px;">${esc(r.comp)}</span></span>` : '',
@@ -1968,6 +1986,8 @@
           </div>
         </div>
         ${enBannerHtml}
+        ${tibBannerHtml}
+        ${gongNoteHtml}
         ${reconItems.length ? `<div${pfx ? ` id="${esc(pfx)}-recon"` : ''} class="lex-anchor" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:6px;margin-bottom:10px;">
           ${reconItems.map((item) => {
             const canSpeak = Boolean(item.speakVal && !/^\W*\?+\W*$/.test(item.speakVal));
