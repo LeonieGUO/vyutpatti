@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import type { Response } from 'express';
 import { execNeedsShell, findExecutable } from './platformUtils.js';
+import { validateGcpProjectId } from './security.js';
 import { getDataDir, getSettings } from './storage.js';
 
 export type SyncChangeKind =
@@ -65,12 +66,17 @@ function findGcloudBin(): string | null {
 function resolveGcsBucket(): string | null {
   if (IS_CLOUD_RUN) return null; // Cloud Run writes directly to mounted /data GCS volume!
   const settings = getSettings();
-  const projectId =
+  const rawProjectId =
     process.env.GCP_PROJECT_ID?.trim() ||
     settings.gcpProjectId?.trim() ||
     '';
-  if (!projectId) return null;
-  return `gs://vyutpatti-library-${projectId}`;
+  if (!rawProjectId) return null;
+  try {
+    const projectId = validateGcpProjectId(rawProjectId);
+    return projectId ? `gs://vyutpatti-library-${projectId}` : null;
+  } catch {
+    return null;
+  }
 }
 
 export function registerSyncClient(res: Response): void {

@@ -175,7 +175,7 @@ npm run build
 npm start
 ```
 
-Open `http://127.0.0.1:3188` in your browser (or launch `Vyutpatti.app` / `python3 start_vyutpatti.py` on macOS).
+Open `http://127.0.0.1:3188` in your browser (or launch `Vyutpatti.app` / `python3 start_vyutpatti.py` on macOS). By default the local server binds strictly to `127.0.0.1` with same-origin CORS/CSRF protection; to enable multi-device LAN / Tailscale access, set `VYUTPATTI_ALLOW_LAN=1` together with `VYUTPATTI_ACCESS_PASSWORD`.
 
 <details>
 <summary>Cross-platform notes, auto-downloaded dictionary pack &amp; Cloud Run deployment</summary>
@@ -474,7 +474,7 @@ npm run build
 npm start
 ```
 
-啟動後於瀏覽器開啟 `http://127.0.0.1:3188`（macOS 亦可直接開啟 `Vyutpatti.app` 或執行 `python3 start_vyutpatti.py`）。
+啟動後於瀏覽器開啟 `http://127.0.0.1:3188`（macOS 亦可直接開啟 `Vyutpatti.app` 或執行 `python3 start_vyutpatti.py`）。為保護私人書庫安全，本機預設僅綁定 `127.0.0.1` 並啟用同源 CORS／CSRF 防護；如需在家庭區網或 Tailscale 跨設備連線，請同時設定 `VYUTPATTI_ALLOW_LAN=1` 與 `VYUTPATTI_ACCESS_PASSWORD`。
 
 <details>
 <summary>跨平台說明、自動下載辭書數據包與 Cloud Run 雲端部署</summary>
