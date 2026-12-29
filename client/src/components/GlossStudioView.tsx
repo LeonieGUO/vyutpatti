@@ -83,13 +83,13 @@ export function GlossStudioView({
       ]
     : GLOSS_MODELS;
   const modelConfig = resolveViewModelOptions(settings, baseModels, 'agy:gemini-4-neon-low');
+  const modelOptionIdsKey = modelConfig.options.map((o) => o.id).join('|');
   const [model, setModel] = useState<string>(modelConfig.defaultModel);
 
   useEffect(() => {
-    setModel((prev) =>
-      modelConfig.options.some((o) => o.id === prev) ? prev : modelConfig.defaultModel,
-    );
-  }, [modelConfig.providerId, modelConfig.defaultModel]);
+    const validIds = new Set(modelOptionIdsKey.split('|'));
+    setModel((prev) => (validIds.has(prev) ? prev : modelConfig.defaultModel));
+  }, [modelConfig.providerId, modelConfig.defaultModel, modelOptionIdsKey]);
 
   useEffect(() => {
     if (initialLang) setLang(initialLang);

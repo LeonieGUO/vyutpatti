@@ -858,7 +858,7 @@ export function TangutBuddhistLexiconPanel({
       if (lenFilter === '3' && cLen !== 3) continue;
       if (lenFilter === '4+' && cLen < 4) continue;
 
-      let score = 0;
+      let score: number;
       if (!q) {
         score = (e.st === 'bilingual-pair' ? 500 : 0) + Math.min(e.freq, 100);
       } else if (e.t === q) {

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp, FileImage, ScrollText, Shapes, Sparkles } from 'lucide-react';
-import type { HanScanPageRef, TangutDictEntry } from '../../types';
+import { ChevronDown, FileImage, ScrollText, Shapes } from 'lucide-react';
+import type { TangutDictEntry } from '../../types';
 import type { WenhaiEntry } from '../../utils/wenhaiIndex';
 import { TangutSpeakButton } from '../TangutSpeakButton';
 import { DictExampleItem, SenseBlock } from './DictExampleItem';
-import { formatHanPageCode, type ActiveScanState } from './lexiconShared';
+import type { ActiveScanState } from './lexiconShared';
 
 export interface HanDictEntryCardProps {
   entry: TangutDictEntry;

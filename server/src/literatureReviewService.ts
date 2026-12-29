@@ -370,7 +370,7 @@ export async function streamGenerateLiteratureReview(params: {
     | undefined;
 
   for await (const rawEvent of stream) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     const event = rawEvent as any;
     if (event.event_type === 'step.delta' && event.delta) {
       const delta = event.delta;

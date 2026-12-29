@@ -1364,7 +1364,7 @@ async function convertPdfBuffer(
 ): Promise<FileConvertResult> {
   const maps = loadFontMaps();
   const pageRuns: PdfTextRun[][] = [];
-  let pageCount = 0;
+  let pageCount: number;
 
   let pdf: Awaited<ReturnType<typeof getDocumentProxy>> | null = null;
   try {

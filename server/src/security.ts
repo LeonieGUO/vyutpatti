@@ -18,7 +18,7 @@ export function resolveBindHost(env: NodeJS.ProcessEnv = process.env): string {
   if (explicit) return explicit;
   const allowLan = (env.VYUTPATTI_ALLOW_LAN || '').trim().toLowerCase();
   if (allowLan === '1' || allowLan === 'true') return '0.0.0.0';
-  if (Boolean(env.K_SERVICE?.trim())) return '0.0.0.0';
+  if (env.K_SERVICE?.trim()) return '0.0.0.0';
   return '127.0.0.1';
 }
 
@@ -164,7 +164,7 @@ export function createCsrfOriginGuardMiddleware(
         return;
       }
     } else if (referer && referer.trim()) {
-      let refererOrigin = '';
+      let refererOrigin: string;
       try {
         refererOrigin = new URL(referer).origin;
       } catch {
@@ -209,7 +209,7 @@ export function createLanAuthRequirementMiddleware(
       next();
       return;
     }
-    if (Boolean(env.K_SERVICE?.trim())) {
+    if (env.K_SERVICE?.trim()) {
       next();
       return;
     }
@@ -239,7 +239,7 @@ export function createLanAuthRequirementMiddleware(
  */
 export function createLocalHostAdminMiddleware(env: NodeJS.ProcessEnv = process.env) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    if (Boolean(env.K_SERVICE?.trim())) {
+    if (env.K_SERVICE?.trim()) {
       res.status(403).json({ error: '雲端容器模式不允許執行本機系統管理操作。' });
       return;
     }

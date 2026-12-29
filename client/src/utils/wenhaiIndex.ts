@@ -284,7 +284,7 @@ export function lookupWenhaiByChar(store: WenhaiStore, raw: string): WenhaiQuery
 
   // Also support U+17000 / 17000 hex codepoint
   const hexMatch = trimmed.match(/^(?:U\+)?(1[78][0-9A-Fa-f]{3})$/i);
-  let targetChar = '';
+  let targetChar: string;
   if (hexMatch) {
     const cp = Number.parseInt(hexMatch[1], 16);
     targetChar = String.fromCodePoint(cp);
@@ -388,8 +388,8 @@ export function lookupWenhaiByRef(store: WenhaiStore, raw: string): WenhaiQueryR
 
   const rest = trimmed.slice(1).toUpperCase();
   // Support L56A / L56B shorthand as well as L56.1 / L56.16 / L56.161
-  let folioNum = '';
-  let half = '';
+  let folioNum: string;
+  let half: string;
   let colStr = '';
   let posStr = '';
 

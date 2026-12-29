@@ -172,7 +172,7 @@ export function SettingsModal({
     setDirError('');
     setCustomDataDir('');
     void reloadStorageInfo();
-  }, [open, settings]);
+  }, [open, settings, lang]);
 
   const handleSwitchDir = async (targetDir: string) => {
     const cleanTarget = targetDir.trim();

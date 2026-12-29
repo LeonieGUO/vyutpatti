@@ -880,7 +880,7 @@ export async function extractWordToAcademicMarkdown(
   totalPages?: number;
 }> {
   const lower = filename.toLowerCase();
-  let markdown = '';
+  let markdown: string;
   let footnoteCount: number | undefined;
   let endnoteCount: number | undefined;
   let totalPages: number | undefined;

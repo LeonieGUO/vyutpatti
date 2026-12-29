@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency frontend unit test runner:
- * Bundles TypeScript client/shared utility test targets into a temporary ESM directory
+ * Zero-dependency frontend unit & React SSR component test runner:
+ * Bundles TypeScript/TSX client & shared test targets into a temporary ESM directory
  * using Vite's bundled `esbuild`, then executes `node --test` on `client/tests/*.test.mjs`.
  */
 
@@ -28,10 +28,18 @@ const TARGETS = [
   ['client/src/utils/tangutCorpusTier.ts', 'tangutCorpusTier.mjs'],
 ];
 
+const REACT_SSR_HARNESS_SOURCE = `
+export { createElement } from 'react';
+export { renderToStaticMarkup } from 'react-dom/server';
+export { I18nProvider } from './src/i18n';
+export { TangutCorpusTierBadge, TangutCorpusTierNotice } from './src/components/TangutCorpusTierBadge';
+export { TangutBuddhistEntryCard } from './src/components/TangutBuddhistLexiconPanel';
+`;
+
 async function main() {
   try {
-    await Promise.all(
-      TARGETS.map(([entryRel, outName]) =>
+    await Promise.all([
+      ...TARGETS.map(([entryRel, outName]) =>
         esbuild.build({
           entryPoints: [path.join(REPO_ROOT, entryRel)],
           outfile: path.join(TMP_DIR, outName),
@@ -41,7 +49,23 @@ async function main() {
           target: ['node22'],
         }),
       ),
-    );
+      esbuild.build({
+        stdin: {
+          contents: REACT_SSR_HARNESS_SOURCE,
+          resolveDir: CLIENT_DIR,
+          loader: 'tsx',
+        },
+        outfile: path.join(TMP_DIR, 'reactComponentsSsr.mjs'),
+        bundle: true,
+        format: 'esm',
+        platform: 'node',
+        target: ['node22'],
+        jsx: 'automatic',
+        banner: {
+          js: 'import { createRequire as __createRequire } from "node:module"; const require = __createRequire(import.meta.url);',
+        },
+      }),
+    ]);
 
     const testFiles = fs
       .readdirSync(path.join(CLIENT_DIR, 'tests'))
