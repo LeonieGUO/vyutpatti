@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { PROJECT_STATS, formatStatCount } from '../generated/projectStats';
 import {
   BookOpen,
   CheckCircle2,
@@ -2059,8 +2060,8 @@ export function TangutLexiconLookupView({
           </div>
           <p className="text-[12px] m-0" style={{ color: 'var(--text-muted)' }}>
             {t(
-              '一站整合韓小忙《西夏文詞典》（含全 8 冊 4,872 頁原書掃描頁）、李範文《簡明夏漢字典》（730 頁原書掃描頁）、西夏語佛教詞彙庫（2,162 佛教術語與漢藏梵對譯）、Verbinator 動詞檢索（831 動詞多維剖析）、手寫查字、《文海》查字與反切鏈、西夏韻圖，以及語法規則與全語料庫對齊例句。',
-              'Integrates Han Xiaomang’s Tangut Dictionary (4,872 scans), Li Fanwen’s Dictionary (730 scans), Tangut Buddhist Lexicon (2,162), Tangut Verbinator (831 verbs), Handwriting Lookup, Wenhai Facsimile & Fanqie Chains, Tangut Rhyme Chart, grammar rules & corpus examples.',
+              `一站整合韓小忙《西夏文詞典》（含全 8 冊 4,872 頁原書掃描頁）、李範文《簡明夏漢字典》（730 頁原書掃描頁）、西夏語佛教詞彙庫（${formatStatCount(PROJECT_STATS.counts.buddhistEntries)} 佛教術語與漢藏梵對譯）、Verbinator 動詞檢索（${formatStatCount(PROJECT_STATS.counts.verbEntries)} 動詞多維剖析）、手寫查字、《文海》查字與反切鏈、西夏韻圖，以及語法規則與全語料庫對齊例句。`,
+              `Integrates Han Xiaomang’s Tangut Dictionary (4,872 scans), Li Fanwen’s Dictionary (730 scans), Tangut Buddhist Lexicon (${formatStatCount(PROJECT_STATS.counts.buddhistEntries)}), Tangut Verbinator (${formatStatCount(PROJECT_STATS.counts.verbEntries)} verbs), Handwriting Lookup, Wenhai Facsimile & Fanqie Chains, Tangut Rhyme Chart, grammar rules & corpus examples.`,
             )}
           </p>
         </div>
