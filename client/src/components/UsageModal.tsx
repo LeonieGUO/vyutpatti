@@ -315,7 +315,7 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
             </div>
           ) : !summary ? (
             <div className="py-12 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-              正在載入用量統計…
+              {t('正在載入用量統計…', 'Loading usage statistics…')}
             </div>
           ) : (
             <>
@@ -332,7 +332,7 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
                     <div className="flex items-center gap-2">
                       <Cpu className="w-4 h-4" style={{ color: '#34d399' }} />
                       <h3 className="text-xs font-bold tracking-wider m-0" style={{ color: 'var(--text-primary)' }}>
-                        目前啟用介面：{summary.activeProvider.label}
+                        {t('目前啟用介面：', 'Active Provider: ')}{summary.activeProvider.label}
                       </h3>
                       <span
                         className="px-2 py-0.5 rounded-full font-mono text-[10.5px]"
@@ -349,7 +349,9 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
                           color: summary.activeProvider.configured ? '#6ee7b7' : '#fcd34d',
                         }}
                       >
-                        {summary.activeProvider.configured ? '已配置金鑰' : '尚未設定金鑰'}
+                        {summary.activeProvider.configured
+                          ? t('已配置金鑰', 'Key Configured')
+                          : t('尚未設定金鑰', 'No Key Set')}
                       </span>
                     </div>
                     {summary.webdav?.enabled && (
@@ -357,14 +359,16 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
                         className="text-[10.5px] px-2 py-0.5 rounded-full"
                         style={{ backgroundColor: 'rgba(56, 189, 248, 0.14)', color: '#7dd3fc' }}
                       >
-                        WebDAV 同步已啟用{summary.webdav.lastSyncAt ? ` · ${new Date(summary.webdav.lastSyncAt).toLocaleDateString()}` : ''}
+                        {t('WebDAV 同步已啟用', 'WebDAV Sync Active')}{summary.webdav.lastSyncAt ? ` · ${new Date(summary.webdav.lastSyncAt).toLocaleDateString()}` : ''}
                       </span>
                     )}
                   </div>
 
                   {/* Quick China & Global Billing Console Links */}
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span style={{ color: 'var(--text-muted)' }}>中國大陸／國內 API 帳單與額度直達：</span>
+                    <span style={{ color: 'var(--text-muted)' }}>
+                      {t('中國大陸／國內 API 帳單與額度直達：', 'Provider Billing & Quota Consoles:')}
+                    </span>
                     {summary.activeProvider.presets
                       .filter((p) => p.region === 'china' && p.consoleUrl)
                       .map((p) => (
@@ -406,7 +410,7 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
                               {row.label.replace(/（.*?）/g, '')}
                             </div>
                             <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
-                              本月 {row.calls} 次呼叫 · {fmtNum(row.totalTokens)} tokens
+                              {t(`本月 ${row.calls} 次呼叫`, `${row.calls} calls this month`)} · {fmtNum(row.totalTokens)} tokens
                             </div>
                           </div>
                           <div className="text-right font-mono text-[11px] shrink-0" style={{ color: '#6ee7b7' }}>

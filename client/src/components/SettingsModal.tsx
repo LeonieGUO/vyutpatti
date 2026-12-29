@@ -1300,24 +1300,24 @@ export function SettingsModal({
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
-                  { id: 'obsidian', label: '曜石流金 (VākBod)', bg: '#09090b', fg: '#e7c98a' },
-                  { id: 'ivory', label: '宣紙象牙', bg: '#f7f4ee', fg: '#211d18' },
-                  { id: 'sepia', label: '古籍羊皮', bg: '#efe6d5', fg: '#2c2319' },
+                  { id: 'obsidian', label: t('曜石流金 (VākBod)', 'Obsidian Gold'), bg: '#09090b', fg: '#e7c98a' },
+                  { id: 'ivory', label: t('宣紙象牙', 'Ivory Paper'), bg: '#f7f4ee', fg: '#211d18' },
+                  { id: 'sepia', label: t('古籍羊皮', 'Archival Sepia'), bg: '#efe6d5', fg: '#2c2319' },
                 ] as const
-              ).map((t) => (
+              ).map((item) => (
                 <button
-                  key={t.id}
+                  key={item.id}
                   type="button"
-                  onClick={() => setTheme(t.id)}
+                  onClick={() => setTheme(item.id)}
                   className="flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-medium cursor-pointer"
                   style={{
-                    backgroundColor: t.bg,
-                    color: t.fg,
-                    borderColor: theme === t.id ? 'var(--accent)' : 'var(--border-strong)',
-                    boxShadow: theme === t.id ? '0 0 0 2px var(--accent)' : 'none',
+                    backgroundColor: item.bg,
+                    color: item.fg,
+                    borderColor: theme === item.id ? 'var(--accent)' : 'var(--border-strong)',
+                    boxShadow: theme === item.id ? '0 0 0 2px var(--accent)' : 'none',
                   }}
                 >
-                  {t.label}
+                  {item.label}
                 </button>
               ))}
             </div>
@@ -1325,7 +1325,7 @@ export function SettingsModal({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <div className="flex justify-between text-xs mb-1">
-                  <span style={{ color: 'var(--text-secondary)' }}>正文字體大小</span>
+                  <span style={{ color: 'var(--text-secondary)' }}>{t('正文字體大小', 'Body Font Size')}</span>
                   <span className="font-mono" style={{ color: 'var(--text-primary)' }}>
                     {fontSize}px
                   </span>
@@ -1342,7 +1342,7 @@ export function SettingsModal({
               </div>
               <div>
                 <div className="flex justify-between text-xs mb-1">
-                  <span style={{ color: 'var(--text-secondary)' }}>段落行高</span>
+                  <span style={{ color: 'var(--text-secondary)' }}>{t('段落行高', 'Line Height')}</span>
                   <span className="font-mono" style={{ color: 'var(--text-primary)' }}>
                     {lineHeight.toFixed(2)}
                   </span>
@@ -1375,11 +1375,11 @@ export function SettingsModal({
 
             {(
               [
-                { key: 'latin', label: '拉丁 / IAST 梵文轉寫字體' },
-                { key: 'cjk', label: '繁體中文正文字體' },
-                { key: 'devanagari', label: '梵文天城體 (Devanagari)' },
-                { key: 'tibetan', label: '古典藏文字體 (Tibetan)' },
-                { key: 'tangut', label: '西夏文字體 (Tangut)' },
+                { key: 'latin', label: t('拉丁 / IAST 梵文轉寫字體', 'Latin / IAST Transliteration Font') },
+                { key: 'cjk', label: t('繁體中文正文字體', 'Chinese Body Font') },
+                { key: 'devanagari', label: t('梵文天城體 (Devanagari)', 'Sanskrit Devanagari Font') },
+                { key: 'tibetan', label: t('古典藏文字體 (Tibetan)', 'Classical Tibetan Font') },
+                { key: 'tangut', label: t('西夏文字體 (Tangut)', 'Tangut Script Font') },
               ] as const
             ).map((item) => (
               <div key={item.key}>
@@ -1418,20 +1418,20 @@ export function SettingsModal({
                 style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
               >
                 <div className="flex flex-wrap justify-between gap-2">
-                  <span style={{ color: 'var(--text-muted)' }}>本機資料目錄：</span>
+                  <span style={{ color: 'var(--text-muted)' }}>{t('本機資料目錄：', 'Local Data Directory:')}</span>
                   <code className="text-[11px] break-all">{storageInfo.dataDir}</code>
                 </div>
                 <div className="grid grid-cols-3 gap-2 pt-1 text-center">
                   <div className="rounded-lg p-2" style={{ backgroundColor: 'var(--bg-subtle)' }}>
-                    <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>目前總佔用</div>
+                    <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{t('目前總佔用', 'Total Usage')}</div>
                     <div className="font-mono font-semibold mt-0.5">{formatBytes(storageInfo.totalBytes)}</div>
                   </div>
                   <div className="rounded-lg p-2" style={{ backgroundColor: 'var(--bg-subtle)' }}>
-                    <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>純雙語與筆記</div>
+                    <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{t('純雙語與筆記', 'Texts & Notes')}</div>
                     <div className="font-mono font-semibold mt-0.5">{formatBytes(storageInfo.textAndNotesBytes)}</div>
                   </div>
                   <div className="rounded-lg p-2" style={{ backgroundColor: 'var(--bg-subtle)' }}>
-                    <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>原始 PDF ({storageInfo.pdfCount})</div>
+                    <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{t(`原始 PDF (${storageInfo.pdfCount})`, `Source PDFs (${storageInfo.pdfCount})`)}</div>
                     <div className="font-mono font-semibold mt-0.5">{formatBytes(storageInfo.pdfBytes)}</div>
                   </div>
                 </div>
@@ -1500,8 +1500,11 @@ export function SettingsModal({
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>
                       {purging
-                        ? '清理中…'
-                        : `釋放本機空間：刪除 ${storageInfo.completedPdfCount} 份已譯完的原始 PDF`}
+                        ? t('清理中…', 'Purging…')
+                        : t(
+                            `釋放本機空間：刪除 ${storageInfo.completedPdfCount} 份已譯完的原始 PDF`,
+                            `Free Disk Space: Delete ${storageInfo.completedPdfCount} Completed Source PDF(s)`,
+                          )}
                     </span>
                   </button>
                 )}
@@ -1514,7 +1517,7 @@ export function SettingsModal({
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: 'var(--text-primary)' }}>
                       <FolderSync className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-                      一鍵託管整座書庫至 Google Drive / 雲端硬碟
+                      {t('一鍵託管整座書庫至 Google Drive / 雲端硬碟', 'Bind Library to Google Drive / Cloud Storage')}
                     </span>
                     <button
                       type="button"
@@ -1527,7 +1530,7 @@ export function SettingsModal({
                       }}
                     >
                       <RefreshCw className={`w-3 h-3 ${scanningDrives ? 'animate-spin' : ''}`} />
-                      <span>重新掃描</span>
+                      <span>{t('重新掃描', 'Rescan')}</span>
                     </button>
                   </div>
 
