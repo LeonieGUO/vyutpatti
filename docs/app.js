@@ -1276,8 +1276,8 @@
             <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:${tm.bg};color:${tm.color};border:1px solid ${tm.border};">${esc(t(tm.zh, tm.en))}</span>
           </div>
           <div style="display:inline-flex;gap:4px;flex-shrink:0;">
-            <button type="button" class="mini-act" style="color:var(--accent);" onclick="window.VyutpattiWeb.lookup('${escJsAttr(e.a)}')">${esc(t('查辭書', 'Dict'))}</button>
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${escJsAttr(e.a)}', this)">${esc(t('複製', 'Copy'))}</button>
+            <button type="button" class="mini-act" style="color:var(--accent);" data-vaction="lookup" data-varg="${esc(e.a)}">${esc(t('查辭書', 'Dict'))}</button>
+            <button type="button" class="mini-act" data-vaction="copy" data-varg="${esc(e.a)}">${esc(t('複製', 'Copy'))}</button>
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11.5px;font-family:var(--font-mono);">
@@ -1689,8 +1689,8 @@
             <span style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">${cLen}${esc(t('音節', ' syl'))}</span>
           </div>
           <div style="display:inline-flex;gap:4px;flex-shrink:0;">
-            <button type="button" class="mini-act" style="color:var(--accent);" onclick="window.VyutpattiWeb.lookup('${escJsAttr(e.t)}')">${esc(t('查辭書', 'Dict'))}</button>
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${escJsAttr(e.t)}', this)">${esc(t('複製', 'Copy'))}</button>
+            <button type="button" class="mini-act" style="color:var(--accent);" data-vaction="lookup" data-varg="${esc(e.t)}">${esc(t('查辭書', 'Dict'))}</button>
+            <button type="button" class="mini-act" data-vaction="copy" data-varg="${esc(e.t)}">${esc(t('複製', 'Copy'))}</button>
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;font-family:var(--font-mono);">
@@ -6621,9 +6621,39 @@
     }
   }
 
+  // Unified document-level event delegation dispatcher for `[data-vaction]` controls
+  document.addEventListener('click', function (ev) {
+    const el = ev.target && ev.target.closest ? ev.target.closest('[data-vaction]') : null;
+    if (!el || !window.VyutpattiWeb) return;
+    const action = el.getAttribute('data-vaction');
+    if (!action || typeof window.VyutpattiWeb[action] !== 'function') return;
+    const arg1 = el.getAttribute('data-varg');
+    const arg2 = el.getAttribute('data-varg2');
+    if (action === 'copy') {
+      window.VyutpattiWeb.copy(arg1 || '', el);
+    } else if (arg2 !== null) {
+      window.VyutpattiWeb[action](arg1, arg2);
+    } else if (arg1 !== null) {
+      window.VyutpattiWeb[action](arg1);
+    } else {
+      window.VyutpattiWeb[action]();
+    }
+  });
+
   window.addEventListener('hashchange', routeFromHash);
   window.addEventListener('DOMContentLoaded', function () {
     initSynthUi();
     routeFromHash();
+  });
+  window.addEventListener('load', function () {
+    if (
+      typeof navigator !== 'undefined' &&
+      'serviceWorker' in navigator &&
+      (window.location.protocol === 'https:' || window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')
+    ) {
+      navigator.serviceWorker.register('./sw.js').catch(function () {
+        // Offline cache is optional progressive enhancement
+      });
+    }
   });
 })();

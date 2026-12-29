@@ -47,12 +47,15 @@ jobs:
       - name: Validate online web workbench (docs/)
         run: |
           node --check docs/app.js
+          node --check docs/sw.js
           node -e '
             const fs = require("fs");
             const required = [
               "docs/index.html",
               "docs/styles.css",
               "docs/app.js",
+              "docs/sw.js",
+              "docs/manifest.webmanifest",
               "docs/tangut-lexicon-core.js",
               "docs/fonts/Tangut_N4694_V17.woff2",
               "docs/fonts/Qomolangma-Betsu.woff2",
