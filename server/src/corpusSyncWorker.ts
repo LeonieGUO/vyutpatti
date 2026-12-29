@@ -298,6 +298,11 @@ function runWorkerSync(payload: WorkerPayload): void {
       setMeta.run('mtimeMs', String(payload.mtimeMs));
       setMeta.run('size', String(payload.size));
       db.exec('COMMIT');
+      try {
+        db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+      } catch {
+        // ignore checkpoint error if reader holds lock
+      }
       parentPort?.postMessage({
         ok: true,
         mtimeMs: payload.mtimeMs,

@@ -199,10 +199,98 @@ interface MemoryHandle {
 
 let activeSqlite: SqliteHandle | null = null;
 let activeMemory: MemoryHandle | null = null;
+let lastPrunedDbPath = '';
+
+function getTempRoots(): string[] {
+  const roots = [path.resolve(os.tmpdir())];
+  try {
+    const real = fs.realpathSync(os.tmpdir());
+    if (!roots.includes(real)) roots.push(real);
+  } catch {
+    // ignore
+  }
+  return roots;
+}
+
+function isInsideTempDir(targetPath: string): boolean {
+  const resolved = path.resolve(targetPath);
+  const candidates = [resolved];
+  try {
+    const realDir = fs.realpathSync(path.dirname(resolved));
+    candidates.push(path.join(realDir, path.basename(resolved)));
+  } catch {
+    // ignore
+  }
+  const roots = getTempRoots();
+  return candidates.some((cand) =>
+    roots.some((root) => cand === root || cand.startsWith(root + path.sep)),
+  );
+}
+
+export function pruneStaleSqliteIndexFiles(
+  keepPath: string,
+  opts?: {
+    baseDir?: string;
+    prefix?: string;
+    suffix?: string;
+    maxAgeMs?: number;
+  },
+): number {
+  const baseDir = opts?.baseDir || path.join(os.tmpdir(), 'vyutpatti-sqlite-index');
+  const prefix = opts?.prefix ?? 'corpus_';
+  const suffix = opts?.suffix ?? '.sqlite';
+  const maxAgeMs = opts?.maxAgeMs ?? 10 * 60 * 1000;
+  const keepName = path.basename(keepPath);
+  const cutoffMs = Date.now() - maxAgeMs;
+  let removed = 0;
+
+  let entries: string[];
+  try {
+    entries = fs.readdirSync(baseDir);
+  } catch {
+    return 0;
+  }
+
+  for (const name of entries) {
+    if (name === keepName) continue;
+    if (!name.startsWith(prefix) || !name.endsWith(suffix)) continue;
+    const fullPath = path.join(baseDir, name);
+    try {
+      let newestMtime = fs.statSync(fullPath).mtimeMs;
+      for (const sidecar of [`${fullPath}-wal`, `${fullPath}-shm`]) {
+        try {
+          const st = fs.statSync(sidecar);
+          if (st.mtimeMs > newestMtime) newestMtime = st.mtimeMs;
+        } catch {
+          // ignore missing sidecar
+        }
+      }
+      if (newestMtime > cutoffMs) continue;
+      for (const target of [fullPath, `${fullPath}-wal`, `${fullPath}-shm`]) {
+        try {
+          if (fs.existsSync(target)) fs.unlinkSync(target);
+        } catch {
+          // ignore in-use or race condition
+        }
+      }
+      removed += 1;
+    } catch {
+      // ignore unreadable entry
+    }
+  }
+  return removed;
+}
 
 function computeLocalDbPath(jsonPath: string): string {
-  const hash = createHash('sha256').update(path.resolve(jsonPath)).digest('hex').slice(0, 16);
+  const resolved = path.resolve(jsonPath);
   const baseDir = path.join(os.tmpdir(), 'vyutpatti-sqlite-index');
+  const resolvedBase = path.resolve(baseDir);
+  // Keep temp/test corpus indexes co-located inside their own temp directory so test teardown
+  // automatically deletes `.sqlite` / `-wal` / `-shm` without leaking into shared tmpdir.
+  if (isInsideTempDir(resolved) && !resolved.startsWith(resolvedBase + path.sep)) {
+    return path.join(path.dirname(resolved), '.vyutpatti_corpus_index.sqlite');
+  }
+  const hash = createHash('sha256').update(resolved).digest('hex').slice(0, 16);
   fs.mkdirSync(baseDir, { recursive: true });
   return path.join(baseDir, `corpus_${hash}.sqlite`);
 }
@@ -477,6 +565,11 @@ function prepareWriteStatements(db: SqliteDatabase) {
 export function closeCorpusStore(): void {
   if (!activeSqlite) return;
   try {
+    try {
+      activeSqlite.db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+    } catch {
+      // ignore checkpoint error on read-only or busy db
+    }
     activeSqlite.db.close();
   } catch {
     // ignore close error
@@ -501,6 +594,10 @@ function ensureSqliteHandle(jsonPath: string): SqliteHandle | null {
 
   if (!activeSqlite) {
     const dbPath = computeLocalDbPath(resolvedJson);
+    if (!isInsideTempDir(resolvedJson) && lastPrunedDbPath !== dbPath) {
+      lastPrunedDbPath = dbPath;
+      pruneStaleSqliteIndexFiles(dbPath, { prefix: 'corpus_', suffix: '.sqlite' });
+    }
     const db = new Ctor(dbPath);
     initSqliteSchema(db);
     const metaMtime = Number(
@@ -523,7 +620,7 @@ function ensureSqliteHandle(jsonPath: string): SqliteHandle | null {
   }
 
   const nowMs = Date.now();
-  const isTempTestFile = resolvedJson.startsWith(os.tmpdir());
+  const isTempTestFile = isInsideTempDir(resolvedJson);
   const statCacheTtlMs = isTempTestFile ? 0 : process.env.K_SERVICE ? 15000 : 10000;
   if (
     statCacheTtlMs > 0 &&
@@ -626,6 +723,11 @@ function ensureSqliteHandle(jsonPath: string): SqliteHandle | null {
       setMeta.run('mtimeMs', String(stamp.mtimeMs));
       setMeta.run('size', String(stamp.size));
       db.exec('COMMIT');
+      try {
+        db.exec('PRAGMA wal_checkpoint(PASSIVE);');
+      } catch {
+        // ignore passive checkpoint errors
+      }
       activeSqlite.syncedMtimeMs = stamp.mtimeMs;
       activeSqlite.syncedSize = stamp.size;
       activeSqlite.exactLangOnly = null;
