@@ -135,6 +135,25 @@
   font-display: swap;
 }
 
+/* IPA, Phonetic Extensions, Combining Diacritics & Sinological Dot (ꞏ U+A78F) via bundled CharisSIL */
+@font-face {
+  font-family: "VyutpattiIPA";
+  src: url("/fonts/CharisSIL-Regular.woff2") format("woff2");
+  unicode-range: U+0250-02FF, U+0300-036F, U+1D00-1EFF, U+2070-209F, U+A720-A7FF;
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "VyutpattiIPA";
+  src: url("/fonts/CharisSIL-Italic.woff2") format("woff2");
+  unicode-range: U+0250-02FF, U+0300-036F, U+1D00-1EFF, U+2070-209F, U+A720-A7FF;
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
 /* =========================================================================
    VākBod Replicated Hero Typography (Ume Calligraphy + Cormorant Garamond)
    ========================================================================= */
@@ -437,10 +456,10 @@
 }
 
 :root {
-  --font-display: "VyutpattiCJKExt", "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
-  --font-editorial: "VyutpattiCJKExt", "Cormorant Garamond", "Baskerville", "Georgia", "Noto Serif TC", "Songti TC", serif;
-  --font-ui: "VyutpattiCJKExt", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
-  --font-mono: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-display: "VyutpattiIPA", "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+  --font-editorial: "VyutpattiIPA", "VyutpattiCJKExt", "Cormorant Garamond", "Baskerville", "Georgia", "Noto Serif TC", "Songti TC", serif;
+  --font-ui: "VyutpattiIPA", "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+  --font-mono: "VyutpattiIPA", "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-source-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", "Gentium Plus", "Cormorant Garamond", "Tiro Devanagari Sanskrit", "Noto Serif Devanagari", "Kailasa", "Noto Serif TC", Georgia, serif;
   --font-zh-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Noto Serif TC", "Songti TC", "CharisSIL", "Gentium Plus", "Tiro Devanagari Sanskrit", "Kailasa", serif;
   --reader-font-size: 17px;
