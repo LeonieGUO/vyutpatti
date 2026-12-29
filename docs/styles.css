@@ -56,6 +56,23 @@
   font-style: italic;
   font-display: swap;
 }
+/* IPA, Phonetic Extensions, Combining Diacritics & Sinological Dot (ꞏ U+A78F) via bundled CharisSIL */
+@font-face {
+  font-family: "VyutpattiIPA";
+  src: url("./fonts/CharisSIL-Regular.woff2") format("woff2");
+  unicode-range: U+0250-02FF, U+0300-036F, U+1D00-1EFF, U+2070-209F, U+A720-A7FF;
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "VyutpattiIPA";
+  src: url("./fonts/CharisSIL-Italic.woff2") format("woff2");
+  unicode-range: U+0250-02FF, U+0300-036F, U+1D00-1EFF, U+2070-209F, U+A720-A7FF;
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
 @font-face {
   font-family: "TangutN4694";
   src: url("./fonts/Tangut_N4694_V17.woff2") format("woff2");
@@ -90,7 +107,9 @@
 :root {
   --font-source-stack: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", "Cormorant Garamond", "TiroDevanagari", "Kailasa", "Microsoft Himalaya", "QomolangmaUme", "Noto Serif TC", Georgia, serif;
   --font-zh-stack: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Noto Serif TC", "Songti TC", "CharisSIL", "TiroDevanagari", "Kailasa", "QomolangmaUme", serif;
-  --font-mono-philology: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono-philology: "VyutpattiIPA", "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: var(--font-mono-philology);
+  --font-sans: "VyutpattiIPA", "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Noto Serif Tibetan", sans-serif;
 }
 
 :root,
@@ -282,7 +301,7 @@ body {
   min-height: 100vh;
   background-color: var(--bg-app);
   color: var(--text-primary);
-  font-family: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Noto Serif Tibetan", sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   line-height: 1.65;
@@ -2064,15 +2083,19 @@ pre {
   border-radius: 7px;
   background: var(--accent-soft);
   border: 1px solid var(--border-accent);
+  font-family: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", "VyutpattiCJKExt", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
   font-size: 11px;
   color: var(--text-secondary);
   line-height: 1.45;
 }
 .cat-desc {
   margin: 5px 0 2px;
-  font-size: 11.5px;
+  font-family: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", "VyutpattiCJKExt", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+  font-size: 12px;
   color: var(--text-secondary);
-  line-height: 1.55;
+  line-height: 1.6;
+  white-space: pre-line;
+  word-break: break-word;
 }
 .cat-src-badge {
   padding: 1px 6px;
