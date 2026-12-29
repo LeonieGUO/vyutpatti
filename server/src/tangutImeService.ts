@@ -174,10 +174,10 @@ function loadWebCharsGloss(): Map<string, { en: string; cn: string }> {
   if (cachedWebCharsGloss !== undefined && cachedWebCharsGloss !== null) return cachedWebCharsGloss;
   const map = new Map<string, { en: string; cn: string }>();
   const candidates = [
-    path.resolve(__dirname, '../../client/public/webdata/tangut_chars.json'),
     path.resolve(__dirname, '../../docs/webdata/tangut_chars.json'),
-    path.resolve(process.cwd(), 'client/public/webdata/tangut_chars.json'),
+    path.resolve(__dirname, '../../client/dist/webdata/tangut_chars.json'),
     path.resolve(process.cwd(), 'docs/webdata/tangut_chars.json'),
+    path.resolve(process.cwd(), 'client/dist/webdata/tangut_chars.json'),
   ];
   for (const p of candidates) {
     if (fs.existsSync(p)) {

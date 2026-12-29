@@ -8,6 +8,16 @@
 (function () {
   'use strict';
 
+  /* @generated-project-stats:start */
+  const PROJECT_STATS = {"dataVer":"7785adcfca","counts":{"hanEntries":25209,"radicals":742,"charEntries":6175,"wordEntries":19932,"buddhistEntries":2162,"buddhistWithTibetan":1644,"buddhistWithSanskrit":764,"verbEntries":831,"wenhaiEntries":3070,"catalogBaseEntries":19974,"catalogExtraEntries":7084,"catalogTotalEntries":27058,"juyongguanGlossEntries":177,"juyongguanParallelEntries":264,"tinbreakerEntries":0,"suijinEntries":116,"leilinEntries":2985,"ezang15Entries":69},"hashes":{"tangut_chars.json":"24887f1cdb","tangut_words.json":"e879dac09a","han_index.json":"447d9b48b0","tangut_radicals.json":"3901973656","font_maps.json":"b18dde2dc6","juyongguan_corpus.json":"427daf8619","tinbreaker_corpus.json":"5450c6bcfe","wenhai_index.json":"bad18d4894","suijin_ancient_book.json":"d0f2413961","leilin_ancient_book.json":"4579549fd2","ezang15_ancient_book.json":"02c851147f","tangut_catalog_2024.json":"a58b20dad8","tangut_catalog_extra.json.gz":"eb2586c1df","tangut_verb_dictionary.json":"1236740360","tangut_buddhist_lexicon.json":"2e68e7c10b","tangut_buddhist_fewshot_bank.json":"d7c2c59e6c","tangut_philology_ext.json.gz":"74b7464705","tangut_cangjie.json.gz":"e9e27a65bb","reader_ma_2025.json":"cdcf9bf922","mkpoli/tangut-strokes.json.gz":"9978fe926c","mkpoli/tangut-wenhai.json.gz":"0b770ad386","mkpoli/tangut-rhymes.json.gz":"0fb0c40e31","mkpoli/tangut-gong-rhymes.json":"bf68459786","mkpoli/tangut-chinese-rhymes.json":"43536d7436","mkpoli/tangut-tibetan-rhymes.json":"cc69476975"}};
+  const DATA_VER = PROJECT_STATS.dataVer;
+  function webdataUrl(relPath) {
+    const clean = String(relPath || '').replace(/^\.\//, '').replace(/^\/+/, '').replace(/^webdata\//, '');
+    const ver = (PROJECT_STATS.hashes && PROJECT_STATS.hashes[clean]) || DATA_VER;
+    return './webdata/' + clean + '?v=' + ver;
+  }
+  /* @generated-project-stats:end */
+
   const STATE = {
     view: 'home', // 'home' | 'reader' | 'lexicon' | 'ime' | 'converter' | 'corpus' | 'catalog'
     lexMode: 'general', // 'general' | 'radical' | 'similar' | 'chinese' | 'wenhai'
@@ -419,7 +429,7 @@
   /* -------------------- Lazy Data Loaders -------------------- */
   async function loadChars() {
     if (STATE.cache.chars) return STATE.cache.chars;
-    const res = await fetch('./webdata/tangut_chars.json?v=20261226a');
+    const res = await fetch(webdataUrl('tangut_chars.json'));
     if (!res.ok) throw new Error('Failed to load tangut_chars.json');
     const raw = await res.json();
     // [ch, lfw, four, gx, ghc, sea, hom, en, cn]
@@ -450,7 +460,7 @@
 
   async function loadWords() {
     if (STATE.cache.words) return STATE.cache.words;
-    const res = await fetch('./webdata/tangut_words.json?v=20261229c');
+    const res = await fetch(webdataUrl('tangut_words.json'));
     if (!res.ok) throw new Error('Failed to load tangut_words.json');
     const raw = await res.json();
     // [word, gx, ghc, en, cn]
@@ -470,7 +480,7 @@
 
   async function loadFontMaps() {
     if (STATE.cache.fontMaps) return STATE.cache.fontMaps;
-    const res = await fetch('./webdata/font_maps.json');
+    const res = await fetch(webdataUrl('font_maps.json'));
     if (!res.ok) throw new Error('Failed to load font_maps.json');
     STATE.cache.fontMaps = await res.json();
     return STATE.cache.fontMaps;
@@ -478,7 +488,7 @@
 
   async function loadHanIndex() {
     if (STATE.cache.hanIndex) return STATE.cache.hanIndex;
-    const res = await fetch('./webdata/han_index.json?v=20261225b');
+    const res = await fetch(webdataUrl('han_index.json'));
     if (!res.ok) throw new Error('Failed to load han_index.json');
     const raw = await res.json();
     // [hw, type(0=head,1=comp), reading, gong, kls, four, strokes, ctrans, gsum, radical, sid]
@@ -511,14 +521,12 @@
 
   async function loadRadicals() {
     if (STATE.cache.radicals) return STATE.cache.radicals;
-    const res = await fetch('./webdata/tangut_radicals.json');
+    const res = await fetch(webdataUrl('tangut_radicals.json'));
     if (!res.ok) throw new Error('Failed to load tangut_radicals.json');
     // [radChar, total, left, right, top]
     STATE.cache.radicals = await res.json();
     return STATE.cache.radicals;
   }
-
-  const DATA_VER = '202612252240';
 
   async function loadDictShard(sid) {
     if (STATE.cache.shards.has(sid)) return STATE.cache.shards.get(sid);
@@ -610,7 +618,7 @@
 
   async function loadCorpus() {
     if (STATE.cache.corpus) return STATE.cache.corpus;
-    const res = await fetch('./webdata/juyongguan_corpus.json?v=20261220b');
+    const res = await fetch(webdataUrl('juyongguan_corpus.json'));
     if (!res.ok) throw new Error('Failed to load juyongguan_corpus.json');
     const data = await res.json();
     if (data && Array.isArray(data.gloss)) {
@@ -622,7 +630,7 @@
 
   async function loadTinbreakerCorpus() {
     if (STATE.cache.tinbreaker) return STATE.cache.tinbreaker;
-    const res = await fetch('./webdata/tinbreaker_corpus.json?v=20261221a');
+    const res = await fetch(webdataUrl('tinbreaker_corpus.json'));
     if (!res.ok) throw new Error('Failed to load tinbreaker_corpus.json');
     STATE.cache.tinbreaker = await res.json();
     return STATE.cache.tinbreaker;
@@ -652,7 +660,7 @@
 
   async function loadWenhai() {
     if (STATE.cache.wenhai) return STATE.cache.wenhai;
-    const res = await fetch('./webdata/wenhai_index.json?v=20261219e');
+    const res = await fetch(webdataUrl('wenhai_index.json'));
     if (!res.ok) throw new Error('Failed to load wenhai_index.json');
     const raw = await res.json();
     const byChar = new Map();
@@ -728,9 +736,9 @@
   }
 
   const ANCIENT_BOOK_CATALOG = [
-    { id: 'suijin', labelZh: '《碎金》（新集碎金置掌文）(116)', labelEn: 'Suijin · Woodblock (116)', url: './webdata/suijin_ancient_book.json?v=20261221a' },
-    { id: 'leilin', labelZh: '《類林》（卷二至卷十）(2,985)', labelEn: 'Leilin · Woodblock (Vols. 2–10 · 2,985)', url: './webdata/leilin_ancient_book.json?v=20261224b' },
-    { id: 'ezang15', labelZh: '《俄藏15·大般若波羅蜜多經》(69)', labelEn: 'Ezang 15 · Mahāprajñāpāramitā (69)', url: './webdata/ezang15_ancient_book.json?v=20261224a' },
+    { id: 'suijin', labelZh: '《碎金》（新集碎金置掌文）(116)', labelEn: 'Suijin · Woodblock (116)', url: webdataUrl('suijin_ancient_book.json') },
+    { id: 'leilin', labelZh: '《類林》（卷二至卷十）(2,985)', labelEn: 'Leilin · Woodblock (Vols. 2–10 · 2,985)', url: webdataUrl('leilin_ancient_book.json') },
+    { id: 'ezang15', labelZh: '《俄藏15·大般若波羅蜜多經》(69)', labelEn: 'Ezang 15 · Mahāprajñāpāramitā (69)', url: webdataUrl('ezang15_ancient_book.json') },
   ];
 
   async function loadAncientBook(bookId) {
@@ -789,8 +797,8 @@
   async function loadCatalog() {
     if (STATE.cache.catalog) return STATE.cache.catalog;
     const [res2024, extra] = await Promise.all([
-      fetch('./webdata/tangut_catalog_2024.json'),
-      fetchGzJson('./webdata/tangut_catalog_extra.json.gz?v=20261221a').catch(() => null),
+      fetch(webdataUrl('tangut_catalog_2024.json')),
+      fetchGzJson(webdataUrl('tangut_catalog_extra.json.gz')).catch(() => null),
     ]);
     if (!res2024.ok) throw new Error('Failed to load tangut_catalog_2024.json');
     const raw = await res2024.json();
@@ -1091,7 +1099,7 @@
   async function loadVerbDict() {
     if (STATE.cache.verbs) return STATE.cache.verbs;
     try {
-      const res = await fetch('./webdata/tangut_verb_dictionary.json?v=20261229b');
+      const res = await fetch(webdataUrl('tangut_verb_dictionary.json'));
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const raw = await res.json();
       const entries = Array.isArray(raw.entries) ? raw.entries : [];
@@ -1522,7 +1530,7 @@
   async function loadBuddhistLexicon() {
     if (STATE.cache.buddhist) return STATE.cache.buddhist;
     try {
-      const res = await fetch('./webdata/tangut_buddhist_lexicon.json?v=20261229c');
+      const res = await fetch(webdataUrl('tangut_buddhist_lexicon.json'));
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const raw = await res.json();
       const entries = Array.isArray(raw.entries) ? raw.entries : [];
@@ -1801,7 +1809,7 @@
   async function loadPhilologyExt() {
     if (STATE.cache.philExt) return STATE.cache.philExt;
     try {
-      const raw = await fetchGzJson('./webdata/tangut_philology_ext.json.gz?v=20261229c');
+      const raw = await fetchGzJson(webdataUrl('tangut_philology_ext.json.gz'));
       const byChar = new Map();
       const byId = new Map();
       const byCangjie = new Map();
@@ -1900,7 +1908,7 @@
   async function loadCangjieTable() {
     if (STATE.cache.cangjie) return STATE.cache.cangjie;
     try {
-      const raw = await fetchGzJson('./webdata/tangut_cangjie.json.gz?v=20261222b');
+      const raw = await fetchGzJson(webdataUrl('tangut_cangjie.json.gz'));
       const pairs = Array.isArray(raw && raw.pairs) ? raw.pairs : [];
       const roots = (raw && raw.roots) || {};
       const byChar = new Map();
@@ -2693,7 +2701,7 @@
       if (!rawQ) {
         outEl.innerHTML = `
           <div class="empty-state">
-            <p style="margin:0 0 12px;color:var(--text-secondary);">${esc(t('輸入任意繁體或簡體漢字詞義（如：佛、智慧、勝幢、口訣、消、遺），直接反查韓小忙《西夏文詞典》與 19,932 複音詞：', 'Enter any Traditional or Simplified Chinese meaning to jump directly to matching Tangut glyphs & compounds:'))}</p>
+            <p style="margin:0 0 12px;color:var(--text-secondary);">${esc(t(`輸入任意繁體或簡體漢字詞義（如：佛、智慧、勝幢、口訣、消、遺），直接反查韓小忙《西夏文詞典》與 ${(PROJECT_STATS.counts.wordEntries || 19932).toLocaleString('en-US')} 複音詞：`, 'Enter any Traditional or Simplified Chinese meaning to jump directly to matching Tangut glyphs & compounds:'))}</p>
             <div class="chip-row">
               ${['佛', '智慧', '口訣', '勝幢', '法華', '天', '王', '善'].map((s) => `<button type="button" class="chip-btn" onclick="document.getElementById('lex-input').value='${s}';window.VyutpattiWeb.runLexicon();">${s}</button>`).join('')}
             </div>
@@ -5340,7 +5348,7 @@
 
   async function loadReaderDoc() {
     if (STATE.cache.readerDoc) return STATE.cache.readerDoc;
-    const res = await fetch('./webdata/reader_ma_2025.json?v=20261218e');
+    const res = await fetch(webdataUrl('reader_ma_2025.json'));
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const raw = await res.json();
     STATE.cache.readerDoc = raw;

@@ -20,10 +20,16 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Verify single-source webdata & synchronized project stats
+        run: npm run check-stats
+
       - name: Install & build client
         run: |
           npm --prefix client ci
           npm --prefix client run build
+          test -f client/dist/webdata/tangut_buddhist_lexicon.json
+          test -f client/dist/webdata/tangut_verb_dictionary.json
+          test -f client/dist/webdata/project_stats.json
 
       - name: Install, build & test server
         run: |
