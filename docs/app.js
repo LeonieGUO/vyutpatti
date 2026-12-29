@@ -9,7 +9,7 @@
   'use strict';
 
   /* @generated-project-stats:start */
-  const PROJECT_STATS = {"dataVer":"7785adcfca","counts":{"hanEntries":25209,"radicals":742,"charEntries":6175,"wordEntries":19932,"buddhistEntries":2162,"buddhistWithTibetan":1644,"buddhistWithSanskrit":764,"verbEntries":831,"wenhaiEntries":3070,"catalogBaseEntries":19974,"catalogExtraEntries":7084,"catalogTotalEntries":27058,"juyongguanGlossEntries":177,"juyongguanParallelEntries":264,"tinbreakerEntries":0,"suijinEntries":116,"leilinEntries":2985,"ezang15Entries":69},"hashes":{"tangut_chars.json":"24887f1cdb","tangut_words.json":"e879dac09a","han_index.json":"447d9b48b0","tangut_radicals.json":"3901973656","font_maps.json":"b18dde2dc6","juyongguan_corpus.json":"427daf8619","tinbreaker_corpus.json":"5450c6bcfe","wenhai_index.json":"bad18d4894","suijin_ancient_book.json":"d0f2413961","leilin_ancient_book.json":"4579549fd2","ezang15_ancient_book.json":"02c851147f","tangut_catalog_2024.json":"a58b20dad8","tangut_catalog_extra.json.gz":"eb2586c1df","tangut_verb_dictionary.json":"1236740360","tangut_buddhist_lexicon.json":"2e68e7c10b","tangut_buddhist_fewshot_bank.json":"d7c2c59e6c","tangut_philology_ext.json.gz":"74b7464705","tangut_cangjie.json.gz":"e9e27a65bb","reader_ma_2025.json":"cdcf9bf922","mkpoli/tangut-strokes.json.gz":"9978fe926c","mkpoli/tangut-wenhai.json.gz":"0b770ad386","mkpoli/tangut-rhymes.json.gz":"0fb0c40e31","mkpoli/tangut-gong-rhymes.json":"bf68459786","mkpoli/tangut-chinese-rhymes.json":"43536d7436","mkpoli/tangut-tibetan-rhymes.json":"cc69476975"}};
+  const PROJECT_STATS = {"dataVer":"7785adcfca","counts":{"hanEntries":25209,"radicals":742,"charEntries":6175,"wordEntries":19932,"buddhistEntries":2162,"buddhistWithTibetan":1644,"buddhistWithSanskrit":764,"verbEntries":831,"wenhaiEntries":3070,"catalogBaseEntries":19974,"catalogExtraEntries":7084,"catalogTotalEntries":27058,"juyongguanGlossEntries":177,"juyongguanParallelEntries":264,"tinbreakerEntries":0,"suijinEntries":116,"leilinEntries":2985,"ezang15Entries":69},"hashes":{"tangut_chars.json":"24887f1cdb","tangut_words.json":"e879dac09a","han_index.json":"447d9b48b0","tangut_radicals.json":"3901973656","font_maps.json":"b18dde2dc6","juyongguan_corpus.json":"427daf8619","tinbreaker_corpus.json":"5450c6bcfe","wenhai_index.json":"bad18d4894","suijin_ancient_book.json":"d0f2413961","leilin_ancient_book.json":"4579549fd2","ezang15_ancient_book.json":"02c851147f","tangut_catalog_2024.json":"a58b20dad8","tangut_catalog_extra.json.gz":"eb2586c1df","tangut_verb_dictionary.json":"8651634f32","tangut_buddhist_lexicon.json":"a6edd0e9ab","tangut_buddhist_fewshot_bank.json":"d7c2c59e6c","tangut_philology_ext.json.gz":"ced1fab687","tangut_cangjie.json.gz":"e9e27a65bb","reader_ma_2025.json":"cdcf9bf922","mkpoli/tangut-strokes.json.gz":"9978fe926c","mkpoli/tangut-wenhai.json.gz":"0b770ad386","mkpoli/tangut-rhymes.json.gz":"0fb0c40e31","mkpoli/tangut-gong-rhymes.json":"bf68459786","mkpoli/tangut-chinese-rhymes.json":"43536d7436","mkpoli/tangut-tibetan-rhymes.json":"cc69476975"}};
   const DATA_VER = PROJECT_STATS.dataVer;
   function webdataUrl(relPath) {
     const clean = String(relPath || '').replace(/^\.\//, '').replace(/^\/+/, '').replace(/^webdata\//, '');
@@ -1107,7 +1107,12 @@
     clause_matrix: { zh: '子句論元動詞', en: 'Clause-taking V' },
     tame_prefix: { zh: '槽位 -3/-2 TAME 前綴', en: 'Slot -3/-2 TAME' },
   };
-  const VERB_STATE = { query: '', vol: 'all', tr: 'all', cls: 'all', frame: 'all', dirFlex: 'all', showTemplate: false, showAdvanced: false, visible: 32 };
+  const LEX_STATUS_META = {
+    verified: { zh: '已審定', en: 'Verified', fg: 'var(--status-verified-fg)', bg: 'var(--status-verified-bg)', border: 'var(--status-verified-border)' },
+    scholarly: { zh: '文獻引證', en: 'Scholarly', fg: 'var(--status-info-fg)', bg: 'var(--status-info-bg)', border: 'var(--status-info-border)' },
+    draft: { zh: '待核初稿', en: 'Draft', fg: 'var(--status-warn-fg)', bg: 'var(--status-warn-bg)', border: 'var(--status-warn-border)' },
+  };
+  const VERB_STATE = { query: '', vol: 'all', tr: 'all', status: 'all', cls: 'all', frame: 'all', dirFlex: 'all', showTemplate: false, showAdvanced: false, visible: 32 };
 
   async function loadVerbDict() {
     if (STATE.cache.verbs) return STATE.cache.verbs;
@@ -1218,12 +1223,14 @@
              ${derivHtml}
              ${e.dirNote ? `<div style="border-radius:8px;padding:6px 9px;background:var(--status-info-bg);border:1px solid var(--status-info-border);color:var(--text-secondary);line-height:1.55;"><strong style="color:var(--status-info-fg);">${esc(t('趨向／模板行為：', 'DIR / Template: '))}</strong>${esc(e.dirNote)}</div>` : ''}
              ${e.note ? `<div style="border-radius:8px;padding:6px 9px;background:var(--accent-soft);border:1px solid var(--border-accent);color:var(--text-secondary);line-height:1.55;">${esc(e.note)}</div>` : ''}
-             ${e.ex ? `<div style="border-radius:8px;padding:6px 9px;background:var(--bg-inset);border:1px solid var(--border-hairline);"><div class="txg" style="font-size:14.5px;color:var(--text-primary);">${esc(e.ex.tangut)}</div><div style="color:var(--text-secondary);margin-top:2px;">${esc(e.ex.chinese)}</div></div>` : ''}
+             ${e.ex ? `<div style="border-radius:8px;padding:6px 9px;background:var(--bg-inset);border:1px solid var(--border-hairline);"><div class="txg" style="font-size:14.5px;color:var(--text-primary);">${esc(e.ex.tangut)}</div><div style="color:var(--text-secondary);margin-top:2px;">${esc(e.ex.chinese)}</div>${e.ex.source ? `<div style="color:var(--text-muted);font-size:10.5px;margin-top:3px;">${esc(t('公開語料出處：', 'Public witness: '))}<span style="color:var(--accent);">${esc(e.ex.source)}</span></div>` : ''}</div>` : ''}
            </div>
          </details>`
       : '';
 
     const metaParts = [t(cm.zh, cm.en), tpm ? t(tpm.zh, tpm.en) : '', dfm ? t(dfm.zh, dfm.en) : '', e.freq > 0 ? `${e.freq}${t('例', '')}` : ''].filter(Boolean);
+    const vSt = LEX_STATUS_META[e.status || (e.curated ? 'verified' : '')] || null;
+    const vStHtml = vSt ? `<span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:500;background:${vSt.bg};color:${vSt.fg};border:1px solid ${vSt.border};" title="${esc(t('公開版脫敏審定層級', 'Public neutral verification tier'))}">${esc(t(vSt.zh, vSt.en))}</span>` : '';
 
     return `
       <div style="border-radius:12px;padding:12px 14px;background:var(--bg-card);border:1px solid ${borderCol};display:flex;flex-direction:column;gap:6px;">
@@ -1233,6 +1240,7 @@
             <span class="txg" style="font-size:${compact ? '24px' : '27px'};line-height:1;color:var(--text-primary);">${esc(e.a)}</span>
             ${renderSpeakBtnHtml(e.a, e.ghcA || e.gxA || '', { compact: true, label: '' })}
             ${stemBHtml}
+            ${vStHtml}
             <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:${vm.bg};color:${vm.color};border:1px solid ${vm.border};">${esc(t(vm.zh, vm.en))}</span>
             <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:${tm.bg};color:${tm.color};border:1px solid ${tm.border};">${esc(t(tm.zh, tm.en))}</span>
           </div>
@@ -1274,6 +1282,7 @@
       q ||
         VERB_STATE.vol !== 'all' ||
         VERB_STATE.tr !== 'all' ||
+        VERB_STATE.status !== 'all' ||
         VERB_STATE.cls !== 'all' ||
         VERB_STATE.frame !== 'all' ||
         VERB_STATE.dirFlex !== 'all'
@@ -1286,6 +1295,7 @@
     if (hasActiveSearch) {
       for (const item of store.searchIndex) {
         const e = item.entry;
+        if (VERB_STATE.status !== 'all' && (e.status || (e.curated ? 'verified' : 'draft')) !== VERB_STATE.status) continue;
         if (VERB_STATE.vol !== 'all' && e.vol !== VERB_STATE.vol) continue;
         if (VERB_STATE.tr !== 'all' && e.tr !== VERB_STATE.tr) continue;
         if (VERB_STATE.cls === 'curated' && !e.curated) continue;
@@ -1394,7 +1404,7 @@
               <div class="info-inline-body">${t(
                 `參考 Nathan W. Hill (2010) <em>A Lexicon of Tibetan Verb Stems</em> 架構，收錄 ${Number(meta.totalEntries || 0).toLocaleString()} 個西夏語動詞，涵蓋時體態示證（TAME）、意願性、及物性、詞幹交替、趨向前綴、十四槽位模板與支配句法格框。`,
                 `Inspired by Nathan W. Hill (2010), <em>A Lexicon of Tibetan Verb Stems</em>, indexing ${Number(meta.totalEntries || 0).toLocaleString()} Tangut verbs across TAME, volitionality, transitivity, stem alternations, directional prefixes, 14-slot templates, and syntactic case frames.`
-              )}</div>
+              )}${meta.freqBasis ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border-hairline);color:var(--text-muted);font-size:11px;">${esc(t(meta.freqBasis.zh, meta.freqBasis.en))}</div>` : ''}</div>
             </details>
           </div>
         </div>
@@ -1444,6 +1454,15 @@
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;">
                 <span style="color:var(--text-muted);">及物性：</span>
                 ${[['all', '全部'], ['vt', '及物 vt'], ['vdt', '雙及物'], ['vi', '不及物 vi'], ['vi/vt', '雙用'], ['aux', '助動']].map(([id, lb]) => `<button type="button" class="mini-act ${VERB_STATE.tr === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbTr('${id}')">${esc(lb)}</button>`).join('')}
+              </div>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;">
+                <span style="color:var(--text-muted);">${esc(t('審定：', 'Status:'))}</span>
+                ${[
+                  ['all', t('全部', 'All')],
+                  ['verified', `${t('已審定', 'Verified')}${meta.statusCounts ? ` (${meta.statusCounts.verified})` : ''}`],
+                  ['scholarly', `${t('文獻引證', 'Scholarly')}${meta.statusCounts ? ` (${meta.statusCounts.scholarly})` : ''}`],
+                  ...(meta.statusCounts && meta.statusCounts.draft > 0 ? [['draft', `${t('待核初稿', 'Draft')} (${meta.statusCounts.draft})`]] : []),
+                ].map(([id, lb]) => `<button type="button" class="mini-act ${VERB_STATE.status === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbStatus('${id}')">${esc(lb)}</button>`).join('')}
               </div>
             </div>
             <button type="button" class="mini-act ${VERB_STATE.showAdvanced || verbAdvCount > 0 ? 'is-active' : ''}" onclick="window.VyutpattiWeb.toggleVerbAdv()">${esc(t('進階篩選（四象限・形態・格框・趨向）', 'Advanced Filters'))}${verbAdvCount > 0 ? ` (${verbAdvCount})` : ''} ${VERB_STATE.showAdvanced ? '▴' : '▾'}</button>
@@ -1523,7 +1542,7 @@
     'sinitic-loan': { zh: '漢式音譯·直譯', en: 'Sinitic-Based', color: 'var(--status-info-fg)', bg: 'var(--status-info-bg)', border: 'var(--status-info-border)' },
     general: { zh: '佛教複合詞', en: 'Buddhist Compound', color: 'var(--tone-violet-fg)', bg: 'var(--tone-violet-bg)', border: 'var(--tone-violet-border)' },
   };
-  const BUD_STATE = { query: '', style: 'all', cat: 'all', len: 'all', showAdvanced: false, visible: 36 };
+  const BUD_STATE = { query: '', style: 'all', status: 'all', cat: 'all', len: 'all', showAdvanced: false, visible: 36 };
 
   function normBudPhon(s) {
     return String(s || '')
@@ -1616,7 +1635,7 @@
               .map((pt) => {
                 const pe = store && store.byTangut.get(pt);
                 const sub = pe ? (pe.lit || pe.zh.split('；')[0]) : '';
-                const fn = compact ? `window.VyutpattiWeb.lookup('${esc(pt)}')` : `window.VyutpattiWeb.setBudQuery('${esc(pt)}')`;
+                const fn = compact ? `window.VyutpattiWeb.lookup('${escJsAttr(pt)}')` : `window.VyutpattiWeb.setBudQuery('${escJsAttr(pt)}')`;
                 return `<button type="button" class="mini-act" style="display:inline-flex;align-items:center;gap:5px;border-color:var(--status-warn-border);background:var(--status-warn-bg);" onclick="${fn}"><span class="txg" style="font-size:15px;color:var(--text-primary);">${esc(pt)}</span>${sub ? `<span style="color:var(--text-secondary);font-size:11px;">${esc(sub)}</span>` : ''}</button>`;
               })
               .join('')}
@@ -1643,10 +1662,13 @@
            <summary>${esc(detailsLabel)}</summary>
            <div style="display:flex;flex-direction:column;gap:7px;font-size:11.5px;">
              ${e.note ? `<div style="border-radius:8px;padding:6px 9px;background:var(--accent-soft);border:1px solid var(--border-accent);color:var(--text-secondary);line-height:1.55;">${esc(e.note)}</div>` : ''}
-             ${e.ex ? `<div style="border-radius:8px;padding:6px 9px;background:var(--bg-inset);border:1px solid var(--border-hairline);"><div class="txg" style="font-size:14.5px;color:var(--text-primary);margin-bottom:2px;">${esc(e.ex.tangut)}</div><div style="color:var(--text-secondary);">${esc(e.ex.chinese)}</div></div>` : ''}
+             ${e.ex ? `<div style="border-radius:8px;padding:6px 9px;background:var(--bg-inset);border:1px solid var(--border-hairline);"><div class="txg" style="font-size:14.5px;color:var(--text-primary);margin-bottom:2px;">${esc(e.ex.tangut)}</div><div style="color:var(--text-secondary);">${esc(e.ex.chinese)}</div>${e.ex.source ? `<div style="color:var(--text-muted);font-size:10.5px;margin-top:3px;">${esc(t('出處：', 'Source: '))}<span style="color:var(--accent);">${esc(e.ex.source)}</span></div>` : ''}</div>` : ''}
            </div>
          </details>`
       : '';
+
+    const bSt = LEX_STATUS_META[e.status || ''] || null;
+    const bStHtml = bSt ? `<span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:500;background:${bSt.bg};color:${bSt.fg};border:1px solid ${bSt.border};" title="${esc(t('公開版脫敏審定層級', 'Public neutral verification tier'))}">${esc(t(bSt.zh, bSt.en))}</span>` : '';
 
     return `
       <div style="border-radius:12px;padding:12px 14px;background:${bgCol};border:1px solid ${borderCol};display:flex;flex-direction:column;gap:6px;">
@@ -1654,6 +1676,7 @@
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0;">
             <span class="txg" style="font-size:${compact ? '23px' : '26px'};line-height:1.05;color:var(--text-primary);">${esc(e.t)}</span>
             ${renderSpeakBtnHtml(e.t, e.ghc || e.gx || '', { compact: true, label: '' })}
+            ${bStHtml}
             <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:500;background:${sm.bg};color:${sm.color};border:1px solid ${sm.border};">${esc(t(sm.zh, sm.en))}</span>
             <span style="padding:2px 6px;border-radius:5px;font-size:10px;background:var(--bg-subtle);color:var(--text-secondary);border:1px solid var(--border-hairline);">${esc(t(cm.zh, cm.en))}</span>
             <span style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">${cLen}${esc(t('音節', ' syl'))}</span>
@@ -1689,7 +1712,7 @@
     const meta = store.meta;
     const q = BUD_STATE.query.trim();
     const hasActiveSearch = Boolean(
-      q || BUD_STATE.style !== 'all' || BUD_STATE.cat !== 'all' || BUD_STATE.len !== 'all'
+      q || BUD_STATE.style !== 'all' || BUD_STATE.status !== 'all' || BUD_STATE.cat !== 'all' || BUD_STATE.len !== 'all'
     );
     const qZh = foldZh(q);
     const qPhon = normBudPhon(q);
@@ -1700,6 +1723,7 @@
       for (const item of store.searchIndex) {
         const e = item.entry;
         if (BUD_STATE.style !== 'all' && e.st !== BUD_STATE.style) continue;
+        if (BUD_STATE.status !== 'all' && (e.status || 'draft') !== BUD_STATE.status) continue;
         if (BUD_STATE.cat !== 'all' && e.cat !== BUD_STATE.cat) continue;
         const cLen = Array.from(e.t).length;
         if (BUD_STATE.len === '2' && cLen !== 2) continue;
@@ -1757,7 +1781,7 @@
           </div>
           <details class="info-inline-details" style="margin:0;">
             <summary>${esc(t('ⓘ 編纂說明 ▾', 'ⓘ About ▾'))}</summary>
-            <div class="info-inline-body">${esc(t(`針對目前公開出版的西夏文辭書多以世俗文獻為主、佛教術語與多音節複合詞收錄偏少的檢索困境而編製。現收錄 ${Number(meta.totalEntries || 0).toLocaleString()} 條西夏語佛教詞彙，涵蓋密教、中觀、因明量論、唯識法相、戒律、禪定與基本名相等，附 GX/GHC 擬音及藏文 Wylie／梵文 IAST 對照。`, `Compiled to address the limited coverage of Buddhist terminology and polysyllabic compounds in existing published Tangut dictionaries. Indexes ${Number(meta.totalEntries || 0).toLocaleString()} Tangut Buddhist terms across Tantra, Madhyamaka, Pramāṇa, Yogācāra, Vinaya, Meditation, and basic terms, with GX/GHC readings and Tibetan Wylie / Sanskrit IAST equivalents.`))}</div>
+            <div class="info-inline-body">${esc(t(`針對目前公開出版的西夏文辭書多以世俗文獻為主、佛教術語與多音節複合詞收錄偏少的檢索困境而編製。現收錄 ${Number(meta.totalEntries || 0).toLocaleString()} 條西夏語佛教詞彙，涵蓋密教、中觀、因明量論、唯識法相、戒律、禪定與基本名相等，附 GX/GHC 擬音及藏文 Wylie／梵文 IAST 對照。`, `Compiled to address the limited coverage of Buddhist terminology and polysyllabic compounds in existing published Tangut dictionaries. Indexes ${Number(meta.totalEntries || 0).toLocaleString()} Tangut Buddhist terms across Tantra, Madhyamaka, Pramāṇa, Yogācāra, Vinaya, Meditation, and basic terms, with GX/GHC readings and Tibetan Wylie / Sanskrit IAST equivalents.`))}${meta.freqBasis ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border-hairline);color:var(--text-muted);font-size:11px;">${esc(t(meta.freqBasis.zh, meta.freqBasis.en))}</div>` : ''}</div>
           </details>
         </div>
 
@@ -1776,6 +1800,13 @@
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
               <span style="color:var(--text-muted);">${esc(t('譯經體系：', 'Tradition:'))}</span>
               ${styleTabs.map(([id, lb]) => `<button type="button" class="mini-act ${BUD_STATE.style === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setBudStyle('${id}')">${esc(id === 'all' ? t('全部', 'All') : lb)}</button>`).join('')}
+              <span style="color:var(--text-muted);margin-left:6px;">${esc(t('審定：', 'Status:'))}</span>
+              ${[
+                ['all', t('全部', 'All')],
+                ['verified', `${t('已審定', 'Verified')}${meta.statusCounts ? ` (${meta.statusCounts.verified})` : ''}`],
+                ['scholarly', `${t('文獻引證', 'Scholarly')}${meta.statusCounts ? ` (${meta.statusCounts.scholarly})` : ''}`],
+                ['draft', `${t('待核初稿', 'Draft')}${meta.statusCounts ? ` (${meta.statusCounts.draft})` : ''}`],
+              ].map(([id, lb]) => `<button type="button" class="mini-act ${BUD_STATE.status === id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setBudStatus('${id}')">${esc(lb)}</button>`).join('')}
             </div>
             <button type="button" class="mini-act ${BUD_STATE.showAdvanced || budAdvCount > 0 ? 'is-active' : ''}" onclick="window.VyutpattiWeb.toggleBudAdv()">${esc(t('進階篩選', 'Filters'))}${budAdvCount > 0 ? ` (${budAdvCount})` : ''} ${BUD_STATE.showAdvanced ? '▴' : '▾'}</button>
           </div>
@@ -5878,6 +5909,12 @@
       const outEl = document.getElementById('lex-results');
       if (outEl) renderBuddhistWorkspace(outEl);
     },
+    setBudStatus: function (st) {
+      BUD_STATE.status = st;
+      BUD_STATE.visible = 36;
+      const outEl = document.getElementById('lex-results');
+      if (outEl) renderBuddhistWorkspace(outEl);
+    },
     setBudCat: function (cat) {
       BUD_STATE.cat = cat;
       BUD_STATE.visible = 36;
@@ -5898,6 +5935,7 @@
     budReset: function () {
       BUD_STATE.query = '';
       BUD_STATE.style = 'all';
+      BUD_STATE.status = 'all';
       BUD_STATE.cat = 'all';
       BUD_STATE.len = 'all';
       BUD_STATE.visible = 36;
@@ -5908,6 +5946,7 @@
       VERB_STATE.query = String(q || '');
       VERB_STATE.vol = 'all';
       VERB_STATE.tr = 'all';
+      VERB_STATE.status = 'all';
       VERB_STATE.cls = 'all';
       VERB_STATE.frame = 'all';
       VERB_STATE.dirFlex = 'all';
@@ -5979,6 +6018,12 @@
       const outEl = document.getElementById('lex-results');
       if (outEl) renderVerbWorkspace(outEl);
     },
+    setVerbStatus: function (st) {
+      VERB_STATE.status = st;
+      VERB_STATE.visible = 32;
+      const outEl = document.getElementById('lex-results');
+      if (outEl) renderVerbWorkspace(outEl);
+    },
     setVerbCls: function (cls) {
       VERB_STATE.cls = cls;
       VERB_STATE.visible = 32;
@@ -6011,6 +6056,7 @@
       VERB_STATE.query = '';
       VERB_STATE.vol = 'all';
       VERB_STATE.tr = 'all';
+      VERB_STATE.status = 'all';
       VERB_STATE.cls = 'all';
       VERB_STATE.frame = 'all';
       VERB_STATE.dirFlex = 'all';
