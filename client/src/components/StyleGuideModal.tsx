@@ -20,6 +20,8 @@ import {
   replaceDocumentPdfApi,
   updateStyleGuideApi,
 } from '../api';
+import { useModalEscape } from '../hooks/useModalEscape';
+import { useI18n } from '../i18n';
 import type { BridgeTaskRecord, DocumentSummary, StyleGuideRecord } from '../types';
 
 interface StyleGuideModalProps {
@@ -33,18 +35,19 @@ interface StyleGuideModalProps {
 
 const SECTION_LABELS: Array<{
   key: keyof StyleGuideRecord['sections'];
-  label: string;
+  zh: string;
+  en: string;
 }> = [
-  { key: 'bibliographyAndReferences', label: '參考書目與引著標題 (§16)' },
-  { key: 'secondaryCitations', label: '二手文獻簡稱引文 (§15)' },
-  { key: 'primarySourcesAndTextualCriticism', label: '一手原典引用與校勘 (§13–14)' },
-  { key: 'tibetanTransliterationAndNames', label: '藏文威利轉寫與專名宗派 (§7–8)' },
-  { key: 'sanskritAndOtherScripts', label: '梵文 IAST 與古文字 (§9)' },
-  { key: 'titlesAndTranslations', label: '典籍書名與譯例 (§11–12)' },
-  { key: 'structureAndFootnotes', label: '文章結構與腳註規範 (§2, §5)' },
-  { key: 'punctuationAndQuotations', label: '標點與引文格式 (§6)' },
-  { key: 'generalAndProse', label: '行文拼寫與頁葉碼 (§3–4)' },
-  { key: 'abbreviationsAndSigla', label: '大藏經與工具書縮略代號 (§17 & Part Two)' },
+  { key: 'bibliographyAndReferences', zh: '參考書目與引著標題 (§16)', en: 'Bibliography & Reference Titles (§16)' },
+  { key: 'secondaryCitations', zh: '二手文獻簡稱引文 (§15)', en: 'Secondary Literature Citations (§15)' },
+  { key: 'primarySourcesAndTextualCriticism', zh: '一手原典引用與校勘 (§13–14)', en: 'Primary Sources & Textual Criticism (§13–14)' },
+  { key: 'tibetanTransliterationAndNames', zh: '藏文威利轉寫與專名宗派 (§7–8)', en: 'Tibetan Wylie Transliteration & Names (§7–8)' },
+  { key: 'sanskritAndOtherScripts', zh: '梵文 IAST 與古文字 (§9)', en: 'Sanskrit IAST & Ancient Scripts (§9)' },
+  { key: 'titlesAndTranslations', zh: '典籍書名與譯例 (§11–12)', en: 'Text Titles & Translation Conventions (§11–12)' },
+  { key: 'structureAndFootnotes', zh: '文章結構與腳註規範 (§2, §5)', en: 'Structure & Footnote Rules (§2, §5)' },
+  { key: 'punctuationAndQuotations', zh: '標點與引文格式 (§6)', en: 'Punctuation & Quotations (§6)' },
+  { key: 'generalAndProse', zh: '行文拼寫與頁葉碼 (§3–4)', en: 'Prose Spelling & Folio References (§3–4)' },
+  { key: 'abbreviationsAndSigla', zh: '大藏經與工具書縮略代號 (§17 & Part Two)', en: 'Canon & Reference Sigla (§17 & Part Two)' },
 ];
 
 export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
@@ -55,6 +58,7 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
   onOpenBridgeWithTask,
   onStyleGuideChanged,
 }) => {
+  const { t } = useI18n();
   const [guide, setGuide] = useState<StyleGuideRecord | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -82,6 +86,8 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
       .catch((err) => setError(err instanceof Error ? err.message : '無法讀取 HMST 規範。'))
       .finally(() => setLoading(false));
   }, [open]);
+
+  useModalEscape(open, onClose);
 
   if (!open) return null;
 
@@ -222,7 +228,7 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-[15px] font-semibold tracking-tight">
-                  HMST 動態學術規範標準
+                  {t('HMST 動態學術規範標準', 'HMST Dynamic Style Standard')}
                 </h2>
                 {guide && (
                   <span
@@ -233,12 +239,15 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
                       border: '1px solid var(--border-accent)',
                     }}
                   >
-                    v. {guide.versionLabel} · {totalRuleCount} 條規則
+                    v. {guide.versionLabel} · {totalRuleCount} {t('條規則', 'rules')}
                   </span>
                 )}
               </div>
               <p className="text-[12px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>
-                文獻綜述、格式書寫、引著標題、參考文獻、藏梵轉寫與問答一律優先遵循 HMST
+                {t(
+                  '文獻綜述、格式書寫、引著標題、參考文獻、藏梵轉寫與問答一律優先遵循 HMST',
+                  'Literature reviews, citations, bibliography, Tibetan/Sanskrit transliteration & Q&A prioritize HMST',
+                )}
               </p>
             </div>
           </div>
@@ -260,17 +269,17 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
             <div className="flex items-center gap-1">
               {(
                 [
-                  { id: 'rules', label: '規範細則檢視' },
-                  { id: 'update', label: '定期更新新版 HMST' },
-                  { id: 'history', label: `更新歷程 (${guide.history?.length || 0})` },
+                  { id: 'rules', label: t('規範細則檢視', 'Style Rules') },
+                  { id: 'update', label: t('定期更新新版 HMST', 'Update HMST') },
+                  { id: 'history', label: t(`更新歷程 (${guide.history?.length || 0})`, `History (${guide.history?.length || 0})`) },
                 ] as const
-              ).map((t) => (
+              ).map((tabItem) => (
                 <button
-                  key={t.id}
-                  onClick={() => setActiveTab(t.id)}
+                  key={tabItem.id}
+                  onClick={() => setActiveTab(tabItem.id)}
                   className="px-3 py-1.5 rounded-lg text-[12px] font-medium transition-colors"
                   style={
-                    activeTab === t.id
+                    activeTab === tabItem.id
                       ? {
                           background: 'var(--accent-soft)',
                           color: 'var(--accent)',
@@ -279,7 +288,7 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
                       : { color: 'var(--text-muted)', border: '1px solid transparent' }
                   }
                 >
-                  {t.label}
+                  {tabItem.label}
                 </button>
               ))}
             </div>
@@ -306,7 +315,9 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
                 className="w-2 h-2 rounded-full"
                 style={{ background: guide.enabled ? '#34d399' : '#71717a' }}
               />
-              {guide.enabled ? 'HMST 最高優先：已啟用' : 'HMST 優先：已暫停'}
+              {guide.enabled
+                ? t('HMST 最高優先：已啟用', 'HMST Priority: Active')
+                : t('HMST 優先：已暫停', 'HMST Priority: Paused')}
             </button>
           </div>
         )}
@@ -341,15 +352,18 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
                 }}
               >
                 <div className="font-medium mb-1" style={{ color: 'var(--accent)' }}>
-                  全站自動套用範圍（凡 HMST 有明文規定者一律最高優先）
+                  {t(
+                    '全站自動套用範圍（凡 HMST 有明文規定者一律最高優先）',
+                    'Workspace-wide automatic scope (HMST rules take top priority everywhere)',
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
                   {[
-                    '文獻綜述（引文＋參考文獻＋轉寫）',
-                    '論文匯入 HMST 引著自動命名',
-                    '全文雙語翻譯與格式排版',
-                    'Gemini 學術助教問答',
-                    '可溯源知識庫回答',
+                    t('文獻綜述（引文＋參考文獻＋轉寫）', 'Literature reviews (citations, bibliography & transliteration)'),
+                    t('論文匯入 HMST 引著自動命名', 'HMST auto-citation naming on import'),
+                    t('全文雙語翻譯與格式排版', 'Bilingual translation & formatting'),
+                    t('Gemini 學術助教問答', 'Gemini Academic Tutor Q&A'),
+                    t('可溯源知識庫回答', 'Citation-grounded Knowledge Base answers'),
                   ].map((item) => (
                     <span
                       key={item}
@@ -373,7 +387,7 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                   <span className="text-[12px] shrink-0" style={{ color: 'var(--text-muted)' }}>
-                    綁定標準文檔：
+                    {t('綁定標準文檔：', 'Linked Manual:')}
                   </span>
                   <select
                     value={guide.linkedDocId || ''}
@@ -384,7 +398,7 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
                       color: 'var(--text-primary)',
                     }}
                   >
-                    <option value="">（尚未綁定文檔）</option>
+                    <option value="">{t('（尚未綁定文檔）', '(No linked document)')}</option>
                     {documents.map((d) => (
                       <option key={d.id} value={d.id} style={{ background: '#111114', color: '#f4f4f5' }}>
                         {d.title}
@@ -401,14 +415,14 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
                     className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[12px] border hover:bg-white/5 transition-colors"
                     style={{ borderColor: 'var(--border-subtle)', color: 'var(--accent)' }}
                   >
-                    <ExternalLink className="w-3.5 h-3.5" /> 閱讀 HMST 全文
+                    <ExternalLink className="w-3.5 h-3.5" /> {t('閱讀 HMST 全文', 'Open HMST Manual')}
                   </button>
                 )}
               </div>
 
               {/* Structured Rules Accordion */}
               <div className="space-y-2">
-                {SECTION_LABELS.map(({ key, label }) => {
+                {SECTION_LABELS.map(({ key, zh, en }) => {
                   const rules = guide.sections[key] || [];
                   const isOpen = expandedSection === key;
                   return (
@@ -430,10 +444,10 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
                           ) : (
                             <ChevronRight className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} />
                           )}
-                          <span className="text-[13px] font-medium">{label}</span>
+                          <span className="text-[13px] font-medium">{t(zh, en)}</span>
                         </div>
                         <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                          {rules.length} 條
+                          {rules.length} {t('條', 'rules')}
                         </span>
                       </button>
                       {isOpen && rules.length > 0 && (
@@ -486,7 +500,7 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <label className="text-[12.5px] font-medium">
-                    附加個人體例補充（選填，隨 HMST 一起注入）
+                    {t('附加個人體例補充（選填，隨 HMST 一起注入）', 'Custom Style Addendum (optional, injected alongside HMST)')}
                   </label>
                   <button
                     onClick={handleSaveAddendum}
@@ -498,7 +512,7 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
                       border: '1px solid var(--border-accent)',
                     }}
                   >
-                    <Save className="w-3.5 h-3.5" /> 儲存補充
+                    <Save className="w-3.5 h-3.5" /> {t('儲存補充', 'Save Addendum')}
                   </button>
                 </div>
                 <textarea

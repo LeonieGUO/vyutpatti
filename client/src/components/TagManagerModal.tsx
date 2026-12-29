@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Pencil, Plus, Star, Tag, Trash2, X } from 'lucide-react';
+import { useModalEscape } from '../hooks/useModalEscape';
 import { useI18n } from '../i18n';
 import { useConfirm } from './ConfirmDialog';
 import {
@@ -43,6 +44,8 @@ export function TagManagerModal({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraftName, setEditDraftName] = useState('');
   const [editDraftColor, setEditDraftColor] = useState('gold');
+
+  useModalEscape(open, onClose, editingId !== null);
 
   if (!open) return null;
 
@@ -111,10 +114,13 @@ export function TagManagerModal({
             </div>
             <div>
               <h2 className="text-base font-bold m-0" style={{ color: 'var(--text-primary)' }}>
-                我的學術標籤庫
+                {t('我的學術標籤庫', 'Research Tag Library')}
               </h2>
               <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                自由新增、收藏（★ 置頂）、改色與重命名專屬研究標籤；重命名將自動同步至所有文獻
+                {t(
+                  '自由新增、收藏（★ 置頂）、改色與重命名專屬研究標籤；重命名將自動同步至所有文獻',
+                  'Create, star (★ pin), color-code, and rename research tags; renames sync automatically across all documents',
+                )}
               </p>
             </div>
           </div>
@@ -141,7 +147,10 @@ export function TagManagerModal({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void handleCreate();
               }}
-              placeholder="輸入新標籤（如：西夏佛教、藏地聲明學、嘉絨語語言學…）"
+              placeholder={t(
+                '輸入新標籤（如：西夏佛教、藏地聲明學、嘉絨語語言學…）',
+                'New tag name (e.g., Tangut Buddhism, Tibetan Grammar, rGyalrong…)',
+              )}
               className="flex-1 rounded-xl border px-3 py-2 text-xs focus:outline-none"
               style={{
                 backgroundColor: 'var(--bg-elevated)',
@@ -157,13 +166,13 @@ export function TagManagerModal({
               style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>新增標籤</span>
+              <span>{t('新增標籤', 'Add Tag')}</span>
             </button>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div className="flex items-center gap-1.5">
-              <span style={{ color: 'var(--text-muted)' }}>標籤色調：</span>
+              <span style={{ color: 'var(--text-muted)' }}>{t('標籤色調：', 'Color:')}</span>
               {COLOR_KEYS.map((key) => {
                 const st = TAG_COLORS[key];
                 const selected = newColor === key;
@@ -196,7 +205,7 @@ export function TagManagerModal({
                 onChange={(e) => setNewStarred(e.target.checked)}
                 className="accent-[#e7c98a]"
               />
-              <span>加入收藏（★ 置頂）</span>
+              <span>{t('加入收藏（★ 置頂）', 'Star (★ pin to top)')}</span>
             </label>
           </div>
         </div>
@@ -205,7 +214,7 @@ export function TagManagerModal({
         <div className="flex-1 overflow-y-auto px-5 py-3.5 space-y-2">
           {tags.length === 0 ? (
             <div className="py-10 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-              尚無自訂標籤，請在上方新增您的研究領域標籤。
+              {t('尚無自訂標籤，請在上方新增您的研究領域標籤。', 'No custom tags yet. Add a research tag above.')}
             </div>
           ) : (
             tags.map((tag) => {
@@ -284,7 +293,11 @@ export function TagManagerModal({
                           onClick={() => void onUpdateTag(tag.id, { starred: !tag.starred })}
                           className="p-1 rounded hover:opacity-80 cursor-pointer shrink-0"
                           style={{ color: tag.starred ? 'var(--gold)' : 'var(--text-muted)' }}
-                          title={tag.starred ? '取消收藏置頂' : '收藏此標籤（置頂顯示）'}
+                          title={
+                            tag.starred
+                              ? t('取消收藏置頂', 'Unpin tag')
+                              : t('收藏此標籤（置頂顯示）', 'Pin tag to top')
+                          }
                         >
                           <Star
                             className="w-3.5 h-3.5"
@@ -302,7 +315,7 @@ export function TagManagerModal({
                           #{tag.name}
                         </span>
                         <span className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
-                          {count} 篇
+                          {t(`${count} 篇`, `${count} doc${count === 1 ? '' : 's'}`)}
                         </span>
                       </div>
 
@@ -312,7 +325,7 @@ export function TagManagerModal({
                           onClick={() => startEdit(tag)}
                           className="p-1.5 rounded-lg hover:opacity-80 cursor-pointer"
                           style={{ color: 'var(--text-secondary)' }}
-                          title="重命名或更改色調"
+                          title={t('重命名或更改色調', 'Rename or change color')}
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
@@ -338,7 +351,7 @@ export function TagManagerModal({
                           }}
                           className="p-1.5 rounded-lg hover:opacity-80 cursor-pointer"
                           style={{ color: 'var(--text-muted)' }}
-                          title="刪除此標籤"
+                          title={t('刪除此標籤', 'Delete tag')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

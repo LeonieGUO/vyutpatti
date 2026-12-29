@@ -21,6 +21,7 @@ import {
   uploadPdfDocument,
   uploadWordDocument,
 } from '../api';
+import { useModalEscape } from '../hooks/useModalEscape';
 import { useI18n } from '../i18n';
 import {
   DOMAIN_OPTIONS,
@@ -201,12 +202,14 @@ export function ImportModal({
     }
   }, [open, droppedFile, handleIncomingFile, onDroppedFileConsumed]);
 
-  if (!open) return null;
-
   const handleClose = () => {
     resetForm();
     onClose();
   };
+
+  useModalEscape(open, handleClose);
+
+  if (!open) return null;
 
   const handlePreviewMd = async () => {
     if (!markdownText.trim()) return;

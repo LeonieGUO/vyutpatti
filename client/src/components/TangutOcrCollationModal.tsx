@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { saveTangutCollateFeedbackApi } from '../api';
+import { useModalEscape } from '../hooks/useModalEscape';
 import type { DualCollateLine, DualCollateResult, DualCollateToken } from '../types';
 
 interface EditableToken extends DualCollateToken {
@@ -154,6 +155,8 @@ export function TangutOcrCollationModal({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   });
+
+  useModalEscape(open, onClose, saving);
 
   if (!open || !data) return null;
 
