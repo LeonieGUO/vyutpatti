@@ -70,6 +70,7 @@ import {
 } from './api';
 import { BottomUtilityBar } from './components/BottomUtilityBar';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ConfirmDialogProvider } from './components/ConfirmDialog';
 import { HomePortalView } from './components/HomePortalView';
 import { LoginGate } from './components/LoginGate';
 import { ParagraphCard } from './components/ParagraphCard';
@@ -3277,10 +3278,12 @@ export function App() {
   return (
     <ErrorBoundary scopeLabel="Vyutpatti">
       <I18nProvider externalLang={persistedLang} onPersistLang={handlePersist}>
-        <AppWorkspace
-          onServerLangLoaded={setPersistedLang}
-          registerPersistLang={handleRegisterPersist}
-        />
+        <ConfirmDialogProvider>
+          <AppWorkspace
+            onServerLangLoaded={setPersistedLang}
+            registerPersistLang={handleRegisterPersist}
+          />
+        </ConfirmDialogProvider>
       </I18nProvider>
     </ErrorBoundary>
   );

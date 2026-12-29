@@ -257,6 +257,8 @@ export function TangutOcrCollationModal({
       style={{ backgroundColor: 'rgba(15, 23, 42, 0.58)', backdropFilter: 'blur(6px)' }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         className="w-full max-w-5xl max-h-[90vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden"
         style={{
           backgroundColor: 'var(--bg-surface)',

@@ -190,7 +190,7 @@ export function ReaderSearchModal({
         {
           id: 'view-catalog',
           label: t('存世西夏文獻總目', 'Extant Tangut Catalogs'),
-          hint: t('9 大目錄體系', '9 Catalogs'),
+          hint: t('11 大目錄體系', '11 Catalogs'),
           keywords: 'catalog catalogue 目錄 總目 黑水城 俄藏 babelstone tang inv',
           icon: Archive,
           run: () => onNavigateView('catalog'),
@@ -354,6 +354,8 @@ export function ReaderSearchModal({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         className="chrome-surface w-full max-w-3xl max-h-[82vh] rounded-2xl border flex flex-col overflow-hidden"
         style={{
           borderColor: 'var(--border-strong)',
