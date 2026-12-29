@@ -23,7 +23,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Vyutpatti" />
   <meta property="og:title" content="Vyutpatti — Online Tangut Dictionary, IME, Font Converter &amp; Philological Workbench" />
-  <meta property="og:description" content="Instant browser Tangut Lexicon &amp; Verbinator (32,449 entries across Han, Li, Buddhist terms &amp; verbs + 742 radicals), Khara-Khoto Catalog 2024 (19,974 shelfmarks), Four-Corner &amp; phonetic IME, V1.5 font converter, and verified Leipzig gloss corpus." />
+  <meta property="og:description" content="Instant browser Tangut Lexicon &amp; Verbinator (32,707 entries across Han, Li, Buddhist terms &amp; verbs + 742 radicals), Khara-Khoto Catalog 2024 (19,974 shelfmarks), Four-Corner &amp; phonetic IME, V1.5 font converter, and verified Leipzig gloss corpus." />
   <meta property="og:url" content="https://leonieguo.github.io/vyutpatti/" />
   <meta property="og:image" content="https://leonieguo.github.io/vyutpatti/og-cover.jpg" />
   <meta property="og:locale" content="en_US" />
@@ -32,7 +32,7 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Vyutpatti — Online Tangut Dictionary, IME &amp; Philological Workbench" />
-  <meta name="twitter:description" content="Instant Tangut Lexicon &amp; Verbinator (32,449 entries across Han, Li, Buddhist terms &amp; verbs + 742 radicals), Khara-Khoto Catalog 2024, online Unicode IME, V1.5 font converter, and verified Leipzig gloss corpus." />
+  <meta name="twitter:description" content="Instant Tangut Lexicon &amp; Verbinator (32,707 entries across Han, Li, Buddhist terms &amp; verbs + 742 radicals), Khara-Khoto Catalog 2024, online Unicode IME, V1.5 font converter, and verified Leipzig gloss corpus." />
   <meta name="twitter:image" content="https://leonieguo.github.io/vyutpatti/og-cover.jpg" />
 
   <!-- Google Fonts: Cormorant Garamond, Inter, Noto Serif Tibetan & Tangut -->
@@ -199,6 +199,7 @@
       --bg-surface: rgba(18, 18, 20, 0.84);
       --bg-card: rgba(255, 255, 255, 0.028);
       --bg-card-hover: rgba(255, 255, 255, 0.056);
+      --bg-inset: rgba(0, 0, 0, 0.24);
       --bg-subtle: rgba(255, 255, 255, 0.045);
       --bg-input: rgba(12, 12, 16, 0.78);
       --bg-code: rgba(12, 12, 15, 0.84);
@@ -231,6 +232,15 @@
       --status-danger-fg: #fca5a5;
       --status-danger-bg: rgba(239, 68, 68, 0.12);
       --status-danger-border: rgba(248, 113, 113, 0.35);
+      --tone-violet-fg: #c4b5fd;
+      --tone-violet-bg: rgba(167, 139, 250, 0.13);
+      --tone-violet-border: rgba(167, 139, 250, 0.28);
+      --tone-rose-fg: #f9a8d4;
+      --tone-rose-bg: rgba(244, 114, 182, 0.13);
+      --tone-rose-border: rgba(244, 114, 182, 0.28);
+      --tone-teal-fg: #5eead4;
+      --tone-teal-bg: rgba(45, 212, 191, 0.12);
+      --tone-teal-border: rgba(45, 212, 191, 0.28);
       --shadow-card: 0 20px 52px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       --show-atmosphere: 1;
       --headline-1-from: #ffffff;
@@ -248,6 +258,7 @@
       --bg-surface: rgba(251, 248, 241, 0.86);
       --bg-card: rgba(255, 253, 248, 0.76);
       --bg-card-hover: rgba(255, 254, 251, 0.92);
+      --bg-inset: rgba(46, 36, 24, 0.045);
       --bg-subtle: rgba(46, 36, 24, 0.052);
       --bg-input: rgba(255, 254, 250, 0.92);
       --bg-code: rgba(240, 233, 220, 0.88);
@@ -280,6 +291,15 @@
       --status-danger-fg: #b91c1c;
       --status-danger-bg: rgba(185, 28, 28, 0.09);
       --status-danger-border: rgba(185, 28, 28, 0.28);
+      --tone-violet-fg: #6d28d9;
+      --tone-violet-bg: rgba(109, 40, 217, 0.09);
+      --tone-violet-border: rgba(109, 40, 217, 0.26);
+      --tone-rose-fg: #be185d;
+      --tone-rose-bg: rgba(190, 24, 93, 0.09);
+      --tone-rose-border: rgba(190, 24, 93, 0.26);
+      --tone-teal-fg: #0f766e;
+      --tone-teal-bg: rgba(15, 118, 110, 0.09);
+      --tone-teal-border: rgba(15, 118, 110, 0.26);
       --shadow-card: 0 12px 32px -14px rgba(46, 36, 24, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
       --show-atmosphere: 1;
       --headline-1-from: #1f1a14;
@@ -297,6 +317,7 @@
       --bg-surface: rgba(242, 232, 214, 0.86);
       --bg-card: rgba(248, 240, 224, 0.76);
       --bg-card-hover: rgba(252, 246, 234, 0.92);
+      --bg-inset: rgba(62, 43, 24, 0.058);
       --bg-subtle: rgba(62, 43, 24, 0.065);
       --bg-input: rgba(250, 243, 230, 0.92);
       --bg-code: rgba(226, 211, 186, 0.88);
@@ -329,6 +350,15 @@
       --status-danger-fg: #991b1b;
       --status-danger-bg: rgba(153, 27, 27, 0.11);
       --status-danger-border: rgba(153, 27, 27, 0.30);
+      --tone-violet-fg: #5b21b6;
+      --tone-violet-bg: rgba(91, 33, 182, 0.10);
+      --tone-violet-border: rgba(91, 33, 182, 0.28);
+      --tone-rose-fg: #9d174d;
+      --tone-rose-bg: rgba(157, 23, 77, 0.10);
+      --tone-rose-border: rgba(157, 23, 77, 0.28);
+      --tone-teal-fg: #115e59;
+      --tone-teal-bg: rgba(17, 94, 89, 0.10);
+      --tone-teal-border: rgba(17, 94, 89, 0.28);
       --shadow-card: 0 14px 36px -14px rgba(62, 43, 24, 0.18), inset 0 1px 0 rgba(255, 250, 240, 0.72);
       --show-atmosphere: 1;
       --headline-1-from: #2a1e13;
@@ -363,6 +393,41 @@
 
     html[data-lang="zh"] .en-only { display: none; }
     html[data-lang="en"] .zh-only { display: none; }
+
+    /* Compact expandable details & recent lookup strips */
+    details.entry-details { border-top: 1px solid var(--border-hairline); padding-top: 7px; margin-top: 2px; }
+    details.entry-details > summary {
+      list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; color: var(--text-muted); user-select: none; transition: color 0.15s ease;
+    }
+    details.entry-details > summary::-webkit-details-marker { display: none; }
+    details.entry-details > summary:hover { color: var(--accent); }
+    details.entry-details[open] > summary { color: var(--accent); margin-bottom: 8px; }
+    .recent-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; font-size: 11px; color: var(--text-muted); }
+    .recent-chip {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px;
+      background: var(--bg-subtle); border: 1px solid var(--border-hairline); color: var(--text-secondary);
+      font-size: 11.5px; cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .recent-chip:hover { border-color: var(--border-accent); color: var(--accent); }
+    .info-inline-details { margin-top: 4px; }
+    .info-inline-details > summary {
+      list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11.5px; color: var(--text-muted); user-select: none;
+    }
+    .info-inline-details > summary::-webkit-details-marker { display: none; }
+    .info-inline-details > summary:hover { color: var(--accent); }
+    .info-inline-body {
+      margin-top: 8px; padding: 10px 12px; border-radius: 10px;
+      background: var(--bg-subtle); border: 1px solid var(--border-hairline);
+      font-size: 12px; color: var(--text-secondary); line-height: 1.6;
+    }
+    .local-hint-foot {
+      margin-top: 14px; padding: 9px 13px; border-radius: 10px;
+      background: var(--bg-subtle); border: 1px solid var(--border-hairline);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; color: var(--text-muted);
+    }
 
     /* Atmospheric Stage */
     .bg-stage {
@@ -4231,14 +4296,11 @@
           <button type="button" id="nav-home" class="active" onclick="window.VyutpattiWeb.show('home');window.VyutpattiNav.close();">
             <span class="zh-only">首頁</span><span class="en-only">Portal</span>
           </button>
-          <button type="button" id="nav-reader" onclick="window.VyutpattiWeb.show('reader');window.VyutpattiNav.close();">
-            <span class="zh-only">閱讀器</span><span class="en-only">Reader</span>
-          </button>
           <button type="button" id="nav-lexicon" onclick="window.VyutpattiWeb.show('lexicon');window.VyutpattiNav.close();">
-            <span class="zh-only">西夏字詞檢索</span><span class="en-only">Lexicon</span>
+            <span class="zh-only">字詞檢索</span><span class="en-only">Lexicon</span>
           </button>
           <button type="button" id="nav-ime" onclick="window.VyutpattiWeb.show('ime');window.VyutpattiNav.close();">
-            <span class="zh-only">線上輸入法</span><span class="en-only">Tangut IME</span>
+            <span class="zh-only">輸入法</span><span class="en-only">IME</span>
           </button>
           <button type="button" id="nav-converter" onclick="window.VyutpattiWeb.show('converter');window.VyutpattiNav.close();">
             <span class="zh-only">字體轉碼</span><span class="en-only">Converter</span>
@@ -4246,11 +4308,11 @@
           <button type="button" id="nav-corpus" onclick="window.VyutpattiWeb.show('corpus');window.VyutpattiNav.close();">
             <span class="zh-only">語料庫</span><span class="en-only">Corpus</span>
           </button>
-          <button type="button" id="nav-collation" onclick="window.VyutpattiWeb.show('collation');window.VyutpattiNav.close();">
-            <span class="zh-only">圖版對校</span><span class="en-only">Plate Collation</span>
+          <button type="button" id="nav-reader" onclick="window.VyutpattiWeb.show('reader');window.VyutpattiNav.close();">
+            <span class="zh-only">閱讀器</span><span class="en-only">Reader</span>
           </button>
           <button type="button" id="nav-catalog" onclick="window.VyutpattiWeb.show('catalog');window.VyutpattiNav.close();">
-            <span class="zh-only">存世西夏文獻檢索</span><span class="en-only">Manuscript Search</span>
+            <span class="zh-only">文獻檢索</span><span class="en-only">Catalogs</span>
           </button>
         </nav>
 
@@ -4316,7 +4378,7 @@
 
           <div class="hero-actions">
             <button type="button" class="btn-glass primary" onclick="window.VyutpattiWeb.show('lexicon')">
-              <span class="zh-only">立即線上查詞（32,449 條）</span><span class="en-only">Open Live Lexicon (32,449)</span>
+              <span class="zh-only">立即線上查詞（32,707 條）</span><span class="en-only">Open Live Lexicon (32,707)</span>
             </button>
             <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.show('reader')">
               <span class="zh-only">閱讀器體驗（Ma 2025）</span><span class="en-only">Reader Demo (Ma 2025)</span>
@@ -4429,7 +4491,7 @@
               </div>
               <div class="card-foot">
                 <span class="live-pill">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
-                <span class="micro-badge"><span class="zh-only">32,449 詞條</span><span class="en-only">32,449 entries</span></span>
+                <span class="micro-badge"><span class="zh-only">32,707 詞條</span><span class="en-only">32,707 entries</span></span>
               </div>
             </button>
           </div>
@@ -5172,6 +5234,9 @@ npm start
             <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.lookup('do')">do (<span class="zh-only">模糊擬音</span><span class="en-only">fuzzy phon.</span>)</button>
           </div>
 
+          <!-- Recent Lookups (localStorage, rendered when non-empty) -->
+          <div id="lex-recent-bar" class="recent-row" style="display:none;"></div>
+
           <!-- Tangut Articulatory Speech Synth Controls (Chimera WASM · Collapsed by default to save above-the-fold space) -->
           <div id="lex-voice-bar" class="synth-voice-bar" style="display:none;">
             <span style="display:inline-flex;align-items:center;gap:6px;">
@@ -5199,8 +5264,8 @@ npm start
           </div>
         </div>
 
-        <!-- Segmented Section Switcher Bar (Exact Vyutpatti 3-Section Layout) -->
-        <div id="lex-section-bar" class="lex-section-bar">
+        <!-- Segmented Section Switcher Bar (Hidden on web edition to avoid dead local-only tabs) -->
+        <div id="lex-section-bar" class="lex-section-bar" style="display:none;">
           <div class="lex-section-tabs">
             <button type="button" id="lsec-dict" class="lex-sec-btn is-active" onclick="window.VyutpattiWeb.setLexSection('dict')">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent)"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
@@ -5543,33 +5608,34 @@ npm start
            VIEW 5: LIVE EXTANT TANGUT MANUSCRIPTS SEARCH (Unified 9 Catalogs)
            =================================================================== -->
       <section id="view-catalog" style="display:none;" aria-label="Extant Tangut Manuscripts Search">
-        <div class="lex-header">
-          <div>
+        <div class="lex-header" style="margin-bottom:10px;">
+          <div style="flex:1;min-width:240px;">
             <div class="lex-title-row">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="color:var(--accent)"><rect x="2" y="4" width="20" height="5" rx="2"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
               <h2><span class="zh-only">存世西夏文獻檢索</span><span class="en-only">Extant Tangut Manuscripts Search</span></h2>
-              <span class="lex-fts-badge"><span class="zh-only">27,058 條跨目錄紀錄 · 9 大目錄體系</span><span class="en-only">27,058 entries · 9 catalogs</span></span>
+              <span class="lex-fts-badge"><span class="zh-only">27,058 條 · 9 大目錄</span><span class="en-only">27,058 · 9 catalogs</span></span>
             </div>
-            <p class="ws-sub">
-              <span class="zh-only">統合收錄：《存世西夏及黑水城文獻總目録（2024 年版）》（編者：張恩輔 · 19,974 條）、戈爾巴切娃・克恰諾夫 1963《西夏文寫本與刊本》（Тангутские рукописи и ксилографы，405 條）、西田龍雄 1977《西夏譯佛典目錄》（314 條）、克恰諾夫 1999《西夏文佛典目錄》（370 條）、惠宏・段玉泉 2015《西夏文獻解題目錄》（732 條），以及魏安（Andrew West / BabelStone）編製之俄藏特藏號（ТАНГ/Tang.）、登記號（Инв./Inv.）、西夏書題總索引與大英圖書館 EAP140 數位化目錄對照。</span>
-              <span class="en-only">Unified cross-catalog index integrating General Catalog of Extant Tangut &amp; Khara-Khoto Manuscripts (2024, ed. Zhang Enfu / 張恩輔, 19,974 entries), Gorbacheva &amp; Kyčanov 1963 (405 entries), Nishida 1977 (314 entries), Kyčanov 1999 (370 entries), Hui &amp; Duan 2015 Annotated Catalog (732 entries), and Andrew West’s BabelStone IOM Pressmarks (Tang.), Inv. Nos., Tangut Titles &amp; BL EAP140 concordances.</span>
-            </p>
+            <details class="info-inline-details">
+              <summary>
+                <span class="zh-only">ⓘ 收錄 9 大目錄體系與魏安（BabelStone）線上對照說明 ▾</span>
+                <span class="en-only">ⓘ 9 Catalog Systems &amp; BabelStone Concordance Sources ▾</span>
+              </summary>
+              <div class="info-inline-body">
+                <p style="margin:0 0 8px;">
+                  <span class="zh-only">統合收錄：《存世西夏及黑水城文獻總目録（2024 年版）》（張恩輔，19,974 條）、戈爾巴切娃・克恰諾夫 1963（405 條）、西田龍雄 1977（314 條）、克恰諾夫 1999（370 條）、惠宏・段玉泉 2015（732 條），以及魏安（Andrew West / BabelStone）俄藏特藏號（Tang.）、登記號（Inv.）、西夏書題總索引與大英圖書館 EAP140 數位化目錄對照。</span>
+                  <span class="en-only">Unified cross-catalog index integrating Zhang Enfu 2024 (19,974), Gorbacheva &amp; Kyčanov 1963 (405), Nishida 1977 (314), Kyčanov 1999 (370), Hui &amp; Duan 2015 (732), and Andrew West’s BabelStone IOM Pressmarks (Tang.), Inv. Nos., Tangut Titles &amp; BL EAP140 concordances.</span>
+                </p>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                  <a class="cat-out-link" href="https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_" target="_blank" rel="noopener"><span class="zh-only">張恩輔 2024 原書頁</span><span class="en-only">Zhang Enfu 2024</span> ↗</a>
+                  <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/1999_Catalog.html" target="_blank" rel="noopener"><span class="zh-only">克氏 1999 目錄</span><span class="en-only">1999 Catalog</span> ↗</a>
+                  <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/IOM_Pressmarks.html" target="_blank" rel="noopener"><span class="zh-only">俄藏 Tang. 特藏號</span><span class="en-only">IOM Pressmarks</span> ↗</a>
+                  <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/IOM_Inv_Nos.html" target="_blank" rel="noopener"><span class="zh-only">俄藏 Inv. 登記號</span><span class="en-only">IOM Inv. Nos.</span> ↗</a>
+                  <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/TangutTitles.html" target="_blank" rel="noopener"><span class="zh-only">西夏書題總索引</span><span class="en-only">Tangut Titles</span> ↗</a>
+                  <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/EAP140.html" target="_blank" rel="noopener"><span class="zh-only">EAP140 數位寫本</span><span class="en-only">EAP140</span> ↗</a>
+                </div>
+              </div>
+            </details>
           </div>
-          <div style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;">
-            <a class="mini-act" style="color:var(--accent);padding:5px 11px;font-size:12px;" href="https://www.academia.edu/113250258/%E5%AD%98%E4%B8%96%E8%A5%BF%E5%A4%8F%E5%8F%8A%E9%BB%91%E6%B0%B4%E5%9F%8E%E6%96%87%E7%8D%BB%E7%B8%BD%E7%9B%AE%E9%8C%B22024_%E7%B7%A8%E8%80%85_%E5%BC%B5%E6%81%A9%E8%BC%94_" target="_blank" rel="noopener">
-              <span class="zh-only">張恩輔 2024 原書頁 ↗</span><span class="en-only">Zhang Enfu 2024 ↗</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- BabelStone Outbound Concordance Links -->
-        <div class="cat-bs-bar">
-          <span style="color:var(--accent);font-weight:600;"><span class="zh-only">魏安（Andrew West / BabelStone）線上目錄來源：</span><span class="en-only">Andrew West (BabelStone) Catalogs:</span></span>
-          <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/1999_Catalog.html" target="_blank" rel="noopener"><span class="zh-only">克氏 1999 目錄</span><span class="en-only">1999 Catalog</span> ↗</a>
-          <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/IOM_Pressmarks.html" target="_blank" rel="noopener"><span class="zh-only">俄藏 Tang. 特藏號</span><span class="en-only">IOM Pressmarks</span> ↗</a>
-          <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/IOM_Inv_Nos.html" target="_blank" rel="noopener"><span class="zh-only">俄藏 Inv. 登記號</span><span class="en-only">IOM Inv. Nos.</span> ↗</a>
-          <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/TangutTitles.html" target="_blank" rel="noopener"><span class="zh-only">西夏書題總索引</span><span class="en-only">Tangut Titles</span> ↗</a>
-          <a class="cat-out-link" href="https://www.babelstone.co.uk/Tangut/EAP140.html" target="_blank" rel="noopener"><span class="zh-only">EAP140 數位寫本</span><span class="en-only">EAP140</span> ↗</a>
         </div>
 
         <!-- Search Bar -->
@@ -5580,7 +5646,7 @@ npm start
         </div>
 
         <!-- Quick Search Chips -->
-        <div class="quick-row" style="margin-bottom:12px;">
+        <div class="quick-row" style="margin-bottom:10px;">
           <span class="quick-label"><span class="zh-only">檢索範例：</span><span class="en-only">Examples:</span></span>
           <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.setCatalogQuery('Tang. 79')">Tang. 79</button>
           <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.setCatalogQuery('ТАНГ 381')">ТАНГ 381（金剛經）</button>
@@ -5902,7 +5968,7 @@ npm start
   <script src="./tangut-synth.js?v=20261225a"></script>
   <script src="./mkpoli-tools.js?v=20261223a"></script>
   <script src="./study-time.js?v=20261223a"></script>
-  <script src="./app.js?v=2026122901"></script>
+  <script src="./app.js?v=2026122902"></script>
   <script>
     function setLang(lang) {
       document.documentElement.setAttribute('data-lang', lang);
@@ -5993,7 +6059,7 @@ npm start
         { key: 'prefs', zh: '外觀與檢視', en: 'Appearance & View' }
       ];
       var items = [
-        { g: 'ws', zh: '西夏語字詞檢索（辭書・佛教・動詞）', en: 'Tangut Lexicon & Verbinator', sub: '32,449', kw: 'lexicon dict verbinator buddhist 字詞 辭書 詞典 字典 佛教 動詞 韓小忙 李範文', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('general'); } },
+        { g: 'ws', zh: '西夏語字詞檢索（辭書・佛教・動詞）', en: 'Tangut Lexicon & Verbinator', sub: '32,707', kw: 'lexicon dict verbinator buddhist 字詞 辭書 詞典 字典 佛教 動詞 韓小忙 李範文', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('general'); } },
         { g: 'tools', zh: '《西夏語佛教詞彙庫》', en: 'Tangut Buddhist Lexicon', sub: '2,162', kw: 'buddhist dharma 佛教 佛經 術語 漢藏 梵文', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('buddhist'); } },
         { g: 'tools', zh: '西夏語動詞檢索 Verbinator', en: 'Tangut Verbinator', sub: '831', kw: 'verbinator verb 動詞 意願性 及物性 詞幹 格框 模板 趨向', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('verbs'); } },
         { g: 'ws', zh: '文本閱讀器（Ma 2025 雙語精讀）', en: 'Bilingual Reader (Ma 2025)', sub: 'Reader', kw: 'reader 閱讀 閱讀器 論文 ma atisa 阿底峽', run: function () { window.VyutpattiWeb.show('reader'); } },

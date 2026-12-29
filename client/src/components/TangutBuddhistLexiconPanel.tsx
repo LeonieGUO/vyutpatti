@@ -3,7 +3,8 @@ import {
   ArrowLeftRight,
   BookOpen,
   ChevronDown,
-  Filter,
+  Clock,
+  SlidersHorizontal,
   Search,
   Sparkles,
   X,
@@ -19,6 +20,7 @@ import {
   type TangutBuddhistEntry,
   type TangutBuddhistStore,
 } from '../utils/tangutBuddhistLexicon';
+import { clearRecentLookups, loadRecentLookups, pushRecentLookup } from '../utils/recentLookups';
 import { TangutSpeakButton } from './TangutSpeakButton';
 
 interface TangutBuddhistLexiconPanelProps {
@@ -39,6 +41,13 @@ const QUICK_BUDDHIST_SEARCHES = [
   { label: '明滿 𗭼𘏋', q: '明滿' },
 ];
 
+const STYLE_TONE: Record<BuddhistStyle, { fg: string; bg: string; border: string }> = {
+  'bilingual-pair': { fg: 'var(--status-warn-fg)', bg: 'var(--status-warn-bg)', border: 'var(--status-warn-border)' },
+  'tibetan-calque': { fg: 'var(--status-verified-fg)', bg: 'var(--status-verified-bg)', border: 'var(--status-verified-border)' },
+  'sinitic-loan': { fg: 'var(--status-info-fg)', bg: 'var(--status-info-bg)', border: 'var(--status-info-border)' },
+  general: { fg: 'var(--tone-violet-fg)', bg: 'var(--tone-violet-bg)', border: 'var(--tone-violet-border)' },
+};
+
 export function TangutBuddhistEntryCard({
   entry,
   store,
@@ -57,54 +66,47 @@ export function TangutBuddhistEntryCard({
   const { t } = useI18n();
   const catMeta = BUDDHIST_CATEGORY_META[entry.cat] || BUDDHIST_CATEGORY_META.common;
   const styleMeta = BUDDHIST_STYLE_META[entry.st] || BUDDHIST_STYLE_META.general;
+  const styleTone = STYLE_TONE[entry.st] || STYLE_TONE.general;
   const charLen = Array.from(entry.t).length;
+  const hasDetails = !compact && Boolean(entry.note || entry.ex);
 
   return (
     <div
-      className="rounded-xl p-3.5 space-y-2.5 transition"
+      className="rounded-xl p-3.5 space-y-2 transition"
       style={{
-        backgroundColor: entry.st === 'bilingual-pair'
-          ? 'rgba(245, 158, 11, 0.045)'
-          : 'rgba(255, 255, 255, 0.025)',
-        border: entry.st === 'bilingual-pair'
-          ? '1px solid rgba(245, 158, 11, 0.28)'
-          : '1px solid var(--border-hairline)',
+        backgroundColor: entry.st === 'bilingual-pair' ? 'var(--status-warn-bg)' : 'var(--bg-card)',
+        border: entry.st === 'bilingual-pair' ? '1px solid var(--status-warn-border)' : '1px solid var(--border-hairline)',
       }}
     >
-      {/* Header Row: Tangut compound + Speak + Badges + Actions */}
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Header Row: Headword + Speak pinned left, quiet actions pinned top-right */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span
             className="leading-none script-safe"
             style={{
               fontFamily: "'TangutN4694', 'BabelStone Tangut', serif",
-              fontSize: compact ? '24px' : '28px',
+              fontSize: compact ? '24px' : '27px',
               color: 'var(--text-primary)',
             }}
           >
             {entry.t}
           </span>
-          <TangutSpeakButton text={entry.t} reading={entry.ghc || entry.gx} compact label="朗讀" />
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span
-              className="px-1.5 py-0.5 rounded text-[10px] font-medium"
-              style={{ backgroundColor: styleMeta.bg, color: styleMeta.color }}
-            >
-              {t(styleMeta.zh, styleMeta.en)}
-            </span>
-            <span
-              className="px-1.5 py-0.5 rounded text-[10px]"
-              style={{ backgroundColor: catMeta.bg, color: catMeta.color }}
-            >
-              {t(catMeta.zh, catMeta.en)}
-            </span>
-            <span
-              className="px-1.5 py-0.5 rounded font-mono text-[10px]"
-              style={{ backgroundColor: 'rgba(255,255,255,0.05)', color: 'var(--text-muted)' }}
-            >
-              {charLen}音節
-            </span>
-          </div>
+          <TangutSpeakButton text={entry.t} reading={entry.ghc || entry.gx} compact label="" />
+          <span
+            className="px-1.5 py-0.5 rounded text-[10px] font-medium"
+            style={{ backgroundColor: styleTone.bg, color: styleTone.fg, border: `1px solid ${styleTone.border}` }}
+          >
+            {t(styleMeta.zh, styleMeta.en)}
+          </span>
+          <span
+            className="px-1.5 py-0.5 rounded text-[10px]"
+            style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-hairline)' }}
+          >
+            {t(catMeta.zh, catMeta.en)}
+          </span>
+          <span className="font-mono text-[10px]" style={{ color: 'var(--text-muted)' }}>
+            {charLen}{t('音節', ' syl')}
+          </span>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
@@ -122,7 +124,7 @@ export function TangutBuddhistEntryCard({
             type="button"
             onClick={() => onSendToGloss(entry.t)}
             className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 text-[11px] cursor-pointer"
-            style={{ color: '#93c5fd' }}
+            style={{ color: 'var(--status-info-fg)' }}
             title={t('送至自動萊比錫標註工作台', 'Send to Glosser')}
           >
             <Sparkles className="w-3 h-3" />
@@ -131,8 +133,8 @@ export function TangutBuddhistEntryCard({
         </div>
       </div>
 
-      {/* Readings Row: GX202411 + GHC */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] font-mono">
+      {/* Readings Row: GX202411 + GHC + Literal */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] font-mono">
         {entry.gx && (
           <span>
             <span style={{ color: 'var(--text-muted)' }}>GX </span>
@@ -146,7 +148,7 @@ export function TangutBuddhistEntryCard({
           </span>
         )}
         {entry.lit && (
-          <span className="font-sans text-[11.5px]" style={{ color: '#fde68a' }}>
+          <span className="font-sans text-[11.5px]" style={{ color: 'var(--status-warn-fg)' }}>
             {t('字面：', 'Lit: ')}
             {entry.lit}
           </span>
@@ -164,9 +166,9 @@ export function TangutBuddhistEntryCard({
               <span
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono"
                 style={{
-                  backgroundColor: 'rgba(52, 211, 153, 0.1)',
-                  border: '1px solid rgba(52, 211, 153, 0.22)',
-                  color: '#6ee7b7',
+                  backgroundColor: 'var(--status-verified-bg)',
+                  border: '1px solid var(--status-verified-border)',
+                  color: 'var(--status-verified-fg)',
                 }}
               >
                 <span className="font-sans text-[10px] opacity-80">藏</span>
@@ -177,9 +179,9 @@ export function TangutBuddhistEntryCard({
               <span
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md italic"
                 style={{
-                  backgroundColor: 'rgba(167, 139, 250, 0.1)',
-                  border: '1px solid rgba(167, 139, 250, 0.22)',
-                  color: '#c4b5fd',
+                  backgroundColor: 'var(--tone-violet-bg)',
+                  border: '1px solid var(--tone-violet-border)',
+                  color: 'var(--tone-violet-fg)',
                 }}
               >
                 <span className="not-italic text-[10px] opacity-80">梵</span>
@@ -199,9 +201,9 @@ export function TangutBuddhistEntryCard({
       {entry.pair && entry.pair.length > 0 && (
         <div
           className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t text-[11.5px]"
-          style={{ borderColor: 'rgba(255,255,255,0.06)' }}
+          style={{ borderColor: 'var(--border-hairline)' }}
         >
-          <span className="inline-flex items-center gap-1" style={{ color: '#fbbf24' }}>
+          <span className="inline-flex items-center gap-1" style={{ color: 'var(--status-warn-fg)' }}>
             <ArrowLeftRight className="w-3 h-3" />
             <span>{t('漢藏對照異譯：', 'Paired Variant:')}</span>
           </span>
@@ -214,8 +216,8 @@ export function TangutBuddhistEntryCard({
                 onClick={() => (onSelectPair ? onSelectPair(pTangut) : onJumpToLexicon(pTangut))}
                 className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md cursor-pointer transition hover:opacity-90 script-safe"
                 style={{
-                  backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                  border: '1px solid rgba(245, 158, 11, 0.26)',
+                  backgroundColor: 'var(--status-warn-bg)',
+                  border: '1px solid var(--status-warn-border)',
                   color: 'var(--text-primary)',
                 }}
               >
@@ -233,40 +235,56 @@ export function TangutBuddhistEntryCard({
         </div>
       )}
 
-      {/* Philological Note */}
-      {!compact && entry.note && (
-        <div
-          className="rounded-lg px-2.5 py-1.5 text-[11.5px] leading-relaxed script-safe"
-          style={{
-            backgroundColor: 'rgba(231, 201, 138, 0.06)',
-            border: '1px solid rgba(231, 201, 138, 0.16)',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          {entry.note}
-        </div>
-      )}
-
-      {/* Corpus Example */}
-      {!compact && entry.ex && (
-        <div
-          className="rounded-lg px-2.5 py-2 space-y-1 text-[11.5px]"
-          style={{
-            backgroundColor: 'rgba(0, 0, 0, 0.22)',
-            border: '1px solid rgba(255,255,255,0.05)',
-          }}
-        >
-          <div
-            className="text-[14.5px] leading-relaxed script-safe"
-            style={{
-              fontFamily: "'TangutN4694', 'BabelStone Tangut', serif",
-              color: 'var(--text-primary)',
-            }}
+      {/* Collapsible Philological Note & Corpus Example */}
+      {hasDetails && (
+        <details className="pt-1.5 border-t text-[11.5px]" style={{ borderColor: 'var(--border-hairline)' }}>
+          <summary
+            className="cursor-pointer select-none inline-flex items-center gap-1 text-[11px] transition hover:opacity-90"
+            style={{ color: 'var(--text-muted)' }}
           >
-            {entry.ex.tangut}
+            <span>
+              {entry.note && entry.ex
+                ? t('展開語文學註記與語料例句 ▾', 'Philological note & corpus example ▾')
+                : entry.note
+                  ? t('展開語文學註記 ▾', 'Philological note ▾')
+                  : t('展開語料例句 ▾', 'Corpus example ▾')}
+            </span>
+          </summary>
+          <div className="mt-2 space-y-2">
+            {entry.note && (
+              <div
+                className="rounded-lg px-2.5 py-1.5 leading-relaxed script-safe"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  border: '1px solid var(--border-accent)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                {entry.note}
+              </div>
+            )}
+            {entry.ex && (
+              <div
+                className="rounded-lg px-2.5 py-2 space-y-1"
+                style={{
+                  backgroundColor: 'var(--bg-inset)',
+                  border: '1px solid var(--border-hairline)',
+                }}
+              >
+                <div
+                  className="text-[14.5px] leading-relaxed script-safe"
+                  style={{
+                    fontFamily: "'TangutN4694', 'BabelStone Tangut', serif",
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {entry.ex.tangut}
+                </div>
+                <div style={{ color: 'var(--text-secondary)' }}>{entry.ex.chinese}</div>
+              </div>
+            )}
           </div>
-          <div style={{ color: 'var(--text-secondary)' }}>{entry.ex.chinese}</div>
-        </div>
+        </details>
       )}
     </div>
   );
@@ -283,18 +301,32 @@ export function TangutBuddhistLexiconPanel({
   const [styleFilter, setStyleFilter] = useState<'all' | BuddhistStyle>('all');
   const [catFilter, setCatFilter] = useState<'all' | BuddhistCategory>('all');
   const [lenFilter, setLenFilter] = useState<'all' | '2' | '3' | '4+'>('all');
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [visibleCount, setVisibleCount] = useState(36);
+  const [recentQueries, setRecentQueries] = useState<string[]>(() => loadRecentLookups('buddhist'));
 
   useEffect(() => {
     if (initialQuery) {
       setQuery(initialQuery);
       setVisibleCount(36);
+      setRecentQueries(pushRecentLookup('buddhist', initialQuery));
     }
   }, [initialQuery]);
+
+  // Debounced recording of typed queries into localStorage recent lookups
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) return;
+    const timer = window.setTimeout(() => {
+      setRecentQueries(pushRecentLookup('buddhist', q));
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   const hasActiveSearch = Boolean(
     query.trim() || styleFilter !== 'all' || catFilter !== 'all' || lenFilter !== 'all',
   );
+  const advancedCount = (catFilter !== 'all' ? 1 : 0) + (lenFilter !== 'all' ? 1 : 0);
 
   const filtered = useMemo(() => {
     if (!store || !hasActiveSearch) return [];
@@ -306,9 +338,7 @@ export function TangutBuddhistLexiconPanel({
     const out: Array<{ entry: TangutBuddhistEntry; score: number }> = [];
     for (const item of store.searchIndex) {
       const e = item.entry;
-      if (styleFilter !== 'all' && e.st !== styleFilter) {
-        continue;
-      }
+      if (styleFilter !== 'all' && e.st !== styleFilter) continue;
       if (catFilter !== 'all' && e.cat !== catFilter) continue;
 
       const cLen = Array.from(e.t).length;
@@ -352,44 +382,46 @@ export function TangutBuddhistLexiconPanel({
   const visibleEntries = filtered.slice(0, visibleCount);
 
   return (
-    <div className="space-y-4">
-      {/* Banner & Summary Metrics */}
-      <div
-        className="rounded-xl p-3.5 space-y-2.5"
-        style={{
-          backgroundColor: 'rgba(245, 158, 11, 0.05)',
-          border: '1px solid rgba(245, 158, 11, 0.24)',
-        }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="space-y-0.5">
-            <div className="text-[14px] font-semibold" style={{ color: 'var(--accent)' }}>
-              {t('《西夏語佛教詞彙庫》', 'Tangut Buddhist Lexicon')}
-            </div>
-            <p className="text-[11.5px] m-0 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              {t(
-                `針對目前公開出版的西夏文辭書多以世俗文獻為主、佛教術語與多音節複合詞收錄偏少的檢索困境而編製。現收錄 ${store.meta.totalEntries.toLocaleString()} 條西夏語佛教詞彙，涵蓋密教、中觀、因明量論、唯識法相、戒律、禪定與基本名相等，附 GX/GHC 擬音及藏文 Wylie／梵文 IAST 對照。`,
-                `Compiled to address the limited coverage of Buddhist terminology and polysyllabic compounds in existing published Tangut dictionaries, which primarily draw on secular texts. Indexes ${store.meta.totalEntries.toLocaleString()} Tangut Buddhist terms across Tantra, Madhyamaka, Pramāṇa, Yogācāra, Vinaya, Meditation, and basic terms, with GX/GHC readings and Tibetan Wylie / Sanskrit IAST equivalents.`,
-              )}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono shrink-0">
-            <span className="px-2 py-1 rounded-lg" style={{ backgroundColor: 'rgba(255,255,255,0.06)', color: 'var(--text-primary)' }}>
-              共 {store.meta.totalEntries} 詞條
-            </span>
-            <span className="px-2 py-1 rounded-lg" style={{ backgroundColor: 'rgba(167, 139, 250, 0.14)', color: '#c4b5fd' }}>
-              藏 {store.meta.withTibetan} · 梵 {store.meta.withSanskrit}
-            </span>
-          </div>
+    <div className="space-y-3">
+      {/* Compact Header + Collapsible Editorial Note */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[14px] font-semibold" style={{ color: 'var(--accent)' }}>
+            {t('《西夏語佛教詞彙庫》', 'Tangut Buddhist Lexicon')}
+          </span>
+          <span
+            className="px-2 py-0.5 rounded-md font-mono text-[10.5px]"
+            style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-hairline)' }}
+          >
+            {store.meta.totalEntries.toLocaleString()} {t('詞條', 'terms')} · {t('藏', 'Tib')} {store.meta.withTibetan} · {t('梵', 'Skt')} {store.meta.withSanskrit}
+          </span>
         </div>
+        <details className="text-[11px]">
+          <summary className="cursor-pointer select-none" style={{ color: 'var(--text-muted)' }}>
+            {t('ⓘ 編纂說明 ▾', 'ⓘ About ▾')}
+          </summary>
+          <p
+            className="mt-2 rounded-xl px-3 py-2 text-[11.5px] m-0 leading-relaxed"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              border: '1px solid var(--border-hairline)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            {t(
+              `針對目前公開出版的西夏文辭書多以世俗文獻為主、佛教術語與多音節複合詞收錄偏少的檢索困境而編製。現收錄 ${store.meta.totalEntries.toLocaleString()} 條西夏語佛教詞彙，涵蓋密教、中觀、因明量論、唯識法相、戒律、禪定與基本名相等，附 GX/GHC 擬音及藏文 Wylie／梵文 IAST 對照。`,
+              `Compiled to address the limited coverage of Buddhist terminology and polysyllabic compounds in existing published Tangut dictionaries, which primarily draw on secular texts. Indexes ${store.meta.totalEntries.toLocaleString()} Tangut Buddhist terms across Tantra, Madhyamaka, Pramāṇa, Yogācāra, Vinaya, Meditation, and basic terms, with GX/GHC readings and Tibetan Wylie / Sanskrit IAST equivalents.`,
+            )}
+          </p>
+        </details>
       </div>
 
-      {/* Search Bar */}
+      {/* Search Bar First */}
       <div className="space-y-2">
         <div
           className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5"
           style={{
-            backgroundColor: 'rgba(0, 0, 0, 0.28)',
+            backgroundColor: 'var(--bg-inset)',
             border: '1px solid var(--border-subtle)',
           }}
         >
@@ -431,123 +463,188 @@ export function TangutBuddhistLexiconPanel({
                 setStyleFilter('all');
                 setCatFilter('all');
                 setLenFilter('all');
+                setRecentQueries(pushRecentLookup('buddhist', item.q));
               }}
               className="px-2 py-0.5 rounded-md cursor-pointer transition hover:opacity-90 script-safe"
               style={{
-                backgroundColor: 'rgba(255,255,255,0.045)',
+                backgroundColor: 'var(--bg-subtle)',
                 color: 'var(--text-secondary)',
+                border: '1px solid var(--border-hairline)',
               }}
             >
               {item.label}
             </button>
           ))}
         </div>
-      </div>
 
-      {/* Filters: Translation Tradition + Semantic Category + Syllable Length */}
-      <div className="space-y-2 text-[11.5px]">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 mr-1" style={{ color: 'var(--text-muted)' }}>
-            <Filter className="w-3 h-3" />
-            <span>{t('譯經體系：', 'Tradition:')}</span>
-          </span>
-          {(
-            [
-              { id: 'all' as const, label: t(`全部 (${store.meta.totalEntries})`, `All (${store.meta.totalEntries})`) },
-              { id: 'bilingual-pair' as const, label: t('漢藏雙譯對照', 'Sino-Tibetan Pairs') },
-              { id: 'tibetan-calque' as const, label: t('藏式意譯詞', 'Tibetan Calques') },
-              { id: 'sinitic-loan' as const, label: t('漢式音譯·直譯', 'Sinitic-Based') },
-              { id: 'general' as const, label: t('佛教複合詞', 'Buddhist Compounds') },
-            ]
-          ).map((f) => {
-            const active = styleFilter === f.id;
-            return (
+        {/* Recent Lookups */}
+        {recentQueries.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="inline-flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
+              <Clock className="w-3 h-3" />
+              <span>{t('最近查詢：', 'Recent:')}</span>
+            </span>
+            {recentQueries.map((rq) => (
               <button
-                key={f.id}
+                key={rq}
                 type="button"
                 onClick={() => {
-                  setStyleFilter(f.id);
-                  setVisibleCount(36);
+                  setQuery(rq);
+                  setStyleFilter('all');
+                  setCatFilter('all');
+                  setLenFilter('all');
                 }}
-                className="px-2.5 py-1 rounded-lg cursor-pointer transition border"
+                className="px-2 py-0.5 rounded-md cursor-pointer transition hover:opacity-90 script-safe"
                 style={{
-                  backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-                  borderColor: active ? 'var(--border-accent)' : 'var(--border-hairline)',
-                  color: active ? 'var(--accent)' : 'var(--text-secondary)',
+                  backgroundColor: 'var(--bg-subtle)',
+                  color: 'var(--text-secondary)',
+                  border: '1px solid var(--border-hairline)',
                 }}
               >
-                {f.label}
+                {rq}
               </button>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span style={{ color: 'var(--text-muted)' }}>{t('佛學門類：', 'Domain:')}</span>
+            ))}
             <button
               type="button"
-              onClick={() => {
-                setCatFilter('all');
-                setVisibleCount(36);
-              }}
-              className="px-2 py-0.5 rounded-md cursor-pointer transition border text-[11px]"
-              style={{
-                backgroundColor: catFilter === 'all' ? 'var(--accent-soft)' : 'transparent',
-                borderColor: catFilter === 'all' ? 'var(--border-accent)' : 'var(--border-hairline)',
-                color: catFilter === 'all' ? 'var(--accent)' : 'var(--text-secondary)',
-              }}
+              onClick={() => setRecentQueries(clearRecentLookups('buddhist'))}
+              className="text-[10.5px] cursor-pointer hover:underline ml-1"
+              style={{ color: 'var(--text-muted)' }}
             >
-              {t('全部門類', 'All Domains')}
+              {t('清除', 'Clear')}
             </button>
-            {(Object.keys(BUDDHIST_CATEGORY_META) as BuddhistCategory[]).map((catKey) => {
-              const meta = BUDDHIST_CATEGORY_META[catKey];
-              const cnt = store.meta.categories[catKey] || 0;
-              if (cnt === 0) return null;
-              const active = catFilter === catKey;
+          </div>
+        )}
+      </div>
+
+      {/* Single Primary Filter Row + Collapsible Advanced Filters Drawer */}
+      <div className="space-y-2 text-[11.5px]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span style={{ color: 'var(--text-muted)' }}>{t('譯經體系：', 'Tradition:')}</span>
+            {(
+              [
+                { id: 'all' as const, label: t('全部', 'All') },
+                { id: 'bilingual-pair' as const, label: t('漢藏雙譯對照', 'Sino-Tibetan Pairs') },
+                { id: 'tibetan-calque' as const, label: t('藏式意譯詞', 'Tibetan Calques') },
+                { id: 'sinitic-loan' as const, label: t('漢式音譯·直譯', 'Sinitic-Based') },
+                { id: 'general' as const, label: t('佛教複合詞', 'Buddhist Compounds') },
+              ]
+            ).map((f) => {
+              const active = styleFilter === f.id;
               return (
                 <button
-                  key={catKey}
+                  key={f.id}
                   type="button"
                   onClick={() => {
-                    setCatFilter(catKey);
+                    setStyleFilter(f.id);
                     setVisibleCount(36);
                   }}
-                  className="px-2 py-0.5 rounded-md cursor-pointer transition border text-[11px]"
+                  className="px-2.5 py-1 rounded-lg cursor-pointer transition border"
                   style={{
-                    backgroundColor: active ? meta.bg : 'transparent',
-                    borderColor: active ? meta.color : 'var(--border-hairline)',
-                    color: active ? meta.color : 'var(--text-secondary)',
+                    backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
+                    borderColor: active ? 'var(--border-accent)' : 'var(--border-hairline)',
+                    color: active ? 'var(--accent)' : 'var(--text-secondary)',
                   }}
                 >
-                  {t(meta.zh, meta.en)} ({cnt})
+                  {f.label}
                 </button>
               );
             })}
           </div>
 
-          <div className="flex items-center gap-1 text-[11px]">
-            <span style={{ color: 'var(--text-muted)' }}>{t('字長：', 'Len:')}</span>
-            {(['all', '2', '3', '4+'] as const).map((lf) => (
+          <button
+            type="button"
+            onClick={() => setShowAdvancedFilters((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg cursor-pointer transition border text-[11px]"
+            style={{
+              backgroundColor: showAdvancedFilters || advancedCount > 0 ? 'var(--accent-soft)' : 'var(--bg-subtle)',
+              borderColor: showAdvancedFilters || advancedCount > 0 ? 'var(--border-accent)' : 'var(--border-hairline)',
+              color: showAdvancedFilters || advancedCount > 0 ? 'var(--accent)' : 'var(--text-secondary)',
+            }}
+          >
+            <SlidersHorizontal className="w-3 h-3" />
+            <span>
+              {t('進階篩選', 'Filters')}
+              {advancedCount > 0 ? ` (${advancedCount})` : ''}
+            </span>
+            <span>{showAdvancedFilters ? '▴' : '▾'}</span>
+          </button>
+        </div>
+
+        {showAdvancedFilters && (
+          <div
+            className="rounded-xl p-3 space-y-2.5 text-[11px]"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              border: '1px solid var(--border-hairline)',
+            }}
+          >
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span style={{ color: 'var(--text-muted)' }}>{t('佛學門類：', 'Domain:')}</span>
               <button
-                key={lf}
                 type="button"
                 onClick={() => {
-                  setLenFilter(lf);
+                  setCatFilter('all');
                   setVisibleCount(36);
                 }}
-                className="px-2 py-0.5 rounded-md cursor-pointer border"
+                className="px-2 py-0.5 rounded-md cursor-pointer transition border"
                 style={{
-                  backgroundColor: lenFilter === lf ? 'var(--accent-soft)' : 'transparent',
-                  borderColor: lenFilter === lf ? 'var(--border-accent)' : 'var(--border-hairline)',
-                  color: lenFilter === lf ? 'var(--accent)' : 'var(--text-secondary)',
+                  backgroundColor: catFilter === 'all' ? 'var(--accent-soft)' : 'transparent',
+                  borderColor: catFilter === 'all' ? 'var(--border-accent)' : 'var(--border-hairline)',
+                  color: catFilter === 'all' ? 'var(--accent)' : 'var(--text-secondary)',
                 }}
               >
-                {lf === 'all' ? '全部' : lf === '4+' ? '4+字' : `${lf}字`}
+                {t('全部門類', 'All Domains')}
               </button>
-            ))}
+              {(Object.keys(BUDDHIST_CATEGORY_META) as BuddhistCategory[]).map((catKey) => {
+                const meta = BUDDHIST_CATEGORY_META[catKey];
+                const cnt = store.meta.categories[catKey] || 0;
+                if (cnt === 0) return null;
+                const active = catFilter === catKey;
+                return (
+                  <button
+                    key={catKey}
+                    type="button"
+                    onClick={() => {
+                      setCatFilter(catKey);
+                      setVisibleCount(36);
+                    }}
+                    className="px-2 py-0.5 rounded-md cursor-pointer transition border"
+                    style={{
+                      backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                      borderColor: active ? 'var(--border-accent)' : 'var(--border-hairline)',
+                      color: active ? 'var(--accent)' : 'var(--text-secondary)',
+                    }}
+                  >
+                    {t(meta.zh, meta.en)} ({cnt})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span style={{ color: 'var(--text-muted)' }}>{t('字長：', 'Length:')}</span>
+              {(['all', '2', '3', '4+'] as const).map((lf) => (
+                <button
+                  key={lf}
+                  type="button"
+                  onClick={() => {
+                    setLenFilter(lf);
+                    setVisibleCount(36);
+                  }}
+                  className="px-2 py-0.5 rounded-md cursor-pointer border"
+                  style={{
+                    backgroundColor: lenFilter === lf ? 'var(--accent-soft)' : 'transparent',
+                    borderColor: lenFilter === lf ? 'var(--border-accent)' : 'var(--border-hairline)',
+                    color: lenFilter === lf ? 'var(--accent)' : 'var(--text-secondary)',
+                  }}
+                >
+                  {lf === 'all' ? t('全部', 'All') : lf === '4+' ? t('4+字', '4+') : `${lf}${t('字', '')}`}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Results Section — only rendered once the user searches or selects a filter */}
@@ -572,12 +669,11 @@ export function TangutBuddhistLexiconPanel({
             </button>
           </div>
 
-          {/* Entry Cards Grid */}
           {visibleEntries.length === 0 ? (
             <div
               className="rounded-xl p-8 text-center text-xs"
               style={{
-                backgroundColor: 'rgba(255,255,255,0.02)',
+                backgroundColor: 'var(--bg-subtle)',
                 border: '1px dashed var(--border-hairline)',
                 color: 'var(--text-muted)',
               }}
@@ -596,6 +692,7 @@ export function TangutBuddhistLexiconPanel({
                     setStyleFilter('all');
                     setCatFilter('all');
                     setLenFilter('all');
+                    setRecentQueries(pushRecentLookup('buddhist', pairTangut));
                   }}
                   onJumpToLexicon={onJumpToLexicon}
                   onSendToGloss={onSendToGloss}
@@ -604,7 +701,6 @@ export function TangutBuddhistLexiconPanel({
             </div>
           )}
 
-          {/* Load More Button */}
           {filtered.length > visibleCount && (
             <div className="flex justify-center pt-2">
               <button
