@@ -9,7 +9,7 @@
   'use strict';
 
   /* @generated-project-stats:start */
-  const PROJECT_STATS = {"dataVer":"7785adcfca","counts":{"hanEntries":25209,"radicals":742,"charEntries":6175,"wordEntries":19765,"buddhistEntries":1866,"buddhistWithTibetan":1410,"buddhistWithSanskrit":770,"verbEntries":831,"wenhaiEntries":3070,"catalogBaseEntries":19974,"catalogExtraEntries":8071,"catalogTotalEntries":28045,"juyongguanGlossEntries":177,"juyongguanParallelEntries":264,"tinbreakerEntries":0,"suijinEntries":116,"leilinEntries":2985,"ezang15Entries":69},"hashes":{"tangut_chars.json":"24887f1cdb","tangut_words.json":"115901561c","han_index.json":"447d9b48b0","tangut_radicals.json":"3901973656","font_maps.json":"b18dde2dc6","juyongguan_corpus.json":"427daf8619","tinbreaker_corpus.json":"5450c6bcfe","wenhai_index.json":"bad18d4894","suijin_ancient_book.json":"d0f2413961","leilin_ancient_book.json":"4579549fd2","ezang15_ancient_book.json":"02c851147f","tangut_catalog_2024.json":"a58b20dad8","tangut_catalog_extra.json.gz":"7b2fab2558","tangut_verb_dictionary.json":"e7bd698283","tangut_buddhist_lexicon.json":"b3a57cea02","tangut_buddhist_fewshot_bank.json":"d7c2c59e6c","tangut_philology_ext.json.gz":"ced1fab687","tangut_cangjie.json.gz":"e9e27a65bb","reader_ma_2025.json":"cdcf9bf922","mkpoli/tangut-strokes.json.gz":"9978fe926c","mkpoli/tangut-wenhai.json.gz":"0b770ad386","mkpoli/tangut-rhymes.json.gz":"0fb0c40e31","mkpoli/tangut-gong-rhymes.json":"bf68459786","mkpoli/tangut-chinese-rhymes.json":"43536d7436","mkpoli/tangut-tibetan-rhymes.json":"cc69476975"}};
+  const PROJECT_STATS = {"dataVer":"7785adcfca","counts":{"hanEntries":25209,"radicals":742,"charEntries":6175,"wordEntries":19765,"buddhistEntries":1866,"buddhistWithTibetan":1410,"buddhistWithSanskrit":770,"verbEntries":831,"wenhaiEntries":3070,"catalogBaseEntries":19974,"catalogExtraEntries":8071,"catalogTotalEntries":28045,"juyongguanGlossEntries":177,"juyongguanParallelEntries":264,"tinbreakerEntries":0,"suijinEntries":116,"leilinEntries":2985,"ezang15Entries":69},"hashes":{"tangut_chars.json":"24887f1cdb","tangut_words.json":"115901561c","han_index.json":"447d9b48b0","tangut_radicals.json":"3901973656","font_maps.json":"b18dde2dc6","juyongguan_corpus.json":"427daf8619","tinbreaker_corpus.json":"5450c6bcfe","wenhai_index.json":"bad18d4894","suijin_ancient_book.json":"d0f2413961","leilin_ancient_book.json":"4579549fd2","ezang15_ancient_book.json":"02c851147f","tangut_catalog_2024.json":"a58b20dad8","tangut_catalog_extra.json.gz":"7d29c0b0da","tangut_verb_dictionary.json":"e7bd698283","tangut_buddhist_lexicon.json":"b3a57cea02","tangut_buddhist_fewshot_bank.json":"d7c2c59e6c","tangut_philology_ext.json.gz":"ced1fab687","tangut_cangjie.json.gz":"e9e27a65bb","reader_ma_2025.json":"cdcf9bf922","mkpoli/tangut-strokes.json.gz":"9978fe926c","mkpoli/tangut-wenhai.json.gz":"0b770ad386","mkpoli/tangut-rhymes.json.gz":"0fb0c40e31","mkpoli/tangut-gong-rhymes.json":"bf68459786","mkpoli/tangut-chinese-rhymes.json":"43536d7436","mkpoli/tangut-tibetan-rhymes.json":"cc69476975"}};
   const DATA_VER = PROJECT_STATS.dataVer;
   function webdataUrl(relPath) {
     const clean = String(relPath || '').replace(/^\.\//, '').replace(/^\/+/, '').replace(/^webdata\//, '');
@@ -5369,6 +5369,13 @@
       );
     }
 
+    const lacunaTip = t(
+      '原目錄文獻殘缺／未釋字記號（非字體缺字）',
+      'Editorial lacuna / unidentified character in source catalog (not a missing font)',
+    );
+    const fmtCatText = (raw) =>
+      esc(raw).replace(/□+/g, (m) => `<span class="cat-lacuna" title="${esc(lacunaTip)}">${m}</span>`);
+
     const rows = shown
       .map((item) => {
         const srcInfo = CAT_SRC_MAP.get(item.src);
@@ -5398,16 +5405,16 @@
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:4px;">
                 ${srcBadge}
                 ${item.call ? `<span class="cat-call-pill">${esc(item.call)}</span>` : ''}
-                ${item.tTitle ? `<span class="txg" style="font-size:17px;color:var(--text-primary);">${esc(item.tTitle)}</span>` : ''}
-                <span style="font-size:13.5px;font-weight:500;color:var(--text-primary);">${esc(item.title || '（無題）')}</span>
+                ${item.tTitle ? `<span class="txg" style="font-size:17px;color:var(--text-primary);">${fmtCatText(item.tTitle)}</span>` : ''}
+                <span style="font-size:13.5px;font-weight:500;color:var(--text-primary);">${fmtCatText(item.title || '（無題）')}</span>
               </div>
-              ${item.xref ? `<div class="cat-xref-bar"><strong style="color:var(--accent);margin-right:5px;">${esc(t('跨目錄對照：', 'Cross-refs:'))}</strong><span style="font-family:var(--font-mono-philology);">${esc(item.xref)}</span></div>` : ''}
-              ${item.desc ? `<p class="cat-desc">${esc(item.desc)}</p>` : ''}
+              ${item.xref ? `<div class="cat-xref-bar"><strong style="color:var(--accent);margin-right:5px;">${esc(t('跨目錄對照：', 'Cross-refs:'))}</strong><span style="font-family:var(--font-mono-philology);">${fmtCatText(item.xref)}</span></div>` : ''}
+              ${item.desc ? `<p class="cat-desc">${fmtCatText(item.desc)}</p>` : ''}
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:11px;color:var(--text-muted);margin-top:4px;">
                 <span style="color:var(--text-secondary);">${esc(item.colName)}</span>
                 ${item.sec ? `<span style="opacity:0.4;">·</span><span>${esc(item.sec)}</span>` : ''}
-                ${item.vpg ? `<span style="opacity:0.4;">·</span><span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(item.src === 'zhang2024' ? t('原冊頁碼 ', 'Vol. p. ') + item.vpg : item.vpg)}</span>` : ''}
-                ${item.src === 'zhang2024' && item.cpg ? `<span style="opacity:0.4;">·</span><span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(t('張恩輔 2024 p.', 'Zhang 2024 p.'))}${esc(item.cpg)}</span>` : ''}
+                ${item.vpg ? `<span style="opacity:0.4;">·</span><span style="font-family:var(--font-mono-philology);">${esc(item.src === 'zhang2024' ? t('原冊頁碼 ', 'Vol. p. ') + item.vpg : item.vpg)}</span>` : ''}
+                ${item.src === 'zhang2024' && item.cpg ? `<span style="opacity:0.4;">·</span><span style="font-family:var(--font-mono-philology);">${esc(t('張恩輔 2024 p.', 'Zhang 2024 p.'))}${esc(item.cpg)}</span>` : ''}
                 ${linksHtml}
               </div>
             </div>
