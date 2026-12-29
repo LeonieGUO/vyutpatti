@@ -32,12 +32,21 @@ interface CharEntry {
   zh?: string;
 }
 
+interface FewShotEntry {
+  ex: string;
+  zh: string;
+  genre?: string;
+  unigrams: Set<string>;
+  bigrams: Set<string>;
+}
+
 interface GroundingIndex {
   gxByChar: Map<string, string>;
   charByGlyph: Map<string, CharEntry>;
   wordByForm: Map<string, string>;
   buddhistByForm: Map<string, BuddhistEntry>;
   verbByStem: Map<string, VerbEntry>;
+  fewshotBank: FewShotEntry[];
   maxBuddhistLen: number;
   maxWordLen: number;
 }
@@ -80,6 +89,7 @@ function loadGroundingIndex(): GroundingIndex | null {
   const wordByForm = new Map<string, string>();
   const buddhistByForm = new Map<string, BuddhistEntry>();
   const verbByStem = new Map<string, VerbEntry>();
+  const fewshotBank: FewShotEntry[] = [];
   let maxBuddhistLen = 0;
   let maxWordLen = 0;
 
@@ -191,6 +201,31 @@ function loadGroundingIndex(): GroundingIndex | null {
       }
     }
 
+    // 5. Verified Public-Domain Buddhist Parallel Few-Shot Bank (780 sentences)
+    const fsPath = resolveWebdataFile('tangut_buddhist_fewshot_bank.json');
+    if (fsPath) {
+      const raw = JSON.parse(fs.readFileSync(fsPath, 'utf-8'));
+      const list = Array.isArray(raw) ? raw : [];
+      for (const item of list) {
+        const seqChars = extractTangutChars(String(item.ex || item.tangut || ''));
+        const zh = String(item.zh || item.ft || '').trim();
+        if (seqChars.length < 5 || !zh) continue;
+        const ex = seqChars.join('');
+        const unigrams = new Set<string>(seqChars);
+        const bigrams = new Set<string>();
+        for (let i = 0; i < seqChars.length - 1; i += 1) {
+          bigrams.add(seqChars[i] + seqChars[i + 1]);
+        }
+        fewshotBank.push({
+          ex,
+          zh,
+          genre: String(item.genre || '').trim() || undefined,
+          unigrams,
+          bigrams,
+        });
+      }
+    }
+
     if (gxByChar.size === 0 && buddhistByForm.size === 0) {
       cachedIndex = null;
       return null;
@@ -202,6 +237,7 @@ function loadGroundingIndex(): GroundingIndex | null {
       wordByForm,
       buddhistByForm,
       verbByStem,
+      fewshotBank,
       maxBuddhistLen: Math.min(maxBuddhistLen, 8),
       maxWordLen: Math.min(maxWordLen, 6),
     };
@@ -212,11 +248,50 @@ function loadGroundingIndex(): GroundingIndex | null {
   }
 }
 
+function retrieveSimilarBuddhistExamples(
+  chars: string[],
+  bank: FewShotEntry[],
+  topK = 2,
+  minScore = 0.14
+): FewShotEntry[] {
+  if (bank.length === 0 || chars.length < 4) return [];
+  const query = chars.join('');
+  const qUni = new Set<string>(chars);
+  const qBi = new Set<string>();
+  for (let i = 0; i < chars.length - 1; i += 1) {
+    qBi.add(chars[i] + chars[i + 1]);
+  }
+  const scored: Array<{ score: number; item: FewShotEntry }> = [];
+  for (const item of bank) {
+    if (item.ex === query || item.ex.includes(query) || query.includes(item.ex)) continue;
+    let uniInter = 0;
+    for (const ch of qUni) {
+      if (item.unigrams.has(ch)) uniInter += 1;
+    }
+    if (uniInter < 2) continue;
+    const uniJacc = uniInter / Math.max(1, qUni.size + item.unigrams.size - uniInter);
+    let biInter = 0;
+    for (const bg of qBi) {
+      if (item.bigrams.has(bg)) biInter += 1;
+    }
+    const biJacc = qBi.size > 0 && item.bigrams.size > 0
+      ? biInter / Math.max(1, qBi.size + item.bigrams.size - biInter)
+      : 0;
+    const score = 0.45 * uniJacc + 0.55 * biJacc;
+    if (score >= minScore) {
+      scored.push({ score, item });
+    }
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, topK).map((s) => s.item);
+}
+
 /**
  * Build a deterministic `[詞典與佛學參考卡片]` block for Tangut prompts (Buddhist terms,
- * compounds, verb Stem A/B + valency frames, and per-character GX2024.11 phonology).
+ * few-shot similar Buddhist examples, compounds, verb Stem A/B + valency frames, and
+ * per-character GX2024.11 phonology).
  */
-export function buildTangutRagCard(text: string): string {
+export function buildTangutRagCard(text: string, maxCardChars = 1400): string {
   const idx = loadGroundingIndex();
   if (!idx) return '';
   const chars = extractTangutChars(text);
@@ -286,7 +361,7 @@ export function buildTangutRagCard(text: string): string {
   const lines: string[] = ['[詞典與佛學參考卡片]'];
 
   if (budHits.length > 0) {
-    const items = budHits.slice(0, 12).map((b) => {
+    const items = budHits.slice(0, 10).map((b) => {
       const extra: string[] = [];
       if (b.tib) extra.push(`藏:${b.tib.slice(0, 28)}`);
       if (b.skt) extra.push(`梵:${b.skt.slice(0, 28)}`);
@@ -297,8 +372,16 @@ export function buildTangutRagCard(text: string): string {
     lines.push(`• 佛學專名：${items.join('｜')}`);
   }
 
+  const similarExamples = retrieveSimilarBuddhistExamples(chars, idx.fewshotBank, 2, 0.14);
+  if (similarExamples.length > 0) {
+    const fsItems = similarExamples.map(
+      (s) => `「${s.ex.slice(0, 34)}」→「${s.zh.slice(0, 46)}」`
+    );
+    lines.push(`• 相似佛典例句：${fsItems.join('｜')}`);
+  }
+
   if (wordHits.length > 0) {
-    const items = wordHits.slice(0, 10).map((w) => `${w.form}=${compactGloss(w.zh, 20)}`);
+    const items = wordHits.slice(0, 8).map((w) => `${w.form}=${compactGloss(w.zh, 18)}`);
     lines.push(`• 複詞對照：${items.join('｜')}`);
   }
 
@@ -311,24 +394,30 @@ export function buildTangutRagCard(text: string): string {
     seenVerb.add(ch);
     const stemNote = v.b ? `A/B:${v.a}/${v.b}` : `單幹:${v.a}`;
     const bits = [stemNote, v.tr, v.vol, v.frame].filter(Boolean).join(',');
-    verbItems.push(`${ch}(${compactGloss(v.zh, 14)}; ${bits})`);
-    if (verbItems.length >= 8) break;
+    verbItems.push(`${ch}(${compactGloss(v.zh, 12)}; ${bits})`);
+    if (verbItems.length >= 6) break;
   }
   if (verbItems.length > 0) {
     lines.push(`• 動詞語法：${verbItems.join('｜')}`);
   }
 
+  const usedLen = lines.reduce((acc, l) => acc + l.length + 1, 0);
+  const charBudget = Math.max(120, maxCardChars - usedLen);
   const seenChar = new Set<string>();
   const charItems: string[] = [];
+  let curCharLen = '• 單字擬音：'.length;
   for (const ch of chars) {
     if (ch === REPEAT_MARK || seenChar.has(ch)) continue;
     seenChar.add(ch);
     const gx = idx.gxByChar.get(ch);
-    const czh = compactGloss(idx.charByGlyph.get(ch)?.zh, 12);
+    const czh = compactGloss(idx.charByGlyph.get(ch)?.zh, 10);
     if (gx) {
-      charItems.push(czh ? `${ch}:${gx}(${czh})` : `${ch}:${gx}`);
+      const item = czh ? `${ch}:${gx}(${czh})` : `${ch}:${gx}`;
+      if (curCharLen + item.length + 1 > charBudget && charItems.length >= 4) break;
+      charItems.push(item);
+      curCharLen += item.length + 1;
     }
-    if (charItems.length >= 48) break;
+    if (charItems.length >= 44) break;
   }
   if (charItems.length > 0) {
     lines.push(`• 單字擬音：${charItems.join(' ')}`);
