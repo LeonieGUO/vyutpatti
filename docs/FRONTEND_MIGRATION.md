@@ -1,0 +1,23 @@
+# Unified React Static Frontend Migration Roadmap
+
+Vyutpatti is actively unifying its legacy vanilla-JS online app (`docs/app.js`, ~6,700 lines) and desktop React client (`client/`) onto a **single React + TypeScript codebase** supporting both Express desktop (`npm run build`) and zero-backend GitHub Pages static output (`npm run build:static` / `VITE_STATIC_MODE=1`).
+
+## Parity Matrix (`client/src/staticMode/StaticWorkbenchApp.tsx` vs `docs/app.js`)
+
+| Module | Shared Core (`shared/`) | React Static Mode (`dist-static/`) | Subpath E2E (`/vyutpatti/`) |
+| --- | :---: | :---: | :---: |
+| Tangut Buddhist Lexicon (`1,866`) | ✅ `tangutLexiconCore.ts` | ✅ Mounted | ✅ Verified |
+| Tangut Verbinator (`831`) | ✅ `tangutLexiconCore.ts` | ✅ Mounted | ✅ Verified |
+| *Wenhai* Woodblock Facsimile (`3,070`) | — | ✅ Mounted | ✅ Verified |
+| Handwriting v2, Fanqie Chains & Rhyme Chart | — | ✅ Mounted | ✅ Verified |
+| Tangut-Dhvani CHIMERA WASM Pronunciation | ✅ `tangutSynthCore.ts` | ✅ `assetUrl()` subpath-safe | ✅ Verified |
+| Provenance Badges & Entry Citations | ✅ `provenanceAndCitation.ts` | ✅ Mounted | ✅ Verified |
+| Online Tangut IME (6,175 glyphs) | — | ✅ `StaticImePanel.tsx` | ✅ Verified |
+| Font Converter (JYS / TW / XMXH / L08) | — | ✅ `StaticConverterPanel.tsx` | ✅ Verified |
+| Extant Manuscript Catalog Search | — | ✅ `StaticCatalogPanel.tsx` (base 2024) | ✅ Verified |
+| General Han/Li Sharded Lexicon (`dict_shards`) | — | 🔜 Phase 2 | — |
+| Vertical Woodblock Classics & *Juyongguan* Shelf | — | 🔜 Phase 2 | — |
+| Bilingual Reader Demo (Ma 2025) | — | 🔜 Phase 3 | — |
+
+## Cutover Criterion
+Once the remaining 3 Phase 2–3 modules reach parity with `docs/app.js` and pass `npm run test:e2e:static` + `npm run audit:perf`, `.github/workflows/pages.yml` will switch from uploading `docs/` to uploading `client/dist-static/`, retiring `docs/app.js` permanently.
