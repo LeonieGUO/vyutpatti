@@ -1,6 +1,6 @@
 /* ============================================================================
    Vyutpatti Online Interactive Suite (Zero-Backend Static Web App)
-   - Tangut Lexicon & Compound Lookup (6,175 chars + 19,574 words + KWIC)
+   - Tangut Lexicon & Compound Lookup (6,175 chars + 19,932 words + KWIC)
    - Online Unicode Tangut IME (Four-Corner, LFW ID, GX2024.11/GHC, CN/EN)
    - Tangut Font Converter V1.5 (JYS, TW Tangut, XMXH, L08 <-> Unicode)
    - Juyongguan Verified Leipzig Corpus (177) & 4-Language Parallel Edition (264)
@@ -450,7 +450,7 @@
 
   async function loadWords() {
     if (STATE.cache.words) return STATE.cache.words;
-    const res = await fetch('./webdata/tangut_words.json');
+    const res = await fetch('./webdata/tangut_words.json?v=20261229b');
     if (!res.ok) throw new Error('Failed to load tangut_words.json');
     const raw = await res.json();
     // [word, gx, ghc, en, cn]
@@ -1032,7 +1032,7 @@
   async function loadVerbDict() {
     if (STATE.cache.verbs) return STATE.cache.verbs;
     try {
-      const res = await fetch('./webdata/tangut_verb_dictionary.json?v=20261229a');
+      const res = await fetch('./webdata/tangut_verb_dictionary.json?v=20261229b');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const raw = await res.json();
       const entries = Array.isArray(raw.entries) ? raw.entries : [];
@@ -1434,7 +1434,7 @@
   async function loadBuddhistLexicon() {
     if (STATE.cache.buddhist) return STATE.cache.buddhist;
     try {
-      const res = await fetch('./webdata/tangut_buddhist_lexicon.json?v=20261227');
+      const res = await fetch('./webdata/tangut_buddhist_lexicon.json?v=20261229b');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const raw = await res.json();
       const entries = Array.isArray(raw.entries) ? raw.entries : [];
@@ -1682,7 +1682,7 @@
   async function loadPhilologyExt() {
     if (STATE.cache.philExt) return STATE.cache.philExt;
     try {
-      const raw = await fetchGzJson('./webdata/tangut_philology_ext.json.gz?v=20261225a');
+      const raw = await fetchGzJson('./webdata/tangut_philology_ext.json.gz?v=20261229b');
       const byChar = new Map();
       const byId = new Map();
       const byCangjie = new Map();
@@ -2553,7 +2553,7 @@
       if (!rawQ) {
         outEl.innerHTML = `
           <div class="empty-state">
-            <p style="margin:0 0 12px;color:var(--text-secondary);">${esc(t('輸入任意繁體或簡體漢字詞義（如：佛、智慧、勝幢、口訣、消、遺），直接反查韓小忙《西夏文詞典》與 19,574 複音詞：', 'Enter any Traditional or Simplified Chinese meaning to jump directly to matching Tangut glyphs & compounds:'))}</p>
+            <p style="margin:0 0 12px;color:var(--text-secondary);">${esc(t('輸入任意繁體或簡體漢字詞義（如：佛、智慧、勝幢、口訣、消、遺），直接反查韓小忙《西夏文詞典》與 19,932 複音詞：', 'Enter any Traditional or Simplified Chinese meaning to jump directly to matching Tangut glyphs & compounds:'))}</p>
             <div class="chip-row">
               ${['佛', '智慧', '口訣', '勝幢', '法華', '天', '王', '善'].map((s) => `<button type="button" class="chip-btn" onclick="document.getElementById('lex-input').value='${s}';window.VyutpattiWeb.runLexicon();">${s}</button>`).join('')}
             </div>
