@@ -252,9 +252,11 @@ export function createLocalHostAdminMiddleware(env: NodeJS.ProcessEnv = process.
     const method = req.method.toUpperCase();
     if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
       const contentType = String(req.headers['content-type'] || '').toLowerCase();
-      if (!contentType.includes('application/json')) {
+      const hasAdminHeader = String(req.headers['x-vyutpatti-admin'] || '').trim() === '1';
+      const isMultipartAdminUpload = contentType.includes('multipart/form-data') && hasAdminHeader;
+      if (!contentType.includes('application/json') && !isMultipartAdminUpload) {
         res.status(415).json({
-          error: '系統管理端點僅接受 application/json 請求。',
+          error: '系統管理端點僅接受 application/json（或附帶 X-Vyutpatti-Admin 標頭之檔案上傳）請求。',
         });
         return;
       }
