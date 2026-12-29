@@ -76,7 +76,7 @@ export function loadTangutPhilologyExt(): Promise<TangutPhilologyExtStore | null
   if (cachedPromise) return cachedPromise;
   cachedPromise = (async () => {
     try {
-      const raw = (await fetchGzipJson('/webdata/tangut_philology_ext.json.gz?v=20261225a')) as {
+      const raw = (await fetchGzipJson('/webdata/tangut_philology_ext.json.gz?v=20261229b')) as {
         c?: Record<string, string[][]>;
       };
       const byChar = new Map<string, TangutPhilologyExtEntry>();
