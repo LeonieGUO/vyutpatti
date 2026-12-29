@@ -354,6 +354,8 @@ export function ReaderSearchModal({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         className="chrome-surface w-full max-w-3xl max-h-[82vh] rounded-2xl border flex flex-col overflow-hidden"
         style={{
           borderColor: 'var(--border-strong)',

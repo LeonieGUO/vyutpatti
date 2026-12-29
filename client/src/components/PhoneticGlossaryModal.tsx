@@ -202,6 +202,8 @@ export function PhoneticGlossaryModal({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden"
         style={{
           backgroundColor: 'rgba(18, 18, 22, 0.96)',
