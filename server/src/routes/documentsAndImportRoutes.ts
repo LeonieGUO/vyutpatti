@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { type RouteContext, extractArticleFromHtml, initSse, sendSse } from './context.js';
 import { safeFetchExternalHtml } from '../security.js';
+import { optionalString, requireString, respondValidationError } from '../validation.js';
 import * as fs from 'node:fs';
 import { v4 as uuidv4 } from 'uuid';
 import { exportBilingualMarkdown, exportObsidianNotesMarkdown, parseBilingualMarkdown, parseGeminiPairOutput, splitTextIntoSections } from '../bilingualParser.js';
@@ -872,8 +873,11 @@ export function createDocumentsAndImportRouter(ctx: RouteContext): Router {
   // --- Import 4: Fetch Blog / Web Article URL -> Chunked Bilingual Translation ---
   router.post('/api/import/url', async (req, res) => {
     try {
-      const rawUrl = String(req.body?.url || '').trim();
-      if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+      const rawUrl = requireString(req.body, 'url', {
+        maxLength: 2048,
+        message: '請輸入有效的 http:// 或 https:// 文章網址。',
+      });
+      if (!/^https?:\/\//i.test(rawUrl)) {
         res.status(400).json({ error: '請輸入有效的 http:// 或 https:// 文章網址。' });
         return;
       }
@@ -896,15 +900,15 @@ export function createDocumentsAndImportRouter(ctx: RouteContext): Router {
         return;
       }
 
-      const domain = (req.body?.domain || 'buddhist_philology') as DomainFocus;
-      const customTitle = String(req.body?.title || '').trim();
+      const domain = (optionalString(req.body, 'domain', { maxLength: 64 }) || 'buddhist_philology') as DomainFocus;
+      const customTitle = optionalString(req.body, 'title', { maxLength: 300 }) || '';
       const autoHmst = req.body?.autoHmst !== false;
-      const folderId =
-        typeof req.body?.folderId === 'string' && req.body.folderId.trim()
-          ? req.body.folderId.trim()
-          : rawUrl.includes('sudharmablog.wordpress.com') || rawUrl.includes('philologia-tibetica.blogspot.com')
-            ? ADVISOR_BLOGS_FOLDER_ID
-            : undefined;
+      const reqFolderId = optionalString(req.body, 'folderId', { maxLength: 128 });
+      const folderId = reqFolderId
+        ? reqFolderId
+        : rawUrl.includes('sudharmablog.wordpress.com') || rawUrl.includes('philologia-tibetica.blogspot.com')
+          ? ADVISOR_BLOGS_FOLDER_ID
+          : undefined;
 
       const sections = splitTextIntoSections(extracted.text, 4200);
       const now = new Date().toISOString();
@@ -953,6 +957,7 @@ export function createDocumentsAndImportRouter(ctx: RouteContext): Router {
       saveNotes(doc.id, {});
       res.json({ document: doc });
     } catch (err) {
+      if (respondValidationError(res, err)) return;
       const msg = err instanceof Error ? err.message : '';
       const isClientUrlError = /禁止存取|僅允許|無效|網址格式|不允許|不含帳號/.test(msg);
       res.status(isClientUrlError ? 400 : 500).json({

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { type RouteContext } from './context.js';
+import { optionalEnum, optionalString, requireString, respondValidationError } from '../validation.js';
 import {
   loadBuddhistPrivateOverlay,
   rebuildBuddhistPrivateOverlay,
@@ -500,25 +501,25 @@ export function createTangutLexiconRouter(ctx: RouteContext): Router {
 
   router.put('/api/tangut-lexicon/buddhist-overlay/entry', ctx.requireLocalHostAdmin, (req, res) => {
     try {
-      const body = req.body || {};
-      const headword = typeof body.headword === 'string' ? body.headword.trim() : '';
-      if (!headword) {
-        res.status(400).json({ error: '缺少詞頭（headword）。' });
-        return;
-      }
-      const status =
-        body.status === 'verified' || body.status === 'scholarly' || body.status === 'draft'
-          ? (body.status as BuddhistVerificationStatus)
-          : undefined;
+      const headword = requireString(req.body, 'headword', {
+        maxLength: 64,
+        message: '缺少詞頭（headword）。',
+      });
+      const status = optionalEnum(req.body, 'status', [
+        'verified',
+        'scholarly',
+        'draft',
+      ]) as BuddhistVerificationStatus | undefined;
       const result = updateBuddhistOverlayEntry({
         headword,
         status,
-        resetManualStatus: Boolean(body.resetManualStatus),
-        manualNote: typeof body.manualNote === 'string' ? body.manualNote : undefined,
-        manualRef: typeof body.manualRef === 'string' ? body.manualRef : undefined,
+        resetManualStatus: Boolean(req.body?.resetManualStatus),
+        manualNote: optionalString(req.body, 'manualNote', { maxLength: 4000, trim: false }),
+        manualRef: optionalString(req.body, 'manualRef', { maxLength: 500, trim: false }),
       });
       res.json({ ok: true, ...result });
     } catch (err) {
+      if (respondValidationError(res, err)) return;
       res.status(400).json({
         error: err instanceof Error ? err.message : '更新本機審定狀態失敗。',
       });
@@ -560,25 +561,25 @@ export function createTangutLexiconRouter(ctx: RouteContext): Router {
 
   router.put('/api/tangut-lexicon/verb-overlay/entry', ctx.requireLocalHostAdmin, (req, res) => {
     try {
-      const body = req.body || {};
-      const stemA = typeof body.stemA === 'string' ? body.stemA.trim() : '';
-      if (!stemA) {
-        res.status(400).json({ error: '缺少動詞詞幹（stemA）。' });
-        return;
-      }
-      const status =
-        body.status === 'verified' || body.status === 'scholarly' || body.status === 'draft'
-          ? (body.status as VerbVerificationStatus)
-          : undefined;
+      const stemA = requireString(req.body, 'stemA', {
+        maxLength: 32,
+        message: '缺少動詞詞幹（stemA）。',
+      });
+      const status = optionalEnum(req.body, 'status', [
+        'verified',
+        'scholarly',
+        'draft',
+      ]) as VerbVerificationStatus | undefined;
       const result = updateVerbOverlayEntry({
         stemA,
         status,
-        resetManualStatus: Boolean(body.resetManualStatus),
-        manualNote: typeof body.manualNote === 'string' ? body.manualNote : undefined,
-        manualRef: typeof body.manualRef === 'string' ? body.manualRef : undefined,
+        resetManualStatus: Boolean(req.body?.resetManualStatus),
+        manualNote: optionalString(req.body, 'manualNote', { maxLength: 4000, trim: false }),
+        manualRef: optionalString(req.body, 'manualRef', { maxLength: 500, trim: false }),
       });
       res.json({ ok: true, ...result });
     } catch (err) {
+      if (respondValidationError(res, err)) return;
       res.status(400).json({
         error: err instanceof Error ? err.message : '更新本機動詞審定狀態失敗。',
       });
