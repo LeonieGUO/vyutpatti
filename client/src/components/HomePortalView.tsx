@@ -299,7 +299,7 @@ export function HomePortalView({
       meta:
         corpusStats.catalogEntries > 0
           ? t(`${corpusStats.catalogEntries.toLocaleString()} 條目錄`, `${corpusStats.catalogEntries.toLocaleString()} entries`)
-          : t('28,043 條目錄', '28,043 entries'),
+          : t('28,045 條目錄', '28,045 entries'),
       icon: Archive,
       accentDot: '#f472b6',
       onClick: onEnterTangutCatalog,
