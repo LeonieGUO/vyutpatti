@@ -291,10 +291,10 @@ export function HomePortalView({
     },
     {
       id: 'tangut-catalog',
-      title: t('存世西夏文獻總目', 'Extant Tangut Catalogs'),
+      title: t('存世西夏文獻檢索', 'Extant Tangut Catalogs'),
       description: t(
-        '11 大黑水城與西夏寫本／刊本特藏號跨目錄對照',
-        '11 unified Khara-Khoto & BabelStone catalogs',
+        '統合俄日英中十一套西夏文獻目錄，支援特藏號、入藏號與多語書題對檢。',
+        'Unified search across 11 Russian, Japanese, English & Chinese Tangut manuscript catalogs.',
       ),
       meta:
         corpusStats.catalogEntries > 0

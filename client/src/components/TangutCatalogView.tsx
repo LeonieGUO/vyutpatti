@@ -24,17 +24,17 @@ interface SourceTabSpec {
 
 const SOURCE_TABS: readonly SourceTabSpec[] = [
   { id: 'all', zh: '全部目錄體系', en: 'All Catalogs', shortZh: '全部', shortEn: 'All', badgeColor: 'var(--accent)' },
-  { id: 'zhang2024', zh: '張恩輔 2024《總目録》', en: 'Zhang Enfu 2024', shortZh: '張恩輔 2024', shortEn: 'Zhang 2024', badgeColor: '#f472b6' },
-  { id: 'gorbacheva1963', zh: '戈・克 1963《寫本與刊本》', en: 'Gorbacheva & Kyčanov 1963', shortZh: '1963 俄目', shortEn: '1963 Cat.', badgeColor: '#38bdf8' },
-  { id: 'grinstead1971', zh: '葛林斯泰 1971《西夏大藏經》', en: 'Grinstead 1971 Tripiṭaka', shortZh: '1971 大藏經', shortEn: 'Grinstead 1971', badgeColor: '#fb7185' },
-  { id: 'nishida1977', zh: '西田 1977《西夏譯佛典目錄》', en: 'Nishida 1977', shortZh: '西田 1977', shortEn: 'Nishida 1977', badgeColor: '#a78bfa' },
-  { id: 'kychanov1999', zh: '克氏 1999 書目總表（含梵藏題）', en: 'Kyčanov 1999 Titles (Skt/Tib)', shortZh: '克氏 1999 總表', shortEn: 'Kyčanov 1999', badgeColor: '#34d399' },
-  { id: 'kychanov1999_entries', zh: '克氏 1999 逐條細目＋附錄', en: 'Kyčanov 1999 Entries (1–768)', shortZh: '1999 細目', shortEn: '1999 Entries', badgeColor: '#10b981' },
-  { id: 'jieti2015', zh: '2015《西夏文獻解題目錄》', en: 'Hui & Duan 2015', shortZh: '2015 解題', shortEn: '2015 Annot.', badgeColor: '#fbbf24' },
-  { id: 'iom_pressmarks', zh: '俄藏 ТАНГ/Tang. 特藏號', en: 'IOM Tang. Pressmarks', shortZh: 'Tang. 特藏號', shortEn: 'Tang. No.', badgeColor: '#60a5fa' },
-  { id: 'iom_inv', zh: '俄藏 Инв./Inv. 登記號', en: 'IOM Inv. Nos.', shortZh: 'Inv. 登記號', shortEn: 'Inv. No.', badgeColor: '#2dd4bf' },
-  { id: 'tangut_titles', zh: '西夏文書題總索引', en: 'Tangut Titles Index', shortZh: '西夏書題', shortEn: 'Tangut Titles', badgeColor: '#f59e0b' },
-  { id: 'eap140', zh: '大英 EAP140 數位寫本', en: 'BL EAP140 Digitized', shortZh: 'EAP140', shortEn: 'EAP140', badgeColor: '#c084fc' },
+  { id: 'zhang2024', zh: '張恩輔 2024《存世西夏及黑水城文獻總目録》', en: 'Zhang Enfu 2024: General Catalog', shortZh: '張恩輔 2024《總目録》', shortEn: 'Zhang Enfu 2024', badgeColor: '#f472b6' },
+  { id: 'gorbacheva1963', zh: '戈爾巴切娃・克恰諾夫 1963《西夏文寫本與刊本》', en: 'Gorbacheva & Kyčanov 1963: Tangut MSS & Prints', shortZh: '戈爾巴切娃・克恰諾夫 1963', shortEn: 'Gorbacheva & Kyčanov 1963', badgeColor: '#38bdf8' },
+  { id: 'grinstead1971', zh: '葛林斯泰 1971《西夏文大藏經》', en: 'Grinstead 1971: The Tangut Tripiṭaka', shortZh: '葛林斯泰 1971《西夏文大藏經》', shortEn: 'Grinstead 1971', badgeColor: '#fb7185' },
+  { id: 'nishida1977', zh: '西田龍雄 1977《西夏譯佛典目錄》', en: 'Nishida Tatsuo 1977: Tangut Buddhist Catalog', shortZh: '西田龍雄 1977《西夏譯佛典目錄》', shortEn: 'Nishida 1977', badgeColor: '#a78bfa' },
+  { id: 'kychanov1999', zh: '克恰諾夫 1999《西夏文佛典目錄》書目總表', en: 'Kyčanov 1999: Buddhist Catalog (Table of Titles)', shortZh: '克恰諾夫 1999《西夏文佛典目錄》總表', shortEn: 'Kyčanov 1999 (Titles)', badgeColor: '#34d399' },
+  { id: 'kychanov1999_entries', zh: '克恰諾夫 1999《西夏文佛典目錄》逐條詳目', en: 'Kyčanov 1999: Buddhist Catalog (Full Entries)', shortZh: '克恰諾夫 1999《西夏文佛典目錄》詳目', shortEn: 'Kyčanov 1999 (Entries)', badgeColor: '#10b981' },
+  { id: 'jieti2015', zh: '惠宏・段玉泉 2015《西夏文獻解題目錄》', en: 'Hui Hong & Duan Yuquan 2015: Annotated Catalog', shortZh: '惠宏・段玉泉 2015《解題目錄》', shortEn: 'Hui & Duan 2015', badgeColor: '#fbbf24' },
+  { id: 'iom_pressmarks', zh: '魏安 BabelStone・俄藏 Tang. 特藏號索引', en: 'Andrew West: IOM RAS Tang. Pressmarks', shortZh: '魏安・俄藏 Tang. 特藏號', shortEn: 'West: IOM Tang.', badgeColor: '#60a5fa' },
+  { id: 'iom_inv', zh: '魏安 BabelStone・俄藏 Inv. 入藏號索引', en: 'Andrew West: IOM RAS Inv. Nos.', shortZh: '魏安・俄藏 Inv. 入藏號', shortEn: 'West: IOM Inv.', badgeColor: '#2dd4bf' },
+  { id: 'tangut_titles', zh: '魏安 BabelStone・西夏文書題總索引', en: 'Andrew West: General Index of Tangut Titles', shortZh: '魏安・西夏文書題總索引', shortEn: 'West: Tangut Titles', badgeColor: '#f59e0b' },
+  { id: 'eap140', zh: '大英圖書館 EAP140 數位寫本目錄', en: 'British Library EAP140: Digitized MSS', shortZh: '大英圖書館 EAP140', shortEn: 'BL EAP140', badgeColor: '#c084fc' },
 ];
 
 const SOURCE_BADGE_MAP = new Map(SOURCE_TABS.map((s) => [s.id, s]));
@@ -51,14 +51,15 @@ const QUICK_CHIPS = [
 ];
 
 const BABELSTONE_LINKS = [
-  { labelZh: '克氏 1999 目錄', labelEn: '1999 Catalog', url: 'https://www.babelstone.co.uk/Tangut/1999_Catalog.html' },
-  { labelZh: '1999 梵題索引', labelEn: '1999 Sanskrit', url: 'https://www.babelstone.co.uk/Tangut/1999_Sanskrit_index.html' },
-  { labelZh: '1999 藏題索引', labelEn: '1999 Tibetan', url: 'https://www.babelstone.co.uk/Tangut/1999_Tibetan_index.html' },
-  { labelZh: '西夏文大藏經 1971', labelEn: 'Tangut Tripiṭaka', url: 'https://www.babelstone.co.uk/Tangut/Tangut_Tripitaka.html' },
-  { labelZh: '俄藏 Tang. 特藏號', labelEn: 'IOM Pressmarks', url: 'https://www.babelstone.co.uk/Tangut/IOM_Pressmarks.html' },
-  { labelZh: '俄藏 Inv. 登記號', labelEn: 'IOM Inv. Nos.', url: 'https://www.babelstone.co.uk/Tangut/IOM_Inv_Nos.html' },
-  { labelZh: '西夏書題總索引', labelEn: 'Tangut Titles', url: 'https://www.babelstone.co.uk/Tangut/TangutTitles.html' },
-  { labelZh: 'EAP140 數位寫本', labelEn: 'EAP140', url: 'https://www.babelstone.co.uk/Tangut/EAP140.html' },
+  { labelZh: 'HMST 參考書目與開放數據庫 (GitHub)', labelEn: 'HMST Bibliography & Open Dataset (GitHub)', url: 'https://github.com/LeonieGUO/tangut-manuscript-catalogs' },
+  { labelZh: '克恰諾夫 1999《西夏文佛典目錄》', labelEn: 'Kyčanov 1999 Catalog', url: 'https://www.babelstone.co.uk/Tangut/1999_Catalog.html' },
+  { labelZh: '克恰諾夫 1999 梵文題名索引', labelEn: 'Kyčanov 1999 Sanskrit Index', url: 'https://www.babelstone.co.uk/Tangut/1999_Sanskrit_index.html' },
+  { labelZh: '克恰諾夫 1999 藏文題名索引', labelEn: 'Kyčanov 1999 Tibetan Index', url: 'https://www.babelstone.co.uk/Tangut/1999_Tibetan_index.html' },
+  { labelZh: '葛林斯泰 1971《西夏文大藏經》', labelEn: 'Grinstead 1971 Tripiṭaka', url: 'https://www.babelstone.co.uk/Tangut/Tangut_Tripitaka.html' },
+  { labelZh: '俄藏 Tang. 特藏號索引', labelEn: 'IOM Tang. Pressmarks', url: 'https://www.babelstone.co.uk/Tangut/IOM_Pressmarks.html' },
+  { labelZh: '俄藏 Inv. 入藏號索引', labelEn: 'IOM Inv. Nos.', url: 'https://www.babelstone.co.uk/Tangut/IOM_Inv_Nos.html' },
+  { labelZh: '西夏文書題總索引', labelEn: 'Tangut Titles Index', url: 'https://www.babelstone.co.uk/Tangut/TangutTitles.html' },
+  { labelZh: '大英圖書館 EAP140', labelEn: 'British Library EAP140', url: 'https://www.babelstone.co.uk/Tangut/EAP140.html' },
 ];
 
 export function TangutCatalogView() {
@@ -174,7 +175,7 @@ export function TangutCatalogView() {
               className="cursor-pointer select-none inline-flex items-center gap-1 transition hover:opacity-90"
               style={{ color: 'var(--text-muted)' }}
             >
-              <span>{t('ⓘ 收錄 11 大目錄體系與魏安（BabelStone）全量線上對照說明 ▾', 'ⓘ 11 Catalog Systems & Full BabelStone Concordance Sources ▾')}</span>
+              <span>{t('ⓘ 收錄目錄體系、書目來源與跨庫對照說明 ▾', 'ⓘ Catalog Coverage, Bibliographical Sources & Concordance Methodology ▾')}</span>
             </summary>
             <div
               className="mt-2 rounded-xl p-3 space-y-2 leading-relaxed"
@@ -186,8 +187,8 @@ export function TangutCatalogView() {
             >
               <p className="m-0">
                 {t(
-                  '統合收錄：《存世西夏及黑水城文獻總目録（2024 年版）》（編者：張恩輔 · 19,974 條）、戈爾巴切娃・克恰諾夫 1963《西夏文寫本與刊本》（405 條，含世俗著作 № 1–60 俄文原書詳錄）、葛林斯泰 1971《西夏文大藏經》（185 條）、西田龍雄 1977《西夏譯佛典目錄》（314 條，含原書日文詳注、藏梵對勘、TT 校記與 27 條語文學腳註）、克恰諾夫 1999《西夏文佛典目錄》書目總表（370 條，附 26 類俄英分類、梵藏題名、圖版頁碼與考證註）與逐條細目＋附錄（768 條俄文原目詳錄與題記＋30 條未定卷，含裝幀、尺寸、葉數與 IDP/EAP 連結）、惠宏・段玉泉 2015《西夏文獻解題目錄》（727 條無截斷全本解題），以及魏安（Andrew West / BabelStone）全量特藏號（Tang. 471 條）、登記號（Inv. 4,097 條）、西夏書題總索引（491 條）與大英圖書館 EAP140（213 條）。支援西里爾／拉丁字母、Tang.／Inv.／西田號／大正藏號／東北目錄 Toh.／西夏文原題互通檢索。',
-                  'Unified cross-catalog index integrating Zhang Enfu 2024 (19,974), Gorbacheva & Kyčanov 1963 (405, incl. full Russian descriptions for secular works № 1–60), Grinstead 1971 Tangut Tripiṭaka (185), Nishida 1977 (314, incl. full Japanese monograph annotations, Tibetan/Sanskrit/Taishō collations, references & 27 philological footnotes), Kyčanov 1999 Titles (370, enriched with 26 sections, Sanskrit/Tibetan Tohoku indexes, plates & notes) & Physical Entries + Appendix (798, incl. all 768 Russian codicological entries/colophons & IDP/EAP links), Hui & Duan 2015 (727 full untruncated entries), and Andrew West’s full BabelStone IOM Pressmarks (471), Inv. Nos. (4,097), Tangut Titles (491) & BL EAP140 (213).',
+                  '本系統整合西夏學界十一套核心寫本與刊本目錄（計 28,045 條），涵蓋張恩輔《存世西夏及黑水城文獻總目録》（2024，19,974 條）、戈爾巴切娃與克恰諾夫（Z. I. Gorbacheva & E. I. Kyčanov）《西夏文寫本與刊本》（1963，405 條，含世俗文獻 № 1–60 俄文原目）、葛林斯泰（Eric Grinstead）《西夏文大藏經》（The Tangut Tripiṭaka，1971，185 條）、西田龍雄《西夏譯佛典目錄》（1977，314 條，含日文解題、藏梵對勘與 27 條腳註）、克恰諾夫（E. I. Kyčanov）《俄藏西夏文佛典目錄》（1999，書目總表 370 條含 26 類分類、梵藏題名與圖版索引；逐條詳目暨附錄 798 條含 768 條俄文寫本著錄與題記）、惠宏與段玉泉《西夏文獻解題目錄》（2015，727 條），以及魏安（Andrew West, BabelStone）所編俄羅斯科學院東方文獻研究所特藏號索引（Tang.，471 條）、入藏號索引（Inv. No.，4,097 條）、西夏文書題總索引（491 條）與大英圖書館瀕危檔案計畫 EAP140 數位寫本目錄（213 條）。支援特藏號、入藏號、西田編號、《大正新脩大藏經》經號、東北大學藏文大藏經目錄編號（Toh.）及西夏、漢、藏、梵、俄多語書題跨庫對檢；完整書目著錄（依 HMST 體例）與結構化開放數據見 GitHub 專題倉庫。',
+                  'This concordance unifies eleven standard catalogs of extant Tangut and Khara-Khoto manuscripts and woodblock prints (28,045 entries): Zhang Enfu (2024, 19,974); Z. I. Gorbacheva & E. I. Kyčanov, Tangutskie rukopisi i ksilografy (1963, 405, including Russian descriptions for secular works № 1–60); Eric Grinstead, The Tangut Tripiṭaka (1971, 185); Nishida Tatsuo, Seika-yaku butten mokuroku (1977, 314, with Japanese annotations, Tibetan/Sanskrit collations, and 27 philological footnotes); E. I. Kyčanov, Katalog tangutskikh buddiiskikh pamiatnikov (1999, 370 titles across 26 sections with Sanskrit/Tibetan Tohoku concordances and plates, plus 798 codicological entries and appendix); Hui Hong & Duan Yuquan, Xixia wenxian jieti mulu (2015, 727); and Andrew West’s BabelStone concordances for IOM RAS pressmarks (Tang., 471), inventory numbers (Inv. No., 4,097), Tangut titles (491), and British Library EAP140 digitized manuscripts (213). Supports cross-script retrieval across shelfmarks, Nishida/Taishō/Tohoku numbers, and Tangut, Chinese, Tibetan, Sanskrit, and Russian titles; full HMST bibliography and structured open datasets are archived on GitHub.',
                 )}
               </p>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -205,7 +206,7 @@ export function TangutCatalogView() {
                     border: '1px solid var(--border-accent)',
                   }}
                 >
-                  <span>{t('張恩輔 2024 原書頁', 'Zhang Enfu 2024')}</span>
+                  <span>{t('張恩輔 2024《存世西夏及黑水城文獻總目録》', 'Zhang Enfu 2024')}</span>
                   <ExternalLink className="w-2.5 h-2.5 opacity-80" />
                 </a>
                 {BABELSTONE_LINKS.map((lk) => (
@@ -461,18 +462,25 @@ export function TangutCatalogView() {
                           backgroundColor: 'rgba(231, 201, 138, 0.06)',
                           border: '1px solid rgba(231, 201, 138, 0.16)',
                           color: 'var(--text-secondary)',
+                          fontFamily: "'VyutpattiTibetan', 'VyutpattiDevanagari', 'TangutN4694', 'CharisSIL', 'VyutpattiCJKExt', var(--font-ui)",
                         }}
                       >
                         <span className="font-medium mr-1.5" style={{ color: 'var(--accent)' }}>
                           {t('跨目錄對照：', 'Cross-refs:')}
                         </span>
-                        <span className="font-mono text-[11px]">{e.crossRefs}</span>
+                        <span className="text-[11px]" style={{ fontFamily: 'var(--font-mono)' }}>{e.crossRefs}</span>
                       </div>
                     )}
 
                     {/* Row 3: Description / Bibliography (for 2015 Annotated Catalog / 1999 / 1963 / Nishida) */}
                     {e.description && (
-                      <p className="text-[11.5px] m-0 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                      <p
+                        className="text-[12px] m-0 leading-relaxed whitespace-pre-line break-words"
+                        style={{
+                          color: 'var(--text-secondary)',
+                          fontFamily: "'VyutpattiTibetan', 'VyutpattiDevanagari', 'TangutN4694', 'CharisSIL', 'VyutpattiCJKExt', var(--font-ui)",
+                        }}
+                      >
                         {e.description}
                       </p>
                     )}

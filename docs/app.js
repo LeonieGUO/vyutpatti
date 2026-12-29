@@ -1693,9 +1693,9 @@
             <button type="button" class="mini-act" data-vaction="copy" data-varg="${esc(e.t)}">${esc(t('複製', 'Copy'))}</button>
           </div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;font-family:var(--font-mono);">
-          ${e.gx ? `<span><span style="color:var(--text-muted);">GX </span><span style="color:var(--accent);">${esc(e.gx)}</span></span>` : ''}
-          ${e.ghc ? `<span><span style="color:var(--text-muted);">GHC </span><span style="color:var(--text-secondary);">${esc(e.ghc)}</span></span>` : ''}
+        <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;font-family:var(--font-mono-philology);">
+          ${e.gx ? `<span><span style="color:var(--text-muted);">GX </span><span class="ipa" style="color:var(--accent);">${esc(e.gx)}</span></span>` : ''}
+          ${e.ghc ? `<span><span style="color:var(--text-muted);">GHC </span><span class="ipa" style="color:var(--text-secondary);">${esc(e.ghc)}</span></span>` : ''}
           ${e.lit ? `<span style="font-family:var(--font-sans);color:var(--status-warn-fg);">${esc(t('字面：', 'Lit: '))}${esc(e.lit)}</span>` : ''}
         </div>
         <div>
@@ -5193,17 +5193,17 @@
 
   const CAT_SOURCES = [
     { id: 'all', zh: '全部目錄體系', en: 'All Catalogs', shortZh: '全部', shortEn: 'All' },
-    { id: 'zhang2024', zh: '張恩輔 2024《總目録》', en: 'Zhang Enfu 2024', shortZh: '張恩輔 2024', shortEn: 'Zhang 2024' },
-    { id: 'gorbacheva1963', zh: '戈・克 1963《寫本與刊本》', en: 'Gorbacheva & Kyčanov 1963', shortZh: '1963 俄目', shortEn: '1963 Cat.' },
-    { id: 'grinstead1971', zh: '葛林斯泰 1971《西夏大藏經》', en: 'Grinstead 1971 Tripiṭaka', shortZh: '1971 大藏經', shortEn: 'Grinstead 1971' },
-    { id: 'nishida1977', zh: '西田 1977《西夏譯佛典目錄》', en: 'Nishida 1977', shortZh: '西田 1977', shortEn: 'Nishida 1977' },
-    { id: 'kychanov1999', zh: '克氏 1999 書目總表（含梵藏題）', en: 'Kyčanov 1999 Titles (Skt/Tib)', shortZh: '克氏 1999 總表', shortEn: 'Kyčanov 1999' },
-    { id: 'kychanov1999_entries', zh: '克氏 1999 逐條細目＋附錄', en: 'Kyčanov 1999 Entries (1–768)', shortZh: '1999 細目', shortEn: '1999 Entries' },
-    { id: 'jieti2015', zh: '2015《西夏文獻解題目錄》', en: 'Hui & Duan 2015', shortZh: '2015 解題', shortEn: '2015 Annot.' },
-    { id: 'iom_pressmarks', zh: '俄藏 ТАНГ/Tang. 特藏號', en: 'IOM Tang. Pressmarks', shortZh: 'Tang. 特藏號', shortEn: 'Tang. No.' },
-    { id: 'iom_inv', zh: '俄藏 Инв./Inv. 登記號', en: 'IOM Inv. Nos.', shortZh: 'Inv. 登記號', shortEn: 'Inv. No.' },
-    { id: 'tangut_titles', zh: '西夏文書題總索引', en: 'Tangut Titles Index', shortZh: '西夏書題', shortEn: 'Tangut Titles' },
-    { id: 'eap140', zh: '大英 EAP140 數位寫本', en: 'BL EAP140 Digitized', shortZh: 'EAP140', shortEn: 'EAP140' },
+    { id: 'zhang2024', zh: '張恩輔 2024《存世西夏及黑水城文獻總目録》', en: 'Zhang Enfu 2024: General Catalog', shortZh: '張恩輔 2024《總目録》', shortEn: 'Zhang Enfu 2024' },
+    { id: 'gorbacheva1963', zh: '戈爾巴切娃・克恰諾夫 1963《西夏文寫本與刊本》', en: 'Gorbacheva & Kyčanov 1963: Tangut MSS & Prints', shortZh: '戈爾巴切娃・克恰諾夫 1963', shortEn: 'Gorbacheva & Kyčanov 1963' },
+    { id: 'grinstead1971', zh: '葛林斯泰 1971《西夏文大藏經》', en: 'Grinstead 1971: The Tangut Tripiṭaka', shortZh: '葛林斯泰 1971《西夏文大藏經》', shortEn: 'Grinstead 1971' },
+    { id: 'nishida1977', zh: '西田龍雄 1977《西夏譯佛典目錄》', en: 'Nishida Tatsuo 1977: Tangut Buddhist Catalog', shortZh: '西田龍雄 1977《西夏譯佛典目錄》', shortEn: 'Nishida 1977' },
+    { id: 'kychanov1999', zh: '克恰諾夫 1999《西夏文佛典目錄》書目總表', en: 'Kyčanov 1999: Buddhist Catalog (Table of Titles)', shortZh: '克恰諾夫 1999《西夏文佛典目錄》總表', shortEn: 'Kyčanov 1999 (Titles)' },
+    { id: 'kychanov1999_entries', zh: '克恰諾夫 1999《西夏文佛典目錄》逐條詳目', en: 'Kyčanov 1999: Buddhist Catalog (Full Entries)', shortZh: '克恰諾夫 1999《西夏文佛典目錄》詳目', shortEn: 'Kyčanov 1999 (Entries)' },
+    { id: 'jieti2015', zh: '惠宏・段玉泉 2015《西夏文獻解題目錄》', en: 'Hui Hong & Duan Yuquan 2015: Annotated Catalog', shortZh: '惠宏・段玉泉 2015《解題目錄》', shortEn: 'Hui & Duan 2015' },
+    { id: 'iom_pressmarks', zh: '魏安 BabelStone・俄藏 Tang. 特藏號索引', en: 'Andrew West: IOM RAS Tang. Pressmarks', shortZh: '魏安・俄藏 Tang. 特藏號', shortEn: 'West: IOM Tang.' },
+    { id: 'iom_inv', zh: '魏安 BabelStone・俄藏 Inv. 入藏號索引', en: 'Andrew West: IOM RAS Inv. Nos.', shortZh: '魏安・俄藏 Inv. 入藏號', shortEn: 'West: IOM Inv.' },
+    { id: 'tangut_titles', zh: '魏安 BabelStone・西夏文書題總索引', en: 'Andrew West: General Index of Tangut Titles', shortZh: '魏安・西夏文書題總索引', shortEn: 'West: Tangut Titles' },
+    { id: 'eap140', zh: '大英圖書館 EAP140 數位寫本目錄', en: 'British Library EAP140: Digitized MSS', shortZh: '大英圖書館 EAP140', shortEn: 'BL EAP140' },
   ];
   const CAT_SRC_MAP = new Map(CAT_SOURCES.map((s) => [s.id, s]));
 
@@ -5340,7 +5340,7 @@
                 ${item.tTitle ? `<span class="txg" style="font-size:17px;color:var(--text-primary);">${esc(item.tTitle)}</span>` : ''}
                 <span style="font-size:13.5px;font-weight:500;color:var(--text-primary);">${esc(item.title || '（無題）')}</span>
               </div>
-              ${item.xref ? `<div class="cat-xref-bar"><strong style="color:var(--accent);margin-right:5px;">${esc(t('跨目錄對照：', 'Cross-refs:'))}</strong><span style="font-family:ui-monospace,SFMono-Regular,monospace;">${esc(item.xref)}</span></div>` : ''}
+              ${item.xref ? `<div class="cat-xref-bar"><strong style="color:var(--accent);margin-right:5px;">${esc(t('跨目錄對照：', 'Cross-refs:'))}</strong><span style="font-family:var(--font-mono-philology);">${esc(item.xref)}</span></div>` : ''}
               ${item.desc ? `<p class="cat-desc">${esc(item.desc)}</p>` : ''}
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:11px;color:var(--text-muted);margin-top:4px;">
                 <span style="color:var(--text-secondary);">${esc(item.colName)}</span>
