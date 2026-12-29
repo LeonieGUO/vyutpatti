@@ -6,11 +6,14 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SHARED_WEBDATA_SRC = path.resolve(__dirname, '../docs/webdata');
+const DOCS_DIR = path.resolve(__dirname, '../docs');
+const SHARED_WEBDATA_SRC = path.join(DOCS_DIR, 'webdata');
+const SHARED_FONTS_SRC = path.join(DOCS_DIR, 'fonts');
+const SHARED_WASM_SRC = path.join(DOCS_DIR, 'wasm');
 
 /**
- * Shared webdata assets consumed by the React workbench (`client/`) directly from the
- * single source of truth in `docs/webdata/` (eliminating duplicated copies in `client/public/webdata/`).
+ * Shared static assets consumed by the React workbench (`client/`) directly from the
+ * single source of truth in `docs/` (eliminating ~23 MB of duplicated copies in `client/public/`).
  */
 const SHARED_WEBDATA_ENTRIES = [
   'project_stats.json',
@@ -25,58 +28,89 @@ const SHARED_WEBDATA_ENTRIES = [
   'vyutpatti-shapes',
 ];
 
-function sharedWebdataPlugin(): Plugin {
+const SHARED_FONT_ENTRIES = [
+  'CharisSIL-Italic.woff2',
+  'CharisSIL-Regular.woff2',
+  'PlangothicP1-Regular.woff2',
+  'PlangothicP2-Regular.woff2',
+  'Qomolangma-Betsu.woff2',
+  'Tangut_N4694_V17.woff2',
+  'TiroDevanagariSanskrit-Regular.woff2',
+];
+
+const SHARED_WASM_ENTRIES = ['chimera.wasm'];
+
+function contentTypeFor(filePath: string): string {
+  if (filePath.endsWith('.json')) return 'application/json; charset=utf-8';
+  if (filePath.endsWith('.woff2')) return 'font/woff2';
+  if (filePath.endsWith('.wasm')) return 'application/wasm';
+  // Serve .json.gz / .bin.gz as raw bytes so browser DecompressionStream('gzip') receives gzip payload intact
+  return 'application/octet-stream';
+}
+
+function createStaticFallbackMiddleware(baseDir: string) {
+  return (
+    req: { url?: string },
+    res: { setHeader: (k: string, v: string) => void },
+    next: () => void,
+  ) => {
+    const rawUrl = (req.url || '/').split('?')[0];
+    let decoded = '';
+    try {
+      decoded = decodeURIComponent(rawUrl);
+    } catch {
+      next();
+      return;
+    }
+    const rel = decoded.replace(/^\/+/, '');
+    if (!rel || rel.includes('..')) {
+      next();
+      return;
+    }
+    const fullPath = path.resolve(baseDir, rel);
+    if (!fullPath.startsWith(baseDir + path.sep) || !fs.existsSync(fullPath)) {
+      next();
+      return;
+    }
+    if (fs.statSync(fullPath).isDirectory()) {
+      next();
+      return;
+    }
+    res.setHeader('Content-Type', contentTypeFor(fullPath));
+    fs.createReadStream(fullPath).pipe(res as unknown as NodeJS.WritableStream);
+  };
+}
+
+function sharedDocsAssetsPlugin(): Plugin {
   return {
-    name: 'vyutpatti-shared-webdata',
+    name: 'vyutpatti-shared-docs-assets',
     configureServer(server) {
-      server.middlewares.use('/webdata', (req, res, next) => {
-        const rawUrl = (req.url || '/').split('?')[0];
-        let decoded = '';
-        try {
-          decoded = decodeURIComponent(rawUrl);
-        } catch {
-          next();
-          return;
-        }
-        const rel = decoded.replace(/^\/+/, '');
-        if (!rel || rel.includes('..')) {
-          next();
-          return;
-        }
-        const fullPath = path.resolve(SHARED_WEBDATA_SRC, rel);
-        if (!fullPath.startsWith(SHARED_WEBDATA_SRC + path.sep) || !fs.existsSync(fullPath)) {
-          next();
-          return;
-        }
-        if (fs.statSync(fullPath).isDirectory()) {
-          next();
-          return;
-        }
-        if (fullPath.endsWith('.json')) {
-          res.setHeader('Content-Type', 'application/json; charset=utf-8');
-        } else {
-          // Serve .json.gz / .bin.gz as raw bytes so browser DecompressionStream('gzip') receives gzip payload intact
-          res.setHeader('Content-Type', 'application/octet-stream');
-        }
-        fs.createReadStream(fullPath).pipe(res);
-      });
+      server.middlewares.use('/webdata', createStaticFallbackMiddleware(SHARED_WEBDATA_SRC));
+      server.middlewares.use('/fonts', createStaticFallbackMiddleware(SHARED_FONTS_SRC));
+      server.middlewares.use('/wasm', createStaticFallbackMiddleware(SHARED_WASM_SRC));
     },
     closeBundle() {
-      if (!fs.existsSync(SHARED_WEBDATA_SRC)) return;
-      const distWebdataDir = path.resolve(__dirname, 'dist/webdata');
-      fs.mkdirSync(distWebdataDir, { recursive: true });
-      for (const entry of SHARED_WEBDATA_ENTRIES) {
-        const src = path.join(SHARED_WEBDATA_SRC, entry);
-        const dst = path.join(distWebdataDir, entry);
-        if (!fs.existsSync(src)) continue;
-        fs.cpSync(src, dst, { recursive: true, force: true });
-      }
+      const copySubset = (srcDir: string, distSubDir: string, entries: string[]) => {
+        if (!fs.existsSync(srcDir)) return;
+        const dstDir = path.resolve(__dirname, 'dist', distSubDir);
+        fs.mkdirSync(dstDir, { recursive: true });
+        for (const entry of entries) {
+          const src = path.join(srcDir, entry);
+          const dst = path.join(dstDir, entry);
+          if (!fs.existsSync(src)) continue;
+          fs.cpSync(src, dst, { recursive: true, force: true });
+        }
+      };
+
+      copySubset(SHARED_WEBDATA_SRC, 'webdata', SHARED_WEBDATA_ENTRIES);
+      copySubset(SHARED_FONTS_SRC, 'fonts', SHARED_FONT_ENTRIES);
+      copySubset(SHARED_WASM_SRC, 'wasm', SHARED_WASM_ENTRIES);
     },
   };
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), sharedWebdataPlugin()],
+  plugins: [react(), tailwindcss(), sharedDocsAssetsPlugin()],
   server: {
     port: 5173,
     proxy: {

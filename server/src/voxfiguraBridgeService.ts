@@ -3,7 +3,7 @@
  *
  * Clean HTTP client bridging Vyutpatti's Tangut phonological front-end
  * (GX202411 / GHC + Gong Xun 2025 "First-Ping-Highest" prosodic tone planner)
- * to a user-installed local VoxFigura engine (default http://127.0.0.1:8765).
+ * to a user-installed local VoxFigura engine (default http://127.0.0.1:8766; keeps 8765 free for local tangut-glosser).
  *
  * Licensing boundary:
  *  - Zero VoxFigura GPL code or ONNX weights are bundled or redistributed.

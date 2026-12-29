@@ -27,6 +27,8 @@ COPY docs/webdata/project_stats.json \
      ./docs/webdata/
 COPY docs/webdata/mkpoli ./docs/webdata/mkpoli
 COPY docs/webdata/vyutpatti-shapes ./docs/webdata/vyutpatti-shapes
+COPY docs/fonts ./docs/fonts
+COPY docs/wasm/chimera.wasm ./docs/wasm/chimera.wasm
 RUN npm --prefix client run build && npm --prefix server run build
 
 # Stage 2: Minimal Production Runtime
