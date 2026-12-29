@@ -51,7 +51,9 @@ jobs:
             const fs = require("fs");
             const required = [
               "docs/index.html",
+              "docs/styles.css",
               "docs/app.js",
+              "docs/tangut-lexicon-core.js",
               "docs/fonts/Tangut_N4694_V17.woff2",
               "docs/fonts/Qomolangma-Betsu.woff2",
               "docs/webdata/han_index.json",

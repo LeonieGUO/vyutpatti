@@ -439,10 +439,37 @@
     }
   }
 
+  /* -------------------- Network Helper (Timeout + Transient Retry) -------------------- */
+  async function fetchWithTimeout(url, opts, timeoutMs, retries) {
+    const limit = typeof timeoutMs === 'number' && timeoutMs > 0 ? timeoutMs : 25000;
+    const maxRetries = typeof retries === 'number' && retries >= 0 ? retries : 1;
+    let lastErr;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), limit) : null;
+      try {
+        const mergedOpts = controller ? Object.assign({}, opts || {}, { signal: controller.signal }) : opts;
+        const res = await fetch(url, mergedOpts);
+        if (res.ok || (res.status >= 400 && res.status < 500)) {
+          return res;
+        }
+        lastErr = new Error('HTTP ' + res.status);
+      } catch (err) {
+        lastErr = err;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+      if (attempt < maxRetries) {
+        await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
+      }
+    }
+    throw lastErr || new Error('Network request failed: ' + url);
+  }
+
   /* -------------------- Lazy Data Loaders -------------------- */
   async function loadChars() {
     if (STATE.cache.chars) return STATE.cache.chars;
-    const res = await fetch(webdataUrl('tangut_chars.json'));
+    const res = await fetchWithTimeout(webdataUrl('tangut_chars.json'));
     if (!res.ok) throw new Error('Failed to load tangut_chars.json');
     const raw = await res.json();
     // [ch, lfw, four, gx, ghc, sea, hom, en, cn]
@@ -473,7 +500,7 @@
 
   async function loadWords() {
     if (STATE.cache.words) return STATE.cache.words;
-    const res = await fetch(webdataUrl('tangut_words.json'));
+    const res = await fetchWithTimeout(webdataUrl('tangut_words.json'));
     if (!res.ok) throw new Error('Failed to load tangut_words.json');
     const raw = await res.json();
     // [word, gx, ghc, en, cn]
@@ -493,7 +520,7 @@
 
   async function loadFontMaps() {
     if (STATE.cache.fontMaps) return STATE.cache.fontMaps;
-    const res = await fetch(webdataUrl('font_maps.json'));
+    const res = await fetchWithTimeout(webdataUrl('font_maps.json'));
     if (!res.ok) throw new Error('Failed to load font_maps.json');
     STATE.cache.fontMaps = await res.json();
     return STATE.cache.fontMaps;
@@ -501,7 +528,7 @@
 
   async function loadHanIndex() {
     if (STATE.cache.hanIndex) return STATE.cache.hanIndex;
-    const res = await fetch(webdataUrl('han_index.json'));
+    const res = await fetchWithTimeout(webdataUrl('han_index.json'));
     if (!res.ok) throw new Error('Failed to load han_index.json');
     const raw = await res.json();
     // [hw, type(0=head,1=comp), reading, gong, kls, four, strokes, ctrans, gsum, radical, sid]
@@ -534,7 +561,7 @@
 
   async function loadRadicals() {
     if (STATE.cache.radicals) return STATE.cache.radicals;
-    const res = await fetch(webdataUrl('tangut_radicals.json'));
+    const res = await fetchWithTimeout(webdataUrl('tangut_radicals.json'));
     if (!res.ok) throw new Error('Failed to load tangut_radicals.json');
     // [radChar, total, left, right, top]
     STATE.cache.radicals = await res.json();
@@ -543,7 +570,7 @@
 
   async function loadDictShard(sid) {
     if (STATE.cache.shards.has(sid)) return STATE.cache.shards.get(sid);
-    const res = await fetch('./webdata/dict_shards/' + sid + '.json?v=' + DATA_VER);
+    const res = await fetchWithTimeout('./webdata/dict_shards/' + sid + '.json?v=' + DATA_VER);
     if (!res.ok) throw new Error('Failed to load dict shard ' + sid);
     const data = await res.json();
     STATE.cache.shards.set(sid, data);
@@ -560,7 +587,7 @@
 
   async function loadPreglossShard(sid) {
     if (STATE.cache.preglossShards.has(sid)) return STATE.cache.preglossShards.get(sid);
-    const res = await fetch('./webdata/pregloss_shards/' + sid + '.json?v=' + DATA_VER);
+    const res = await fetchWithTimeout('./webdata/pregloss_shards/' + sid + '.json?v=' + DATA_VER);
     if (!res.ok) return {};
     const data = await res.json();
     STATE.cache.preglossShards.set(sid, data);
@@ -631,7 +658,7 @@
 
   async function loadCorpus() {
     if (STATE.cache.corpus) return STATE.cache.corpus;
-    const res = await fetch(webdataUrl('juyongguan_corpus.json'));
+    const res = await fetchWithTimeout(webdataUrl('juyongguan_corpus.json'));
     if (!res.ok) throw new Error('Failed to load juyongguan_corpus.json');
     const data = await res.json();
     if (data && Array.isArray(data.gloss)) {
@@ -643,7 +670,7 @@
 
   async function loadTinbreakerCorpus() {
     if (STATE.cache.tinbreaker) return STATE.cache.tinbreaker;
-    const res = await fetch(webdataUrl('tinbreaker_corpus.json'));
+    const res = await fetchWithTimeout(webdataUrl('tinbreaker_corpus.json'));
     if (!res.ok) throw new Error('Failed to load tinbreaker_corpus.json');
     STATE.cache.tinbreaker = await res.json();
     return STATE.cache.tinbreaker;
@@ -673,7 +700,7 @@
 
   async function loadWenhai() {
     if (STATE.cache.wenhai) return STATE.cache.wenhai;
-    const res = await fetch(webdataUrl('wenhai_index.json'));
+    const res = await fetchWithTimeout(webdataUrl('wenhai_index.json'));
     if (!res.ok) throw new Error('Failed to load wenhai_index.json');
     const raw = await res.json();
     const byChar = new Map();
@@ -758,7 +785,7 @@
     const meta = ANCIENT_BOOK_CATALOG.find((b) => b.id === bookId) || ANCIENT_BOOK_CATALOG[0];
     const id = meta.id;
     if (STATE.cache[id]) return STATE.cache[id];
-    const res = await fetch(meta.url);
+    const res = await fetchWithTimeout(meta.url);
     if (!res.ok) throw new Error('Failed to load ' + meta.url);
     STATE.cache[id] = await res.json();
     return STATE.cache[id];
@@ -796,7 +823,7 @@
   }
 
   async function fetchGzJson(url) {
-    const res = await fetch(url);
+    const res = await fetchWithTimeout(url);
     if (!res.ok) throw new Error('HTTP ' + res.status + ' loading ' + url);
     const bytes = new Uint8Array(await res.arrayBuffer());
     if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
@@ -810,7 +837,7 @@
   async function loadCatalog() {
     if (STATE.cache.catalog) return STATE.cache.catalog;
     const [res2024, extra] = await Promise.all([
-      fetch(webdataUrl('tangut_catalog_2024.json')),
+      fetchWithTimeout(webdataUrl('tangut_catalog_2024.json')),
       fetchGzJson(webdataUrl('tangut_catalog_extra.json.gz')).catch(() => null),
     ]);
     if (!res2024.ok) throw new Error('Failed to load tangut_catalog_2024.json');
@@ -1121,7 +1148,7 @@
   async function loadVerbDict() {
     if (STATE.cache.verbs) return STATE.cache.verbs;
     try {
-      const res = await fetch(webdataUrl('tangut_verb_dictionary.json'));
+      const res = await fetchWithTimeout(webdataUrl('tangut_verb_dictionary.json'));
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const raw = await res.json();
       const entries = Array.isArray(raw.entries) ? raw.entries : [];
@@ -1542,7 +1569,7 @@
   async function loadBuddhistLexicon() {
     if (STATE.cache.buddhist) return STATE.cache.buddhist;
     try {
-      const res = await fetch(webdataUrl('tangut_buddhist_lexicon.json'));
+      const res = await fetchWithTimeout(webdataUrl('tangut_buddhist_lexicon.json'));
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const raw = await res.json();
       const entries = Array.isArray(raw.entries) ? raw.entries : [];
@@ -5342,7 +5369,7 @@
 
   async function loadReaderDoc() {
     if (STATE.cache.readerDoc) return STATE.cache.readerDoc;
-    const res = await fetch(webdataUrl('reader_ma_2025.json'));
+    const res = await fetchWithTimeout(webdataUrl('reader_ma_2025.json'));
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const raw = await res.json();
     STATE.cache.readerDoc = raw;
