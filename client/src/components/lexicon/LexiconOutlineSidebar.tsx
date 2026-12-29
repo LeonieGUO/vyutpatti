@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronRight, ListTree, PanelLeftClose } from 'lucide-react';
+import { ListTree, PanelLeftClose } from 'lucide-react';
 import { useI18n } from '../../i18n';
-import type { LiFanwenOcrEntry, TangutDictEntry, TangutLexiconLookupResult } from '../../types';
+import type { LiFanwenOcrEntry, TangutDictEntry } from '../../types';
 import type { TangutPhilologyExtEntry } from '../../utils/tangutPhilologyExt';
 
 export interface LexiconOutlineSidebarProps {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   ArrowLeftRight,
   BarChart3,
@@ -234,15 +234,24 @@ export function SyntaxWorkbenchView() {
     }
   };
 
+  const initSearchRef = useRef(runSearch);
+  initSearchRef.current = runSearch;
+  const runCompareRef = useRef(runCompare);
+  runCompareRef.current = runCompare;
+  const comparePairRef = useRef({ a: compareA, b: compareB });
+  comparePairRef.current = { a: compareA, b: compareB };
+  const tabLoadedRef = useRef({ compare: false, cross: false });
+  tabLoadedRef.current = { compare: Boolean(compareData), cross: Boolean(crossData) };
+
   useEffect(() => {
     void loadTreebanks();
-    void runSearch({ tb: 'txg_mica', grew: GREW_PRESETS[0].query });
+    void initSearchRef.current({ tb: 'txg_mica', grew: GREW_PRESETS[0].query });
   }, []);
 
   useEffect(() => {
-    if (tab === 'compare' && !compareData) {
-      void runCompare(compareA, compareB);
-    } else if (tab === 'cross' && !crossData) {
+    if (tab === 'compare' && !tabLoadedRef.current.compare) {
+      void runCompareRef.current(comparePairRef.current.a, comparePairRef.current.b);
+    } else if (tab === 'cross' && !tabLoadedRef.current.cross) {
       void loadCrossLinguistic();
     }
   }, [tab]);

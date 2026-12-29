@@ -418,8 +418,8 @@ export function searchTangutDictExamples(params?: {
   }
   const whereSql = whereParts.join(' AND ');
 
-  let filteredExamples = 0;
-  let rows: Array<Record<string, unknown>> = [];
+  let filteredExamples: number;
+  let rows: Array<Record<string, unknown>>;
 
   if (dictSource === 'han' || (dictSource === 'all' && !hasLiEx)) {
     filteredExamples = Number(
@@ -775,7 +775,7 @@ export function searchTangutDictEntries(params?: {
     directLiPages,
     directHanPages,
     entries: rows.map((r) => {
-      let examples: TangutDictEntry['examples'] = [];
+      let examples: TangutDictEntry['examples'];
       try {
         examples = JSON.parse(String(r.examples_json || '[]')) as TangutDictEntry['examples'];
       } catch {
@@ -1036,7 +1036,7 @@ export function lookupTangutLexicon(params: {
                   }))
                   .filter((h) => Boolean(h.pageId))
               : [];
-            let exs: TangutDictEntry['examples'] = [];
+            let exs: TangutDictEntry['examples'];
             try {
               exs = JSON.parse(String(r.examples_json || '[]')) as TangutDictEntry['examples'];
             } catch {
@@ -1152,7 +1152,7 @@ export function lookupTangutLexicon(params: {
       }
 
       liEntries = liRows.map((r) => {
-        let exs: TangutDictEntryExample[] = [];
+        let exs: TangutDictEntryExample[];
         try {
           exs = JSON.parse(String(r.examples_json || '[]')) as TangutDictEntryExample[];
         } catch {

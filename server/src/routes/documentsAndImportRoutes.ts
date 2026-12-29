@@ -4,7 +4,6 @@ import { safeFetchExternalHtml } from '../security.js';
 import * as fs from 'node:fs';
 import { v4 as uuidv4 } from 'uuid';
 import { exportBilingualMarkdown, exportObsidianNotesMarkdown, parseBilingualMarkdown, parseGeminiPairOutput, splitTextIntoSections } from '../bilingualParser.js';
-import { htmlToAcademicMarkdown } from '../dwBlogsService.js';
 import { inspectPdfBuffer, slicePdfToBase64, streamParagraphTutor, streamTranslatePdfBatch, streamTranslateTextSection } from '../geminiService.js';
 import { syncParagraphGlossToCorpus } from '../grammarKbService.js';
 import { generateHmstCitation } from '../knowledgeBaseService.js';
@@ -954,8 +953,10 @@ export function createDocumentsAndImportRouter(ctx: RouteContext): Router {
       saveNotes(doc.id, {});
       res.json({ document: doc });
     } catch (err) {
-      res.status(500).json({
-        error: err instanceof Error ? `網址抓取失敗：${err.message}` : '網址抓取失敗。',
+      const msg = err instanceof Error ? err.message : '';
+      const isClientUrlError = /禁止存取|僅允許|無效|網址格式|不允許|不含帳號/.test(msg);
+      res.status(isClientUrlError ? 400 : 500).json({
+        error: msg ? `網址抓取失敗：${msg}` : '網址抓取失敗。',
       });
     }
   });

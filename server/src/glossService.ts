@@ -570,57 +570,6 @@ print(json.dumps({
   }
 }
 
-const LEIPZIG_RESPONSE_SCHEMA = {
-  type: 'object',
-  properties: {
-    sentences: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          num: { type: 'string' },
-          ex: { type: 'string' },
-          tokens: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                gla: { type: 'string' },
-                glb: { type: 'string' },
-                glc: { type: 'string' },
-              },
-              required: ['gla', 'glb', 'glc'],
-            },
-          },
-          ft: { type: 'string' },
-        },
-        required: ['ex', 'tokens', 'ft'],
-      },
-    },
-    syntaxNote: { type: 'string' },
-  },
-  required: ['sentences'],
-};
-
-function extractInteractionText(interaction: unknown): string {
-  if (!interaction || typeof interaction !== 'object') return '';
-  const obj = interaction as {
-    output_text?: string;
-    outputs?: Array<{ type?: string; text?: string; content?: string }>;
-  };
-  if (typeof obj.output_text === 'string' && obj.output_text.trim()) {
-    return obj.output_text.trim();
-  }
-  if (Array.isArray(obj.outputs)) {
-    return obj.outputs
-      .map((o) => (typeof o?.text === 'string' ? o.text : typeof o?.content === 'string' ? o.content : ''))
-      .filter(Boolean)
-      .join('\n')
-      .trim();
-  }
-  return '';
-}
-
 function cleanSingleToken(raw: string): string {
   return raw.replace(/\s+/g, '-').trim();
 }
@@ -1298,7 +1247,7 @@ export async function streamGenerateLeipzigGloss(params: {
     | undefined;
 
   for await (const event of stream) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     const ev = event as any;
     if (ev.event_type === 'step.delta' && ev.delta?.type === 'text' && typeof ev.delta.text === 'string') {
       fullText += ev.delta.text;

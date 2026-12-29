@@ -154,7 +154,7 @@ function preserveIntentionalLineBreaks(markdown: string): string {
           /^([-*_]){3,}$/.test(curTrim) ||
           /^([-*_]){3,}$/.test(nextTrim) ||
           /^([-*+]|\d+\.)\s/.test(nextTrim) ||
-          /  $/.test(cur);
+          / {2}$/.test(cur);
 
         if (isStructuralBreak) {
           out.push(cur);

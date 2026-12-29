@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Loader2,
@@ -39,7 +39,7 @@ export function ActiveReviewQueuePanel({
   } | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const loadQueue = async () => {
+  const loadQueue = useCallback(async () => {
     setLoading(true);
     setErrorMsg('');
     try {
@@ -50,11 +50,11 @@ export function ActiveReviewQueuePanel({
     } finally {
       setLoading(false);
     }
-  };
+  }, [scope, focus, source]);
 
   useEffect(() => {
     void loadQueue();
-  }, [scope, focus, source]);
+  }, [loadQueue]);
 
   const handleQuickVerify = async (item: ActiveReviewQueueItem, useYueJiNorm: boolean) => {
     setBusyKey(item.entry.key);
