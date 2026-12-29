@@ -1032,7 +1032,7 @@
   async function loadVerbDict() {
     if (STATE.cache.verbs) return STATE.cache.verbs;
     try {
-      const res = await fetch('./webdata/tangut_verb_dictionary.json?v=20261225c');
+      const res = await fetch('./webdata/tangut_verb_dictionary.json?v=20261229a');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const raw = await res.json();
       const entries = Array.isArray(raw.entries) ? raw.entries : [];
