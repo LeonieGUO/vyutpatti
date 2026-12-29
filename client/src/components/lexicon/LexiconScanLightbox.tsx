@@ -138,9 +138,16 @@ export function LexiconScanLightbox({
                     className="max-w-full h-auto rounded shadow"
                   />
                 ) : (
-                  <div className="py-16 text-center text-xs text-zinc-700 space-y-2">
-                    <div className="font-semibold">韓小忙《西夏文詞典》4,872 頁高清原圖庫（388 MB）目前僅存於您的本機 Mac</div>
-                    <div>請於本機 Mac 打開 Vyutpatti（localhost:3188）即可毫秒級瀏覽高清原書掃描頁。</div>
+                  <div className="py-16 px-6 max-w-lg text-center text-xs text-zinc-700 space-y-2.5">
+                    <div className="font-semibold text-sm text-zinc-900">
+                      未偵測到本機自備《西夏文詞典》掃描圖庫（han_xiaomang_pages.sqlite）
+                    </div>
+                    <div className="leading-relaxed">
+                      基於出版物版權規範，Vyutpatti 不公開分發原書掃描圖檔。若您合法持有原書並已自製本機掃描庫，請至「設定 → 儲存空間 → 本機自備辭書掃描圖庫」匯入，或放置於 <code className="font-mono bg-zinc-200 px-1 py-0.5 rounded">~/.vyutpatti-dictionaries/han_xiaomang_pages.sqlite</code>。
+                    </div>
+                    <div className="text-[11px] text-zinc-500">
+                      Copyright notice: Scanned dictionary pages are user-supplied locally only and are not distributed by Vyutpatti. Import your own SQLite scan pack under Settings → Storage.
+                    </div>
                   </div>
                 )
               ) : liPagesAvailable ? (
@@ -150,9 +157,16 @@ export function LexiconScanLightbox({
                   className="max-w-full h-auto rounded shadow"
                 />
               ) : (
-                <div className="py-16 text-center text-xs text-zinc-700 space-y-2">
-                  <div className="font-semibold">李範文 730 頁原圖庫（136 MB）目前僅存於您的本機 Mac</div>
-                  <div>請於本機 Mac 打開 Vyutpatti（localhost:3188）即可毫秒級瀏覽高清原書掃描頁。</div>
+                <div className="py-16 px-6 max-w-lg text-center text-xs text-zinc-700 space-y-2.5">
+                  <div className="font-semibold text-sm text-zinc-900">
+                    未偵測到本機自備《簡明夏漢字典》掃描圖庫（li_fanwen_pages.sqlite）
+                  </div>
+                  <div className="leading-relaxed">
+                    基於出版物版權規範，Vyutpatti 不公開分發原書掃描圖檔。若您合法持有原書並已自製本機掃描庫，請至「設定 → 儲存空間 → 本機自備辭書掃描圖庫」匯入，或放置於 <code className="font-mono bg-zinc-200 px-1 py-0.5 rounded">~/.vyutpatti-dictionaries/li_fanwen_pages.sqlite</code>。
+                  </div>
+                  <div className="text-[11px] text-zinc-500">
+                    Copyright notice: Scanned dictionary pages are user-supplied locally only and are not distributed by Vyutpatti. Import your own SQLite scan pack under Settings → Storage.
+                  </div>
                 </div>
               )}
             </div>

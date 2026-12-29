@@ -17,7 +17,8 @@
     "check-dicts": "node scripts/validate_webdata.mjs",
     "build-shared-docs": "node scripts/build_shared_docs_bundles.mjs",
     "check-shared-docs": "node scripts/build_shared_docs_bundles.mjs --check",
-    "download-dicts": "node scripts/download_dict_data.mjs"
+    "download-dicts": "node scripts/download_dict_data.mjs",
+    "export-dataset-bundle": "node scripts/export_zenodo_dataset_bundle.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
