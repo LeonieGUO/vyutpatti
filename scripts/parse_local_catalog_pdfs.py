@@ -58,6 +58,9 @@ def clean_russian_entry_text(raw_lines: list[str]) -> str:
         # Skip standalone page numbers
         if re.match(r"^-?\s*\d{1,3}\s*-?$", s):
             continue
+        # Strip stray misplaced «№ N» header lines caused by out-of-order PDF text blocks
+        if re.match(r"^[«\"(\[]?\s*(?:№|N[o°]?\.?|М)\s*\d{1,3}[aа]?\s*[»\")\]]?$", s, re.I):
+            continue
         if is_garbled_glyph_line(s):
             continue
         kept.append(s)
@@ -115,12 +118,12 @@ def parse_jieti_2015(pages: list[str]) -> list[dict]:
                 pending_title = ""
                 continue
 
-            # Strip trailing dot-leaders + page number to inspect heading vs entry
-            m_dot = re.match(r"^(.*?)\s*\.{3,}\s*-?\s*(\d+)\s*-?\s*$", ln)
+            # Strip trailing dot-leaders + page number (handles long titles with 0-2 dots before `- N -`!)
+            m_dot = re.match(r"^(.*?)\s*(?:\.{3,}\s*-?\s*(\d+)\s*-?|[\.。·…\s]*-\s*(\d+)\s*-)\s*$", ln)
             if m_dot:
-                head_txt = (pending_title + m_dot.group(1)).strip()
+                head_txt = (pending_title + m_dot.group(1)).strip().rstrip(".。·… ")
                 pending_title = ""
-                book_pg = int(m_dot.group(2))
+                book_pg = int(m_dot.group(2) or m_dot.group(3))
 
                 # Detect category / subcategory headers in TOC
                 if head_txt in ("非佛教文献", "佛教文献"):
@@ -288,20 +291,29 @@ def parse_jieti_2015(pages: list[str]) -> list[dict]:
             else:
                 section = "下篇·汉藏文卷 · 佛教文献 · 汉文类"
 
-        # Parse structured fields cleanly (desc / provenance / holdings / tangRefs / studies) WITHOUT TRUNCATION!
-        # Drop first line if it equals title (or strip leading title prefix)
+        # Drop first line if it equals title or is a near-identical body title line (e.g. 第三忏悔偈 vs 第三忏罪偈)
         body_lines = list(block_lines)
-        if body_lines and norm_title(body_lines[0]) == norm_title(item["title"]):
-            body_lines = body_lines[1:]
-        elif body_lines and body_lines[0].startswith(item["title"]):
-            rem = body_lines[0][len(item["title"]):].strip()
-            body_lines = ([rem] if rem else []) + body_lines[1:]
+        if body_lines:
+            l0 = body_lines[0].strip()
+            if norm_title(l0) == norm_title(item["title"]):
+                body_lines = body_lines[1:]
+            elif l0.startswith(item["title"]):
+                rem = l0[len(item["title"]):].strip()
+                body_lines = ([rem] if rem else []) + body_lines[1:]
+            elif len(l0) <= 60 and not re.search(r"[。！？；：:]", l0) and len(body_lines) > 1 and re.match(r"^西夏(?:语|文)|^(?:据|当据|原|此|汉文|藏文)", body_lines[1].strip()):
+                # Standalone body heading with minor 1-2 char variant from TOC
+                body_lines = body_lines[1:]
 
-        # Remove trailing lines that are footnotes? No, keep everything clean, split on 【...】 or known markers:
-        # In 2015 《西夏文献解题目录》, entries typically follow:
-        #   [Description paragraphs]
-        #   出土于… / 藏于… / 俄藏：… / 英藏：… / 国图藏：…
-        #   相关研究：... (or bibliography lines starting with author name + `：《...》`)
+        # Pre-split any inline labels ("西夏文题...", "文献出土地：", "文献收藏地、编号：", "相关研究：") onto their own lines
+        expanded_lines = []
+        for ln in body_lines:
+            parts = re.split(r"(?=(?:西夏文题(?:\(拟\)|（拟）)?[：:]|文献出土地[：:]|文献收藏地[、，,]?编号[：:]|相关研究[：:]))", ln)
+            for pt in parts:
+                pt = pt.strip()
+                if pt:
+                    expanded_lines.append(pt)
+        body_lines = expanded_lines
+
         full_text = "\n".join(body_lines).strip()
 
         desc_lines = []
@@ -310,8 +322,8 @@ def parse_jieti_2015(pages: list[str]) -> list[dict]:
         provenance_parts = []
         mode = "desc"
         for ln in body_lines:
-            # Skip legacy non-Unicode Tangut font garble lines (e.g. "西夏文题：身罵癌墒臷(")
-            if re.match(r"^西夏文题[：:]", ln):
+            # Skip legacy non-Unicode Tangut font garble lines (e.g. "西夏文题：身罵癌墒臷(" or "西夏文题(拟)：...")
+            if re.match(r"^西夏文题(?:\(拟\)|（拟）)?[：:]", ln):
                 continue
             if re.match(r"^文献出土地[：:]", ln):
                 val = re.sub(r"^文献出土地[：:]\s*", "", ln).strip()
@@ -627,23 +639,66 @@ def parse_kychanov_1999_russian(pages: list[str], bs_entries: list[dict]) -> dic
     sorted_pos = sorted(set(p for p in positions if p is not None))
     next_pos_map = {sorted_pos[k]: (sorted_pos[k + 1] if k + 1 < len(sorted_pos) else len(stream)) for k in range(len(sorted_pos))}
 
+    def extract_by_inv_fallback(ent: dict) -> tuple[int, str] | None:
+        """Recover exact Russian paragraph via BabelStone's Inv.No. when PDF text block order detached «№ N»."""
+        exp_pdf = (ent.get("page") or 45) + 53
+        invs = []
+        for it in ent.get("items") or []:
+            m = re.search(r"Inv\.?\s*No\.?\s*(\d+)", it, re.I)
+            if m and m.group(1) not in invs:
+                invs.append(m.group(1))
+        if not invs:
+            return None
+        lo = next((i for i, (p, _) in enumerate(stream) if p >= exp_pdf - 2), 0)
+        hi = next((i for i, (p, _) in enumerate(stream) if p > exp_pdf + 2), len(stream))
+        for i in range(lo, hi):
+            if re.search(rf"инв\.?\s*(?:№|N[o°]?\.?)?\s*{re.escape(invs[0])}\b", stream[i][1], re.I):
+                st_i = i
+                if i > lo and re.search(r"^(?:То\s+же|Танг)", stream[i - 1][1], re.I):
+                    st_i = i - 1
+                # Walk forward until next entry header («№, То же, Танг) or an Inv.No. NOT belonging to this entry
+                en_i = min(len(stream), i + 45)
+                for k in range(i + 1, en_i):
+                    s = stream[k][1]
+                    if re.match(r"^[«\"(\[]?\s*(?:№|N[o°]?\.?)\s*\d", s, re.I) or re.match(r"^(?:То\s+же|Танг\s+\d)", s, re.I):
+                        en_i = k
+                        break
+                    m_other = re.search(r"инв\.?\s*(?:№|N[o°]?\.?)?\s*(\d+)", s, re.I)
+                    if m_other and m_other.group(1) not in invs:
+                        en_i = k
+                        break
+                txt = clean_russian_entry_text([stream[k][1] for k in range(st_i, en_i)])
+                if len(txt) >= 35:
+                    return stream[st_i][0], txt
+        return None
+
     out = {}
+    used_pos: set[int] = set()
     for idx, ent in enumerate(bs_entries):
         no_label = ent.get("noLabel") or str(ent["no"])
         st = positions[idx]
-        if st is None:
-            continue
-        en = next_pos_map.get(st, len(stream))
-        raw_lines = [stream[k][1] for k in range(st, en)]
-        if raw_lines and re.match(r"^[«\"(\[]?\s*(?:№|N[o°]?\.?|М)\s*\d", raw_lines[0], re.I):
-            raw_lines = raw_lines[1:]
-        ru_text = clean_russian_entry_text(raw_lines)
-        out[no_label] = {
-            "noLabel": no_label,
-            "page": ent.get("page") or 0,
-            "pdfPage": stream[st][0],
-            "russianText": ru_text,
-        }
+        ru_text = ""
+        pdf_pg = (ent.get("page") or 45) + 53
+        if st is not None and st not in used_pos:
+            used_pos.add(st)
+            en = next_pos_map.get(st, len(stream))
+            raw_lines = [stream[k][1] for k in range(st, en)]
+            if raw_lines and re.match(r"^[«\"(\[]?\s*(?:№|N[o°]?\.?|М)\s*\d", raw_lines[0], re.I):
+                raw_lines = raw_lines[1:]
+            ru_text = clean_russian_entry_text(raw_lines)
+            pdf_pg = stream[st][0]
+        # If detached PDF text block produced a tiny stub (<40 chars) or duplicate position, recover via exact Inv.No.!
+        if len(ru_text) < 40:
+            fb = extract_by_inv_fallback(ent)
+            if fb:
+                pdf_pg, ru_text = fb
+        if ru_text:
+            out[no_label] = {
+                "noLabel": no_label,
+                "page": ent.get("page") or 0,
+                "pdfPage": pdf_pg,
+                "russianText": ru_text,
+            }
     return out
 
 
