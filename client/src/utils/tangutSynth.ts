@@ -5,6 +5,7 @@
  * CHIMERA WASM gesture planning, and studio vocal DSP mastering live in the
  * single shared source of truth: `shared/tangutSynthCore.ts`.
  */
+import { assetUrl } from '../generated/projectStats';
 import {
   TARGET_SR,
   assignProsodicTones,
@@ -112,7 +113,7 @@ class TangutSpeechEngine {
     if (this.wasmExports) return this.wasmExports;
     if (this.wasmPromise) return this.wasmPromise;
     this.wasmPromise = (async () => {
-      const res = await fetch('/wasm/chimera.wasm');
+      const res = await fetch(assetUrl('wasm/chimera.wasm'));
       if (!res.ok) throw new Error(`無法載入 Chimera WASM 引擎 (HTTP ${res.status})`);
       const bytes = await res.arrayBuffer();
       const mod = await WebAssembly.compile(bytes);
@@ -128,7 +129,7 @@ class TangutSpeechEngine {
     if (this.pronMap) return this.pronMap;
     if (this.pronPromise) return this.pronPromise;
     this.pronPromise = (async () => {
-      const res = await fetch('/wasm/tangut_pron_map.json');
+      const res = await fetch(assetUrl('wasm/tangut_pron_map.json'));
       if (!res.ok) throw new Error(`無法載入西夏文擬音表 (HTTP ${res.status})`);
       const raw: Record<string, [string, string]> = await res.json();
       const map = new Map<string, CharPron>();

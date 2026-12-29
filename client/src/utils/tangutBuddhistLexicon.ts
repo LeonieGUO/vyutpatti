@@ -264,9 +264,12 @@ export function loadTangutBuddhistLexicon(): Promise<TangutBuddhistStore | null>
   if (cachedPromise) return cachedPromise;
   cachedPromise = (async () => {
     try {
+      const isStatic =
+        (import.meta as unknown as { env?: { VITE_STATIC_MODE?: string } }).env
+          ?.VITE_STATIC_MODE === '1';
       const [res, overlayRes] = await Promise.all([
         fetch(webdataUrl('tangut_buddhist_lexicon.json')),
-        fetch('/api/tangut-lexicon/buddhist-overlay').catch(() => null),
+        isStatic ? Promise.resolve(null) : fetch('/api/tangut-lexicon/buddhist-overlay').catch(() => null),
       ]);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = (await res.json()) as TangutBuddhistLexiconPayload;
