@@ -3,41 +3,31 @@ import {
   Archive,
   ArrowLeft,
   ArrowRight,
-  AlignLeft,
-  BookCheck,
   BookOpen,
   BookOpenText,
   Check,
   ChevronDown,
   Cloud,
-  Copy,
   Database,
   Download,
-  ExternalLink,
   FileUp,
   GitBranch,
-  Globe,
   Home,
   Keyboard,
   Languages,
   Library,
   Loader2,
   Minimize2,
-  MoreHorizontal,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
-  Pencil,
   Plus,
   ScrollText,
   Search,
   Sparkles,
-  Star,
   StickyNote,
-  Tag,
   Type,
   X,
-  Zap,
 } from 'lucide-react';
 import {
   addFolderLink,
@@ -79,15 +69,13 @@ import {
   updateTagApi,
 } from './api';
 import { BottomUtilityBar } from './components/BottomUtilityBar';
-import { FloatingKbAssistant } from './components/FloatingKbAssistant';
-import { FootnoteSidePanel } from './components/FootnoteSidePanel';
-import { GeminiPanel } from './components/GeminiPanel';
 import { HomePortalView } from './components/HomePortalView';
 import { LoginGate } from './components/LoginGate';
 import { ParagraphCard } from './components/ParagraphCard';
 import { ReaderOutlineSidebar } from './components/ReaderOutlineSidebar';
-import { ReaderSearchModal } from './components/ReaderSearchModal';
 import { Sidebar, type ParagraphFilter } from './components/Sidebar';
+import { ReaderDocumentHeader } from './components/app/ReaderDocumentHeader';
+import { ReaderFloatingOverlays, ReaderStreamingStatus } from './components/app/ReaderStreamingAndOverlays';
 import { normalizeForSearch, tokenizeSearchQuery } from './utils/searchNormalize';
 import { I18nProvider, LanguageSwitcher, useI18n } from './i18n';
 import { useStudyTimeTracker } from './utils/useStudyTimeTracker';
@@ -102,7 +90,19 @@ import {
   writeLocalProgress,
 } from './utils/readerHelpers';
 
-// Code-split secondary workspace views & modals to keep initial bundle lean
+// Code-split secondary workspace views, slide-over panels & modals to keep initial bundle lean
+const FloatingKbAssistant = lazy(() =>
+  import('./components/FloatingKbAssistant').then((m) => ({ default: m.FloatingKbAssistant })),
+);
+const FootnoteSidePanel = lazy(() =>
+  import('./components/FootnoteSidePanel').then((m) => ({ default: m.FootnoteSidePanel })),
+);
+const GeminiPanel = lazy(() =>
+  import('./components/GeminiPanel').then((m) => ({ default: m.GeminiPanel })),
+);
+const ReaderSearchModal = lazy(() =>
+  import('./components/ReaderSearchModal').then((m) => ({ default: m.ReaderSearchModal })),
+);
 const DwBlogsView = lazy(() =>
   import('./components/DwBlogsView').then((m) => ({ default: m.DwBlogsView })),
 );
@@ -178,7 +178,6 @@ function LazyViewFallback() {
   );
 }
 import {
-  getTagStyle,
   type AppLanguage,
   type AppSettings,
   type AppUpdateStatus,
@@ -2888,468 +2887,50 @@ function AppWorkspace({
               }`}
             >
               {/* Document Header Banner */}
-              <div
-                className="pb-4 mb-2 border-b space-y-2.5"
-                style={{ borderColor: 'var(--border-subtle)' }}
-              >
-                {/* Editable Document Title / HMST Citation */}
-                {editingHeaderTitle ? (
-                  <div className="flex items-start gap-2">
-                    <textarea
-                      autoFocus
-                      rows={2}
-                      value={headerTitleDraft}
-                      onChange={(e) => setHeaderTitleDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault();
-                          void handleRenameDocument(activeDoc.id, headerTitleDraft).then(() =>
-                            setEditingHeaderTitle(false),
-                          );
-                        }
-                        if (e.key === 'Escape') setEditingHeaderTitle(false);
-                      }}
-                      className="flex-1 rounded-xl border px-3 py-2 text-sm font-medium leading-snug focus:outline-none resize-none"
-                      style={{
-                        backgroundColor: 'var(--bg-elevated)',
-                        borderColor: 'var(--accent)',
-                        color: 'var(--text-primary)',
-                      }}
-                      placeholder="輸入自訂標題或 HMST 學術引著…"
-                    />
-                    <div className="flex flex-col gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void handleRenameDocument(activeDoc.id, headerTitleDraft).then(() =>
-                            setEditingHeaderTitle(false),
-                          )
-                        }
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer"
-                        style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        儲存
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingHeaderTitle(false)}
-                        className="inline-flex items-center justify-center gap-1 px-3 py-1 rounded-full border text-xs cursor-pointer"
-                        style={{
-                          borderColor: 'var(--border-strong)',
-                          color: 'var(--text-muted)',
-                        }}
-                      >
-                        <X className="w-3.5 h-3.5" />
-                        取消
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex items-start justify-between gap-3 group/title">
-                    <h2
-                      onClick={() => {
-                        setHeaderTitleDraft(activeDoc.title);
-                        setEditingHeaderTitle(true);
-                      }}
-                      className="text-[15px] sm:text-[17px] font-semibold leading-snug m-0 cursor-pointer hover:opacity-85 transition script-safe inline-flex items-baseline gap-2"
-                      style={{ color: 'var(--text-primary)' }}
-                      title={t('點擊直接編輯文獻標題／引著', 'Click to edit document title / citation')}
-                    >
-                      <span>{activeDoc.title}</span>
-                      <Pencil
-                        className="w-3.5 h-3.5 shrink-0 opacity-0 group-hover/title:opacity-60 transition-opacity"
-                        style={{ color: 'var(--accent)' }}
-                      />
-                    </h2>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="space-y-1.5 min-w-0">
-                    {/* User Custom Tags Row (replaces machine auto-domain badges!) */}
-                    <div
-                      className="flex flex-wrap items-center gap-1.5 text-[11px]"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      {(activeDoc.tags || []).map((tagName) => {
-                        const matched = tags.find((t) => t.name === tagName);
-                        const st = getTagStyle(matched?.color);
-                        return (
-                          <span
-                            key={tagName}
-                            className="dot-tag inline-flex items-center gap-1.5 px-2 py-0.5 font-medium"
-                          >
-                            <span
-                              className="w-1.5 h-1.5 rounded-full shrink-0"
-                              style={{ backgroundColor: st.text }}
-                            />
-                            <span>{tagName}</span>
-                            <button
-                              type="button"
-                              onClick={() => void handleToggleDocTag(tagName)}
-                              className="opacity-55 hover:opacity-100 cursor-pointer"
-                              title={`移除「#${tagName}」標籤`}
-                            >
-                              <X className="w-2.5 h-2.5" />
-                            </button>
-                          </span>
-                        );
-                      })}
-
-                      {/* Inline Custom Tag Picker Trigger */}
-                      <div className="relative" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          onClick={() => setDocTagPickerOpen((v) => !v)}
-                          className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 cursor-pointer"
-                          title="為本文獻新增或選擇您的自訂研究標籤"
-                        >
-                          <Tag className="w-2.5 h-2.5" />
-                          <span>＋ 標籤</span>
-                        </button>
-
-                        {docTagPickerOpen && (
-                          <div
-                            className="glass-panel absolute left-0 mt-1.5 w-64 rounded-2xl border p-2.5 z-40 space-y-2"
-                            style={{
-                              backgroundColor: 'var(--bg-elevated)',
-                              borderColor: 'var(--border-strong)',
-                              boxShadow: 'var(--shadow-float)',
-                            }}
-                          >
-                            <div className="flex items-center gap-1.5">
-                              <input
-                                type="text"
-                                autoFocus
-                                value={quickTagDraft}
-                                onChange={(e) => setQuickTagDraft(e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') void handleQuickCreateDocTag();
-                                  if (e.key === 'Escape') setDocTagPickerOpen(false);
-                                }}
-                                placeholder="輸入新標籤按 Enter…"
-                                className="flex-1 min-w-0 rounded-lg border px-2 py-1 text-[11px] bg-transparent focus:outline-none"
-                                style={{
-                                  borderColor: 'var(--border-strong)',
-                                  color: 'var(--text-primary)',
-                                }}
-                              />
-                              <button
-                                type="button"
-                                disabled={!quickTagDraft.trim()}
-                                onClick={() => void handleQuickCreateDocTag()}
-                                className="px-2 py-1 rounded-lg text-[10.5px] font-semibold cursor-pointer disabled:opacity-40"
-                                style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
-                              >
-                                新增
-                              </button>
-                            </div>
-
-                            <div className="max-h-44 overflow-y-auto space-y-1">
-                              {tags.map((t) => {
-                                const st = getTagStyle(t.color);
-                                const attached = (activeDoc.tags || []).includes(t.name);
-                                return (
-                                  <button
-                                    key={t.id}
-                                    type="button"
-                                    onClick={() => void handleToggleDocTag(t.name)}
-                                    className="w-full flex items-center justify-between gap-2 px-2 py-1 rounded-lg text-[11px] transition cursor-pointer hover:opacity-90"
-                                    style={{
-                                      backgroundColor: attached ? st.bg : 'transparent',
-                                      color: attached ? st.text : 'var(--text-secondary)',
-                                    }}
-                                  >
-                                    <span className="inline-flex items-center gap-1.5 truncate">
-                                      {t.starred && (
-                                        <Star
-                                          className="w-2.5 h-2.5 shrink-0"
-                                          fill="currentColor"
-                                          style={{ color: 'var(--gold)' }}
-                                        />
-                                      )}
-                                      <span className="truncate">#{t.name}</span>
-                                    </span>
-                                    {attached && <Check className="w-3 h-3 shrink-0" />}
-                                  </button>
-                                );
-                              })}
-                            </div>
-
-                            <div
-                              className="pt-1.5 border-t flex justify-between items-center text-[10.5px]"
-                              style={{ borderColor: 'var(--border-subtle)' }}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setDocTagPickerOpen(false);
-                                  setTagManagerOpen(true);
-                                }}
-                                className="hover:underline cursor-pointer"
-                                style={{ color: 'var(--accent)' }}
-                              >
-                                管理／收藏我的標籤庫…
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setDocTagPickerOpen(false)}
-                                className="cursor-pointer"
-                                style={{ color: 'var(--text-muted)' }}
-                              >
-                                關閉
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      {styleGuide?.linkedDocId === activeDoc.id && (
-                        <button
-                          type="button"
-                          onClick={() => setStyleGuideOpen(true)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-medium cursor-pointer hover:opacity-85"
-                          style={{
-                            backgroundColor: 'var(--accent-soft)',
-                            borderColor: 'var(--border-accent)',
-                            color: 'var(--accent)',
-                          }}
-                          title="此文件為全站現行 HMST 最高優先標準，點擊檢視規則或上傳新版 PDF 更新"
-                        >
-                          <BookCheck className="w-2.5 h-2.5" />
-                          <span>現行 HMST 標準 · v. {styleGuide.versionLabel}</span>
-                        </button>
-                      )}
-
-                      <span>{t(`· 共 ${activeDoc.paragraphs.length} 段`, `· ${activeDoc.paragraphs.length} paragraphs`)}</span>
-                      {activeDoc.pdfInfo && (
-                        <span>
-                          {t(
-                            `· PDF ${activeDoc.pdfInfo.translatedUntilPage}/${activeDoc.pdfInfo.totalPages} 頁`,
-                            `· PDF ${activeDoc.pdfInfo.translatedUntilPage}/${activeDoc.pdfInfo.totalPages} pp.`,
-                          )}
-                        </span>
-                      )}
-                      {activeDoc.authors && <span>· {activeDoc.authors}</span>}
-                      {activeDoc.sourceUrl && (
-                        <a
-                          href={activeDoc.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border no-underline hover:opacity-80"
-                          style={{
-                            borderColor: 'var(--border-strong)',
-                            color: 'var(--accent)',
-                          }}
-                          title={activeDoc.sourceUrl}
-                        >
-                          <span>
-                            {/\.pdf(\?|$)/i.test(activeDoc.sourceUrl)
-                              ? t('開源原文 PDF 下載', 'Open Access PDF')
-                              : t('原網頁連結', 'Source Link')}
-                          </span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    {(activeDoc.phoneticGlossary?.length || 0) > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowPhoneticOverlay((v) => !v)}
-                        className="ghost-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border cursor-pointer"
-                        style={{
-                          backgroundColor: showPhoneticOverlay
-                            ? 'var(--status-verified-bg)'
-                            : 'var(--bg-subtle)',
-                          borderColor: showPhoneticOverlay
-                            ? 'var(--status-verified-border)'
-                            : 'var(--border-hairline)',
-                          color: showPhoneticOverlay
-                            ? 'var(--status-verified-fg)'
-                            : 'var(--text-muted)',
-                        }}
-                        title={t('切換段落下方即時顯示「音寫還原 (HMST)」對照條', 'Toggle inline phonetic → HMST Wylie restoration strip')}
-                      >
-                        <Languages className="w-3 h-3" />
-                        <span>
-                          {showPhoneticOverlay
-                            ? t(`音寫還原：開 (${activeDoc.phoneticGlossary?.length})`, `Phonetic: On (${activeDoc.phoneticGlossary?.length})`)
-                            : t('音寫還原：關', 'Phonetic: Off')}
-                        </span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyCitation()}
-                      className="ghost-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--bg-subtle)',
-                        borderColor: 'var(--border-hairline)',
-                        color: copiedCitation ? 'var(--status-verified-fg)' : 'var(--text-secondary)',
-                      }}
-                      title={t('複製目前文獻的 HMST 引著格式標題', 'Copy HMST formatted citation title')}
-                    >
-                      {copiedCitation ? (
-                        <Check className="w-3 h-3" />
-                      ) : (
-                        <Copy className="w-3 h-3" />
-                      )}
-                      <span>{copiedCitation ? t('已複製引著', 'Copied') : t('複製引著', 'Cite')}</span>
-                    </button>
-
-                    {/* Consolidated Document Maintenance & AI Tools Menu */}
-                    <div className="relative" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        onClick={() => setDocToolsMenuOpen((v) => !v)}
-                        data-active={docToolsMenuOpen}
-                        className="ghost-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border cursor-pointer"
-                        style={{
-                          backgroundColor: layoutOptimizeToast
-                            ? 'var(--status-verified-bg)'
-                            : 'var(--bg-subtle)',
-                          borderColor: layoutOptimizeToast
-                            ? 'var(--status-verified-border)'
-                            : 'var(--border-hairline)',
-                          color: layoutOptimizeToast
-                            ? 'var(--status-verified-fg)'
-                            : 'var(--text-secondary)',
-                        }}
-                        title={t('文獻整理工具（HMST 標題、排版對齊、零 Token 處理、音寫對照表）', 'Document tools (HMST format, layout optimizer, zero-token bridge, phonetic glossary)')}
-                      >
-                        {formattingHmst || optimizingLayout ? (
-                          <Loader2 className="w-3 h-3 animate-spin" style={{ color: 'var(--accent)' }} />
-                        ) : (
-                          <MoreHorizontal className="w-3.5 h-3.5" />
-                        )}
-                        <span>
-                          {formattingHmst
-                            ? t('HMST 整理中…', 'Formatting…')
-                            : optimizingLayout
-                              ? t('排版整理中…', 'Optimizing…')
-                              : layoutOptimizeToast || t('文獻工具', 'Tools')}
-                        </span>
-                      </button>
-
-                      {docToolsMenuOpen && (
-                        <div
-                          className="chrome-surface absolute right-0 mt-1.5 w-64 rounded-xl border p-1.5 z-40 space-y-0.5 text-left"
-                          style={{
-                            borderColor: 'var(--border-subtle)',
-                            boxShadow: 'var(--shadow-float)',
-                          }}
-                        >
-                          <button
-                            type="button"
-                            disabled={formattingHmst}
-                            onClick={() => {
-                              setDocToolsMenuOpen(false);
-                              void handleFormatActiveDocHmst();
-                            }}
-                            className="nav-row w-full flex items-start gap-2.5 px-2.5 py-2 cursor-pointer disabled:opacity-50"
-                          >
-                            <Sparkles className="w-3.5 h-3.5 mt-0.5 shrink-0" style={{ color: 'var(--accent)' }} />
-                            <div className="min-w-0">
-                              <div className="text-[12px] font-medium" style={{ color: 'var(--text-primary)' }}>
-                                {t('AI 按 HMST 整理標題', 'Format Title (HMST)')}
-                              </div>
-                              <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
-                                {t('依漢堡藏學體例自動規範引著格式', 'Standardize citation via HMST')}
-                              </div>
-                            </div>
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={optimizingLayout}
-                            onClick={() => {
-                              setDocToolsMenuOpen(false);
-                              void handleOptimizeActiveDocLayout();
-                            }}
-                            className="nav-row w-full flex items-start gap-2.5 px-2.5 py-2 cursor-pointer disabled:opacity-50"
-                          >
-                            <AlignLeft className="w-3.5 h-3.5 mt-0.5 shrink-0" style={{ color: 'var(--accent)' }} />
-                            <div className="min-w-0">
-                              <div className="text-[12px] font-medium" style={{ color: 'var(--text-primary)' }}>
-                                {t('整理排版／表格對齊', 'Optimize Layout & Tables')}
-                              </div>
-                              <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
-                                {t('零 Token 自動修復斷行與表格排版', 'Zero-token table & line-break cleanup')}
-                              </div>
-                            </div>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDocToolsMenuOpen(false);
-                              setPhoneticModalOpen(true);
-                            }}
-                            className="nav-row w-full flex items-start gap-2.5 px-2.5 py-2 cursor-pointer"
-                          >
-                            <Languages className="w-3.5 h-3.5 mt-0.5 shrink-0" style={{ color: 'var(--accent)' }} />
-                            <div className="min-w-0">
-                              <div className="text-[12px] font-medium" style={{ color: 'var(--text-primary)' }}>
-                                {t('音寫 ↔ Wylie 對照表', 'Phonetic ↔ Wylie Glossary')}
-                                {(activeDoc.phoneticGlossary?.length || 0) > 0
-                                  ? ` (${activeDoc.phoneticGlossary?.length})`
-                                  : ''}
-                              </div>
-                              <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
-                                {t('掃描附錄音寫表並於譯文即時還原', 'Scan appendix glossary for live restoration')}
-                              </div>
-                            </div>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDocToolsMenuOpen(false);
-                              setBridgeInitialTask(null);
-                              setBridgeOpen(true);
-                            }}
-                            className="nav-row w-full flex items-start gap-2.5 px-2.5 py-2 cursor-pointer"
-                          >
-                            <Zap className="w-3.5 h-3.5 mt-0.5 shrink-0" style={{ color: 'var(--status-verified-fg)' }} />
-                            <div className="min-w-0">
-                              <div className="text-[12px] font-medium" style={{ color: 'var(--text-primary)' }}>
-                                {t('零 Token 處理 (@Gemini)', 'Zero-Token Process')}
-                              </div>
-                              <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
-                                {t('透過 Antigravity 或網頁版 $0 計費翻譯', 'Translate with $0 API billing')}
-                              </div>
-                            </div>
-                          </button>
-
-                          <div
-                            className="my-1 border-t"
-                            style={{ borderColor: 'var(--border-hairline)' }}
-                          />
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDocToolsMenuOpen(false);
-                              setHeaderTitleDraft(activeDoc.title);
-                              setEditingHeaderTitle(true);
-                            }}
-                            className="nav-row w-full flex items-center gap-2.5 px-2.5 py-1.5 cursor-pointer"
-                          >
-                            <Pencil className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
-                            <span className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-                              {t('重命名文獻標題', 'Rename Document')}
-                            </span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <ReaderDocumentHeader
+                activeDoc={activeDoc}
+                tags={tags}
+                styleGuide={styleGuide}
+                editingHeaderTitle={editingHeaderTitle}
+                headerTitleDraft={headerTitleDraft}
+                docTagPickerOpen={docTagPickerOpen}
+                quickTagDraft={quickTagDraft}
+                showPhoneticOverlay={showPhoneticOverlay}
+                copiedCitation={copiedCitation}
+                docToolsMenuOpen={docToolsMenuOpen}
+                formattingHmst={formattingHmst}
+                optimizingLayout={optimizingLayout}
+                layoutOptimizeToast={layoutOptimizeToast}
+                onStartEditTitle={() => {
+                  setHeaderTitleDraft(activeDoc.title);
+                  setEditingHeaderTitle(true);
+                }}
+                onHeaderTitleDraftChange={setHeaderTitleDraft}
+                onSaveHeaderTitle={() =>
+                  void handleRenameDocument(activeDoc.id, headerTitleDraft).then(() =>
+                    setEditingHeaderTitle(false),
+                  )
+                }
+                onCancelEditTitle={() => setEditingHeaderTitle(false)}
+                onToggleDocTag={(tagName) => void handleToggleDocTag(tagName)}
+                onToggleDocTagPicker={() => setDocTagPickerOpen((v) => !v)}
+                onCloseDocTagPicker={() => setDocTagPickerOpen(false)}
+                onQuickTagDraftChange={setQuickTagDraft}
+                onQuickCreateDocTag={() => void handleQuickCreateDocTag()}
+                onOpenTagManager={() => setTagManagerOpen(true)}
+                onOpenStyleGuide={() => setStyleGuideOpen(true)}
+                onTogglePhoneticOverlay={() => setShowPhoneticOverlay((v) => !v)}
+                onCopyCitation={() => void handleCopyCitation()}
+                onToggleDocToolsMenu={() => setDocToolsMenuOpen((v) => !v)}
+                onCloseDocToolsMenu={() => setDocToolsMenuOpen(false)}
+                onFormatHmst={() => void handleFormatActiveDocHmst()}
+                onOptimizeLayout={() => void handleOptimizeActiveDocLayout()}
+                onOpenPhoneticModal={() => setPhoneticModalOpen(true)}
+                onOpenZeroTokenBridge={() => {
+                  setBridgeInitialTask(null);
+                  setBridgeOpen(true);
+                }}
+              />
 
               {/* Paragraphs List */}
               {filteredParagraphs.length === 0 && !translating ? (
@@ -3394,190 +2975,76 @@ function AppWorkspace({
                 ))
               )}
 
-              {/* Live Streaming Auto-Continue Translation Preview */}
-              {translating && (
-                <div
-                  className="rounded-2xl border p-5 space-y-3"
-                  style={{
-                    backgroundColor: 'var(--bg-elevated)',
-                    borderColor: 'var(--accent)',
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--accent)' }}>
-                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                      <span>{translateStatus || '正在內部自動分批轉譯全文（每批完成會立即儲存）…'}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => translateAbortRef.current?.abort()}
-                      className="px-2.5 py-1 rounded-full border text-xs cursor-pointer hover:opacity-80 shrink-0"
-                      style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
-                    >
-                      暫停翻譯
-                    </button>
-                  </div>
-                  {(activeDoc.pdfInfo || activeDoc.textQueue) && (
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                        <span>內部自動切片續譯中，無需手動點擊下一批</span>
-                        <span className="font-mono">
-                          {activeDoc.pdfInfo
-                            ? `${activeDoc.pdfInfo.translatedUntilPage} / ${activeDoc.pdfInfo.totalPages} 頁`
-                            : `${activeDoc.textQueue?.translatedSections || 0} / ${activeDoc.textQueue?.totalSections || 0} 節`}
-                        </span>
-                      </div>
-                      <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-subtle)' }}>
-                        <div
-                          className="h-full rounded-full transition-all duration-500"
-                          style={{
-                            width: `${Math.max(
-                              6,
-                              activeDoc.pdfInfo
-                                ? Math.round(
-                                    (activeDoc.pdfInfo.translatedUntilPage /
-                                      Math.max(1, activeDoc.pdfInfo.totalPages)) *
-                                      100,
-                                  )
-                                : Math.round(
-                                    ((activeDoc.textQueue?.translatedSections || 0) /
-                                      Math.max(1, activeDoc.textQueue?.totalSections || 1)) *
-                                      100,
-                                  ),
-                            )}%`,
-                            background: 'linear-gradient(90deg, #e7c98a, #34d399)',
-                          }}
-                        />
-                      </div>
-                    </div>
-                  )}
-                  {translatePreview && (
-                    <pre
-                      className="text-xs leading-relaxed max-h-56 overflow-y-auto whitespace-pre-wrap p-3 rounded-xl m-0"
-                      style={{
-                        backgroundColor: 'var(--bg-subtle)',
-                        color: 'var(--text-secondary)',
-                        fontFamily: 'var(--font-mono)',
-                      }}
-                    >
-                      {translatePreview.slice(-2400)}
-                    </pre>
-                  )}
-                </div>
-              )}
-
-              {translateError && (
-                <div
-                  className="rounded-xl border px-4 py-3 text-xs flex items-center justify-between gap-3"
-                  style={{
-                    backgroundColor: 'var(--accent-soft)',
-                    borderColor: 'var(--accent)',
-                    color: 'var(--accent)',
-                  }}
-                >
-                  <span>{translateError}</span>
-                  {settings.hasApiKey === false && (
-                    <button
-                      type="button"
-                      onClick={() => setSettingsOpen(true)}
-                      className="px-3 py-1 rounded-lg text-white font-medium shrink-0 cursor-pointer"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      設定 API Key
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {/* Resume Auto-Continue Card (only shown if paused/interrupted or previously imported partial doc) */}
-              {(hasRemainingPdf || hasRemainingText) && !translating && (
-                <div
-                  className="rounded-2xl border p-5 flex flex-wrap items-center justify-between gap-4"
-                  style={{
-                    backgroundColor: 'var(--bg-elevated)',
-                    borderColor: 'var(--border-strong)',
-                  }}
-                >
-                  <div>
-                    <h3 className="text-sm font-bold m-0" style={{ color: 'var(--text-primary)' }}>
-                      {hasRemainingPdf && activeDoc.pdfInfo
-                        ? `尚餘 ${activeDoc.pdfInfo.totalPages - activeDoc.pdfInfo.translatedUntilPage} 頁待翻譯（已譯完第 ${activeDoc.pdfInfo.translatedUntilPage} / ${activeDoc.pdfInfo.totalPages} 頁）`
-                        : `尚餘 ${remainingTextSections} 節待翻譯（已完成 ${activeDoc.textQueue?.translatedSections || 0} / ${activeDoc.textQueue?.totalSections || 0} 節）`}
-                    </h3>
-                    <p className="text-xs mt-1 m-0" style={{ color: 'var(--text-muted)' }}>
-                      點擊下方按鈕後，系統會在內部自動分批接續譯完剩餘全文並即時儲存，無需再次手動點擊。
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void runNextBatchTranslation(activeDoc, true)}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold cursor-pointer hover:opacity-90"
-                      style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
-                    >
-                      <Sparkles className="w-4 h-4" />
-                      <span>
-                        {hasRemainingPdf && activeDoc.pdfInfo
-                          ? `自動續譯剩餘全部 ${activeDoc.pdfInfo.totalPages - activeDoc.pdfInfo.translatedUntilPage} 頁`
-                          : `自動續譯剩餘全部 ${remainingTextSections} 節`}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              )}
+              {/* Live Streaming Auto-Continue Translation Preview & Resume Card */}
+              <ReaderStreamingStatus
+                activeDoc={activeDoc}
+                settings={settings}
+                translating={translating}
+                translateStatus={translateStatus}
+                translatePreview={translatePreview}
+                translateError={translateError}
+                hasRemainingPdf={hasRemainingPdf}
+                hasRemainingText={hasRemainingText}
+                remainingTextSections={remainingTextSections}
+                onAbortTranslation={() => translateAbortRef.current?.abort()}
+                onOpenSettings={() => setSettingsOpen(true)}
+                onResumeTranslation={() => void runNextBatchTranslation(activeDoc, true)}
+              />
             </div>
           )}
         </main>
 
         {/* Right Pane: Synchronized Footnotes & Endnotes Box OR Gemini Scholar Panel */}
-        {showRightFootnotes && activeDoc && (
-          <>
-            <div
-              className="pane-resizer hidden lg:block"
-              data-dragging={resizingPane === 'right'}
-              onMouseDown={(e) => startPaneResize('right', e)}
-              title={t('拖曳調整腳註欄寬度', 'Drag to resize footnotes panel')}
-            />
-            <FootnoteSidePanel
-              widthPx={rightPaneWidth}
-              footnotes={footnoteEntries}
-              activeNoteId={activeNoteId}
-              syncedNoteIds={syncedNoteIds}
-              currentVisiblePageRange={currentVisiblePageRange}
-              onSelectNote={(nid) => setActiveNoteId(nid)}
-              onJumpToBodyParagraph={(pid, nid) => {
-                setActiveNoteId(nid);
-                handleJumpToParagraph(pid);
-              }}
-              onSaveFootnoteEdit={async (pid, src, trans) => {
-                await handleSaveParagraphEdit(pid, src, trans);
-              }}
-              onAskGeminiOnFootnote={(pid) => {
-                setActiveParagraphId(pid);
-                setPanelOpen(true);
-              }}
-              onSwitchToGemini={() => setPanelOpen(true)}
-              onClose={() => {
-                userClosedFootnotesRef.current = true;
-                setFootnotePanelOpen(false);
-              }}
-            />
-          </>
-        )}
+        <Suspense fallback={null}>
+          {showRightFootnotes && activeDoc && (
+            <>
+              <div
+                className="pane-resizer hidden lg:block"
+                data-dragging={resizingPane === 'right'}
+                onMouseDown={(e) => startPaneResize('right', e)}
+                title={t('拖曳調整腳註欄寬度', 'Drag to resize footnotes panel')}
+              />
+              <FootnoteSidePanel
+                widthPx={rightPaneWidth}
+                footnotes={footnoteEntries}
+                activeNoteId={activeNoteId}
+                syncedNoteIds={syncedNoteIds}
+                currentVisiblePageRange={currentVisiblePageRange}
+                onSelectNote={(nid) => setActiveNoteId(nid)}
+                onJumpToBodyParagraph={(pid, nid) => {
+                  setActiveNoteId(nid);
+                  handleJumpToParagraph(pid);
+                }}
+                onSaveFootnoteEdit={async (pid, src, trans) => {
+                  await handleSaveParagraphEdit(pid, src, trans);
+                }}
+                onAskGeminiOnFootnote={(pid) => {
+                  setActiveParagraphId(pid);
+                  setPanelOpen(true);
+                }}
+                onSwitchToGemini={() => setPanelOpen(true)}
+                onClose={() => {
+                  userClosedFootnotesRef.current = true;
+                  setFootnotePanelOpen(false);
+                }}
+              />
+            </>
+          )}
 
-        {/* Right Slide-Over Gemini Scholar Panel */}
-        {showRightGemini && activeDoc && (
-          <GeminiPanel
-            docId={activeDoc.id}
-            paragraph={activeParagraph}
-            thread={activeParagraph ? notes[activeParagraph.id] : undefined}
-            settings={settings}
-            pendingRequest={pendingTutorReq}
-            onClose={() => setPanelOpen(false)}
-            onThreadUpdated={handleThreadUpdated}
-            onOpenSettings={() => setSettingsOpen(true)}
-          />
-        )}
+          {/* Right Slide-Over Gemini Scholar Panel */}
+          {showRightGemini && activeDoc && (
+            <GeminiPanel
+              docId={activeDoc.id}
+              paragraph={activeParagraph}
+              thread={activeParagraph ? notes[activeParagraph.id] : undefined}
+              settings={settings}
+              pendingRequest={pendingTutorReq}
+              onClose={() => setPanelOpen(false)}
+              onThreadUpdated={handleThreadUpdated}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
+          )}
+        </Suspense>
       </div>
 
       {/* Minimalist Bottom Utility Bar — Apple macOS HIG × Linear (44px) */}
@@ -3622,124 +3089,30 @@ function AppWorkspace({
       />
       )}
 
-      {/* Floating Text-Selection Quick-Ask Popover */}
-      {selectionPopover && (
-        <div
-          className="fixed z-50 -translate-x-1/2 -translate-y-full flex items-center gap-1 px-2 py-1.5 rounded-xl border"
-          style={{
-            left: `${selectionPopover.x}px`,
-            top: `${selectionPopover.y}px`,
-            backgroundColor: 'var(--bg-elevated)',
-            borderColor: 'var(--border-strong)',
-            boxShadow: 'var(--shadow-float)',
-          }}
-          onMouseDown={(e) => e.preventDefault()}
-        >
-          <button
-            type="button"
-            onClick={() =>
-              triggerQuickAskFromSelection(
-                'etymology',
-                `請從歷史比較語言學與語文學的角度，詳細剖析「${selectionPopover.text}」的構詞法、詞根詞源演變與在此語境下的精確含義。`,
-              )
-            }
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium hover:opacity-85 cursor-pointer"
-            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-          >
-            <Sparkles className="w-3 h-3" />
-            詞源剖析
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const pid = selectionPopover.paragraphId;
-              const txt = selectionPopover.text;
-              setSelectionPopover(null);
-              window.getSelection()?.removeAllRanges();
-              void handleGenerateParagraphGloss(pid, txt, false);
-            }}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium hover:opacity-85 cursor-pointer"
-            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-            title="直接在段落下方產生省 Token 萊比錫逐詞標註並保存"
-          >
-            <Languages className="w-3 h-3" />
-            萊比錫 Gloss
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              triggerQuickAskFromSelection(
-                'quick',
-                `請結合本段上下文，深入淺出地解釋「${selectionPopover.text}」的意思與論證作用。`,
-              )
-            }
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium hover:opacity-85 cursor-pointer"
-            style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-primary)' }}
-          >
-            快速解惑
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              triggerQuickAskFromSelection(
-                'sourcing',
-                `請聯網溯源檢索關於「${selectionPopover.text}」的權威學術研究、頂刊文獻與主要學者觀點。`,
-              )
-            }
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium hover:opacity-85 cursor-pointer"
-            style={{ backgroundColor: 'var(--gold-soft)', color: 'var(--gold)' }}
-          >
-            <Globe className="w-3 h-3" />
-            溯源
-          </button>
-        </div>
-      )}
-
-      {/* Reading Position Restored Toast */}
-      {restoredToast && mainView === 'reader' && activeDoc && (
-        <div
-          className="glass-panel fixed bottom-14 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2.5 px-4 py-2 rounded-full border text-xs shadow-2xl"
-          style={{
-            backgroundColor: 'var(--bg-elevated)',
-            borderColor: 'rgba(231, 201, 138, 0.45)',
-            boxShadow: 'var(--shadow-float)',
-            color: 'var(--text-primary)',
-          }}
-        >
-          <BookOpenText className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
-          <span>
-            已自動回到上次閱讀位置：
-            <strong className="font-mono" style={{ color: 'var(--accent)' }}>
-              §{restoredToast.paragraphIndex + 1}
-            </strong>
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              const first = activeDoc.paragraphs[0];
-              setRestoredToast(null);
-              readerMainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-              if (first) {
-                setActiveParagraphId(first.id);
-                setCurrentVisibleParaId(first.id);
-                recordReadingPosition(activeDoc.id, first.id, 0, 0);
-              }
-            }}
-            className="px-2 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer hover:opacity-85"
-            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-          >
-            回到開頭
-          </button>
-          <button
-            type="button"
-            onClick={() => setRestoredToast(null)}
-            className="p-0.5 rounded hover:opacity-80 cursor-pointer"
-            style={{ color: 'var(--text-muted)' }}
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
+      {/* Floating Text-Selection Quick-Ask Popover & Reading Position Restored Toast */}
+      <ReaderFloatingOverlays
+        selectionPopover={selectionPopover}
+        restoredToast={restoredToast}
+        showRestoredToast={Boolean(mainView === 'reader' && activeDoc)}
+        onQuickAskFromSelection={triggerQuickAskFromSelection}
+        onGlossFromSelection={(pid, txt) => {
+          setSelectionPopover(null);
+          window.getSelection()?.removeAllRanges();
+          void handleGenerateParagraphGloss(pid, txt, false);
+        }}
+        onJumpToStart={() => {
+          if (!activeDoc) return;
+          const first = activeDoc.paragraphs[0];
+          setRestoredToast(null);
+          readerMainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+          if (first) {
+            setActiveParagraphId(first.id);
+            setCurrentVisibleParaId(first.id);
+            recordReadingPosition(activeDoc.id, first.id, 0, 0);
+          }
+        }}
+        onDismissRestoredToast={() => setRestoredToast(null)}
+      />
 
       {/* Lazy-loaded Modals (only fetched when opened) */}
       <Suspense fallback={null}>
