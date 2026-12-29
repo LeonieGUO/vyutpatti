@@ -6,7 +6,8 @@
    ========================================================================= */
 @font-face {
   font-family: "QomolangmaUme";
-  src: url("/fonts/Qomolangma-Betsu.woff2") format("woff2");
+  src: url("../fonts/Qomolangma-Betsu.woff2") format("woff2");
+  unicode-range: U+0F00-0FFF;
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -18,7 +19,7 @@
     local("Kailasa"),
     local("Kailasa Regular"),
     local("Tibetan Machine Uni"),
-    url("/fonts/Qomolangma-Betsu.woff2") format("woff2");
+    url("../fonts/Qomolangma-Betsu.woff2") format("woff2");
   unicode-range: U+0F00-0FFF;
   font-weight: 400;
   font-style: normal;
@@ -30,7 +31,7 @@
   src:
     local("Kailasa Bold"),
     local("Kailasa"),
-    url("/fonts/Qomolangma-Betsu.woff2") format("woff2");
+    url("../fonts/Qomolangma-Betsu.woff2") format("woff2");
   unicode-range: U+0F00-0FFF;
   font-weight: 600 700;
   font-style: normal;
@@ -39,7 +40,8 @@
 
 @font-face {
   font-family: "Tiro Devanagari Sanskrit";
-  src: url("/fonts/TiroDevanagariSanskrit-Regular.woff2") format("woff2");
+  src: url("../fonts/TiroDevanagariSanskrit-Regular.woff2") format("woff2");
+  unicode-range: U+0900-097F, U+A8E0-A8FF, U+1CD0-1CFF;
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -47,7 +49,8 @@
 
 @font-face {
   font-family: "Tiro Devanagari Sanskrit";
-  src: url("/fonts/TiroDevanagariSanskrit-Italic.woff2") format("woff2");
+  src: url("../fonts/TiroDevanagariSanskrit-Italic.woff2") format("woff2");
+  unicode-range: U+0900-097F, U+A8E0-A8FF, U+1CD0-1CFF;
   font-weight: 400;
   font-style: italic;
   font-display: swap;
@@ -55,7 +58,7 @@
 
 @font-face {
   font-family: "VyutpattiDevanagari";
-  src: url("/fonts/TiroDevanagariSanskrit-Regular.woff2") format("woff2");
+  src: url("../fonts/TiroDevanagariSanskrit-Regular.woff2") format("woff2");
   unicode-range: U+0900-097F, U+A8E0-A8FF, U+1CD0-1CFF;
   font-weight: 400 700;
   font-style: normal;
@@ -64,7 +67,7 @@
 
 @font-face {
   font-family: "VyutpattiDevanagari";
-  src: url("/fonts/TiroDevanagariSanskrit-Italic.woff2") format("woff2");
+  src: url("../fonts/TiroDevanagariSanskrit-Italic.woff2") format("woff2");
   unicode-range: U+0900-097F, U+A8E0-A8FF, U+1CD0-1CFF;
   font-weight: 400 700;
   font-style: italic;
@@ -73,7 +76,7 @@
 
 @font-face {
   font-family: "TangutN4694";
-  src: url("/fonts/Tangut_N4694_V17.woff2") format("woff2");
+  src: url("../fonts/Tangut_N4694_V17.woff2") format("woff2");
   unicode-range: U+17000-187FF, U+18800-18AFF, U+18D00-18D7F;
   font-weight: 400;
   font-style: normal;
@@ -86,7 +89,7 @@
   src:
     local("Plangothic P1"),
     local("BabelStone Han"),
-    url("/fonts/PlangothicP1-Regular.woff2") format("woff2");
+    url("../fonts/PlangothicP1-Regular.woff2") format("woff2");
   unicode-range: U+20000-2FA1F;
   font-weight: 100 900;
   font-style: normal;
@@ -98,7 +101,7 @@
   src:
     local("Plangothic P2"),
     local("BabelStone Han"),
-    url("/fonts/PlangothicP2-Regular.woff2") format("woff2");
+    url("../fonts/PlangothicP2-Regular.woff2") format("woff2");
   unicode-range: U+30000-323AF;
   font-weight: 100 900;
   font-style: normal;
@@ -109,7 +112,7 @@
    ONLY apply via .font-tangut-jys in TangutConverterView (never global, as it maps over CJK U+4E00-U+9FFF). */
 @font-face {
   font-family: "TangutJYS";
-  src: url("/fonts/XXZT_JYS.ttf") format("truetype");
+  src: url("../fonts/XXZT_JYS.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -121,7 +124,7 @@
 
 @font-face {
   font-family: "CharisSIL";
-  src: url("/fonts/CharisSIL-Regular.woff2") format("woff2");
+  src: url("../fonts/CharisSIL-Regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -129,7 +132,7 @@
 
 @font-face {
   font-family: "CharisSIL";
-  src: url("/fonts/CharisSIL-Italic.woff2") format("woff2");
+  src: url("../fonts/CharisSIL-Italic.woff2") format("woff2");
   font-weight: 400;
   font-style: italic;
   font-display: swap;
@@ -138,7 +141,7 @@
 /* IPA, Phonetic Extensions, Combining Diacritics & Sinological Dot (ꞏ U+A78F) via bundled CharisSIL */
 @font-face {
   font-family: "VyutpattiIPA";
-  src: url("/fonts/CharisSIL-Regular.woff2") format("woff2");
+  src: url("../fonts/CharisSIL-Regular.woff2") format("woff2");
   unicode-range: U+0250-02FF, U+0300-036F, U+1D00-1EFF, U+2070-209F, U+A720-A7FF;
   font-weight: 100 900;
   font-style: normal;
@@ -147,7 +150,7 @@
 
 @font-face {
   font-family: "VyutpattiIPA";
-  src: url("/fonts/CharisSIL-Italic.woff2") format("woff2");
+  src: url("../fonts/CharisSIL-Italic.woff2") format("woff2");
   unicode-range: U+0250-02FF, U+0300-036F, U+1D00-1EFF, U+2070-209F, U+A720-A7FF;
   font-weight: 100 900;
   font-style: italic;

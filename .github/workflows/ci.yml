@@ -110,10 +110,12 @@ jobs:
             console.log("Web workbench checks passed!");
           '
 
-      - name: Run headless browser E2E smoke & perf/CSP audits (docs/ & desktop React+Express)
+      - name: Run headless browser E2E smoke & perf/CSP audits (docs/, static React & desktop React+Express)
         run: |
+          npm run build:static
           npm run audit:perf
           npm run test:e2e
+          npm run test:e2e:static
           npm run test:e2e:desktop
 
       - name: Syntax-check Python utility scripts & guard against hardcoded local paths

@@ -1,6 +1,7 @@
 @font-face {
   font-family: "QomolangmaUme";
   src: url("./fonts/Qomolangma-Betsu.woff2") format("woff2");
+  unicode-range: U+0F00-0FFF;
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -30,6 +31,7 @@
 @font-face {
   font-family: "TiroDevanagari";
   src: url("./fonts/TiroDevanagariSanskrit-Regular.woff2") format("woff2");
+  unicode-range: U+0900-097F, U+A8E0-A8FF, U+1CD0-1CFF;
   font-weight: 400;
   font-style: normal;
   font-display: swap;
