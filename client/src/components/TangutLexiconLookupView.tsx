@@ -97,11 +97,13 @@ import { LexiconScanLightbox } from './lexicon/LexiconScanLightbox';
 interface TangutLexiconLookupViewProps {
   initialQuery?: string;
   onSendToGloss: (tangutText: string) => void;
+  onJumpToParagraph?: (docId: string, paragraphId: string) => void;
 }
 
 export function TangutLexiconLookupView({
   initialQuery,
   onSendToGloss,
+  onJumpToParagraph,
 }: TangutLexiconLookupViewProps) {
   const { t } = useI18n();
   const [lookupTool, setLookupTool] = useState<'general' | 'buddhist' | 'verbs' | 'draw' | 'radical' | 'similar' | 'chinese' | 'wenhai' | 'chains' | 'chart'>('general');
@@ -1398,6 +1400,8 @@ export function TangutLexiconLookupView({
             initialQuery={buddhistJumpQuery}
             onJumpToLexicon={jumpToTangutEntry}
             onSendToGloss={onSendToGloss}
+            onJumpToParagraph={onJumpToParagraph}
+            onStoreUpdated={(nextStore) => setBuddhistStore(nextStore)}
           />
         )}
 
@@ -1822,6 +1826,7 @@ export function TangutLexiconLookupView({
                       onSelectPair={(pairTangut) => setQuery(pairTangut)}
                       onJumpToLexicon={jumpToTangutEntry}
                       onSendToGloss={onSendToGloss}
+                      onJumpToParagraph={onJumpToParagraph}
                     />
                   ))}
                 </div>
