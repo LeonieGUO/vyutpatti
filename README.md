@@ -62,7 +62,7 @@ Open `http://127.0.0.1:3188` in your browser (or launch `Vyutpatti.app` / `pytho
 <details>
 <summary>Development, tests, dictionary auto-download &amp; Cloud Run deployment</summary>
 
-- **Test &amp; Quality Commands**: `npm test` (frontend + 72 server tests), `npm run lint`, `npm run check-stats`, `npm run check-dicts`, `npm run check-shared-docs`.
+- **Test &amp; Quality Commands**: `npm test` (10 client/SSR + 87 server integration &amp; unit tests), `npm run test:e2e` (headless Chrome CDP browser smoke test for `docs/`), `npm run lint` (zero-warning ESLint across `shared/`, `server/`, `client/`, `docs/app.js`, and scripts), `npm run check-stats`, `npm run check-dicts`, `npm run check-shared-docs`.
 - **Included Starter Data &amp; Dictionary Pack**: First launch seeds Zhouyang Ma (*JAOS* 145.1, 2025, [OEAW Open Access PDF](https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf)), Nishida's *The Story of Tangut Script* (local reader only), *Suijin* &amp; *Ezang 15* vertical editions, `tinbreaker/tangut-text` (1,814 entries), and the *Juyongguan* 4-language corpus (177 verified entries + 264 parallels), and auto-downloads the dictionary pack from [`dict-data-v1`](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) into `~/.vyutpatti-dictionaries/`. Use `npm run download-dicts -- --text-only` for the 38 MB text-only pack, or set `VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD=1` to skip auto-download.
 - **Local Sidecar Ports**: `tangut-glosser` defaults to `http://127.0.0.1:8765`; optional external **VoxFigura** defaults to `http://127.0.0.1:8766` (zero port collision).
 - **Cloud Run Deployment**: See [CLOUD_DEPLOY.md](CLOUD_DEPLOY.md) for containerized deployment with access-password protection and GCS persistence.
@@ -301,7 +301,7 @@ npm start
 <details>
 <summary>開發測試指令、自動下載辭書數據包、本機埠號與 Cloud Run 雲端部署</summary>
 
-- **測試與品質檢查**：`npm test`（前端 + 後端 72 項測試）、`npm run lint`、`npm run check-stats`、`npm run check-dicts`、`npm run check-shared-docs`。
+- **測試與品質檢查**：`npm test`（前端／SSR 10 項 + 後端整合與單元測試 87 項，共 97 項）、`npm run test:e2e`（無頭 Chrome CDP 真實瀏覽器 `docs/` 冒煙測試）、`npm run lint`（涵蓋 `shared/`、`server/`、`client/`、`docs/app.js` 與腳本的零警告 ESLint）、`npm run check-stats`、`npm run check-dicts`、`npm run check-shared-docs`。
 - **內附範例與辭書數據包**：首次啟動自動置入馬洲洋 2025 開放取用論文（[OEAW PDF](https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf)）、西田龍雄《西夏文字の話》（僅本機閱讀器）、《碎金》與《俄藏15》豎排語料、`tinbreaker/tangut-text`（1,814 條）及〈居庸關〉多語語料，並自動自 [`dict-data-v1`](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) 下載完整辭書包至 `~/.vyutpatti-dictionaries/`。可執行 `npm run download-dicts -- --text-only` 僅下載 38 MB 純文字包，或設 `VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD=1` 跳過。
 - **本機選配引擎預設埠**：`tangut-glosser` 預設 `http://127.0.0.1:8765`；選配外部 **VoxFigura** 預設 `http://127.0.0.1:8766`（不互相搶埠）。
 - **Cloud Run 雲端部署**：詳見 [CLOUD_DEPLOY.md](CLOUD_DEPLOY.md)。
