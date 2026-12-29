@@ -9,7 +9,7 @@
     "build": "npm run sync-stats && npm run build-shared-docs && npm --prefix client run build && npm --prefix server run build",
     "start": "npm --prefix server run start",
     "test": "npm --prefix client test && npm --prefix server test",
-    "lint": "eslint --max-warnings=0 shared server/src client/src scripts/*.mjs client/scripts/*.mjs client/tests/*.mjs server/tests/*.mjs",
+    "lint": "eslint --max-warnings=0 shared server/src client/src docs/app.js scripts/*.mjs client/scripts/*.mjs client/tests/*.mjs server/tests/*.mjs",
     "sync-stats": "node scripts/sync_project_stats.mjs",
     "check-stats": "node scripts/sync_project_stats.mjs --check",
     "check-dicts": "node scripts/validate_webdata.mjs",

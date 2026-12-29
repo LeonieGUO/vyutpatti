@@ -23,6 +23,7 @@ const TMP_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-client-tests-')
 
 const TARGETS = [
   ['shared/tangutSynthCore.ts', 'tangutSynthCore.mjs'],
+  ['shared/tangutLexiconCore.ts', 'tangutLexiconCore.mjs'],
   ['client/src/generated/projectStats.ts', 'projectStats.mjs'],
   ['client/src/utils/tangutBuddhistLexicon.ts', 'tangutBuddhistLexicon.mjs'],
   ['client/src/utils/tangutCorpusTier.ts', 'tangutCorpusTier.mjs'],
