@@ -523,8 +523,23 @@ export async function safeFetchExternalHtml(
   throw new Error('目標網頁重導向次數過多，已中止抓取。');
 }
 
+export const DEFAULT_CSP_POLICY = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'self'",
+  "form-action 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "media-src 'self' data: blob:",
+  "worker-src 'self' blob:",
+  "connect-src 'self' http://127.0.0.1:* http://localhost:* https:",
+].join('; ');
+
 /**
- * Attaches defensive HTTP response headers to every Express response.
+ * Attaches defensive HTTP response headers (including CSP) to every Express response.
  */
 export function createSecurityHeadersMiddleware(): RequestHandler {
   return (req: Request, res: Response, next: NextFunction) => {
@@ -532,6 +547,7 @@ export function createSecurityHeadersMiddleware(): RequestHandler {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), payment=()');
+    res.setHeader('Content-Security-Policy', DEFAULT_CSP_POLICY);
     if (req.path.startsWith('/api/')) {
       res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
     }

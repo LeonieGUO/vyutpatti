@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { type RouteContext, initSse, sendSse } from './context.js';
+import { optionalEnum, optionalNumber, optionalString, requireString, respondValidationError } from '../validation.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { FlagrainCursiveMode } from '../flagrainOcrService.js';
@@ -114,24 +115,31 @@ export function createGlossAndCorpusRouter(ctx: RouteContext): Router {
   });
 
   router.post('/api/gloss/generate', async (req, res) => {
-    const text = String(req.body?.text || '').trim();
-    if (!text) {
-      res.status(400).json({ error: '請先輸入或 OCR 擷取梵語、藏語或西夏語文本。' });
-      return;
+    let text: string;
+    let lang: GlossLang;
+    let model: string;
+    let exampleStartNum: number | undefined;
+    try {
+      text = requireString(req.body, 'text', {
+        maxLength: 200_000,
+        message: '請先輸入或 OCR 擷取梵語、藏語或西夏語文本。',
+      });
+      const rawLang = (optionalString(req.body, 'lang', { maxLength: 24 }) || 'auto').toLowerCase();
+      lang =
+        (optionalEnum({ lang: rawLang }, 'lang', ['auto', 'tibetan', 'sanskrit', 'tangut']) as GlossLang | undefined) ||
+        'auto';
+      const settings = getSettings();
+      model =
+        optionalString(req.body, 'model', { maxLength: 120 }) ||
+        settings.translationModel ||
+        'gemini-4-neon';
+      const rawStart = optionalNumber(req.body, 'exampleStartNum', { min: 1, max: 100_000 });
+      exampleStartNum = rawStart !== undefined ? Math.round(rawStart) : undefined;
+    } catch (err) {
+      if (respondValidationError(res, err)) return;
+      throw err;
     }
-    const rawLang = String(req.body?.lang || 'auto').toLowerCase();
-    const lang: GlossLang =
-      rawLang === 'tibetan' || rawLang === 'sanskrit' || rawLang === 'tangut' ? rawLang : 'auto';
-    const settings = getSettings();
-    const model =
-      (typeof req.body?.model === 'string' && req.body.model.trim()) ||
-      settings.translationModel ||
-      'gemini-4-neon';
     const includeSyntaxNote = Boolean(req.body?.includeSyntaxNote);
-    const exampleStartNum =
-      typeof req.body?.exampleStartNum === 'number' && Number.isFinite(req.body.exampleStartNum)
-        ? Math.max(1, Math.round(req.body.exampleStartNum))
-        : undefined;
 
     try {
       const result = await generateLeipzigGloss({
