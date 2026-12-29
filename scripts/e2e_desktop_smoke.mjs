@@ -333,14 +333,19 @@ async function main() {
       'Settings modal accessible dialog landmark',
       `Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'))`,
     );
-    // Dismiss Settings modal via real Escape keypress (verifies useModalEscape)
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
-    await waitForCondition(
-      cdp,
-      'Settings modal dismissed via Escape key',
-      `!document.querySelector('[role="dialog"][aria-modal="true"]')`,
-    );
+    // Ensure tab focus and React useEffect (useModalEscape) listener attachment before sending Escape
+    await cdp.send('Page.bringToFront');
+    await cdp.evaluate(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 150))))`);
+    let dismissed = false;
+    for (let attempt = 0; attempt < 4 && !dismissed; attempt++) {
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+      await new Promise((r) => setTimeout(r, 250));
+      dismissed = Boolean(await cdp.evaluate(`!document.querySelector('[role="dialog"][aria-modal="true"]')`));
+    }
+    if (!dismissed) {
+      throw new Error('Settings modal did not dismiss after Escape keypress retries');
+    }
     console.log('✔ [3/4] Settings modal rendered with role="dialog" aria-modal="true" and dismissed cleanly via Escape');
 
     // 4. Verify live Express API & seeded starter documents over HTTP
