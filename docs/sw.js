@@ -1,5 +1,5 @@
 /* Vyutpatti Online Workbench — Offline Cache Service Worker */
-const SHELL_CACHE = 'vyutpatti-shell-v5';
+const SHELL_CACHE = 'vyutpatti-shell-v6';
 const DATA_CACHE = 'vyutpatti-webdata-v2';
 const MAX_DATA_ENTRIES = 320;
 
