@@ -275,6 +275,18 @@ function main() {
     failures.push('docs/app.js is missing @generated-project-stats markers');
   }
 
+  // 4. Guard README.md against stale catalog counts or contradictory numbers
+  const readmePath = path.join(REPO_ROOT, 'README.md');
+  if (fs.existsSync(readmePath)) {
+    const readmeText = fs.readFileSync(readmePath, 'utf8');
+    if (/\b9-Catalog\b|\b9 Unified Manuscript Catalogs\b|9 大編目|九大編目/.test(readmeText)) {
+      failures.push('README.md contains stale "9-Catalog" / "九大編目" wording (must be 11 catalogs).');
+    }
+    if (/\b102 total\b|\(72 tests\)/.test(readmeText)) {
+      failures.push('README.md contains stale test counts (102 total / 72 tests).');
+    }
+  }
+
   if (failures.length > 0) {
     console.error('❌ Project stats check failed:');
     for (const f of failures) console.error(`  - ${f}`);

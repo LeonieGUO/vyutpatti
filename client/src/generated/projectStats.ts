@@ -2,7 +2,7 @@
 // Run `npm run sync-stats` after updating any dataset in `docs/webdata/`.
 
 export const PROJECT_STATS = {
-  "appVersion": "1.54.0",
+  "appVersion": "1.55.0",
   "dataVer": "7785adcfca",
   "counts": {
     "hanEntries": 25209,

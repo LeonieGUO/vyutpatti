@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to **Vyutpatti** are documented in this file.
+This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and highlights **Data Schema & Distribution Changes** explicitly for philological reproducibility.
+
+---
+
+## [1.55.0] — 2026-12-29
+
+### Copyright Compliance & Scholarly Credibility
+- **User-Supplied Local Dictionary Scan Packs**: Removed third-party copyrighted dictionary scan databases (`han_xiaomang_pages.sqlite`, `li_fanwen_pages.sqlite`) from GitHub Release `dict-data-v1`. Scanned dictionary pages are now strictly user-supplied/locally imported via `POST /api/tangut-lexicon/import-scan-db` and *Settings → Storage* (`SettingsScanImportCard.tsx`) with SQLite header + `pages` table validation.
+- **Unified Provenance Badges (`Verified` / `Scholar-cited` / `Machine · <model>`)**: Added `shared/provenanceAndCitation.ts` (and bundled `docs/vyutpatti-citation.js`) so every pre-glossed example, OCR card, and vertical ancient-book showcase visibly distinguishes human-verified scholarship from machine drafts (e.g., `Machine · V4 MLX`, `Machine · mixocr-v4.9`, `Machine · OCR + V4 Draft`) across both desktop and online editions.
+- **Entry-Level Stable Citations & Zenodo Dataset Packager**: Added stable entry IDs (`vyutpatti:<kind>:<id>`) and 1-click **Copy Citation** buttons across Han/Li Lexicon, Buddhist Lexicon, Verbinator, *Wenhai*, and Manuscript Catalogs; added `DATA_CITATION.md`, `.zenodo.datasets.json`, and `npm run export-dataset-bundle` for independent versioned Zenodo dataset DOIs.
+
+### Architecture, Scope & Packaging
+- **Zustand UI Store & `App.tsx` Modularization**: Introduced `zustand` (`client/src/stores/useWorkspaceUiStore.ts`) and extracted `client/src/components/app/AppModalsHost.tsx`, migrating ~27 UI/modal/layout states out of `App.tsx`.
+- **Pure-Static React Build Mode (`VITE_STATIC_MODE=1`)**: Added `npm run build:static` and `client/src/staticMode/StaticWorkbenchApp.tsx` as the unified React frontend foundation for migrating off legacy `docs/app.js`.
+- **Core vs. Experimental Module Tiers**: Added `client/src/config/featureTiers.ts` and a live Home Portal toggle separating core Tangut philology workspaces (Lexicon, Corpus, Catalog, Collation, Reader, IME, Converter) from optional/experimental extensions (UD Syntax, Gloss Studio, KB, Notes Hub, Literature Review, Blogs).
+- **Native Desktop Packaging (Electron)**: Added `desktop/` wrapper (`main.mjs`, `preload.mjs`, `package.json`) and `.github/workflows/release-desktop.yml` to build `.dmg` (macOS), `.exe` (Windows), and `.AppImage` (Linux) installers automatically.
+
+### Security, Performance & Testing
+- **Online Workbench XSS Hardening & CSP**: Audited all 58 `innerHTML` sinks in `docs/app.js`, added `safeHttpUrl()` URL validation, converted local rubbing image rendering and command palette items to safe DOM APIs, and added a Content-Security-Policy `<meta>` header to `docs/index.html`.
+- **Initial-Load & Lazy-Loading Performance Audit**: Added headless Chrome CDP audit (`npm run audit:perf` / `scripts/audit_web_perf.mjs`) verifying 0 CSP errors and strict on-demand lazy loading of heavy JSON/shard assets.
+- **Expanded Data-Layer Test Suite (111 Tests)**: Added unit tests for font conversion round-trips & errata, Cyrillic↔Latin catalog query normalization (fixing a `ТАНГ`/`Инв.` normalization asymmetry in `tangutCatalogService.ts`), Buddhist lexicon enclitic boundary hygiene, local SQLite scan pack validation, provenance tiers, entry citations, Zustand store, and feature tiers.
+
+### Data Schema & Distribution Changes
+- **Offloaded 71 MB Webdata Shards to GitHub Release `webdata-shards-v1`**: Removed 384 shard JSON files (`docs/webdata/dict_shards/`, `docs/webdata/pregloss_shards/`) from Git tracking; added `npm run download-webdata` (`scripts/download_webdata_shards.mjs`) and `.github/workflows/pages.yml` to hydrate shards automatically during CI and GitHub Pages deployments.
+- **`dict-data-v1` Release Narrowed**: Now distributes only `tangut_dict_text.sqlite.gz` and updated `manifest.json`.
+- **README & Stats Guard**: Extended `scripts/sync_project_stats.mjs` to enforce README consistency (11 catalogs, exact test counts, no stale scan-pack distribution claims) and added 3 real UI screenshots + a 3-Minute Quickstart to `README.md`.
+
+---
+
+## [1.54.0] — 2026-12-18..2026-12-29
+
+### Added & Improved
+- **11-Catalog Unified Extant Tangut Manuscript Search (`28,045` entries)**: Integrated Zhang Enfu (2024), Gorbacheva–Kyčanov (1963), Grinstead (1971), Nishida (1977 with all 314 Japanese annotations & footnotes), Kyčanov (1999 titles + 768 Russian codicological entries/Appendix/Sanskrit & Tibetan indexes), Hui–Duan (2015), and full BabelStone IOM / BL EAP140 concordances with Cyrillic↔Latin normalization.
+- **Plate Collation Workbench (`圖版對校`) & Export Studio**: Local 3-pane manuscript/woodblock facsimile collation with space-aligned `.txt` and pure Leipzig XeLaTeX export.
+- **PWA Offline Support & Resilience**: Added `docs/sw.js`, `manifest.webmanifest`, Express 4 async route guard + global JSON error handler, Zip-Slip-safe library backup/restore, Docker non-root `USER node` + `HEALTHCHECK`, and Charis SIL rendering for `U+A78F` Sinological dot.
+- **Companion Models & Lexicons**: Integrated `Vyutpatti-Tangut-4B v3.0`, `Vyutpatti-Tangut-OCR v4.x` Dual-Engine Collation, Tangut Buddhist Lexicon `v2.4.0` (1,866 entries with CI enclitic guard), and Tangut Verbinator (831 verbs).
+
+---
+
+## [1.18.0 – 1.23.0] — 2026-12-12..2026-12-16
+
+### Added
+- Gemini 4 model compatibility, streaming Leipzig Gloss Studio, Apple macOS HIG tri-theme manuscript UI (`Obsidian` / `Ivory` / `Sepia`), living HMST 2026 style guide, `Tangut-Dhvani` CHIMERA WASM pronunciation engine, and cross-platform `node:sqlite` + FTS5 corpus storage.
