@@ -46,6 +46,8 @@ export interface TangutPhilologyExtEntry {
   enKeyword: string;
   enPos: string;
   enPhonClass: string;
+  tibSenses: Array<{ w: string; z: string }>;
+  gong2025Note: string;
 }
 
 export interface TangutPhilologyExtStore {
@@ -78,6 +80,8 @@ export function loadTangutPhilologyExt(): Promise<TangutPhilologyExtStore | null
     try {
       const raw = (await fetchGzipJson('/webdata/tangut_philology_ext.json.gz?v=20261229b')) as {
         c?: Record<string, string[][]>;
+        xiazangTib?: Record<string, { sof?: string; s?: Array<{ w: string; z: string }> }>;
+        gong2025?: { r21_aw?: { examples?: Record<string, string> } };
       };
       const byChar = new Map<string, TangutPhilologyExtEntry>();
       const byId = new Map<string, string>();
@@ -86,6 +90,8 @@ export function loadTangutPhilologyExt(): Promise<TangutPhilologyExtStore | null
       const byPolyPinyin = new Map<string, string[]>();
 
       const cMap = raw?.c || {};
+      const xiazangTib = raw?.xiazangTib || {};
+      const gongExamples = raw?.gong2025?.r21_aw?.examples || {};
       for (const ch of Object.keys(cMap)) {
         const arr = cMap[ch];
         if (!Array.isArray(arr) || arr.length < 6) continue;
@@ -138,6 +144,8 @@ export function loadTangutPhilologyExt(): Promise<TangutPhilologyExtStore | null
           enKeyword: enMeta[1] || '',
           enPos: enMeta[2] || '',
           enPhonClass: enMeta[3] || '',
+          tibSenses: Array.isArray(xiazangTib[ch]?.s) ? xiazangTib[ch].s! : [],
+          gong2025Note: gongExamples[ch] || '',
         };
         byChar.set(ch, rec);
         for (const idVal of [rec.kycId, rec.sofId, rec.nisId]) {
