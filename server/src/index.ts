@@ -210,6 +210,8 @@ function gracefulShutdown(signal: string): void {
     closeCorpusStore();
     process.exit(0);
   });
+  // Immediately close open SSE (/api/events) and HTTP keep-alive sockets so shutdown never stalls
+  server.closeAllConnections?.();
 }
 
 process.on('SIGINT', () => gracefulShutdown('SIGINT'));
