@@ -1,18 +1,19 @@
-name: Feature Request（功能建議）
-description: Suggest a new philological tool, corpus format, export standard, or UI enhancement.
+name: "Feature Request · 功能建議"
+description: Suggest a new philological workflow, export format, or workbench enhancement.
 title: "[Feature] "
 labels: ["enhancement"]
 body:
   - type: textarea
-    id: motivation
+    id: problem
     attributes:
-      label: Research Workflow & Motivation / 研究場景與需求
-      placeholder: What philological or linguistic workflow would this feature help solve?
+      label: Research Need / 研究需求與背景
+      placeholder: Describe the philological or workflow problem this feature would solve.
     validations:
       required: true
 
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed Solution / 建議方案（選填）
-      placeholder: Describe how you envision it working in Vyutpatti.
+      label: Proposed Solution / 建議方案
+    validations:
+      required: false

@@ -1,0 +1,62 @@
+name: "Lexicon, Gloss or Catalog Erratum · 詞條／標註／目錄勘誤"
+description: Report a gloss error, phonological typo, verb stem correction, or manuscript catalog discrepancy (no coding required).
+title: "[Erratum] "
+labels: ["erratum", "philology"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping verify Vyutpatti's philological data! Please fill in whichever fields are relevant.
+        感謝您協助核校西夏語文學資料！只需填寫相關欄位即可。
+
+  - type: input
+    id: entry_id
+    attributes:
+      label: Stable Entry ID / 條目穩定編號
+      description: Pre-filled automatically when clicked from an entry's "Erratum / 勘誤" link.
+      placeholder: "e.g. vyutpatti:buddhist:U+17365_U+187D9"
+    validations:
+      required: false
+
+  - type: input
+    id: headword
+    attributes:
+      label: Headword / Shelfmark / 字頭或館藏號
+      placeholder: "e.g. 𗍥𘟙 / TK106 / L56.161"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: resource
+    attributes:
+      label: Resource / 所屬模組
+      options:
+        - Tangut Buddhist Lexicon (《西夏語佛教詞彙庫》)
+        - Tangut Verbinator (西夏語動詞檢索)
+        - Han Xiaomang / Li Fanwen Lexicon Index (綜合辭書索引)
+        - Pre-glossed Example / Leipzig Gloss (預標註例句)
+        - Wenhai / Phonology / Audio (《文海》／擬音／發音)
+        - Extant Manuscript Catalogs (存世西夏文獻檢索)
+        - Vertical Ancient-Book Edition (古籍豎排)
+        - Online IME / Font Converter (輸入法／字體轉碼)
+    validations:
+      required: true
+
+  - type: textarea
+    id: current_vs_suggested
+    attributes:
+      label: Current Text & Suggested Correction / 現行內容與建議修訂
+      placeholder: |
+        Current / 現行：
+        Suggested / 建議修訂：
+    validations:
+      required: true
+
+  - type: textarea
+    id: reference
+    attributes:
+      label: Scholarly Reference or Witness / 文獻依據（選填）
+      description: Published dictionary/monograph page, Khara-Khoto shelfmark, or Tibetan/Sanskrit parallel (please do not attach copyrighted scans).
+      placeholder: "e.g. Gong Xun (2025), p. ...; Tib. rdo rje; Tang. 2892"
+    validations:
+      required: false

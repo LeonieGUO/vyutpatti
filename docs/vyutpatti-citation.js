@@ -176,11 +176,23 @@ var __VyutpattiCitationBundle = (() => {
       bibtex
     };
   }
+  function buildErratumUrl(input) {
+    const cite = buildEntryCitation(input);
+    const label = String(input.headword || input.entryId || input.title || "").trim();
+    const params = new URLSearchParams({
+      template: "lexicon-erratum.yml",
+      title: `[Erratum] ${label || cite.stableId}`,
+      entry_id: cite.stableId,
+      headword: label
+    });
+    return `https://github.com/LeonieGUO/vyutpatti/issues/new?${params.toString()}`;
+  }
 
   // shared/provenanceAndCitationDocsEntry.ts
   var api = {
     classifyExampleProvenance,
-    buildEntryCitation
+    buildEntryCitation,
+    buildErratumUrl
   };
   if (typeof window !== "undefined") {
     window.VyutpattiCitation = api;

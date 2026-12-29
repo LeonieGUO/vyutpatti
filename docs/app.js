@@ -2241,7 +2241,16 @@
 
   function renderCiteBtnHtml(opts) {
     const c = buildOnlineCitationText(opts);
-    return `<button type="button" class="mini-act" title="${esc(t('複製條目引文', 'Copy entry citation') + ' · ' + c.stableId)}" onclick="window.VyutpattiWeb.copy('${escJsAttr(c.text)}', this)">${esc(t('複製引文', 'Cite'))}</button>`;
+    const errHref =
+      window.VyutpattiCitation && typeof window.VyutpattiCitation.buildErratumUrl === 'function'
+        ? safeHttpUrl(window.VyutpattiCitation.buildErratumUrl(opts))
+        : '';
+    return (
+      `<button type="button" class="mini-act" title="${esc(t('複製條目引文', 'Copy entry citation') + ' · ' + c.stableId)}" onclick="window.VyutpattiWeb.copy('${escJsAttr(c.text)}', this)">${esc(t('複製引文', 'Cite'))}</button>` +
+      (errHref
+        ? `<a class="mini-act" style="text-decoration:none;opacity:0.78;" href="${esc(errHref)}" target="_blank" rel="noopener noreferrer" title="${esc(t('回報此條目勘誤', 'Report erratum') + ' · ' + c.stableId)}">${esc(t('勘誤', 'Erratum'))}</a>`
+        : '')
+    );
   }
 
   function showScanToast(label) {
