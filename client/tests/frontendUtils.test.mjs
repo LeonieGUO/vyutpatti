@@ -9,6 +9,7 @@ assert.ok(bundleDir, 'VYUTPATTI_CLIENT_TEST_BUNDLE_DIR must be provided by run_c
 const loadMod = (name) => import(pathToFileURL(path.join(bundleDir, name)).href);
 
 const synthCore = await loadMod('tangutSynthCore.mjs');
+const lexiconCore = await loadMod('tangutLexiconCore.mjs');
 const projectStats = await loadMod('projectStats.mjs');
 const buddhist = await loadMod('tangutBuddhistLexicon.mjs');
 const corpusTier = await loadMod('tangutCorpusTier.mjs');
@@ -134,4 +135,55 @@ test('classifyTangutCorpusTier classifies Tier 3 parallel vs Tier 2 near-paralle
   assert.equal(tier3, 3);
   assert.equal(tier2, 2);
   assert.equal(tier1, 1);
+});
+
+test('shared/tangutLexiconCore filters & ranks Buddhist Lexicon and Verbinator entries consistently', () => {
+  assert.equal(lexiconCore.LEXICON_STATUS_META.verified.en, 'Verified');
+  assert.equal(lexiconCore.normalizeChineseQuery('金刚 萨埵'), '金剛 薩埵');
+  assert.equal(lexiconCore.normalizeAsciiPhon('mji̱j¹ rdo rje'), 'mjij rdo rje');
+
+  const budEntries = [
+    { t: '𗍥𘟙', zh: '金剛', lit: '堅石', st: 'tibetan-calque', cat: 'tantra', status: 'verified', freq: 120 },
+    { t: '𗍥𘟙𘝞', zh: '金剛藏', lit: '堅石藏', st: 'general', cat: 'tantra', status: 'scholarly', freq: 35 },
+    { t: '𗩴𗄈', zh: '比丘', st: 'sinitic-loan', cat: 'vinaya', status: 'draft', freq: 40 },
+  ];
+  const budIdx = budEntries.map((entry) => ({
+    entry,
+    zhNorm: lexiconCore.normalizeChineseQuery(`${entry.t} ${entry.zh} ${entry.lit || ''}`),
+    phonNorm: lexiconCore.normalizeAsciiPhon(entry.t === '𗍥𘟙' ? 'rdo rje vajra' : 'bhiksu'),
+  }));
+
+  // Empty query + default filters returns empty list
+  assert.deepEqual(lexiconCore.filterAndRankBuddhistEntries(budIdx, { query: '' }), []);
+
+  // Exact Tangut match ranks first
+  const exactBud = lexiconCore.filterAndRankBuddhistEntries(budIdx, { query: '𗍥𘟙' });
+  assert.deepEqual(exactBud.map((e) => e.t), ['𗍥𘟙', '𗍥𘟙𘝞']);
+
+  // Simplified Chinese query + status filter
+  const simpBud = lexiconCore.filterAndRankBuddhistEntries(budIdx, { query: '金刚', status: 'verified' });
+  assert.deepEqual(simpBud.map((e) => e.t), ['𗍥𘟙']);
+
+  // Length & category filter
+  const len3Bud = lexiconCore.filterAndRankBuddhistEntries(budIdx, { query: '', cat: 'tantra', len: '3' });
+  assert.deepEqual(len3Bud.map((e) => e.t), ['𗍥𘟙𘝞']);
+
+  const verbEntries = [
+    { a: '𘃡', b: '𗣬', zh: '作；做', vol: 'autonomous', tr: 'vt', cls: 'class1', frame: 'ERG-ABS/AntiERG', tplSlot: 'deriv_1', curated: true, status: 'verified', freq: 300 },
+    { a: '𗓁', b: '𗔘', zh: '聽見；聞', vol: 'heteronomous', tr: 'vt', cls: 'class1', frame: 'EXP-ABS/AntiERG', curated: true, status: 'scholarly', freq: 90 },
+    { a: '𗩱', zh: '能；可', vol: 'both', tr: 'aux', cls: 'invariant', frame: 'CAUS/APPL', tplSlot: 'aux_true', curated: false, status: 'draft', freq: 50 },
+  ];
+  const verbIdx = verbEntries.map((entry) => ({
+    entry,
+    zhNorm: lexiconCore.normalizeChineseQuery(`${entry.a} ${entry.b || ''} ${entry.zh}`),
+    phonNorm: lexiconCore.normalizeAsciiPhon(entry.a === '𗓁' ? 'thos' : 'wji'),
+  }));
+
+  // Stem B lookup ranks exact match
+  assert.deepEqual(lexiconCore.filterAndRankVerbEntries(verbIdx, { query: '𗣬' }).map((e) => e.a), ['𘃡']);
+  // Tibetan phonetic lookup + heteronomous filter
+  assert.deepEqual(lexiconCore.filterAndRankVerbEntries(verbIdx, { query: 'thos', vol: 'heteronomous' }).map((e) => e.a), ['𗓁']);
+  // Template slot filter (`aux_true` and `tpl_suffix`)
+  assert.deepEqual(lexiconCore.filterAndRankVerbEntries(verbIdx, { query: '', dirFlex: 'aux_true' }).map((e) => e.a), ['𗩱']);
+  assert.deepEqual(lexiconCore.filterAndRankVerbEntries(verbIdx, { query: '', dirFlex: 'tpl_suffix' }).map((e) => e.a), ['𘃡']);
 });
