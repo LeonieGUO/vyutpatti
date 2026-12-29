@@ -26,6 +26,7 @@ jobs:
       - name: Install & build client
         run: |
           npm --prefix client ci
+          npm run check-shared-docs
           npm --prefix client run build
           test -f client/dist/webdata/tangut_buddhist_lexicon.json
           test -f client/dist/webdata/tangut_verb_dictionary.json

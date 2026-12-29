@@ -201,21 +201,22 @@ vyutpatti/
 ├── THIRD_PARTY_LICENSES.md     # Third-party treebank, font, WASM & dictionary attributions
 ├── CLOUD_DEPLOY.md             # Docker / Google Cloud Run + GCS deployment guide
 ├── Dockerfile                  # Production multi-stage container build
+├── shared/                     # Canonical shared TypeScript core (Tangut-Dhvani phonology, prosody & CHIMERA DSP) compiled to client/ & docs/
 ├── docs/                       # Zero-install GitHub Pages static web app (leonieguo.github.io/vyutpatti)
 │   ├── index.html & app.js     # Online Lexicon, IME, Converter, Vertical Classics, Juyongguan, tinbreaker & 9-Catalog Search
 │   ├── mkpoli-tools.js         # Browser Handwriting Lookup (v2), Wenhai Fanqie Chains & Tangut Rhyme Chart
-│   ├── tangut-synth.js         # GX2024.11 / GHC Tangut phonology, Gong 2025 tones & studio vocal DSP (Tangut-Dhvani)
+│   ├── tangut-synth.js         # Auto-built from shared/tangutSynthCore.ts (Tangut-Dhvani GX2024.11 / GHC + Gong 2025 tones)
 │   ├── wasm/                   # Bundled CHIMERA WASM physical vocal-tract synth (MIT)
 │   ├── fonts/                  # Bundled Tangut N4694, Plangothic P1/P2 (CJK Ext B–I), Charis SIL & Tibetan fonts
-│   └── webdata/                # Sharded dict & 256 V4 MLX pregloss shards, vyutpatti-shapes/*, Cangjie, Wenhai & 9-catalog index
+│   └── webdata/                # Single source of truth for webdata, dict/pregloss shards, project_stats.json, Cangjie, Wenhai & 9-catalog index
 ├── client/                     # React + TypeScript + Vite philological workbench UI
-│   ├── public/                 # Bundled fonts, CHIMERA WASM, vyutpatti-shapes/*, ancient-books & manuscript backdrop
-│   └── src/                    # Reader, ⌘K Search, Gloss Studio, Corpus (+Typesetter), Dict (+Handwriting Worker), IME, UD Tree
+│   ├── public/                 # Bundled fonts, CHIMERA WASM, ancient-books & manuscript backdrop (webdata served/copied from docs/webdata)
+│   └── src/                    # Reader, ⌘K Search, Gloss Studio, Corpus (+Typesetter), Lexicon (components/lexicon/*), IME, UD Tree
 ├── server/                     # Node.js 22+ Express API & zero-dependency node:sqlite + FTS5 engine
-│   ├── src/                    # Corpus store & worker, AncientBookService, Reader search, Layout optimizer, IME, Gloss/KB, OCR, VoxFigura bridge, WebDAV
+│   ├── src/                    # Security guards, modular domain routers (routes/*.ts), corpus store, AncientBookService, IME, Gloss/KB, OCR, VoxFigura & WebDAV
 │   ├── philology/              # Offline translit/OCR bridges, starter-data, UD treebanks & Cangjie/Four-Corner IME tables
-│   └── tests/                  # Automated regression suite (61 tests)
-└── scripts/                    # Vyutpatti Inverse-NLN shape generator, dictionary downloader, 9-catalog builder & cursive OCR trainer
+│   └── tests/                  # Automated regression & security test suite (72 tests)
+└── scripts/                    # Stats & bundle sync (`sync_project_stats.mjs`, `build_shared_docs_bundles.mjs`), shape generator, dict downloader & catalog builders
 ```
 
 </details>
@@ -500,21 +501,22 @@ vyutpatti/
 ├── THIRD_PARTY_LICENSES.md     # 第三方樹庫、字體、WASM 引擎與辭書資料授權聲明
 ├── CLOUD_DEPLOY.md             # Docker / Google Cloud Run + GCS 雲端部署指南
 ├── Dockerfile                  # 多階段容器建置檔
+├── shared/                     # 跨端共用 TypeScript 核心（Tangut-Dhvani 音韻、調型與 CHIMERA 聲道 DSP），同步編譯至 client/ 與 docs/
 ├── docs/                       # 免安裝 GitHub Pages 靜態線上版（leonieguo.github.io/vyutpatti）
 │   ├── index.html & app.js     # 線上辭書、輸入法、轉碼器、古籍豎排、居庸關、tinbreaker 與 9 大編目文獻檢索
 │   ├── mkpoli-tools.js         # 純瀏覽器端手寫查字（v2）、《文海》反切鏈與西夏韻圖模組
-│   ├── tangut-synth.js         # GX2024.11 / GHC 西夏音韻、龔勳 2025 調型與母帶人聲潤飾前端（Tangut-Dhvani）
+│   ├── tangut-synth.js         # 由 shared/tangutSynthCore.ts 自動編譯（Tangut-Dhvani GX2024.11 / GHC 與龔勳 2025 調型）
 │   ├── wasm/                   # 內嵌 CHIMERA WASM 物理聲道合成引擎（MIT）
 │   ├── fonts/                  # 內嵌 Tangut N4694、Plangothic P1/P2（CJK 擴展 B–I）、Charis SIL 與藏文參考字體
-│   └── webdata/                # 辭書與 256 份 V4 MLX 預標註分片、vyutpatti-shapes/*、倉頡、《文海》與 9 大編目索引
+│   └── webdata/                # 全站單一數據真源（辭書與預標註分片、project_stats.json、倉頡、《文海》與 9 大編目索引）
 ├── client/                     # React + TypeScript + Vite 語文學前端工作台
-│   ├── public/                 # 內嵌字體、CHIMERA WASM、vyutpatti-shapes/*、古籍封面與手稿底圖
-│   └── src/                    # 閱讀器、⌘K 全站檢索、標註工作台、語料庫（含古籍印坊）、辭書（含手寫 Worker）、輸入法、UD 樹圖
+│   ├── public/                 # 內嵌字體、CHIMERA WASM、古籍封面與手稿底圖（webdata 由 Vite 自 docs/webdata 自動映射）
+│   └── src/                    # 閱讀器、⌘K 全站檢索、標註工作台、語料庫、辭書（components/lexicon/*）、輸入法、UD 樹圖
 ├── server/                     # Node.js 22+ Express API 與零依賴 node:sqlite + FTS5 引擎
-│   ├── src/                    # 語料庫與 worker、AncientBookService、書庫檢索、IME、標註／知識庫、Vyutpatti OCR v4 & 雙引擎校勘、VoxFigura 橋接、WebDAV
+│   ├── src/                    # 安全防護、領域路由模組（routes/*.ts）、語料庫與 worker、AncientBookService、IME、標註／知識庫、OCR、VoxFigura 橋接、WebDAV
 │   ├── philology/              # 離線轉寫／OCR 橋接、內附範例語料、UD 樹庫與倉頡／四角輸入碼表
-│   └── tests/                  # 自動化回歸測試（61 項）
-└── scripts/                    # Vyutpatti Inverse-NLN 手寫模板生成器、辭書下載、9 大編目建置與草書 OCR 訓練腳本
+│   └── tests/                  # 自動化回歸與安全測試（72 項）
+└── scripts/                    # 統計與共用核心編譯腳本（`sync_project_stats.mjs`、`build_shared_docs_bundles.mjs`）、手寫模板、辭書下載與編目建置
 ```
 
 </details>
