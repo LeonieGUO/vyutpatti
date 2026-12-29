@@ -17,16 +17,17 @@
 
 <p align="center">
   <a href="#overview"><strong>English</strong></a> ·
-  <a href="#quick-start">Quick Start</a> ·
+  <a href="#3-minute-quickstart">3-Min Quickstart</a> ·
+  <a href="#quick-start">Install</a> ·
   <a href="#online-web-app">Online Suite</a> ·
   <a href="#core-modules">Modules</a> ·
-  <a href="#benchmarks--models">Benchmarks</a> ·
-  <a href="#acknowledgments">Acknowledgments</a><br />
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="DATA_CITATION.md">Data Citation</a><br />
   <a href="#概述"><strong>繁體中文</strong></a> ·
-  <a href="#快速開始">快速開始</a> ·
+  <a href="#三分鐘上手">三分鐘上手</a> ·
+  <a href="#快速開始">安裝指南</a> ·
   <a href="#免安裝線上版">線上體驗</a> ·
   <a href="#核心功能模組">功能模組</a> ·
-  <a href="#模型評測摘要">評測摘要</a> ·
   <a href="#致謝">致謝</a>
 </p>
 
@@ -41,18 +42,32 @@
 
 **Vyutpatti** is an open-source digital philology workbench centered on **Tangut (Xixia) linguistics, lexicography, manuscript cataloging, and Buddhist textual studies**—combining a zero-install browser toolset with a local scholarly reader, automated Leipzig interlinear glossing, and a **citation-grounded research knowledge base** (with Classical Tibetan &amp; Sanskrit parallel support adhering to HMST 2026).
 
+### Visual Tour
+
+| Unified Lexicon &amp; 7-Scholar Phonology | Vertical Woodblock Classics (`《類林》`) | 11-Catalog Manuscript Search (`28,045` entries) |
+| :---: | :---: | :---: |
+| ![Tangut Lexicon Lookup](docs/screenshots/lexicon-lookup.jpg) | ![Vertical Woodblock Classics](docs/screenshots/vertical-classics.jpg) | ![Extant Manuscript Catalog Search](docs/screenshots/manuscript-catalog.jpg) |
+
+### 3-Minute Quickstart
+
+1. **Look up a Tangut word or glyph**: Open **[leonieguo.github.io/vyutpatti/#lexicon](https://leonieguo.github.io/vyutpatti/#lexicon)** and type a Tangut character (e.g. `𗍥𘟙`), Chinese gloss (`金剛`), Tibetan (`rdo rje`), or GX/GHC reading.
+2. **Inspect examples &amp; provenance badges**: Every glossed example and digital edition displays an explicit provenance badge—**`Verified` (`已審定`)**, **`Scholar-cited` (`學者引文`)**, or **`Machine · <model>` (`機器預標註`)**—so human-verified scholarship and automated drafts are never confused.
+3. **Copy a canonical entry citation**: Click **`Cite` (`複製引文`)** on any dictionary, Buddhist lexicon, Verbinator, *Wenhai*, or manuscript catalog entry to copy a versioned citation with its stable ID (`vyutpatti:<kind>:<id>`) and permalink (see [DATA_CITATION.md](DATA_CITATION.md)).
+
 ---
 
 ## Quick Start
 
 - **Zero-install browser suite**: Open **[leonieguo.github.io/vyutpatti](https://leonieguo.github.io/vyutpatti/)** directly (no setup or API key required).
-- **Local desktop workbench** (**macOS, Windows 10/11, Linux** · requires **Node.js `>= 22.13`**, zero C++ build steps; Python 3 optional):
+- **One-click desktop installers (no `npm` required)**: Download pre-built **macOS (`.dmg`)**, **Windows (`.exe`)**, or **Linux (`.AppImage`)** packages from [GitHub Releases](https://github.com/LeonieGUO/vyutpatti/releases) (automated via `.github/workflows/release-desktop.yml`, see [desktop/README.md](desktop/README.md)).
+- **From source** (**macOS, Windows 10/11, Linux** · requires **Node.js `>= 22.13`**, zero C++ build steps; Python 3 optional):
 
 ```bash
 git clone --depth=1 https://github.com/LeonieGUO/vyutpatti.git
 cd vyutpatti
 npm --prefix client install
 npm --prefix server install
+npm run download-webdata
 npm run build
 npm start
 ```
@@ -60,11 +75,13 @@ npm start
 Open `http://127.0.0.1:3188` in your browser (or launch `Vyutpatti.app` / `python3 start_vyutpatti.py` on macOS). By default the local server binds strictly to `127.0.0.1` with same-origin CORS/CSRF protection; for authenticated multi-device LAN / Tailscale access, set `VYUTPATTI_ALLOW_LAN=1` together with `VYUTPATTI_ACCESS_PASSWORD`.
 
 <details>
-<summary>Development, tests, dictionary auto-download &amp; Cloud Run deployment</summary>
+<summary>Development, tests, data packs, static React build &amp; Cloud Run deployment</summary>
 
-- **Test &amp; Quality Commands**: `npm test` (10 client/SSR + 92 server integration &amp; unit tests = 102 total), `npm run test:e2e` &amp; `npm run test:e2e:desktop` (headless Chrome CDP smoke tests for offline-capable PWA `docs/` and built React+Express desktop), `npm run lint` (zero-warning ESLint across `shared/`, `server/`, `client/`, `docs/app.js`, and scripts), `npm run check-stats`, `npm run check-dicts`, `npm run check-shared-docs`.
+- **Test &amp; Quality Commands**: `npm test` (14 client/SSR + 97 server integration &amp; unit tests = **111 total**), `npm run test:e2e` &amp; `npm run test:e2e:desktop` (headless Chrome CDP smoke tests for offline-capable PWA `docs/` and built React+Express desktop), `npm run audit:perf` (headless Chrome CSP &amp; lazy-load performance audit), `npm run lint` (zero-warning ESLint across `shared/`, `server/`, `client/`, `docs/app.js`, and scripts), `npm run check-stats`, `npm run check-dicts`, `npm run check-shared-docs`.
+- **Unified React Static Build &amp; Zenodo Dataset Packager**: `npm run build:static` builds the zero-backend React static workbench (`client/dist-static/`, `VITE_STATIC_MODE=1`); `npm run export-dataset-bundle` exports versioned open-licensed datasets with SHA-256 checksums for Zenodo Dataset DOI archiving (see [DATA_CITATION.md](DATA_CITATION.md) and [CHANGELOG.md](CHANGELOG.md)).
 - **Backup &amp; Restore**: Settings → Storage supports one-click ZIP library snapshot export (`GET /api/storage/backup-snapshot`, automatically redacting API keys &amp; passwords) and Zip-Slip-safe restore with preview (`POST /api/storage/restore-snapshot`).
-- **Included Starter Data &amp; Dictionary Pack**: First launch seeds Zhouyang Ma (*JAOS* 145.1, 2025, [OEAW Open Access PDF](https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf)), Nishida's *The Story of Tangut Script* (local reader only), *Suijin* &amp; *Ezang 15* vertical editions, `tinbreaker/tangut-text` (1,814 entries), and the *Juyongguan* 4-language corpus (177 verified entries + 264 parallels), and auto-downloads the dictionary pack from [`dict-data-v1`](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) into `~/.vyutpatti-dictionaries/`. Use `npm run download-dicts -- --text-only` for the 38 MB text-only pack, or set `VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD=1` to skip auto-download.
+- **Included Starter Data, Offloaded Shards &amp; User-Supplied Scans**: First launch seeds Zhouyang Ma (*JAOS* 145.1, 2025, [OEAW Open Access PDF](https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf)), Nishida's *The Story of Tangut Script* (local reader only), *Suijin* &amp; *Ezang 15* vertical editions, `tinbreaker/tangut-text` (1,814 entries), and the *Juyongguan* 4-language corpus (177 verified entries + 264 parallels), and auto-downloads the 38 MB text index (`tangut_dict_text.sqlite.gz`) from [`dict-data-v1`](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1) into `~/.vyutpatti-dictionaries/` (set `VYUTPATTI_SKIP_DICT_AUTO_DOWNLOAD=1` to skip). Pre-sharded online lookup shards (`71 MB` uncompressed) are hosted in Release [`webdata-shards-v1`](https://github.com/LeonieGUO/vyutpatti/releases/tag/webdata-shards-v1) and hydrated via `npm run download-webdata`. **Copyright Policy**: Original scanned dictionary pages (`han_xiaomang_pages.sqlite`, `li_fanwen_pages.sqlite`) are **not distributed** by Vyutpatti; users who own legally acquired copies may import their own local SQLite scan packs via *Settings → Storage*.
+- **Core vs. Experimental Scope**: Core daily philology modules (**Lexicon, Corpus, 11-Catalog Search, Plate Collation, Bilingual Reader, IME, Font Converter**) are separated from optional/experimental workspaces (**UD Syntax, Gloss Studio, Knowledge Base, Notes Hub, Literature Review, Academic Blogs**), toggleable right from the Home Portal.
 - **Local Sidecar Ports**: `tangut-glosser` defaults to `http://127.0.0.1:8765`; optional external **VoxFigura** defaults to `http://127.0.0.1:8766` (zero port collision).
 - **Cloud Run Deployment**: See [CLOUD_DEPLOY.md](CLOUD_DEPLOY.md) for containerized deployment with access-password protection and GCS persistence.
 
@@ -85,14 +102,14 @@ Try six browser-native, zero-token Tangut philology tools immediately at **[leon
 | **Extant Manuscript Search** | 28,045 unified shelfmarks across 11 international Tangut catalogs (Zhang Enfu 2024, Gorbacheva–Kyčanov 1963 w/ 60 Russian secular entries, Grinstead 1971, Nishida 1977 w/ 314 Japanese monograph entries & footnotes, Kyčanov 1999 titles + 768 Russian codicological entries/Appendix/Sanskrit &amp; Tibetan indexes, Hui–Duan 2015 &amp; full BabelStone IOM / BL EAP140) with Cyrillic↔Latin normalization | [Open `#catalog`](https://leonieguo.github.io/vyutpatti/#catalog) · [Dataset Repo](https://github.com/LeonieGUO/tangut-manuscript-catalogs) |
 | **Bilingual Reader Demo** *(Showcase Demo)* | Open-access test page: Zhouyang Ma (*JAOS* 2025) with 171 aligned paragraphs, 94 synced footnotes, 38 inline Leipzig glosses, `Vyutpatti-Tangut-OCR` showcase &amp; `Tangut-Dhvani` audio | [Open `#reader`](https://leonieguo.github.io/vyutpatti/#reader) |
 
-> **Local Desktop App**: Install locally below to unlock full offline SQLite + FTS5 search, scanned dictionary pages (5,602 pages), the **Plate Collation Workbench (`圖版對校`)** for local manuscript/woodblock facsimiles, the **Interactive Ancient-Book Vertical Typesetter (`vRain`-inspired)**, personal grammar knowledge base &amp; corpus concordance in Lexicon, Nishida's *Story of Tangut Script* in the Reader, custom PDF/DOCX/PPT import, inline corpus editing, the **Citation-Grounded Knowledge Base**, the UD syntax workbench, local `Vyutpatti-Tangut-OCR v4.0` + **Dual-Engine Machine Collation**, and local `tangut-glosser` fine-tuning.
+> **Local Desktop App**: Install locally (or use a `.dmg`/`.exe`/`.AppImage` installer) to unlock full offline SQLite + FTS5 search, optional **user-supplied local dictionary scan import**, the **Plate Collation Workbench (`圖版對校`)** for local manuscript/woodblock facsimiles, the **Interactive Ancient-Book Vertical Typesetter (`vRain`-inspired)**, personal grammar knowledge base &amp; corpus concordance in Lexicon, Nishida's *Story of Tangut Script* in the Reader, custom PDF/DOCX/PPT import, inline corpus editing, the **Citation-Grounded Knowledge Base**, the UD syntax workbench, local `Vyutpatti-Tangut-OCR v4.x` + **Dual-Engine Machine Collation**, and local `tangut-glosser` fine-tuning.
 
 ---
 
 ## Core Modules
 
 ### 1. Tangut Lexicon, Buddhist Lexicon, Verbinator, Handwriting, *Wenhai* &amp; Pronunciation
-- **Unified Lexicographical Workspace (`32,411` Entries)**: Combines Han Xiaomang's *Xixiawen Cidian* (25,209 entries), Li Fanwen's *Jianming Xia-Han Zidian* (4,505 entries), the **`Tangut Buddhist Lexicon` (1,866 entries)**, and **`Tangut Verbinator` (831 verbs)** with **38,769 V4 MLX pre-glossed Leipzig examples**, clickable original scan pages (730 + 4,872 pages locally), a sticky **Entry Outline Sidebar (`條目導航`)** linking directly to the Phonology Quick Guide, Verbinator, Buddhist Lexicon, and Han/Li entries, and one-click inline gloss editing &amp; verification.
+- **Unified Lexicographical Workspace (`32,411` Entries)**: Combines Han Xiaomang's *Xixiawen Cidian* (25,209 entries), Li Fanwen's *Jianming Xia-Han Zidian* (4,505 entries), the **`Tangut Buddhist Lexicon` (1,866 entries)**, and **`Tangut Verbinator` (831 verbs)** with **38,769 V4 MLX pre-glossed Leipzig examples** (explicitly badged `Machine · V4 MLX` vs. `Verified` / `Scholar-cited`), optional user-supplied local scan viewing, 1-click canonical **Copy Citation** buttons with stable entry IDs, a sticky **Entry Outline Sidebar (`條目導航`)**, and inline gloss editing &amp; verification.
 - **Co-Maintained Companion Dictionary ([`FlagRain/Tangut-dictionary`](https://github.com/FlagRain/Tangut-dictionary))**: Vyutpatti's author is also a collaborator on **[`FlagRain/Tangut-dictionary`](https://github.com/FlagRain/Tangut-dictionary)** (`v1.0.0`, CC BY-SA 4.0); Tangut dictionary data and lexical updates are maintained and synchronized across both repositories in parallel.
 - **Tangut Buddhist Lexicon (`《西夏語佛教詞彙庫》` · `v2.4.0` · 1,866 Entries)**: Compiled to bridge the secular bias of published Tangut dictionaries across **9 scholarly categories** (Tantra 317, Madhyamaka 105, Pramāṇa 117, Yogācāra 41, Vinaya 47, Meditation 28, Basic Terms 236, Texts 82, Common Buddhist Vocabulary 893) with **1,389 Tibetan Wylie** and **739 Sanskrit IAST** equivalents, `GX`/`GHC` readings, and **Sino-Tibetan translation-style pairing** (37 flagship pairs, 920 Tibetan calques, 133 Sinitic phonetic loans). CI-enforced strictly against Tangut grammatical enclitic boundaries (`𗫂 =TOP`, `𗗙`, `𗳒`, `𗖌`, `𘃞`, `𘘣`/`𘘥`, `𘅍`, etc.). On local desktop installs, an optional **local-only private provenance overlay** (`<dataDir>/buddhist_lexicon_private_provenance.json`, never committed to Git or exposed on Cloud Run/LAN) layers per-entry verification status (`verified` / `scholarly` / `draft`), exact local paper/folio citations with 1-click Reader jump, transparent `freq` breakdowns, and additional local attested examples over the sanitized public lexicon.
 - **Tangut Verbinator (`西夏語動詞檢索 Verbinator` · 831 Verbs)**: Multi-dimensional Tangut verb analysis inspired by *A Tibetan Verb Lexicon*—covering **222 deeply curated verbs**, **67 Stem A/B alternating pairs** (Classes I–V, Voicing, Tense-Vowel), **volitionality** (366 Autonomous / 163 Heteronomous / 300 Both), **transitivity &amp; valency** (249 `vt`, 64 `vdt`, 445 `vi`, 53 `vi/vt`, 18 `aux`), **474 attested directional prefixes** (210 with 6-class directional-flexibility semantics), **14-slot verbal morphology templates**, **8 syntactic case frames**, and **315 Tibetan verb parallels**—available both as a dedicated filterable tab and inline below the Phonology Quick Guide.
@@ -103,9 +120,9 @@ Try six browser-native, zero-token Tangut philology tools immediately at **[leon
 <details>
 <summary>Technical details: dictionary data pack, <em>Wenhai</em> coverage &amp; handwriting upgrades</summary>
 
-- **Auto-Downloaded Dictionary Data Pack ([`dict-data-v1`](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1))**: Downloaded automatically into `~/.vyutpatti-dictionaries/` on first `npm start` (or manually via `npm run download-dicts`; pass `--text-only` for the compact 38 MB text+gloss pack):
-  - `tangut_dict_text.sqlite.gz` (~38 MB): Han Xiaomang (25,209 entries, 21,651 examples, 742 components) + Li Fanwen (4,505 FlagRain `mixocr-v4.9` entries, 10,883 examples) + 38,769 V4 MLX Leipzig pre-glosses.
-  - `li_fanwen_pages.sqlite` (~137 MB, 730 pages) &amp; `han_xiaomang_pages.sqlite` (~388 MB, 4,872 pages): Clickable original dictionary scan pages for non-commercial philological study.
+- **Auto-Downloaded Dictionary Text Index ([`dict-data-v1`](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1)) &amp; User-Supplied Local Scans**: Downloaded automatically into `~/.vyutpatti-dictionaries/` on first `npm start` (or manually via `npm run download-dicts`):
+  - `tangut_dict_text.sqlite.gz` (~38 MB): Structured lookup index + radicals + 38,769 automated V4 MLX pre-gloss drafts.
+  - **User-Supplied Local Scan Packs**: Original scanned pages (`han_xiaomang_pages.sqlite`, `li_fanwen_pages.sqlite`) are **not distributed** by Vyutpatti due to publisher copyrights; users who own legal copies may import their own local SQLite scan packs via *Settings → Storage*.
 - ***Wenhai*, Fanqie Chains &amp; Rhyme Chart**: 3,070 attested *Wenhai* entries across 209 surviving woodblock folios (97 Level Tone rhymes + 11 Mixed Category classes, 3-way Unicode / LFW 2008 / `L56.161`–`M10.131` lookup, BabelStone 7-column facsimile alignment), 173 initial &amp; 321 rhyme fanqie chains (*The Digital Wenhai*), and 9-*Tongyin* Rhyme Chart with Tibetan/Chinese transcriptions.
 - **Phonology Quick Guide Card (`Abinius/Tangut` + Yan Shi / polyhedron + `TangutTranslator`)**: Seven-scholar reconstructions (Gong Xun `GX`, **Yan Shi / polyhedron 2026** IPA &amp; Tangut Pinyin, Gong Hwang-cherng `GHC`, Kychanov 2006, Miyake 2019, Nishida 1966, Sofronov 1968), English glosses, cross-dictionary IDs (`Kxxxx`, `Sxxxx`, Nishida 1966), 1,320 New/Old *Tongyin* homophone groups, *Wenhai Baoyun* / *Hebian* fanqie, clickable Tangut Cangjie codes, IDS, N4522 stroke codes, 4-system radicals, and 251 supplementary compounds, placed at the top of the Entry Outline and paired with automatic `grammar_kb.json` particle/rule detection.
 - **Articulatory Modeling, Vocal DSP Mastering &amp; Optional VoxFigura Sidecar**: Physically models uvulars (`q, qʰ, ɢ, ʁ, ɴ`), lateral fricatives (`ɬ, ɮ`), prenasalized initials (`mp-/nt-/ŋk-`), Grade-II `ʕayn` medials, RTR/uvularized vowels (tongue-root retraction + lowered larynx), body-calibrated male/female retroflex vowels, palatalized coarticulation, context-aware tense laryngealization, nasal codas, and Gong Xun (2025) citation (`HL`/`M`) + "First-Ping-Highest" + enclitic-lowering contours with voicing-onset F0 micro-prosody. Post-processed through a pure-DSP mastering chain (sub-rumble HPF, 4-band vocal EQ, close-mic early reflections, and active-speech RMS soft-knee limiting). Desktop users running official **VoxFigura** locally (`http://127.0.0.1:8766`, optional `X-VoxFigura-Engine-Token`) can enable the neural sidecar bridge in *Settings* to route Vyutpatti's narrow Tangut IPA &amp; F0 contours to `Tract2Vox-Lite` with seamless CHIMERA fallback.
@@ -125,7 +142,7 @@ Try six browser-native, zero-token Tangut philology tools immediately at **[leon
 
 </details>
 
-### 3. Tangut Corpus, Vertical Classics, Plate Collation &amp; 9-Catalog Manuscript Search
+### 3. Tangut Corpus, Vertical Classics, Plate Collation &amp; 11-Catalog Manuscript Search
 - **Three-State Philological Isolation (`Verified` / `Imported` / `Draft`)**: Permanently quarantines unverified AI drafts from curated corpus aggregation, terminology memory, and model fine-tuning, powered by zero-dependency `node:sqlite` + FTS5, off-thread `worker_threads` diff-sync, and an **Active-Learning Gold Review Queue**.
 - **Plate Collation Workbench (`圖版對校` · Desktop Local) &amp; Export Studio (`.tex` / `.txt`)**: Side-by-side facsimile collation pairing original manuscript/woodblock scan plates on the left with Vyutpatti's column-aligned vertical ancient-book text on the right and synchronized Leipzig interlinear glossing below, backed by a Corpus-style **Edition Directory (`典籍目錄`)** (`Vyutpatti-Library/manuscript_plates/`). Includes a live **Export Studio** supporting **Space-Aligned Plain-Text (`.txt`) Leipzig Export** (East-Asian/Tangut 2-col &amp; combining-diacritic 0-col visual-width padding: raw Tangut line, segmented tokens, IPA, and morpheme glosses with configurable column gap &amp; optional line IDs/translations), full-manuscript pure **Leipzig Interlinear Gloss** XeLaTeX export (all lines in reading order with `\glpreamble` line refs, Obsidian `[...]`-to-LaTeX `{...}` group conversion, and `\textsc{}` grammatical tags), woodblock folio spreads (double outer border, ink/vermilion/bamboo rulings, central *banxin* spine), clean academic tables, horizontal `longtable` critical transcriptions, `expex` / `gb4e` packages, multi-script font fallback presets (Tangut/Tibetan/CJK/IPA), standalone or `\input{}` fragment mode, and one-click local `xelatex` PDF compilation.
 - **Vertical Woodblock Ancient-Book Editions (`古籍豎排` / *Tongziye*) &amp; Interactive Typesetter Studio**: Authentic right-to-left vertical woodblock rendering synced to Leipzig glosses—showcasing ***Leilin*** (`《類林》` Vols. 2–10, 217 folios + 2,985 `v1.4` Modern-Chinese lines), *Suijin* (`《碎金》`, 12 folios + 116 entries), and *Ezang 15* (`《俄藏15》`, 7 folios + 69 entries) online &amp; locally, plus a local **`vRain`-inspired Interactive Typesetter Studio** supporting `.docx`/`.pdf`/`.txt` import, lacuna boxes, double-column *warichu*, vermilion rubrication, and sideways Tibetan gutter glosses.
@@ -137,7 +154,7 @@ Try six browser-native, zero-token Tangut philology tools immediately at **[leon
 
 - **Vertical Woodblock Showcase Notice**: Both *Suijin* (`《碎金》`) and *Ezang 15 · Mahāprajñāpāramitā Sūtra* (`《俄藏15·大般若波羅蜜多經》`) at [`#corpus?tab=ancient`](https://leonieguo.github.io/vyutpatti/#corpus?tab=ancient) are machine-OCR'd from *Ecang Heishuicheng Wenxian* and machine-glossed without human proofreading solely to demonstrate the end-to-end automated workflow; they feature authentic *sizhou shuangbian* borders, *wusilan* rules, conditional *banxin* (omitted when absent in manuscripts), Xuan Paper / Dark Ink themes, and 1-click Obsidian / LaTeX / Typst export.
 - **Local Typesetter Studio (`AncientBookTypesetterStudio.tsx`)**: Multi-format extraction (`.txt`, `.md`, `.docx`, `.doc`, `.pdf`, `.csv`, `.tsv`, `.json`), live geometry controls, and markup for lacunae (`□`), ink/vermilion *warichu* (`【】`/`【硃：】`), vermilion rubrication (`⟪⟫`), emendations (`〖〗`), deletions (`~~`), collation numerals (`①`–`⑳`), critical marks (`※△◎●○ˇ`), and gutter Tibetan glosses (`〔藏：〕`/`〔藏硃：〕`/`{bo:}`) in `Qomolangma Ume`.
-- **9 Unified Manuscript Catalogs**: Zhang Enfu (2024, 815 pp., 21 collections, 19,974 entries), Gorbacheva &amp; Kyčanov (1963), Nishida (1977), Kyčanov (1999, `ТАНГ`/`Tang`), Hui &amp; Duan (2015), and Andrew West / BabelStone concordances (IOM Pressmarks, IOM Inventory Numbers, Tangut Titles, British Library EAP140).
+- **11 Unified Manuscript Catalogs**: Zhang Enfu (2024, 815 pp., 21 collections, 19,974 entries, authorized by author), Gorbacheva &amp; Kyčanov (1963), Grinstead (1971), Nishida (1977, 314 Japanese monograph entries &amp; footnotes), Kyčanov (1999, `ТАНГ`/`Tang` titles + 768 Russian codicological entries &amp; Sanskrit/Tibetan indexes), Hui &amp; Duan (2015), and Andrew West / BabelStone concordances (IOM Pressmarks, IOM Inventory Numbers, Tangut Titles, British Library EAP140, plus Stein/Dunhuang cross-refs).
 - **Primary Texts (`tinbreaker/tangut-text`)**: *Leilin* (《類林》), *Sāgara-nāgarāja-paripṛcchā* (《佛為海龍王說法印經》), *Wanbingsan* (《萬病散》), three witnesses of the *Lotus Heart Sūtra* (《妙法蓮華心經》), and *Xinji Suijin Zhizhangwen* (《新集碎金置掌文》).
 
 </details>
@@ -177,21 +194,25 @@ vyutpatti/
 ├── THIRD_PARTY_LICENSES.md     # Third-party treebank, font, WASM & dictionary attributions
 ├── CLOUD_DEPLOY.md             # Docker / Google Cloud Run + GCS deployment guide
 ├── Dockerfile                  # Production multi-stage container build
-├── shared/                     # Canonical shared TypeScript core (Tangut-Dhvani phonology, prosody & CHIMERA DSP) compiled to client/ & docs/
-├── docs/                       # Zero-install GitHub Pages static web app (leonieguo.github.io/vyutpatti)
-│   ├── index.html & app.js     # Online Lexicon, IME, Converter, Vertical Classics, Juyongguan, tinbreaker & 9-Catalog Search
+├── CHANGELOG.md                # Semantic-versioned release & data-schema changelog
+├── DATA_CITATION.md            # Entry-level stable citation & Zenodo dataset archiving guide
+├── desktop/                    # Electron native desktop wrapper (.dmg / .exe / .AppImage)
+├── shared/                     # Canonical shared TypeScript cores (Tangut-Dhvani synth, lexicon ranking, provenance & citations)
+├── docs/                       # Zero-install GitHub Pages static web app (deployed via .github/workflows/pages.yml)
+│   ├── index.html & app.js     # Online Lexicon, IME, Converter, Vertical Classics, Juyongguan, tinbreaker & 11-Catalog Search
+│   ├── vyutpatti-citation.js   # Auto-built from shared/provenanceAndCitation.ts (provenance badges & stable entry citations)
 │   ├── mkpoli-tools.js         # Browser Handwriting Lookup (v2), Wenhai Fanqie Chains & Tangut Rhyme Chart
 │   ├── tangut-synth.js         # Auto-built from shared/tangutSynthCore.ts (Tangut-Dhvani GX2024.11 / GHC + Gong 2025 tones)
 │   ├── wasm/                   # Bundled CHIMERA WASM physical vocal-tract synth (MIT)
 │   ├── fonts/                  # Bundled Tangut N4694, Plangothic P1/P2 (CJK Ext B–I), Charis SIL & Tibetan fonts
-│   └── webdata/                # Single source of truth for webdata, dict/pregloss shards, project_stats.json, Cangjie, Wenhai & 9-catalog index
-├── client/                     # React + TypeScript + Vite philological workbench UI
+│   └── webdata/                # Single source of truth for webdata (71 MB dict/pregloss shards offloaded to Release webdata-shards-v1)
+├── client/                     # React + TypeScript + Vite philological workbench UI (+ Zustand stores & VITE_STATIC_MODE=1 static build)
 │   ├── public/                 # Bundled fonts, CHIMERA WASM, ancient-books & manuscript backdrop (webdata served/copied from docs/webdata)
-│   └── src/                    # Reader, ⌘K Search, Gloss Studio, Corpus (+Typesetter), Lexicon (components/lexicon/*), IME, UD Tree
+│   └── src/                    # Reader, ⌘K Search, Gloss Studio, Corpus (+Typesetter), Lexicon, IME, UD Tree & StaticWorkbenchApp
 ├── server/                     # Node.js 22+ Express API & zero-dependency node:sqlite + FTS5 engine
 │   ├── src/                    # Security guards, modular domain routers (routes/*.ts), corpus store, AncientBookService, IME, Gloss/KB, OCR, VoxFigura & WebDAV
 │   ├── philology/              # Offline translit/OCR bridges, starter-data, UD treebanks & Cangjie/Four-Corner IME tables
-│   └── tests/                  # Automated regression & security test suite (72 tests)
+│   └── tests/                  # Automated regression, data-transformation & security test suite (97 server + 14 client = 111 tests)
 └── scripts/                    # Stats & bundle sync (`sync_project_stats.mjs`, `build_shared_docs_bundles.mjs`), shape generator, dict downloader & catalog builders
 ```
 
@@ -325,14 +346,20 @@ npm start
 | **存世西夏文獻檢索** | 統合 11 大中外編目共 28,045 條館藏記錄（張恩輔 2024、戈爾巴切娃—克恰諾夫 1963 含世俗俄文原錄、葛林斯泰 1971《西夏文大藏經》、西田 1977 含 314 條日文原目詳注與腳註、克恰諾夫 1999 書目總表＋768 條俄文原目詳錄與題記／附錄／梵藏索引、惠—段 2015 及全量 BabelStone IOM / BL EAP140），支援西里爾↔拉丁自動互通 | [開啟 `#catalog`](https://leonieguo.github.io/vyutpatti/#catalog) · [獨立數據倉庫](https://github.com/LeonieGUO/tangut-manuscript-catalogs) |
 | **文本閱讀器示範頁**（展示測試頁） | 收錄馬洲洋（*JAOS* 2025）開放取用論文全文 171 段雙語、94 條同步腳註、38 處段內萊比錫標註、`Vyutpatti-Tangut-OCR` 介紹與 `Tangut-Dhvani` 擬音發音 | [開啟 `#reader`](https://leonieguo.github.io/vyutpatti/#reader) |
 
-> **本機完整版**：依下方指引安裝本機版，即可解鎖離線 SQLite + FTS5 檢索、5,602 頁辭書原書掃描頁、**「圖版對校」寫本／刻本對勘工作台（`#collation`）**、**自訂西夏古籍豎排印坊（參考 `vRain`）**、查詞介面內的個人語法知識庫與全語料庫對齊例句、閱讀器內讀西田龍雄《西夏文字の話》、自行匯入 PDF／Word／PPT、詞典例句原地編修入庫、**可溯源跨文獻知識庫**、UD 句法工作台、本機 **`Vyutpatti-Tangut-OCR v4.0` 與雙引擎機器校勘台**，以及 `tangut-glosser` 微調。
+> **本機完整版**：下載一鍵桌面安裝包（`.dmg` / `.exe` / `.AppImage`）或自原始碼啟動，即可解鎖離線 SQLite + FTS5 檢索、**本機自備辭書掃描圖庫匯入**、**「圖版對校」寫本／刻本對勘工作台（`#collation`）**、**自訂西夏古籍豎排印坊（參考 `vRain`）**、查詞介面內的個人語法知識庫與全語料庫對齊例句、閱讀器內讀西田龍雄《西夏文字の話》、自行匯入 PDF／Word／PPT、詞典例句原地編修入庫、**可溯源跨文獻知識庫**、UD 句法工作台、本機 **`Vyutpatti-Tangut-OCR v4.x` 與雙引擎機器校勘台**，以及 `tangut-glosser` 微調。
+
+### 三分鐘上手
+
+1. **查一個西夏字詞**：開啟 **[leonieguo.github.io/vyutpatti/#lexicon](https://leonieguo.github.io/vyutpatti/#lexicon)**，輸入西夏字（如 `𗍥𘟙`）、中文釋義（`金剛`）、藏文（`rdo rje`）或 GX/GHC 擬音。
+2. **一眼辨明來源與可信度**：所有預標註例句與數位展演本皆附明確來源徽章——**`已審定 Verified`**、**`學者引文 Scholar-cited`** 或 **`機器預標註 Machine · <模型版本>`**——杜絕機器初稿與人工審定混雜。
+3. **一鍵複製規範引文**：點擊任一辭書、佛教詞彙庫、Verbinator、《文海》或文獻目錄條目上的 **`複製引文`**，即可複製含穩定編號（`vyutpatti:<kind>:<id>`）、版本號與永久連結的學術引文（詳見 [DATA_CITATION.md](DATA_CITATION.md)）。
 
 ---
 
 ## 核心功能模組
 
 ### 1. 西夏辭書、《西夏語佛教詞彙庫》、Verbinator 動詞檢索、手寫查詞與擬音
-- **統合西夏字詞檢索（`32,411` 條）與條目導航**：整合韓小忙《西夏文詞典》（25,209 條）、李範文《簡明夏漢字典》（4,505 條）、**《西夏語佛教詞彙庫》（1,866 條）**與**西夏語動詞檢索 Verbinator（831 條）**，附 **38,769 條 V4 MLX 預標註萊比錫例句**、吸頂側邊「條目導航」大綱（直達音韻快速導覽、Verbinator、佛教詞彙庫及韓／李條目）、本機 5,602 頁原書掃描頁點擊對照，以及詞典卡片內一鍵編修與審定。
+- **統合西夏字詞檢索（`32,411` 條）與條目導航**：整合韓小忙《西夏文詞典》（25,209 條）、李範文《簡明夏漢字典》（4,505 條）、**《西夏語佛教詞彙庫》（1,866 條）**與**西夏語動詞檢索 Verbinator（831 條）**，附 **38,769 條 V4 MLX 預標註萊比錫例句**（明確標示 `Machine · V4 MLX`／`已審定`／`學者引文`）、一鍵條目引文複製（含穩定編號）、吸頂側邊「條目導航」大綱、本機自備掃描圖庫安全匯入，以及詞典卡片內一鍵編修與審定。
 - **協作同步西夏詞典專案（[`FlagRain/Tangut-dictionary`](https://github.com/FlagRain/Tangut-dictionary)）**：Vyutpatti 作者亦為 **[`FlagRain/Tangut-dictionary`](https://github.com/FlagRain/Tangut-dictionary)**（`v1.0.0`，CC BY-SA 4.0）詞典項目的協作者，兩個專案的西夏文詞典數據將保持雙向同步更新維護。
 - **《西夏語佛教詞彙庫》（`v2.4.0` · 1,866 條）**：專為彌補現行出版西夏辭書偏重世俗文獻、佛教複合詞收錄不足而編製，涵蓋**九大學術分類**（密教 317、中觀 105、因明量論 117、唯識法相 41、戒律 47、禪定 28、基本名相 236、經論 82、佛典常用詞 893），附 **1,389 條藏文 Wylie** 與 **739 條梵文 IAST** 對譯、`GX`/`GHC` 擬音及**漢藏譯風對照**（37 組漢藏對譯標竿、920 條藏式意譯詞、133 條漢式音譯詞），並經 CI 自動化西夏語附著語素邊界稽核（嚴格排除 `𗫂 =TOP`、`𗗙`、`𗳒`、`𗖌`、`𘃞`、`𘘣`/`𘘥`、`𘅍` 等語法虛詞錯切與整句條目）。本機完整版另支援純本機隔離之**私有考據疊加層**（`<dataDir>/buddhist_lexicon_private_provenance.json`，絕不進入 Git 亦不對雲端／區網開放），於脫敏公開詞表之上動態疊加三態審定標記（已審定／文獻引證／待核初稿）、精確頁碼／館藏號出處與閱讀器一鍵跳轉、透明詞頻 `freq` 分項統計及本機實證例句。
 - **西夏語動詞檢索 Verbinator（831 動詞多維剖析）**：參考《藏語動詞詞典》（*A Tibetan Verb Lexicon*）架構，涵蓋 **222 條深度精校動詞**、**67 組 A／B 詞幹交替**（I–V 類、清濁交替、緊元音交替）、**意願性**（自主 366／非自主 163／兼具 300）、**及物性與配價**（及物 249／雙及物 64／不及物 445／兼具 53／助動詞 18）、**474 條趨向前綴搭配**（含 210 條六類趨向靈活性標註）、**14 槽位動詞形態模板**、**8 類句法格框**與 **315 條藏語動詞平行對照**，支援獨立分頁多維篩選與綜合查詞即時展示。
@@ -343,9 +370,7 @@ npm start
 <details>
 <summary>展開技術細節：內附辭書數據包、《文海》覆蓋與手寫引擎規格</summary>
 
-- **自動下載完整西夏辭書包（[`dict-data-v1`](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1)）**：首次 `npm start` 自動下載至 `~/.vyutpatti-dictionaries/`（或執行 `npm run download-dicts`，加 `--text-only` 僅下載 38 MB 純文字精簡包）：
-  - `tangut_dict_text.sqlite.gz`（約 38 MB）：韓小忙（25,209 條、21,651 主例句、742 構件）＋李範文（4,505 條 FlagRain `mixocr-v4.9` 條目、10,883 例句）＋38,769 條 V4 MLX 預標註例句。
-  - `li_fanwen_pages.sqlite`（約 137 MB，730 頁）與 `han_xiaomang_pages.sqlite`（約 388 MB，4,872 頁）：供非商業學術對勘之原書掃描頁。
+- **自動下載辭書文本索引（[`dict-data-v1`](https://github.com/LeonieGUO/vyutpatti/releases/tag/dict-data-v1)）與本機自備掃描庫政策**：首次 `npm start` 自動下載 38 MB 文本檢索庫（`tangut_dict_text.sqlite.gz`）至 `~/.vyutpatti-dictionaries/`（或手動執行 `npm run download-dicts`）。基於出版物版權規範，**Vyutpatti 不公開分發原書掃描圖檔**（`han_xiaomang_pages.sqlite`、`li_fanwen_pages.sqlite`）；合法持有原書之研究者可於本機版「設定 → 儲存空間」自行匯入個人掃描圖庫。線上版 71 MB 詞典與預標註分片亦已移至 Release [`webdata-shards-v1`](https://github.com/LeonieGUO/vyutpatti/releases/tag/webdata-shards-v1)（由 `npm run download-webdata` 與 GitHub Actions Pages 自動組裝）。
 - **《文海》、反切鏈與韻圖**：收錄《文海》3,070 字頭與 209 葉刻本影印（平聲 97 韻＋雜類 11 部、Unicode／李範文 2008／卷葉欄號三向查詢、BabelStone 7 欄影印對位）、173 條聲母鏈與 321 條韻母鏈（*The Digital Wenhai*），以及《同音》九聲類西夏韻圖（附藏漢對音）。
 - **音韻快速導覽卡片（`Abinius/Tangut` ＋ 嚴實 polyhedron ＋ `TangutTranslator`）**：置於條目導航第一欄，整合**七家擬音**（龔勳 `GX`、**嚴實 polyhedron 2026** IPA 擬音與党項語拼音、龔煌城 `GHC`、克恰諾夫 2006、三宅英雄 2019、西田龍雄 1966、索弗羅諾夫 1968）、英文釋義、多辭書編號（`Kxxxx`、`Sxxxx`、西田 1966）、新舊《同音》1,320 組、《文海寶韻》／《合編》反切、西夏倉頡碼、IDS、N4522 筆畫碼、四體系部首與 251 條增補複詞，並聯動 `grammar_kb.json` 虛詞規則偵測。
 
@@ -364,7 +389,7 @@ npm start
 - **存世西夏文獻檢索（28,045 條）**：統合張恩輔（2024）、戈爾巴切娃與克恰諾夫（1963，含世俗著作 60 條俄文原目詳錄）、葛林斯泰（1971《西夏文大藏經》）、西田龍雄（1977，含 314 條日文原目詳注、藏梵對勘與 27 條腳註）、克恰諾夫（1999 書目總表＋768 條俄文原目詳錄／題記與附錄，附梵藏題名與圖版索引）、惠宏與段玉泉（2015 無截斷全本解題）及魏安全量 BabelStone IOM / BL EAP140 等 11 大中外編目，自動互通西里爾與拉丁同形字母（如 `TK106` ↔ `ТК106`）。
 
 <details>
-<summary>展開技術細節：古籍標記語法、內附典籍與九大編目清單</summary>
+<summary>展開技術細節：古籍標記語法、內附典籍與十一大編目清單</summary>
 
 - **古籍豎排工作流示範說明**：[`#corpus?tab=ancient`](https://leonieguo.github.io/vyutpatti/#corpus?tab=ancient) 收錄之《碎金》與《俄藏15·大般若波羅蜜多經》皆 OCR 自《俄藏黑水城文獻》並由機器自動標註、未經人工校對，僅供展示端對端自動工作流；支援四周雙邊、烏絲欄、依原件有無呈現之版心與魚尾、宣紙古刻／墨箋暗色配色及一鍵匯出 Obsidian／LaTeX／Typst。
 - **本機古籍印坊標記**：支援 `.txt`/`.md`/`.docx`/`.doc`/`.pdf`/`.csv`/`.tsv`/`.json` 匯入，原生渲染殘缺字框（`□`）、墨／硃雙行小注（`【】`/`【硃：】`）、硃批（`⟪⟫`）、校補（`〖〗`）、刪削（`~~`）、校記編號（`①`–`⑳`）、校勘符號（`※△◎●○ˇ`）與 `Qomolangma Ume` 夾縫藏文批注（`〔藏：〕`/`〔藏硃：〕`/`{bo:}`）。
@@ -409,12 +434,12 @@ vyutpatti/
 ├── Dockerfile                  # 多階段容器建置檔
 ├── shared/                     # 跨端共用 TypeScript 核心（Tangut-Dhvani 音韻、調型與 CHIMERA 聲道 DSP），同步編譯至 client/ 與 docs/
 ├── docs/                       # 免安裝 GitHub Pages 靜態線上版（leonieguo.github.io/vyutpatti）
-│   ├── index.html & app.js     # 線上辭書、輸入法、轉碼器、古籍豎排、居庸關、tinbreaker 與 9 大編目文獻檢索
+│   ├── index.html & app.js     # 線上辭書、輸入法、轉碼器、古籍豎排、居庸關、tinbreaker 與 11 大編目文獻檢索
 │   ├── mkpoli-tools.js         # 純瀏覽器端手寫查字（v2）、《文海》反切鏈與西夏韻圖模組
 │   ├── tangut-synth.js         # 由 shared/tangutSynthCore.ts 自動編譯（Tangut-Dhvani GX2024.11 / GHC 與龔勳 2025 調型）
 │   ├── wasm/                   # 內嵌 CHIMERA WASM 物理聲道合成引擎（MIT）
 │   ├── fonts/                  # 內嵌 Tangut N4694、Plangothic P1/P2（CJK 擴展 B–I）、Charis SIL 與藏文參考字體
-│   └── webdata/                # 全站單一數據真源（辭書與預標註分片、project_stats.json、倉頡、《文海》與 9 大編目索引）
+│   └── webdata/                # 全站單一數據真源（71 MB 詞典／預標註分片由 Release webdata-shards-v1 按需下載）
 ├── client/                     # React + TypeScript + Vite 語文學前端工作台
 │   ├── public/                 # 內嵌字體、CHIMERA WASM、古籍封面與手稿底圖（webdata 由 Vite 自 docs/webdata 自動映射）
 │   └── src/                    # 閱讀器、⌘K 全站檢索、標註工作台、語料庫、辭書（components/lexicon/*）、輸入法、UD 樹圖
