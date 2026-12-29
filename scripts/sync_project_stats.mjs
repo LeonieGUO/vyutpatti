@@ -69,7 +69,7 @@ function readJson(relPath) {
 
 function countJsonFiles(dirPath) {
   if (!fs.existsSync(dirPath)) return 0;
-  return fs.readdirSync(dirPath).filter((f) => f.endsWith('.json')).length;
+  return fs.readdirSync(dirPath).filter((f) => !f.startsWith('.') && f.endsWith('.json')).length;
 }
 
 function computeStats() {

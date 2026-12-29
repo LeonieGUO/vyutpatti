@@ -34,7 +34,7 @@ const force = process.argv.includes('--force');
 
 function countJson(dir) {
   if (!fs.existsSync(dir)) return 0;
-  return fs.readdirSync(dir).filter((f) => f.endsWith('.json')).length;
+  return fs.readdirSync(dir).filter((f) => !f.startsWith('.') && f.endsWith('.json')).length;
 }
 
 async function main() {
