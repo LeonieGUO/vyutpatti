@@ -55,7 +55,7 @@ function createStaticFallbackMiddleware(baseDir: string) {
     next: () => void,
   ) => {
     const rawUrl = (req.url || '/').split('?')[0];
-    let decoded = '';
+    let decoded: string;
     try {
       decoded = decodeURIComponent(rawUrl);
     } catch {
@@ -111,6 +111,54 @@ function sharedDocsAssetsPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), sharedDocsAssetsPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (
+            id.includes('/node_modules/react/') ||
+            id.includes('/node_modules/react-dom/') ||
+            id.includes('/node_modules/scheduler/')
+          ) {
+            return 'vendor-react';
+          }
+          if (id.includes('/node_modules/lucide-react/')) {
+            return 'vendor-icons';
+          }
+          if (
+            id.includes('/node_modules/react-markdown/') ||
+            id.includes('/node_modules/remark-') ||
+            id.includes('/node_modules/rehype-') ||
+            id.includes('/node_modules/micromark') ||
+            id.includes('/node_modules/mdast-') ||
+            id.includes('/node_modules/hast-') ||
+            id.includes('/node_modules/unist-') ||
+            id.includes('/node_modules/vfile') ||
+            id.includes('/node_modules/property-information/') ||
+            id.includes('/node_modules/comma-separated-tokens/') ||
+            id.includes('/node_modules/space-separated-tokens/') ||
+            id.includes('/node_modules/decode-named-character-reference/') ||
+            id.includes('/node_modules/character-entities') ||
+            id.includes('/node_modules/markdown-table/') ||
+            id.includes('/node_modules/stringify-entities/') ||
+            id.includes('/node_modules/html-url-attributes/') ||
+            id.includes('/node_modules/trough/') ||
+            id.includes('/node_modules/zwitch/') ||
+            id.includes('/node_modules/bail/') ||
+            id.includes('/node_modules/ccount/') ||
+            id.includes('/node_modules/devlop/') ||
+            id.includes('/node_modules/trim-lines/') ||
+            id.includes('/node_modules/longest-streak/') ||
+            id.includes('/node_modules/is-plain-obj/')
+          ) {
+            return 'vendor-markdown';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {
