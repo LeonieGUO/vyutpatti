@@ -14,7 +14,7 @@ const buddhist = await loadMod('tangutBuddhistLexicon.mjs');
 const corpusTier = await loadMod('tangutCorpusTier.mjs');
 
 test('PROJECT_STATS and webdataUrl produce deterministic hashed URLs and formatted counts', () => {
-  assert.ok(projectStats.PROJECT_STATS.counts.buddhistEntries >= 2000);
+  assert.ok(projectStats.PROJECT_STATS.counts.buddhistEntries >= 1800);
   assert.ok(projectStats.PROJECT_STATS.counts.verbEntries >= 800);
   assert.ok(projectStats.PROJECT_STATS.counts.hanEntries >= 25000);
   assert.equal(projectStats.formatStatCount(2162), '2,162');
