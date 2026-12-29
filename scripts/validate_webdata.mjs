@@ -32,6 +32,12 @@ const VALID_BUDDHIST_STYLES = new Set([
 ]);
 const VALID_LEXICON_STATUSES = new Set(['verified', 'scholarly', 'draft']);
 const TANGUT_RE = /[\u{17000}-\u{187FF}\u{18D00}-\u{18D7F}]/u;
+// Strict grammatical-clitic boundary guard for Buddhist Lexicon headwords:
+// Prevents re-introducing TOP 𗫂 (except phonetic 'dya' in 𗢪𗫂𘊹𘃜𘃸𗶴 Vidyākarasiṃha),
+// trailing QUOT/EXCLAM/INS/GEN/TIME/INDF clitics, leading clitics/DEM, or 1-char raw dumps.
+const BUDDHIST_TOP_ALLOWLIST = new Set(['𗢪𗫂𘊹𘃜𘃸𗶴']);
+const BUDDHIST_TRAILING_CLITICS = new Set(['𗫂', '𘘣', '𘘥', '𘃞', '𗳒', '𗗙', '𘅍', '𗖌']);
+const BUDDHIST_LEADING_CLITICS = new Set(['𗫂', '𗗙', '𗳒', '𘃞', '𘘣', '𘘥', '𗖀']);
 
 const errors = [];
 
@@ -77,6 +83,19 @@ function validateBuddhistLexicon() {
     if (!e || typeof e.t !== 'string' || !TANGUT_RE.test(e.t)) {
       fail(`tangut_buddhist_lexicon.json[${i}]: invalid Tangut headword`);
       continue;
+    }
+    const chars = Array.from(e.t);
+    if (chars.length < 2) {
+      fail(`tangut_buddhist_lexicon.json[${e.t}]: 1-char entry belongs in tangut_philology_ext.json.gz, not Buddhist compound lexicon`);
+    }
+    if (chars.includes('𗫂') && !BUDDHIST_TOP_ALLOWLIST.has(e.t)) {
+      fail(`tangut_buddhist_lexicon.json[${e.t}]: disallowed topic marker 𗫂 (=TOP) in lexical headword`);
+    }
+    if (BUDDHIST_TRAILING_CLITICS.has(chars[chars.length - 1])) {
+      fail(`tangut_buddhist_lexicon.json[${e.t}]: disallowed trailing grammatical clitic "${chars[chars.length - 1]}"`);
+    }
+    if (BUDDHIST_LEADING_CLITICS.has(chars[0])) {
+      fail(`tangut_buddhist_lexicon.json[${e.t}]: disallowed leading grammatical clitic "${chars[0]}"`);
     }
     if (seen.has(e.t)) {
       fail(`tangut_buddhist_lexicon.json: duplicate headword ${e.t}`);
