@@ -9,6 +9,7 @@ import { parseBilingualMarkdown, splitTextIntoSections } from '../bilingualParse
 import { flushStudyTimeStore, getStudyTimeSummary, recordStudyTimeHeartbeat, resetStudyTimeStore } from '../studyTimeService.js';
 import { getLibraryCompositionSummary } from '../libraryMeterService.js';
 import { applyAppUpdate, checkAppUpdate } from '../appUpdateService.js';
+import { buildLibraryBackupZip } from '../backupService.js';
 import { getCachedDwBlogs, syncDwBlogs } from '../dwBlogsService.js';
 import { inspectPdfBuffer, slicePdfToBase64 } from '../geminiService.js';
 import { getTangutGrammarRuleCount, listGlossCorpus } from '../grammarKbService.js';
@@ -467,6 +468,20 @@ export function createSystemAndSettingsRouter(ctx: RouteContext): Router {
     } catch (err) {
       res.status(400).json({
         error: err instanceof Error ? `切換書庫目錄失敗：${err.message}` : '切換書庫目錄失敗。',
+      });
+    }
+  });
+
+  router.get('/api/storage/backup-snapshot', ctx.requireLocalHostAdmin, (_req, res) => {
+    try {
+      const snap = buildLibraryBackupZip();
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', `attachment; filename="${snap.filename}"`);
+      res.setHeader('X-Vyutpatti-Backup-Files', String(snap.fileCount));
+      res.send(snap.buffer);
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? `書庫備份匯出失敗：${err.message}` : '書庫備份匯出失敗。',
       });
     }
   });

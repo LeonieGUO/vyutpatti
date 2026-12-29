@@ -217,3 +217,76 @@ test('createTieredJsonBodyParser enforces strict default limit while allowing la
     await new Promise((r) => server.close(() => r(undefined)));
   }
 });
+
+test('buildLibraryBackupZip creates a valid UTF-8 ZIP archive, skips caches/PDFs, and redacts secrets', async () => {
+  const { buildLibraryBackupZip, sanitizeSettingsForBackup } = await import('../dist/backupService.js');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-backup-test-'));
+  try {
+    fs.mkdirSync(path.join(tmpDir, 'documents'), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, 'pdfs'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, 'documents', 'doc-1.json'), JSON.stringify({ id: 'doc-1', title: '西夏佛典' }));
+    fs.writeFileSync(path.join(tmpDir, 'pdfs', 'huge.pdf'), Buffer.alloc(4096, 0x25));
+    fs.writeFileSync(path.join(tmpDir, 'corpus.sqlite'), Buffer.alloc(2048, 0x53));
+    fs.writeFileSync(
+      path.join(tmpDir, 'settings.json'),
+      JSON.stringify({
+        appLanguage: 'en',
+        apiKey: 'TEST_GEMINI_CRED_PLACEHOLDER_987654321',
+        openaiApiKey: 'TEST_OPENAI_CRED_PLACEHOLDER_987654321',
+        webdavPassword: 'super-secret-password',
+      }),
+    );
+
+    const sanitized = JSON.parse(sanitizeSettingsForBackup(fs.readFileSync(path.join(tmpDir, 'settings.json'), 'utf8')));
+    assert.equal(sanitized.appLanguage, 'en');
+    assert.equal(sanitized.apiKey, '[REDACTED]');
+    assert.equal(sanitized.openaiApiKey, '[REDACTED]');
+    assert.equal(sanitized.webdavPassword, '[REDACTED]');
+
+    const snap = buildLibraryBackupZip(tmpDir);
+    assert.ok(snap.filename.endsWith('.zip'));
+    assert.equal(snap.buffer.readUInt32LE(0), 0x04034b50, 'Must start with PKZIP local file header');
+    assert.ok(snap.buffer.includes(Buffer.from('backup_manifest.json', 'utf8')));
+    assert.ok(snap.buffer.includes(Buffer.from('documents/doc-1.json', 'utf8')));
+    assert.ok(snap.buffer.includes(Buffer.from('settings.json', 'utf8')));
+    assert.ok(!snap.buffer.includes(Buffer.from('huge.pdf', 'utf8')), 'Should skip raw PDFs');
+    assert.ok(!snap.buffer.includes(Buffer.from('corpus.sqlite', 'utf8')), 'Should skip SQLite cache files');
+    assert.ok(!snap.buffer.includes(Buffer.from('TEST_GEMINI_CRED_PLACEHOLDER_987654321', 'utf8')), 'Must never leak API keys');
+    assert.ok(!snap.buffer.includes(Buffer.from('super-secret-password', 'utf8')), 'Must never leak WebDAV passwords');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('createStructuredRequestLogger logs 4xx/5xx and slow API requests without noise on fast 200s', async () => {
+  const { default: express } = await import('express');
+  const { createStructuredRequestLogger } = await import('../dist/security.js');
+  const logs = [];
+  const app = express();
+  app.use(createStructuredRequestLogger({ slowThresholdMs: 40, sink: (entry) => logs.push(entry) }));
+  app.get('/api/fast', (_req, res) => res.json({ ok: true }));
+  app.get('/api/bad', (_req, res) => res.status(400).json({ error: 'bad' }));
+  app.get('/api/slow', async (_req, res) => {
+    await new Promise((r) => setTimeout(r, 60));
+    res.json({ ok: true });
+  });
+
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  const port = server.address().port;
+  try {
+    await fetch(`http://127.0.0.1:${port}/api/fast`);
+    await fetch(`http://127.0.0.1:${port}/api/bad`);
+    await fetch(`http://127.0.0.1:${port}/api/slow`);
+    assert.equal(logs.length, 2, 'Should log only the 400 and slow request, not the fast 200');
+    assert.equal(logs[0].path, '/api/bad');
+    assert.equal(logs[0].status, 400);
+    assert.equal(logs[0].level, 'warn');
+    assert.equal(logs[1].path, '/api/slow');
+    assert.equal(logs[1].status, 200);
+    assert.ok(logs[1].durationMs >= 40);
+  } finally {
+    await new Promise((r) => server.close(() => r(undefined)));
+  }
+});
