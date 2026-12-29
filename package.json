@@ -10,6 +10,7 @@
     "start": "npm --prefix server run start",
     "test": "npm --prefix client test && npm --prefix server test",
     "test:e2e": "node scripts/e2e_smoke.mjs",
+    "test:e2e:desktop": "node scripts/e2e_desktop_smoke.mjs",
     "lint": "eslint --max-warnings=0 shared server/src client/src docs/app.js scripts/*.mjs client/scripts/*.mjs client/tests/*.mjs server/tests/*.mjs",
     "sync-stats": "node scripts/sync_project_stats.mjs",
     "check-stats": "node scripts/sync_project_stats.mjs --check",
