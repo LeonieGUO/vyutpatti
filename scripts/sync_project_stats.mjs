@@ -217,6 +217,40 @@ function main() {
     }
   }
 
+  // Verify zero duplicate fonts or chimera.wasm in client/public/
+  const sharedFonts = [
+    'CharisSIL-Italic.woff2',
+    'CharisSIL-Regular.woff2',
+    'PlangothicP1-Regular.woff2',
+    'PlangothicP2-Regular.woff2',
+    'Qomolangma-Betsu.woff2',
+    'Tangut_N4694_V17.woff2',
+    'TiroDevanagariSanskrit-Regular.woff2',
+  ];
+  for (const fontName of sharedFonts) {
+    if (fs.existsSync(path.join(REPO_ROOT, 'client', 'public', 'fonts', fontName))) {
+      failures.push(
+        `Duplicate font client/public/fonts/${fontName} detected. Keep docs/fonts/ as the single source of truth.`,
+      );
+    }
+  }
+  if (fs.existsSync(path.join(REPO_ROOT, 'client', 'public', 'wasm', 'chimera.wasm'))) {
+    failures.push(
+      'Duplicate client/public/wasm/chimera.wasm detected. Keep docs/wasm/chimera.wasm as the single source of truth.',
+    );
+  }
+
+  // Verify workspace package.json versions stay aligned with root package.json
+  const rootPkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
+  for (const subPkgRel of ['client/package.json', 'server/package.json']) {
+    const subPkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, subPkgRel), 'utf8'));
+    if (subPkg.version !== rootPkg.version) {
+      failures.push(
+        `${subPkgRel} version (${subPkg.version}) does not match root package.json (${rootPkg.version}).`,
+      );
+    }
+  }
+
   const stats = computeStats();
 
   // 1. docs/webdata/project_stats.json
@@ -232,7 +266,7 @@ function main() {
   // 3. Inline generated block in docs/app.js (if markers present)
   const appJsPath = path.join(REPO_ROOT, 'docs', 'app.js');
   const appJsRaw = fs.readFileSync(appJsPath, 'utf8');
-  const markerRe = /  \/\* @generated-project-stats:start \*\/[\s\S]*?\/\* @generated-project-stats:end \*\//;
+  const markerRe = / {2}\/\* @generated-project-stats:start \*\/[\s\S]*?\/\* @generated-project-stats:end \*\//;
   let changedAppJs = false;
   if (markerRe.test(appJsRaw)) {
     const nextAppJs = appJsRaw.replace(markerRe, renderDocsInlineBlock(stats));

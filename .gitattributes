@@ -1,0 +1,12 @@
+# Explicit binary handling for fonts, WASM, compressed datasets & media assets
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.wasm binary
+*.gz binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.pdf binary

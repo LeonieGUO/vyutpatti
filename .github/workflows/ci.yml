@@ -20,17 +20,24 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Verify single-source webdata & synchronized project stats
-        run: npm run check-stats
+      - name: Install root lint tools & verify stats, dictionary schemas & lint
+        run: |
+          npm ci
+          npm run check-stats
+          npm run check-dicts
+          npm run lint -- --quiet
 
-      - name: Install & build client
+      - name: Install, test & build client
         run: |
           npm --prefix client ci
           npm run check-shared-docs
+          npm --prefix client test
           npm --prefix client run build
           test -f client/dist/webdata/tangut_buddhist_lexicon.json
           test -f client/dist/webdata/tangut_verb_dictionary.json
           test -f client/dist/webdata/project_stats.json
+          test -f client/dist/fonts/Tangut_N4694_V17.woff2
+          test -f client/dist/wasm/chimera.wasm
 
       - name: Install, build & test server
         run: |
