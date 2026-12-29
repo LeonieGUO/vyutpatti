@@ -19,6 +19,7 @@
     "build-shared-docs": "node scripts/build_shared_docs_bundles.mjs",
     "check-shared-docs": "node scripts/build_shared_docs_bundles.mjs --check",
     "download-dicts": "node scripts/download_dict_data.mjs",
+    "download-webdata": "node scripts/download_webdata_shards.mjs",
     "export-dataset-bundle": "node scripts/export_zenodo_dataset_bundle.mjs"
   },
   "devDependencies": {
