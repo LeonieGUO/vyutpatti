@@ -9,7 +9,7 @@
   'use strict';
 
   /* @generated-project-stats:start */
-  const PROJECT_STATS = {"dataVer":"7785adcfca","counts":{"hanEntries":25209,"radicals":742,"charEntries":6175,"wordEntries":19765,"buddhistEntries":1866,"buddhistWithTibetan":1389,"buddhistWithSanskrit":739,"verbEntries":831,"wenhaiEntries":3070,"catalogBaseEntries":19974,"catalogExtraEntries":7084,"catalogTotalEntries":27058,"juyongguanGlossEntries":177,"juyongguanParallelEntries":264,"tinbreakerEntries":0,"suijinEntries":116,"leilinEntries":2985,"ezang15Entries":69},"hashes":{"tangut_chars.json":"24887f1cdb","tangut_words.json":"115901561c","han_index.json":"447d9b48b0","tangut_radicals.json":"3901973656","font_maps.json":"b18dde2dc6","juyongguan_corpus.json":"427daf8619","tinbreaker_corpus.json":"5450c6bcfe","wenhai_index.json":"bad18d4894","suijin_ancient_book.json":"d0f2413961","leilin_ancient_book.json":"4579549fd2","ezang15_ancient_book.json":"02c851147f","tangut_catalog_2024.json":"a58b20dad8","tangut_catalog_extra.json.gz":"eb2586c1df","tangut_verb_dictionary.json":"3c8d55dca5","tangut_buddhist_lexicon.json":"129784d56c","tangut_buddhist_fewshot_bank.json":"d7c2c59e6c","tangut_philology_ext.json.gz":"ced1fab687","tangut_cangjie.json.gz":"e9e27a65bb","reader_ma_2025.json":"cdcf9bf922","mkpoli/tangut-strokes.json.gz":"9978fe926c","mkpoli/tangut-wenhai.json.gz":"0b770ad386","mkpoli/tangut-rhymes.json.gz":"0fb0c40e31","mkpoli/tangut-gong-rhymes.json":"bf68459786","mkpoli/tangut-chinese-rhymes.json":"43536d7436","mkpoli/tangut-tibetan-rhymes.json":"cc69476975"}};
+  const PROJECT_STATS = {"dataVer":"7785adcfca","counts":{"hanEntries":25209,"radicals":742,"charEntries":6175,"wordEntries":19765,"buddhistEntries":1866,"buddhistWithTibetan":1389,"buddhistWithSanskrit":739,"verbEntries":831,"wenhaiEntries":3070,"catalogBaseEntries":19974,"catalogExtraEntries":8076,"catalogTotalEntries":28050,"juyongguanGlossEntries":177,"juyongguanParallelEntries":264,"tinbreakerEntries":0,"suijinEntries":116,"leilinEntries":2985,"ezang15Entries":69},"hashes":{"tangut_chars.json":"24887f1cdb","tangut_words.json":"115901561c","han_index.json":"447d9b48b0","tangut_radicals.json":"3901973656","font_maps.json":"b18dde2dc6","juyongguan_corpus.json":"427daf8619","tinbreaker_corpus.json":"5450c6bcfe","wenhai_index.json":"bad18d4894","suijin_ancient_book.json":"d0f2413961","leilin_ancient_book.json":"4579549fd2","ezang15_ancient_book.json":"02c851147f","tangut_catalog_2024.json":"a58b20dad8","tangut_catalog_extra.json.gz":"4466868e2a","tangut_verb_dictionary.json":"3c8d55dca5","tangut_buddhist_lexicon.json":"129784d56c","tangut_buddhist_fewshot_bank.json":"d7c2c59e6c","tangut_philology_ext.json.gz":"ced1fab687","tangut_cangjie.json.gz":"e9e27a65bb","reader_ma_2025.json":"cdcf9bf922","mkpoli/tangut-strokes.json.gz":"9978fe926c","mkpoli/tangut-wenhai.json.gz":"0b770ad386","mkpoli/tangut-rhymes.json.gz":"0fb0c40e31","mkpoli/tangut-gong-rhymes.json":"bf68459786","mkpoli/tangut-chinese-rhymes.json":"43536d7436","mkpoli/tangut-tibetan-rhymes.json":"cc69476975"}};
   const DATA_VER = PROJECT_STATS.dataVer;
   function webdataUrl(relPath) {
     const clean = String(relPath || '').replace(/^\.\//, '').replace(/^\/+/, '').replace(/^webdata\//, '');
@@ -5168,8 +5168,10 @@
     { id: 'all', zh: '全部目錄體系', en: 'All Catalogs', shortZh: '全部', shortEn: 'All' },
     { id: 'zhang2024', zh: '張恩輔 2024《總目録》', en: 'Zhang Enfu 2024', shortZh: '張恩輔 2024', shortEn: 'Zhang 2024' },
     { id: 'gorbacheva1963', zh: '戈・克 1963《寫本與刊本》', en: 'Gorbacheva & Kyčanov 1963', shortZh: '1963 俄目', shortEn: '1963 Cat.' },
+    { id: 'grinstead1971', zh: '葛林斯泰 1971《西夏大藏經》', en: 'Grinstead 1971 Tripiṭaka', shortZh: '1971 大藏經', shortEn: 'Grinstead 1971' },
     { id: 'nishida1977', zh: '西田 1977《西夏譯佛典目錄》', en: 'Nishida 1977', shortZh: '西田 1977', shortEn: 'Nishida 1977' },
-    { id: 'kychanov1999', zh: '克氏 1999《西夏文佛典目錄》', en: 'Kyčanov 1999', shortZh: '克氏 1999', shortEn: 'Kyčanov 1999' },
+    { id: 'kychanov1999', zh: '克氏 1999 書目總表（含梵藏題）', en: 'Kyčanov 1999 Titles (Skt/Tib)', shortZh: '克氏 1999 總表', shortEn: 'Kyčanov 1999' },
+    { id: 'kychanov1999_entries', zh: '克氏 1999 逐條細目＋附錄', en: 'Kyčanov 1999 Entries (1–768)', shortZh: '1999 細目', shortEn: '1999 Entries' },
     { id: 'jieti2015', zh: '2015《西夏文獻解題目錄》', en: 'Hui & Duan 2015', shortZh: '2015 解題', shortEn: '2015 Annot.' },
     { id: 'iom_pressmarks', zh: '俄藏 ТАНГ/Tang. 特藏號', en: 'IOM Tang. Pressmarks', shortZh: 'Tang. 特藏號', shortEn: 'Tang. No.' },
     { id: 'iom_inv', zh: '俄藏 Инв./Inv. 登記號', en: 'IOM Inv. Nos.', shortZh: 'Inv. 登記號', shortEn: 'Inv. No.' },
@@ -5215,7 +5217,7 @@
     if (presetQuery !== undefined && qEl) qEl.value = presetQuery;
 
     if (!catalogReady) {
-      if (statusEl) statusEl.textContent = t('正在載入 9 大西夏文獻目錄體系（27,058 條）…', 'Loading 9 extant Tangut manuscript catalogs (27,058 entries)…');
+      if (statusEl) statusEl.textContent = t('正在載入 11 大西夏文獻目錄體系（28,050 條）…', 'Loading 11 extant Tangut manuscript catalogs (28,050 entries)…');
       try {
         await loadCatalog();
         catalogReady = true;

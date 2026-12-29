@@ -26,8 +26,10 @@ const SOURCE_TABS: readonly SourceTabSpec[] = [
   { id: 'all', zh: '全部目錄體系', en: 'All Catalogs', shortZh: '全部', shortEn: 'All', badgeColor: 'var(--accent)' },
   { id: 'zhang2024', zh: '張恩輔 2024《總目録》', en: 'Zhang Enfu 2024', shortZh: '張恩輔 2024', shortEn: 'Zhang 2024', badgeColor: '#f472b6' },
   { id: 'gorbacheva1963', zh: '戈・克 1963《寫本與刊本》', en: 'Gorbacheva & Kyčanov 1963', shortZh: '1963 俄目', shortEn: '1963 Cat.', badgeColor: '#38bdf8' },
+  { id: 'grinstead1971', zh: '葛林斯泰 1971《西夏大藏經》', en: 'Grinstead 1971 Tripiṭaka', shortZh: '1971 大藏經', shortEn: 'Grinstead 1971', badgeColor: '#fb7185' },
   { id: 'nishida1977', zh: '西田 1977《西夏譯佛典目錄》', en: 'Nishida 1977', shortZh: '西田 1977', shortEn: 'Nishida 1977', badgeColor: '#a78bfa' },
-  { id: 'kychanov1999', zh: '克氏 1999《西夏文佛典目錄》', en: 'Kyčanov 1999', shortZh: '克氏 1999', shortEn: 'Kyčanov 1999', badgeColor: '#34d399' },
+  { id: 'kychanov1999', zh: '克氏 1999 書目總表（含梵藏題）', en: 'Kyčanov 1999 Titles (Skt/Tib)', shortZh: '克氏 1999 總表', shortEn: 'Kyčanov 1999', badgeColor: '#34d399' },
+  { id: 'kychanov1999_entries', zh: '克氏 1999 逐條細目＋附錄', en: 'Kyčanov 1999 Entries (1–768)', shortZh: '1999 細目', shortEn: '1999 Entries', badgeColor: '#10b981' },
   { id: 'jieti2015', zh: '2015《西夏文獻解題目錄》', en: 'Hui & Duan 2015', shortZh: '2015 解題', shortEn: '2015 Annot.', badgeColor: '#fbbf24' },
   { id: 'iom_pressmarks', zh: '俄藏 ТАНГ/Tang. 特藏號', en: 'IOM Tang. Pressmarks', shortZh: 'Tang. 特藏號', shortEn: 'Tang. No.', badgeColor: '#60a5fa' },
   { id: 'iom_inv', zh: '俄藏 Инв./Inv. 登記號', en: 'IOM Inv. Nos.', shortZh: 'Inv. 登記號', shortEn: 'Inv. No.', badgeColor: '#2dd4bf' },
@@ -50,6 +52,9 @@ const QUICK_CHIPS = [
 
 const BABELSTONE_LINKS = [
   { labelZh: '克氏 1999 目錄', labelEn: '1999 Catalog', url: 'https://www.babelstone.co.uk/Tangut/1999_Catalog.html' },
+  { labelZh: '1999 梵題索引', labelEn: '1999 Sanskrit', url: 'https://www.babelstone.co.uk/Tangut/1999_Sanskrit_index.html' },
+  { labelZh: '1999 藏題索引', labelEn: '1999 Tibetan', url: 'https://www.babelstone.co.uk/Tangut/1999_Tibetan_index.html' },
+  { labelZh: '西夏文大藏經 1971', labelEn: 'Tangut Tripiṭaka', url: 'https://www.babelstone.co.uk/Tangut/Tangut_Tripitaka.html' },
   { labelZh: '俄藏 Tang. 特藏號', labelEn: 'IOM Pressmarks', url: 'https://www.babelstone.co.uk/Tangut/IOM_Pressmarks.html' },
   { labelZh: '俄藏 Inv. 登記號', labelEn: 'IOM Inv. Nos.', url: 'https://www.babelstone.co.uk/Tangut/IOM_Inv_Nos.html' },
   { labelZh: '西夏書題總索引', labelEn: 'Tangut Titles', url: 'https://www.babelstone.co.uk/Tangut/TangutTitles.html' },
@@ -159,8 +164,8 @@ export function TangutCatalogView() {
               style={{ backgroundColor: 'var(--status-verified-bg)', color: 'var(--status-verified-fg)' }}
             >
               {t(
-                `${(meta?.totalEntries || 27058).toLocaleString()} 條 · 9 大目錄`,
-                `${(meta?.totalEntries || 27058).toLocaleString()} · 9 catalogs`,
+                `${(meta?.totalEntries || 28050).toLocaleString()} 條 · 11 大目錄`,
+                `${(meta?.totalEntries || 28050).toLocaleString()} · 11 catalogs`,
               )}
             </span>
           </div>
@@ -169,7 +174,7 @@ export function TangutCatalogView() {
               className="cursor-pointer select-none inline-flex items-center gap-1 transition hover:opacity-90"
               style={{ color: 'var(--text-muted)' }}
             >
-              <span>{t('ⓘ 收錄 9 大目錄體系與魏安（BabelStone）線上對照說明 ▾', 'ⓘ 9 Catalog Systems & BabelStone Concordance Sources ▾')}</span>
+              <span>{t('ⓘ 收錄 11 大目錄體系與魏安（BabelStone）全量線上對照說明 ▾', 'ⓘ 11 Catalog Systems & Full BabelStone Concordance Sources ▾')}</span>
             </summary>
             <div
               className="mt-2 rounded-xl p-3 space-y-2 leading-relaxed"
@@ -181,8 +186,8 @@ export function TangutCatalogView() {
             >
               <p className="m-0">
                 {t(
-                  '統合收錄：《存世西夏及黑水城文獻總目録（2024 年版）》（編者：張恩輔 · 19,974 條）、戈爾巴切娃・克恰諾夫 1963《西夏文寫本與刊本》（405 條）、西田龍雄 1977《西夏譯佛典目錄》（314 條）、克恰諾夫 1999《西夏文佛典目錄》（370 條）、惠宏・段玉泉 2015《西夏文獻解題目錄》（732 條），以及魏安（Andrew West / BabelStone）俄藏特藏號（Tang.）、登記號（Inv.）、西夏書題總索引與大英圖書館 EAP140 數位化目錄對照。支援西里爾／拉丁字母、Tang.／Inv.／西田號／大正藏號／西夏文原題互通檢索。',
-                  'Unified cross-catalog index integrating General Catalog of Extant Tangut & Khara-Khoto Manuscripts (2024, ed. Zhang Enfu / 張恩輔, 19,974 entries), Gorbacheva & Kyčanov 1963 (405 entries), Nishida 1977 (314 entries), Kyčanov 1999 (370 entries), Hui & Duan 2015 Annotated Catalog (732 entries), and Andrew West’s BabelStone IOM Pressmarks (Tang.), Inv. Nos., Tangut Titles & BL EAP140 concordances.',
+                  '統合收錄：《存世西夏及黑水城文獻總目録（2024 年版）》（編者：張恩輔 · 19,974 條）、戈爾巴切娃・克恰諾夫 1963《西夏文寫本與刊本》（405 條）、葛林斯泰 1971《西夏文大藏經》（185 條）、西田龍雄 1977《西夏譯佛典目錄》（314 條）、克恰諾夫 1999《西夏文佛典目錄》書目總表（370 條，附 26 類俄英分類、梵藏題名、圖版頁碼與考證註）與逐條細目＋附錄（768 條細目＋30 條未定卷，含裝幀、尺寸、葉數與 IDP/EAP 連結）、惠宏・段玉泉 2015《西夏文獻解題目錄》（732 條），以及魏安（Andrew West / BabelStone）全量特藏號（Tang. 471 條）、登記號（Inv. 4,097 條）、西夏書題總索引（491 條）與大英圖書館 EAP140（213 條）。支援西里爾／拉丁字母、Tang.／Inv.／西田號／大正藏號／東北目錄 Toh.／西夏文原題互通檢索。',
+                  'Unified cross-catalog index integrating Zhang Enfu 2024 (19,974), Gorbacheva & Kyčanov 1963 (405), Grinstead 1971 Tangut Tripiṭaka (185), Nishida 1977 (314), Kyčanov 1999 Titles (370, enriched with 26 sections, Sanskrit/Tibetan Tohoku indexes, plates & notes) & Physical Entries + Appendix (798, with page/format/cm/leaves & IDP/EAP links), Hui & Duan 2015 (732), and Andrew West’s full BabelStone IOM Pressmarks (471), Inv. Nos. (4,097), Tangut Titles (491) & BL EAP140 (213).',
                 )}
               </p>
               <div className="flex flex-wrap items-center gap-1.5">

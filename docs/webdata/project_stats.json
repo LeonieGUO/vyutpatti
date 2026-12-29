@@ -12,8 +12,8 @@
     "verbEntries": 831,
     "wenhaiEntries": 3070,
     "catalogBaseEntries": 19974,
-    "catalogExtraEntries": 7084,
-    "catalogTotalEntries": 27058,
+    "catalogExtraEntries": 8076,
+    "catalogTotalEntries": 28050,
     "juyongguanGlossEntries": 177,
     "juyongguanParallelEntries": 264,
     "tinbreakerEntries": 0,
@@ -24,7 +24,7 @@
   "versions": {
     "buddhistLexicon": "2.4.0",
     "verbDictionary": "2026-12-29.v3.3-14slot-full-library",
-    "catalogExtra": "2026.12"
+    "catalogExtra": "2026.12.2"
   },
   "hashes": {
     "tangut_chars.json": "24887f1cdb",
@@ -39,7 +39,7 @@
     "leilin_ancient_book.json": "4579549fd2",
     "ezang15_ancient_book.json": "02c851147f",
     "tangut_catalog_2024.json": "a58b20dad8",
-    "tangut_catalog_extra.json.gz": "eb2586c1df",
+    "tangut_catalog_extra.json.gz": "4466868e2a",
     "tangut_verb_dictionary.json": "3c8d55dca5",
     "tangut_buddhist_lexicon.json": "129784d56c",
     "tangut_buddhist_fewshot_bank.json": "d7c2c59e6c",
