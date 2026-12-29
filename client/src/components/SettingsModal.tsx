@@ -260,6 +260,7 @@ export function SettingsModal({
       const previewRes = await fetch('/api/storage/restore-snapshot?dryRun=1', {
         method: 'POST',
         credentials: 'include',
+        headers: { 'X-Vyutpatti-Admin': '1' },
         body: previewFd,
       });
       const previewData = await previewRes.json().catch(() => ({}));
@@ -282,6 +283,7 @@ export function SettingsModal({
       const applyRes = await fetch('/api/storage/restore-snapshot', {
         method: 'POST',
         credentials: 'include',
+        headers: { 'X-Vyutpatti-Admin': '1' },
         body: applyFd,
       });
       const applyData = await applyRes.json().catch(() => ({}));
