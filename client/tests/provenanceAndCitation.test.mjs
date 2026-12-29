@@ -9,6 +9,7 @@ assert.ok(BUNDLE_DIR, 'VYUTPATTI_CLIENT_TEST_BUNDLE_DIR must be set by run_clien
 const {
   classifyExampleProvenance,
   buildEntryCitation,
+  buildErratumUrl,
 } = await import(pathToFileURL(path.join(BUNDLE_DIR, 'provenanceAndCitation.mjs')).href);
 
 test('classifyExampleProvenance distinguishes verified, scholar-cited, and machine drafts with model tags', () => {
@@ -76,4 +77,12 @@ test('buildEntryCitation generates stable IDs, permalinks, plain text & BibTeX a
     accessDate: '2026-12-29',
   });
   assert.equal(wenhai.stableId, 'vyutpatti:wenhai:L56.161');
+
+  const errUrl = buildErratumUrl({
+    kind: 'buddhist',
+    headword: '𗍥𘟙',
+  });
+  assert.ok(errUrl.startsWith('https://github.com/LeonieGUO/vyutpatti/issues/new?'));
+  assert.ok(errUrl.includes('template=lexicon-erratum.yml'));
+  assert.ok(errUrl.includes('vyutpatti%3Abuddhist%3AU%2B17365_U%2B187D9'));
 });

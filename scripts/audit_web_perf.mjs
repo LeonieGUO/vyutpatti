@@ -237,7 +237,11 @@ async function main() {
   } finally {
     chrome.kill('SIGKILL');
     server.close();
-    fs.rmSync(userDataDir, { recursive: true, force: true });
+    try {
+      fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 80 });
+    } catch {
+      // ignore macOS Chrome profile flush race
+    }
   }
 }
 
