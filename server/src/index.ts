@@ -7,8 +7,11 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
 import { authGuardMiddleware, isAuthEnabled } from './auth.js';
-import { warmupCorpusStoreAsync } from './corpusStore.js';
-import { startFlagrainAutoUpdateScheduler } from './flagrainOcrService.js';
+import { closeCorpusStore, warmupCorpusStoreAsync } from './corpusStore.js';
+import {
+  startFlagrainAutoUpdateScheduler,
+  stopFlagrainAutoUpdateScheduler,
+} from './flagrainOcrService.js';
 import { createBridgeAndToolsRouter } from './routes/bridgeAndToolsRoutes.js';
 import type { RouteContext } from './routes/context.js';
 import { createDocumentsAndImportRouter } from './routes/documentsAndImportRoutes.js';
@@ -17,6 +20,7 @@ import { createNotesAndLibraryRouter } from './routes/notesAndLibraryRoutes.js';
 import {
   createSystemAndSettingsRouter,
   startBackgroundScanners,
+  stopBackgroundScanners,
 } from './routes/systemAndSettingsRoutes.js';
 import { createTangutLexiconRouter } from './routes/tangutLexiconRoutes.js';
 import {
@@ -25,6 +29,8 @@ import {
   createLanAuthRequirementMiddleware,
   createLocalHostAdminMiddleware,
   createLoginRateLimiter,
+  createSecurityHeadersMiddleware,
+  createSlidingWindowRateLimiter,
   isLoopbackBindHost,
   resolveBindHost,
 } from './security.js';
@@ -35,9 +41,13 @@ import {
   seedSampleIfEmpty,
   setStorageChangeListener,
 } from './storage.js';
-import { notifyDataChanged, startPeriodicCloudSync } from './syncService.js';
+import {
+  notifyDataChanged,
+  startPeriodicCloudSync,
+  stopPeriodicCloudSync,
+} from './syncService.js';
 import { ensureTangutDictionariesBootstrapped } from './tangutDictService.js';
-import { startPeriodicPlanMonitor } from './usageService.js';
+import { startPeriodicPlanMonitor, stopPeriodicPlanMonitor } from './usageService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -82,9 +92,26 @@ const routeContext: RouteContext = {
   loginRateLimiter: createLoginRateLimiter({ windowMs: 60_000, maxFailures: 10 }),
 };
 
+app.use(createSecurityHeadersMiddleware());
 app.use(cors(createCorsOptionsDelegate(PORT)));
 app.use(createCsrfOriginGuardMiddleware(PORT));
 app.use(createLanAuthRequirementMiddleware(isAuthEnabled));
+app.use(
+  '/api/import/url',
+  createSlidingWindowRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 30,
+    errorMessage: '網址匯入請求過於頻繁，請稍候再試。',
+  }),
+);
+app.use(
+  '/api/collation/:bookId/compile-pdf',
+  createSlidingWindowRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 12,
+    errorMessage: 'XeLaTeX PDF 編譯請求過於頻繁，請稍候再試。',
+  }),
+);
 app.use(
   compression({
     threshold: 1024,
@@ -145,7 +172,7 @@ if (fs.existsSync(clientDist)) {
   });
 }
 
-app.listen(PORT, BIND_HOST, () => {
+const server = app.listen(PORT, BIND_HOST, () => {
   console.log(`\n📚 Vyutpatti · ཚིག་དོན་རིག་པ། running on http://127.0.0.1:${PORT} (bind: ${BIND_HOST})`);
   if (!IS_LOOPBACK_BIND) {
     const lan = getLanUrls(PORT);
@@ -162,3 +189,27 @@ app.listen(PORT, BIND_HOST, () => {
   // Automatically download bundled Tangut dictionary pack on fresh local installs if missing
   void ensureTangutDictionariesBootstrapped();
 });
+
+let shuttingDown = false;
+function gracefulShutdown(signal: string): void {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`\n[Vyutpatti] Received ${signal}, shutting down cleanly…`);
+  stopBackgroundScanners();
+  stopPeriodicCloudSync();
+  stopPeriodicPlanMonitor();
+  stopFlagrainAutoUpdateScheduler();
+  const forceExitTimer = setTimeout(() => {
+    closeCorpusStore();
+    process.exit(0);
+  }, 5_000);
+  forceExitTimer.unref();
+  server.close(() => {
+    clearTimeout(forceExitTimer);
+    closeCorpusStore();
+    process.exit(0);
+  });
+}
+
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));

@@ -1,5 +1,5 @@
 import type { CorsOptionsDelegate } from 'cors';
-import type { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import * as dns from 'node:dns/promises';
 import * as net from 'node:net';
 
@@ -521,4 +521,64 @@ export async function safeFetchExternalHtml(
   }
 
   throw new Error('目標網頁重導向次數過多，已中止抓取。');
+}
+
+/**
+ * Attaches defensive HTTP response headers to every Express response.
+ */
+export function createSecurityHeadersMiddleware(): RequestHandler {
+  return (req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), payment=()');
+    if (req.path.startsWith('/api/')) {
+      res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    }
+    next();
+  };
+}
+
+/**
+ * Sliding-window per-IP Express rate limiter for resource-intensive routes
+ * (URL fetching, XeLaTeX PDF compilation, etc.).
+ */
+export function createSlidingWindowRateLimiter(opts: {
+  windowMs: number;
+  maxRequests: number;
+  errorMessage?: string;
+}): RequestHandler {
+  const hits = new Map<string, number[]>();
+  const windowMs = Math.max(1000, opts.windowMs);
+  const maxRequests = Math.max(1, opts.maxRequests);
+  const errorMessage = opts.errorMessage || '請求過於頻繁，請稍後再試。';
+
+  return (req: Request, res: Response, next: NextFunction) => {
+    const now = Date.now();
+    const cutoff = now - windowMs;
+    const key = String(req.socket?.remoteAddress || req.ip || 'unknown');
+    const prev = (hits.get(key) || []).filter((ts) => ts > cutoff);
+
+    if (prev.length >= maxRequests) {
+      const oldest = prev[0] || now;
+      const retryAfterSec = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      res.status(429).json({ error: errorMessage });
+      return;
+    }
+
+    prev.push(now);
+    hits.set(key, prev);
+
+    // Opportunistic cleanup to keep memory bounded
+    if (hits.size > 512) {
+      for (const [k, arr] of hits.entries()) {
+        if (arr.length === 0 || arr[arr.length - 1] <= cutoff) {
+          hits.delete(k);
+        }
+      }
+    }
+
+    next();
+  };
 }
