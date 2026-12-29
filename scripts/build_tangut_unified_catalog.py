@@ -164,6 +164,16 @@ def main():
         k1999_ru = json.load(open(k1999_ru_path, encoding="utf-8"))
         print(f"Loaded {len(k1999_ru)} Russian codicological entries from kychanov1999_ru.json")
 
+    nishida_ja = {}
+    for cand_p in (
+        os.path.join(PARSED_DIR, "nishida1977_ja.json"),
+        os.path.join(LIB_DIR, "nishida1977_ja_full.json"),
+    ):
+        if os.path.exists(cand_p):
+            nishida_ja = json.load(open(cand_p, encoding="utf-8"))
+            print(f"Loaded {len(nishida_ja)} Japanese full entries from {os.path.basename(cand_p)}")
+            break
+
     # ==================== Build Cross-Reference Lookups ====================
     # 1. Inv.No -> concordance lookup from IOM_Inv_Nos
     inv_lookup = {}
@@ -445,29 +455,62 @@ def main():
             "eapUrl": "",
         })
 
-    # 4. Nishida Tatsuo 1977 《西夏譯佛典目錄》 (314 entries)
+    # 4. Nishida Tatsuo 1977 《西夏譯佛典目錄》 (314 entries, enriched with full Japanese original monograph!)
     for row in bs["nishida"]:
         no = str(row["no"]).strip()
         num_int = int(re.search(r"\d+", no).group(0)) if re.search(r"\d+", no) else 0
+        no_key = f"{num_int:03d}" if num_int else no
+        ja = nishida_ja.get(no_key) or {}
         title_lines = [ln for ln in row["titleLines"] if ln]
         source_lines = [ln for ln in title_lines if "Translated from" in ln or "Taishō" in ln or "Tib." in ln]
         non_src = [ln for ln in title_lines if ln not in source_lines]
         display_title = " / ".join(non_src[1:3]) if len(non_src) > 1 else (non_src[0] if non_src else f"Nishida No. {no}")
         recon = non_src[0] if len(non_src) > 1 else ""
         copies = " · ".join(row.get("copies") or [])
-        xrefs = " · ".join(x for x in [copies, " ".join(source_lines)] if x)
+        xref_parts = []
+        if copies:
+            xref_parts.append(copies)
+        if ja.get("translationSource"):
+            xref_parts.append(ja["translationSource"])
+        elif source_lines:
+            xref_parts.append(" ".join(source_lines))
+        if ja.get("parallelRef"):
+            xref_parts.append(ja["parallelRef"])
+        xrefs = " · ".join(x for x in xref_parts if x)
+
+        desc_ja_parts = []
+        if recon:
+            desc_ja_parts.append(f"擬音：{recon}")
+        if ja:
+            pg_tag = f" p.{ja['bookPage']}" if ja.get("bookPage") else ""
+            ja_lines = []
+            if ja.get("chineseTitle"):
+                clean_src = ja.get("translationSource", "").strip("〔〕[] ")
+                src_sfx = f" 〔{clean_src}〕" if clean_src else ""
+                ja_lines.append(f"原目題名：{ja['chineseTitle']}{src_sfx}")
+            if ja.get("parallelRef"):
+                ja_lines.append(f"對勘典據：{ja['parallelRef']}")
+            if ja.get("holdings"):
+                ja_lines.append(f"存本與形態：{ja['holdings']}")
+            if ja.get("references"):
+                ja_lines.append(ja["references"])
+            if ja.get("footnotes"):
+                ja_lines.append("【腳註】" + " / ".join(ja["footnotes"]))
+            if ja_lines:
+                desc_ja_parts.append(f"【西田 1977 日文原目{pg_tag}】\n" + "\n".join(ja_lines))
+
         extra_entries.append({
             "catalogSource": "nishida1977",
-            "collection": "西田龍雄 1977《西夏譯佛典目錄》（《西田錄》· 魏安整理）",
-            "section": "《西夏文華嚴經》第 3 卷（京都大學 1977）",
+            "collection": "西田龍雄 1977《西夏譯佛典目錄》（《西夏文華嚴經》III · 含日文原目詳注）",
+            "section": "《西夏文華嚴經》第 3 卷（京都大學文學部 1977，pp. 13–59）",
             "callNumber": f"Nishida No. {no}",
             "title": display_title,
             "tangutTitle": row.get("tangutTitle") or "",
-            "volumePage": f"西田 {no}",
-            "catalogPage": num_int,
-            "pdfPage": 0,
+            "volumePage": f"西田 {no}" + (f" (p.{ja['bookPage']})" if ja.get("bookPage") else ""),
+            "catalogPage": int(ja["bookPage"]) if ja.get("bookPage") else num_int,
+            "pdfPage": int(ja["pdfPage"]) if ja.get("pdfPage") else 0,
             "crossRefs": xrefs,
-            "description": f"擬音：{recon}" if recon else "",
+            "description": "\n".join(desc_ja_parts),
             "externalUrl": f"{BS_BASE}Nishida_Catalog.html#No_{no}",
             "idpUrl": "",
             "eapUrl": "",
@@ -870,6 +913,8 @@ def main():
         desc_web = e["description"]
         if e["catalogSource"] == "jieti2015" and len(desc_web) > 300:
             desc_web = desc_web[:300].rstrip() + "…"
+        elif e["catalogSource"] == "nishida1977" and len(desc_web) > 520:
+            desc_web = desc_web[:520].rstrip() + "…"
         elif e["catalogSource"] == "gorbacheva1963" and len(desc_web) > 480:
             desc_web = desc_web[:480].rstrip() + "…"
         elif e["catalogSource"] == "kychanov1999_entries" and len(desc_web) > 650:
