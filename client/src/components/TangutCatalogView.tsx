@@ -64,8 +64,26 @@ const BABELSTONE_LINKS = [
   { labelZh: '大英圖書館 EAP140', labelEn: 'British Library EAP140', url: 'https://www.babelstone.co.uk/Tangut/EAP140.html' },
 ];
 
+function renderCatalogLacuna(text: string, tip: string) {
+  if (!text.includes('□')) return text;
+  const parts = text.split(/(□+)/g);
+  return parts.map((part, idx) =>
+    part.startsWith('□') ? (
+      <span key={idx} className="cat-lacuna" title={tip}>
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
 export function TangutCatalogView() {
   const { t, isEn } = useI18n();
+  const lacunaTip = t(
+    '原目錄文獻殘缺／未釋字記號（非字體缺字）',
+    'Editorial lacuna / unidentified character in source catalog (not a missing font)',
+  );
   const [meta, setMeta] = useState<TangutCatalogMeta | null>(null);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -455,13 +473,16 @@ export function TangutCatalogView() {
                       {e.tangutTitle && (
                         <span
                           className="text-[17px] leading-tight"
-                          style={{ fontFamily: "'TangutN4694', 'Noto Serif Tangut', serif", color: 'var(--text-primary)' }}
+                          style={{
+                            fontFamily: "'TangutN4694', 'VyutpattiCJKExt', 'Noto Serif Tangut', serif",
+                            color: 'var(--text-primary)',
+                          }}
                         >
-                          {e.tangutTitle}
+                          {renderCatalogLacuna(e.tangutTitle, lacunaTip)}
                         </span>
                       )}
                       <span className="text-[13.5px] font-medium script-safe" style={{ color: 'var(--text-primary)' }}>
-                        {e.title}
+                        {renderCatalogLacuna(e.title, lacunaTip)}
                       </span>
                     </div>
 
@@ -473,13 +494,15 @@ export function TangutCatalogView() {
                           backgroundColor: 'rgba(231, 201, 138, 0.06)',
                           border: '1px solid rgba(231, 201, 138, 0.16)',
                           color: 'var(--text-secondary)',
-                          fontFamily: "'VyutpattiTibetan', 'VyutpattiDevanagari', 'TangutN4694', 'CharisSIL', 'VyutpattiCJKExt', var(--font-ui)",
+                          fontFamily: "'VyutpattiIPA', 'VyutpattiTibetan', 'VyutpattiDevanagari', 'TangutN4694', 'CharisSIL', 'VyutpattiCJKExt', var(--font-ui)",
                         }}
                       >
                         <span className="font-medium mr-1.5" style={{ color: 'var(--accent)' }}>
                           {t('跨目錄對照：', 'Cross-refs:')}
                         </span>
-                        <span className="text-[11px]" style={{ fontFamily: 'var(--font-mono)' }}>{e.crossRefs}</span>
+                        <span className="text-[11px]" style={{ fontFamily: 'var(--font-mono)' }}>
+                          {renderCatalogLacuna(e.crossRefs, lacunaTip)}
+                        </span>
                       </div>
                     )}
 
@@ -489,10 +512,10 @@ export function TangutCatalogView() {
                         className="text-[12px] m-0 leading-relaxed whitespace-pre-line break-words"
                         style={{
                           color: 'var(--text-secondary)',
-                          fontFamily: "'VyutpattiTibetan', 'VyutpattiDevanagari', 'TangutN4694', 'CharisSIL', 'VyutpattiCJKExt', var(--font-ui)",
+                          fontFamily: "'VyutpattiIPA', 'VyutpattiTibetan', 'VyutpattiDevanagari', 'TangutN4694', 'CharisSIL', 'VyutpattiCJKExt', var(--font-ui)",
                         }}
                       >
-                        {e.description}
+                        {renderCatalogLacuna(e.description, lacunaTip)}
                       </p>
                     )}
 

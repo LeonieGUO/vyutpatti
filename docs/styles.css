@@ -11,7 +11,8 @@
   src:
     local("Kailasa"),
     local("Kailasa Regular"),
-    local("Tibetan Machine Uni");
+    local("Tibetan Machine Uni"),
+    url("./fonts/Qomolangma-Betsu.woff2") format("woff2");
   unicode-range: U+0F00-0FFF;
   font-weight: 400;
   font-style: normal;
@@ -22,7 +23,8 @@
   src:
     local("Kailasa Bold"),
     local("Kailasa"),
-    local("Tibetan Machine Uni");
+    local("Tibetan Machine Uni"),
+    url("./fonts/Qomolangma-Betsu.woff2") format("woff2");
   unicode-range: U+0F00-0FFF;
   font-weight: 600 700;
   font-style: normal;
@@ -47,14 +49,14 @@
 @font-face {
   font-family: "CharisSIL";
   src: url("./fonts/CharisSIL-Regular.woff2") format("woff2");
-  font-weight: 400;
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "CharisSIL";
   src: url("./fonts/CharisSIL-Italic.woff2") format("woff2");
-  font-weight: 400;
+  font-weight: 100 900;
   font-style: italic;
   font-display: swap;
 }
@@ -79,7 +81,7 @@
   font-family: "TangutN4694";
   src: url("./fonts/Tangut_N4694_V17.woff2") format("woff2");
   unicode-range: U+17000-187FF, U+18800-18AFF, U+18D00-18D7F;
-  font-weight: 400;
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
@@ -100,15 +102,15 @@
     local("Plangothic P2"),
     local("BabelStone Han"),
     url("./fonts/PlangothicP2-Regular.woff2") format("woff2");
-  unicode-range: U+30000-323AF;
+  unicode-range: U+30000-3347F;
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 
 :root {
-  --font-source-stack: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", "Cormorant Garamond", "TiroDevanagari", "Kailasa", "Microsoft Himalaya", "QomolangmaUme", "Noto Serif TC", Georgia, serif;
-  --font-zh-stack: "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Noto Serif TC", "Songti TC", "CharisSIL", "TiroDevanagari", "Kailasa", "QomolangmaUme", serif;
+  --font-source-stack: "VyutpattiIPA", "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", "Cormorant Garamond", "TiroDevanagari", "Kailasa", "Microsoft Himalaya", "QomolangmaUme", "Noto Serif TC", Georgia, serif;
+  --font-zh-stack: "VyutpattiIPA", "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Noto Serif TC", "Songti TC", "CharisSIL", "TiroDevanagari", "Kailasa", "QomolangmaUme", serif;
   --font-mono-philology: "VyutpattiIPA", "VyutpattiTibetan", "Noto Serif Tibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-mono: var(--font-mono-philology);
   --font-sans: "VyutpattiIPA", "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Noto Serif Tibetan", sans-serif;
@@ -1820,7 +1822,7 @@ pre {
   border-radius: 6px;
   background: rgba(231, 201, 138, 0.14);
   color: var(--accent);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono-philology);
   font-size: 12px;
   font-weight: 600;
   flex-shrink: 0;
@@ -2085,19 +2087,25 @@ pre {
   border-radius: 7px;
   background: var(--accent-soft);
   border: 1px solid var(--border-accent);
-  font-family: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", "VyutpattiCJKExt", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+  font-family: "VyutpattiIPA", "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", "VyutpattiCJKExt", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
   font-size: 11px;
   color: var(--text-secondary);
   line-height: 1.45;
 }
 .cat-desc {
   margin: 5px 0 2px;
-  font-family: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", "VyutpattiCJKExt", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+  font-family: "VyutpattiIPA", "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "CharisSIL", "VyutpattiCJKExt", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
   font-size: 12px;
   color: var(--text-secondary);
   line-height: 1.6;
   white-space: pre-line;
   word-break: break-word;
+}
+.cat-lacuna {
+  color: var(--accent);
+  opacity: 0.78;
+  border-bottom: 1px dotted var(--border-accent);
+  cursor: help;
 }
 .cat-src-badge {
   padding: 1px 6px;
