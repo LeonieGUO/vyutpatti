@@ -290,3 +290,106 @@ test('createStructuredRequestLogger logs 4xx/5xx and slow API requests without n
     await new Promise((r) => server.close(() => r(undefined)));
   }
 });
+
+test('wrapAsyncRouter & createExpressErrorHandler catch async rejections and return structured JSON for 400/413/500', async () => {
+  const { default: express } = await import('express');
+  const {
+    createExpressErrorHandler,
+    createTieredJsonBodyParser,
+    wrapAsyncRouter,
+  } = await import('../dist/validation.js');
+
+  const app = express();
+  app.use(createTieredJsonBodyParser({ defaultLimit: '1kb', largeLimit: '10kb' }));
+  const router = express.Router();
+  router.get('/api/async-boom', async () => {
+    await Promise.resolve();
+    throw new Error('Sensitive internal boom path /secret/file');
+  });
+  router.post('/api/json-check', (req, res) => res.json({ ok: Boolean(req.body) }));
+  app.use(wrapAsyncRouter(router));
+  app.use(createExpressErrorHandler());
+
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  const port = server.address().port;
+  try {
+    // 1. Async rejection caught without crashing Node.js, returns sanitized 500 JSON
+    const boomRes = await fetch(`http://127.0.0.1:${port}/api/async-boom`);
+    assert.equal(boomRes.status, 500);
+    assert.match(boomRes.headers.get('content-type') || '', /application\/json/);
+    const boomJson = await boomRes.json();
+    assert.ok(typeof boomJson.error === 'string' && !boomJson.error.includes('/secret/file'));
+
+    // 2. Malformed JSON returns 400 JSON instead of Express HTML error page
+    const badJsonRes = await fetch(`http://127.0.0.1:${port}/api/json-check`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"broken": ',
+    });
+    assert.equal(badJsonRes.status, 400);
+    assert.match(badJsonRes.headers.get('content-type') || '', /application\/json/);
+
+    // 3. Oversized JSON returns 413 JSON instead of HTML stack trace
+    const bigRes = await fetch(`http://127.0.0.1:${port}/api/json-check`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: 'a'.repeat(2048) }),
+    });
+    assert.equal(bigRes.status, 413);
+    assert.match(bigRes.headers.get('content-type') || '', /application\/json/);
+  } finally {
+    await new Promise((r) => server.close(() => r(undefined)));
+  }
+});
+
+test('restoreLibraryBackupZip round-trips UTF-8 files, preserves existing local secrets, and blocks Zip-Slip', async () => {
+  const {
+    buildLibraryBackupZip,
+    createZipBuffer,
+    restoreLibraryBackupZip,
+  } = await import('../dist/backupService.js');
+
+  const srcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-restore-src-'));
+  const dstDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-restore-dst-'));
+  try {
+    fs.mkdirSync(path.join(srcDir, 'documents'), { recursive: true });
+    fs.writeFileSync(path.join(srcDir, 'documents', '西夏佛典.json'), JSON.stringify({ title: '大般若經' }));
+    fs.writeFileSync(
+      path.join(srcDir, 'settings.json'),
+      JSON.stringify({ appLanguage: 'en', apiKey: 'SRC_KEY_WILL_BE_REDACTED' }),
+    );
+    const snap = buildLibraryBackupZip(srcDir);
+
+    // Pre-existing local settings on target machine with real local secret
+    fs.writeFileSync(
+      path.join(dstDir, 'settings.json'),
+      JSON.stringify({ appLanguage: 'zh', apiKey: 'LOCAL_REAL_SECRET_KEEP_ME' }),
+    );
+
+    // Dry-run preview does not write files
+    const dry = restoreLibraryBackupZip(snap.buffer, dstDir, { dryRun: true });
+    assert.equal(dry.dryRun, true);
+    assert.equal(dry.restoredCount, 2);
+    assert.equal(fs.existsSync(path.join(dstDir, 'documents', '西夏佛典.json')), false);
+
+    // Actual restore writes UTF-8 doc & updates appLanguage while preserving LOCAL_REAL_SECRET_KEEP_ME
+    const applied = restoreLibraryBackupZip(snap.buffer, dstDir, { dryRun: false });
+    assert.equal(applied.restoredCount, 2);
+    assert.deepEqual(
+      JSON.parse(fs.readFileSync(path.join(dstDir, 'documents', '西夏佛典.json'), 'utf8')),
+      { title: '大般若經' },
+    );
+    const restoredSettings = JSON.parse(fs.readFileSync(path.join(dstDir, 'settings.json'), 'utf8'));
+    assert.equal(restoredSettings.appLanguage, 'en');
+    assert.equal(restoredSettings.apiKey, 'LOCAL_REAL_SECRET_KEEP_ME');
+
+    // Malicious Zip-Slip payload must be rejected
+    const evilZip = createZipBuffer([{ name: '../escape.txt', data: Buffer.from('pwned', 'utf8') }]);
+    assert.throws(() => restoreLibraryBackupZip(evilZip, dstDir), /Zip-Slip/);
+  } finally {
+    fs.rmSync(srcDir, { recursive: true, force: true });
+    fs.rmSync(dstDir, { recursive: true, force: true });
+  }
+});
