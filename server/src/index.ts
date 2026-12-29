@@ -35,7 +35,11 @@ import {
   isLoopbackBindHost,
   resolveBindHost,
 } from './security.js';
-import { createTieredJsonBodyParser } from './validation.js';
+import {
+  createExpressErrorHandler,
+  createTieredJsonBodyParser,
+  wrapAsyncRouter,
+} from './validation.js';
 import {
   ensureDataDirs,
   getDataDir,
@@ -124,6 +128,14 @@ app.use(
   }),
 );
 app.use(
+  '/api/storage/restore-snapshot',
+  createSlidingWindowRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 6,
+    errorMessage: '書庫快照還原請求過於頻繁，請稍候再試。',
+  }),
+);
+app.use(
   compression({
     threshold: 1024,
     filter: (req, res) => {
@@ -144,13 +156,13 @@ app.use('/api', (_req, res, next) => {
 });
 app.use(authGuardMiddleware);
 
-// Mount modular domain routers
-app.use(createSystemAndSettingsRouter(routeContext));
-app.use(createNotesAndLibraryRouter(routeContext));
-app.use(createDocumentsAndImportRouter(routeContext));
-app.use(createGlossAndCorpusRouter(routeContext));
-app.use(createTangutLexiconRouter(routeContext));
-app.use(createBridgeAndToolsRouter(routeContext));
+// Mount modular domain routers (all wrapped so Express 4 async rejections forward cleanly to error middleware)
+app.use(wrapAsyncRouter(createSystemAndSettingsRouter(routeContext)));
+app.use(wrapAsyncRouter(createNotesAndLibraryRouter(routeContext)));
+app.use(wrapAsyncRouter(createDocumentsAndImportRouter(routeContext)));
+app.use(wrapAsyncRouter(createGlossAndCorpusRouter(routeContext)));
+app.use(wrapAsyncRouter(createTangutLexiconRouter(routeContext)));
+app.use(wrapAsyncRouter(createBridgeAndToolsRouter(routeContext)));
 
 // Serve built frontend in production with long-lived immutable caching for hashed assets & fonts
 const clientDist = path.resolve(__dirname, '../../client/dist');
@@ -182,6 +194,9 @@ if (fs.existsSync(clientDist)) {
     res.sendFile(path.join(clientDist, 'index.html'));
   });
 }
+
+// Global 4-argument Express JSON error handler (must be registered after all routes)
+app.use(createExpressErrorHandler());
 
 const server = app.listen(PORT, BIND_HOST, () => {
   console.log(`\n📚 Vyutpatti · ཚིག་དོན་རིག་པ། running on http://127.0.0.1:${PORT} (bind: ${BIND_HOST})`);
