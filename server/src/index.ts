@@ -34,6 +34,7 @@ import {
   isLoopbackBindHost,
   resolveBindHost,
 } from './security.js';
+import { createTieredJsonBodyParser } from './validation.js';
 import {
   ensureDataDirs,
   getDataDir,
@@ -123,7 +124,7 @@ app.use(
     },
   }),
 );
-app.use(express.json({ limit: '25mb' }));
+app.use(createTieredJsonBodyParser());
 // Prevent stale API caching across iPad/iPhone Safari & multi-device sessions
 app.use('/api', (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');

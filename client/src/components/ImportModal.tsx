@@ -318,6 +318,8 @@ export function ImportModal({
       onClick={handleClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border overflow-hidden relative"
         style={{
           backgroundColor: 'var(--bg-elevated)',

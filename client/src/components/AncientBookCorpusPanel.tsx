@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Edit3, Layers, Loader2, ScrollText, Sparkles, Trash2, X } from 'lucide-react';
+import { useI18n } from '../i18n';
+import { useConfirm } from './ConfirmDialog';
 import {
   deleteAncientBookApi,
   fetchAncientBookDetailApi,
@@ -24,6 +26,8 @@ interface AncientBookCorpusPanelProps {
 }
 
 export function AncientBookCorpusPanel({ query = '' }: AncientBookCorpusPanelProps) {
+  const { t } = useI18n();
+  const confirm = useConfirm();
   const [books, setBooks] = useState<AncientBookSummary[]>([]);
   const [selectedBookId, setSelectedBookId] = useState<string>('');
   const [book, setBook] = useState<AncientBookEdition | null>(null);
@@ -191,7 +195,18 @@ export function AncientBookCorpusPanel({ query = '' }: AncientBookCorpusPanelPro
 
   const handleDeleteCurrentBook = async () => {
     if (!book?.isCustom || deletingBookId) return;
-    if (!window.confirm(`確定要刪除自訂古籍排印本「${book.title}」嗎？`)) return;
+    if (
+      !(await confirm({
+        title: t('刪除自訂古籍排印本', 'Delete Custom Woodblock Edition'),
+        message: t(
+          `確定要刪除自訂古籍排印本「${book.title}」嗎？`,
+          `Delete custom woodblock edition "${book.title}"?`,
+        ),
+        confirmLabel: t('刪除', 'Delete'),
+      }))
+    ) {
+      return;
+    }
     setDeletingBookId(book.id);
     try {
       const res = await deleteAncientBookApi(book.id);

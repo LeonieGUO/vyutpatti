@@ -161,3 +161,55 @@ test('createSecurityHeadersMiddleware and createSlidingWindowRateLimiter enforce
     await new Promise((r) => server.close(() => r(undefined)));
   }
 });
+
+test('createTieredJsonBodyParser enforces strict default limit while allowing large import paths, and validation helpers reject bad types', async () => {
+  const { default: express } = await import('express');
+  const {
+    createTieredJsonBodyParser,
+    isLargeJsonPath,
+    requireString,
+    optionalEnum,
+    optionalNumber,
+    ValidationError,
+  } = await import('../dist/validation.js');
+
+  assert.equal(isLargeJsonPath('/api/settings'), false);
+  assert.equal(isLargeJsonPath('/api/import/text'), true);
+  assert.equal(isLargeJsonPath('/api/collation/manuscripts/1/columns-batch'), true);
+
+  assert.equal(requireString({ name: '  Vyutpatti  ' }, 'name'), 'Vyutpatti');
+  assert.throws(() => requireString({ name: '' }, 'name'), ValidationError);
+  assert.throws(() => optionalEnum({ status: 'unknown' }, 'status', ['verified', 'draft']), ValidationError);
+  assert.equal(optionalEnum({ status: 'verified' }, 'status', ['verified', 'draft']), 'verified');
+  assert.throws(() => optionalNumber({ seconds: 99999 }, 'seconds', { min: 0, max: 3600 }), ValidationError);
+
+  const app = express();
+  app.use(createTieredJsonBodyParser({ defaultLimit: '1kb', largeLimit: '100kb' }));
+  app.post('/api/settings', (req, res) => res.json({ size: String(req.body?.payload || '').length }));
+  app.post('/api/import/text', (req, res) => res.json({ size: String(req.body?.payload || '').length }));
+
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  const port = server.address().port;
+  const body2kb = JSON.stringify({ payload: 'x'.repeat(2048) });
+  try {
+    const smallRouteRes = await fetch(`http://127.0.0.1:${port}/api/settings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body2kb,
+    });
+    assert.equal(smallRouteRes.status, 413, 'Default route should reject payloads exceeding defaultLimit');
+
+    const largeRouteRes = await fetch(`http://127.0.0.1:${port}/api/import/text`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body2kb,
+    });
+    assert.equal(largeRouteRes.status, 200, 'Large-import route should accept larger payloads');
+    const data = await largeRouteRes.json();
+    assert.equal(data.size, 2048);
+  } finally {
+    await new Promise((r) => server.close(() => r(undefined)));
+  }
+});

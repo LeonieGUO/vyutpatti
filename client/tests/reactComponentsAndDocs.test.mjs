@@ -249,13 +249,31 @@ test('React SSR: TangutVerbEntryCard renders public status, public witness & loc
 });
 
 test('React SSR: ErrorBoundary renders children normally and exposes getDerivedStateFromError fallback state', async () => {
-  const { createElement, renderToStaticMarkup, ErrorBoundary } = await importBundle('reactComponentsSsr.mjs');
+  const { createElement, renderToStaticMarkup, ErrorBoundary, ConfirmDialogView } =
+    await importBundle('reactComponentsSsr.mjs');
   const html = renderToStaticMarkup(
     createElement(ErrorBoundary, { scopeLabel: 'TestScope' }, createElement('div', null, 'OK-CHILD')),
   );
   assert.ok(html.includes('OK-CHILD'));
   const derived = ErrorBoundary.getDerivedStateFromError(new Error('Simulated render crash'));
   assert.deepEqual(derived, { hasError: true, errorMessage: 'Simulated render crash' });
+
+  const dialogHtml = renderToStaticMarkup(
+    createElement(ConfirmDialogView, {
+      open: true,
+      title: 'Delete Document',
+      message: 'Delete this paper?',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      danger: true,
+      onConfirm: () => {},
+      onCancel: () => {},
+    }),
+  );
+  assert.ok(dialogHtml.includes('role="dialog"'), 'ConfirmDialogView must expose role="dialog"');
+  assert.ok(dialogHtml.includes('aria-modal="true"'), 'ConfirmDialogView must expose aria-modal="true"');
+  assert.ok(dialogHtml.includes('Delete Document'));
+  assert.ok(dialogHtml.includes('Delete this paper?'));
 });
 
 test('docs/app.js helpers: esc(), escJsAttr(), and preglossSid() prevent XSS/quote breakout and match shards', () => {

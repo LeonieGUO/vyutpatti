@@ -193,6 +193,8 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         className="w-full max-w-3xl max-h-[86vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden"
         style={{
           background: 'var(--bg-elevated)',

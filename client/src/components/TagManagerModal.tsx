@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Check, Pencil, Plus, Star, Tag, Trash2, X } from 'lucide-react';
+import { useI18n } from '../i18n';
+import { useConfirm } from './ConfirmDialog';
 import {
   TAG_COLORS,
   getTagStyle,
@@ -31,6 +33,8 @@ export function TagManagerModal({
   onUpdateTag,
   onDeleteTag,
 }: TagManagerModalProps) {
+  const { t } = useI18n();
+  const confirm = useConfirm();
   const [newName, setNewName] = useState('');
   const [newColor, setNewColor] = useState('gold');
   const [newStarred, setNewStarred] = useState(true);
@@ -83,6 +87,8 @@ export function TagManagerModal({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         className="w-full max-w-xl max-h-[85vh] flex flex-col rounded-2xl border overflow-hidden"
         style={{
           backgroundColor: 'var(--bg-elevated)',
@@ -312,12 +318,21 @@ export function TagManagerModal({
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
                             const msg =
                               count > 0
-                                ? `標籤「#${tag.name}」目前套用於 ${count} 篇文獻，確定要刪除並一併從文獻移除嗎？`
-                                : `確定要刪除標籤「#${tag.name}」嗎？`;
-                            if (window.confirm(msg)) {
+                                ? t(
+                                    `標籤「#${tag.name}」目前套用於 ${count} 篇文獻，確定要刪除並一併從文獻移除嗎？`,
+                                    `Tag "#${tag.name}" is currently applied to ${count} document(s). Delete it and remove it from them?`,
+                                  )
+                                : t(`確定要刪除標籤「#${tag.name}」嗎？`, `Delete tag "#${tag.name}"?`);
+                            if (
+                              await confirm({
+                                title: t('刪除標籤', 'Delete Tag'),
+                                message: msg,
+                                confirmLabel: t('刪除', 'Delete'),
+                              })
+                            ) {
                               void onDeleteTag(tag.id);
                             }
                           }}

@@ -139,6 +139,8 @@ export function AppUpdateModal({
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         className="w-full max-w-lg rounded-2xl border p-5 space-y-4 shadow-2xl"
         style={{
           backgroundColor: 'var(--bg-elevated)',

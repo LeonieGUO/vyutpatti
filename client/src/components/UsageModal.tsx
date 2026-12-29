@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useI18n } from '../i18n';
+import { useConfirm } from './ConfirmDialog';
 import {
   Activity,
   AlertTriangle,
@@ -67,6 +69,8 @@ function fmtBytes(bytes: number): string {
 }
 
 export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
+  const { t } = useI18n();
+  const confirm = useConfirm();
   const [summary, setSummary] = useState<UsageDashboardSummary | null>(null);
   const [studyTime, setStudyTime] = useState<StudyTimeSummary | null>(null);
   const [libComposition, setLibComposition] = useState<LibraryCompositionSummary | null>(null);
@@ -142,7 +146,16 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
   };
 
   const handleReset = async () => {
-    if (!window.confirm('確定要清空本機統計的 API 呼叫紀錄嗎？（不會影響 Google 實際帳單）')) {
+    if (
+      !(await confirm({
+        title: t('清空 API 呼叫紀錄', 'Clear API Usage Log'),
+        message: t(
+          '確定要清空本機統計的 API 呼叫紀錄嗎？（不會影響 Google 實際帳單）',
+          'Clear local API usage logs? (This does not affect your actual Google Cloud billing.)',
+        ),
+        confirmLabel: t('清空', 'Clear'),
+      }))
+    ) {
       return;
     }
     const res = await resetUsageLog();
@@ -184,6 +197,8 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl border overflow-hidden"
         style={{
           backgroundColor: 'var(--bg-elevated)',
@@ -270,7 +285,18 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
                 loading={loading && !studyTime}
                 onOpenDocument={onOpenDocument}
                 onReset={async () => {
-                  if (!window.confirm('確定要清空所有板塊與文章的研讀時間紀錄嗎？')) return;
+                  if (
+                    !(await confirm({
+                      title: t('清空研讀時間紀錄', 'Reset Reading Time Logs'),
+                      message: t(
+                        '確定要清空所有板塊與文章的研讀時間紀錄嗎？',
+                        'Reset all workspace and paper reading time logs?',
+                      ),
+                      confirmLabel: t('清空', 'Reset'),
+                    }))
+                  ) {
+                    return;
+                  }
                   const res = await resetStudyTimeApi();
                   setStudyTime(res.summary);
                 }}
