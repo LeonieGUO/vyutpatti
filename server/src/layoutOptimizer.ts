@@ -203,7 +203,7 @@ function tryConvertSlotTemplate(
   if (slotTokens.length < 3 || slotTokens.length > 10) return null;
 
   // Split second line into labels: prefer \t or \u3000 or 2+ spaces, else smart token grouping (keeping `modal (?)` together)
-  let labels: string[] = [];
+  let labels: string[];
   if (/\t|\u3000|\s{2,}/.test(l2)) {
     labels = l2
       .split(/\t+|\u3000+|\s{2,}/)

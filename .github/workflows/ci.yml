@@ -25,7 +25,7 @@ jobs:
           npm ci
           npm run check-stats
           npm run check-dicts
-          npm run lint -- --quiet
+          npm run lint
 
       - name: Install, test & build client
         run: |

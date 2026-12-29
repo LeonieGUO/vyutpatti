@@ -102,7 +102,7 @@ function extractCitationsFromAnnotations(annotations: unknown): CitationItem[] {
 }
 
 async function consumeInteractionStream(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   stream: AsyncIterable<any>,
   callbacks: StreamCallbacks,
 ): Promise<{

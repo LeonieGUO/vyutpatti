@@ -187,11 +187,14 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
     }
   };
 
+  const loadStatusRef = useRef(loadStatus);
+  loadStatusRef.current = loadStatus;
+
   useEffect(() => {
     if (!open) return;
     setError(null);
     if (activeDocId) setTargetDocId(activeDocId);
-    void loadStatus(initialTask?.id);
+    void loadStatusRef.current(initialTask?.id);
   }, [open, activeDocId, initialTask?.id]);
 
   if (!open) return null;

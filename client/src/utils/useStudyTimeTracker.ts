@@ -73,15 +73,17 @@ export function useStudyTimeTracker(
   };
 
   // When switching views or switching documents, flush previous bucket immediately
+  const { view, docId, docTitle, docAuthor } = target;
   useEffect(() => {
+    const nextTarget = { view, docId, docTitle, docAuthor };
     const prev = targetRef.current;
-    const changed = prev.view !== target.view || (prev.view === 'reader' && prev.docId !== target.docId);
+    const changed = prev.view !== view || (prev.view === 'reader' && prev.docId !== docId);
     if (changed) {
       flush(prev, false);
     }
-    targetRef.current = target;
+    targetRef.current = nextTarget;
     lastActivityMsRef.current = Date.now();
-  }, [target.view, target.docId, target.docTitle, target.docAuthor]);
+  }, [view, docId, docTitle, docAuthor]);
 
   useEffect(() => {
     const markActive = () => {

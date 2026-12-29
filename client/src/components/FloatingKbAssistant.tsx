@@ -330,12 +330,12 @@ export function FloatingKbAssistant({
     (settings.models || []).map((m) => ({ id: m.id, label: m.label })),
     settings.defaultModel || 'gemini-4-neon',
   );
+  const modelOptionIdsKey = modelConfig.options.map((o) => o.id).join('|');
   const [model, setModel] = useState(modelConfig.defaultModel);
   useEffect(() => {
-    setModel((prev) =>
-      modelConfig.options.some((o) => o.id === prev) ? prev : modelConfig.defaultModel,
-    );
-  }, [modelConfig.providerId, modelConfig.defaultModel]);
+    const validIds = new Set(modelOptionIdsKey.split('|'));
+    setModel((prev) => (validIds.has(prev) ? prev : modelConfig.defaultModel));
+  }, [modelConfig.providerId, modelConfig.defaultModel, modelOptionIdsKey]);
 
   const [useGoogleSearch, setUseGoogleSearch] = useState(false);
   const [useCloudStore, setUseCloudStore] = useState(Boolean(settings.cloudFileSearchStoreName));
@@ -437,6 +437,7 @@ export function FloatingKbAssistant({
   }, [searchQuery, effectiveDocIds, tab]);
 
   const contextHint = useMemo(() => {
+    if (!open && !pipWindow) return '';
     const parts: string[] = [];
     if (activeDoc?.title) parts.push(`目前閱讀文獻：${activeDoc.title}`);
     if (activeDoc?.authors) parts.push(`作者：${activeDoc.authors}`);
@@ -447,7 +448,7 @@ export function FloatingKbAssistant({
       }
     }
     return parts.join('\n');
-  }, [activeDoc?.title, activeDoc?.authors, open]);
+  }, [activeDoc?.title, activeDoc?.authors, open, pipWindow]);
 
   // Load KB sessions when opened
   useEffect(() => {

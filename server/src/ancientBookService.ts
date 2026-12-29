@@ -379,7 +379,7 @@ export async function extractTextForAncientBook(
   const safeName = originalName || 'transcription.txt';
   const ext = path.extname(safeName).toLowerCase();
   const suggestedTitle = path.basename(safeName, ext).trim() || '未命名西夏古籍排印本';
-  let text = '';
+  let text: string;
 
   if (ext === '.docx' || ext === '.doc') {
     try {

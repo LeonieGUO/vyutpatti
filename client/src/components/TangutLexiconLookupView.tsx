@@ -48,7 +48,7 @@ import type {
 } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { InlineTangutImeBar } from './TangutImeView';
-import { TangutSpeakButton, TangutVoiceControls } from './TangutSpeakButton';
+import { TangutVoiceControls } from './TangutSpeakButton';
 import { TangutWenhaiPanel } from './TangutWenhaiPanel';
 import { TangutHandwritingPanel } from './TangutHandwritingPanel';
 import { TangutFanqieChainsPanel } from './TangutFanqieChainsPanel';
@@ -56,7 +56,7 @@ import { TangutRhymeChartPanel } from './TangutRhymeChartPanel';
 import { TangutCorpusTierBadge } from './TangutCorpusTierBadge';
 import { clearRecentLookups, loadRecentLookups, pushRecentLookup } from '../utils/recentLookups';
 import { classifyTangutCorpusTier } from '../utils/tangutCorpusTier';
-import { loadWenhaiStore, type WenhaiEntry, type WenhaiStore } from '../utils/wenhaiIndex';
+import { loadWenhaiStore, type WenhaiStore } from '../utils/wenhaiIndex';
 import {
   loadTangutPhilologyExt,
   type TangutPhilologyExtEntry,
@@ -290,7 +290,7 @@ export function TangutLexiconLookupView({
     );
     targets.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [lookupTool, result, activeSection, primaryHanEntries, secondaryHanEntries, extEntries, forceExpandHanMap, forceExpandCompsMap]);
+  }, [lookupTool, result, activeSection, primaryHanEntries, secondaryHanEntries, extEntries, buddhistMatches.length, verbMatches.length, forceExpandHanMap, forceExpandCompsMap]);
 
   useEffect(() => {
     let cancelled = false;
@@ -382,7 +382,7 @@ export function TangutLexiconLookupView({
     return () => {
       cancelled = true;
     };
-  }, [debouncedQuery, fuzzy, lookupTool]);
+  }, [debouncedQuery, fuzzy, lookupTool, philExtStore]);
 
   // Load radicals list when radical mode opens
   useEffect(() => {

@@ -326,8 +326,8 @@ export async function checkAndUpdateFlagrainModel(options?: {
     }
 
     const nowIso = new Date().toISOString();
-    let remoteSha = '';
-    let remoteDate = '';
+    let remoteSha: string;
+    let remoteDate: string;
     try {
       const resp = await fetch(FLAGRAIN_COMMITS_API, {
         headers: {

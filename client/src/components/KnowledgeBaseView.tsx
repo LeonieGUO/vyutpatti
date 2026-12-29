@@ -101,13 +101,13 @@ export function KnowledgeBaseView({
     (settings.models || []).map((m) => ({ id: m.id, label: m.label })),
     settings.defaultModel || 'gemini-4-neon',
   );
+  const modelOptionIdsKey = modelConfig.options.map((o) => o.id).join('|');
   const [model, setModel] = useState(modelConfig.defaultModel);
 
   useEffect(() => {
-    setModel((prev) =>
-      modelConfig.options.some((o) => o.id === prev) ? prev : modelConfig.defaultModel,
-    );
-  }, [modelConfig.providerId, modelConfig.defaultModel]);
+    const validIds = new Set(modelOptionIdsKey.split('|'));
+    setModel((prev) => (validIds.has(prev) ? prev : modelConfig.defaultModel));
+  }, [modelConfig.providerId, modelConfig.defaultModel, modelOptionIdsKey]);
   const [thinkingLevel, setThinkingLevel] = useState<'minimal' | 'low' | 'medium' | 'high'>(
     settings.defaultThinkingLevel || 'medium',
   );

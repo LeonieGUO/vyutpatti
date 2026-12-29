@@ -211,7 +211,7 @@ async function listRemoteGcsFiles(
 ): Promise<Map<string, { uri: string; updatedMs: number; size: number }>> {
   const map = new Map<string, { uri: string; updatedMs: number; size: number }>();
   const prefix = bucket.endsWith('/') ? bucket : `${bucket}/`;
-  let stdout = '';
+  let stdout: string;
   try {
     stdout = await runGcloud(['storage', 'ls', '-l', '-r', `${prefix}**`], 45_000);
   } catch (err) {
