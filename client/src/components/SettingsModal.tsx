@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Cloud,
@@ -16,6 +16,7 @@ import {
   Sparkles,
   Trash2,
   Type,
+  Upload,
   Volume2,
   X,
 } from 'lucide-react';
@@ -35,6 +36,7 @@ import {
 } from '../api';
 import { useModalEscape } from '../hooks/useModalEscape';
 import { useI18n } from '../i18n';
+import { useConfirm } from './ConfirmDialog';
 import { tangutSynth } from '../utils/tangutSynth';
 import type { AiProviderId, AppLanguage, AppSettings, FlagrainModelStatus, StorageInfo, VoxFiguraStatus } from '../types';
 
@@ -54,6 +56,9 @@ export function SettingsModal({
   onStorageSwitched,
 }: SettingsModalProps) {
   const { lang, setLang, t } = useI18n();
+  const confirm = useConfirm();
+  const restoreFileInputRef = useRef<HTMLInputElement | null>(null);
+  const [restoringBackup, setRestoringBackup] = useState(false);
   const [appLanguage, setAppLanguage] = useState<AppLanguage>(settings.appLanguage || lang);
   const [aiProvider, setAiProvider] = useState<AiProviderId>(settings.aiProvider || 'gemini');
   const [apiKeyInput, setApiKeyInput] = useState('');
@@ -241,6 +246,65 @@ export function SettingsModal({
       );
     } finally {
       setExportingBackup(false);
+    }
+  };
+
+  const handleRestoreBackupFile = async (file: File) => {
+    if (restoringBackup) return;
+    setRestoringBackup(true);
+    setDirError('');
+    setPurgeMsg('');
+    try {
+      const previewFd = new FormData();
+      previewFd.append('file', file);
+      const previewRes = await fetch('/api/storage/restore-snapshot?dryRun=1', {
+        method: 'POST',
+        credentials: 'include',
+        body: previewFd,
+      });
+      const previewData = await previewRes.json().catch(() => ({}));
+      if (!previewRes.ok) {
+        throw new Error(previewData.error || `HTTP ${previewRes.status}`);
+      }
+      const ok = await confirm({
+        title: t('確認從備份快照還原書庫', 'Restore Library from Backup Snapshot'),
+        message: t(
+          `即將從「${file.name}」還原 ${previewData.restoredCount ?? 0} 個書庫檔案（現有本機 API 金鑰與密碼將自動保留，不被覆蓋）。確定繼續嗎？`,
+          `Restore ${previewData.restoredCount ?? 0} library files from "${file.name}"? Your existing local API keys and passwords will be preserved. Continue?`,
+        ),
+        confirmLabel: t('開始還原', 'Restore'),
+        danger: false,
+      });
+      if (!ok) return;
+
+      const applyFd = new FormData();
+      applyFd.append('file', file);
+      const applyRes = await fetch('/api/storage/restore-snapshot', {
+        method: 'POST',
+        credentials: 'include',
+        body: applyFd,
+      });
+      const applyData = await applyRes.json().catch(() => ({}));
+      if (!applyRes.ok) {
+        throw new Error(applyData.error || `HTTP ${applyRes.status}`);
+      }
+      await reloadStorageInfo();
+      onStorageSwitched?.();
+      setPurgeMsg(
+        t(
+          `✓ 已從備份快照成功還原 ${applyData.restoredCount ?? 0} 個檔案（現有 API 金鑰已安全保留）`,
+          `✓ Restored ${applyData.restoredCount ?? 0} files from backup snapshot (existing API keys preserved)`,
+        ),
+      );
+    } catch (err) {
+      setDirError(
+        err instanceof Error
+          ? err.message
+          : t('還原書庫備份失敗。', 'Failed to restore library backup snapshot.'),
+      );
+    } finally {
+      setRestoringBackup(false);
+      if (restoreFileInputRef.current) restoreFileInputRef.current.value = '';
     }
   };
 
@@ -1372,27 +1436,54 @@ export function SettingsModal({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={exportingBackup}
-                  onClick={() => void handleDownloadBackupSnapshot()}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full border text-xs cursor-pointer hover:opacity-85 disabled:opacity-50"
-                  style={{
-                    backgroundColor: 'var(--bg-subtle)',
-                    borderColor: 'var(--border-strong)',
-                    color: 'var(--text-primary)',
-                  }}
-                >
-                  <Download className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-                  <span>
-                    {exportingBackup
-                      ? t('正在打包書庫快照 (.zip)…', 'Packing library snapshot (.zip)…')
-                      : t(
-                          '一鍵匯出書庫快照備份 (.zip · 自動剝離 API 金鑰與密碼)',
-                          'Export Library Backup Snapshot (.zip · API keys & passwords redacted)',
-                        )}
-                  </span>
-                </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={exportingBackup}
+                    onClick={() => void handleDownloadBackupSnapshot()}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full border text-xs cursor-pointer hover:opacity-85 disabled:opacity-50"
+                    style={{
+                      backgroundColor: 'var(--bg-subtle)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <Download className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                    <span>
+                      {exportingBackup
+                        ? t('打包快照中…', 'Packing snapshot…')
+                        : t('匯出書庫備份 (.zip)', 'Export Snapshot (.zip)')}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={restoringBackup}
+                    onClick={() => restoreFileInputRef.current?.click()}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full border text-xs cursor-pointer hover:opacity-85 disabled:opacity-50"
+                    style={{
+                      backgroundColor: 'var(--bg-subtle)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <Upload className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                    <span>
+                      {restoringBackup
+                        ? t('還原快照中…', 'Restoring snapshot…')
+                        : t('從備份還原 (.zip)', 'Restore Snapshot (.zip)')}
+                    </span>
+                  </button>
+                  <input
+                    ref={restoreFileInputRef}
+                    type="file"
+                    accept=".zip,application/zip"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void handleRestoreBackupFile(f);
+                    }}
+                  />
+                </div>
 
                 {storageInfo.completedPdfCount > 0 && (
                   <button

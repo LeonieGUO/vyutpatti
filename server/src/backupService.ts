@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as zlib from 'node:zlib';
-import { getDataDir } from './storage.js';
+import { getDataDir, writeFileAtomic } from './storage.js';
 
 const SKIP_DIRS = new Set([
   'pdfs',
@@ -242,5 +242,227 @@ export function buildLibraryBackupZip(customDataDir?: string): LibraryBackupResu
     filename: `vyutpatti-library-backup-${stamp}.zip`,
     fileCount: entries.length,
     totalBytes: buffer.length,
+  };
+}
+
+export interface ExtractedZipEntry {
+  name: string;
+  data: Buffer;
+}
+
+/**
+ * Pure-Node PKZIP parser supporting Store (0) and Deflate (8) entries with CRC-32 verification.
+ */
+export function extractZipEntries(buf: Buffer): ExtractedZipEntry[] {
+  if (!Buffer.isBuffer(buf) || buf.length < 22) {
+    throw new Error('無效的 ZIP 檔案（檔案過小或非 ZIP 格式）。');
+  }
+  // Locate End of Central Directory (EOCD) signature 0x06054b50 from the end
+  let eocdOffset = -1;
+  const minOffset = Math.max(0, buf.length - 65557);
+  for (let i = buf.length - 22; i >= minOffset; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset < 0) {
+    throw new Error('找不到 ZIP 目錄結尾標記（檔案可能損毀或非標準 ZIP）。');
+  }
+
+  const totalEntries = buf.readUInt16LE(eocdOffset + 10);
+  const centralDirSize = buf.readUInt32LE(eocdOffset + 12);
+  const centralDirOffset = buf.readUInt32LE(eocdOffset + 16);
+  if (totalEntries > 5000) {
+    throw new Error('備份壓縮檔內含過多檔案（超過 5,000 個上限）。');
+  }
+  if (centralDirOffset + centralDirSize > buf.length) {
+    throw new Error('ZIP 中央目錄偏移超出檔案範圍。');
+  }
+
+  const entries: ExtractedZipEntry[] = [];
+  let ptr = centralDirOffset;
+  let totalUncompressed = 0;
+
+  for (let i = 0; i < totalEntries; i++) {
+    if (ptr + 46 > buf.length || buf.readUInt32LE(ptr) !== 0x02014b50) {
+      throw new Error('ZIP 中央目錄結構損毀。');
+    }
+    const method = buf.readUInt16LE(ptr + 10);
+    const expectedCrc = buf.readUInt32LE(ptr + 16);
+    const compressedSize = buf.readUInt32LE(ptr + 20);
+    const uncompressedSize = buf.readUInt32LE(ptr + 24);
+    const nameLen = buf.readUInt16LE(ptr + 28);
+    const extraLen = buf.readUInt16LE(ptr + 30);
+    const commentLen = buf.readUInt16LE(ptr + 32);
+    const localHeaderOffset = buf.readUInt32LE(ptr + 42);
+
+    const name = buf.subarray(ptr + 46, ptr + 46 + nameLen).toString('utf8');
+    ptr += 46 + nameLen + extraLen + commentLen;
+
+    if (name.endsWith('/')) continue; // skip directory placeholder
+    if (uncompressedSize > MAX_SINGLE_FILE_BYTES) {
+      throw new Error(`壓縮檔內單一檔案過大：${name}`);
+    }
+    totalUncompressed += uncompressedSize;
+    if (totalUncompressed > MAX_TOTAL_BACKUP_BYTES) {
+      throw new Error('解壓總體積超過安全上限（120 MB）。');
+    }
+
+    if (localHeaderOffset + 30 > buf.length || buf.readUInt32LE(localHeaderOffset) !== 0x04034b50) {
+      throw new Error(`ZIP 本地檔頭損毀：${name}`);
+    }
+    const localNameLen = buf.readUInt16LE(localHeaderOffset + 26);
+    const localExtraLen = buf.readUInt16LE(localHeaderOffset + 28);
+    const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+    const dataEnd = dataStart + compressedSize;
+    if (dataEnd > buf.length) {
+      throw new Error(`ZIP 壓縮資料截斷：${name}`);
+    }
+    const rawSlice = buf.subarray(dataStart, dataEnd);
+    let data: Buffer;
+    if (method === 0) {
+      data = Buffer.from(rawSlice);
+    } else if (method === 8) {
+      data = zlib.inflateRawSync(rawSlice);
+    } else {
+      throw new Error(`不支援的 ZIP 壓縮方式 (${method})：${name}`);
+    }
+    if (crc32(data) !== expectedCrc) {
+      throw new Error(`ZIP CRC-32 校驗失敗（檔案已損毀）：${name}`);
+    }
+    entries.push({ name, data });
+  }
+
+  return entries;
+}
+
+function isSafeBackupRelPath(rawName: string): boolean {
+  if (!rawName || rawName.includes('\0') || rawName.includes('\\')) return false;
+  if (rawName.startsWith('/') || /^[A-Za-z]:/.test(rawName)) return false;
+  const segments = rawName.split('/');
+  if (segments.some((s) => !s || s === '.' || s === '..')) return false;
+  if (SKIP_DIRS.has(segments[0])) return false;
+  const base = segments[segments.length - 1];
+  if (SKIP_FILES.has(base)) return false;
+  const ext = path.extname(base).toLowerCase();
+  if (SKIP_EXTENSIONS.has(ext)) return false;
+  return true;
+}
+
+function mergeRestoredSettingsPreservingSecrets(existingRaw: string | null, incomingRaw: string): string {
+  const incoming = JSON.parse(incomingRaw) as Record<string, unknown>;
+  if (!existingRaw) {
+    // Strip `[REDACTED]` placeholders so fresh installs don't store literal `[REDACTED]`
+    const clean = (obj: Record<string, unknown>): Record<string, unknown> => {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(obj)) {
+        if (SECRET_FIELD_RE.test(k) && v === '[REDACTED]') out[k] = '';
+        else if (v && typeof v === 'object' && !Array.isArray(v)) out[k] = clean(v as Record<string, unknown>);
+        else out[k] = v;
+      }
+      return out;
+    };
+    return JSON.stringify(clean(incoming), null, 2);
+  }
+  const existing = JSON.parse(existingRaw) as Record<string, unknown>;
+  const mergeObj = (
+    cur: Record<string, unknown>,
+    next: Record<string, unknown>,
+  ): Record<string, unknown> => {
+    const out: Record<string, unknown> = { ...cur };
+    for (const [k, v] of Object.entries(next)) {
+      if (SECRET_FIELD_RE.test(k)) {
+        if (v === '[REDACTED]' || v === '' || v === null || v === undefined) {
+          out[k] = cur[k] ?? '';
+        } else {
+          out[k] = v;
+        }
+      } else if (
+        v &&
+        typeof v === 'object' &&
+        !Array.isArray(v) &&
+        cur[k] &&
+        typeof cur[k] === 'object' &&
+        !Array.isArray(cur[k])
+      ) {
+        out[k] = mergeObj(cur[k] as Record<string, unknown>, v as Record<string, unknown>);
+      } else {
+        out[k] = v;
+      }
+    }
+    return out;
+  };
+  return JSON.stringify(mergeObj(existing, incoming), null, 2);
+}
+
+export interface LibraryRestoreResult {
+  ok: true;
+  dryRun: boolean;
+  restoredCount: number;
+  skippedCount: number;
+  files: string[];
+  manifest?: Record<string, unknown>;
+}
+
+/**
+ * Safely restores a Vyutpatti ZIP snapshot into `targetDataDir` with strict
+ * Zip-Slip path containment and secret preservation for `settings.json`.
+ */
+export function restoreLibraryBackupZip(
+  zipBuffer: Buffer,
+  customDataDir?: string,
+  opts?: { dryRun?: boolean },
+): LibraryRestoreResult {
+  const rootDir = path.resolve(customDataDir || getDataDir());
+  const dryRun = Boolean(opts?.dryRun);
+  const extracted = extractZipEntries(zipBuffer);
+
+  let manifest: Record<string, unknown> | undefined;
+  const files: string[] = [];
+  let skippedCount = 0;
+
+  for (const entry of extracted) {
+    if (entry.name === 'backup_manifest.json') {
+      try {
+        manifest = JSON.parse(entry.data.toString('utf8')) as Record<string, unknown>;
+      } catch {
+        // ignore invalid manifest
+      }
+      continue;
+    }
+    if (!isSafeBackupRelPath(entry.name)) {
+      if (entry.name.includes('..') || entry.name.startsWith('/') || entry.name.includes('\\')) {
+        throw new Error(`偵測到不安全的壓縮檔路徑（Zip-Slip 防護已攔截）：${entry.name}`);
+      }
+      skippedCount += 1;
+      continue;
+    }
+
+    const destPath = path.resolve(rootDir, entry.name);
+    if (!destPath.startsWith(rootDir + path.sep)) {
+      throw new Error(`偵測到越界路徑（Zip-Slip 防護已攔截）：${entry.name}`);
+    }
+
+    if (!dryRun) {
+      fs.mkdirSync(path.dirname(destPath), { recursive: true });
+      if (entry.name === 'settings.json') {
+        const existingRaw = fs.existsSync(destPath) ? fs.readFileSync(destPath, 'utf8') : null;
+        const merged = mergeRestoredSettingsPreservingSecrets(existingRaw, entry.data.toString('utf8'));
+        writeFileAtomic(destPath, merged);
+      } else {
+        writeFileAtomic(destPath, entry.data);
+      }
+    }
+    files.push(entry.name);
+  }
+
+  return {
+    ok: true,
+    dryRun,
+    restoredCount: files.length,
+    skippedCount,
+    files,
+    manifest,
   };
 }
