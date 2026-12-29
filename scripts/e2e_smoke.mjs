@@ -33,6 +33,7 @@ const MIME_TYPES = {
   '.mjs': 'application/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -286,12 +287,13 @@ async function main() {
     const heroCheck = await cdp.evaluate(`({
       title: document.title,
       hasLexNav: Boolean(document.getElementById('nav-lexicon')),
+      hasManifest: Boolean(document.querySelector('link[rel="manifest"]')),
       hasStylesheet: Array.from(document.styleSheets).some((s) => String(s.href || '').includes('styles.css')),
       hasAccentVar: Boolean(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()),
       hasCoreFilter: typeof window.VyutpattiLexiconCore.filterAndRankBuddhistEntries === 'function'
         && typeof window.VyutpattiLexiconCore.filterAndRankVerbEntries === 'function',
     })`);
-    if (!heroCheck || !heroCheck.hasLexNav || !heroCheck.hasStylesheet || !heroCheck.hasAccentVar || !heroCheck.hasCoreFilter) {
+    if (!heroCheck || !heroCheck.hasLexNav || !heroCheck.hasManifest || !heroCheck.hasStylesheet || !heroCheck.hasAccentVar || !heroCheck.hasCoreFilter) {
       throw new Error(`Unexpected initial DOM/globals in browser: ${JSON.stringify(heroCheck)}`);
     }
     console.log(`✔ [1/4] Initial docs/index.html loaded ("${heroCheck.title.slice(0, 48)}…")`);
