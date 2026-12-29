@@ -137,13 +137,42 @@ function openReadOnlyMirroredDb(
   }
 
   let openPath = sourcePath;
-  if (mirrorToTmp) {
+  const resolvedSource = path.resolve(sourcePath);
+  const tmpRoots = [path.resolve(os.tmpdir())];
+  try {
+    const realTmp = fs.realpathSync(os.tmpdir());
+    if (!tmpRoots.includes(realTmp)) tmpRoots.push(realTmp);
+  } catch {
+    // ignore
+  }
+  const sourceAlreadyInTmp = tmpRoots.some(
+    (root) => resolvedSource === root || resolvedSource.startsWith(root + path.sep),
+  );
+  if (mirrorToTmp && !sourceAlreadyInTmp) {
     // Mirror onto local NVMe/tmpfs so Google Drive / Cloud Run GCS FUSE never sees SQLite lock files
     const dir = path.join(os.tmpdir(), 'vyutpatti-sqlite-index');
     fs.mkdirSync(dir, { recursive: true });
-    const srcHash = createHash('sha256').update(path.resolve(sourcePath)).digest('hex').slice(0, 12);
-    const targetPath = path.join(dir, `${srcHash}_${cacheName}`);
+    const srcHash = createHash('sha256').update(resolvedSource).digest('hex').slice(0, 12);
+    const targetName = `${srcHash}_${cacheName}`;
+    const targetPath = path.join(dir, targetName);
     openPath = safeMirrorCopyFile(sourcePath, targetPath, st);
+    // Prune stale previous mirrors of the same cacheName (>10 min old)
+    const cutoffMs = Date.now() - 10 * 60 * 1000;
+    try {
+      for (const entry of fs.readdirSync(dir)) {
+        if (entry === targetName || !entry.endsWith(`_${cacheName}`)) continue;
+        const stalePath = path.join(dir, entry);
+        try {
+          if (fs.statSync(stalePath).mtimeMs < cutoffMs) {
+            fs.unlinkSync(stalePath);
+          }
+        } catch {
+          // ignore
+        }
+      }
+    } catch {
+      // ignore
+    }
   }
 
   const db = new Ctor(openPath, { readOnly: true });
@@ -153,14 +182,17 @@ function openReadOnlyMirroredDb(
 function getTextDb(): SqliteDatabase | null {
   const src = findTextDbSource();
   if (!src) return null;
-  textDbCache = openReadOnlyMirroredDb(src, 'tangut_dict_text.sqlite', textDbCache, true);
+  // Local ~/.vyutpatti-dictionaries is already on local SSD; mirror only if inside getDataDir()
+  const needsMirror = path.resolve(src).startsWith(path.resolve(getDataDir()));
+  textDbCache = openReadOnlyMirroredDb(src, 'tangut_dict_text.sqlite', textDbCache, needsMirror);
   return textDbCache?.db || null;
 }
 
 export function getTangutDictReadOnlyDb(): { db: SqliteDatabase; signature: string } | null {
   const src = findTextDbSource();
   if (!src) return null;
-  textDbCache = openReadOnlyMirroredDb(src, 'tangut_dict_text.sqlite', textDbCache, true);
+  const needsMirror = path.resolve(src).startsWith(path.resolve(getDataDir()));
+  textDbCache = openReadOnlyMirroredDb(src, 'tangut_dict_text.sqlite', textDbCache, needsMirror);
   if (!textDbCache) return null;
   return {
     db: textDbCache.db,
