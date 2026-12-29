@@ -3,8 +3,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { writeFileAtomic, writeJsonAtomic } from '../dist/storage.js';
-import { assertSafeExternalUrl, isBlockedSsrfIp } from '../dist/security.js';
+import { writeFileAtomic, writeJsonAtomic, withFileWriteLock } from '../dist/storage.js';
+import {
+  assertSafeExternalUrl,
+  createSecurityHeadersMiddleware,
+  createSlidingWindowRateLimiter,
+  isBlockedSsrfIp,
+} from '../dist/security.js';
+import express from 'express';
 
 test('writeFileAtomic and writeJsonAtomic write cleanly with zero leftover temp files', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-atomic-'));
@@ -102,4 +108,56 @@ test('docs/app.js uses escJsAttr or dataset attributes for all inline onclick ar
     }
   }
   assert.deepEqual(badLines, [], `Found unsafe onclick string interpolations: ${badLines.join('; ')}`);
+});
+
+test('withFileWriteLock serializes concurrent async read-modify-write calls without lost updates', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-lock-'));
+  const target = path.join(dir, 'counter.json');
+  writeJsonAtomic(target, { count: 0 });
+  try {
+    await Promise.all(
+      Array.from({ length: 12 }, (_, idx) =>
+        withFileWriteLock(target, async () => {
+          const cur = JSON.parse(fs.readFileSync(target, 'utf-8'));
+          await new Promise((r) => setTimeout(r, (idx % 3) * 2));
+          writeJsonAtomic(target, { count: cur.count + 1 });
+        }),
+      ),
+    );
+    const final = JSON.parse(fs.readFileSync(target, 'utf-8'));
+    assert.equal(final.count, 12);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('createSecurityHeadersMiddleware and createSlidingWindowRateLimiter enforce headers and 429 throttling', async () => {
+  const app = express();
+  app.use(createSecurityHeadersMiddleware());
+  app.get(
+    '/api/expensive',
+    createSlidingWindowRateLimiter({ windowMs: 10_000, maxRequests: 2, errorMessage: 'too fast' }),
+    (_req, res) => res.json({ ok: true }),
+  );
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  const port = server.address().port;
+  try {
+    const r1 = await fetch(`http://127.0.0.1:${port}/api/expensive`);
+    assert.equal(r1.status, 200);
+    assert.equal(r1.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(r1.headers.get('x-frame-options'), 'SAMEORIGIN');
+    assert.equal(r1.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+    assert.equal(r1.headers.get('x-permitted-cross-domain-policies'), 'none');
+
+    const r2 = await fetch(`http://127.0.0.1:${port}/api/expensive`);
+    assert.equal(r2.status, 200);
+
+    const r3 = await fetch(`http://127.0.0.1:${port}/api/expensive`);
+    assert.equal(r3.status, 429);
+    assert.ok(Number(r3.headers.get('retry-after')) >= 1);
+  } finally {
+    await new Promise((r) => server.close(() => r(undefined)));
+  }
 });

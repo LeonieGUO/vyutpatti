@@ -622,19 +622,27 @@ export function createSystemAndSettingsRouter(ctx: RouteContext): Router {
   return router;
 }
 
+let inboxScannerInterval: ReturnType<typeof setInterval> | null = null;
+let dwBlogsSyncInterval: ReturnType<typeof setInterval> | null = null;
+let scannerBootTimer: ReturnType<typeof setTimeout> | null = null;
+
 export function startBackgroundScanners(): void {
+  if (inboxScannerInterval) return;
   // Run inbox scan every 45s & DW's Blogs background sync every 6 hours
-  setInterval(() => {
+  inboxScannerInterval = setInterval(() => {
     void scanInboxFolder().catch(() => {});
   }, 45_000);
+  inboxScannerInterval.unref();
 
-  setInterval(() => {
+  dwBlogsSyncInterval = setInterval(() => {
     if (!hasPrivateDwBlogsFolder()) return;
     void syncDwBlogs({ page: 1, perPage: 25, source: 'all', append: true }).catch(() => {});
   }, 6 * 60 * 60 * 1000);
+  dwBlogsSyncInterval.unref();
 
   // Initial non-blocking background scans shortly after boot
-  setTimeout(() => {
+  scannerBootTimer = setTimeout(() => {
+    scannerBootTimer = null;
     void scanInboxFolder().catch(() => {});
     if (!hasPrivateDwBlogsFolder()) return;
     const cached = getCachedDwBlogs();
@@ -643,5 +651,21 @@ export function startBackgroundScanners(): void {
       void syncDwBlogs({ page: 1, perPage: 25, source: 'all', append: true }).catch(() => {});
     }
   }, 4000);
+  scannerBootTimer.unref();
+}
+
+export function stopBackgroundScanners(): void {
+  if (scannerBootTimer) {
+    clearTimeout(scannerBootTimer);
+    scannerBootTimer = null;
+  }
+  if (inboxScannerInterval) {
+    clearInterval(inboxScannerInterval);
+    inboxScannerInterval = null;
+  }
+  if (dwBlogsSyncInterval) {
+    clearInterval(dwBlogsSyncInterval);
+    dwBlogsSyncInterval = null;
+  }
 }
 

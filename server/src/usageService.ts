@@ -211,16 +211,34 @@ export async function detectSubscriptionAndQuota(force = false): Promise<Subscri
 }
 
 let periodicPlanMonitorStarted = false;
+let planMonitorBootTimer: ReturnType<typeof setTimeout> | null = null;
+let planMonitorInterval: ReturnType<typeof setInterval> | null = null;
+
 export function startPeriodicPlanMonitor(): void {
   if (periodicPlanMonitorStarted || process.env.K_SERVICE) return;
   periodicPlanMonitorStarted = true;
   // Warm up shortly after startup and refresh every 30 minutes automatically
-  setTimeout(() => {
+  planMonitorBootTimer = setTimeout(() => {
+    planMonitorBootTimer = null;
     void detectSubscriptionAndQuota(false).catch(() => {});
   }, 5_000);
-  setInterval(() => {
+  planMonitorBootTimer.unref();
+  planMonitorInterval = setInterval(() => {
     void detectSubscriptionAndQuota(true).catch(() => {});
-  }, 30 * 60_000).unref();
+  }, 30 * 60_000);
+  planMonitorInterval.unref();
+}
+
+export function stopPeriodicPlanMonitor(): void {
+  if (planMonitorBootTimer) {
+    clearTimeout(planMonitorBootTimer);
+    planMonitorBootTimer = null;
+  }
+  if (planMonitorInterval) {
+    clearInterval(planMonitorInterval);
+    planMonitorInterval = null;
+  }
+  periodicPlanMonitorStarted = false;
 }
 
 /**

@@ -248,6 +248,16 @@ test('React SSR: TangutVerbEntryCard renders public status, public witness & loc
   assert.ok(localHtml.includes('僅存本機'), 'Should display local-only provenance overlay');
 });
 
+test('React SSR: ErrorBoundary renders children normally and exposes getDerivedStateFromError fallback state', async () => {
+  const { createElement, renderToStaticMarkup, ErrorBoundary } = await importBundle('reactComponentsSsr.mjs');
+  const html = renderToStaticMarkup(
+    createElement(ErrorBoundary, { scopeLabel: 'TestScope' }, createElement('div', null, 'OK-CHILD')),
+  );
+  assert.ok(html.includes('OK-CHILD'));
+  const derived = ErrorBoundary.getDerivedStateFromError(new Error('Simulated render crash'));
+  assert.deepEqual(derived, { hasError: true, errorMessage: 'Simulated render crash' });
+});
+
 test('docs/app.js helpers: esc(), escJsAttr(), and preglossSid() prevent XSS/quote breakout and match shards', () => {
   const appJs = fs.readFileSync(path.join(REPO_ROOT, 'docs/app.js'), 'utf8');
 
