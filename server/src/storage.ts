@@ -56,6 +56,27 @@ export function writeJsonAtomic(filePath: string, value: unknown, indent = 2): v
   writeFileAtomic(filePath, text);
 }
 
+const fileWriteLockChains = new Map<string, Promise<unknown>>();
+
+/**
+ * Serializes concurrent async read-modify-write operations targeting the same file path
+ * so parallel HTTP requests cannot silently overwrite each other's updates (lost-update race).
+ */
+export function withFileWriteLock<T>(filePath: string, fn: () => Promise<T> | T): Promise<T> {
+  const key = path.resolve(filePath);
+  const prev = fileWriteLockChains.get(key) || Promise.resolve();
+  const next = prev
+    .catch(() => undefined)
+    .then(() => fn());
+  const cleanup = next.finally(() => {
+    if (fileWriteLockChains.get(key) === cleanup) {
+      fileWriteLockChains.delete(key);
+    }
+  });
+  fileWriteLockChains.set(key, cleanup);
+  return next;
+}
+
 type StorageChangeKind =
   | 'documents'
   | 'document'

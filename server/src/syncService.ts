@@ -443,15 +443,32 @@ export async function triggerImmediateSync(): Promise<AutoSyncStatus> {
   return getAutoSyncStatus();
 }
 
+let periodicSyncStartupTimer: ReturnType<typeof setTimeout> | null = null;
+let periodicSyncInterval: ReturnType<typeof setInterval> | null = null;
+
 export function startPeriodicCloudSync(): void {
-  if (IS_CLOUD_RUN) return;
+  if (IS_CLOUD_RUN || periodicSyncInterval) return;
   // Pull any changes made on other devices via Cloud Run on startup & every 90s
-  setTimeout(() => {
+  periodicSyncStartupTimer = setTimeout(() => {
+    periodicSyncStartupTimer = null;
     void pullFromGcsIfConfigured();
   }, 6000);
-  setInterval(() => {
+  periodicSyncStartupTimer.unref();
+  periodicSyncInterval = setInterval(() => {
     void pullFromGcsIfConfigured();
   }, 90_000);
+  periodicSyncInterval.unref();
+}
+
+export function stopPeriodicCloudSync(): void {
+  if (periodicSyncStartupTimer) {
+    clearTimeout(periodicSyncStartupTimer);
+    periodicSyncStartupTimer = null;
+  }
+  if (periodicSyncInterval) {
+    clearInterval(periodicSyncInterval);
+    periodicSyncInterval = null;
+  }
 }
 
 // Keep unused path import cleanly utilized for future watchers

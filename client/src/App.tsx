@@ -69,6 +69,7 @@ import {
   updateTagApi,
 } from './api';
 import { BottomUtilityBar } from './components/BottomUtilityBar';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomePortalView } from './components/HomePortalView';
 import { LoginGate } from './components/LoginGate';
 import { ParagraphCard } from './components/ParagraphCard';
@@ -2664,6 +2665,11 @@ function AppWorkspace({
           onScroll={handleReaderScroll}
           className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 relative"
         >
+          <ErrorBoundary
+            scopeLabel={mainView}
+            resetKey={`${mainView}:${activeDoc?.id || ''}`}
+            onResetHome={() => setMainView('home')}
+          >
           {mainView === 'home' ? (
             <HomePortalView
               documentCount={documents.length}
@@ -2992,6 +2998,7 @@ function AppWorkspace({
               />
             </div>
           )}
+          </ErrorBoundary>
         </main>
 
         {/* Right Pane: Synchronized Footnotes & Endnotes Box OR Gemini Scholar Panel */}
@@ -3268,12 +3275,14 @@ export function App() {
   }, []);
 
   return (
-    <I18nProvider externalLang={persistedLang} onPersistLang={handlePersist}>
-      <AppWorkspace
-        onServerLangLoaded={setPersistedLang}
-        registerPersistLang={handleRegisterPersist}
-      />
-    </I18nProvider>
+    <ErrorBoundary scopeLabel="Vyutpatti">
+      <I18nProvider externalLang={persistedLang} onPersistLang={handlePersist}>
+        <AppWorkspace
+          onServerLangLoaded={setPersistedLang}
+          registerPersistLang={handleRegisterPersist}
+        />
+      </I18nProvider>
+    </ErrorBoundary>
   );
 }
 

@@ -474,6 +474,17 @@ function prepareWriteStatements(db: SqliteDatabase) {
   };
 }
 
+export function closeCorpusStore(): void {
+  if (!activeSqlite) return;
+  try {
+    activeSqlite.db.close();
+  } catch {
+    // ignore close error
+  } finally {
+    activeSqlite = null;
+  }
+}
+
 function ensureSqliteHandle(jsonPath: string): SqliteHandle | null {
   const Ctor = getDatabaseSyncCtor();
   if (!Ctor) return null;
