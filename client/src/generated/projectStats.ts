@@ -42,7 +42,7 @@ export const PROJECT_STATS = {
     "leilin_ancient_book.json": "4579549fd2",
     "ezang15_ancient_book.json": "02c851147f",
     "tangut_catalog_2024.json": "a58b20dad8",
-    "tangut_catalog_extra.json.gz": "b635a2e892",
+    "tangut_catalog_extra.json.gz": "46d32dae63",
     "tangut_verb_dictionary.json": "e7bd698283",
     "tangut_buddhist_lexicon.json": "b3a57cea02",
     "tangut_buddhist_fewshot_bank.json": "d7c2c59e6c",
