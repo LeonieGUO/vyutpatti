@@ -514,6 +514,8 @@ export interface DetectedCloudDrive {
 export interface StorageInfo {
   dataDir: string;
   inboxDir?: string;
+  bindHost?: string;
+  lanEnabled?: boolean;
   lanUrls?: string[];
   isDefaultLocal?: boolean;
   totalBytes: number;
