@@ -1,11 +1,13 @@
 import {
   buildEntryCitation,
+  buildErratumUrl,
   classifyExampleProvenance,
 } from './provenanceAndCitation';
 
 const api = {
   classifyExampleProvenance,
   buildEntryCitation,
+  buildErratumUrl,
 };
 
 if (typeof window !== 'undefined') {

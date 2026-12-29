@@ -296,6 +296,9 @@ function main() {
     if (/\b102 total\b|\(72 tests\)/.test(readmeText)) {
       failures.push('README.md contains stale test counts (102 total / 72 tests).');
     }
+    if (/Vyutpatti-Tangut-OCR v4\.[0-6]\b/.test(readmeText)) {
+      failures.push('README.md contains stale Vyutpatti-Tangut-OCR version (must match v4.7 across all sections).');
+    }
   }
 
   if (failures.length > 0) {
