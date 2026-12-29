@@ -112,6 +112,18 @@
     return esc(jsSafe);
   }
 
+  function safeHttpUrl(raw) {
+    const s = String(raw == null ? '' : raw).trim();
+    if (!s) return '';
+    try {
+      const u = new URL(s);
+      if (u.protocol === 'https:' || u.protocol === 'http:') return u.href;
+    } catch {
+      // ignore invalid URLs
+    }
+    return '';
+  }
+
   function sliceChars(s, maxLen, addEllipsis) {
     const arr = Array.from(String(s == null ? '' : s));
     if (arr.length <= maxLen) return arr.join('');
@@ -242,7 +254,7 @@
       const sys = p.system === 'ghc' ? 'GHC' : 'GX';
       const vZh = p.voice === 'female' ? '女聲' : '男聲';
       const vEn = p.voice === 'female' ? 'F' : 'M';
-      sumEl.innerHTML = `<span class="zh-only">朗讀 · ${sys} ${vZh}</span><span class="en-only">Audio · ${sys} ${vEn}</span>`;
+      sumEl.innerHTML = `<span class="zh-only">朗讀 · ${esc(sys)} ${esc(vZh)}</span><span class="en-only">Audio · ${esc(sys)} ${esc(vEn)}</span>`;
     }
   }
 
@@ -2640,7 +2652,7 @@
       const selRads = STATE.selectedRadicals;
       const radBar =
         `<div class="fc-keypad">` +
-        posBtns.map((p) => `<button type="button" class="mini-act ${STATE.radPosFilter === p.id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setRadPos('${p.id}')">${esc(p.lb)}</button>`).join('') +
+        posBtns.map((p) => `<button type="button" class="mini-act ${STATE.radPosFilter === p.id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setRadPos('${escJsAttr(p.id)}')">${esc(p.lb)}</button>`).join('') +
         (selRads.length ? `<span style="font-size:12px;color:var(--accent);">${esc(t('已選部件：', 'Selected:'))} <span class="txg" style="font-size:16px;">${esc(selRads.join(' '))}</span></span><button type="button" class="mini-act" onclick="window.VyutpattiWeb.clearRadicals()">${esc(t('清除部件', 'Clear'))}</button>` : `<span style="font-size:11.5px;color:var(--text-muted);">${esc(t('點擊下方 742 個西夏部件（可多選取交集），亦可於上方搜尋欄輸入四角號碼篩選：', 'Click any of the 742 Tangut radicals below (multi-select intersects):'))}</span>`) +
         `</div>` +
         `<div class="rad-grid">` +
@@ -5362,10 +5374,13 @@
           sourceLabel: item.colName,
         });
         const cit = `${citParts}（${metaParts.join('；')}） [${catCite.stableId}]`;
+        const idpHref = safeHttpUrl(item.idpUrl);
+        const eapHref = safeHttpUrl(item.eapUrl);
+        const extHref = safeHttpUrl(item.extUrl);
         const linksHtml = [
-          item.idpUrl ? `<a class="cat-out-link" href="${esc(item.idpUrl)}" target="_blank" rel="noopener">IDP ↗</a>` : '',
-          item.eapUrl ? `<a class="cat-out-link" href="${esc(item.eapUrl)}" target="_blank" rel="noopener">EAP140 ↗</a>` : '',
-          item.extUrl ? `<a class="cat-out-link" href="${esc(item.extUrl)}" target="_blank" rel="noopener">BabelStone ↗</a>` : '',
+          idpHref ? `<a class="cat-out-link" href="${esc(idpHref)}" target="_blank" rel="noopener noreferrer">IDP ↗</a>` : '',
+          eapHref ? `<a class="cat-out-link" href="${esc(eapHref)}" target="_blank" rel="noopener noreferrer">EAP140 ↗</a>` : '',
+          extHref ? `<a class="cat-out-link" href="${esc(extHref)}" target="_blank" rel="noopener noreferrer">BabelStone ↗</a>` : '',
         ].filter(Boolean).join(' ');
 
         return `
@@ -5711,13 +5726,14 @@
         const cleanTip = String(item.title || '').replace(/\*/g, '');
         const lvl = item.level <= 1 ? 'lvl-1' : item.level >= 3 ? 'lvl-3' : 'lvl-2';
         const isActive = STATE.readerActiveOutlineId ? STATE.readerActiveOutlineId === item.id : idx === 0;
+        const secNumSafe = Number(item.secNum) || 1;
         return `
-          <button type="button" class="reader-outline-btn ${lvl}${isActive ? ' is-active' : ''}" title="${esc(cleanTip)}" onclick="window.VyutpattiWeb.jumpReaderPara('${escJsAttr(item.id)}', ${item.secNum || 1})">
+          <button type="button" class="reader-outline-btn ${lvl}${isActive ? ' is-active' : ''}" title="${esc(cleanTip)}" onclick="window.VyutpattiWeb.jumpReaderPara('${escJsAttr(item.id)}', ${secNumSafe})">
             <span style="min-width:0;flex:1;">
               <span class="reader-outline-zh">${renderReaderInlineMd(primary)}</span>
               ${secondary && secondary !== primary ? `<span class="reader-outline-en">${renderReaderInlineMd(secondary)}</span>` : ''}
             </span>
-            <span class="reader-outline-sec">§${item.secNum || ''}</span>
+            <span class="reader-outline-sec">§${esc(item.secNum || '')}</span>
           </button>`;
       })
       .join('');
@@ -5813,10 +5829,11 @@
             return `<button type="button" class="reader-meta-fn-pill${sel}" onclick="event.stopPropagation();window.VyutpattiWeb.focusReaderNote('${escJsAttr(fid)}')">${esc(lbl)}</button>`;
           })
           .join('');
+        const pSecNumSafe = Number(p.secNum) || (p.idx + 1);
         const metaRow = `
           <div class="reader-meta-row">
             <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <span class="reader-badge">§${p.secNum || p.idx + 1}</span>
+              <span class="reader-badge">§${esc(pSecNumSafe)}</span>
               ${pageBadge ? `<span class="reader-badge">${esc(pageBadge)}</span>` : ''}
               ${fnPills}
               ${!isHeading ? `<span style="font-size:11px;color:var(--text-muted);">${esc(t('原文 / 譯文', 'Source / Translation'))}</span>` : ''}
@@ -5845,7 +5862,7 @@
         }
 
         const glossHtml = p.glossMarkdown ? renderReaderGlossHtml(p.glossMarkdown, 'p-' + p.id) : '';
-        return `<article id="rpara-${esc(p.id)}" class="reader-card" onclick="window.VyutpattiWeb.selectReaderPara(${p.secNum || p.idx + 1})">${metaRow}${innerHtml}${glossHtml}</article>`;
+        return `<article id="rpara-${esc(p.id)}" class="reader-card" onclick="window.VyutpattiWeb.selectReaderPara(${pSecNumSafe})">${metaRow}${innerHtml}${glossHtml}</article>`;
       })
       .join('');
   }
@@ -6529,16 +6546,16 @@
       }
       if (open && !body.dataset.inited) {
         body.dataset.inited = '1';
-        const cafaUrl = 'http://dlib.cafa.edu.cn/viewer/5216/#page=1&viewer=picture&o=&n=0&q=';
-        if (window.location.protocol === 'http:') {
-          body.innerHTML = `<iframe src="${cafaUrl}" title="CAFA Juyongguan East Wall Rubbing" style="width:100%;height:540px;border:0;background:#090a0d;"></iframe>`;
+        const cafaUrl = safeHttpUrl('http://dlib.cafa.edu.cn/viewer/5216/#page=1&viewer=picture&o=&n=0&q=');
+        if (window.location.protocol === 'http:' && cafaUrl) {
+          body.innerHTML = `<iframe src="${esc(cafaUrl)}" title="CAFA Juyongguan East Wall Rubbing" style="width:100%;height:540px;border:0;background:#090a0d;"></iframe>`;
         } else {
           body.innerHTML = `
             <div style="padding:26px 18px;text-align:center;color:var(--text-secondary);font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:10px;">
               <div>${esc(t('中央美術學院圖書館自建數字資源：《居庸關雲台券洞六種文字石刻（東側石壁）》', 'CAFA Library Digital Collection: Hexaglot Inscriptions on the East Wall of Juyongguan Cloud Platform'))}</div>
-              <div style="font-family:ui-monospace,SFMono-Regular,monospace;font-size:11.5px;color:var(--text-muted);word-break:break-all;">${cafaUrl}</div>
+              <div style="font-family:ui-monospace,SFMono-Regular,monospace;font-size:11.5px;color:var(--text-muted);word-break:break-all;">${esc(cafaUrl)}</div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px;">
-                <a class="btn-glass primary" style="text-decoration:none;font-size:12px;" href="${cafaUrl}" target="_blank" rel="noopener noreferrer">${esc(t('於新分頁開啟中央美院高清拓片 ↗', 'Open CAFA High-Res Rubbing in New Tab ↗'))}</a>
+                <a class="btn-glass primary" style="text-decoration:none;font-size:12px;" href="${esc(cafaUrl)}" target="_blank" rel="noopener noreferrer">${esc(t('於新分頁開啟中央美院高清拓片 ↗', 'Open CAFA High-Res Rubbing in New Tab ↗'))}</a>
               </div>
             </div>`;
         }
@@ -6547,11 +6564,20 @@
     loadLocalRubbing: function (inputEl) {
       const file = inputEl && inputEl.files && inputEl.files[0];
       const body = document.getElementById('jyg-rubbing-body');
-      if (!file || !body) return;
+      if (!file || !body || (file.type && !file.type.startsWith('image/'))) return;
       const url = URL.createObjectURL(file);
       STATE._rubbingZoom = 100;
       body.dataset.inited = '1';
-      body.innerHTML = `<div class="rubbing-viewport"><img id="jyg-rubbing-img" src="${url}" alt="居庸關雲台券洞六種文字石刻（東側石壁）高清拓片" style="width:100%;" /></div>`;
+      body.textContent = '';
+      const vp = document.createElement('div');
+      vp.className = 'rubbing-viewport';
+      const img = document.createElement('img');
+      img.id = 'jyg-rubbing-img';
+      img.src = url;
+      img.alt = '居庸關雲台券洞六種文字石刻（東側石壁）高清拓片';
+      img.style.width = '100%';
+      vp.appendChild(img);
+      body.appendChild(vp);
       ['jyg-zoom-out', 'jyg-zoom-reset', 'jyg-zoom-in'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.style.display = '';
