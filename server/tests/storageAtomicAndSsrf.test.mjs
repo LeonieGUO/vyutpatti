@@ -150,6 +150,10 @@ test('createSecurityHeadersMiddleware and createSlidingWindowRateLimiter enforce
     assert.equal(r1.headers.get('x-frame-options'), 'SAMEORIGIN');
     assert.equal(r1.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
     assert.equal(r1.headers.get('x-permitted-cross-domain-policies'), 'none');
+    const csp = r1.headers.get('content-security-policy') || '';
+    assert.ok(csp.includes("default-src 'self'"), 'Should emit default-src self CSP');
+    assert.ok(csp.includes("object-src 'none'"), 'Should disallow object embeds in CSP');
+    assert.ok(csp.includes("frame-ancestors 'self'"), 'Should protect against clickjacking in CSP');
 
     const r2 = await fetch(`http://127.0.0.1:${port}/api/expensive`);
     assert.equal(r2.status, 200);
