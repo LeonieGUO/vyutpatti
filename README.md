@@ -163,7 +163,7 @@ Vyutpatti runs natively on **macOS, Windows (10/11), and Linux** with zero nativ
 
 ### Prerequisites
 - **Node.js `>= 22.13`** (LTS or Node 24+) — provides built-in `node:sqlite` + FTS5 (no C++ compiler or `node-gyp` needed).
-- **Python 3** *(optional)* — only needed for local transliteration helpers, `Vyutpatti-Tangut-OCR v4.6` / Dual-Engine Collation ONNX runtime, or local MLX/dictionary scripts.
+- **Python 3** *(optional)* — only needed for local transliteration helpers, `Vyutpatti-Tangut-OCR v4.7` / Dual-Engine Collation ONNX runtime, or local MLX/dictionary scripts.
 
 ### Local Setup
 ```bash
@@ -256,7 +256,7 @@ Standalone Apache-2.0 repository: **[github.com/LeonieGUO/vyutpatti-tangut](http
 | **Held-Out Buddhist Lexicon v2.3 (60) &amp; Verb Morphology v3.2 (40)** | 52.65% / 58.53% (`55.59%`) | **61.63% / 61.25% (`61.44%`, +5.85)** | 61.28% / **61.25%** (`61.27%`) |
 
 <details>
-<summary>Local &amp; CLI commands: <code>Vyutpatti-Tangut-4B v3.0</code>, <code>tangut-glosser</code> V3/V4 (MLX QLoRA) &amp; <code>Vyutpatti-Tangut-OCR v4.6</code> / Dual-Engine Collation</summary>
+<summary>Local &amp; CLI commands: <code>Vyutpatti-Tangut-4B v3.0</code>, <code>tangut-glosser</code> V3/V4 (MLX QLoRA) &amp; <code>Vyutpatti-Tangut-OCR v4.7</code> / Dual-Engine Collation</summary>
 
 **Local `tangut-glosser` V3/V4 (Apple Silicon MLX, ~20 min swap-free on 16 GB M4):**
 ```bash
@@ -531,12 +531,12 @@ vyutpatti/
 | 舊版 32×32 正向拉伸模板（3 留一字體） | 26.3% | 53.8% | 68.8% |
 | **Vyutpatti `v2` Inverse-NLN＋中軸骨架（四模態＋RRF）** | **50.0%** | **81.3%** | **93.8%** |
 
-### 2. 純自研西夏文 OCR 套件（`Vyutpatti-Tangut-OCR v4.6`）與旗艦 `DocVLM-7B-v3`
-獨立 MIT 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **純 CPU INT8 ONNX 權重（~263.5 MB，~0.29 秒冷啟動）**：**[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)** · **整頁 GPU DocVLM-7B**：**[XiajieGuo/vyutpatti-tangut-docvlm-7b-v3](https://huggingface.co/XiajieGuo/vyutpatti-tangut-docvlm-7b-v3)**。100% 從零訓練、零第三方西夏文 OCR 依賴，**v4.6** 採用 **CTC 字首脈衝相位校準**三分支雙文字三級級聯架構：升級豎排歷史刻本與細筆寫本 **`Line-Historical-V-v4.6`** 與橫排西里爾／彎引號／空格保留 **`Line-H-v4.6`**（17,346 詞表、`zzz_typeset` 西夏 **`100.00%`** / 漢文 **`96.70%`**），徹底釋放 **`Glyph-v4.2`**（`T=0.90`）與 **`HanGlyph-v4.3`**（`98.64%` 真實 MTHv2 Top-1）單字精校威力，並搭配新版古今漢語 5-gram LM 與 **`Line-v3.3`**（7 模態零退化），於 Vyutpatti 標註工作台與「圖版對校」內建**雙引擎西夏文機器校勘台**（`Vyutpatti v4.6 × tangut-mixocr`）：
+### 2. 純自研西夏文 OCR 套件（`Vyutpatti-Tangut-OCR v4.7`）與旗艦 `DocVLM-7B-v3`
+獨立 MIT 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **純 CPU INT8 ONNX 權重（~314.5 MB，~0.35 秒冷啟動）**：**[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)** · **整頁 GPU DocVLM-7B**：**[XiajieGuo/vyutpatti-tangut-docvlm-7b-v3](https://huggingface.co/XiajieGuo/vyutpatti-tangut-docvlm-7b-v3)**。100% 從零訓練、零第三方西夏文 OCR 依賴，**v4.7** 採用**無幀移字級弱列專家融合**三級級聯架構與同形字語境校準：升級 17,913 詞表豎排歷史刻本 **`Line-Historical-V-v4.7`**＋弱列細筆寫本復讀 **`Line-Manuscript-V-v4.7`**＋學術檢索橫排 **`Line-H-v4.7`**（補齊 `/`、`①–⑩`、`·`、`□`、`○` 與西里爾／拉丁分離，`zzz_typeset` 全 1,085 行 CER **`3.52%`** / 整行精確 **`82.58%`**），搭配類別平衡 **`HanGlyph-v4.4`**（11,700 刻本漢字，真實 MTHv2 Top-1 **`99.12%`**）、**`Glyph-v4.2`**（`T=0.90`）、古今漢語 5-gram LM 與 **`Line-v3.3`**（7 模態零退化），於 Vyutpatti 標註工作台與「圖版對校」內建**雙引擎西夏文機器校勘台**（`Vyutpatti v4.7 × tangut-mixocr`）：
 
 | 純自研模組／功能 | 規格與留出盲測集 | 實測結果 |
 | --- | --- | ---: |
-| **`Vyutpatti-Line-Historical-V-v4.6` + `Line-H-v4.6` + `HanGlyph-v4.3`**（48.7 + 45.9 + 36.8 MB INT8 ONNX + 4.3 MB 古今漢語 5-gram LM） | 嚴格零洩漏 `FlagRain/TangutOCR-Bench` 相位校準三分支雙文字三級級聯（6,176 西夏＋10,700+ 漢字＋西里爾） | **豎排西夏宏平均 `93.66%`（+51.27 pts）** · **漢文合併 `89.13%`（+49.29 pts）** · **總 CER `8.15%`** · **整行完全一致 `56.77%`** · **`zzz_typeset 100.0%/96.70%` / `jinglu 98.06%` / `zzz_wb 96.64%` / `jingang 96.36%` / `luo_glossary 95.24%/81.40%` / `suijin741 86.39%`** · **邊框誤報 `0.00%`** |
+| **`Vyutpatti-Line-Historical-V-v4.7` + `Line-Manuscript-V-v4.7` + `Line-H-v4.7` + `HanGlyph-v4.4`**（49.2 + 48.7 + 45.9 + 38.5 MB INT8 ONNX + 4.3 MB 古今漢語 5-gram LM） | `FlagRain/TangutOCR-Bench` **全集 8,675 行**無幀移字級專家融合三級級聯（6,176 西夏＋11,700 刻本漢字＋西里爾＋檢索符號） | **全集 8,675 行總 CER `10.20%`**（`-3.40 pts` vs v4.6） · **整行完全一致 `70.21%`** · **豎排西夏宏平均 `92.57%`** · **合併漢字 `82.77%`** · **`zzz_typeset 3.52% CER (82.6% 精確)` / `jinglu 97.86%` / `jingang 96.63%` / `zzz_wb 90.36%夏 73.94%漢` / `luo_glossary 92.41%夏 72.32%漢` / `gaowang 88.95%` / `suijin741 87.05%`** · **邊框誤報 `0.00%`** |
 | **`Vyutpatti-Glyph-v4.2`**（73.5 MB INT8 ONNX，6,176 字＋402 IDS，12.8k 真實 12 世紀西夏雕版實訓） | 未見 12 世紀雕版葉（1,355 字）· 盲測 `Tang. 5116`（848 字，純視覺 CPU） | **未見雕版 `93.58%` Top-1 / `99.41%` Top-24** · **盲測 `Tang. 5116` `60.73%` Top-1 / `89.27%` Top-24** |
 | **`Vyutpatti-Line-v3.3`**（19.5 MB INT8 ONNX，7 模態 Real-PDF SVTR-CTC） | 學術論文 PDF 與抗框線負樣本拒識（CPU 8–32 ms） | **韻部 0.00% / IAST 0.06% / IPA 1.08% CER** · **負樣本誤報 0.42%** |
 | **`Vyutpatti-BiLM-v4`**（26.9 MB CPU：6 層 13.08M INT8＋5-gram，65.2 萬字零洩漏語料） | 驗證困惑度與原生殘字 `□` 補全 | **PPL `35.07`**（原 `40.18`）· **三級級聯＋雙輪完形重排** |
@@ -555,7 +555,7 @@ vyutpatti/
 | **佛教詞庫 v2.3（60）／動詞形態 v3.2（40）留出集** | 52.65% / 58.53%（`55.59%`） | **61.63% / 61.25%（`61.44%`，+5.85）** | 61.28% / **61.25%**（`61.27%`） |
 
 <details>
-<summary>展開本機與 CLI 指令：<code>Vyutpatti-Tangut-4B v3.0</code>、<code>tangut-glosser</code> V3/V4（MLX QLoRA）與 <code>Vyutpatti-Tangut-OCR v4.6</code>／雙引擎機器校勘</summary>
+<summary>展開本機與 CLI 指令：<code>Vyutpatti-Tangut-4B v3.0</code>、<code>tangut-glosser</code> V3/V4（MLX QLoRA）與 <code>Vyutpatti-Tangut-OCR v4.7</code>／雙引擎機器校勘</summary>
 
 **本機 `tangut-glosser` V3/V4（16 GB Apple M4 約 20 分鐘，零記憶體置換）：**
 ```bash
