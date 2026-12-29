@@ -1,4 +1,5 @@
 import { normalizeAsciiPhon, normalizeChineseQuery } from './tangutBuddhistLexicon';
+import { webdataUrl } from '../generated/projectStats';
 
 export type VerbVolitionality = 'autonomous' | 'heteronomous' | 'both';
 export type VerbTransitivity = 'vt' | 'vdt' | 'vi' | 'vi/vt' | 'aux';
@@ -214,7 +215,7 @@ export function loadTangutVerbDict(): Promise<TangutVerbStore | null> {
   if (cachedPromise) return cachedPromise;
   cachedPromise = (async () => {
     try {
-      const res = await fetch('/webdata/tangut_verb_dictionary.json?v=20261229b');
+      const res = await fetch(webdataUrl('tangut_verb_dictionary.json'));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = (await res.json()) as TangutVerbDictPayload;
       const entries = Array.isArray(payload.entries) ? payload.entries : [];

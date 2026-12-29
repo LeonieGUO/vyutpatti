@@ -14,6 +14,18 @@ RUN npm --prefix client ci && npm --prefix server ci
 
 COPY client ./client
 COPY server ./server
+# Copy only the shared desktop webdata subset from docs/webdata (single source of truth)
+COPY docs/webdata/project_stats.json \
+     docs/webdata/tangut_buddhist_fewshot_bank.json \
+     docs/webdata/tangut_buddhist_lexicon.json \
+     docs/webdata/tangut_cangjie.json.gz \
+     docs/webdata/tangut_chars.json \
+     docs/webdata/tangut_philology_ext.json.gz \
+     docs/webdata/tangut_verb_dictionary.json \
+     docs/webdata/wenhai_index.json \
+     ./docs/webdata/
+COPY docs/webdata/mkpoli ./docs/webdata/mkpoli
+COPY docs/webdata/vyutpatti-shapes ./docs/webdata/vyutpatti-shapes
 RUN npm --prefix client run build && npm --prefix server run build
 
 # Stage 2: Minimal Production Runtime

@@ -54,6 +54,8 @@ export interface ShapeHit {
   block?: number;
 }
 
+import { webdataUrl } from '../generated/projectStats';
+
 export interface TangutCharMeta {
   char: string;
   lfw: string;
@@ -289,13 +291,13 @@ export const loadShapeFaceBytes = (file: string): Promise<Uint8Array> =>
 
 export const loadStrokeCounts = (): Promise<Map<string, number>> =>
   once('mkpoli:strokes', async () => {
-    const data = await readGzJson<{ values: Record<string, number> }>('/webdata/mkpoli/tangut-strokes.json.gz');
+    const data = await readGzJson<{ values: Record<string, number> }>(webdataUrl('mkpoli/tangut-strokes.json.gz'));
     return new Map<string, number>(Object.entries(data.values || {}));
   });
 
 export const loadTangutCharMeta = (): Promise<Map<string, TangutCharMeta>> =>
   once('mkpoli:charMeta', async () => {
-    const res = await fetch('/webdata/tangut_chars.json');
+    const res = await fetch(webdataUrl('tangut_chars.json'));
     if (!res.ok) return new Map();
     const rows = (await res.json()) as [string, string, string, string, string, string, string, string, string][];
     const map = new Map<string, TangutCharMeta>();
@@ -317,7 +319,7 @@ export const loadTangutCharMeta = (): Promise<Map<string, TangutCharMeta>> =>
 
 export const loadWenhaiChains = (): Promise<WenhaiChainsIndex> =>
   once('mkpoli:wenhai', async () => {
-    const doc = await readGzJson<WenhaiDoc>('/webdata/mkpoli/tangut-wenhai.json.gz');
+    const doc = await readGzJson<WenhaiDoc>(webdataUrl('mkpoli/tangut-wenhai.json.gz'));
     return indexWenhai(doc);
   });
 
@@ -329,10 +331,10 @@ export const loadRhymesBundle = (): Promise<{
 }> =>
   once('mkpoli:rhymesBundle', async () => {
     const [rhymes, gongDoc, chineseDoc, tibetanDoc] = await Promise.all([
-      readGzJson<RhymesDoc>('/webdata/mkpoli/tangut-rhymes.json.gz'),
-      readGzJson<{ values: Record<string, string> }>('/webdata/mkpoli/tangut-gong-rhymes.json').catch(() => ({ values: {} })),
-      readGzJson<{ rhymes: Record<string, [string, string?][]> }>('/webdata/mkpoli/tangut-chinese-rhymes.json').catch(() => ({ rhymes: {} })),
-      readGzJson<{ cells: Record<string, Record<string, [string, string][]>> }>('/webdata/mkpoli/tangut-tibetan-rhymes.json').catch(() => ({ cells: {} })),
+      readGzJson<RhymesDoc>(webdataUrl('mkpoli/tangut-rhymes.json.gz')),
+      readGzJson<{ values: Record<string, string> }>(webdataUrl('mkpoli/tangut-gong-rhymes.json')).catch(() => ({ values: {} })),
+      readGzJson<{ rhymes: Record<string, [string, string?][]> }>(webdataUrl('mkpoli/tangut-chinese-rhymes.json')).catch(() => ({ rhymes: {} })),
+      readGzJson<{ cells: Record<string, Record<string, [string, string][]>> }>(webdataUrl('mkpoli/tangut-tibetan-rhymes.json')).catch(() => ({ cells: {} })),
     ]);
     return {
       rhymes,

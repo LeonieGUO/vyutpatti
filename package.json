@@ -6,8 +6,10 @@
   "description": "Vyutpatti — Open-Source Digital Philology Workbench for Tangut (Xixia) Studies & Linguistics",
   "scripts": {
     "dev": "concurrently -k -n server,client -c cyan,magenta \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
-    "build": "npm --prefix client run build && npm --prefix server run build",
+    "build": "npm run sync-stats && npm --prefix client run build && npm --prefix server run build",
     "start": "npm --prefix server run start",
+    "sync-stats": "node scripts/sync_project_stats.mjs",
+    "check-stats": "node scripts/sync_project_stats.mjs --check",
     "download-dicts": "node scripts/download_dict_data.mjs"
   },
   "devDependencies": {

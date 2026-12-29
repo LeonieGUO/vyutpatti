@@ -1,3 +1,5 @@
+import { webdataUrl } from '../generated/projectStats';
+
 export interface WenhaiRhyme {
   id: string;
   num: number;
@@ -153,7 +155,7 @@ export function getWenhaiStoreSync(): WenhaiStore | null {
 export async function loadWenhaiStore(): Promise<WenhaiStore> {
   if (cachedStore) return cachedStore;
   if (!cachedPromise) {
-    cachedPromise = fetch('/webdata/wenhai_index.json')
+    cachedPromise = fetch(webdataUrl('wenhai_index.json'))
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json() as Promise<RawWenhaiPayload>;
