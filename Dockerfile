@@ -14,6 +14,7 @@ RUN npm --prefix client ci && npm --prefix server ci
 
 COPY client ./client
 COPY server ./server
+COPY shared ./shared
 # Copy only the shared desktop webdata subset from docs/webdata (single source of truth)
 COPY docs/webdata/project_stats.json \
      docs/webdata/tangut_buddhist_fewshot_bank.json \
