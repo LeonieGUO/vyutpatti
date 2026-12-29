@@ -9,7 +9,7 @@ import { parseBilingualMarkdown, splitTextIntoSections } from '../bilingualParse
 import { flushStudyTimeStore, getStudyTimeSummary, recordStudyTimeHeartbeat, resetStudyTimeStore } from '../studyTimeService.js';
 import { getLibraryCompositionSummary } from '../libraryMeterService.js';
 import { applyAppUpdate, checkAppUpdate } from '../appUpdateService.js';
-import { buildLibraryBackupZip } from '../backupService.js';
+import { buildLibraryBackupZip, restoreLibraryBackupZip } from '../backupService.js';
 import { getCachedDwBlogs, syncDwBlogs } from '../dwBlogsService.js';
 import { inspectPdfBuffer, slicePdfToBase64 } from '../geminiService.js';
 import { getTangutGrammarRuleCount, listGlossCorpus } from '../grammarKbService.js';
@@ -485,6 +485,27 @@ export function createSystemAndSettingsRouter(ctx: RouteContext): Router {
       });
     }
   });
+
+  router.post(
+    '/api/storage/restore-snapshot',
+    ctx.requireLocalHostAdmin,
+    ctx.upload.single('file'),
+    (req, res) => {
+      try {
+        if (!req.file?.buffer) {
+          res.status(400).json({ error: '請先選擇 Vyutpatti 書庫備份檔（.zip）。' });
+          return;
+        }
+        const dryRun = req.query.dryRun === '1' || req.query.dryRun === 'true';
+        const result = restoreLibraryBackupZip(req.file.buffer, undefined, { dryRun });
+        res.json(result);
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : '還原書庫備份失敗。',
+        });
+      }
+    },
+  );
 
   router.post('/api/storage/purge-completed-pdfs', (_req, res) => {
     const docs = listDocuments();
