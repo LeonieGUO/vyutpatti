@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, FileImage, ScrollText } from 'lucide-react';
 import type { LiFanwenOcrEntry } from '../../types';
 import type { WenhaiEntry } from '../../utils/wenhaiIndex';
 import { TangutSpeakButton } from '../TangutSpeakButton';
+import { CopyCitationButton } from '../CopyCitationButton';
 import { DictExampleItem } from './DictExampleItem';
 import type { ActiveScanState } from './lexiconShared';
 
@@ -71,15 +72,25 @@ export function LiFanwenOcrCard({
             </span>
           )}
           <span
-            className="px-1.5 py-0.5 rounded font-mono text-[10px]"
-            style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-muted)' }}
-            title="由本地自動更新之 FlagRain tangut-mixocr ONNX 引擎辨識"
+            className="px-1.5 py-0.5 rounded font-mono text-[10px] font-medium"
+            style={{
+              backgroundColor: 'var(--status-warn-bg)',
+              color: 'var(--status-warn-fg)',
+              border: '1px solid var(--status-warn-border)',
+            }}
+            title="機器 OCR 辨識文本（未經逐條人工校對；請以原書頁碼為準）"
           >
-            FlagRain {li.ocrModel || 'mixocr-v4.9'}
+            Machine · {li.ocrModel || 'mixocr-v4.9'}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <CopyCitationButton
+            kind="li"
+            headword={li.headword}
+            entryId={li.liNumber ? `L${li.liNumber}` : li.headword}
+            page={li.pageId || ''}
+          />
           {wenhaiEntry && onOpenWenhai && (
             <button
               type="button"

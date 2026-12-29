@@ -1,5 +1,5 @@
 /* Vyutpatti Online Workbench — Offline Cache Service Worker */
-const SHELL_CACHE = 'vyutpatti-shell-v2';
+const SHELL_CACHE = 'vyutpatti-shell-v3';
 const DATA_CACHE = 'vyutpatti-webdata-v1';
 const MAX_DATA_ENTRIES = 320;
 
@@ -9,6 +9,7 @@ const CORE_SHELL_ASSETS = [
   './styles.css',
   './app.js',
   './tangut-lexicon-core.js',
+  './vyutpatti-citation.js',
   './tangut-synth.js',
   './manifest.webmanifest',
 ];

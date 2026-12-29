@@ -1,11 +1,16 @@
 #!/usr/bin/env node
 /**
- * Download complete pre-built Tangut dictionary databases for Vyutpatti
+ * Download the pre-built Tangut dictionary text index database for Vyutpatti
  * directly from GitHub Releases (`dict-data-v1`) into `~/.vyutpatti-dictionaries/`.
+ *
+ * Copyright & Scan Pack Policy:
+ *   Scanned dictionary page databases (`han_xiaomang_pages.sqlite` and
+ *   `li_fanwen_pages.sqlite`) are NOT distributed by Vyutpatti. Users who own
+ *   legally acquired copies may supply/import their own local SQLite scan packs
+ *   into `~/.vyutpatti-dictionaries/` (or via Settings -> Storage).
  *
  * Usage:
  *   npm run download-dicts
- *   npm run download-dicts -- --text-only
  *   npm run download-dicts -- --force
  */
 import * as fs from 'node:fs';
@@ -28,28 +33,11 @@ const ASSETS = [
     targetFile: 'tangut_dict_text.sqlite',
     gzipped: true,
     required: true,
-    label: 'Han Xiaomang + Li Fanwen OCR text, radicals & 22,714 pre-glossed examples (~38 MB gz)',
-  },
-  {
-    id: 'li_pages',
-    assetName: 'li_fanwen_pages.sqlite',
-    targetFile: 'li_fanwen_pages.sqlite',
-    gzipped: false,
-    required: false,
-    label: 'Li Fanwen Jianming Xia-Han Zidian original scanned pages (730 pages, ~137 MB)',
-  },
-  {
-    id: 'han_pages',
-    assetName: 'han_xiaomang_pages.sqlite',
-    targetFile: 'han_xiaomang_pages.sqlite',
-    gzipped: false,
-    required: false,
-    label: 'Han Xiaomang Xixiawen Cidian original scanned pages (4,872 pages, ~388 MB)',
+    label: 'Structured Tangut lexicon text index, radicals & automated pre-gloss drafts (~38 MB gz)',
   },
 ];
 
 const args = process.argv.slice(2);
-const textOnly = args.includes('--text-only');
 const force = args.includes('--force');
 const dirIdx = args.indexOf('--dir');
 const targetDir =
@@ -59,10 +47,10 @@ const targetDir =
 
 fs.mkdirSync(targetDir, { recursive: true });
 
-console.log(`📚 Vyutpatti Tangut Dictionary Pack Installer`);
+console.log(`📚 Vyutpatti Tangut Dictionary Text Index Installer`);
 console.log(`   Source : ${DEFAULT_BASE_URL}`);
 console.log(`   Target : ${targetDir}`);
-console.log(`   Mode   : ${textOnly ? 'text-only (fast)' : 'full (text + all original scanned pages)'}\n`);
+console.log(`   Scans  : User-supplied / local import only (not distributed via GitHub Releases)\n`);
 
 async function downloadAsset(asset) {
   const finalPath = path.join(targetDir, asset.targetFile);
@@ -77,7 +65,7 @@ async function downloadAsset(asset) {
 
   const res = await fetch(url, {
     redirect: 'follow',
-    headers: { 'User-Agent': 'Vyutpatti-DictInstaller/1.46' },
+    headers: { 'User-Agent': 'Vyutpatti-DictInstaller/1.55' },
   });
   if (!res.ok || !res.body) {
     throw new Error(`HTTP ${res.status} while downloading ${url}`);
@@ -131,11 +119,11 @@ async function downloadAsset(asset) {
 }
 
 async function main() {
-  const list = textOnly ? ASSETS.filter((a) => a.required) : ASSETS;
-  for (const asset of list) {
+  for (const asset of ASSETS) {
     await downloadAsset(asset);
   }
-  console.log('🎉 All Tangut dictionary databases are ready! Launch Vyutpatti with `npm start`.');
+  console.log('🎉 Tangut dictionary text index is ready! Launch Vyutpatti with `npm start`.');
+  console.log('ℹ️  Optional scanned pages: place or import your own local `han_xiaomang_pages.sqlite` / `li_fanwen_pages.sqlite` via Settings -> Storage.');
 }
 
 main().catch((err) => {

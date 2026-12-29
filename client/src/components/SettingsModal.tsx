@@ -35,6 +35,7 @@ import {
   updateSettings,
 } from '../api';
 import { useModalEscape } from '../hooks/useModalEscape';
+import { SettingsScanImportCard } from './settings/SettingsScanImportCard';
 import { useI18n } from '../i18n';
 import { useConfirm } from './ConfirmDialog';
 import { tangutSynth } from '../utils/tangutSynth';
@@ -1486,6 +1487,8 @@ export function SettingsModal({
                     }}
                   />
                 </div>
+
+                <SettingsScanImportCard />
 
                 {storageInfo.completedPdfCount > 0 && (
                   <button

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, Loader2, Pencil, Save, Sparkles } from 'lucide-react';
+import { classifyExampleProvenance } from '../../../../shared/provenanceAndCitation';
 import { updateGlossCorpusEntryApi } from '../../api';
 import type { TangutDictEntryExample, TangutDictSense } from '../../types';
 import { classifyTangutCorpusTier } from '../../utils/tangutCorpusTier';
@@ -57,14 +58,37 @@ export function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: D
     }
   };
 
-  const statusBadge =
-    effectiveStatus === 'verified'
-      ? { label: '已審定 Verified', bg: 'var(--status-verified-bg)', color: 'var(--status-verified-fg)' }
-      : effectiveStatus === 'imported'
-        ? { label: '文獻摘錄 Imported', bg: 'var(--status-info-bg)', color: 'var(--status-info-fg)' }
-        : effectiveMarkdown
-          ? { label: '詞典預標註 Draft', bg: 'var(--status-warn-bg)', color: 'var(--status-warn-fg)' }
-          : null;
+  const provenance = effectiveMarkdown
+    ? classifyExampleProvenance({
+        status: effectiveStatus,
+        model: effectiveStatus === 'draft' || !effectiveStatus ? 'V4 MLX' : undefined,
+        hasScholarCitation: Boolean(ex.citation),
+        isMachineGenerated: !effectiveStatus || effectiveStatus === 'draft',
+      })
+    : null;
+
+  const statusBadge = provenance
+    ? provenance.tier === 'verified'
+      ? {
+          label: provenance.labelZh,
+          tooltip: provenance.tooltipZh,
+          bg: 'var(--status-verified-bg)',
+          color: 'var(--status-verified-fg)',
+        }
+      : provenance.tier === 'scholar-cited'
+        ? {
+            label: provenance.labelZh,
+            tooltip: provenance.tooltipZh,
+            bg: 'var(--status-info-bg)',
+            color: 'var(--status-info-fg)',
+          }
+        : {
+            label: provenance.labelZh,
+            tooltip: provenance.tooltipZh,
+            bg: 'var(--status-warn-bg)',
+            color: 'var(--status-warn-fg)',
+          }
+    : null;
 
   return (
     <div
@@ -82,6 +106,7 @@ export function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: D
                 <span
                   className="px-1.5 py-0.5 rounded font-medium"
                   style={{ backgroundColor: statusBadge.bg, color: statusBadge.color }}
+                  title={statusBadge.tooltip}
                 >
                   {statusBadge.label}
                 </span>

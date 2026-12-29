@@ -35,6 +35,7 @@ import {
 } from '../utils/tangutBuddhistLexicon';
 import { clearRecentLookups, loadRecentLookups, pushRecentLookup } from '../utils/recentLookups';
 import { TangutSpeakButton } from './TangutSpeakButton';
+import { CopyCitationButton } from './CopyCitationButton';
 
 interface TangutBuddhistLexiconPanelProps {
   store: TangutBuddhistStore | null;
@@ -250,6 +251,12 @@ export function TangutBuddhistEntryCard({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          <CopyCitationButton
+            kind="buddhist"
+            headword={entry.t}
+            datasetVersion={store?.meta.version ? `v${store.meta.version}` : undefined}
+            compact
+          />
           {store?.privateOverlay && !compact && (
             <button
               type="button"
