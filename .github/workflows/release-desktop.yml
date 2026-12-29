@@ -48,7 +48,7 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
-          npm --prefix desktop install
+          npm --prefix desktop ci
           npm --prefix desktop run ${{ matrix.script }}
 
       - name: Upload installer artifact

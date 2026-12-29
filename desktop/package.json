@@ -19,7 +19,9 @@
   "build": {
     "appId": "org.vyutpatti.workbench",
     "productName": "Vyutpatti",
+    "icon": "build/icon.png",
     "directories": {
+      "buildResources": "build",
       "output": "release"
     },
     "files": [
@@ -46,6 +48,10 @@
       {
         "from": "../client/dist",
         "to": "app/client/dist"
+      },
+      {
+        "from": "../docs/webdata/font_maps.json",
+        "to": "app/docs/webdata/font_maps.json"
       },
       {
         "from": "../package.json",

@@ -191,10 +191,24 @@ async function main() {
       returnByValue: true,
     });
     const st = JSON.parse(bodyCheck.result?.value || '{}');
+
+    // Click through Converter & Catalog tabs to verify subpath JSON fetching
+    await cdp.send('Runtime.evaluate', {
+      expression: `document.querySelector('[data-static-tab="converter"]')?.click();`,
+    });
+    await new Promise((r) => setTimeout(r, 900));
+    await cdp.send('Runtime.evaluate', {
+      expression: `document.querySelector('[data-static-tab="catalog"]')?.click();`,
+    });
+    await new Promise((r) => setTimeout(r, 1100));
+    const catCheck = await cdp.send('Runtime.evaluate', {
+      expression: `document.body.innerText.includes('ТК106') || document.body.innerText.includes('TK106')`,
+      returnByValue: true,
+    });
     cdp.close();
 
-    if (!st.hasTitle || !st.hasBuddhist || st.textLen < 200) {
-      throw new Error(`Static React workbench failed to hydrate under ${MOUNT_PREFIX}: ${JSON.stringify(st)}`);
+    if (!st.hasTitle || !st.hasBuddhist || st.textLen < 200 || !catCheck.result?.value) {
+      throw new Error(`Static React workbench failed to hydrate under ${MOUNT_PREFIX}: ${JSON.stringify({ ...st, catalogOk: catCheck.result?.value })}`);
     }
     if (failed404s.length > 0) {
       throw new Error(`Subpath 404s detected (likely root-anchored /webdata or /fonts URLs): ${failed404s.join(', ')}`);
