@@ -121,10 +121,10 @@ const CYR_TO_LAT: Record<string, string> = {
   'Ⅵ': 'VI', 'Ⅶ': 'VII', 'Ⅷ': 'VIII', 'Ⅸ': 'IX', 'Ⅹ': 'X',
 };
 
-function normalizeCatalogQuery(raw: string): string {
+export function normalizeCatalogQuery(raw: string): string {
   const s = String(raw || '')
-    .replace(/Инв\.?\s*(?:No\.?|№)?/gi, 'Inv.No.')
-    .replace(/(?:ТАНГ|Танг)\.?\s*/gi, 'Tang.')
+    .replace(/(?:Инв|Inv)\.?\s*(?:No\.?|№)?\s*/gi, 'Inv.No.')
+    .replace(/(?:ТАНГ|Танг|Tang)\.?\s*(?=\d)/gi, 'Tang.')
     .replace(/特藏號?\s*/g, 'Tang.')
     .replace(/西田(?:錄|录|號|号)?\s*/g, 'Nishida ')
     .replace(/Дх/g, 'Dx')
