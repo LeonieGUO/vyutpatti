@@ -18,6 +18,7 @@ import {
 } from './storage.js';
 import { getStyleGuidePromptBlock } from './styleGuideService.js';
 import { execNeedsShell, findExecutable } from './platformUtils.js';
+import { shellQuote, validateAccountEmail, validateGcpProjectId } from './security.js';
 import { sanitizeThinkingLevelForModel } from './thinkingRouter.js';
 import type {
   BridgeTaskRecord,
@@ -212,6 +213,50 @@ export function getGeminiAccountStatus(forceRefresh = false): GeminiAccountStatu
 }
 
 /**
+ * Builds a POSIX-safe shell command string for interactive OAuth login in Terminal,
+ * validating user inputs and single-quoting every interpolated token so zero shell
+ * expansion (`$()`, backticks, `;`, quotes, backslashes) is possible.
+ */
+export function buildGeminiLoginShellCommand(opts: {
+  provider?: 'gemini-cli' | 'agy-cli';
+  email?: string;
+  gcpProjectId?: string;
+  agyCliPath?: string | null;
+  geminiCliPath?: string | null;
+}): string {
+  const safeEmail = validateAccountEmail(opts.email);
+  const safeProject = validateGcpProjectId(opts.gcpProjectId);
+  const provider = opts.provider || 'agy-cli';
+
+  if (provider === 'agy-cli' && opts.agyCliPath) {
+    return [
+      'clear',
+      `printf '%s\\n' ${shellQuote('=== Vyutpatti · 連結 Google Antigravity / Gemini 4 帳號（$0 API 計費）===')}`,
+      safeEmail
+        ? `printf '%s\\n' ${shellQuote(`請在瀏覽器選擇您的 Google 帳號：${safeEmail}`)}`
+        : `printf '%s\\n' ${shellQuote('請在瀏覽器完成 Google 帳號授權')}`,
+      "printf '\\n'",
+      `${shellQuote(opts.agyCliPath)} login`,
+    ].join('; ');
+  }
+
+  if (opts.geminiCliPath) {
+    return [
+      'clear',
+      `printf '%s\\n' ${shellQuote('=== Vyutpatti · Gemini CLI (GCP Enterprise) 登入 ===')}`,
+      safeEmail ? `printf '%s\\n' ${shellQuote(`請在瀏覽器選擇：${safeEmail}`)}` : '',
+      'unset GEMINI_API_KEY GOOGLE_API_KEY',
+      safeProject ? `export GOOGLE_CLOUD_PROJECT=${shellQuote(safeProject)}` : '',
+      shellQuote(opts.geminiCliPath),
+    ]
+      .filter(Boolean)
+      .join('; ');
+  }
+
+  return `printf '%s\\n' ${shellQuote('本機尚未偵測到 Antigravity CLI (agy)，請先安裝 Google Antigravity（https://antigravity.google）。')}`;
+}
+
+/**
  * Saves preferred Google account email locally (settings.json) and launches the official
  * Google OAuth login flow in macOS Terminal so the user signs in directly with their own
  * Google / Gemini account (e.g. university/personal Google Workspace account).
@@ -220,7 +265,7 @@ export function launchGeminiAccountLogin(params: {
   email?: string;
   provider?: 'gemini-cli' | 'agy-cli';
 }): { launched: boolean; command: string; message: string; status: GeminiAccountStatus } {
-  const email = params.email?.trim() || '';
+  const email = validateAccountEmail(params.email);
   if (email) {
     saveSettings({ geminiAccountEmail: email, preferGeminiAccountCli: true });
   }
@@ -228,44 +273,42 @@ export function launchGeminiAccountLogin(params: {
   const provider = params.provider || 'agy-cli';
   const geminiCliPath = findGeminiCliPath();
   const agyCliPath = findAgyCliPath();
-
-  let shellCmd = '';
   if (provider === 'agy-cli' && agyCliPath) {
     cachedAgyUsage = null;
-    shellCmd = [
-      'clear',
-      'echo "=== Vyutpatti · 連結 Google Antigravity / Gemini 4 帳號（$0 API 計費）==="',
-      email ? `echo "請在瀏覽器選擇您的 Google 帳號：${email}"` : 'echo "請在瀏覽器完成 Google 帳號授權"',
-      'echo ""',
-      `"${agyCliPath}" login`,
-    ].join('; ');
-  } else if (geminiCliPath) {
-    const gcpProject = getSettings().gcpProjectId?.trim() || process.env.GOOGLE_CLOUD_PROJECT?.trim() || '';
-    shellCmd = [
-      'clear',
-      'echo "=== Vyutpatti · Gemini CLI (GCP Enterprise) 登入 ==="',
-      email ? `echo "請在瀏覽器選擇：${email}"` : '',
-      'unset GEMINI_API_KEY GOOGLE_API_KEY',
-      gcpProject ? `export GOOGLE_CLOUD_PROJECT="${gcpProject}"` : '',
-      `"${geminiCliPath}"`,
-    ]
-      .filter(Boolean)
-      .join('; ');
-  } else {
-    shellCmd =
-      'echo "本機尚未偵測到 Antigravity CLI (agy)，請先安裝 Google Antigravity（https://antigravity.google）。"';
   }
+
+  const rawGcpProject =
+    getSettings().gcpProjectId?.trim() || process.env.GOOGLE_CLOUD_PROJECT?.trim() || '';
+  let safeGcpProject = '';
+  try {
+    safeGcpProject = validateGcpProjectId(rawGcpProject);
+  } catch {
+    safeGcpProject = '';
+  }
+
+  const shellCmd = buildGeminiLoginShellCommand({
+    provider,
+    email,
+    gcpProjectId: safeGcpProject,
+    agyCliPath,
+    geminiCliPath,
+  });
 
   if (process.platform === 'darwin') {
     try {
-      const escaped = shellCmd.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
       execFileSync(
         '/usr/bin/osascript',
         [
           '-e',
+          'on run argv',
+          '-e',
           'tell application "Terminal" to activate',
           '-e',
-          `tell application "Terminal" to do script "${escaped}"`,
+          'tell application "Terminal" to do script (item 1 of argv)',
+          '-e',
+          'end run',
+          '--',
+          shellCmd,
         ],
         { timeout: 8000, stdio: ['ignore', 'pipe', 'pipe'] },
       );
@@ -436,9 +479,14 @@ export async function runPromptWithGeminiAccount(params: {
     const cleanEnv: NodeJS.ProcessEnv = { ...process.env };
     delete cleanEnv.GEMINI_API_KEY;
     delete cleanEnv.GOOGLE_API_KEY;
-    const gcpProject = getSettings().gcpProjectId?.trim();
-    if (gcpProject && !cleanEnv.GOOGLE_CLOUD_PROJECT) {
-      cleanEnv.GOOGLE_CLOUD_PROJECT = gcpProject;
+    const rawGcpProject = getSettings().gcpProjectId?.trim();
+    if (rawGcpProject && !cleanEnv.GOOGLE_CLOUD_PROJECT) {
+      try {
+        const safeProject = validateGcpProjectId(rawGcpProject);
+        if (safeProject) cleanEnv.GOOGLE_CLOUD_PROJECT = safeProject;
+      } catch {
+        // ignore invalid stored project id
+      }
     }
 
     params.onStatus?.(

@@ -18,6 +18,17 @@ import {
   verifyPassword,
 } from './auth.js';
 import {
+  createCorsOptionsDelegate,
+  createCsrfOriginGuardMiddleware,
+  createLanAuthRequirementMiddleware,
+  createLocalHostAdminMiddleware,
+  createLoginRateLimiter,
+  isLoopbackBindHost,
+  resolveBindHost,
+  validateAccountEmail,
+  validateGcpProjectId,
+} from './security.js';
+import {
   exportBilingualMarkdown,
   exportObsidianNotesMarkdown,
   parseBilingualMarkdown,
@@ -314,8 +325,14 @@ startPeriodicPlanMonitor();
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3188;
+const BIND_HOST = resolveBindHost();
+const IS_LOOPBACK_BIND = isLoopbackBindHost(BIND_HOST);
+const requireLocalHostAdmin = createLocalHostAdminMiddleware();
+const loginRateLimiter = createLoginRateLimiter({ windowMs: 60_000, maxFailures: 10 });
 
-app.use(cors());
+app.use(cors(createCorsOptionsDelegate(PORT)));
+app.use(createCsrfOriginGuardMiddleware(PORT));
+app.use(createLanAuthRequirementMiddleware(isAuthEnabled));
 app.use(
   compression({
     threshold: 1024,
@@ -399,7 +416,7 @@ app.get('/api/app-update/status', async (req, res) => {
   }
 });
 
-app.post('/api/app-update/apply', async (_req, res) => {
+app.post('/api/app-update/apply', requireLocalHostAdmin, async (_req, res) => {
   try {
     const result = await applyAppUpdate();
     if (!result.ok) {
@@ -680,11 +697,24 @@ app.get('/api/auth/status', (req, res) => {
 });
 
 app.post('/api/auth/login', (req, res) => {
+  const clientKey = IS_CLOUD_RUN
+    ? String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'cloud').split(',')[0].trim()
+    : String(req.socket?.remoteAddress || 'local');
+  const limitCheck = loginRateLimiter.check(clientKey);
+  if (!limitCheck.allowed) {
+    res.setHeader('Retry-After', String(limitCheck.retryAfterSec));
+    res.status(429).json({
+      error: `密碼嘗試次數過多，請於 ${limitCheck.retryAfterSec} 秒後再試。`,
+    });
+    return;
+  }
   const password = String(req.body?.password || '');
   if (!verifyPassword(password)) {
+    loginRateLimiter.recordFailure(clientKey);
     res.status(401).json({ error: '存取密碼不正確，請重新輸入。' });
     return;
   }
+  loginRateLimiter.reset(clientKey);
   const token = createSessionToken();
   setSessionCookie(req, res, token);
   res.json({ ok: true, authenticated: true });
@@ -695,7 +725,7 @@ app.post('/api/auth/logout', (_req, res) => {
   res.json({ ok: true });
 });
 
-app.post('/api/shutdown', (_req, res) => {
+app.post('/api/shutdown', requireLocalHostAdmin, (_req, res) => {
   if (IS_CLOUD_RUN) {
     res.status(403).json({ error: '雲端模式不允許遠端關閉容器。' });
     return;
@@ -930,13 +960,15 @@ app.get('/api/storage/info', (_req, res) => {
   res.json({
     ...stats,
     inboxDir: getInboxDir(),
-    lanUrls: getLanUrls(PORT),
+    bindHost: BIND_HOST,
+    lanEnabled: !IS_LOOPBACK_BIND,
+    lanUrls: IS_LOOPBACK_BIND ? [] : getLanUrls(PORT),
     cloudFileSearchStoreName: settings.cloudFileSearchStoreName || null,
     detectedCloudDrives: detectCloudDrives(),
   });
 });
 
-app.post('/api/storage/switch-dir', (req, res) => {
+app.post('/api/storage/switch-dir', requireLocalHostAdmin, (req, res) => {
   try {
     const targetDir = String(req.body?.targetDir || '').trim();
     const migrateExisting = req.body?.migrateExisting !== false;
@@ -950,7 +982,9 @@ app.post('/api/storage/switch-dir', (req, res) => {
       storageInfo: {
         ...stats,
         inboxDir: getInboxDir(),
-        lanUrls: getLanUrls(PORT),
+        bindHost: BIND_HOST,
+        lanEnabled: !IS_LOOPBACK_BIND,
+        lanUrls: IS_LOOPBACK_BIND ? [] : getLanUrls(PORT),
         cloudFileSearchStoreName: settings.cloudFileSearchStoreName || null,
         detectedCloudDrives: detectCloudDrives(),
       },
@@ -1341,6 +1375,17 @@ app.get('/api/settings', (_req, res) => {
 app.put('/api/settings', (req, res) => {
   const body = req.body || {};
   const update = { ...body };
+  try {
+    if (update.geminiAccountEmail !== undefined) {
+      update.geminiAccountEmail = validateAccountEmail(update.geminiAccountEmail);
+    }
+    if (update.gcpProjectId !== undefined) {
+      update.gcpProjectId = validateGcpProjectId(update.gcpProjectId);
+    }
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : '設定欄位格式不正確。' });
+    return;
+  }
   // If secret fields are omitted or undefined, preserve existing secrets; empty string clears them
   if (update.apiKey === undefined) {
     delete update.apiKey;
@@ -4510,11 +4555,11 @@ app.get('/api/gemini-account/status', (_req, res) => {
   }
 });
 
-app.post('/api/gemini-account/config', (req, res) => {
+app.post('/api/gemini-account/config', requireLocalHostAdmin, (req, res) => {
   try {
     const patch: Record<string, unknown> = {};
     if (typeof req.body?.geminiAccountEmail === 'string') {
-      patch.geminiAccountEmail = req.body.geminiAccountEmail.trim();
+      patch.geminiAccountEmail = validateAccountEmail(req.body.geminiAccountEmail);
     }
     if (typeof req.body?.preferGeminiAccountCli === 'boolean') {
       patch.preferGeminiAccountCli = req.body.preferGeminiAccountCli;
@@ -4522,18 +4567,19 @@ app.post('/api/gemini-account/config', (req, res) => {
     saveSettings(patch);
     res.json({ status: getGeminiAccountStatus() });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : '儲存帳號設定失敗。' });
+    res.status(400).json({ error: err instanceof Error ? err.message : '儲存帳號設定失敗。' });
   }
 });
 
-app.post('/api/gemini-account/login', (req, res) => {
+app.post('/api/gemini-account/login', requireLocalHostAdmin, (req, res) => {
   try {
-    const email = typeof req.body?.email === 'string' ? req.body.email.trim() : undefined;
+    const email =
+      typeof req.body?.email === 'string' ? validateAccountEmail(req.body.email) : undefined;
     const provider = req.body?.provider === 'gemini-cli' ? 'gemini-cli' : 'agy-cli';
     const result = launchGeminiAccountLogin({ email, provider });
     res.json(result);
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : '啟動 Google 帳號登入流程失敗。' });
+    res.status(400).json({ error: err instanceof Error ? err.message : '啟動 Google 帳號登入流程失敗。' });
   }
 });
 
@@ -5150,11 +5196,15 @@ if (fs.existsSync(clientDist)) {
   });
 }
 
-app.listen(PORT, '0.0.0.0', () => {
-  const lan = getLanUrls(PORT);
-  console.log(`\n📚 Vyutpatti · ཚིག་དོན་རིག་པ། running on http://localhost:${PORT}`);
-  if (lan.length > 0) {
-    console.log(`📱 Multi-device LAN access: ${lan.join(' | ')}\n`);
+app.listen(PORT, BIND_HOST, () => {
+  console.log(`\n📚 Vyutpatti · ཚིག་དོན་རིག་པ། running on http://127.0.0.1:${PORT} (bind: ${BIND_HOST})`);
+  if (!IS_LOOPBACK_BIND) {
+    const lan = getLanUrls(PORT);
+    if (lan.length > 0) {
+      console.log(
+        `📱 Multi-device LAN access (${isAuthEnabled() ? 'password-protected' : 'WARNING: set VYUTPATTI_ACCESS_PASSWORD to unlock'}): ${lan.join(' | ')}\n`,
+      );
+    }
   }
   startFlagrainAutoUpdateScheduler();
   // Pre-warm corpus SQLite handle & off-thread sync so first page open never stalls on large gloss_cache.json

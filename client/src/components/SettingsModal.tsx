@@ -1555,9 +1555,13 @@ export function SettingsModal({
                         外出跨網路使用：在 Mac 與 iPad／手機安裝免費的 Tailscale，即可隨時隨地加密連回本機使用。
                       </p>
                     </div>
+                  ) : storageInfo.lanEnabled ? (
+                    <p className="text-[11px] m-0" style={{ color: 'var(--text-muted)' }}>
+                      服務已監聽 <code>{storageInfo.bindHost || '0.0.0.0'}:3188</code>，連上 Wi-Fi 後此處將自動顯示區網存取網址（須同時設定 <code>VYUTPATTI_ACCESS_PASSWORD</code>）。
+                    </p>
                   ) : (
                     <p className="text-[11px] m-0" style={{ color: 'var(--text-muted)' }}>
-                      服務已監聽 <code>0.0.0.0:3188</code>，連上 Wi-Fi 後此處將自動顯示區網存取網址。
+                      為保護私人書庫安全，本機預設僅綁定 <code>127.0.0.1:3188</code>（隔絕公共 Wi-Fi 區網存取）。如需在家庭 Wi-Fi 或 Tailscale 讓 iPad／手機連線，請設定 <code>VYUTPATTI_ALLOW_LAN=1</code> 與 <code>VYUTPATTI_ACCESS_PASSWORD</code> 後重啟。
                     </p>
                   )}
                 </div>
