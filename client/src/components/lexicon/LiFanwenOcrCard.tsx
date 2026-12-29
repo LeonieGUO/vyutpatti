@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, FileImage, ScrollText, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp, FileImage, ScrollText } from 'lucide-react';
 import type { LiFanwenOcrEntry } from '../../types';
 import type { WenhaiEntry } from '../../utils/wenhaiIndex';
 import { TangutSpeakButton } from '../TangutSpeakButton';

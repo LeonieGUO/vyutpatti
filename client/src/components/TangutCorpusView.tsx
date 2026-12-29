@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -243,7 +243,7 @@ export function TangutCorpusView({
     !onlyApparatus &&
     !onlyParallels;
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const c = await fetchGlossCorpus({
@@ -259,11 +259,11 @@ export function TangutCorpusView({
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedLang, debouncedQuery, selectedSource, selectedStatus, onlyApparatus, onlyParallels, showCorpusDirectory, limit]);
 
   useEffect(() => {
     void loadData();
-  }, [selectedLang, debouncedQuery, selectedSource, selectedStatus, onlyApparatus, onlyParallels, limit, showAllFlat]);
+  }, [loadData]);
 
   useEffect(() => {
     void fetchAncientBooksApi()

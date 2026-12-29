@@ -568,7 +568,7 @@ export function TangutVerbDictPanel({
         continue;
       }
 
-      let score = 0;
+      let score: number;
       if (!q) {
         score = (e.curated ? 500 : 0) + (e.b ? 80 : 0) + Math.min(e.freq, 150);
       } else if (e.a === q || e.b === q) {

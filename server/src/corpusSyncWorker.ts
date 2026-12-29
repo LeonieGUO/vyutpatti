@@ -116,7 +116,7 @@ function runWorkerSync(payload: WorkerPayload): void {
     return;
   }
 
-  let rawMap: Record<string, GlossEntry> = {};
+  let rawMap: Record<string, GlossEntry>;
   try {
     const parsed = JSON.parse(fs.readFileSync(payload.jsonPath, 'utf-8')) as Record<string, GlossEntry>;
     rawMap = parsed && typeof parsed === 'object' ? parsed : {};

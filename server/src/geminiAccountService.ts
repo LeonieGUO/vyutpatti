@@ -279,7 +279,7 @@ export function launchGeminiAccountLogin(params: {
 
   const rawGcpProject =
     getSettings().gcpProjectId?.trim() || process.env.GOOGLE_CLOUD_PROJECT?.trim() || '';
-  let safeGcpProject = '';
+  let safeGcpProject: string;
   try {
     safeGcpProject = validateGcpProjectId(rawGcpProject);
   } catch {
@@ -529,7 +529,7 @@ export async function runPromptWithGeminiAccount(params: {
   params.onStatus?.(`正在直連官方 Gemini API（${model} · 思考：${thinkingLevel}）處理…`);
 
   const ai = new GoogleGenAI({ apiKey });
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const stream = await (ai.interactions as any).create({
     model,
     input: params.prompt,

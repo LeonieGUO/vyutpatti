@@ -84,18 +84,31 @@ export function GeminiPanel({
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const lastNonceRef = useRef<number>(0);
+  const pendingRequestRef = useRef(pendingRequest);
+  pendingRequestRef.current = pendingRequest;
+  const useGoogleSearchRef = useRef(useGoogleSearch);
+  useGoogleSearchRef.current = useGoogleSearch;
+  const sendQuestionRef = useRef<
+    | ((
+        rawQuestion: string,
+        overrideMode?: TutorMode,
+        overrideSelected?: string,
+        overrideSearch?: boolean,
+      ) => Promise<void>)
+    | null
+  >(null);
 
+  const modelOptionIdsKey = modelConfig.options.map((o) => o.id).join('|');
   useEffect(() => {
-    setModel((prev) =>
-      modelConfig.options.some((o) => o.id === prev) ? prev : modelConfig.defaultModel,
-    );
+    const validIds = new Set(modelOptionIdsKey.split('|'));
+    setModel((prev) => (validIds.has(prev) ? prev : modelConfig.defaultModel));
     setThinkingLevel(settings.defaultThinkingLevel || 'medium');
-  }, [modelConfig.providerId, modelConfig.defaultModel, settings.defaultThinkingLevel]);
+  }, [modelConfig.providerId, modelConfig.defaultModel, modelOptionIdsKey, settings.defaultThinkingLevel]);
 
   // Reset transient state when switching paragraph
   useEffect(() => {
     setErrorMsg('');
-    if (!pendingRequest) {
+    if (!pendingRequestRef.current) {
       setSelectedText('');
     }
   }, [paragraph?.id]);
@@ -114,14 +127,14 @@ export function GeminiPanel({
       setSelectedText(pendingRequest.selectedText);
     }
     if (pendingRequest.autoPrompt) {
-      void sendQuestion(
+      void sendQuestionRef.current?.(
         pendingRequest.autoPrompt,
         pendingRequest.mode,
         pendingRequest.selectedText || '',
-        pendingRequest.mode === 'sourcing' ? true : useGoogleSearch,
+        pendingRequest.mode === 'sourcing' ? true : useGoogleSearchRef.current,
       );
     }
-  }, [pendingRequest, paragraph?.id]);
+  }, [pendingRequest, paragraph]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -202,6 +215,8 @@ export function GeminiPanel({
       setStreamCitations([]);
     }
   };
+
+  sendQuestionRef.current = sendQuestion;
 
   const handleClearThread = async () => {
     if (!paragraph) return;

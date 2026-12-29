@@ -307,7 +307,7 @@ function initSqliteSchema(db: SqliteDatabase): void {
 }
 
 function rowToEntry(row: Record<string, unknown>): GlossCacheEntry {
-  let sentences: GlossCacheEntry['sentences'] = [];
+  let sentences: GlossCacheEntry['sentences'];
   try {
     sentences = JSON.parse(String(row.sentences_json || '[]')) as GlossCacheEntry['sentences'];
   } catch {
@@ -1734,7 +1734,7 @@ export function queryActiveReviewQueueFromStore(
   const limit = Math.max(1, Math.min(params?.limit || 25, 100));
 
   const handle = ensureSqliteHandle(jsonPath);
-  let allEntries: GlossCacheEntry[] = [];
+  let allEntries: GlossCacheEntry[];
   let storageEngine: 'sqlite-fts5' | 'memory-index' = 'memory-index';
   let verifiedCount = 0;
   let importedCount = 0;

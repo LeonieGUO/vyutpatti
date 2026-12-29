@@ -93,13 +93,13 @@ export function LiteratureReviewView({
     REVIEW_MODELS,
     settings.defaultModel || 'gemini-4-neon',
   );
+  const modelOptionIdsKey = modelConfig.options.map((o) => o.id).join('|');
   const [model, setModel] = useState<string>(modelConfig.defaultModel);
 
   useEffect(() => {
-    setModel((prev) =>
-      modelConfig.options.some((o) => o.id === prev) ? prev : modelConfig.defaultModel,
-    );
-  }, [modelConfig.providerId, modelConfig.defaultModel]);
+    const validIds = new Set(modelOptionIdsKey.split('|'));
+    setModel((prev) => (validIds.has(prev) ? prev : modelConfig.defaultModel));
+  }, [modelConfig.providerId, modelConfig.defaultModel, modelOptionIdsKey]);
 
   const [reviews, setReviews] = useState<LiteratureReviewRecord[]>([]);
   const [activeReviewId, setActiveReviewId] = useState<string | null>(null);

@@ -66,6 +66,8 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
   const [customAddendum, setCustomAddendum] = useState('');
   const [activeTab, setActiveTab] = useState<'rules' | 'update' | 'history'>('rules');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const onStyleGuideChangedRef = useRef(onStyleGuideChanged);
+  onStyleGuideChangedRef.current = onStyleGuideChanged;
 
   useEffect(() => {
     if (!open) return;
@@ -75,7 +77,7 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
       .then((g) => {
         setGuide(g);
         setCustomAddendum(g.customAddendum || '');
-        onStyleGuideChanged?.(g);
+        onStyleGuideChangedRef.current?.(g);
       })
       .catch((err) => setError(err instanceof Error ? err.message : '無法讀取 HMST 規範。'))
       .finally(() => setLoading(false));
