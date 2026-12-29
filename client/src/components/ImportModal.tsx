@@ -550,7 +550,7 @@ export function ImportModal({
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
-                  歸類收藏夾
+                  {t('歸類收藏夾', 'Folder')}
                 </label>
                 <select
                   value={folderId}
