@@ -20,9 +20,10 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install root lint tools & verify stats, dictionary schemas & lint
+      - name: Install root lint tools, hydrate webdata shards & verify stats, schemas & lint
         run: |
           npm ci
+          npm run download-webdata
           npm run check-stats
           npm run check-dicts
           npm run lint
@@ -109,8 +110,9 @@ jobs:
             console.log("Web workbench checks passed!");
           '
 
-      - name: Run headless browser E2E smoke tests (docs/ & desktop React+Express)
+      - name: Run headless browser E2E smoke & perf/CSP audits (docs/ & desktop React+Express)
         run: |
+          npm run audit:perf
           npm run test:e2e
           npm run test:e2e:desktop
 
