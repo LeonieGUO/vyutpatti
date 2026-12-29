@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useModalEscape } from '../hooks/useModalEscape';
 import { useI18n } from '../i18n';
 import { useConfirm } from './ConfirmDialog';
 import {
@@ -124,6 +125,8 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
     }
   }, [open]);
 
+  useModalEscape(open, onClose);
+
   if (!open) return null;
 
   const handleSaveCloudIds = async () => {
@@ -221,10 +224,13 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
             </div>
             <div>
               <h2 className="text-base font-bold m-0" style={{ color: 'var(--text-primary)' }}>
-                研讀時間統計與 AI 用量監控
+                {t('研讀時間統計與 AI 用量監控', 'Study Time & AI Usage Monitor')}
               </h2>
               <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                各板塊與論文閱讀時長分佈，以及各通道 API Token 消耗與官方帳單直達
+                {t(
+                  '各板塊與論文閱讀時長分佈，以及各通道 API Token 消耗與官方帳單直達',
+                  'Reading time distribution across workspaces and papers, plus API token consumption and billing links',
+                )}
               </p>
             </div>
           </div>
@@ -243,7 +249,7 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
                 className="stb-tab"
                 onClick={() => setActiveTab('study')}
               >
-                研讀統計
+                {t('研讀統計', 'Study Time')}
               </button>
               <button
                 type="button"
@@ -252,7 +258,7 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
                 className="stb-tab"
                 onClick={() => setActiveTab('api')}
               >
-                AI 用量
+                {t('AI 用量', 'AI Usage')}
               </button>
             </div>
             <button
@@ -261,7 +267,7 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
               onClick={() => void load(true)}
               className="p-1.5 rounded-full border hover:opacity-80 cursor-pointer"
               style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-              title="重新整理統計並重新偵測本機 gcloud 帳戶"
+              title={t('重新整理統計並重新偵測本機 gcloud 帳戶', 'Refresh statistics and re-check local gcloud account')}
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>

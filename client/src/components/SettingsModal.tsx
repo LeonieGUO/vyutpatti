@@ -32,6 +32,7 @@ import {
   updateFlagrainModelApi,
   updateSettings,
 } from '../api';
+import { useModalEscape } from '../hooks/useModalEscape';
 import { useI18n } from '../i18n';
 import { tangutSynth } from '../utils/tangutSynth';
 import type { AiProviderId, AppLanguage, AppSettings, FlagrainModelStatus, StorageInfo, VoxFiguraStatus } from '../types';
@@ -198,6 +199,8 @@ export function SettingsModal({
       setSwitchingDir(false);
     }
   };
+
+  useModalEscape(open, onClose);
 
   if (!open) return null;
 
@@ -787,7 +790,10 @@ export function SettingsModal({
                 style={{ color: 'var(--accent)' }}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                西夏語自動萊比錫標註本機模型（Vyutpatti-Tangut-4B / tangut-glosser · 0 Token）
+                {t(
+                  '西夏語自動萊比錫標註本機模型（Vyutpatti-Tangut-4B / tangut-glosser · 0 Token）',
+                  'Local Tangut Leipzig Glossing Engine (Vyutpatti-Tangut-4B / tangut-glosser · 0 Token)',
+                )}
               </h3>
               <a
                 href="https://github.com/LeonieGUO/vyutpatti-tangut"
@@ -890,7 +896,10 @@ export function SettingsModal({
                 style={{ color: '#7dd3fc' }}
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                FlagRain 西夏文混合 OCR 本地引擎（自動同步上游模型）
+                {t(
+                  'FlagRain 西夏文混合 OCR 本地引擎（自動同步上游模型）',
+                  'FlagRain Local Tangut Hybrid OCR Engine (Auto-Sync Upstream)',
+                )}
               </h3>
               <button
                 type="button"
@@ -984,7 +993,10 @@ export function SettingsModal({
               style={{ color: 'var(--accent)' }}
             >
               <Volume2 className="w-3.5 h-3.5" />
-              西夏語高音質本機發音引擎（VoxFigura 外部橋接 · 選用）
+              {t(
+                '西夏語高音質本機發音引擎（VoxFigura 外部橋接 · 選用）',
+                'Local High-Quality Tangut Voice Engine (VoxFigura Bridge · Optional)',
+              )}
             </h3>
 
             <div
@@ -1174,7 +1186,7 @@ export function SettingsModal({
               style={{ color: 'var(--accent)' }}
             >
               <Palette className="w-3.5 h-3.5" />
-              閱讀外觀與字級
+              {t('閱讀外觀與字級', 'Reader Theme & Typography')}
             </h3>
 
             <div className="grid grid-cols-3 gap-2">
@@ -1247,7 +1259,10 @@ export function SettingsModal({
               style={{ color: 'var(--accent)' }}
             >
               <Type className="w-3.5 h-3.5" />
-              多語古文字字體設定（支援本機字體如 Kailasa / QomolangmaUme / TangutN4694）
+              {t(
+                '多語古文字字體設定（支援本機字體如 Kailasa / QomolangmaUme / TangutN4694）',
+                'Philological Script Fonts (Supports Local Kailasa / QomolangmaUme / TangutN4694)',
+              )}
             </h3>
 
             {(
@@ -1287,7 +1302,7 @@ export function SettingsModal({
                 style={{ color: 'var(--accent)' }}
               >
                 <HardDrive className="w-3.5 h-3.5" />
-                儲存位置與 Google 雲端託管
+                {t('儲存位置與 Google 雲端託管', 'Library Storage & Cloud Sync')}
               </h3>
 
               <div
@@ -1785,7 +1800,7 @@ export function SettingsModal({
           style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
         >
           <span className="text-xs" style={{ color: 'var(--gold)' }}>
-            {savedToast ? '✓ 設定已儲存並即時套用' : ''}
+            {savedToast ? t('✓ 設定已儲存並即時套用', '✓ Settings saved and applied') : ''}
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -1794,7 +1809,7 @@ export function SettingsModal({
               className="px-4 py-2 rounded-xl border text-xs cursor-pointer"
               style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
             >
-              關閉
+              {t('關閉', 'Close')}
             </button>
             <button
               type="button"
@@ -1804,7 +1819,7 @@ export function SettingsModal({
               style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
             >
               {savedToast ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
-              <span>{saving ? '儲存中…' : '儲存設定'}</span>
+              <span>{saving ? t('儲存中…', 'Saving…') : t('儲存設定', 'Save Settings')}</span>
             </button>
           </div>
         </div>
