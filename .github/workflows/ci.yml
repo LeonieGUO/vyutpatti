@@ -104,6 +104,9 @@ jobs:
             console.log("Web workbench checks passed!");
           '
 
+      - name: Run headless browser E2E smoke test (docs/)
+        run: npm run test:e2e
+
       - name: Syntax-check Python utility scripts & guard against hardcoded local paths
         run: |
           python3 -m py_compile scripts/*.py
@@ -120,3 +123,14 @@ jobs:
               sys.exit(1)
           print("All scripts syntax-valid and free of hardcoded user paths.")
           PY
+
+  docker-build:
+    name: Docker Image Build Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production Docker image
+        run: docker build --tag vyutpatti:ci-smoke .
