@@ -96,7 +96,20 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /** Escapes a dynamic value for safe single-quoted JS string literals inside HTML attributes. */
+  function escJsAttr(s) {
+    const jsSafe = String(s == null ? '' : s)
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/\r/g, '\\r')
+      .replace(/\n/g, '\\n')
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
+    return esc(jsSafe);
   }
 
   function sliceChars(s, maxLen, addEllipsis) {
@@ -1024,8 +1037,8 @@
     if (!items.length) return '';
     return `<div class="recent-row">
       <span>${esc(t('最近查詢：', 'Recent:'))}</span>
-      ${items.map((rq) => `<button type="button" class="recent-chip txg" onclick="${onClickFn}('${esc(rq)}')">${esc(rq)}</button>`).join('')}
-      <button type="button" style="background:none;border:0;color:var(--text-muted);font-size:10.5px;cursor:pointer;padding:0 4px;" onclick="window.VyutpattiWeb.clearRecent('${esc(bucket)}')">${esc(t('清除', 'Clear'))}</button>
+      ${items.map((rq) => `<button type="button" class="recent-chip txg" data-rq="${esc(rq)}" onclick="${onClickFn}(this.dataset.rq)">${esc(rq)}</button>`).join('')}
+      <button type="button" style="background:none;border:0;color:var(--text-muted);font-size:10.5px;cursor:pointer;padding:0 4px;" onclick="window.VyutpattiWeb.clearRecent('${escJsAttr(bucket)}')">${esc(t('清除', 'Clear'))}</button>
     </div>`;
   }
   function syncGeneralRecentBar() {
@@ -1039,7 +1052,7 @@
     }
     el.style.display = 'flex';
     el.innerHTML = `<span>${esc(t('最近查詢：', 'Recent:'))}</span>` +
-      items.map((rq) => `<button type="button" class="recent-chip txg" onclick="window.VyutpattiWeb.lookup('${esc(rq)}')">${esc(rq)}</button>`).join('') +
+      items.map((rq) => `<button type="button" class="recent-chip txg" data-rq="${esc(rq)}" onclick="window.VyutpattiWeb.lookup(this.dataset.rq)">${esc(rq)}</button>`).join('') +
       `<button type="button" style="background:none;border:0;color:var(--text-muted);font-size:10.5px;cursor:pointer;padding:0 4px;" onclick="window.VyutpattiWeb.clearRecent('general')">${esc(t('清除', 'Clear'))}</button>`;
   }
 
@@ -1185,7 +1198,7 @@
     const derivHtml = e.deriv
       ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:6px;border-top:1px solid var(--border-hairline);font-size:11.5px;">
            <span style="color:var(--tone-teal-fg);">⇄ ${esc(t('派生／對立配對：', 'Contrast / Deriv:'))}</span>
-           <button type="button" class="mini-act" style="display:inline-flex;align-items:center;gap:5px;border-color:var(--tone-teal-border);background:var(--tone-teal-bg);" onclick="${compact ? `window.VyutpattiWeb.lookup('${esc(e.deriv.ch)}')` : `window.VyutpattiWeb.setVerbQuery('${esc(e.deriv.ch)}')`}">
+           <button type="button" class="mini-act" style="display:inline-flex;align-items:center;gap:5px;border-color:var(--tone-teal-border);background:var(--tone-teal-bg);" onclick="${compact ? `window.VyutpattiWeb.lookup('${escJsAttr(e.deriv.ch)}')` : `window.VyutpattiWeb.setVerbQuery('${escJsAttr(e.deriv.ch)}')`}">
              <span class="txg" style="font-size:15px;color:var(--text-primary);">${esc(e.deriv.ch)}</span>
              <span style="color:var(--text-secondary);font-size:11px;">${esc(e.deriv.rel)}</span>
            </button>
@@ -1224,8 +1237,8 @@
             <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:600;background:${tm.bg};color:${tm.color};border:1px solid ${tm.border};">${esc(t(tm.zh, tm.en))}</span>
           </div>
           <div style="display:inline-flex;gap:4px;flex-shrink:0;">
-            <button type="button" class="mini-act" style="color:var(--accent);" onclick="window.VyutpattiWeb.lookup('${esc(e.a)}')">${esc(t('查辭書', 'Dict'))}</button>
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(e.a)}', this)">${esc(t('複製', 'Copy'))}</button>
+            <button type="button" class="mini-act" style="color:var(--accent);" onclick="window.VyutpattiWeb.lookup('${escJsAttr(e.a)}')">${esc(t('查辭書', 'Dict'))}</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${escJsAttr(e.a)}', this)">${esc(t('複製', 'Copy'))}</button>
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11.5px;font-family:var(--font-mono);">
@@ -1401,7 +1414,7 @@
             ${tplSlots.map(([sl, , , zh, gl, cl]) => `<div style="border-radius:7px;padding:6px 8px;background:var(--bg-card);border:1px solid var(--border-hairline);">
               <div style="display:flex;justify-content:space-between;gap:4px;"><span style="font-family:var(--font-mono);font-weight:700;color:var(--accent);">${esc(sl)}</span><span style="color:var(--text-primary);font-size:10px;">${esc(zh)}</span></div>
               <div class="txg" style="font-family:var(--font-mono);color:var(--text-secondary);margin-top:2px;">${esc(gl)}</div>
-              ${cl.length ? `<div style="display:flex;gap:4px;margin-top:4px;">${cl.map((g) => `<button type="button" class="mini-act txg" style="padding:1px 5px;font-size:10px;" onclick="window.VyutpattiWeb.setVerbQuery('${esc(g)}')">查 ${esc(g)}</button>`).join('')}</div>` : ''}
+              ${cl.length ? `<div style="display:flex;gap:4px;margin-top:4px;">${cl.map((g) => `<button type="button" class="mini-act txg" style="padding:1px 5px;font-size:10px;" onclick="window.VyutpattiWeb.setVerbQuery('${escJsAttr(g)}')">查 ${esc(g)}</button>`).join('')}</div>` : ''}
             </div>`).join('')}
           </div>
           <div class="txg" style="border-radius:7px;padding:7px 9px;background:var(--tone-rose-bg);border:1px solid var(--tone-rose-border);color:var(--text-secondary);display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
@@ -1419,7 +1432,7 @@
           </div>
           <div class="quick-row" style="display:flex;margin-top:8px;">
             <span>${esc(t('經典範例：', 'Examples:'))}</span>
-            ${quickV.slice(0, 8).map(([lb, qv]) => `<button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.setVerbQuery('${esc(qv)}')">${esc(lb)}</button>`).join('')}
+            ${quickV.slice(0, 8).map(([lb, qv]) => `<button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.setVerbQuery('${escJsAttr(qv)}')">${esc(lb)}</button>`).join('')}
           </div>
           ${renderRecentStripHtml('verbs', 'window.VyutpattiWeb.setVerbQuery')}
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:11px;">
@@ -1457,7 +1470,7 @@
               <button type="button" class="mini-act ${VERB_STATE.frame === 'all' ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbFrame('all')">全部格框</button>
               ${Object.keys(VERB_FRAME_META)
                 .filter((k) => (meta.frames && meta.frames[k]) > 0)
-                .map((k) => `<button type="button" class="mini-act ${VERB_STATE.frame === k ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbFrame('${esc(k)}')">${esc(VERB_FRAME_META[k].zh)} (${meta.frames[k]})</button>`)
+                .map((k) => `<button type="button" class="mini-act ${VERB_STATE.frame === k ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setVerbFrame('${escJsAttr(k)}')">${esc(VERB_FRAME_META[k].zh)} (${meta.frames[k]})</button>`)
                 .join('')}
             </div>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;">
@@ -1646,8 +1659,8 @@
             <span style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">${cLen}${esc(t('音節', ' syl'))}</span>
           </div>
           <div style="display:inline-flex;gap:4px;flex-shrink:0;">
-            <button type="button" class="mini-act" style="color:var(--accent);" onclick="window.VyutpattiWeb.lookup('${esc(e.t)}')">${esc(t('查辭書', 'Dict'))}</button>
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(e.t)}', this)">${esc(t('複製', 'Copy'))}</button>
+            <button type="button" class="mini-act" style="color:var(--accent);" onclick="window.VyutpattiWeb.lookup('${escJsAttr(e.t)}')">${esc(t('查辭書', 'Dict'))}</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${escJsAttr(e.t)}', this)">${esc(t('複製', 'Copy'))}</button>
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;font-family:var(--font-mono);">
@@ -1756,7 +1769,7 @@
           </div>
           <div class="quick-row" style="display:flex;margin-top:8px;">
             <span>${esc(t('常用檢索：', 'Quick:'))}</span>
-            ${quickChips.map(([lb, qv]) => `<button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.setBudQuery('${esc(qv)}')">${esc(lb)}</button>`).join('')}
+            ${quickChips.map(([lb, qv]) => `<button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.setBudQuery('${escJsAttr(qv)}')">${esc(lb)}</button>`).join('')}
           </div>
           ${renderRecentStripHtml('buddhist', 'window.VyutpattiWeb.setBudQuery')}
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:11.5px;">
@@ -2028,7 +2041,7 @@
     const tyPeers = r.tyGroup && ext.byTongyin.get(r.tyGroup) ? ext.byTongyin.get(r.tyGroup) : [];
     const tongyinItems = [
       r.tyGroup
-        ? `<button type="button" class="quick-chip" style="padding:2px 8px;font-size:11.5px;border-color:rgba(231,201,138,0.4);color:var(--accent);" onclick="window.VyutpattiWeb.lookup('${esc(r.tyGroup)}')" title="${esc(t('點擊展開該《同音》小類全部同音字', 'Click to browse all homophones in this Tongyin group'))}">同音 ${esc(r.tyGroup)} (${tyPeers.length})</button>`
+        ? `<button type="button" class="quick-chip" style="padding:2px 8px;font-size:11.5px;border-color:rgba(231,201,138,0.4);color:var(--accent);" onclick="window.VyutpattiWeb.lookup('${escJsAttr(r.tyGroup)}')" title="${esc(t('點擊展開該《同音》小類全部同音字', 'Click to browse all homophones in this Tongyin group'))}">同音 ${esc(r.tyGroup)} (${tyPeers.length})</button>`
         : '',
       r.newTy ? `<span class="micro-badge">新版同音 ${esc(r.newTy)}</span>` : '',
       r.oldTy ? `<span class="micro-badge">舊版同音 ${esc(r.oldTy)}</span>` : '',
@@ -2052,7 +2065,7 @@
       ? `<div${pfx ? ` id="${esc(pfx)}-cangjie"` : ''} class="lex-anchor" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;"><span style="font-size:11.5px;color:var(--text-muted);">${esc(t('西夏倉頡：', 'Tangut Cangjie: '))}</span>${cjCodes
           .map(
             (code) =>
-              `<button type="button" class="quick-chip" style="padding:1px 7px;font-size:11px;font-family:ui-monospace,SFMono-Regular,monospace;" onclick="window.VyutpattiWeb.openCangjie('${esc(code)}')" title="${esc(t('點擊在西夏倉頡輸入法中試打此碼', 'Open in Tangut Cangjie IME'))}">${esc(code)}</button>`,
+              `<button type="button" class="quick-chip" style="padding:1px 7px;font-size:11px;font-family:ui-monospace,SFMono-Regular,monospace;" onclick="window.VyutpattiWeb.openCangjie('${escJsAttr(code)}')" title="${esc(t('點擊在西夏倉頡輸入法中試打此碼', 'Open in Tangut Cangjie IME'))}">${esc(code)}</button>`,
           )
           .join('')}</div>`
       : '';
@@ -2222,7 +2235,7 @@
         .map(
           (tk) => `
           <div class="gloss-tok">
-            <button type="button" class="tok-btn txg" style="font-size:18px;" title="${esc(t('點擊查詞', 'Look up'))}" onclick="window.VyutpattiWeb.lookup('${esc(tk[0])}')">${esc(tk[0])}</button>
+            <button type="button" class="tok-btn txg" style="font-size:18px;" title="${esc(t('點擊查詞', 'Look up'))}" onclick="window.VyutpattiWeb.lookup('${escJsAttr(tk[0])}')">${esc(tk[0])}</button>
             <span class="t-phon ipa" style="font-size:12.5px;">${esc(tk[1])}</span>
             <span class="t-gl" style="font-size:11.5px;">${renderAbLeipzigText(tk[2])}</span>
           </div>`
@@ -2238,8 +2251,8 @@
             </span>
             <span style="display:inline-flex;align-items:center;gap:4px;">
               ${renderSpeakBtnHtml(et, '', { compact: true, label: t('朗讀', 'Speak') })}
-              <button type="button" class="ex-act-verify" title="${esc(t('需本機安裝版審定入庫', 'Requires local app to verify'))}" onclick="window.VyutpattiWeb.promptLocalReview('${esc(t('審定並入庫', 'Verify to Corpus'))}')">${ICONS.checkCircle}<span>${esc(t('審定', 'Verify'))}</span></button>
-              <button type="button" class="ex-act-regloss" title="${esc(t('需本機安裝版重新標註', 'Requires local app to re-gloss'))}" onclick="window.VyutpattiWeb.promptLocalReview('${esc(t('重新標註', 'Re-gloss'))}')">${ICONS.sparkles}<span>${esc(t('重標', 'Re-gloss'))}</span></button>
+              <button type="button" class="ex-act-verify" title="${esc(t('需本機安裝版審定入庫', 'Requires local app to verify'))}" onclick="window.VyutpattiWeb.promptLocalReview('${escJsAttr(t('審定並入庫', 'Verify to Corpus'))}')">${ICONS.checkCircle}<span>${esc(t('審定', 'Verify'))}</span></button>
+              <button type="button" class="ex-act-regloss" title="${esc(t('需本機安裝版重新標註', 'Requires local app to re-gloss'))}" onclick="window.VyutpattiWeb.promptLocalReview('${escJsAttr(t('重新標註', 'Re-gloss'))}')">${ICONS.sparkles}<span>${esc(t('重標', 'Re-gloss'))}</span></button>
             </span>
           </div>
           <div class="dict-gloss-box">
@@ -2271,7 +2284,7 @@
           </span>
           <span style="display:inline-flex;align-items:center;gap:5px;">
             ${et ? renderSpeakBtnHtml(et, '', { compact: true, label: t('朗讀', 'Speak') }) : ''}
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(et)}', this)">${esc(t('複製原句', 'Copy'))}</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${escJsAttr(et)}', this)">${esc(t('複製原句', 'Copy'))}</button>
           </span>
         </div>
         ${et ? `<div class="han-ex-et txg">${esc(et)}</div>` : ''}
@@ -2354,7 +2367,7 @@
               return `
                 <div${pfx ? ` id="${esc(pfx)}-comp-${cIdx}"` : ''} class="han-comp-card lex-anchor">
                   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:4px;">
-                    ${cpHw ? `<button type="button" class="tok-btn txg" style="font-size:18px;" onclick="window.VyutpattiWeb.lookup('${esc(cpHw)}')">【${esc(cpHw)}】</button>` : ''}
+                    ${cpHw ? `<button type="button" class="tok-btn txg" style="font-size:18px;" onclick="window.VyutpattiWeb.lookup('${escJsAttr(cpHw)}')">【${esc(cpHw)}】</button>` : ''}
                     ${cpHw ? renderSpeakBtnHtml(cpHw, cp.gongReading || '', { compact: true, label: '' }) : ''}
                     ${cp.reading ? `<span class="ipa" style="color:var(--text-secondary);font-size:12.5px;">${esc(cp.reading)}</span>` : ''}
                     ${cp.gongReading ? `<span class="ipa" style="color:var(--accent);font-size:12px;">${esc(t('拟音表 ', 'GX '))}${esc(cp.gongReading)}</span>` : ''}
@@ -2379,16 +2392,16 @@
       <div${pfx ? ` id="${esc(pfx)}"` : ''} class="han-card lex-anchor">
         <div class="han-card-head">
           <div class="han-head-left">
-            <button type="button" class="han-glyph txg" title="${esc(t('點擊複製', 'Click to copy'))}" onclick="window.VyutpattiWeb.copy('${esc(hw)}', this)">${esc(hw)}</button>
+            <button type="button" class="han-glyph txg" title="${esc(t('點擊複製', 'Click to copy'))}" onclick="window.VyutpattiWeb.copy('${escJsAttr(hw)}', this)">${esc(hw)}</button>
             ${renderSpeakBtnHtml(hw, rec.gx || '', { label: t('朗讀', 'Speak') })}
             <span class="han-type-badge" style="${typeStyle}">${esc(isHead ? t('單字', 'Glyph') : t('複詞', 'Compound'))}</span>
             ${vbs.map((b) => `<span class="han-verify-badge">${esc(b)}</span>`).join('')}
           </div>
           <div class="han-head-btns">
-            ${isHead ? `<button type="button" class="pill-sim" onclick="window.VyutpattiWeb.findSimilar('${esc(hw)}')">${ICONS.shapes}<span>${esc(t('形近字', 'Similar'))}</span></button>` : ''}
-            ${isHead && STATE.cache.wenhai && STATE.cache.wenhai.byChar.has(hw) ? `<button type="button" class="pill-wenhai" onclick="window.VyutpattiWeb.openWenhai('${esc(hw)}')" title="${esc(t('於《文海》刻本影印定位此字', 'Open in Wenhai facsimile viewer'))}">${ICONS.scroll}<span>${esc(t('文海 ', 'Wenhai '))}${esc(STATE.cache.wenhai.byChar.get(hw).ref)}</span></button>` : ''}
-            ${hanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('${esc(t('韓小忙 ', 'Han '))}${esc(hanScan)}')">${ICONS.fileImage}<span>${esc(t('韓小忙 ', 'Han '))}${esc(hanScan + hanExtra)}</span></button>` : ''}
-            ${liScan ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${esc(t('李範文 ', 'Li '))}${esc(liScan)}')">${ICONS.fileImage}<span>${esc(t('李範文 ', 'Li '))}${esc(liScan)}</span></button>` : ''}
+            ${isHead ? `<button type="button" class="pill-sim" onclick="window.VyutpattiWeb.findSimilar('${escJsAttr(hw)}')">${ICONS.shapes}<span>${esc(t('形近字', 'Similar'))}</span></button>` : ''}
+            ${isHead && STATE.cache.wenhai && STATE.cache.wenhai.byChar.has(hw) ? `<button type="button" class="pill-wenhai" onclick="window.VyutpattiWeb.openWenhai('${escJsAttr(hw)}')" title="${esc(t('於《文海》刻本影印定位此字', 'Open in Wenhai facsimile viewer'))}">${ICONS.scroll}<span>${esc(t('文海 ', 'Wenhai '))}${esc(STATE.cache.wenhai.byChar.get(hw).ref)}</span></button>` : ''}
+            ${hanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('${escJsAttr(t('韓小忙 ', 'Han '))}${esc(hanScan)}')">${ICONS.fileImage}<span>${esc(t('韓小忙 ', 'Han '))}${esc(hanScan + hanExtra)}</span></button>` : ''}
+            ${liScan ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${escJsAttr(t('李範文 ', 'Li '))}${esc(liScan)}')">${ICONS.fileImage}<span>${esc(t('李範文 ', 'Li '))}${esc(liScan)}</span></button>` : ''}
           </div>
         </div>
 
@@ -2418,8 +2431,8 @@
             ${li.fc ? `<span class="micro-badge">${esc(t('四角', '4C'))} ${esc(li.fc)}</span>` : ''}
           </div>
           <div class="han-head-btns">
-            ${STATE.cache.wenhai && STATE.cache.wenhai.byChar.has(hw) ? `<button type="button" class="pill-wenhai" onclick="window.VyutpattiWeb.openWenhai('${esc(hw)}')" title="${esc(t('於《文海》刻本影印定位此字', 'Open in Wenhai facsimile viewer'))}">${ICONS.scroll}<span>${esc(t('文海 ', 'Wenhai '))}${esc(STATE.cache.wenhai.byChar.get(hw).ref)}</span></button>` : ''}
-            ${li.pg ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${esc(t('李範文 ', 'Li '))}${esc(li.pg)}')">${ICONS.fileImage}<span>${esc(t('李範文 ', 'Li '))}${esc(li.pg)}</span></button>` : ''}
+            ${STATE.cache.wenhai && STATE.cache.wenhai.byChar.has(hw) ? `<button type="button" class="pill-wenhai" onclick="window.VyutpattiWeb.openWenhai('${escJsAttr(hw)}')" title="${esc(t('於《文海》刻本影印定位此字', 'Open in Wenhai facsimile viewer'))}">${ICONS.scroll}<span>${esc(t('文海 ', 'Wenhai '))}${esc(STATE.cache.wenhai.byChar.get(hw).ref)}</span></button>` : ''}
+            ${li.pg ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${escJsAttr(t('李範文 ', 'Li '))}${esc(li.pg)}')">${ICONS.fileImage}<span>${esc(t('李範文 ', 'Li '))}${esc(li.pg)}</span></button>` : ''}
           </div>
         </div>
         ${li.ph ? `<div class="han-note-line ipa" style="color:#7dd3fc;">${esc(li.ph)}</div>` : ''}
@@ -2469,7 +2482,7 @@
       html += `
         <div class="char-card">
           <div class="char-card-top">
-            <button type="button" class="char-glyph txg" title="${esc(t('點擊複製西夏字', 'Click to copy glyph'))}" onclick="window.VyutpattiWeb.copy('${esc(c.ch)}', this)">${esc(c.ch)}</button>
+            <button type="button" class="char-glyph txg" title="${esc(t('點擊複製西夏字', 'Click to copy glyph'))}" onclick="window.VyutpattiWeb.copy('${escJsAttr(c.ch)}', this)">${esc(c.ch)}</button>
             <div class="char-meta">
               <div class="char-phon">
                 <span class="ipa" style="color:var(--accent)">${esc(c.gx || '—')}</span>
@@ -2490,9 +2503,9 @@
           </div>
           <div class="char-actions">
             ${renderSpeakBtnHtml(c.ch, c.gx || '', { compact: true, label: t('朗讀', 'Speak') })}
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.lookup('${esc(c.ch)}')">${esc(t('綜合查詞', 'Lookup'))}</button>
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.findSimilar('${esc(c.ch)}')">${esc(t('找形近字', 'Similar'))}</button>
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(c.ch)}', this)">${esc(t('複製', 'Copy'))}</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.lookup('${escJsAttr(c.ch)}')">${esc(t('綜合查詞', 'Lookup'))}</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.findSimilar('${escJsAttr(c.ch)}')">${esc(t('找形近字', 'Similar'))}</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${escJsAttr(c.ch)}', this)">${esc(t('複製', 'Copy'))}</button>
           </div>
         </div>`;
     }
@@ -2590,7 +2603,7 @@
           .map((r) => {
             const active = selRads.includes(r[0]);
             const cnt = STATE.radPosFilter === '左' ? r[2] : STATE.radPosFilter === '右' ? r[3] : STATE.radPosFilter === '上' ? r[4] : r[1];
-            return `<button type="button" class="rad-btn txg ${active ? 'is-active' : ''}" onclick="window.VyutpattiWeb.toggleRadical('${esc(r[0])}')">${esc(r[0])}<span class="rc">${cnt}</span></button>`;
+            return `<button type="button" class="rad-btn txg ${active ? 'is-active' : ''}" onclick="window.VyutpattiWeb.toggleRadical('${escJsAttr(r[0])}')">${esc(r[0])}<span class="rc">${cnt}</span></button>`;
           })
           .join('') +
         `</div>`;
@@ -2731,7 +2744,7 @@
       if (hitWords.length) {
         html += `<div class="res-section-title" style="margin-top:22px;">${esc(t('對應西夏複音詞', 'Matching Tangut Compounds'))} <span class="count-pill">${hitWords.length}</span></div><div class="word-list">`;
         for (const w of hitWords.slice(0, 40)) {
-          html += `<div class="word-row"><button type="button" class="word-head txg" onclick="window.VyutpattiWeb.lookup('${esc(w.w)}')">${esc(w.w)}</button><div class="word-body"><div class="word-phon"><span class="ipa" style="color:var(--accent)">${esc(w.gx || '—')}</span>${w.ghc ? `<span class="ipa" style="color:var(--text-muted);font-size:12px;">GHC ${esc(w.ghc)}</span>` : ''}</div><div class="word-gloss"><span class="gl-cn">${esc(w.cn)}</span><span class="gl-en">${esc(w.en)}</span></div></div><span style="display:inline-flex;align-items:center;gap:6px;">${renderSpeakBtnHtml(w.w, w.gx || '', { compact: true, label: t('朗讀', 'Speak') })}<button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${esc(w.w)}', this)">${esc(t('複製', 'Copy'))}</button></span></div>`;
+          html += `<div class="word-row"><button type="button" class="word-head txg" onclick="window.VyutpattiWeb.lookup('${escJsAttr(w.w)}')">${esc(w.w)}</button><div class="word-body"><div class="word-phon"><span class="ipa" style="color:var(--accent)">${esc(w.gx || '—')}</span>${w.ghc ? `<span class="ipa" style="color:var(--text-muted);font-size:12px;">GHC ${esc(w.ghc)}</span>` : ''}</div><div class="word-gloss"><span class="gl-cn">${esc(w.cn)}</span><span class="gl-en">${esc(w.en)}</span></div></div><span style="display:inline-flex;align-items:center;gap:6px;">${renderSpeakBtnHtml(w.w, w.gx || '', { compact: true, label: t('朗讀', 'Speak') })}<button type="button" class="mini-act" onclick="window.VyutpattiWeb.copy('${escJsAttr(w.w)}', this)">${esc(t('複製', 'Copy'))}</button></span></div>`;
         }
         html += '</div>';
       }
@@ -2922,7 +2935,7 @@
           <div id="lex-verb-section" class="lex-anchor" style="border-radius:14px;padding:13px 14px;margin-bottom:16px;background:rgba(52,211,153,0.045);border:1px solid rgba(52,211,153,0.26);">
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
               <div style="font-size:13px;font-weight:600;color:#6ee7b7;">⑂ ${esc(t(`西夏語動詞檢索 Verbinator 多維剖析（${verbHits.length} 條：意願性・及物性・詞幹交替・格框）`, `Tangut Verbinator Profile (${verbHits.length})`))}</div>
-              <button type="button" class="mini-act" style="color:#6ee7b7;" onclick="window.VyutpattiWeb.openVerbsWith('${esc(rawQ)}')">${esc(t('在「西夏語動詞檢索 Verbinator」中檢索更多 →', 'Open in Tangut Verbinator →'))}</button>
+              <button type="button" class="mini-act" style="color:#6ee7b7;" onclick="window.VyutpattiWeb.openVerbsWith('${escJsAttr(rawQ)}')">${esc(t('在「西夏語動詞檢索 Verbinator」中檢索更多 →', 'Open in Tangut Verbinator →'))}</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;">
               ${verbHits.map((v) => renderVerbCardWeb(v, { compact: true })).join('')}
@@ -2936,7 +2949,7 @@
           <div id="lex-buddhist-section" class="lex-anchor" style="border-radius:14px;padding:13px 14px;margin-bottom:16px;background:rgba(245,158,11,0.045);border:1px solid rgba(245,158,11,0.26);">
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
               <div style="font-size:13px;font-weight:600;color:#fbbf24;">✦ ${esc(t(`《西夏語佛教詞彙庫》匹配（${budHits.length} 條佛教複合詞／漢藏雙譯）`, `Tangut Buddhist Lexicon Matches (${budHits.length})`))}</div>
-              <button type="button" class="mini-act" style="color:#fbbf24;" onclick="window.VyutpattiWeb.openBuddhistWith('${esc(rawQ)}')">${esc(t('在《西夏語佛教詞彙庫》中檢索更多 →', 'Explore in Buddhist Lexicon →'))}</button>
+              <button type="button" class="mini-act" style="color:#fbbf24;" onclick="window.VyutpattiWeb.openBuddhistWith('${escJsAttr(rawQ)}')">${esc(t('在《西夏語佛教詞彙庫》中檢索更多 →', 'Explore in Buddhist Lexicon →'))}</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;">
               ${budHits.map((b) => renderBuddhistCardWeb(b, { compact: true })).join('')}
@@ -3010,8 +3023,8 @@
               <span>${esc(t('辭書讀音與釋義（韓小忙《西夏文詞典》＋ 李範文《簡明夏漢字典》）', 'Lexicon Readings & Definitions (Han Xiaomang + Li Fanwen)'))}</span>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              ${topHanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('${esc(t('韓小忙 ', 'Han '))}${esc(topHanScan)}')">${ICONS.fileImage}<span>${esc(t('韓小忙原書頁 ', 'Han Scan '))}${esc(topHanScan)}</span></button>` : ''}
-              ${topLiScan ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${esc(t('李範文 ', 'Li '))}${esc(topLiScan)}')">${ICONS.fileImage}<span>${esc(t('李範文原書頁 ', 'Li Scan '))}${esc(topLiScan)}</span></button>` : ''}
+              ${topHanScan ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.showScan('${escJsAttr(t('韓小忙 ', 'Han '))}${esc(topHanScan)}')">${ICONS.fileImage}<span>${esc(t('韓小忙原書頁 ', 'Han Scan '))}${esc(topHanScan)}</span></button>` : ''}
+              ${topLiScan ? `<button type="button" class="pill-li" onclick="window.VyutpattiWeb.showScan('${escJsAttr(t('李範文 ', 'Li '))}${esc(topLiScan)}')">${ICONS.fileImage}<span>${esc(t('李範文原書頁 ', 'Li Scan '))}${esc(topLiScan)}</span></button>` : ''}
             </div>
           </div>`;
 
@@ -3053,7 +3066,7 @@
             <div style="display:flex;flex-wrap:wrap;gap:7px;">
               ${compChips
                 .map(
-                  (c) => `<button type="button" class="quick-chip" title="${esc(c.gs || c.hw)}" style="padding:5px 11px;display:inline-flex;align-items:center;gap:5px;" onclick="window.VyutpattiWeb.lookup('${esc(c.hw)}')"><span class="txg" style="font-size:16px;color:var(--text-primary);">${esc(c.hw)}</span>${c.gs ? `<span style="color:var(--text-muted);font-size:11px;">${esc(formatChipGloss(c.gs))}</span>` : ''}</button>`
+                  (c) => `<button type="button" class="quick-chip" title="${esc(c.gs || c.hw)}" style="padding:5px 11px;display:inline-flex;align-items:center;gap:5px;" onclick="window.VyutpattiWeb.lookup('${escJsAttr(c.hw)}')"><span class="txg" style="font-size:16px;color:var(--text-primary);">${esc(c.hw)}</span>${c.gs ? `<span style="color:var(--text-muted);font-size:11px;">${esc(formatChipGloss(c.gs))}</span>` : ''}</button>`
                 )
                 .join('')}
             </div>
@@ -3070,7 +3083,7 @@
           if (enWords.length) {
             html += `<div class="res-section-title" style="margin-top:18px;">${esc(t('英文釋義對應複詞', 'Compound Matches'))} <span class="count-pill">${enWords.length}</span></div><div class="word-list">`;
             for (const w of enWords) {
-              html += `<div class="word-row"><button type="button" class="word-head txg" onclick="window.VyutpattiWeb.lookup('${esc(w.w)}')">${esc(w.w)}</button><div class="word-body"><div class="word-phon"><span class="ipa" style="color:var(--accent)">${esc(w.gx || '—')}</span></div><div class="word-gloss"><span class="gl-cn">${esc(w.cn)}</span><span class="gl-en">${esc(w.en)}</span></div></div>${renderSpeakBtnHtml(w.w, w.gx || '', { compact: true, label: t('朗讀', 'Speak') })}</div>`;
+              html += `<div class="word-row"><button type="button" class="word-head txg" onclick="window.VyutpattiWeb.lookup('${escJsAttr(w.w)}')">${esc(w.w)}</button><div class="word-body"><div class="word-phon"><span class="ipa" style="color:var(--accent)">${esc(w.gx || '—')}</span></div><div class="word-gloss"><span class="gl-cn">${esc(w.cn)}</span><span class="gl-en">${esc(w.en)}</span></div></div>${renderSpeakBtnHtml(w.w, w.gx || '', { compact: true, label: t('朗讀', 'Speak') })}</div>`;
             }
             html += '</div>';
           }
@@ -3191,7 +3204,7 @@
       const p = item.prefix;
       anchorIds.push(p);
       tree += `<div class="lex-toc-group${extIdx > 0 ? ' lex-toc-sep' : ''}">`;
-      tree += `<button type="button" class="lex-toc-btn is-root" data-target="${esc(p)}" style="color:var(--accent);" onclick="window.VyutpattiWeb.lexJump('${esc(p)}')">
+      tree += `<button type="button" class="lex-toc-btn is-root" data-target="${esc(p)}" style="color:var(--accent);" onclick="window.VyutpattiWeb.lexJump('${escJsAttr(p)}')">
         <span class="lex-toc-trunc">${esc(t('音韻快速導覽', 'Phonology Quick Guide'))}</span>
         <span class="txg" style="font-size:15px;line-height:1;flex-shrink:0;">${esc(item.ch)}</span>
       </button>`;
@@ -3231,7 +3244,7 @@
       anchorIds.push(p);
 
       tree += `<div class="lex-toc-group${hasExtBeforeHan || hIdx > 0 ? ' lex-toc-sep' : ''}">`;
-      tree += `<button type="button" class="lex-toc-btn is-root" data-target="${esc(p)}" onclick="window.VyutpattiWeb.lexJump('${esc(p)}')">
+      tree += `<button type="button" class="lex-toc-btn is-root" data-target="${esc(p)}" onclick="window.VyutpattiWeb.lexJump('${escJsAttr(p)}')">
         <span class="lex-toc-trunc">${esc(t('韓小忙《西夏文詞典》', 'Han Xiaomang Dict.'))}</span>
         <span class="txg" style="font-size:15px;line-height:1;color:var(--accent);flex-shrink:0;">${esc(item.hw)}</span>
       </button>`;
@@ -3240,21 +3253,21 @@
       if (rec.sh) {
         const sid = p + '-shape';
         anchorIds.push(sid);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(sid)}" title="${esc(rec.sh)}" onclick="window.VyutpattiWeb.lexJump('${esc(sid)}')">
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(sid)}" title="${esc(rec.sh)}" onclick="window.VyutpattiWeb.lexJump('${escJsAttr(sid)}')">
           <span class="lex-toc-lbl"><span class="lex-toc-key">${esc(t('形', 'Form'))}</span><span class="lex-toc-trunc" style="opacity:0.82;">${esc(trimLexPreview(rec.sh, 10))}</span></span>
         </button>`;
       }
       if (rec.ph) {
         const pid = p + '-phon';
         anchorIds.push(pid);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(pid)}" title="${esc(rec.ph)}" onclick="window.VyutpattiWeb.lexJump('${esc(pid)}')">
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(pid)}" title="${esc(rec.ph)}" onclick="window.VyutpattiWeb.lexJump('${escJsAttr(pid)}')">
           <span class="lex-toc-lbl"><span class="lex-toc-key">${esc(t('音', 'Phon'))}</span><span class="lex-toc-trunc" style="opacity:0.82;">${esc(trimLexPreview(rec.ph, 10))}</span></span>
         </button>`;
       }
       if (senses.length || rec.gs) {
         const snId = p + '-senses';
         anchorIds.push(snId);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(snId)}" onclick="window.VyutpattiWeb.lexJump('${esc(snId)}')">
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(snId)}" onclick="window.VyutpattiWeb.lexJump('${escJsAttr(snId)}')">
           <span class="lex-toc-lbl"><span class="lex-toc-key">${esc(t('義', 'Gloss'))}</span>${!senses.length && rec.gs ? `<span class="lex-toc-trunc" style="opacity:0.82;">${esc(trimLexPreview(rec.gs, 10))}</span>` : ''}</span>
           ${senses.length ? `<span class="lex-toc-cnt">${senses.length}</span>` : ''}
         </button>`;
@@ -3265,7 +3278,7 @@
             anchorIds.push(oneId);
             const num = sn.num || (sIdx + 1) + '.';
             const prev = trimLexPreview(sn.text || '', 12) || t('第 ' + (sIdx + 1) + ' 條', 'Sense ' + (sIdx + 1));
-            tree += `<button type="button" class="lex-toc-btn is-sense" data-target="${esc(oneId)}" title="${esc((num + ' ' + (sn.text || '')).trim())}" onclick="window.VyutpattiWeb.lexJump('${esc(oneId)}')">
+            tree += `<button type="button" class="lex-toc-btn is-sense" data-target="${esc(oneId)}" title="${esc((num + ' ' + (sn.text || '')).trim())}" onclick="window.VyutpattiWeb.lexJump('${escJsAttr(oneId)}')">
               <span style="color:var(--accent);font-family:ui-monospace,monospace;flex-shrink:0;">${esc(num)}</span>
               <span class="lex-toc-trunc">${esc(prev)}</span>
             </button>`;
@@ -3276,7 +3289,7 @@
       if (comps.length) {
         const cSecId = p + '-compounds';
         anchorIds.push(cSecId);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(cSecId)}" onclick="window.VyutpattiWeb.lexJump('${esc(cSecId)}')">
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(cSecId)}" onclick="window.VyutpattiWeb.lexJump('${escJsAttr(cSecId)}')">
           <span class="lex-toc-key">${esc(t('詞（複詞）', 'Compounds'))}</span>
           <span class="lex-toc-cnt">${comps.length}</span>
         </button>`;
@@ -3287,20 +3300,20 @@
           const cpHw = cp.headword || cp.word || '#' + (cIdx + 1);
           const firstGloss = (cp.senses && cp.senses[0] && cp.senses[0].text) || cp.gloss || '';
           const hiddenAttr = cIdx >= 8 ? ` data-lex-toc-extra="${esc(p)}" style="display:none;"` : '';
-          tree += `<button type="button" class="lex-toc-btn is-sense" data-target="${esc(cid)}"${hiddenAttr} title="${esc((cpHw + ' ' + firstGloss).trim())}" onclick="window.VyutpattiWeb.lexJump('${esc(cid)}')">
+          tree += `<button type="button" class="lex-toc-btn is-sense" data-target="${esc(cid)}"${hiddenAttr} title="${esc((cpHw + ' ' + firstGloss).trim())}" onclick="window.VyutpattiWeb.lexJump('${escJsAttr(cid)}')">
             <span class="txg" style="font-size:13.5px;line-height:1;flex-shrink:0;">${esc(cpHw)}</span>
             ${firstGloss ? `<span class="lex-toc-trunc" style="opacity:0.75;">${esc(trimLexPreview(firstGloss, 8))}</span>` : ''}
           </button>`;
         });
         if (comps.length > 8) {
-          tree += `<button type="button" class="lex-toc-more" data-lex-more="${esc(p)}" data-total="${comps.length}" onclick="window.VyutpattiWeb.toggleLexTocComps('${esc(p)}', this)">${esc(t('展開全部 ' + comps.length + ' 條複詞…', 'Show all ' + comps.length + ' compounds…'))}</button>`;
+          tree += `<button type="button" class="lex-toc-more" data-lex-more="${esc(p)}" data-total="${comps.length}" onclick="window.VyutpattiWeb.toggleLexTocComps('${escJsAttr(p)}', this)">${esc(t('展開全部 ' + comps.length + ' 條複詞…', 'Show all ' + comps.length + ' compounds…'))}</button>`;
         }
         tree += `</div>`;
       }
       if (edNotes.length) {
         const nid = p + '-notes';
         anchorIds.push(nid);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(nid)}" onclick="window.VyutpattiWeb.lexJump('${esc(nid)}')">
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(nid)}" onclick="window.VyutpattiWeb.lexJump('${escJsAttr(nid)}')">
           <span class="lex-toc-lbl"><span class="lex-toc-key" style="color:#fde68a;">${esc(t('按', 'Note'))}</span><span class="lex-toc-trunc" style="opacity:0.8;">${esc(t('按語與校記', 'Editorial Notes'))}</span></span>
         </button>`;
       }
@@ -3321,7 +3334,7 @@
         const li = item.li || {};
         const exLen = (li.ex || []).length;
         const prev = trimLexPreview(li.cn || li.en || '', 9);
-        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(item.id)}" title="${esc((item.hw + ' ' + (li.ln ? 'LFW ' + li.ln : '') + ' ' + (li.cn || '')).trim())}" onclick="window.VyutpattiWeb.lexJump('${esc(item.id)}')">
+        tree += `<button type="button" class="lex-toc-btn" data-target="${esc(item.id)}" title="${esc((item.hw + ' ' + (li.ln ? 'LFW ' + li.ln : '') + ' ' + (li.cn || '')).trim())}" onclick="window.VyutpattiWeb.lexJump('${escJsAttr(item.id)}')">
           <span class="lex-toc-lbl">
             <span class="txg" style="font-size:13.5px;line-height:1;flex-shrink:0;">${esc(item.hw)}</span>
             ${li.ln ? `<span class="lex-toc-cnt">L${esc(li.ln)}</span>` : ''}
@@ -3628,9 +3641,9 @@
       const m = store.mixedMap.get(sel.sectionId);
       if (r) {
         const noteStr = r.note ? (r.note === 'missing end' ? t('（缺尾）', ' (missing end)') : t('（缺首）', ' (missing start)')) : '';
-        secChipHtml = `<button type="button" class="pill-wenhai txg" onclick="window.VyutpattiWeb.whOpenSection('level','${esc(r.id)}')">${esc(t('平聲第 ' + r.num + ' 韻〔' + r.headword + '〕' + noteStr + ' →', 'Level Rhyme ' + r.num + ' [' + r.headword + ']' + noteStr + ' →'))}</button>`;
+        secChipHtml = `<button type="button" class="pill-wenhai txg" onclick="window.VyutpattiWeb.whOpenSection('level','${escJsAttr(r.id)}')">${esc(t('平聲第 ' + r.num + ' 韻〔' + r.headword + '〕' + noteStr + ' →', 'Level Rhyme ' + r.num + ' [' + r.headword + ']' + noteStr + ' →'))}</button>`;
       } else if (m) {
-        secChipHtml = `<button type="button" class="pill-wenhai" onclick="window.VyutpattiWeb.whOpenSection('mixed','${esc(m.id)}')">${esc(t('雜類·' + m.toneZh + '·聲類 ' + m.initial + ' ' + m.nameZh + ' →', 'Mixed · ' + m.toneEn + ' · Initial ' + m.initial + ' →'))}</button>`;
+        secChipHtml = `<button type="button" class="pill-wenhai" onclick="window.VyutpattiWeb.whOpenSection('mixed','${escJsAttr(m.id)}')">${esc(t('雜類·' + m.toneZh + '·聲類 ' + m.initial + ' ' + m.nameZh + ' →', 'Mixed · ' + m.toneEn + ' · Initial ' + m.initial + ' →'))}</button>`;
       }
     }
 
@@ -3648,7 +3661,7 @@
       multiHtml = `<div class="quick-row" style="margin-top:-4px;"><span>${esc(t('輸入串含多字，點擊切換：', 'Pick character:'))}</span>` +
         wh.multiChars.map((ch) => {
           const hit = store.byChar.get(ch);
-          return `<button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.whLookupChar('${esc(ch)}')">${esc(ch)} <span style="opacity:.75;font-size:10.5px;">${esc(hit ? hit.ref : t('未收', 'N/A'))}</span></button>`;
+          return `<button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.whLookupChar('${escJsAttr(ch)}')">${esc(ch)} <span style="opacity:.75;font-size:10.5px;">${esc(hit ? hit.ref : t('未收', 'N/A'))}</span></button>`;
         }).join('') + `</div>`;
     }
 
@@ -3667,7 +3680,7 @@
           folioColsHtml += `<div class="wh-folio-col-card${colAct}"><div style="display:flex;justify-content:space-between;font-size:10.5px;font-family:ui-monospace,monospace;color:${sel.col === c ? '#93c5fd' : 'var(--text-muted)'};"><span>${esc(t('第 ' + c + ' 欄', 'Col ' + c))} (${esc(pageStem + c)})</span><span>${colItems.length}</span></div><div style="display:flex;flex-wrap:wrap;gap:5px;">`;
           for (const it of colItems) {
             const isSel = sel.ref === it.ref ? ' is-selected' : '';
-            folioColsHtml += `<button type="button" class="wh-char-chip${isSel}" title="${esc(it.entry.char + ' · ' + it.ref + ' · ' + it.entry.lfwFormatted)}" onclick="window.VyutpattiWeb.whLookupRef('${esc(it.ref)}')"><span class="txg" style="font-size:20px;line-height:1;">${esc(it.entry.char)}</span><span style="font-family:ui-monospace,monospace;font-size:10px;color:${sel.ref === it.ref ? 'var(--accent)' : 'var(--text-muted)'};">.${it.pos}</span></button>`;
+            folioColsHtml += `<button type="button" class="wh-char-chip${isSel}" title="${esc(it.entry.char + ' · ' + it.ref + ' · ' + it.entry.lfwFormatted)}" onclick="window.VyutpattiWeb.whLookupRef('${escJsAttr(it.ref)}')"><span class="txg" style="font-size:20px;line-height:1;">${esc(it.entry.char)}</span><span style="font-family:ui-monospace,monospace;font-size:10px;color:${sel.ref === it.ref ? 'var(--accent)' : 'var(--text-muted)'};">.${it.pos}</span></button>`;
           }
           folioColsHtml += '</div></div>';
         }
@@ -3687,7 +3700,7 @@
                  <span class="micro-badge" style="color:#7dd3fc;">${esc(sel.entry.lfwFormatted)}</span>
                  <span class="micro-badge">U+${esc(sel.entry.ucode)}</span>
                  ${secChipHtml}
-                 ${sel.entry.altRef ? `<button type="button" class="pill-sim" onclick="window.VyutpattiWeb.whLookupRef('${esc(sel.isAltRef ? sel.entry.ref : sel.entry.altRef)}')">${esc(t('亦見 ', 'See also ') + (sel.isAltRef ? sel.entry.ref : sel.entry.altRef))}</button>` : ''}
+                 ${sel.entry.altRef ? `<button type="button" class="pill-sim" onclick="window.VyutpattiWeb.whLookupRef('${escJsAttr(sel.isAltRef ? sel.entry.ref : sel.entry.altRef)}')">${esc(t('亦見 ', 'See also ') + (sel.isAltRef ? sel.entry.ref : sel.entry.altRef))}</button>` : ''}
                </div>
              </div>
            </div>`
@@ -3702,13 +3715,13 @@
 
       const rightActsHtml = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
         ${sel.entry ? renderSpeakBtnHtml(sel.entry.char, '', { compact: true, label: t('朗讀', 'Speak') }) : ''}
-        ${sel.entry ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.lookup('${esc(sel.entry.char)}')">${esc(t('查綜合詞典 →', 'Open in Lexicon →'))}</button>` : ''}
+        ${sel.entry ? `<button type="button" class="pill-han" onclick="window.VyutpattiWeb.lookup('${escJsAttr(sel.entry.char)}')">${esc(t('查綜合詞典 →', 'Open in Lexicon →'))}</button>` : ''}
         <a class="mini-act" style="text-decoration:none;" href="https://www.babelstone.co.uk/Tangut/WenhaiLookup.html?wh=${encodeURIComponent(sel.ref)}" target="_blank" rel="noopener noreferrer">BabelStone 文海 ↗</a>
         ${sel.entry ? `<a class="mini-act" style="text-decoration:none;" href="https://www.babelstone.co.uk/Tangut/TongyinLookup.html?lfw=${sel.entry.lfw}" target="_blank" rel="noopener noreferrer">BabelStone 同音 ↗</a>` : ''}
       </div>`;
 
       const rtlHeaderBtns = [7, 6, 5, 4, 3, 2, 1]
-        .map((c) => `<button type="button" class="wh-col-cell${sel.col === c ? ' is-active' : ''}" title="${esc(t('點擊標示第 ' + c + ' 欄', 'Highlight column ' + c))}" onclick="window.VyutpattiWeb.whLookupRef('${esc(sel.page + c)}')">${esc(pageStem + c)}</button>`)
+        .map((c) => `<button type="button" class="wh-col-cell${sel.col === c ? ' is-active' : ''}" title="${esc(t('點擊標示第 ' + c + ' 欄', 'Highlight column ' + c))}" onclick="window.VyutpattiWeb.whLookupRef('${escJsAttr(sel.page + c)}')">${esc(pageStem + c)}</button>`)
         .join('');
 
       bodyHtml = `
@@ -3758,12 +3771,12 @@
         selectorHtml = `<div class="wh-rhyme-grid">` + list.map((r) => {
           const act = wh.activeSectionId === r.id ? ' is-active' : '';
           const noteTag = r.note ? `<span style="font-size:9.5px;color:#fcd34d;">${esc(r.note === 'missing end' ? t('缺尾', 'end?') : t('缺首', 'start?'))}</span>` : '';
-          return `<button type="button" class="wh-rhyme-btn${act}" onclick="window.VyutpattiWeb.whSelectSection('${esc(r.id)}')" title="${esc('平聲第 ' + r.num + ' 韻 · ' + r.headword + ' · ' + r.startRef)}"><div style="display:flex;justify-content:space-between;font-size:10px;font-family:ui-monospace,monospace;color:${act ? 'var(--accent)' : 'var(--text-muted)'};"><span>#${r.num}</span><span>${r.count}</span></div><div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:2px;"><span class="txg" style="font-size:21px;line-height:1;">${esc(r.headword)}</span>${noteTag}</div></button>`;
+          return `<button type="button" class="wh-rhyme-btn${act}" onclick="window.VyutpattiWeb.whSelectSection('${escJsAttr(r.id)}')" title="${esc('平聲第 ' + r.num + ' 韻 · ' + r.headword + ' · ' + r.startRef)}"><div style="display:flex;justify-content:space-between;font-size:10px;font-family:ui-monospace,monospace;color:${act ? 'var(--accent)' : 'var(--text-muted)'};"><span>#${r.num}</span><span>${r.count}</span></div><div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:2px;"><span class="txg" style="font-size:21px;line-height:1;">${esc(r.headword)}</span>${noteTag}</div></button>`;
         }).join('') + `</div>`;
       } else {
         selectorHtml = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;">` + store.mixed.map((m) => {
           const act = wh.activeSectionId === m.id ? ' is-active' : '';
-          return `<button type="button" class="wh-rhyme-btn${act}" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;" onclick="window.VyutpattiWeb.whSelectSection('${esc(m.id)}')"><div><div style="font-size:12.5px;font-weight:600;color:${act ? 'var(--accent)' : 'var(--text-primary)'};">${esc(t(m.toneZh + ' · 聲類 ' + m.initial + '（' + m.nameZh + '）', m.toneEn + ' · Initial ' + m.initial + ' (' + m.nameEn + ')'))}</div><div style="font-size:10.5px;font-family:ui-monospace,monospace;color:var(--text-muted);margin-top:2px;">${esc(t('起自 ', 'Starts ') + m.startRef)}</div></div><span class="micro-badge">${m.count}</span></button>`;
+          return `<button type="button" class="wh-rhyme-btn${act}" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;" onclick="window.VyutpattiWeb.whSelectSection('${escJsAttr(m.id)}')"><div><div style="font-size:12.5px;font-weight:600;color:${act ? 'var(--accent)' : 'var(--text-primary)'};">${esc(t(m.toneZh + ' · 聲類 ' + m.initial + '（' + m.nameZh + '）', m.toneEn + ' · Initial ' + m.initial + ' (' + m.nameEn + ')'))}</div><div style="font-size:10.5px;font-family:ui-monospace,monospace;color:var(--text-muted);margin-top:2px;">${esc(t('起自 ', 'Starts ') + m.startRef)}</div></div><span class="micro-badge">${m.count}</span></button>`;
         }).join('') + `</div>`;
       }
 
@@ -3792,7 +3805,7 @@
               <span style="font-size:11px;color:var(--text-muted);">${esc(t('點擊任一西夏字直接跳轉西夏刻本影印頁', 'Click any glyph to open its woodblock facsimile'))}</span>
             </div>
             <div class="wh-sec-chars">
-              ${secEntries.map((e) => `<button type="button" class="wh-sec-char-btn" title="${esc(e.char + ' · ' + e.ref + ' · ' + e.lfwFormatted)}" onclick="window.VyutpattiWeb.whLookupRef('${esc(e.ref)}')"><div class="txg" style="font-size:23px;line-height:1.15;">${esc(e.char)}</div><div style="font-family:ui-monospace,monospace;font-size:9.5px;color:var(--accent);">${esc(e.ref)}</div><div style="font-family:ui-monospace,monospace;font-size:9px;color:var(--text-muted);">${esc(e.lfwFormatted)}</div></button>`).join('')}
+              ${secEntries.map((e) => `<button type="button" class="wh-sec-char-btn" title="${esc(e.char + ' · ' + e.ref + ' · ' + e.lfwFormatted)}" onclick="window.VyutpattiWeb.whLookupRef('${escJsAttr(e.ref)}')"><div class="txg" style="font-size:23px;line-height:1.15;">${esc(e.char)}</div><div style="font-family:ui-monospace,monospace;font-size:9.5px;color:var(--accent);">${esc(e.ref)}</div><div style="font-family:ui-monospace,monospace;font-size:9px;color:var(--text-muted);">${esc(e.lfwFormatted)}</div></button>`).join('')}
             </div>
           </div>
         </div>`;
@@ -4558,7 +4571,7 @@
       return `
         <div class="ancient-col${interactive ? ' ancient-col-interactive' : ''}${active ? ' ancient-col-active' : ''}"
              title="${esc(titleTip)}"
-             ${interactive ? `role="button" tabindex="0" onclick="window.VyutpattiWeb.selectSuijinCol('${esc(col.id)}', ${folio.folioNumber - 1})"` : ''}>
+             ${interactive ? `role="button" tabindex="0" onclick="window.VyutpattiWeb.selectSuijinCol('${escJsAttr(col.id)}', ${folio.folioNumber - 1})"` : ''}>
           <div class="ancient-vertical-text"${weightStyle}>${esc(col.text)}</div>
           ${col.subText ? `<div class="ancient-vertical-subtext">${esc(col.subText)}</div>` : ''}
           ${colLbl ? `<span class="ancient-col-badge">${esc(colLbl)}</span>` : ''}
@@ -4646,7 +4659,7 @@
           const glcVal = isEn ? (tk.glcEn || tk.glc) : tk.glc;
           return `
         <div class="gloss-tok">
-          <button type="button" class="tok-btn txg" title="${esc(t('點擊查詞', 'Look up in Lexicon'))}" onclick="window.VyutpattiWeb.lookup('${esc(tk.gla)}')">${esc(tk.gla)}</button>
+          <button type="button" class="tok-btn txg" title="${esc(t('點擊查詞', 'Look up in Lexicon'))}" onclick="window.VyutpattiWeb.lookup('${escJsAttr(tk.gla)}')">${esc(tk.gla)}</button>
           <span class="t-phon ipa">${esc(tk.glb)}</span>
           <span class="t-gl">${renderAbLeipzigText(glcVal)}</span>
         </div>`;
@@ -4662,11 +4675,11 @@
             ${!isEn && entry.reviewerNote ? `<span class="ab-entry-rev">· ${esc(entry.reviewerNote)}</span>` : ''}
           </div>
           <span class="export-btns">
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleSuijinRaw('${esc(entry.key)}')">${esc(showRaw ? t('排版', 'Formatted') : t('原始碼', 'Raw'))}</button>
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(storeId)}','obsidian',this)">Obsidian</button>
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(storeId)}','latex',this)">LaTeX</button>
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(storeId)}','typst',this)">Typst</button>
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(storeId)}','txt',this)">TXT</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleSuijinRaw('${escJsAttr(entry.key)}')">${esc(showRaw ? t('排版', 'Formatted') : t('原始碼', 'Raw'))}</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${escJsAttr(storeId)}','obsidian',this)">Obsidian</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${escJsAttr(storeId)}','latex',this)">LaTeX</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${escJsAttr(storeId)}','typst',this)">Typst</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${escJsAttr(storeId)}','txt',this)">TXT</button>
           </span>
         </div>
         ${
@@ -4984,7 +4997,7 @@
           const glcVal = isEn ? ((g.te && g.te[idx]) || tk[2]) : tk[2];
           return `
         <div class="gloss-tok">
-          <button type="button" class="tok-btn txg" title="${esc(t('點擊查詞', 'Look up in Lexicon'))}" onclick="window.VyutpattiWeb.lookup('${esc(tk[0])}')">${esc(tk[0])}</button>
+          <button type="button" class="tok-btn txg" title="${esc(t('點擊查詞', 'Look up in Lexicon'))}" onclick="window.VyutpattiWeb.lookup('${escJsAttr(tk[0])}')">${esc(tk[0])}</button>
           <span class="t-phon ipa">${esc(tk[1])}</span>
           <span class="t-gl">${renderAbLeipzigText(glcVal)}</span>
         </div>`;
@@ -4996,10 +5009,10 @@
         <div class="gloss-header">
           <span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;">${renderTierBadgeHtml(tier, true)}<strong>#${esc(g.n)}</strong> · <span class="txg" style="color:var(--text-primary);font-size:15px;">${esc(g.ex)}</span></span>
           <span class="export-btns">
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(g.n)}','obsidian',this)">Obsidian</button>
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(g.n)}','latex',this)">LaTeX</button>
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(g.n)}','typst',this)">Typst</button>
-            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${esc(g.n)}','txt',this)">TXT</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${escJsAttr(g.n)}','obsidian',this)">Obsidian</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${escJsAttr(g.n)}','latex',this)">LaTeX</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${escJsAttr(g.n)}','typst',this)">Typst</button>
+            <button type="button" class="mini-act" onclick="window.VyutpattiWeb.exportGloss('${escJsAttr(g.n)}','txt',this)">TXT</button>
           </span>
         </div>
         <div class="gloss-row">${toks}</div>
@@ -5061,7 +5074,7 @@
         const srcBtns = visibleSources
           .map((s) => {
             const st = srcTierMap.get(s.id) || 'mixed';
-            return `<button type="button" class="mini-act${STATE.tinbreakerSource === s.id ? ' is-active' : ''}" style="display:inline-flex;align-items:center;gap:5px;" onclick="window.VyutpattiWeb.setTinbreakerSource('${esc(s.id)}')">${renderTierBadgeHtml(st, true)}<span>${esc(isEn ? s.en : s.zh)} (${s.count})</span></button>`;
+            return `<button type="button" class="mini-act${STATE.tinbreakerSource === s.id ? ' is-active' : ''}" style="display:inline-flex;align-items:center;gap:5px;" onclick="window.VyutpattiWeb.setTinbreakerSource('${escJsAttr(s.id)}')">${renderTierBadgeHtml(st, true)}<span>${esc(isEn ? s.en : s.zh)} (${s.count})</span></button>`;
           })
           .join('');
         tbControls.innerHTML = tierBar + allBtn + srcBtns;
@@ -5329,7 +5342,7 @@
                 ${linksHtml}
               </div>
             </div>
-            <button type="button" class="mini-act" style="padding:4px 10px;font-size:11px;flex-shrink:0;" onclick="window.VyutpattiWeb.copy('${esc(cit)}', this)">${esc(t('複製引著', 'Copy Citation'))}</button>
+            <button type="button" class="mini-act" style="padding:4px 10px;font-size:11px;flex-shrink:0;" onclick="window.VyutpattiWeb.copy('${escJsAttr(cit)}', this)">${esc(t('複製引著', 'Copy Citation'))}</button>
           </div>`;
       })
       .join('');
@@ -5403,7 +5416,7 @@
 
   function makeReaderFnBadge(id) {
     const sel = STATE.readerActiveNote === id ? ' is-selected' : '';
-    return `<button type="button" class="reader-fn-badge${sel}" title="${esc(t('點擊在右側同步檢視頁下注 [' + id + ']', 'Jump to synced footnote [' + id + ']'))}" onclick="event.stopPropagation();window.VyutpattiWeb.focusReaderNote('${esc(id)}')">${esc(id)}</button>`;
+    return `<button type="button" class="reader-fn-badge${sel}" title="${esc(t('點擊在右側同步檢視頁下注 [' + id + ']', 'Jump to synced footnote [' + id + ']'))}" onclick="event.stopPropagation();window.VyutpattiWeb.focusReaderNote('${escJsAttr(id)}')">${esc(id)}</button>`;
   }
 
   function findReaderReferencedFnIds(text, knownFnSet) {
@@ -5567,7 +5580,7 @@
         const toks = g.t
           .map((tk) => {
             const headHtml = hasTangutChar(tk[0])
-              ? `<button type="button" class="tok-btn phil-script" title="${esc(t('點擊於西夏辭書查詞', 'Look up in Tangut Lexicon'))}" onclick="event.stopPropagation();window.VyutpattiWeb.lookup('${esc(tk[0])}')">${esc(tk[0])}</button>`
+              ? `<button type="button" class="tok-btn phil-script" title="${esc(t('點擊於西夏辭書查詞', 'Look up in Tangut Lexicon'))}" onclick="event.stopPropagation();window.VyutpattiWeb.lookup('${escJsAttr(tk[0])}')">${esc(tk[0])}</button>`
               : `<span class="t-orig phil-script">${esc(tk[0])}</span>`;
             return `
             <div class="gloss-tok">
@@ -5583,11 +5596,11 @@
               <span style="font-size:13px;font-weight:500;color:var(--text-secondary);">${esc(g.n)}</span>
               <span class="export-btns">
                 ${speakHtml}
-                <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.toggleReaderGlossRaw('${esc(gid)}')">${esc(t('原始碼', 'Raw'))}</button>
-                <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','obsidian',this)">Obsidian</button>
-                <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','latex',this)">LaTeX</button>
-                <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','typst',this)">Typst</button>
-                <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${esc(gid)}','txt',this)">TXT</button>
+                <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.toggleReaderGlossRaw('${escJsAttr(gid)}')">${esc(t('原始碼', 'Raw'))}</button>
+                <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${escJsAttr(gid)}','obsidian',this)">Obsidian</button>
+                <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${escJsAttr(gid)}','latex',this)">LaTeX</button>
+                <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${escJsAttr(gid)}','typst',this)">Typst</button>
+                <button type="button" class="mini-act" onclick="event.stopPropagation();window.VyutpattiWeb.exportReaderGloss('${escJsAttr(gid)}','txt',this)">TXT</button>
               </span>
             </div>
             <div class="reader-gloss-ex phil-script">${esc(exText)}</div>
@@ -5654,7 +5667,7 @@
         const lvl = item.level <= 1 ? 'lvl-1' : item.level >= 3 ? 'lvl-3' : 'lvl-2';
         const isActive = STATE.readerActiveOutlineId ? STATE.readerActiveOutlineId === item.id : idx === 0;
         return `
-          <button type="button" class="reader-outline-btn ${lvl}${isActive ? ' is-active' : ''}" title="${esc(cleanTip)}" onclick="window.VyutpattiWeb.jumpReaderPara('${esc(item.id)}', ${item.secNum || 1})">
+          <button type="button" class="reader-outline-btn ${lvl}${isActive ? ' is-active' : ''}" title="${esc(cleanTip)}" onclick="window.VyutpattiWeb.jumpReaderPara('${escJsAttr(item.id)}', ${item.secNum || 1})">
             <span style="min-width:0;flex:1;">
               <span class="reader-outline-zh">${renderReaderInlineMd(primary)}</span>
               ${secondary && secondary !== primary ? `<span class="reader-outline-en">${renderReaderInlineMd(secondary)}</span>` : ''}
@@ -5687,7 +5700,7 @@
         const showSrc = mode !== 'translation';
         const showTr = mode !== 'source' && fn.translation;
         const backBtn = fn.citedParaId && fn.citedSecNum
-          ? `<button type="button" class="mini-act" style="padding:1px 6px;font-size:10.5px;" title="${esc(t('跳回正文 §' + fn.citedSecNum, 'Jump to paragraph §' + fn.citedSecNum))}" onclick="window.VyutpattiWeb.jumpReaderPara('${esc(fn.citedParaId)}', ${fn.citedSecNum})">↳ §${fn.citedSecNum}</button>`
+          ? `<button type="button" class="mini-act" style="padding:1px 6px;font-size:10.5px;" title="${esc(t('跳回正文 §' + fn.citedSecNum, 'Jump to paragraph §' + fn.citedSecNum))}" onclick="window.VyutpattiWeb.jumpReaderPara('${escJsAttr(fn.citedParaId)}', ${fn.citedSecNum})">↳ §${fn.citedSecNum}</button>`
           : '';
         return `
           <div id="rfn-${esc(fn.id)}" class="reader-fn-item${isActive ? ' is-active' : ''}">
@@ -5752,7 +5765,7 @@
           .map((fid) => {
             const sel = STATE.readerActiveNote === fid ? ' is-selected' : '';
             const lbl = getLang() === 'en' ? `Fn ${fid}` : `註 ${fid}`;
-            return `<button type="button" class="reader-meta-fn-pill${sel}" onclick="event.stopPropagation();window.VyutpattiWeb.focusReaderNote('${esc(fid)}')">${esc(lbl)}</button>`;
+            return `<button type="button" class="reader-meta-fn-pill${sel}" onclick="event.stopPropagation();window.VyutpattiWeb.focusReaderNote('${escJsAttr(fid)}')">${esc(lbl)}</button>`;
           })
           .join('');
         const metaRow = `

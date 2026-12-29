@@ -1,3 +1,4 @@
+import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -24,6 +25,36 @@ const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
 const DEFAULT_DATA_DIR = path.join(PROJECT_ROOT, 'data');
 const POINTER_PATH = path.join(PROJECT_ROOT, '.vyutpatti_data_dir.json');
+
+/**
+ * Atomically writes a file by flushing to a sibling temp file first and renaming into place.
+ * Prevents truncated/corrupted JSON when `Vyutpatti-Library/` is synced by Google Drive / iCloud.
+ */
+export function writeFileAtomic(filePath: string, data: string | Uint8Array): void {
+  const dir = path.dirname(filePath);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmpPath = `${filePath}.tmp.${process.pid}.${crypto.randomBytes(4).toString('hex')}`;
+  try {
+    if (typeof data === 'string') {
+      fs.writeFileSync(tmpPath, data, 'utf-8');
+    } else {
+      fs.writeFileSync(tmpPath, data);
+    }
+    fs.renameSync(tmpPath, filePath);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // ignore cleanup error
+    }
+    throw err;
+  }
+}
+
+export function writeJsonAtomic(filePath: string, value: unknown, indent = 2): void {
+  const text = indent > 0 ? JSON.stringify(value, null, indent) : JSON.stringify(value);
+  writeFileAtomic(filePath, text);
+}
 
 type StorageChangeKind =
   | 'documents'
@@ -235,7 +266,7 @@ function loadDiskDocumentsIndex(): Record<string, DocumentIndexEntry> {
 function persistDocumentsIndex(entries: Record<string, DocumentIndexEntry>): void {
   try {
     const payload: DocumentsIndexFile = { version: 1, entries };
-    fs.writeFileSync(getDocumentsIndexPath(), JSON.stringify(payload), 'utf-8');
+    writeJsonAtomic(getDocumentsIndexPath(), payload, 0);
   } catch {
     // non-fatal if filesystem is temporarily read-only
   }
@@ -495,11 +526,10 @@ export function switchDataDirectory(
     }
   }
 
-  fs.writeFileSync(
-    POINTER_PATH,
-    JSON.stringify({ dataDir: targetDir, updatedAt: new Date().toISOString() }, null, 2),
-    'utf-8',
-  );
+  writeJsonAtomic(POINTER_PATH, {
+    dataDir: targetDir,
+    updatedAt: new Date().toISOString(),
+  });
   invalidateStorageCaches();
   ensureDataDirs();
   emitChange('all');
@@ -600,7 +630,7 @@ export function saveFolders(folders: FolderRecord[]): FolderRecord[] {
   ensureDataDirs();
   syncCacheDir();
   const fp = getFoldersPath();
-  fs.writeFileSync(fp, JSON.stringify(folders, null, 2), 'utf-8');
+  writeJsonAtomic(fp, folders);
   const st = safeFileStamp(fp);
   foldersCache = { value: folders, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
   emitChange('folders');
@@ -671,7 +701,7 @@ export function saveTags(tags: TagRecord[]): TagRecord[] {
   ensureDataDirs();
   syncCacheDir();
   const tp = getTagsPath();
-  fs.writeFileSync(tp, JSON.stringify(tags, null, 2), 'utf-8');
+  writeJsonAtomic(tp, tags);
   const st = safeFileStamp(tp);
   tagsCache = { value: tags, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
   emitChange('folders');
@@ -802,7 +832,7 @@ export function seedSampleIfEmpty(): void {
             Object.assign(merged, extraMap);
           }
         }
-        fs.writeFileSync(glossCachePath, JSON.stringify(merged, null, 2), 'utf-8');
+        writeJsonAtomic(glossCachePath, merged);
       } catch (err) {
         console.warn('[Starter Corpus] Failed to seed bundled starter corpora:', err);
       }
@@ -858,7 +888,7 @@ export function saveSettings(partial: Partial<AppSettings>): AppSettings {
     },
   };
   const sp = getSettingsPath();
-  fs.writeFileSync(sp, JSON.stringify(next, null, 2), 'utf-8');
+  writeJsonAtomic(sp, next);
   const st = safeFileStamp(sp);
   settingsCache = { value: next, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
   emitChange('settings');
@@ -1012,7 +1042,7 @@ export function reorderDocuments(orderedIds: string[]): DocumentSummary[] {
     const dir = docDir(doc.id);
     fs.mkdirSync(dir, { recursive: true });
     const dPath = path.join(dir, 'doc.json');
-    fs.writeFileSync(dPath, JSON.stringify(doc, null, 2), 'utf-8');
+    writeJsonAtomic(dPath, doc);
     const st = safeFileStamp(dPath);
     lruSet(docRecordLru, doc.id, { doc, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() }, MAX_CACHED_DOCS);
     updateSingleDocumentIndex(doc);
@@ -1039,7 +1069,7 @@ export function saveDocumentOutline(
   const dir = docDir(doc.id);
   fs.mkdirSync(dir, { recursive: true });
   const dPath = path.join(dir, 'doc.json');
-  fs.writeFileSync(dPath, JSON.stringify(doc, null, 2), 'utf-8');
+  writeJsonAtomic(dPath, doc);
   const st = safeFileStamp(dPath);
   lruSet(docRecordLru, doc.id, { doc, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() }, MAX_CACHED_DOCS);
   updateSingleDocumentIndex(doc);
@@ -1054,7 +1084,7 @@ export function saveReadingProgress(id: string, progress: ReadingProgress): Read
   const dir = docDir(doc.id);
   fs.mkdirSync(dir, { recursive: true });
   const dPath = path.join(dir, 'doc.json');
-  fs.writeFileSync(dPath, JSON.stringify(doc, null, 2), 'utf-8');
+  writeJsonAtomic(dPath, doc);
   const st = safeFileStamp(dPath);
   lruSet(docRecordLru, doc.id, { doc, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() }, MAX_CACHED_DOCS);
   updateSingleDocumentIndex(doc);
@@ -1097,8 +1127,8 @@ export function saveDocument(doc: DocumentRecord): DocumentRecord {
   doc.updatedAt = new Date().toISOString();
   doc.paragraphs = doc.paragraphs.map((p, idx) => ({ ...p, index: idx }));
   const dPath = path.join(dir, 'doc.json');
-  fs.writeFileSync(dPath, JSON.stringify(doc, null, 2), 'utf-8');
-  fs.writeFileSync(path.join(dir, 'bilingual.md'), exportBilingualMarkdown(doc), 'utf-8');
+  writeJsonAtomic(dPath, doc);
+  writeFileAtomic(path.join(dir, 'bilingual.md'), exportBilingualMarkdown(doc));
   const st = safeFileStamp(dPath);
   lruSet(docRecordLru, doc.id, { doc, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() }, MAX_CACHED_DOCS);
   updateSingleDocumentIndex(doc);
@@ -1157,7 +1187,7 @@ export function saveNotes(docId: string, notes: NotesMap): NotesMap {
   const dir = docDir(docId);
   fs.mkdirSync(dir, { recursive: true });
   const nPath = path.join(dir, 'notes.json');
-  fs.writeFileSync(nPath, JSON.stringify(notes, null, 2), 'utf-8');
+  writeJsonAtomic(nPath, notes);
   const st = safeFileStamp(nPath);
   lruSet(notesLru, docId, { notes, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() }, MAX_CACHED_DOCS * 4);
   const doc = getDocument(docId);
@@ -1173,7 +1203,7 @@ export function savePdfBuffer(docId: string, buffer: Buffer): string {
   const dir = docDir(docId);
   fs.mkdirSync(dir, { recursive: true });
   const pdfPath = path.join(dir, 'source.pdf');
-  fs.writeFileSync(pdfPath, buffer);
+  writeFileAtomic(pdfPath, buffer);
   storageStatsCache = null;
   return pdfPath;
 }
@@ -1211,7 +1241,7 @@ export function getKbSessions(): KbSession[] {
 
 export function saveKbSessions(sessions: KbSession[]): KbSession[] {
   ensureDataDirs();
-  fs.writeFileSync(getKbSessionsPath(), JSON.stringify(sessions, null, 2), 'utf-8');
+  writeJsonAtomic(getKbSessionsPath(), sessions);
   emitChange('kb');
   return sessions;
 }
@@ -1257,7 +1287,7 @@ export function saveStandaloneNotes(notes: StandaloneNote[]): StandaloneNote[] {
   syncCacheDir();
   const sorted = [...notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const fp = getStandaloneNotesPath();
-  fs.writeFileSync(fp, JSON.stringify(sorted, null, 2), 'utf-8');
+  writeJsonAtomic(fp, sorted);
   const st = safeFileStamp(fp);
   standaloneNotesCache = { value: sorted, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
   emitChange('standalone_notes');
@@ -1284,7 +1314,7 @@ export function saveLiteratureReviews(
 ): LiteratureReviewRecord[] {
   ensureDataDirs();
   const sorted = [...reviews].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  fs.writeFileSync(getLiteratureReviewsPath(), JSON.stringify(sorted, null, 2), 'utf-8');
+  writeJsonAtomic(getLiteratureReviewsPath(), sorted);
   emitChange('kb');
   return sorted;
 }
