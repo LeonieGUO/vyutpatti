@@ -118,8 +118,25 @@ export function StaticCatalogPanel() {
                   <span className="font-mono text-xs px-2 py-0.5 rounded" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
                     {row[2]}
                   </span>
-                  <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                    {row[3]}
+                  <span className="text-sm font-medium script-safe" style={{ color: 'var(--text-primary)' }}>
+                    {row[3].includes('□')
+                      ? row[3].split(/(□+)/g).map((part, pIdx) =>
+                          part.startsWith('□') ? (
+                            <span
+                              key={pIdx}
+                              className="cat-lacuna"
+                              title={t(
+                                '原目錄文獻殘缺／未釋字記號（非字體缺字）',
+                                'Editorial lacuna / unidentified character in source catalog (not a missing font)',
+                              )}
+                            >
+                              {part}
+                            </span>
+                          ) : (
+                            part
+                          ),
+                        )
+                      : row[3]}
                   </span>
                 </div>
                 <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>

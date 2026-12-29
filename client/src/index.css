@@ -78,12 +78,12 @@
   font-family: "TangutN4694";
   src: url("../fonts/Tangut_N4694_V17.woff2") format("woff2");
   unicode-range: U+17000-187FF, U+18800-18AFF, U+18D00-18D7F;
-  font-weight: 400;
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 
-/* Rare CJK Extension B–I coverage (U+20000–U+323AF, e.g. 𠯿 U+20BFF, 𰈒 U+30212) via SIL-OFL Plangothic */
+/* Rare CJK Extension B–J coverage (U+20000–U+3347F, e.g. 𠯿 U+20BFF, 𠾎 U+20F8E, 𢈍 U+2220D, 𰈒 U+30212) via SIL-OFL Plangothic */
 @font-face {
   font-family: "VyutpattiCJKExt";
   src:
@@ -102,7 +102,7 @@
     local("Plangothic P2"),
     local("BabelStone Han"),
     url("../fonts/PlangothicP2-Regular.woff2") format("woff2");
-  unicode-range: U+30000-323AF;
+  unicode-range: U+30000-3347F;
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -125,7 +125,7 @@
 @font-face {
   font-family: "CharisSIL";
   src: url("../fonts/CharisSIL-Regular.woff2") format("woff2");
-  font-weight: 400;
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
@@ -133,7 +133,7 @@
 @font-face {
   font-family: "CharisSIL";
   src: url("../fonts/CharisSIL-Italic.woff2") format("woff2");
-  font-weight: 400;
+  font-weight: 100 900;
   font-style: italic;
   font-display: swap;
 }
@@ -463,8 +463,8 @@
   --font-editorial: "VyutpattiIPA", "VyutpattiCJKExt", "Cormorant Garamond", "Baskerville", "Georgia", "Noto Serif TC", "Songti TC", serif;
   --font-ui: "VyutpattiIPA", "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
   --font-mono: "VyutpattiIPA", "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-source-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", "Gentium Plus", "Cormorant Garamond", "Tiro Devanagari Sanskrit", "Noto Serif Devanagari", "Kailasa", "Noto Serif TC", Georgia, serif;
-  --font-zh-stack: "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Noto Serif TC", "Songti TC", "CharisSIL", "Gentium Plus", "Tiro Devanagari Sanskrit", "Kailasa", serif;
+  --font-source-stack: "VyutpattiIPA", "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "CharisSIL", "Gentium Plus", "Cormorant Garamond", "Tiro Devanagari Sanskrit", "Noto Serif Devanagari", "Kailasa", "Noto Serif TC", Georgia, serif;
+  --font-zh-stack: "VyutpattiIPA", "VyutpattiTibetan", "VyutpattiDevanagari", "TangutN4694", "VyutpattiCJKExt", "Noto Serif TC", "Songti TC", "CharisSIL", "Gentium Plus", "Tiro Devanagari Sanskrit", "Kailasa", serif;
   --reader-font-size: 17px;
   --reader-line-height: 1.85;
 }
@@ -913,6 +913,13 @@ body,
   letter-spacing: 0 !important;
   font-variant-ligatures: normal;
   text-rendering: optimizeLegibility;
+}
+
+.cat-lacuna {
+  color: var(--accent);
+  opacity: 0.78;
+  border-bottom: 1px dotted var(--border-accent);
+  cursor: help;
 }
 
 .prose-scholar {
