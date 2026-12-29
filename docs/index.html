@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://www.babelstone.co.uk; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; frame-src http://dlib.cafa.edu.cn https://dlib.cafa.edu.cn; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>Vyutpatti · ཚིག་དོན་རིག་པ། — Online Tangut Dictionary, IME, Font Converter &amp; Digital Philology Workbench</title>
   <meta name="description" content="Vyutpatti is an open-source digital philology workbench centered on Tangut (Xixia) studies &amp; linguistics: online Tangut Lexicon &amp; Verbinator (Han Xiaomang 25,209 + Li Fanwen 4,505 + Buddhist Lexicon 1,866 + Verbinator 831 entries, 742 radicals &amp; 19,765 compounds), Extant Tangut Manuscripts Search (28,045 cross-catalog entries), browser Unicode Tangut IME, V1.5 font converter, verified Leipzig gloss corpus, and a local citation-grounded research knowledge base with Classical Tibetan &amp; Sanskrit comparative reading support (HMST 2026). 線上即用西夏語字詞檢索（辭書・佛教術語・Verbinator 動詞檢索）、存世西夏文獻檢索、西夏文輸入法、字體轉碼器與萊比錫語料庫。" />
   <meta name="keywords" content="Vyutpatti, Tangut dictionary, Tangut Verbinator, 西夏文詞典, 西夏語字詞檢索, 西夏語佛教詞彙庫, 西夏語動詞檢索, Tangut IME, 西夏文輸入法, Tangut font converter, 西夏字體轉換, Tangut, Xixia, 西夏文, 西夏語, Classical Tibetan, Sanskrit, Buddhist Studies, Leipzig Glossing Rules, 萊比錫標注, Universal Dependencies, HMST, LeonieGUO" />
@@ -1949,7 +1950,13 @@ npm start
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'cmd-item' + (myIdx === activeIdx ? ' is-selected' : '');
-            btn.innerHTML = '<span>' + (isEn ? it.en : it.zh) + '</span><span class="cmd-item-sub">' + it.sub + '</span>';
+            var labelSpan = document.createElement('span');
+            labelSpan.textContent = isEn ? it.en : it.zh;
+            var subSpan = document.createElement('span');
+            subSpan.className = 'cmd-item-sub';
+            subSpan.textContent = it.sub;
+            btn.appendChild(labelSpan);
+            btn.appendChild(subSpan);
             btn.onmouseenter = function () { activeIdx = myIdx; syncSelection(); };
             btn.onclick = function () { close(); it.run(); };
             list.appendChild(btn);
