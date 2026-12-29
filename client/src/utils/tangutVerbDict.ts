@@ -1,5 +1,45 @@
-import { normalizeAsciiPhon, normalizeChineseQuery } from './tangutBuddhistLexicon';
+import {
+  normalizeAsciiPhon,
+  normalizeChineseQuery,
+  type BuddhistFreqBreakdown,
+  type BuddhistPrivateExample,
+  type BuddhistProvenanceItem,
+  type BuddhistVerificationStatus,
+} from './tangutBuddhistLexicon';
 import { webdataUrl } from '../generated/projectStats';
+
+export type VerbVerificationStatus = BuddhistVerificationStatus;
+export type VerbProvenanceItem = BuddhistProvenanceItem;
+export type VerbPrivateExample = BuddhistPrivateExample;
+
+export interface VerbFreqBreakdown extends BuddhistFreqBreakdown {
+  stemAHits: number;
+  stemBHits: number;
+}
+
+export interface VerbPrivateOverlayEntry {
+  status: VerbVerificationStatus;
+  statusSource: 'manual' | 'auto';
+  provenance: VerbProvenanceItem[];
+  freqBreakdown: VerbFreqBreakdown;
+  privateExamples: VerbPrivateExample[];
+  manualNote?: string;
+  manualRef?: string;
+  updatedAt?: string;
+}
+
+export interface VerbPrivateOverlayFile {
+  version: number;
+  builtAt: string;
+  totalVerbs: number;
+  countsByStatus: { verified: number; scholarly: number; draft: number };
+  withProvenance: number;
+  withPrivateExamples: number;
+  withAnyExample: number;
+  freqBasisZh: string;
+  freqBasisEn: string;
+  entries: Record<string, VerbPrivateOverlayEntry>;
+}
 
 export type VerbVolitionality = 'autonomous' | 'heteronomous' | 'both';
 export type VerbTransitivity = 'vt' | 'vdt' | 'vi' | 'vi/vt' | 'aux';
@@ -50,7 +90,7 @@ export interface TangutVerbDerivPair {
 export interface TangutVerbExample {
   tangut: string;
   chinese: string;
-  source: string;
+  source?: string;
 }
 
 export interface TangutVerbEntry {
@@ -86,6 +126,7 @@ export interface TangutVerbEntry {
   src?: string[];
   ex?: TangutVerbExample;
   curated: boolean;
+  status?: VerbVerificationStatus;
   freq: number;
 }
 
@@ -99,6 +140,11 @@ export interface TangutVerbDictPayload {
   withDirPrefix: number;
   withTibetan: number;
   withDirFlex?: number;
+  withExample?: number;
+  withPublicWitness?: number;
+  statusCounts?: { verified: number; scholarly: number; draft: number };
+  freqBasis?: { zh: string; en: string };
+  auditMethodology?: { zh: string; en: string };
   volitionality: Record<string, number>;
   transitivity: Record<string, number>;
   quadrants: Record<string, number>;
@@ -114,6 +160,8 @@ export interface TangutVerbStore {
   entries: TangutVerbEntry[];
   byStem: Map<string, TangutVerbEntry>;
   searchIndex: Array<{ entry: TangutVerbEntry; zhNorm: string; phonNorm: string }>;
+  privateOverlay?: VerbPrivateOverlayFile | null;
+  privateOverlayReason?: string;
 }
 
 export const VERB_VOL_META: Record<
@@ -210,40 +258,152 @@ export const VERB_TPL_SLOT_META: Record<
 };
 
 let cachedPromise: Promise<TangutVerbStore | null> | null = null;
+let cachedRawPayload: TangutVerbDictPayload | null = null;
+
+function buildVerbStoreFromPayload(
+  payload: TangutVerbDictPayload,
+  privateOverlay: VerbPrivateOverlayFile | null,
+  privateOverlayReason?: string,
+): TangutVerbStore {
+  const entries = Array.isArray(payload.entries) ? payload.entries : [];
+  const byStem = new Map<string, TangutVerbEntry>();
+  const searchIndex = entries.map((entry) => {
+    byStem.set(entry.a, entry);
+    if (entry.b) byStem.set(entry.b, entry);
+    const ov = privateOverlay?.entries?.[entry.a];
+    const extraLocal = ov
+      ? [
+          ...ov.provenance.map((p) => `${p.label} ${p.ref || ''} ${p.shelfmark || ''}`),
+          ov.manualNote || '',
+          ov.manualRef || '',
+        ].join(' ')
+      : '';
+    const rawText = [
+      entry.a,
+      entry.b || '',
+      entry.zh,
+      entry.en,
+      entry.tib || '',
+      entry.frame,
+      entry.frameDetail,
+      entry.trigger || '',
+      entry.note || '',
+      entry.dirNote || '',
+      entry.deriv?.rel || '',
+      entry.ex?.source || '',
+      extraLocal,
+    ].join(' ');
+    const zhNorm = normalizeChineseQuery(rawText);
+    const phonNorm = normalizeAsciiPhon(
+      `${entry.gxA} ${entry.ghcA} ${entry.gxB || ''} ${entry.ghcB || ''} ${entry.en} ${entry.tib || ''} ${entry.frame}`,
+    );
+    return { entry, zhNorm, phonNorm };
+  });
+  const { entries: _omit, ...meta } = payload;
+  void _omit;
+  return { meta, entries, byStem, searchIndex, privateOverlay, privateOverlayReason };
+}
+
+export function buildVerbStoreWithOverlay(
+  currentStore: TangutVerbStore,
+  privateOverlay: VerbPrivateOverlayFile | null,
+  privateOverlayReason?: string,
+): TangutVerbStore {
+  if (cachedRawPayload) {
+    const next = buildVerbStoreFromPayload(cachedRawPayload, privateOverlay, privateOverlayReason);
+    cachedPromise = Promise.resolve(next);
+    return next;
+  }
+  const next: TangutVerbStore = {
+    ...currentStore,
+    privateOverlay,
+    privateOverlayReason,
+  };
+  cachedPromise = Promise.resolve(next);
+  return next;
+}
+
+export async function rebuildVerbPrivateOverlayApi(): Promise<VerbPrivateOverlayFile> {
+  const res = await fetch('/api/tangut-lexicon/verb-overlay/rebuild', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`;
+    try {
+      const err = (await res.json()) as { error?: string };
+      if (err?.error) msg = err.error;
+    } catch {
+      // ignore
+    }
+    throw new Error(msg);
+  }
+  const data = (await res.json()) as { overlay: VerbPrivateOverlayFile };
+  return data.overlay;
+}
+
+export async function updateVerbOverlayEntryApi(payload: {
+  stemA: string;
+  status?: VerbVerificationStatus;
+  resetManualStatus?: boolean;
+  manualNote?: string;
+  manualRef?: string;
+}): Promise<{
+  entry: VerbPrivateOverlayEntry;
+  overlayMeta: Omit<VerbPrivateOverlayFile, 'entries'>;
+}> {
+  const res = await fetch('/api/tangut-lexicon/verb-overlay/entry', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`;
+    try {
+      const err = (await res.json()) as { error?: string };
+      if (err?.error) msg = err.error;
+    } catch {
+      // ignore
+    }
+    throw new Error(msg);
+  }
+  return (await res.json()) as {
+    entry: VerbPrivateOverlayEntry;
+    overlayMeta: Omit<VerbPrivateOverlayFile, 'entries'>;
+  };
+}
 
 export function loadTangutVerbDict(): Promise<TangutVerbStore | null> {
   if (cachedPromise) return cachedPromise;
   cachedPromise = (async () => {
     try {
-      const res = await fetch(webdataUrl('tangut_verb_dictionary.json'));
+      const [res, overlayRes] = await Promise.all([
+        fetch(webdataUrl('tangut_verb_dictionary.json')),
+        fetch('/api/tangut-lexicon/verb-overlay').catch(() => null),
+      ]);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = (await res.json()) as TangutVerbDictPayload;
-      const entries = Array.isArray(payload.entries) ? payload.entries : [];
-      const byStem = new Map<string, TangutVerbEntry>();
-      const searchIndex = entries.map((entry) => {
-        byStem.set(entry.a, entry);
-        if (entry.b) byStem.set(entry.b, entry);
-        const rawText = [
-          entry.a,
-          entry.b || '',
-          entry.zh,
-          entry.en,
-          entry.tib || '',
-          entry.frame,
-          entry.frameDetail,
-          entry.trigger || '',
-          entry.note || '',
-          entry.dirNote || '',
-          entry.deriv?.rel || '',
-        ].join(' ');
-        const zhNorm = normalizeChineseQuery(rawText);
-        const phonNorm = normalizeAsciiPhon(
-          `${entry.gxA} ${entry.ghcA} ${entry.gxB || ''} ${entry.ghcB || ''} ${entry.en} ${entry.tib || ''} ${entry.frame}`,
-        );
-        return { entry, zhNorm, phonNorm };
-      });
-      const { entries: _omit, ...meta } = payload;
-      return { meta, entries, byStem, searchIndex };
+      cachedRawPayload = payload;
+      let privateOverlay: VerbPrivateOverlayFile | null = null;
+      let privateOverlayReason: string | undefined;
+      if (overlayRes && overlayRes.ok) {
+        try {
+          const ovJson = (await overlayRes.json()) as {
+            available?: boolean;
+            reason?: string;
+            overlay?: VerbPrivateOverlayFile;
+          };
+          if (ovJson.available && ovJson.overlay) {
+            privateOverlay = ovJson.overlay;
+          } else {
+            privateOverlayReason = ovJson.reason;
+          }
+        } catch {
+          // ignore
+        }
+      }
+      return buildVerbStoreFromPayload(payload, privateOverlay, privateOverlayReason);
     } catch {
       cachedPromise = null;
       return null;

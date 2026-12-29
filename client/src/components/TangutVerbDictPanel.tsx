@@ -2,9 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
   BookOpen,
+  Check,
+  CheckCircle2,
   ChevronDown,
   Clock,
+  Copy,
+  ExternalLink,
   GitBranch,
+  Lock,
+  Pencil,
+  RefreshCw,
+  Save,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -14,6 +22,9 @@ import { useI18n } from '../i18n';
 import { normalizeAsciiPhon, normalizeChineseQuery } from '../utils/tangutBuddhistLexicon';
 import { clearRecentLookups, loadRecentLookups, pushRecentLookup } from '../utils/recentLookups';
 import {
+  buildVerbStoreWithOverlay,
+  rebuildVerbPrivateOverlayApi,
+  updateVerbOverlayEntryApi,
   VERB_CLASS_META,
   VERB_DIR_FLEX_META,
   VERB_FRAME_META,
@@ -25,7 +36,9 @@ import {
   type VerbCaseFrame,
   type VerbDirFlex,
   type VerbMorphClass,
+  type VerbPrivateOverlayEntry,
   type VerbTransitivity,
+  type VerbVerificationStatus,
   type VerbVolitionality,
 } from '../utils/tangutVerbDict';
 import { TangutSpeakButton } from './TangutSpeakButton';
@@ -35,7 +48,36 @@ interface TangutVerbDictPanelProps {
   initialQuery?: string;
   onJumpToLexicon: (tangut: string) => void;
   onSendToGloss: (tangut: string) => void;
+  onJumpToParagraph?: (docId: string, paragraphId: string) => void;
+  onStoreUpdated?: (nextStore: TangutVerbStore) => void;
 }
+
+const VERB_STATUS_META: Record<
+  VerbVerificationStatus,
+  { zh: string; en: string; fg: string; bg: string; border: string }
+> = {
+  verified: {
+    zh: '已審定',
+    en: 'Verified',
+    fg: 'var(--status-verified-fg)',
+    bg: 'var(--status-verified-bg)',
+    border: 'var(--status-verified-border)',
+  },
+  scholarly: {
+    zh: '文獻引證',
+    en: 'Scholarly',
+    fg: 'var(--status-info-fg)',
+    bg: 'var(--status-info-bg)',
+    border: 'var(--status-info-border)',
+  },
+  draft: {
+    zh: '待核初稿',
+    en: 'Draft',
+    fg: 'var(--status-warn-fg)',
+    bg: 'var(--status-warn-bg)',
+    border: 'var(--status-warn-border)',
+  },
+};
 
 const QUICK_VERB_QUERIES = [
   { label: '𗓁/𗔘 聽聞(非自主)', q: '𗓁' },
@@ -86,6 +128,8 @@ export function TangutVerbEntryCard({
   onSelectVerb,
   onJumpToLexicon,
   onSendToGloss,
+  onJumpToParagraph,
+  onOverlayEntrySaved,
   compact = false,
 }: {
   entry: TangutVerbEntry;
@@ -93,6 +137,8 @@ export function TangutVerbEntryCard({
   onSelectVerb?: (ch: string) => void;
   onJumpToLexicon: (tangut: string) => void;
   onSendToGloss: (tangut: string) => void;
+  onJumpToParagraph?: (docId: string, paragraphId: string) => void;
+  onOverlayEntrySaved?: (stemA: string, nextEntry: VerbPrivateOverlayEntry) => void;
   compact?: boolean;
 }) {
   const { t } = useI18n();
@@ -104,6 +150,60 @@ export function TangutVerbEntryCard({
   const dirFlexMeta = entry.dirFlex ? VERB_DIR_FLEX_META[entry.dirFlex] : null;
   const volTone = VOL_TONE[entry.vol];
   const trTone = TR_TONE[entry.tr];
+
+  const overlayEntry = store?.privateOverlay?.entries?.[entry.a] || null;
+  const effectiveStatus = overlayEntry?.status || entry.status || (entry.curated ? 'verified' : null);
+  const statusMeta = effectiveStatus ? VERB_STATUS_META[effectiveStatus] : null;
+  const localProvenance = overlayEntry?.provenance || [];
+  const localExamples = overlayEntry?.privateExamples || [];
+
+  const [savingStatus, setSavingStatus] = useState(false);
+  const [editingPrivateNote, setEditingPrivateNote] = useState(false);
+  const [draftManualRef, setDraftManualRef] = useState(overlayEntry?.manualRef || '');
+  const [draftManualNote, setDraftManualNote] = useState(overlayEntry?.manualNote || '');
+  const [copiedCite, setCopiedCite] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraftManualRef(overlayEntry?.manualRef || '');
+    setDraftManualNote(overlayEntry?.manualNote || '');
+  }, [overlayEntry?.manualRef, overlayEntry?.manualNote]);
+
+  const handleToggleVerified = async () => {
+    if (!store?.privateOverlay || savingStatus) return;
+    setSavingStatus(true);
+    try {
+      const isCurrentlyManualVerified =
+        overlayEntry?.status === 'verified' && overlayEntry?.statusSource === 'manual';
+      const res = await updateVerbOverlayEntryApi(
+        isCurrentlyManualVerified
+          ? { stemA: entry.a, resetManualStatus: true }
+          : { stemA: entry.a, status: 'verified' },
+      );
+      onOverlayEntrySaved?.(entry.a, res.entry);
+    } catch {
+      // ignore
+    } finally {
+      setSavingStatus(false);
+    }
+  };
+
+  const handleSavePrivateNotes = async () => {
+    if (!store?.privateOverlay || savingStatus) return;
+    setSavingStatus(true);
+    try {
+      const res = await updateVerbOverlayEntryApi({
+        stemA: entry.a,
+        manualRef: draftManualRef,
+        manualNote: draftManualNote,
+      });
+      onOverlayEntrySaved?.(entry.a, res.entry);
+      setEditingPrivateNote(false);
+    } catch {
+      // ignore
+    } finally {
+      setSavingStatus(false);
+    }
+  };
 
   const hasExtended =
     !compact &&
@@ -117,7 +217,12 @@ export function TangutVerbEntryCard({
         entry.deriv ||
         entry.dirNote ||
         entry.note ||
-        entry.ex,
+        entry.ex ||
+        localProvenance.length > 0 ||
+        localExamples.length > 0 ||
+        overlayEntry?.manualNote ||
+        overlayEntry?.manualRef ||
+        store?.privateOverlay,
     );
 
   return (
@@ -186,6 +291,26 @@ export function TangutVerbEntryCard({
             </>
           )}
 
+          {statusMeta && (
+            <span
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium"
+              style={{
+                backgroundColor: statusMeta.bg,
+                color: statusMeta.fg,
+                border: `1px solid ${statusMeta.border}`,
+              }}
+              title={
+                overlayEntry
+                  ? overlayEntry.statusSource === 'manual'
+                    ? t('本機人工審定狀態（僅存本機）', 'Manually verified locally')
+                    : t('依精校標記與本機語料出處自動判級（僅存本機）', 'Auto-classified from curation & local library')
+                  : t('公開版脫敏審定層級', 'Public neutral verification tier')
+              }
+            >
+              {overlayEntry && <Lock className="w-2.5 h-2.5 opacity-75" />}
+              <span>{t(statusMeta.zh, statusMeta.en)}</span>
+            </span>
+          )}
           {/* Only 2 primary semantic pills to avoid badge fatigue */}
           <span
             className="px-1.5 py-0.5 rounded text-[10px] font-semibold"
@@ -202,6 +327,28 @@ export function TangutVerbEntryCard({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          {store?.privateOverlay && !compact && (
+            <button
+              type="button"
+              disabled={savingStatus}
+              onClick={() => void handleToggleVerified()}
+              className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 text-[11px] cursor-pointer disabled:opacity-40"
+              style={{
+                color:
+                  overlayEntry?.status === 'verified'
+                    ? 'var(--status-verified-fg)'
+                    : 'var(--text-muted)',
+              }}
+              title={
+                overlayEntry?.status === 'verified' && overlayEntry?.statusSource === 'manual'
+                  ? t('取消人工審定標記（還原為自動判級）', 'Reset manual verification')
+                  : t('標記為「已審定」（僅存本機私有檔，不上網）', 'Mark Verified (local-only)')
+              }
+            >
+              <CheckCircle2 className="w-3 h-3" />
+              <span>{t('審定', 'Verify')}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onJumpToLexicon(entry.a)}
@@ -237,11 +384,30 @@ export function TangutVerbEntryCard({
             {entry.ghcB && <span style={{ color: 'var(--text-muted)' }}> ({entry.ghcB})</span>}
           </span>
         )}
-        <span className="font-sans text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+        <span
+          className="font-sans text-[10.5px]"
+          style={{ color: 'var(--text-muted)' }}
+          title={
+            overlayEntry && overlayEntry.freqBreakdown.totalLocalHits > 0
+              ? t(
+                  `公開頻次 ${entry.freq} · 本機實測 ${overlayEntry.freqBreakdown.totalLocalHits} 次（ΣA ${overlayEntry.freqBreakdown.stemAHits}、ΣB ${overlayEntry.freqBreakdown.stemBHits}；審定語料 ${overlayEntry.freqBreakdown.verifiedGlossHits}、匯入語料 ${overlayEntry.freqBreakdown.importedGlossHits}、論文 ${overlayEntry.freqBreakdown.documentHits}、平行對勘 ${overlayEntry.freqBreakdown.parallelHits}、古籍 ${overlayEntry.freqBreakdown.ancientBookHits}）`,
+                  `Public freq ${entry.freq} · Local hits ${overlayEntry.freqBreakdown.totalLocalHits} (Stem A ${overlayEntry.freqBreakdown.stemAHits}, Stem B ${overlayEntry.freqBreakdown.stemBHits})`,
+                )
+              : store?.meta.freqBasis
+                ? t(store.meta.freqBasis.zh, store.meta.freqBasis.en)
+                : undefined
+          }
+        >
           · {t(clsMeta.zh, clsMeta.en)}
           {tplMeta ? ` · ${t(tplMeta.zh, tplMeta.en)}` : ''}
           {dirFlexMeta ? ` · ${t(dirFlexMeta.zh, dirFlexMeta.en)}` : ''}
-          {entry.freq > 0 ? ` · ${entry.freq}例` : ''}
+          {entry.freq > 0 || (overlayEntry && overlayEntry.freqBreakdown.totalLocalHits > 0)
+            ? ` · ${
+                overlayEntry && overlayEntry.freqBreakdown.totalLocalHits > 0
+                  ? `${entry.freq}/${overlayEntry.freqBreakdown.totalLocalHits}例`
+                  : `${entry.freq}例`
+              }`
+            : ''}
         </span>
       </div>
 
@@ -483,6 +649,227 @@ export function TangutVerbEntryCard({
                   {entry.ex.tangut}
                 </div>
                 <div style={{ color: 'var(--text-secondary)' }}>{entry.ex.chinese}</div>
+                {entry.ex.source && (
+                  <div className="pt-0.5 text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                    {t('公開語料出處：', 'Public witness: ')}
+                    <span style={{ color: 'var(--accent)' }}>{entry.ex.source}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Local-Only Private Provenance Overlay (Strictly localhost — NEVER uploaded to Git/online) */}
+            {overlayEntry && (
+              <div
+                className="rounded-lg p-2.5 space-y-2"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  border: '1px dashed var(--border-accent)',
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: 'var(--accent)' }}>
+                    <Lock className="w-3 h-3" />
+                    <span>{t('本機私有書庫考據層（僅存本機，不上網）', 'Local Private Provenance Overlay (Local-Only)')}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setEditingPrivateNote((v) => !v)}
+                    className="ghost-btn inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] cursor-pointer"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    <Pencil className="w-2.5 h-2.5" />
+                    <span>{editingPrivateNote ? t('收起編輯', 'Close') : t('私人備註／引證', 'Private Note')}</span>
+                  </button>
+                </div>
+
+                {overlayEntry.freqBreakdown.totalLocalHits > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-mono" style={{ color: 'var(--text-muted)' }}>
+                    <span>
+                      {t('本機實測', 'Local')}: <strong style={{ color: 'var(--text-primary)' }}>{overlayEntry.freqBreakdown.totalLocalHits}</strong>
+                    </span>
+                    <span>
+                      (ΣA {overlayEntry.freqBreakdown.stemAHits}
+                      {entry.b ? ` / ΣB ${overlayEntry.freqBreakdown.stemBHits}` : ''})
+                    </span>
+                    {overlayEntry.freqBreakdown.verifiedGlossHits > 0 && (
+                      <span>· {t('審定語料', 'Verified')} {overlayEntry.freqBreakdown.verifiedGlossHits}</span>
+                    )}
+                    {overlayEntry.freqBreakdown.documentHits > 0 && (
+                      <span>· {t('本機論文', 'Papers')} {overlayEntry.freqBreakdown.documentHits}</span>
+                    )}
+                    {overlayEntry.freqBreakdown.parallelHits > 0 && (
+                      <span>· {t('平行對勘', 'Parallel')} {overlayEntry.freqBreakdown.parallelHits}</span>
+                    )}
+                    {overlayEntry.freqBreakdown.ancientBookHits > 0 && (
+                      <span>· {t('古籍豎排', 'Ancient')} {overlayEntry.freqBreakdown.ancientBookHits}</span>
+                    )}
+                  </div>
+                )}
+
+                {(overlayEntry.manualRef || overlayEntry.manualNote) && !editingPrivateNote && (
+                  <div
+                    className="rounded-md px-2 py-1.5 space-y-0.5 text-[11px]"
+                    style={{
+                      backgroundColor: 'var(--accent-soft)',
+                      border: '1px solid var(--border-accent)',
+                    }}
+                  >
+                    {overlayEntry.manualRef && (
+                      <div className="font-medium" style={{ color: 'var(--accent)' }}>
+                        {t('自訂出處：', 'Ref: ')}{overlayEntry.manualRef}
+                      </div>
+                    )}
+                    {overlayEntry.manualNote && (
+                      <div style={{ color: 'var(--text-secondary)' }}>{overlayEntry.manualNote}</div>
+                    )}
+                  </div>
+                )}
+
+                {editingPrivateNote && (
+                  <div className="space-y-1.5 pt-1">
+                    <input
+                      type="text"
+                      value={draftManualRef}
+                      onChange={(e) => setDraftManualRef(e.target.value)}
+                      placeholder={t('本機私人出處（如學者論文頁碼、特藏號等，僅存本機）…', 'Local private reference (never synced to Git)…')}
+                      className="w-full rounded-md px-2.5 py-1 text-[11px] outline-none"
+                      style={{
+                        backgroundColor: 'var(--bg-card)',
+                        border: '1px solid var(--border-hairline)',
+                        color: 'var(--text-primary)',
+                      }}
+                    />
+                    <textarea
+                      rows={2}
+                      value={draftManualNote}
+                      onChange={(e) => setDraftManualNote(e.target.value)}
+                      placeholder={t('本機私人校勘與語法筆記（僅存本機）…', 'Local private philological note…')}
+                      className="w-full rounded-md px-2.5 py-1 text-[11px] outline-none resize-y"
+                      style={{
+                        backgroundColor: 'var(--bg-card)',
+                        border: '1px solid var(--border-hairline)',
+                        color: 'var(--text-primary)',
+                      }}
+                    />
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setEditingPrivateNote(false)}
+                        className="px-2 py-0.5 rounded text-[10.5px] cursor-pointer"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        {t('取消', 'Cancel')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingStatus}
+                        onClick={() => void handleSavePrivateNotes()}
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10.5px] font-semibold cursor-pointer disabled:opacity-40"
+                        style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                      >
+                        <Save className="w-3 h-3" />
+                        <span>{t('儲存至本機', 'Save Locally')}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {localProvenance.length > 0 && (
+                  <div className="space-y-1">
+                    <div className="text-[10.5px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                      {t(`本機文獻出處（${localProvenance.length} 條）`, `Local Citations (${localProvenance.length})`)}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {localProvenance.slice(0, 6).map((p, idx) => {
+                        const citeStr = [p.label, p.ref, p.shelfmark].filter(Boolean).join(' · ');
+                        const canJump = Boolean(p.docId && p.paragraphId && onJumpToParagraph);
+                        return (
+                          <div
+                            key={`${p.kind}-${idx}`}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px]"
+                            style={{
+                              backgroundColor: 'var(--bg-card)',
+                              border: '1px solid var(--border-hairline)',
+                              color: 'var(--text-secondary)',
+                            }}
+                          >
+                            <span className="truncate max-w-[260px]" title={citeStr}>
+                              {citeStr}
+                            </span>
+                            {canJump && (
+                              <button
+                                type="button"
+                                onClick={() => onJumpToParagraph?.(p.docId!, p.paragraphId!)}
+                                className="inline-flex items-center cursor-pointer hover:opacity-80"
+                                style={{ color: 'var(--accent)' }}
+                                title={t('在閱讀器中跳轉至此段落', 'Jump to paragraph in Reader')}
+                              >
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void navigator.clipboard.writeText(citeStr);
+                                setCopiedCite(citeStr);
+                                window.setTimeout(() => setCopiedCite(null), 1500);
+                              }}
+                              className="inline-flex items-center cursor-pointer opacity-60 hover:opacity-100"
+                              title={t('複製出處', 'Copy citation')}
+                            >
+                              {copiedCite === citeStr ? (
+                                <Check className="w-2.5 h-2.5 text-emerald-400" />
+                              ) : (
+                                <Copy className="w-2.5 h-2.5" />
+                              )}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {localExamples.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="text-[10.5px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                      {t(`本機語料例句（${localExamples.length} 條 · 僅存本機）`, `Local Examples (${localExamples.length} · Local-Only)`)}
+                    </div>
+                    {localExamples.map((lex, i) => (
+                      <div
+                        key={`lex-${i}`}
+                        className="rounded-md px-2.5 py-1.5 space-y-0.5"
+                        style={{
+                          backgroundColor: 'var(--bg-card)',
+                          border: '1px solid var(--border-hairline)',
+                        }}
+                      >
+                        <div
+                          className="text-[14px] leading-relaxed script-safe"
+                          style={{
+                            fontFamily: "'TangutN4694', 'BabelStone Tangut', serif",
+                            color: 'var(--text-primary)',
+                          }}
+                        >
+                          {lex.tangut}
+                        </div>
+                        <div className="text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
+                          {lex.chinese}
+                        </div>
+                        {lex.tibetan && (
+                          <div className="text-[10.5px] font-mono" style={{ color: 'var(--status-verified-fg)' }}>
+                            藏：{lex.tibetan}
+                          </div>
+                        )}
+                        <div className="text-[10px] flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
+                          <Lock className="w-2.5 h-2.5" />
+                          <span>{lex.source}{lex.ref ? ` · ${lex.ref}` : ''}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -497,11 +884,14 @@ export function TangutVerbDictPanel({
   initialQuery = '',
   onJumpToLexicon,
   onSendToGloss,
+  onJumpToParagraph,
+  onStoreUpdated,
 }: TangutVerbDictPanelProps) {
   const { t } = useI18n();
   const [query, setQuery] = useState(initialQuery);
   const [volFilter, setVolFilter] = useState<'all' | VerbVolitionality>('all');
   const [trFilter, setTrFilter] = useState<'all' | VerbTransitivity>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | VerbVerificationStatus | 'has_local_prov'>('all');
   const [clsFilter, setClsFilter] = useState<'all' | 'curated' | 'alternating' | VerbMorphClass>('all');
   const [frameFilter, setFrameFilter] = useState<'all' | VerbCaseFrame>('all');
   const [dirFlexFilter, setDirFlexFilter] = useState<
@@ -511,6 +901,8 @@ export function TangutVerbDictPanel({
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [visibleCount, setVisibleCount] = useState(32);
   const [recentQueries, setRecentQueries] = useState<string[]>(() => loadRecentLookups('verbs'));
+  const [rebuildingOverlay, setRebuildingOverlay] = useState(false);
+  const [overlayBanner, setOverlayBanner] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialQuery) {
@@ -533,6 +925,7 @@ export function TangutVerbDictPanel({
     query.trim() ||
       volFilter !== 'all' ||
       trFilter !== 'all' ||
+      statusFilter !== 'all' ||
       clsFilter !== 'all' ||
       frameFilter !== 'all' ||
       dirFlexFilter !== 'all',
@@ -552,6 +945,13 @@ export function TangutVerbDictPanel({
     const out: Array<{ entry: TangutVerbEntry; score: number }> = [];
     for (const item of store.searchIndex) {
       const e = item.entry;
+      const ov = store.privateOverlay?.entries?.[e.a];
+      const effStatus = ov?.status || e.status || (e.curated ? 'verified' : 'draft');
+      if (statusFilter === 'has_local_prov') {
+        if (!ov || (ov.provenance.length === 0 && !ov.manualRef)) continue;
+      } else if (statusFilter !== 'all' && effStatus !== statusFilter) {
+        continue;
+      }
       if (volFilter !== 'all' && e.vol !== volFilter) continue;
       if (trFilter !== 'all' && e.tr !== trFilter) continue;
       if (clsFilter === 'curated' && !e.curated) continue;
@@ -586,7 +986,7 @@ export function TangutVerbDictPanel({
     }
     if (q) out.sort((a, b) => b.score - a.score);
     return out.map((x) => x.entry);
-  }, [store, hasActiveSearch, query, volFilter, trFilter, clsFilter, frameFilter, dirFlexFilter]);
+  }, [store, hasActiveSearch, query, volFilter, trFilter, statusFilter, clsFilter, frameFilter, dirFlexFilter]);
 
   if (!store) {
     return (
@@ -596,9 +996,46 @@ export function TangutVerbDictPanel({
     );
   }
 
+  const handleRebuildOverlay = async () => {
+    if (rebuildingOverlay) return;
+    setRebuildingOverlay(true);
+    setOverlayBanner(null);
+    try {
+      const nextOverlay = await rebuildVerbPrivateOverlayApi();
+      const nextStore = buildVerbStoreWithOverlay(store, nextOverlay);
+      onStoreUpdated?.(nextStore);
+      setOverlayBanner(
+        t(
+          `已完成本機動詞考據重掃：${nextOverlay.withProvenance}/${nextOverlay.totalVerbs} 條有出處、${nextOverlay.withAnyExample} 條有例句（僅存本機）。`,
+          `Rebuilt local verb overlay: ${nextOverlay.withProvenance}/${nextOverlay.totalVerbs} cited, ${nextOverlay.withAnyExample} with examples (local-only).`,
+        ),
+      );
+    } catch (err) {
+      setOverlayBanner(err instanceof Error ? err.message : t('重掃失敗', 'Rebuild failed'));
+    } finally {
+      setRebuildingOverlay(false);
+    }
+  };
+
+  const handleOverlayEntrySaved = (stemA: string, nextEntry: VerbPrivateOverlayEntry) => {
+    if (!store.privateOverlay) return;
+    const nextOverlay = {
+      ...store.privateOverlay,
+      entries: {
+        ...store.privateOverlay.entries,
+        [stemA]: nextEntry,
+      },
+    };
+    const nextStore = buildVerbStoreWithOverlay(store, nextOverlay);
+    onStoreUpdated?.(nextStore);
+  };
+
+  const statusCountsDisplay = store.privateOverlay?.countsByStatus || store.meta.statusCounts || null;
+
   const applyQuadrant = (vol: VerbVolitionality, tr: VerbTransitivity) => {
     setVolFilter(vol);
     setTrFilter(tr);
+    setStatusFilter('all');
     setClsFilter('all');
     setFrameFilter('all');
     setDirFlexFilter('all');
@@ -609,6 +1046,7 @@ export function TangutVerbDictPanel({
     setQuery('');
     setVolFilter('all');
     setTrFilter('all');
+    setStatusFilter('all');
     setClsFilter('all');
     setFrameFilter('all');
     setDirFlexFilter('all');
@@ -668,10 +1106,76 @@ export function TangutVerbDictPanel({
                   參考 Nathan W. Hill (2010) <em>A Lexicon of Tibetan Verb Stems</em> 架構，收錄 {store.meta.totalEntries.toLocaleString()} 個西夏語動詞，涵蓋時體態示證（TAME）、意願性、及物性、詞幹交替、趨向前綴、十四槽位模板與支配句法格框。
                 </>
               )}
+              {store.meta.freqBasis && (
+                <div className="mt-1.5 pt-1.5 border-t text-[11px]" style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-muted)' }}>
+                  {t(store.meta.freqBasis.zh, store.meta.freqBasis.en)}
+                </div>
+              )}
             </div>
           </details>
         </div>
       </div>
+
+      {/* Local-Only Verbinator Private Provenance Overlay Bar */}
+      {(store.privateOverlay || store.privateOverlayReason === 'not_built') && (
+        <div
+          className="rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+          style={{
+            backgroundColor: 'var(--bg-subtle)',
+            border: '1px dashed var(--border-accent)',
+          }}
+        >
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--accent)' }}>
+              <Lock className="w-3 h-3" />
+              <span>{t('本機動詞私有考據疊層', 'Local Verb Provenance Overlay')}</span>
+            </span>
+            {store.privateOverlay ? (
+              <span style={{ color: 'var(--text-secondary)' }}>
+                {t(
+                  `已自動關聯 ${store.privateOverlay.withProvenance}/${store.privateOverlay.totalVerbs} 條本機出處 · ${store.privateOverlay.withAnyExample} 條含例句（嚴格僅存本機）`,
+                  `${store.privateOverlay.withProvenance}/${store.privateOverlay.totalVerbs} locally cited · ${store.privateOverlay.withAnyExample} with examples (local-only)`,
+                )}
+              </span>
+            ) : (
+              <span style={{ color: 'var(--text-muted)' }}>
+                {t('尚未建立本機動詞考據索引，點擊右側可掃描本機書庫並疊加出處（不上網）。', 'Not built yet — scan your local library to attach private citations (local-only).')}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={rebuildingOverlay}
+            onClick={() => void handleRebuildOverlay()}
+            className="ghost-btn inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] cursor-pointer disabled:opacity-40"
+            style={{ color: 'var(--accent)' }}
+          >
+            <RefreshCw className={`w-3 h-3 ${rebuildingOverlay ? 'animate-spin' : ''}`} />
+            <span>
+              {rebuildingOverlay
+                ? t('掃描中…', 'Scanning…')
+                : store.privateOverlay
+                  ? t('重掃本機書庫', 'Rebuild Local Index')
+                  : t('建立本機考據層', 'Build Local Overlay')}
+            </span>
+          </button>
+        </div>
+      )}
+      {overlayBanner && (
+        <div
+          className="rounded-lg px-3 py-1.5 text-[11px] flex items-center justify-between gap-2"
+          style={{
+            backgroundColor: 'var(--status-verified-bg)',
+            border: '1px solid var(--status-verified-border)',
+            color: 'var(--status-verified-fg)',
+          }}
+        >
+          <span>{overlayBanner}</span>
+          <button type="button" onClick={() => setOverlayBanner(null)} className="cursor-pointer">
+            <X className="w-3 h-3" />
+          </button>
+        </div>
+      )}
 
       {/* Collapsible 14-Slot Tangut Verbal Template Reference */}
       {showTemplate && (
@@ -927,6 +1431,40 @@ export function TangutVerbDictPanel({
                 );
               })}
             </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <span style={{ color: 'var(--text-muted)' }}>審定層級：</span>
+              {(
+                [
+                  ['all', t('全部', 'All')],
+                  ['verified', `${t('已審定', 'Verified')}${statusCountsDisplay ? ` (${statusCountsDisplay.verified})` : ''}`],
+                  ['scholarly', `${t('文獻引證', 'Scholarly')}${statusCountsDisplay ? ` (${statusCountsDisplay.scholarly})` : ''}`],
+                  ['draft', `${t('待核初稿', 'Draft')}${statusCountsDisplay ? ` (${statusCountsDisplay.draft})` : ''}`],
+                  ...(store.privateOverlay
+                    ? ([['has_local_prov', `🔒 ${t('有本機出處', 'Local Citations')} (${store.privateOverlay.withProvenance})`]] as const)
+                    : []),
+                ] as Array<['all' | VerbVerificationStatus | 'has_local_prov', string]>
+              ).map(([stKey, stLabel]) => {
+                const active = statusFilter === stKey;
+                return (
+                  <button
+                    key={stKey}
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter(stKey);
+                      setVisibleCount(32);
+                    }}
+                    className="px-2 py-0.5 rounded-md cursor-pointer border"
+                    style={{
+                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
+                      borderColor: active ? 'var(--border-accent)' : 'var(--border-hairline)',
+                      color: active ? 'var(--accent)' : 'var(--text-secondary)',
+                    }}
+                  >
+                    {stLabel}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <button
@@ -1152,6 +1690,8 @@ export function TangutVerbDictPanel({
                   }}
                   onJumpToLexicon={onJumpToLexicon}
                   onSendToGloss={onSendToGloss}
+                  onJumpToParagraph={onJumpToParagraph}
+                  onOverlayEntrySaved={handleOverlayEntrySaved}
                 />
               ))}
             </div>

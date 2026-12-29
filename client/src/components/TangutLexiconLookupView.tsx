@@ -1412,6 +1412,8 @@ export function TangutLexiconLookupView({
             initialQuery={verbJumpQuery}
             onJumpToLexicon={jumpToTangutEntry}
             onSendToGloss={onSendToGloss}
+            onJumpToParagraph={onJumpToParagraph}
+            onStoreUpdated={(nextStore) => setVerbStore(nextStore)}
           />
         )}
 
@@ -1778,6 +1780,7 @@ export function TangutLexiconLookupView({
                       onSelectVerb={(ch) => setQuery(ch)}
                       onJumpToLexicon={jumpToTangutEntry}
                       onSendToGloss={onSendToGloss}
+                      onJumpToParagraph={onJumpToParagraph}
                     />
                   ))}
                 </div>

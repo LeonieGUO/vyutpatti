@@ -30,6 +30,7 @@ const VALID_BUDDHIST_STYLES = new Set([
   'sinitic-loan',
   'general',
 ]);
+const VALID_LEXICON_STATUSES = new Set(['verified', 'scholarly', 'draft']);
 const TANGUT_RE = /[\u{17000}-\u{187FF}\u{18D00}-\u{18D7F}]/u;
 
 const errors = [];
@@ -70,6 +71,7 @@ function validateBuddhistLexicon() {
   const seen = new Set();
   let withTib = 0;
   let withSkt = 0;
+  const statusCounts = { verified: 0, scholarly: 0, draft: 0 };
   for (let i = 0; i < doc.entries.length; i++) {
     const e = doc.entries[i];
     if (!e || typeof e.t !== 'string' || !TANGUT_RE.test(e.t)) {
@@ -89,6 +91,11 @@ function validateBuddhistLexicon() {
     if (!VALID_BUDDHIST_STYLES.has(e.st)) {
       fail(`tangut_buddhist_lexicon.json[${e.t}]: invalid st "${e.st}"`);
     }
+    if (!VALID_LEXICON_STATUSES.has(e.status)) {
+      fail(`tangut_buddhist_lexicon.json[${e.t}]: invalid status "${e.status}"`);
+    } else {
+      statusCounts[e.status]++;
+    }
     if (typeof e.freq !== 'number' || !Number.isFinite(e.freq) || e.freq < 0) {
       fail(`tangut_buddhist_lexicon.json[${e.t}]: invalid freq`);
     }
@@ -101,6 +108,17 @@ function validateBuddhistLexicon() {
   if (doc.withSanskrit !== withSkt) {
     fail(`tangut_buddhist_lexicon.json: withSanskrit (${doc.withSanskrit}) !== actual (${withSkt})`);
   }
+  if (!doc.freqBasis || typeof doc.freqBasis.zh !== 'string' || !doc.freqBasis.zh.trim()) {
+    fail('tangut_buddhist_lexicon.json: missing top-level freqBasis.zh');
+  }
+  if (
+    !doc.statusCounts ||
+    doc.statusCounts.verified !== statusCounts.verified ||
+    doc.statusCounts.scholarly !== statusCounts.scholarly ||
+    doc.statusCounts.draft !== statusCounts.draft
+  ) {
+    fail('tangut_buddhist_lexicon.json: statusCounts mismatch');
+  }
 }
 
 function validateVerbDict() {
@@ -111,6 +129,7 @@ function validateVerbDict() {
     return;
   }
   const seen = new Set();
+  const statusCounts = { verified: 0, scholarly: 0, draft: 0 };
   for (let i = 0; i < doc.entries.length; i++) {
     const e = doc.entries[i];
     if (!e || typeof e.a !== 'string' || !TANGUT_RE.test(e.a)) {
@@ -124,6 +143,22 @@ function validateVerbDict() {
     if (typeof e.zh !== 'string' || !e.zh.trim()) {
       fail(`tangut_verb_dictionary.json[${e.a}]: missing zh gloss`);
     }
+    if (!VALID_LEXICON_STATUSES.has(e.status)) {
+      fail(`tangut_verb_dictionary.json[${e.a}]: invalid status "${e.status}"`);
+    } else {
+      statusCounts[e.status]++;
+    }
+  }
+  if (!doc.freqBasis || typeof doc.freqBasis.zh !== 'string' || !doc.freqBasis.zh.trim()) {
+    fail('tangut_verb_dictionary.json: missing top-level freqBasis.zh');
+  }
+  if (
+    !doc.statusCounts ||
+    doc.statusCounts.verified !== statusCounts.verified ||
+    doc.statusCounts.scholarly !== statusCounts.scholarly ||
+    doc.statusCounts.draft !== statusCounts.draft
+  ) {
+    fail('tangut_verb_dictionary.json: statusCounts mismatch');
   }
 }
 

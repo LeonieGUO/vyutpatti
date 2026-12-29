@@ -49,7 +49,7 @@
 - **Local desktop workbench** (**macOS, Windows 10/11, Linux** · requires **Node.js `>= 22.13`**, zero C++ build steps; Python 3 optional):
 
 ```bash
-git clone https://github.com/LeonieGUO/vyutpatti.git
+git clone --depth=1 https://github.com/LeonieGUO/vyutpatti.git
 cd vyutpatti
 npm --prefix client install
 npm --prefix server install
@@ -288,7 +288,7 @@ MIT License. See [LICENSE](LICENSE) for Vyutpatti's source code, and [THIRD_PART
 - **本機完整工作台**（支援 **macOS、Windows 10/11、Linux** · 需 **Node.js `>= 22.13`**，免 C++ 編譯；Python 3 選裝）：
 
 ```bash
-git clone https://github.com/LeonieGUO/vyutpatti.git
+git clone --depth=1 https://github.com/LeonieGUO/vyutpatti.git
 cd vyutpatti
 npm --prefix client install
 npm --prefix server install
