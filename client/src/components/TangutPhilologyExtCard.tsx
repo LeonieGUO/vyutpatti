@@ -256,6 +256,44 @@ export function TangutPhilologyExtCard({
         </div>
       )}
 
+      {/* 1b. Tibetan Single-Char Equivalents (Xiazang Glossary · 539 headwords) */}
+      {r.tibSenses && r.tibSenses.length > 0 && (
+        <div
+          className="rounded-lg px-3 py-2 flex flex-wrap items-center gap-1.5 text-[11.5px]"
+          style={{
+            backgroundColor: 'rgba(167, 139, 250, 0.07)',
+            border: '1px solid rgba(167, 139, 250, 0.24)',
+          }}
+        >
+          <span className="font-semibold text-[11px]" style={{ color: '#c4b5fd' }}>
+            {t('夏藏佛典單字對譯', 'Tibetan Gloss (Xiazang)')}
+          </span>
+          {r.tibSenses.slice(0, 6).map((s, idx) => (
+            <span
+              key={idx}
+              className="px-1.5 py-0.5 rounded"
+              style={{
+                backgroundColor: 'rgba(167, 139, 250, 0.12)',
+                border: '1px solid rgba(167, 139, 250, 0.24)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              {s.w && <code style={{ color: '#c4b5fd' }}>{s.w}</code>}
+              {s.w && s.z ? ' · ' : ''}
+              {s.z}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* 1c. Gong (2025) R.21 Phonology Note */}
+      {r.gong2025Note && (
+        <div className="text-[11.5px] px-1" style={{ color: '#fcd34d' }}>
+          <strong>{t('龔勳 (2025) R.21 考證：', 'Gong (2025) R.21 Note: ')}</strong>
+          {r.gong2025Note}
+        </div>
+      )}
+
       {/* 2. 7-Scholar Reconstructions (clickable audio comparison) */}
       {recons.length > 0 && (
         <div
