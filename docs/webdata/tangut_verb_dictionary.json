@@ -26081,7 +26081,7 @@
         "source": "《孔子項託相問書》（麻曉芳 2024）"
       },
       "note": "【麻曉芳 2024】2.37 djɨj²，Stem A 具高前元音 -ɨ-，與命令式前綴 𗋚 wjɨ² 呈元音和諧（例見《大般若經》61、《孔子項託相問書》л47）。",
-      "status": "verified",
+      "status": "scholarly",
       "gxA": "deṃ²",
       "ghcA": "djɨj²",
       "rhymeA": "2.37"
@@ -26104,7 +26104,7 @@
         "source": "俄藏 Tang. 1075/Fr. 6(11) BG0407–0414（Tai & Zaytsev 2024）"
       },
       "note": "【戴忠沛 & Zaytsev 2024】śiə²（L5937），俄藏 Tang. 1075/Fr. 6(11) 藏文行間注音作 ji.’，連用 𘆗𘚢（ji.’ je.’）表密教氣輪旋轉。",
-      "status": "verified",
+      "status": "scholarly",
       "gxA": "dẓaə̱²",
       "ghcA": "śiə²",
       "rhymeA": "2.26"
@@ -26133,8 +26133,8 @@
   "withExample": 827,
   "withPublicWitness": 233,
   "statusCounts": {
-    "verified": 424,
-    "scholarly": 410,
+    "verified": 422,
+    "scholarly": 412,
     "draft": 0
   },
   "freqBasis": {
