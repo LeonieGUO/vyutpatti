@@ -2,14 +2,14 @@
   "version": "2.5.0",
   "title": "西夏語佛教詞彙庫",
   "titleEn": "Tangut Buddhist Lexicon",
-  "totalEntries": 1902,
+  "totalEntries": 1901,
   "withTibetan": 1448,
   "withSanskrit": 809,
   "categories": {
     "terms": 239,
     "madhyamaka": 105,
     "common": 895,
-    "tantra": 341,
+    "tantra": 340,
     "yogacara": 41,
     "texts": 86,
     "pramana": 117,
@@ -19,7 +19,7 @@
   "styles": {
     "sinitic-loan": 134,
     "general": 785,
-    "tibetan-calque": 946,
+    "tibetan-calque": 945,
     "bilingual-pair": 37
   },
   "entries": [
@@ -33685,7 +33685,9 @@
       "cat": "common",
       "st": "general",
       "src": [
-        "《五部法界之都序下卷》"
+        "《五部法界之都序下卷》",
+        "俄藏 Tang. 270 #3703《五部法界》",
+        "Solonin & Yu (2024)"
       ],
       "freq": 1,
       "ex": {
@@ -33694,7 +33696,9 @@
         "source": "《五部法界之都序下卷》"
       },
       "status": "scholarly",
-      "en": "great space; vast expanse (Skt. mahākāśa)"
+      "en": "great space; vast expanse (Skt. mahākāśa)",
+      "tib": "nam mkha' che",
+      "skt": "mahākāśa"
     },
     {
       "t": "𘜶𘏨𗨁𘘚",
@@ -34051,23 +34055,6 @@
       "lit": "音譯 Vajrasattva",
       "tib": "ba dzra sa twa",
       "skt": "Vajrasattva"
-    },
-    {
-      "t": "𘜶𗉏𗲠",
-      "gx": "lleh² qwo̱ṃ¹ ŋa̱¹",
-      "ghc": "ljịj² kwow¹ ŋa¹",
-      "zh": "大虛空（大圓滿心部根本續《金剛薩埵大虛空》）",
-      "cat": "tantra",
-      "st": "tibetan-calque",
-      "src": [
-        "俄藏 Tang. 270 #3703《五部法界》",
-        "Solonin & Yu (2024)"
-      ],
-      "freq": 1,
-      "en": "Great Expanse; Great Space (Nam mkha' che / Mahakasa)",
-      "status": "verified",
-      "tib": "nam mkha' che",
-      "skt": "mahākāśa"
     },
     {
       "t": "𗏴𗖍",
@@ -34622,7 +34609,7 @@
   ],
   "withExample": 825,
   "statusCounts": {
-    "verified": 315,
+    "verified": 314,
     "scholarly": 1273,
     "draft": 314
   },
@@ -34634,5 +34621,5 @@
     "zh": "三級中性審定分層：verified（經多語平行對勘或人工審定核校）、scholarly（具公開文獻引證或研究詞表支撐）、draft（語料初步收錄，待進一步對勘）。",
     "en": "Neutral 3-tier verification: verified (parallel-collated or manually verified), scholarly (attested in open philological sources/glossaries), draft (corpus candidate pending further collation)."
   },
-  "withEnglish": 1902
+  "withEnglish": 1901
 }

@@ -2,29 +2,29 @@
   "version": "2026-12-30.v3.4-sofronov2024",
   "title": "西夏語動詞檢索 Verbinator",
   "titleEn": "Tangut Verbinator",
-  "totalEntries": 835,
-  "curatedCount": 228,
+  "totalEntries": 834,
+  "curatedCount": 227,
   "alternatingCount": 67,
-  "withDirPrefix": 476,
+  "withDirPrefix": 475,
   "withTibetan": 315,
   "volitionality": {
-    "autonomous": 371,
+    "autonomous": 370,
     "both": 301,
     "heteronomous": 163
   },
   "transitivity": {
-    "vt": 253,
+    "vt": 252,
     "aux": 18,
     "vi/vt": 54,
     "vdt": 64,
     "vi": 446
   },
   "quadrants": {
-    "tr_auto": 239,
+    "tr_auto": 238,
     "aux": 18,
-    "tr_both": 80,
+    "tr_both": 81,
     "tr_het": 51,
-    "intr_auto": 131,
+    "intr_auto": 130,
     "intr_het": 100,
     "intr_both": 216
   },
@@ -36,10 +36,10 @@
     "class5": 9,
     "voicing": 25,
     "tense_vowel": 22,
-    "invariant": 730
+    "invariant": 729
   },
   "frames": {
-    "ERG-ABS/AntiERG": 221,
+    "ERG-ABS/AntiERG": 220,
     "CAUS/APPL": 11,
     "EXP-ABS/AntiERG": 38,
     "ERG/ABS-DAT-ABS": 65,
@@ -5488,7 +5488,7 @@
       "quad": "tr_het",
       "cls": "invariant",
       "frame": "EXP-ABS/AntiERG",
-      "frameDetail": "Possessor(ABS/LOC) + Possessee(ABS) + 𗩍",
+      "frameDetail": "Theme(ABS/TOP) + Category(ABS) + 𗩍（類屬／繫屬動詞「屬於」，非存在／領有動詞）",
       "curated": true,
       "freq": 18,
       "tib": "ldan / yod (非自主「具有」)",
@@ -5583,7 +5583,7 @@
       "quad": "intr_het",
       "cls": "invariant",
       "frame": "ABS-LOC/ALL",
-      "frameDetail": "LOC(內置格 𗅁/𘂤) + Theme(ABS) + 𗥔",
+      "frameDetail": "LOC + Theme(ABS) + 𗥔（一般無生命存在動詞，多見於佛典「有為」𗃲𗥔；非容器內存在）",
       "curated": true,
       "freq": 11,
       "tib": "gnas / 'dus (非自主「安住/內含」)",
@@ -9435,7 +9435,7 @@
       "dirFlex": "coexpression",
       "dirNote": "協同表意：搭 𗋚- 表「驅逐、驅趕」；搭 𗞞- 表「脫（衣）」。",
       "tib": "so sor bshags pa / mthol tshangs (自主「發露懺悔」，梵 pratideśayati)",
-      "note": "【《八千頌般若經》§§79, 83】𘎼𘎪 對譯藏譯 A 系統 mthol tshangs、B 系統 so sor bshags pa。",
+      "note": "【《八千頌般若經》§§79, 83】𘎼𘎪 對譯藏譯 A 系統 mthol tshangs、B 系統 so sor bshags pa。 【麻曉芳 2024】thjɨ¹（1.30），引自《新集慈孝傳》（𘏸𗕣𗪯𗗙𗋚𘎼「發怒把妻子趕出去」）作為 DIR1 向外趨向前綴 𗋚 wjɨ² 典型空間位移搭配動詞。",
       "status": "verified"
     },
     {
@@ -10030,7 +10030,7 @@
       "dirFlex": "lexical_virtual",
       "dirNote": "語料庫見多前綴共現（𘙌, 𘙇, 𗋚），屬虛擬位移或非嚴格詞彙化搭配。",
       "status": "scholarly",
-      "note": "【麻曉芳 2024】搭配向外前綴 𗋚 wjɨ² 表命令式，且可與祈願前綴 𗗐 連用：`𘜞𘅍𗋚𗗐𗭻𗐱`「且待須臾！」（《大般若經》103）。"
+      "note": "【麻曉芳 2024】搭配向外前綴 𗋚 wjɨ² 表命令式，且可與祈願前綴 𘗐 連用：`𘜞𘅍𗋚𘗐𗭻𗐱`「且待須臾！」（《大般若經》103）。"
     },
     {
       "a": "𗼲",
@@ -26040,7 +26040,7 @@
       }
     },
     {
-      "a": "𗃆",
+      "a": "𘃆",
       "zh": "懸；掛；繫縛（純動作動詞，張珮琪 2024 排除出存在類）",
       "en": "hang; suspend; tie up (action verb, excluded from existential verbs)",
       "vol": "autonomous",
@@ -26053,9 +26053,9 @@
       "freq": 1,
       "note": "【張珮琪 2024】1.8 we¹（S2393），《同音》9B5 注右 𘂬，《文海》以行為動詞 𗆂 phej¹、𗇒 śja¹ 訓釋，確認非存在類動詞。",
       "status": "scholarly",
-      "gxA": "ryar¹",
-      "ghcA": "ꞏjar¹",
-      "rhymeA": "1.82"
+      "gxA": "vwi̱¹",
+      "ghcA": "we¹",
+      "rhymeA": "1.08"
     },
     {
       "a": "𗤘",
@@ -26092,7 +26092,7 @@
       "en": "rotate; revolve; circulate (often in 𘆗𘚢 + causative 𗟻)",
       "vol": "both",
       "tr": "vi/vt",
-      "quad": "intr_auto",
+      "quad": "tr_both",
       "cls": "invariant",
       "frame": "ERG-ABS/AntiERG",
       "frameDetail": "可帶使動助動詞 𗟻 phji¹ 構成「令輪旋轉」（`𘚢𘆗𘚢𗟻`）。",
@@ -26108,32 +26108,6 @@
       "gxA": "dẓaə̱²",
       "ghcA": "śiə²",
       "rhymeA": "2.26"
-    },
-    {
-      "a": "𗎼",
-      "zh": "逐出；驅逐（搭配 DIR1 向外前綴 𗋚 wjɨ²）",
-      "en": "expel; drive out (collocates with outward prefix 𗋚 wjɨ²)",
-      "vol": "autonomous",
-      "tr": "vt",
-      "quad": "tr_auto",
-      "cls": "invariant",
-      "frame": "ERG-ABS/AntiERG",
-      "frameDetail": "二價及物動詞：受事賓語帶反作格／與格 𗗙，配向外趨向前綴 𗋚 wjɨ²。",
-      "curated": true,
-      "freq": 1,
-      "dirs": [
-        "𗋚 OUT(DIR1)"
-      ],
-      "ex": {
-        "tangut": "𘏸𗕣𗪯𗗙𗋚𗎼",
-        "chinese": "（御史）發怒把妻子趕了出去。",
-        "source": "《新集慈孝傳》（麻曉芳 2024）"
-      },
-      "note": "【麻曉芳 2024】thjɨ¹，引自《新集慈孝傳》作為 DIR1 向外趨向前綴 𗋚 wjɨ² 典型空間位移搭配動詞。",
-      "status": "verified",
-      "gxA": "swi̱w¹",
-      "ghcA": "swew¹",
-      "rhymeA": "1.43"
     }
   ],
   "withDirFlex": 210,
@@ -26156,10 +26130,10 @@
     "tame_prefix": 1,
     "infl_7": 1
   },
-  "withExample": 828,
+  "withExample": 827,
   "withPublicWitness": 233,
   "statusCounts": {
-    "verified": 425,
+    "verified": 424,
     "scholarly": 410,
     "draft": 0
   },
