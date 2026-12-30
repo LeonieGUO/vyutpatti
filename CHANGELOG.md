@@ -5,6 +5,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [Unreleased] — 2026-12-30
+
+### Data & Lexicon Updates (2024 M. V. Sofronov Festschrift Integration)
+- **Tangut Buddhist Lexicon `v2.5.0` (`1,866 → 1,901` entries; `1,448` Tibetan Wylie, `809` Sanskrit IAST)**: Added `+35` `scholarly`-graded entries and enriched `13` existing entries from published 2024 M. V. Sofronov Festschrift studies (*Tang. 270 #3703* *Five Parts of the Dharma Realm* & `Инв. 2860` Navayāna, *Tang. 1075/Fr. 6(11)* Kagyu Mahāmudrā with Tibetan phonetic glosses, Hermitage woodblocks `X-2023–2026`, and 12th-century Hexi witnesses).
+- **Tangut Verbinator `v3.4` (`831 → 834` verbs)**: Added `+3` `scholarly`-graded verbs (`𘃆`, `𗤘`, `𘆗`) and enriched/corrected `25` entries incorporating Chang Pei-chi (2024) existential verb audit (correcting `𗥔`, `𗩍`, `𘞿`, `𗋐`), Ma Xiaofang (2024) `𗋚` imperative mood (`IMP`), Lin Ying-chin (2024) `𗦇 lew²` modal verb analysis, and Tai & Zaytsev (2024) Tibetan phonetic glosses.
+- **Core Words & Characters Two-Way Sync (`Tangut-dictionary`)**: Updated `tangut_words.json` (`19,765 → 19,797` dot-separated, Unicode-sorted compounds) and enriched `tangut_chars.json` (`𗩍`, `𗕪` plain-nasal `m-` correction per West 2024).
+
+---
+
 ## [1.55.0] — 2026-12-29
 
 ### Copyright Compliance & Scholarly Credibility
