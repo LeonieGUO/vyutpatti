@@ -6,8 +6,8 @@ Vyutpatti is actively unifying its legacy vanilla-JS online app (`docs/app.js`, 
 
 | Module | Shared Core (`shared/`) | React Static Mode (`dist-static/`) | Subpath E2E (`/vyutpatti/`) |
 | --- | :---: | :---: | :---: |
-| Tangut Buddhist Lexicon (`1,902`) | ✅ `tangutLexiconCore.ts` | ✅ Mounted | ✅ Verified |
-| Tangut Verbinator (`835`) | ✅ `tangutLexiconCore.ts` | ✅ Mounted | ✅ Verified |
+| Tangut Buddhist Lexicon (`1,901`) | ✅ `tangutLexiconCore.ts` | ✅ Mounted | ✅ Verified |
+| Tangut Verbinator (`834`) | ✅ `tangutLexiconCore.ts` | ✅ Mounted | ✅ Verified |
 | *Wenhai* Woodblock Facsimile (`3,070`) | — | ✅ Mounted | ✅ Verified |
 | Handwriting v2, Fanqie Chains & Rhyme Chart | — | ✅ Mounted | ✅ Verified |
 | Tangut-Dhvani CHIMERA WASM Pronunciation | ✅ `tangutSynthCore.ts` | ✅ `assetUrl()` subpath-safe | ✅ Verified |
