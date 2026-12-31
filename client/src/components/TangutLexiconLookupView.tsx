@@ -86,6 +86,12 @@ interface TangutLexiconLookupViewProps {
   onJumpToParagraph?: (docId: string, paragraphId: string) => void;
 }
 
+function fmtChipGloss(gs: string): string {
+  const s = (gs || '').trim();
+  if (!s) return '';
+  const clipped = s.length > 16 ? `${s.slice(0, 16)}…` : s;
+  return /^[（(].*[）)]$/.test(clipped) ? clipped : `（${clipped}）`;
+}
 export function TangutLexiconLookupView({
   initialQuery,
   onSendToGloss,
@@ -1886,12 +1892,6 @@ export function TangutLexiconLookupView({
               const hasGlossHeadings = result.relatedCompounds.some(
                 (c) => c.headword.endsWith('𗫂') && /者[：:]/.test(c.glossSummary || '')
               );
-              const fmtChipGloss = (gs: string) => {
-                const s = (gs || '').trim();
-                if (!s) return '';
-                const clipped = s.length > 16 ? `${s.slice(0, 16)}…` : s;
-                return /^[（(].*[）)]$/.test(clipped) ? clipped : `（${clipped}）`;
-              };
               return (
                 <div id="lex-related-compounds" className="space-y-2 scroll-mt-6">
                   <div className="text-[11.5px] font-medium" style={{ color: 'var(--text-muted)' }}>

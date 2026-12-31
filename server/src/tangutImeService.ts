@@ -943,7 +943,7 @@ export function findSimilarTangutGlyphs(params: {
   const targetPosSet = new Set(tp.positionedComponents.map((pc) => `${pc.pos}:${pc.comp}`));
   const tFc = tp.fourCornerDigits;
 
-  const scored: Array<SimilarGlyphMatch & { _rawScore: number }> = [];
+  const scored: Array<SimilarGlyphMatch & { rawScore: number }> = [];
 
   for (const cand of idx.allProfiles) {
     if (cand.headword === target) continue;
@@ -1038,7 +1038,7 @@ export function findSimilarTangutGlyphs(params: {
     scored.push({
       headword: cand.headword,
       score: Math.min(100, Math.round(score)),
-      _rawScore: score,
+      rawScore: score,
       reasons,
       gongReading: cand.gongReading,
       glossSummary: cand.glossSummary || cand.liChineseGloss,
@@ -1049,11 +1049,11 @@ export function findSimilarTangutGlyphs(params: {
     });
   }
 
-  scored.sort((a, b) => b._rawScore - a._rawScore);
+  scored.sort((a, b) => b.rawScore - a.rawScore);
   return {
     target,
     targetInfo,
-    similar: scored.slice(0, limit).map(({ _rawScore: _ignored, ...rest }) => rest),
+    similar: scored.slice(0, limit).map(({ rawScore: _ignored, ...rest }) => rest),
   };
 }
 

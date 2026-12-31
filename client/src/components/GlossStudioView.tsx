@@ -62,6 +62,16 @@ const GLOSS_MODELS = [
   { id: 'agy:gemini-4-neon-medium', label: 'Antigravity · Gemini 4 Neon Medium（$0 API 費）' },
 ];
 
+function extractAllGlossBlocks(md: string): string[] {
+  const blocks: string[] = [];
+  const re = /```gloss\s*\n([\s\S]*?)```/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(md)) !== null) {
+    if (m[1]?.trim()) blocks.push(m[1].trim());
+  }
+  return blocks;
+}
+
 export function GlossStudioView({
   settings,
   initialLang,
@@ -258,16 +268,6 @@ export function GlossStudioView({
     abortRef.current?.abort();
     setGlossing(false);
     setGlossStatus('');
-  };
-
-  const extractAllGlossBlocks = (md: string): string[] => {
-    const blocks: string[] = [];
-    const re = /```gloss\s*\n([\s\S]*?)```/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(md)) !== null) {
-      if (m[1]?.trim()) blocks.push(m[1].trim());
-    }
-    return blocks;
   };
 
   const handleCopyAll = async (format: 'obsidian' | 'latex' | 'typst' | 'txt') => {

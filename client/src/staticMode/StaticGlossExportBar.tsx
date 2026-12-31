@@ -32,6 +32,19 @@ function visualWidth(str: string): number {
   return w;
 }
 
+function tagSc(s: string): string {
+  return s.replace(/\b([A-Z]{2,}[0-9]*)\b/g, '\\textsc{$1}');
+}
+
+function quoteTypstList(arr: string[]): string {
+  return arr.map((s) => `"${String(s).replace(/"/g, '\\"')}"`).join(', ');
+}
+
+function padVisual(s: string, w: number): string {
+  const dw = visualWidth(s);
+  return dw >= w ? s : s + ' '.repeat(w - dw);
+}
+
 export function formatGlossExport(g: ExportableGloss, fmt: ExportFormat): string {
   const toks = g.tokens || [];
   if (fmt === 'obsidian') {
@@ -46,7 +59,6 @@ export function formatGlossExport(g: ExportableGloss, fmt: ExportFormat): string
     return lines.join('\n');
   }
   if (fmt === 'latex') {
-    const tagSc = (s: string) => s.replace(/\b([A-Z]{2,}[0-9]*)\b/g, '\\textsc{$1}');
     return [
       '\\ex',
       '\\begingl',
@@ -59,8 +71,7 @@ export function formatGlossExport(g: ExportableGloss, fmt: ExportFormat): string
     ].join('\n');
   }
   if (fmt === 'typst') {
-    const q = (arr: string[]) => arr.map((s) => `"${String(s).replace(/"/g, '\\"')}"`).join(', ');
-    return `#example((\n  source: (${q(toks.map((x) => x[0]))}),\n  transliteration: (${q(toks.map((x) => x[1]))}),\n  gloss: (${q(toks.map((x) => x[2]))}),\n  translation: "${String(g.ft).replace(/"/g, '\\"')}",\n))`;
+    return `#example((\n  source: (${quoteTypstList(toks.map((x) => x[0]))}),\n  transliteration: (${quoteTypstList(toks.map((x) => x[1]))}),\n  gloss: (${quoteTypstList(toks.map((x) => x[2]))}),\n  translation: "${String(g.ft).replace(/"/g, '\\"')}",\n))`;
   }
   const tiers = [
     toks.map((x) => String(x[0] || '')),
@@ -68,14 +79,10 @@ export function formatGlossExport(g: ExportableGloss, fmt: ExportFormat): string
     toks.map((x) => String(x[2] || '').replace(/^\[(.*)\]$/, '$1')),
   ];
   const widths = toks.map((_, i) => Math.max(visualWidth(tiers[0][i]), visualWidth(tiers[1][i]), visualWidth(tiers[2][i])));
-  const pad = (s: string, w: number) => {
-    const dw = visualWidth(s);
-    return dw >= w ? s : s + ' '.repeat(w - dw);
-  };
   const out: string[] = [];
   if (g.num) out.push(`[${g.num}]`);
   out.push(g.ex || tiers[0].join(''));
-  for (const row of tiers) out.push(widths.map((w, i) => pad(row[i] || '', w)).join('  ').trimEnd());
+  for (const row of tiers) out.push(widths.map((w, i) => padVisual(row[i] || '', w)).join('  ').trimEnd());
   if (g.ft) out.push(`譯文：${g.ft}`);
   return out.join('\n');
 }

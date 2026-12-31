@@ -2020,14 +2020,14 @@ var __VyutpattiSynthBundle = (() => {
       src.connect(ctx.destination);
       rt.activeSource = src;
       emitState({ status: "playing", key, compareKey: null, text: char || reading, ipa: cached.ipa, system: scholar, scholar, scholarLabel, voice });
-      src.onended = () => {
+      src.addEventListener("ended", () => {
         if (rt.activeSource === src) {
           rt.activeSource = null;
           rt.activeKey = null;
           clearActiveBtn();
           emitState({ status: "idle", key: null, compareKey: null, ipa: "", text: "", scholar: null, scholarLabel: "" });
         }
-      };
+      });
       src.start();
       return { playing: true, ipa: cached.ipa, duration: cached.buffer.duration };
     } catch (err) {
@@ -2093,10 +2093,10 @@ var __VyutpattiSynthBundle = (() => {
           src.connect(ctx.destination);
           rt.activeSource = src;
           emitState({ status: "playing", key: sKey, compareKey: cKey, text: char || it.reading, ipa: rendered.cached.ipa, system: it.scholar, scholar: it.scholar, scholarLabel: it.label || it.scholar, compareIndex: i, compareTotal: items.length, voice });
-          src.onended = () => {
+          src.addEventListener("ended", () => {
             if (rt.activeSource === src) rt.activeSource = null;
             resolve();
-          };
+          });
           src.start();
         });
         if (mySeq !== rt.playSeq) return { cancelled: true };
@@ -2175,14 +2175,14 @@ var __VyutpattiSynthBundle = (() => {
       src.connect(ctx.destination);
       rt.activeSource = src;
       emitState({ status: "playing", key, text, ipa: cached.ipa, system, voice });
-      src.onended = () => {
+      src.addEventListener("ended", () => {
         if (rt.activeSource === src) {
           rt.activeSource = null;
           rt.activeKey = null;
           clearActiveBtn();
           emitState({ status: "idle", key: null, text: "", ipa: "" });
         }
-      };
+      });
       src.start();
       return { playing: true, ipa: cached.ipa, duration: cached.buffer.duration };
     } catch (err) {

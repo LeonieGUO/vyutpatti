@@ -19,10 +19,6 @@
     "lines": 2357,
     "useStates": 1
   },
-  "client/src/components/ActiveReviewQueuePanel.tsx": {
-    "lines": 443,
-    "useStates": 8
-  },
   "client/src/components/AncientBookCorpusPanel.tsx": {
     "lines": 489,
     "useStates": 11
@@ -147,10 +143,6 @@
     "lines": 1509,
     "useStates": 0
   },
-  "client/src/components/TagManagerModal.tsx": {
-    "lines": 370,
-    "useStates": 7
-  },
   "client/src/components/TangutBuddhistLexiconPanel.tsx": {
     "lines": 1333,
     "useStates": 5
@@ -235,10 +227,6 @@
     "lines": 462,
     "useStates": 0
   },
-  "server/src/ancientBookService.ts": {
-    "lines": 393,
-    "useStates": 0
-  },
   "server/src/appUpdateService.ts": {
     "lines": 539,
     "useStates": 0
@@ -289,10 +277,6 @@
   },
   "server/src/layoutOptimizer.ts": {
     "lines": 816,
-    "useStates": 0
-  },
-  "server/src/literatureReviewService.ts": {
-    "lines": 407,
     "useStates": 0
   },
   "server/src/openaiCompatService.ts": {
@@ -368,7 +352,7 @@
     "useStates": 0
   },
   "server/src/udSyntaxService.ts": {
-    "lines": 1354,
+    "lines": 1353,
     "useStates": 0
   },
   "server/src/usageService.ts": {

@@ -232,13 +232,13 @@ function openShapeCacheDb(): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
     try {
       const req = indexedDB.open(IDB_NAME, 1);
-      req.onupgradeneeded = () => {
+      req.addEventListener('upgradeneeded', () => {
         if (!req.result.objectStoreNames.contains(IDB_STORE)) {
           req.result.createObjectStore(IDB_STORE);
         }
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
+      });
+      req.addEventListener('success', () => resolve(req.result));
+      req.addEventListener('error', () => resolve(null));
     } catch {
       resolve(null);
     }
@@ -252,13 +252,13 @@ async function idbGetBytes(key: string): Promise<Uint8Array | null> {
     try {
       const tx = db.transaction(IDB_STORE, 'readonly');
       const req = tx.objectStore(IDB_STORE).get(key);
-      req.onsuccess = () => {
+      req.addEventListener('success', () => {
         const val = req.result;
         if (val instanceof Uint8Array) resolve(val);
         else if (val instanceof ArrayBuffer) resolve(new Uint8Array(val));
         else resolve(null);
-      };
-      req.onerror = () => resolve(null);
+      });
+      req.addEventListener('error', () => resolve(null));
     } catch {
       resolve(null);
     }
@@ -272,8 +272,8 @@ async function idbPutBytes(key: string, bytes: Uint8Array): Promise<void> {
     try {
       const tx = db.transaction(IDB_STORE, 'readwrite');
       tx.objectStore(IDB_STORE).put(bytes, key);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
+      tx.addEventListener('complete', () => resolve());
+      tx.addEventListener('error', () => resolve());
     } catch {
       resolve();
     }

@@ -1063,6 +1063,34 @@ function isSentenceNonProjective(tokens: ConlluToken[]): boolean {
   return false;
 }
 
+function mkMetric(
+  key: string,
+  label: string,
+  shortLabel: string,
+  leftLabel: string,
+  rightLabel: string,
+  pair: number[],
+  featureSide: 'left' | 'right',
+  featureName: string,
+): WordOrderMetric {
+  const [leftCount, rightCount] = pair;
+  const total = leftCount + rightCount;
+  const leftPct = total > 0 ? Math.round((leftCount / total) * 1000) / 10 : 0;
+  const rightPct = total > 0 ? Math.round((rightCount / total) * 1000) / 10 : 0;
+  return {
+    key,
+    label,
+    shortLabel,
+    leftLabel,
+    rightLabel,
+    leftCount,
+    rightCount,
+    total,
+    leftPct,
+    featurePct: featureSide === 'left' ? leftPct : rightPct,
+    featureName,
+  };
+}
 export function computeTreebankStats(treebankId: string): TreebankStats {
   const loaded = loadRawTreebankFile(treebankId);
   if (!loaded) {
@@ -1188,35 +1216,6 @@ export function computeTreebankStats(treebankId: string): TreebankStats {
   const totalCase = Array.from(caseMarkerMap.values()).reduce((s, c) => s + c.count, 0) || 1;
   const totalVerbFrames = Array.from(verbFrameCounts.values()).reduce((s, c) => s + c, 0) || 1;
 
-  const mkMetric = (
-    key: string,
-    label: string,
-    shortLabel: string,
-    leftLabel: string,
-    rightLabel: string,
-    pair: number[],
-    featureSide: 'left' | 'right',
-    featureName: string,
-  ): WordOrderMetric => {
-    const leftCount = pair[0];
-    const rightCount = pair[1];
-    const total = leftCount + rightCount;
-    const leftPct = total > 0 ? Math.round((leftCount / total) * 1000) / 10 : 0;
-    const rightPct = total > 0 ? Math.round((rightCount / total) * 1000) / 10 : 0;
-    return {
-      key,
-      label,
-      shortLabel,
-      leftLabel,
-      rightLabel,
-      leftCount,
-      rightCount,
-      total,
-      leftPct,
-      featurePct: featureSide === 'left' ? leftPct : rightPct,
-      featureName,
-    };
-  };
 
   const stats: TreebankStats = {
     treebankId,

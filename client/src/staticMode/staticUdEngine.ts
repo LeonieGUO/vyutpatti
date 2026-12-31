@@ -263,6 +263,10 @@ export function runStaticGrewSearch(sentences: ConlluSentence[], query: string, 
   };
 }
 
+function pct(a: number, b: number): number {
+  return a + b > 0 ? Math.round((a / (a + b)) * 100) : 0;
+}
+
 export function computeQuickTypology(sentences: ConlluSentence[]) {
   let tokens = 0;
   let ov = 0;
@@ -289,7 +293,6 @@ export function computeQuickTypology(sentences: ConlluSentence[]) {
       }
     }
   }
-  const pct = (a: number, b: number) => (a + b > 0 ? Math.round((a / (a + b)) * 100) : 0);
   return {
     sentences: sentences.length,
     tokens,

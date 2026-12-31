@@ -1076,6 +1076,15 @@ function makeCorpusKey(lang: GrammarLanguage, ex: string): string {
  *   Tangut Corpus, Morpheme Concordance, Lexicon Lookup, and local gloss memory all
  *   reflect the correction immediately across the entire website.
  */
+function collectGlossMarkdown(md?: string, src?: string): string {
+  const parts: string[] = [];
+  if (md && md.trim()) parts.push(md.trim());
+  if (src && /\\gla\b/.test(src) && /\\glc\b/.test(src)) {
+    parts.push(src.trim());
+  }
+  return parts.join('\n\n');
+}
+
 export function syncParagraphGlossToCorpus(params: {
   oldMarkdown?: string;
   newMarkdown?: string;
@@ -1098,15 +1107,6 @@ export function syncParagraphGlossToCorpus(params: {
   const status: CorpusVerificationStatus = params.status || 'verified';
   const engine = params.engine || 'reader-manual-edit';
   const sourceDoc = (params.sourceDoc || '個人閱讀器標註語料').trim();
-
-  const collectGlossMarkdown = (md?: string, src?: string): string => {
-    const parts: string[] = [];
-    if (md && md.trim()) parts.push(md.trim());
-    if (src && /\\gla\b/.test(src) && /\\glc\b/.test(src)) {
-      parts.push(src.trim());
-    }
-    return parts.join('\n\n');
-  };
 
   const oldCombined = collectGlossMarkdown(params.oldMarkdown, params.oldSource);
   const newCombined = collectGlossMarkdown(params.newMarkdown, params.newSource);
