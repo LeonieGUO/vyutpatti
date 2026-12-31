@@ -5,7 +5,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
-## [Unreleased] — 2026-12-30
+## [Unreleased] — 2026-12-31
+
+### Clean-Core Architecture & Mechanical Engineering Harness (Phases 1–4)
+- **Phase 1 — AI-Native Mechanical Guardrails (#268)**: Added `oxlint`, `knip`, `dependency-cruiser`, `jscpd`, concise `AGENTS.md`, and the Ratchet Code-Budget guardrail (`scripts/check_code_budget.mjs` + `.code-budget.json`, enforcing `<= 350` lines and `<= 5` `useState` for new files and ratchet-only shrinking for legacy files). Eliminated all 3 circular dependencies in `server/src/` via `corpusTypes.ts` and `philologyPreprocess.ts`, fixed 18 Oxlint correctness errors, pruned 5 unused client API wrappers, and wired `npm run health` into CI.
+- **Phase 2 — Unified Static React Cutover (#270)**: Added `shared/preglossHash.ts` and `PhilologyDataAdapter` (`shared/contracts/philologyAdapter.ts`, `client/src/adapters/`), completed the remaining 3 static React modules (`StaticShardedDictPanel`, `StaticClassicsPanel`, `StaticReaderDemoPanel`) plus instant zero-webdata `StaticOverviewPanel` (29ms `DOMContentLoaded`), switched `.github/workflows/pages.yml` to deploy `client/dist-static/`, and permanently retired ~18,000 lines of duplicated legacy vanilla-JS frontend (`docs/app.js`, `docs/styles.css`, `docs/index.html`, `docs/mkpoli-tools.js`, `docs/tangut-synth.js`, etc.).
+- **Phase 3 — Shared Normalizer & Vertical Slices (#272)**: Unified `searchNormalize.ts` into `shared/searchNormalize.ts` (shared by both client and server), decomposed 1,818-line `client/src/types.ts` into 9 modular domain files under `client/src/types/`, extracted `client/src/features/settings/` (slashing `SettingsModal.tsx` from **52 `useState` → 0 `useState`**), extracted `client/src/features/workspace/` & `client/src/features/reader/` hooks from `App.tsx`, and deduplicated lexicon status badges into `client/src/ui/lexiconStatusMeta.ts`.
+- **Phase 4 — Backend & Python Pipeline Modularization (#274)**: Extracted `server/src/corpusYueJiNormalizer.ts` from `corpusStore.ts` and `server/src/tangutDictBootstrap.ts` from `tangutDictService.ts`, created `scripts/tangut_pipeline_core.py` (shared Tangut Unicode helpers, bit-exact FNV-1a shard IDs, atomic JSON writes & backups), and wired zero-dependency Python AST/privacy sensor `scripts/check_python_hygiene.py` into `npm run health:py` and CI.
 
 ### Data & Lexicon Updates (2024 M. V. Sofronov Festschrift Integration)
 - **Tangut Buddhist Lexicon `v2.5.0` (`1,866 → 1,901` entries; `1,448` Tibetan Wylie, `809` Sanskrit IAST)**: Added `+35` `scholarly`-graded entries and enriched `13` existing entries from published 2024 M. V. Sofronov Festschrift studies (*Tang. 270 #3703* *Five Parts of the Dharma Realm* & `Инв. 2860` Navayāna, *Tang. 1075/Fr. 6(11)* Kagyu Mahāmudrā with Tibetan phonetic glosses, Hermitage woodblocks `X-2023–2026`, and 12th-century Hexi witnesses).
