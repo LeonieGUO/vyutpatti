@@ -16,7 +16,7 @@
     "useStates": 0
   },
   "client/src/App.tsx": {
-    "lines": 3056,
+    "lines": 2753,
     "useStates": 43
   },
   "client/src/components/ActiveReviewQueuePanel.tsx": {
@@ -136,8 +136,8 @@
     "useStates": 6
   },
   "client/src/components/SettingsModal.tsx": {
-    "lines": 1995,
-    "useStates": 51
+    "lines": 1664,
+    "useStates": 0
   },
   "client/src/components/Sidebar.tsx": {
     "lines": 1608,
@@ -160,7 +160,7 @@
     "useStates": 7
   },
   "client/src/components/TangutBuddhistLexiconPanel.tsx": {
-    "lines": 1363,
+    "lines": 1339,
     "useStates": 15
   },
   "client/src/components/TangutCatalogView.tsx": {
@@ -208,7 +208,7 @@
     "useStates": 11
   },
   "client/src/components/TangutVerbDictPanel.tsx": {
-    "lines": 1731,
+    "lines": 1707,
     "useStates": 18
   },
   "client/src/components/TangutWenhaiPanel.tsx": {
@@ -222,10 +222,6 @@
   "client/src/components/ZeroTokenBridgeModal.tsx": {
     "lines": 1102,
     "useStates": 30
-  },
-  "client/src/types.ts": {
-    "lines": 1819,
-    "useStates": 0
   },
   "client/src/utils/ancientBookTypesetter.ts": {
     "lines": 1095,

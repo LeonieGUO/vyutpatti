@@ -30,14 +30,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  addFolderLink,
-  createFolder,
-  createTagApi,
-  deleteDocument,
-  deleteFolder,
-  deleteFolderLink,
-  deleteParagraphApi,
-  deleteTagApi,
   fetchAppUpdateStatus,
   fetchDocument,
   fetchDocuments,
@@ -49,25 +41,17 @@ import {
   fetchTags,
   formatDocumentHmst,
   generateDocumentOutline,
-  generateParagraphLeipzigGlossApi,
   getExportUrl,
-  moveDocumentToFolder,
   optimizeDocumentLayoutApi,
-  renameDocument,
-  renameFolder,
-  reorderDocumentsApi,
-  reorderFoldersApi,
   saveDocumentReadingProgress,
   saveManualDocumentOutline,
   streamSsePost,
   switchStorageDirectory,
   triggerSyncNow,
-  updateDocumentTagsApi,
-  updateParagraph,
-  updateParagraphDetailed,
   updateSettings,
-  updateTagApi,
 } from './api';
+import { useLibraryCrudHandlers } from './features/workspace';
+import { useParagraphHandlers } from './features/reader';
 import { BottomUtilityBar } from './components/BottomUtilityBar';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ConfirmDialogProvider } from './components/ConfirmDialog';
@@ -165,7 +149,6 @@ import {
   type FootnoteEntry,
   type NotesMap,
   type OutlineItem,
-  type ParagraphNotes,
   type ReadingProgress,
   type StyleGuideRecord,
   type TagRecord,
@@ -1108,152 +1091,34 @@ function AppWorkspace({
     setSearchQuery('');
   };
 
-  const handleRenameDocument = async (docId: string, newTitle: string) => {
-    const trimmed = newTitle.trim();
-    if (!trimmed) return;
-    const updated = await renameDocument(docId, trimmed);
-    if (activeDoc?.id === docId) {
-      setActiveDoc(updated);
-    }
-    const list = await fetchDocuments();
-    setDocuments(list);
-  };
-
-  const handleDeleteDocument = async (id: string) => {
-    await deleteDocument(id);
-    await loadLibrary(activeDoc?.id === id ? undefined : activeDoc?.id);
-  };
-
-  const handleMoveDocumentToFolder = async (docId: string, folderId: string | null) => {
-    await moveDocumentToFolder(docId, folderId);
-    const list = await fetchDocuments();
-    setDocuments(list);
-    if (activeDoc?.id === docId) {
-      setActiveDoc((prev) => (prev ? { ...prev, folderId: folderId || undefined } : prev));
-    }
-  };
-
-  const handleReorderFolders = async (orderedIds: string[]) => {
-    const byId = new Map(folders.map((f) => [f.id, f]));
-    const optimistic = orderedIds
-      .map((id) => byId.get(id))
-      .filter((f): f is FolderRecord => Boolean(f));
-    for (const f of folders) {
-      if (!orderedIds.includes(f.id)) optimistic.push(f);
-    }
-    setFolders(optimistic);
-    try {
-      const updated = await reorderFoldersApi(orderedIds);
-      setFolders(updated);
-    } catch {
-      const fresh = await fetchFolders();
-      setFolders(fresh);
-    }
-  };
-
-  const handleReorderDocuments = async (orderedIds: string[]) => {
-    const byId = new Map(documents.map((d) => [d.id, d]));
-    const optimistic: DocumentSummary[] = [];
-    for (const id of orderedIds) {
-      const doc = byId.get(id);
-      if (doc) optimistic.push({ ...doc, sortOrder: optimistic.length });
-    }
-    for (const d of documents) {
-      if (!orderedIds.includes(d.id)) {
-        optimistic.push({ ...d, sortOrder: optimistic.length });
-      }
-    }
-    setDocuments(optimistic);
-    try {
-      const updated = await reorderDocumentsApi(orderedIds);
-      setDocuments(updated);
-    } catch {
-      const fresh = await fetchDocuments();
-      setDocuments(fresh);
-    }
-  };
-
-  const handleCreateFolder = async (name: string) => {
-    const updated = await createFolder(name);
-    setFolders(updated);
-  };
-
-  const handleRenameFolder = async (id: string, name: string) => {
-    const updated = await renameFolder(id, name);
-    setFolders(updated);
-  };
-
-  const handleDeleteFolder = async (id: string) => {
-    const updated = await deleteFolder(id);
-    setFolders(updated);
-    const list = await fetchDocuments();
-    setDocuments(list);
-  };
-
-  const handleAddFolderLink = async (folderId: string, title: string, url: string) => {
-    const updated = await addFolderLink(folderId, { title, url });
-    setFolders(updated);
-  };
-
-  const handleDeleteFolderLink = async (folderId: string, linkId: string) => {
-    const updated = await deleteFolderLink(folderId, linkId);
-    setFolders(updated);
-  };
-
-  const handleToggleDocTag = async (tagName: string) => {
-    if (!activeDoc) return;
-    const current = activeDoc.tags || [];
-    const nextTags = current.includes(tagName)
-      ? current.filter((t) => t !== tagName)
-      : [...current, tagName];
-    setActiveDoc((prev) => (prev ? { ...prev, tags: nextTags } : prev));
-    const res = await updateDocumentTagsApi(activeDoc.id, nextTags);
-    setActiveDoc(res.document);
-    setTags(res.tags);
-    void fetchDocuments().then(setDocuments).catch(() => {});
-  };
-
-  const handleQuickCreateDocTag = async () => {
-    const clean = quickTagDraft.replace(/^#+/, '').trim();
-    if (!clean || !activeDoc) return;
-    setQuickTagDraft('');
-    const current = activeDoc.tags || [];
-    const nextTags = current.includes(clean) ? current : [...current, clean];
-    const res = await updateDocumentTagsApi(activeDoc.id, nextTags);
-    setActiveDoc(res.document);
-    setTags(res.tags);
-    void fetchDocuments().then(setDocuments).catch(() => {});
-  };
-
-  const handleCreateTag = async (payload: { name: string; starred?: boolean; color?: string }) => {
-    const res = await createTagApi(payload);
-    setTags(res.tags);
-  };
-
-  const handleUpdateTag = async (
-    id: string,
-    patch: { name?: string; starred?: boolean; color?: string },
-  ) => {
-    const res = await updateTagApi(id, patch);
-    setTags(res.tags);
-    const list = await fetchDocuments();
-    setDocuments(list);
-    if (activeDoc) {
-      const { document } = await fetchDocument(activeDoc.id);
-      setActiveDoc(document);
-    }
-  };
-
-  const handleDeleteTag = async (id: string) => {
-    const updated = await deleteTagApi(id);
-    setTags(updated);
-    const list = await fetchDocuments();
-    setDocuments(list);
-    if (activeDoc) {
-      const { document } = await fetchDocument(activeDoc.id);
-      setActiveDoc(document);
-    }
-  };
+  const {
+    handleRenameDocument,
+    handleDeleteDocument,
+    handleMoveDocumentToFolder,
+    handleReorderFolders,
+    handleReorderDocuments,
+    handleCreateFolder,
+    handleRenameFolder,
+    handleDeleteFolder,
+    handleAddFolderLink,
+    handleDeleteFolderLink,
+    handleToggleDocTag,
+    handleQuickCreateDocTag,
+    handleCreateTag,
+    handleUpdateTag,
+    handleDeleteTag,
+  } = useLibraryCrudHandlers({
+    activeDoc,
+    documents,
+    folders,
+    quickTagDraft,
+    setActiveDoc,
+    setDocuments,
+    setFolders,
+    setTags,
+    setQuickTagDraft,
+    loadLibrary,
+  });
 
   const handleLayoutChange = async (layout: AppSettings['layout']) => {
     setSettings((prev) => ({ ...prev, layout }));
@@ -1276,199 +1141,31 @@ function AppWorkspace({
     }
   };
 
-  const handleSelectParagraph = (pid: string, openPanel = false) => {
-    setActiveParagraphId(pid);
-    setCurrentVisibleParaId(pid);
-    if (activeDoc) {
-      const found = activeDoc.paragraphs.find((p) => p.id === pid);
-      if (found) {
-        const ratio =
-          activeDoc.paragraphs.length > 1
-            ? found.index / (activeDoc.paragraphs.length - 1)
-            : 0;
-        recordReadingPosition(activeDoc.id, pid, found.index, ratio);
-      }
-    }
-    if (openPanel) {
-      setPanelOpen(true);
-    }
-  };
-
-  const handleToggleBookmark = async (pid: string, nextValue: boolean) => {
-    if (!activeDoc) return;
-    await updateParagraph(activeDoc.id, pid, { bookmarked: nextValue });
-    setActiveDoc((prev) =>
-      prev
-        ? {
-            ...prev,
-            paragraphs: prev.paragraphs.map((p) =>
-              p.id === pid ? { ...p, bookmarked: nextValue } : p,
-            ),
-          }
-        : prev,
-    );
-    void refreshNotesCounts();
-  };
-
-  const handleSaveUserNote = async (
-    pid: string,
-    userNote: string,
-    tags: string[],
-    bookmarked?: boolean,
-  ) => {
-    if (!activeDoc) return;
-    const updatedPara = await updateParagraph(activeDoc.id, pid, {
-      userNote,
-      tags,
-      ...(bookmarked !== undefined ? { bookmarked } : {}),
-    });
-    setActiveDoc((prev) =>
-      prev
-        ? {
-            ...prev,
-            paragraphs: prev.paragraphs.map((p) => (p.id === pid ? updatedPara : p)),
-          }
-        : prev,
-    );
-    void refreshNotesCounts();
-    void fetchDocuments().then(setDocuments).catch(() => {});
-  };
-
-  const handleSaveParagraphEdit = async (
-    pid: string,
-    source: string,
-    translation: string,
-    syncCorpus = true,
-    pageRange?: string,
-  ) => {
-    if (!activeDoc) return;
-    const res = await updateParagraphDetailed(activeDoc.id, pid, {
-      source,
-      translation,
-      syncCorpus,
-      pageRange: pageRange !== undefined ? pageRange || null : undefined,
-    });
-    setActiveDoc((prev) =>
-      prev
-        ? {
-            ...prev,
-            paragraphs: prev.paragraphs.map((p) => (p.id === pid ? res.paragraph : p)),
-          }
-        : prev,
-    );
-    return res.corpusSync;
-  };
-
-  const handleDeleteParagraph = async (pid: string) => {
-    if (!activeDoc) return;
-    const docId = activeDoc.id;
-    const res = await deleteParagraphApi(docId, pid);
-    setActiveDoc((prev) =>
-      prev && prev.id === docId
-        ? {
-            ...prev,
-            paragraphs: res.paragraphs,
-            outline: res.outline,
-            readingProgress: res.readingProgress,
-          }
-        : prev,
-    );
-    setDocuments((prev) =>
-      prev.map((d) => (d.id === docId ? { ...d, paragraphCount: res.remainingCount } : d)),
-    );
-    setNotes((prev) => {
-      if (!prev[pid]) return prev;
-      const next = { ...prev };
-      delete next[pid];
-      return next;
-    });
-    if (activeParagraphId === pid) {
-      setActiveParagraphId(res.readingProgress?.paragraphId || res.paragraphs[0]?.id || null);
-    }
-    void refreshNotesCounts();
-  };
-
-  const handleSaveParagraphGlossEdit = async (
-    pid: string,
-    glossMarkdown: string,
-    syncCorpus: boolean,
-    verifyGloss = false,
-  ) => {
-    if (!activeDoc) return;
-    const res = await updateParagraphDetailed(activeDoc.id, pid, {
-      glossMarkdown,
-      syncCorpus,
-      verifyGloss,
-    });
-    setActiveDoc((prev) =>
-      prev
-        ? {
-            ...prev,
-            paragraphs: prev.paragraphs.map((p) => (p.id === pid ? res.paragraph : p)),
-          }
-        : prev,
-    );
-    return res.corpusSync;
-  };
-
-  const handleGenerateParagraphGloss = async (
-    pid: string,
-    selectedText?: string,
-    replace = true,
-  ) => {
-    if (!activeDoc) return;
-    const docId = activeDoc.id;
-    setGlossingParaIds((prev) => ({ ...prev, [pid]: true }));
-    setTranslateError('');
-    try {
-      const res = await generateParagraphLeipzigGlossApi(docId, pid, {
-        selectedText,
-        model: settings.translationModel || 'gemini-4-hydrogen',
-        includeSyntaxNote: false,
-        replace,
-      });
-      setActiveDoc((prev) =>
-        prev && prev.id === docId
-          ? {
-              ...prev,
-              paragraphs: prev.paragraphs.map((p) => (p.id === pid ? res.paragraph : p)),
-            }
-          : prev,
-      );
-    } catch (err) {
-      setTranslateError(err instanceof Error ? err.message : '萊比錫逐詞標註失敗。');
-    } finally {
-      setGlossingParaIds((prev) => {
-        const next = { ...prev };
-        delete next[pid];
-        return next;
-      });
-    }
-  };
-
-  const handleClearParagraphGloss = async (pid: string) => {
-    if (!activeDoc) return;
-    const updatedPara = await updateParagraph(activeDoc.id, pid, { glossMarkdown: null });
-    setActiveDoc((prev) =>
-      prev
-        ? {
-            ...prev,
-            paragraphs: prev.paragraphs.map((p) => (p.id === pid ? updatedPara : p)),
-          }
-        : prev,
-    );
-  };
-
-  const handleThreadUpdated = (paragraphId: string, thread: ParagraphNotes | undefined) => {
-    setNotes((prev) => {
-      const next = { ...prev };
-      if (!thread) delete next[paragraphId];
-      else next[paragraphId] = thread;
-      return next;
-    });
-    // Refresh summary counts silently
-    void fetchDocuments().then(setDocuments).catch(() => {});
-  };
+  const {
+    handleSelectParagraph,
+    handleToggleBookmark,
+    handleSaveUserNote,
+    handleSaveParagraphEdit,
+    handleDeleteParagraph,
+    handleSaveParagraphGlossEdit,
+    handleGenerateParagraphGloss,
+    handleClearParagraphGloss,
+    handleThreadUpdated,
+  } = useParagraphHandlers({
+    activeDoc,
+    activeParagraphId,
+    settings,
+    setActiveDoc,
+    setDocuments,
+    setNotes,
+    setActiveParagraphId,
+    setCurrentVisibleParaId,
+    setPanelOpen,
+    setGlossingParaIds,
+    setTranslateError,
+    recordReadingPosition,
+    refreshNotesCounts,
+  });
 
   const handleTextSelected = (paragraphId: string, text: string, rect: DOMRect) => {
     const x = Math.min(Math.max(rect.left + rect.width / 2, 160), window.innerWidth - 180);
