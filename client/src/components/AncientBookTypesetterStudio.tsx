@@ -92,7 +92,7 @@ export function AncientBookTypesetterStudio({
   );
   const [layout, setLayout] = useState<AncientBookLayoutConfig>({
     ...DEFAULT_ANCIENT_LAYOUT,
-    ...(initialBook?.layoutConfig || {}),
+    ...initialBook?.layoutConfig,
   });
 
   const [activeFolioIndex, setActiveFolioIndex] = useState<number>(0);

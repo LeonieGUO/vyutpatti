@@ -20,12 +20,13 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install root lint tools, hydrate webdata shards & verify stats, schemas & lint
+      - name: Install root lint tools, hydrate webdata shards & verify stats, schemas, guardrails & lint
         run: |
           npm ci
           npm run download-webdata
           npm run check-stats
           npm run check-dicts
+          npm run health
           npm run lint
 
       - name: Install, test & build client

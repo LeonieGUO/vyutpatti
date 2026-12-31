@@ -930,7 +930,7 @@ function renderPrintableSegmentsHtml(
 export function buildPrintableAncientBookHtml(book: AncientBookEdition): string {
   const layout: AncientBookLayoutConfig = {
     ...DEFAULT_ANCIENT_LAYOUT,
-    ...(book.layoutConfig || {}),
+    ...book.layoutConfig,
   };
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const themeMap: Record<

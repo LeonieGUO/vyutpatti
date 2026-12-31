@@ -552,7 +552,7 @@ function pitchDensity(line: ArrayLike<number>): number[] {
   }
   if (start !== null) runs.push([start, line.length - 1, (start + line.length - 1) / 2]);
   const openPitch = OPEN_PITCH * line.length;
-  const density = new Array<number>(line.length);
+  const density = Array.from<number>({ length: line.length });
   for (let x = 0; x < line.length; x++) {
     let inside = -1;
     for (let i = 0; i < runs.length; i++) {
@@ -585,7 +585,7 @@ function axisMap(weights: number[]): number[] {
   const n = weights.length;
   let denom = 0;
   for (let i = 0; i < n - 1; i++) denom += weights[i];
-  const out = new Array<number>(n);
+  const out = Array.from<number>({ length: n });
   if (!(denom > 0)) {
     for (let i = 0; i < n; i++) out[i] = i;
     return out;
@@ -600,15 +600,15 @@ function axisMap(weights: number[]): number[] {
 }
 
 function densityMaps(grid: Uint8Array): [number[], number[]] {
-  const hx = new Array<number>(SHAPE_SIZE).fill(0);
-  const hy = new Array<number>(SHAPE_SIZE).fill(0);
-  const row = new Array<number>(SHAPE_SIZE);
+  const hx = Array.from<number>({ length: SHAPE_SIZE }).fill(0);
+  const hy = Array.from<number>({ length: SHAPE_SIZE }).fill(0);
+  const row = Array.from<number>({ length: SHAPE_SIZE });
   for (let y = 0; y < SHAPE_SIZE; y++) {
     for (let x = 0; x < SHAPE_SIZE; x++) row[x] = grid[y * SHAPE_SIZE + x];
     const density = pitchDensity(row);
     for (let x = 0; x < SHAPE_SIZE; x++) hx[x] += density[x];
   }
-  const col = new Array<number>(SHAPE_SIZE);
+  const col = Array.from<number>({ length: SHAPE_SIZE });
   for (let x = 0; x < SHAPE_SIZE; x++) {
     for (let y = 0; y < SHAPE_SIZE; y++) col[y] = grid[y * SHAPE_SIZE + x];
     const density = pitchDensity(col);

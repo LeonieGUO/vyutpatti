@@ -5,11 +5,9 @@ import type {
   TangutDictExample,
   TangutDictMeta,
   TangutLexiconLookupResult,
-  TreebankStats,
   UdCompareResponse,
   UdCrossLinguisticResponse,
   UdTreebankMeta,
-  ConlluSentence,
   GrewSearchResponse,
 } from '../types';
 import { handleJson } from './http';
@@ -373,13 +371,6 @@ export async function searchUdTreebankApi(payload: {
   return handleJson<GrewSearchResponse>(res);
 }
 
-export async function fetchUdTreebankStatsApi(
-  treebankId: string,
-): Promise<{ stats: TreebankStats }> {
-  const res = await fetch(`/api/ud/stats/${encodeURIComponent(treebankId)}`);
-  return handleJson(res);
-}
-
 export async function compareUdTreebanksApi(
   idA: string,
   idB: string,
@@ -392,16 +383,6 @@ export async function compareUdTreebanksApi(
 export async function fetchUdCrossLinguisticApi(): Promise<UdCrossLinguisticResponse> {
   const res = await fetch('/api/ud/cross-linguistic');
   return handleJson<UdCrossLinguisticResponse>(res);
-}
-
-export async function fetchUdSentenceApi(
-  treebankId: string,
-  sentId: string,
-): Promise<{ sentence: ConlluSentence }> {
-  const res = await fetch(
-    `/api/ud/sentence/${encodeURIComponent(treebankId)}/${encodeURIComponent(sentId)}`,
-  );
-  return handleJson(res);
 }
 
 export async function uploadCustomUdTreebankApi(payload: {
