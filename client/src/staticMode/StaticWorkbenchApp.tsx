@@ -1,14 +1,17 @@
 import { lazy, Suspense, useEffect, useReducer } from 'react';
-import { Archive, ArrowUp, BookMarked, BookOpen, BookOpenText, Command, Home, Keyboard, Loader2, ScrollText, Type } from 'lucide-react';
+import { Archive, ArrowUp, BookMarked, BookOpen, BookOpenText, Command, GitBranch, Home, Keyboard, Loader2, ScrollText, Type } from 'lucide-react';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { PROJECT_STATS } from '../generated/projectStats';
 import { I18nProvider, LanguageSwitcher, useI18n } from '../i18n';
+import type { StudyBucketKey } from '../types';
 import { StaticCommandPalette } from './StaticCommandPalette';
 import type { LexiconModeId } from './StaticLexiconWorkspace';
 import { StaticOverviewPanel, type StaticTabId } from './StaticOverviewPanel';
+import { recordOnlineStudyTick } from './StaticStudyTimeSection';
 
 const StaticLexiconWorkspace = lazy(() => import('./StaticLexiconWorkspace').then((m) => ({ default: m.StaticLexiconWorkspace })));
 const StaticClassicsPanel = lazy(() => import('./StaticClassicsPanel').then((m) => ({ default: m.StaticClassicsPanel })));
+const StaticSyntaxPanel = lazy(() => import('./StaticSyntaxPanel').then((m) => ({ default: m.StaticSyntaxPanel })));
 const StaticReaderDemoPanel = lazy(() => import('./StaticReaderDemoPanel').then((m) => ({ default: m.StaticReaderDemoPanel })));
 const StaticConverterPanel = lazy(() => import('./StaticConverterPanel').then((m) => ({ default: m.StaticConverterPanel })));
 const StaticImePanel = lazy(() => import('./StaticImePanel').then((m) => ({ default: m.StaticImePanel })));
@@ -39,6 +42,8 @@ const TAB_ALIASES: Record<string, StaticTabId> = {
   lexicon: 'dict',
   classics: 'classics',
   corpus: 'classics',
+  syntax: 'syntax',
+  ud: 'syntax',
   catalog: 'catalog',
   ime: 'ime',
   converter: 'converter',
@@ -55,19 +60,22 @@ function readInitialRoute(): { tab: StaticTabId; lexMode: LexiconModeId; query: 
   const rawTab = (sp.get('tab') || hashMain || '').toLowerCase();
   const subTab = (hashParams.get('tab') || sp.get('mode') || '').toLowerCase();
   const query = sp.get('q') || hashParams.get('q') || '';
-
-  if (rawTab && LEX_MODE_ALIASES[rawTab]) {
-    return { tab: 'dict', lexMode: LEX_MODE_ALIASES[rawTab], query };
-  }
-  const tab = (rawTab && TAB_ALIASES[rawTab]) || 'overview';
-  const lexMode = (subTab && LEX_MODE_ALIASES[subTab]) || 'general';
-  return { tab, lexMode, query };
+  if (rawTab && LEX_MODE_ALIASES[rawTab]) return { tab: 'dict', lexMode: LEX_MODE_ALIASES[rawTab], query };
+  return { tab: (rawTab && TAB_ALIASES[rawTab]) || 'overview', lexMode: (subTab && LEX_MODE_ALIASES[subTab]) || 'general', query };
 }
 
 function readInitialTheme(): ThemeId {
   if (typeof window === 'undefined') return 'obsidian';
   const saved = window.localStorage.getItem('vyutpatti_theme');
   return saved === 'ivory' || saved === 'sepia' || saved === 'obsidian' ? saved : 'obsidian';
+}
+
+function tabToStudyBucket(tab: StaticTabId): StudyBucketKey {
+  if (tab === 'reader') return 'reader';
+  if (tab === 'dict') return 'lexicon';
+  if (tab === 'classics' || tab === 'collation') return 'corpus';
+  if (tab === 'syntax') return 'gloss_syntax';
+  return 'tools';
 }
 
 interface State {
@@ -128,15 +136,22 @@ function StaticWorkbenchShell() {
   }, [state.theme]);
 
   useEffect(() => {
+    if (state.tab === 'overview') return;
+    const bucket = tabToStudyBucket(state.tab);
+    const id = window.setInterval(() => {
+      if (!document.hidden) recordOnlineStudyTick(bucket, 15);
+    }, 15_000);
+    return () => window.clearInterval(id);
+  }, [state.tab]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         dispatch({ type: 'SET_CMD', open: !state.cmdOpen });
       }
     };
-    const onScroll = () => {
-      dispatch({ type: 'SET_SHOW_TOP', show: window.scrollY > 360 });
-    };
+    const onScroll = () => dispatch({ type: 'SET_SHOW_TOP', show: window.scrollY > 360 });
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
@@ -149,6 +164,7 @@ function StaticWorkbenchShell() {
     { id: 'overview', zh: '首頁', en: 'Home', icon: Home },
     { id: 'dict', zh: '字詞檢索', en: 'Lexicon', icon: BookOpen },
     { id: 'classics', zh: '語料庫', en: 'Corpus', icon: BookMarked },
+    { id: 'syntax', zh: 'UD 句法', en: 'UD Syntax', icon: GitBranch },
     { id: 'catalog', zh: '文獻目錄', en: 'Catalog', icon: Archive },
     { id: 'ime', zh: '輸入法', en: 'IME', icon: Keyboard },
     { id: 'converter', zh: '轉碼器', en: 'Converter', icon: Type },
@@ -163,10 +179,7 @@ function StaticWorkbenchShell() {
   ];
 
   return (
-    <div
-      className="min-h-screen flex flex-col relative"
-      style={{ backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)' }}
-    >
+    <div className="min-h-screen flex flex-col relative" style={{ backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)' }}>
       <div className="bg-stage" aria-hidden="true">
         <div className="bg-manuscript" />
         <div className="bg-aurora" />
@@ -177,18 +190,10 @@ function StaticWorkbenchShell() {
         style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-hairline)' }}
       >
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => dispatch({ type: 'SET_TAB', tab: 'overview' })}
-            className="font-semibold tracking-tight text-sm cursor-pointer bg-transparent border-0 p-0"
-            style={{ color: 'var(--accent)' }}
-          >
+          <button type="button" onClick={() => dispatch({ type: 'SET_TAB', tab: 'overview' })} className="font-semibold tracking-tight text-sm cursor-pointer bg-transparent border-0 p-0" style={{ color: 'var(--accent)' }}>
             Vyutpatti
           </button>
-          <span
-            className="px-2 py-0.5 rounded-full text-[10.5px] font-mono"
-            style={{ backgroundColor: 'var(--status-verified-bg)', color: 'var(--status-verified-fg)' }}
-          >
+          <span className="px-2 py-0.5 rounded-full text-[10.5px] font-mono" style={{ backgroundColor: 'var(--status-verified-bg)', color: 'var(--status-verified-fg)' }}>
             v{PROJECT_STATS.appVersion}
           </span>
         </div>
@@ -226,16 +231,10 @@ function StaticWorkbenchShell() {
             style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)', color: 'var(--text-muted)' }}
             title={t('全局指令面板 (⌘K)', 'Command Palette (⌘K)')}
           >
-            <Command className="w-3 h-3" />
-            <span>K</span>
+            <Command className="w-3 h-3" /><span>K</span>
           </button>
 
-          <div
-            className="inline-flex rounded-lg border overflow-hidden text-[11px]"
-            style={{ borderColor: 'var(--border-hairline)' }}
-            role="group"
-            aria-label={t('主題切換', 'Theme Switcher')}
-          >
+          <div className="inline-flex rounded-lg border overflow-hidden text-[11px]" style={{ borderColor: 'var(--border-hairline)' }} role="group" aria-label={t('主題切換', 'Theme Switcher')}>
             {themes.map((th) => (
               <button
                 key={th.id}
@@ -258,19 +257,13 @@ function StaticWorkbenchShell() {
       </header>
 
       <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 py-6">
-        <Suspense
-          fallback={
-            <div className="py-16 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
-              <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--accent)' }} />
-              <span>{t('載入靜態模組中…', 'Loading static module…')}</span>
-            </div>
-          }
-        >
+        <Suspense fallback={<div className="py-16 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}><Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--accent)' }} /><span>{t('載入靜態模組中…', 'Loading static module…')}</span></div>}>
           {state.tab === 'overview' && (
             <StaticOverviewPanel
               onOpenTab={(tab) => dispatch({ type: 'SET_TAB', tab })}
               onOpenLexMode={(mode) => dispatch({ type: 'SET_LEX', mode })}
               onQuickSearch={(query) => dispatch({ type: 'SET_LEX', mode: 'general', query })}
+              onOpenCmdPalette={() => dispatch({ type: 'SET_CMD', open: true })}
             />
           )}
           {state.tab === 'dict' && (
@@ -279,10 +272,10 @@ function StaticWorkbenchShell() {
               query={state.query}
               onChangeMode={(mode) => dispatch({ type: 'SET_LEX', mode })}
               onChangeQuery={(query) => dispatch({ type: 'SET_QUERY', query })}
-              onOpenImeWithCode={(code) => dispatch({ type: 'OPEN_IME', code })}
             />
           )}
           {state.tab === 'classics' && <StaticClassicsPanel />}
+          {state.tab === 'syntax' && <StaticSyntaxPanel />}
           {state.tab === 'catalog' && <StaticCatalogPanel />}
           {state.tab === 'ime' && (
             <StaticImePanel
@@ -291,11 +284,14 @@ function StaticWorkbenchShell() {
               onSendToConverter={(text) => dispatch({ type: 'SEND_TO_CONVERTER', text })}
             />
           )}
-          {state.tab === 'converter' && <StaticConverterPanel initialInput={state.converterText} />}
-          {state.tab === 'reader' && <StaticReaderDemoPanel />}
-          {state.tab === 'collation' && (
-            <StaticCollationPage onOpenClassics={() => dispatch({ type: 'SET_TAB', tab: 'classics' })} />
+          {state.tab === 'converter' && (
+            <StaticConverterPanel
+              initialInput={state.converterText}
+              onLookupText={(q) => dispatch({ type: 'SET_LEX', mode: 'general', query: q })}
+            />
           )}
+          {state.tab === 'reader' && <StaticReaderDemoPanel />}
+          {state.tab === 'collation' && <StaticCollationPage onOpenClassics={() => dispatch({ type: 'SET_TAB', tab: 'classics' })} />}
         </Suspense>
       </main>
 

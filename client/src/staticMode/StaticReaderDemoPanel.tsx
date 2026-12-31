@@ -1,27 +1,8 @@
-import { useEffect, useMemo, useReducer } from 'react';
-import {
-  BookMarked,
-  BookOpenText,
-  Columns2,
-  ExternalLink,
-  ListTree,
-  Loader2,
-  Maximize2,
-  Minimize2,
-  Search,
-  Sparkles,
-} from 'lucide-react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
+import { BookMarked, BookOpenText, Check, Columns2, Copy, ExternalLink, ListTree, Loader2, Maximize2, Minimize2, Search, Sparkles } from 'lucide-react';
 import { webdataUrl } from '../generated/projectStats';
 import { useI18n } from '../i18n';
-import {
-  StaticReaderFootnoteSidebar,
-  StaticReaderOutlineSidebar,
-  StaticReaderParagraphCard,
-  type ReaderBodyItem,
-  type ReaderFootnoteItem,
-  type ReaderOutlineItem,
-  type ReaderViewMode,
-} from './StaticReaderSidebars';
+import { StaticReaderFootnoteSidebar, StaticReaderOutlineSidebar, StaticReaderParagraphCard, type ReaderBodyItem, type ReaderFootnoteItem, type ReaderOutlineItem, type ReaderViewMode } from './StaticReaderSidebars';
 
 interface ReaderDemoJson {
   id: string;
@@ -64,37 +45,17 @@ type Action =
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
-    case 'LOADED':
-      return { ...state, doc: action.doc };
-    case 'SET_QUERY':
-      return { ...state, query: action.value, limit: 60 };
-    case 'SET_FN_QUERY':
-      return { ...state, fnQuery: action.value };
-    case 'SET_MODE':
-      return { ...state, mode: action.mode };
-    case 'TOGGLE_OUTLINE':
-      return { ...state, showOutline: !state.showOutline, focusMode: false };
-    case 'TOGGLE_FOOTNOTES':
-      return { ...state, showFootnotes: !state.showFootnotes, focusMode: false };
-    case 'TOGGLE_FOCUS':
-      return {
-        ...state,
-        focusMode: !state.focusMode,
-        showOutline: state.focusMode,
-        showFootnotes: state.focusMode,
-      };
-    case 'TOGGLE_GLOSSED':
-      return { ...state, glossedOnly: !state.glossedOnly, limit: 80 };
-    case 'SELECT_PARA':
-      return {
-        ...state,
-        activeParaId: action.id,
-        limit: action.ensureLimit ? Math.max(state.limit, action.ensureLimit) : state.limit,
-      };
-    case 'SELECT_NOTE':
-      return { ...state, activeNoteId: action.id, showFootnotes: true, focusMode: false };
-    case 'SHOW_MORE':
-      return { ...state, limit: state.limit + 60 };
+    case 'LOADED': return { ...state, doc: action.doc };
+    case 'SET_QUERY': return { ...state, query: action.value, limit: 60 };
+    case 'SET_FN_QUERY': return { ...state, fnQuery: action.value };
+    case 'SET_MODE': return { ...state, mode: action.mode };
+    case 'TOGGLE_OUTLINE': return { ...state, showOutline: !state.showOutline, focusMode: false };
+    case 'TOGGLE_FOOTNOTES': return { ...state, showFootnotes: !state.showFootnotes, focusMode: false };
+    case 'TOGGLE_FOCUS': return { ...state, focusMode: !state.focusMode, showOutline: state.focusMode, showFootnotes: state.focusMode };
+    case 'TOGGLE_GLOSSED': return { ...state, glossedOnly: !state.glossedOnly, limit: 80 };
+    case 'SELECT_PARA': return { ...state, activeParaId: action.id, limit: action.ensureLimit ? Math.max(state.limit, action.ensureLimit) : state.limit };
+    case 'SELECT_NOTE': return { ...state, activeNoteId: action.id, showFootnotes: true, focusMode: false };
+    case 'SHOW_MORE': return { ...state, limit: state.limit + 60 };
   }
 }
 
@@ -102,6 +63,7 @@ let cachedDemo: ReaderDemoJson | null = null;
 
 export function StaticReaderDemoPanel() {
   const { t } = useI18n();
+  const [copiedCite, setCopiedCite] = useState(false);
   const [state, dispatch] = useReducer(reducer, {
     doc: cachedDemo,
     query: '',
@@ -218,13 +180,46 @@ export function StaticReaderDemoPanel() {
             </h2>
             <p className="text-xs m-0 mt-1" style={{ color: 'var(--text-muted)' }}>{state.doc.citation}</p>
           </div>
-          {state.doc.sourceUrl && (
-            <a href={state.doc.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg border" style={{ borderColor: 'var(--border-hairline)', color: 'var(--accent)' }}>
-              <span>OA PDF (JAOS)</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
-          )}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (!state.doc) return;
+                void navigator.clipboard.writeText(state.doc.citation).then(() => {
+                  setCopiedCite(true);
+                  setTimeout(() => setCopiedCite(false), 1500);
+                });
+              }}
+              className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg border cursor-pointer"
+              style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-subtle)' }}
+            >
+              {copiedCite ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+              <span>{copiedCite ? t('已複製引文', 'Copied') : t('複製 HMST 引文', 'Copy Citation')}</span>
+            </button>
+            {state.doc.sourceUrl && (
+              <a href={state.doc.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg border" style={{ borderColor: 'var(--border-hairline)', color: 'var(--accent)' }}>
+                <span>OA PDF (JAOS)</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
         </div>
+
+        {/* Reading progress bar */}
+        {(() => {
+          const total = state.doc.body.length || 1;
+          const activeIdx = state.activeParaId ? state.doc.body.findIndex((p) => p.id === state.activeParaId) : 0;
+          const currentPos = Math.max(1, (activeIdx >= 0 ? activeIdx : 0) + 1);
+          const pct = Math.round((currentPos / total) * 100);
+          return (
+            <div className="flex items-center gap-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              <span className="font-mono shrink-0">{t(`閱讀進度 §${currentPos}/${total} (${pct}%)`, `Progress §${currentPos}/${total} (${pct}%)`)}</span>
+              <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-subtle)' }}>
+                <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: 'var(--accent)' }} />
+              </div>
+            </div>
+          );
+        })()}
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <div className="flex flex-wrap items-center gap-1.5">

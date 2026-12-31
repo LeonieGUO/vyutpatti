@@ -73,13 +73,11 @@ export function StaticLexiconWorkspace({
   query,
   onChangeMode,
   onChangeQuery,
-  onOpenImeWithCode,
 }: {
   mode: LexiconModeId;
   query: string;
   onChangeMode: (m: LexiconModeId) => void;
   onChangeQuery: (q: string) => void;
-  onOpenImeWithCode: (code: string) => void;
 }) {
   const { t } = useI18n();
   const [buddhistStore, setBuddhistStore] = useState<TangutBuddhistStore | null>(null);
@@ -284,7 +282,10 @@ export function StaticLexiconWorkspace({
           <StaticShardedDictPanel
             initialQuery={query}
             onFindSimilar={jumpToSimilar}
-            onOpenCangjie={onOpenImeWithCode}
+            onOpenWenhai={(ch) => {
+              onChangeQuery(ch);
+              onChangeMode('wenhai');
+            }}
             onOpenBuddhist={(q) => {
               onChangeQuery(q);
               onChangeMode('buddhist');

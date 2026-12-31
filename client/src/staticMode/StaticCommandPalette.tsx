@@ -54,6 +54,7 @@ export function StaticCommandPalette({
       { id: 'lex-similar', zh: '形近易混字檢索', en: 'Visually Similar Glyphs', hint: 'Lexicon', run: () => onOpenLexMode('similar') },
       { id: 'lex-chinese', zh: '漢義反查（含 19,797 複詞）', en: 'Chinese/English Reverse Lookup', hint: 'Lexicon', run: () => onOpenLexMode('chinese') },
       { id: 'classics', zh: '西夏古籍豎排與〈居庸關〉四語對勘', en: 'Vertical Classics & Juyongguan Corpus', hint: 'Corpus', run: () => onOpenTab('classics') },
+      { id: 'syntax', zh: 'UD 依存句法與 Grew-match (UD_Tangut-MiCA 503)', en: 'UD Syntax & Grew-match (503 trees)', hint: 'UD', run: () => onOpenTab('syntax') },
       { id: 'catalog', zh: '存世西夏文獻目錄（11 大編目 28,045 條）', en: 'Extant Tangut Catalogs (28,045)', hint: 'Catalog', run: () => onOpenTab('catalog') },
       { id: 'ime', zh: '西夏文在線輸入法（河崎西夏倉頡）', en: 'Online Tangut IME (Cangjie)', hint: 'Tool', run: () => onOpenTab('ime') },
       { id: 'converter', zh: '西夏語字體雙向轉碼器', en: 'Tangut Font Converter', hint: 'Tool', run: () => onOpenTab('converter') },

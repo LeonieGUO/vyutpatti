@@ -17,7 +17,7 @@ interface ImeCandidate {
   near?: boolean;
 }
 
-type ImeMode = 'auto' | 'cangjie' | 'chars';
+type ImeMode = 'auto' | 'cangjie' | 'four' | 'gloss';
 
 const PAGE_SIZE = 15;
 
@@ -41,20 +41,13 @@ type Action =
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
-    case 'LOADED':
-      return { ...state, bundle: action.bundle };
-    case 'SET_MODE':
-      return { ...state, mode: action.mode, page: 0 };
-    case 'SET_QUERY':
-      return { ...state, query: action.query, page: 0 };
-    case 'SET_BUFFER':
-      return { ...state, buffer: action.buffer };
-    case 'COMMIT':
-      return { ...state, buffer: state.buffer + action.glyph, query: action.clearQuery ? '' : state.query, page: 0 };
-    case 'SET_PAGE':
-      return { ...state, page: action.page };
-    case 'SET_COPIED':
-      return { ...state, copied: action.copied };
+    case 'LOADED': return { ...state, bundle: action.bundle };
+    case 'SET_MODE': return { ...state, mode: action.mode, page: 0 };
+    case 'SET_QUERY': return { ...state, query: action.query, page: 0 };
+    case 'SET_BUFFER': return { ...state, buffer: action.buffer };
+    case 'COMMIT': return { ...state, buffer: state.buffer + action.glyph, query: action.clearQuery ? '' : state.query, page: 0 };
+    case 'SET_PAGE': return { ...state, page: action.page };
+    case 'SET_COPIED': return { ...state, copied: action.copied };
   }
 }
 
@@ -164,16 +157,15 @@ export function StaticImePanel({ initialQuery = '', onSelectChar, onSendToConver
     }
 
     for (const r of chars) {
-      if (
+      const hitFour = r[0] === qLower || r[1].includes(qLower) || r[2].startsWith(qLower);
+      const hitGloss =
         r[0] === qLower ||
-        r[1].includes(qLower) ||
-        r[2].startsWith(qLower) ||
         r[3].toLowerCase().includes(qLower) ||
         r[4].toLowerCase().includes(qLower) ||
         r[7].toLowerCase().includes(qLower) ||
-        r[8].includes(qLower)
-      ) {
-        addGlyph(r[0], `L${r[1]}`);
+        r[8].includes(qLower);
+      if ((state.mode === 'four' && hitFour) || (state.mode === 'gloss' && hitGloss) || (state.mode === 'auto' && (hitFour || hitGloss))) {
+        addGlyph(r[0], state.mode === 'four' ? r[2] || `L${r[1]}` : `L${r[1]}`);
         if (out.length >= 60) break;
       }
     }
@@ -183,6 +175,7 @@ export function StaticImePanel({ initialQuery = '', onSelectChar, onSendToConver
   const totalPages = Math.max(1, Math.ceil(candidates.length / PAGE_SIZE));
   const safePage = Math.min(state.page, totalPages - 1);
   const pageItems = candidates.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+  const isFourShortcuts = state.mode === 'four' || (state.mode === 'auto' && /^\d{1,6}$/.test(qLower));
 
   const handleQueryKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (!pageItems.length) return;
@@ -194,10 +187,16 @@ export function StaticImePanel({ initialQuery = '', onSelectChar, onSendToConver
       dispatch({ type: 'SET_PAGE', page: safePage + 1 });
     } else if ((e.key === ' ' || e.key === 'Enter') && qLower) {
       e.preventDefault();
-      dispatch({ type: 'COMMIT', glyph: pageItems[0].glyph, clearQuery: isPureAsciiLetters });
+      dispatch({ type: 'COMMIT', glyph: pageItems[0].glyph, clearQuery: isPureAsciiLetters || isFourShortcuts });
     } else if (isPureAsciiLetters && /^[1-5]$/.test(e.key)) {
       const idx = Number(e.key) - 1;
       if (pageItems[idx]) {
+        e.preventDefault();
+        dispatch({ type: 'COMMIT', glyph: pageItems[idx].glyph, clearQuery: true });
+      }
+    } else if (isFourShortcuts) {
+      const idx = ['a', 'b', 'c', 'd', 'e'].indexOf(e.key.toLowerCase());
+      if (idx >= 0 && pageItems[idx]) {
         e.preventDefault();
         dispatch({ type: 'COMMIT', glyph: pageItems[idx].glyph, clearQuery: true });
       }
@@ -239,7 +238,8 @@ export function StaticImePanel({ initialQuery = '', onSelectChar, onSendToConver
           {([
             { id: 'auto', zh: '自動', en: 'Auto' },
             { id: 'cangjie', zh: '西夏倉頡', en: 'Cangjie' },
-            { id: 'chars', zh: '四角·擬音·釋義', en: '4C / Reading' },
+            { id: 'four', zh: '四角·序號 (a–e)', en: '4C / LFW (a–e)' },
+            { id: 'gloss', zh: '擬音·詞義', en: 'Reading / Gloss' },
           ] as const).map((m) => (
             <button
               key={m.id}
@@ -293,7 +293,7 @@ export function StaticImePanel({ initialQuery = '', onSelectChar, onSendToConver
         </div>
       </div>
 
-      {state.mode !== 'chars' && (
+      {(state.mode === 'auto' || state.mode === 'cangjie') && (
         <StaticImeKeyboard
           roots={state.bundle.cangjie.roots}
           query={state.query}
@@ -322,6 +322,7 @@ export function StaticImePanel({ initialQuery = '', onSelectChar, onSendToConver
             <div className="flex items-baseline justify-between gap-1">
               <span className="text-2xl leading-none script-safe" style={{ fontFamily: "'TangutN4694', serif", color: 'var(--text-primary)' }}>
                 {idx < 5 && isPureAsciiLetters && <span className="text-[10px] font-mono mr-1" style={{ color: 'var(--text-muted)' }}>{idx + 1}.</span>}
+                {idx < 5 && isFourShortcuts && <span className="text-[10px] font-mono mr-1 uppercase" style={{ color: 'var(--accent)' }}>{['a', 'b', 'c', 'd', 'e'][idx]}.</span>}
                 {item.glyph}
               </span>
               <span className="font-mono text-[10px]" style={{ color: item.near ? '#fbbf24' : 'var(--text-muted)' }}>{item.code}</span>

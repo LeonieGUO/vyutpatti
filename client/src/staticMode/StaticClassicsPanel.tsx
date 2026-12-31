@@ -2,9 +2,11 @@ import { useEffect, useMemo, useReducer } from 'react';
 import { BookMarked, Columns, List, Loader2, Search } from 'lucide-react';
 import { classifyExampleProvenance } from '../../../shared/provenanceAndCitation';
 import { AncientBookVerticalViewer } from '../components/AncientBookVerticalViewer';
+import { TangutCorpusTierGuide } from '../components/TangutCorpusTierBadge';
 import { PROJECT_STATS, webdataUrl } from '../generated/projectStats';
 import { useI18n } from '../i18n';
 import type { AncientBookColumn, AncientBookEdition } from '../types';
+import { classifyTangutCorpusTier, type TangutCorpusTier } from '../utils/tangutCorpusTier';
 import {
   StaticAncientEntryCard,
   StaticJuyongguanList,
@@ -30,6 +32,7 @@ interface State {
   selectedEntryKeys: string[];
   query: string;
   tbSource: string;
+  tbTier: TangutCorpusTier | 'all';
   limit: number;
   loading: boolean;
   error: string | null;
@@ -45,6 +48,7 @@ type Action =
   | { type: 'SELECT_COL'; colId: string; entryKeys: string[] }
   | { type: 'SET_QUERY'; query: string }
   | { type: 'SET_TB_SOURCE'; source: string }
+  | { type: 'SET_TB_TIER'; tier: TangutCorpusTier | 'all' }
   | { type: 'SHOW_MORE' }
   | { type: 'LOAD_START' }
   | { type: 'BOOK_LOADED'; id: 'leilin' | 'suijin' | 'ezang15'; data: AncientBookJson }
@@ -55,12 +59,13 @@ type Action =
 function reducer(state: State, action: Action): State {
   switch (action.type) {
     case 'SELECT_SHELF':
-      return { ...state, shelf: action.shelf, query: '', tbSource: 'all', limit: 30, folioIndex: 0, selectedColumnId: null, selectedEntryKeys: [], error: null };
+      return { ...state, shelf: action.shelf, query: '', tbSource: 'all', tbTier: 'all', limit: 30, folioIndex: 0, selectedColumnId: null, selectedEntryKeys: [], error: null };
     case 'SET_VIEW': return { ...state, viewMode: action.viewMode };
     case 'SET_FOLIO': return { ...state, folioIndex: action.index, selectedColumnId: null, selectedEntryKeys: [] };
     case 'SELECT_COL': return { ...state, selectedColumnId: action.colId, selectedEntryKeys: action.entryKeys };
     case 'SET_QUERY': return { ...state, query: action.query, limit: 30 };
     case 'SET_TB_SOURCE': return { ...state, tbSource: action.source, limit: 30 };
+    case 'SET_TB_TIER': return { ...state, tbTier: action.tier, limit: 30 };
     case 'SHOW_MORE': return { ...state, limit: state.limit + 30 };
     case 'LOAD_START': return { ...state, loading: true, error: null };
     case 'BOOK_LOADED': return { ...state, loading: false, books: { ...state.books, [action.id]: action.data } };
@@ -89,6 +94,7 @@ export function StaticClassicsPanel() {
     selectedEntryKeys: [],
     query: '',
     tbSource: 'all',
+    tbTier: 'all',
     limit: 30,
     loading: false,
     error: null,
@@ -162,10 +168,11 @@ export function StaticClassicsPanel() {
     if (!state.tinbreaker) return [];
     return state.tinbreaker.items.filter((it) => {
       if (state.tbSource !== 'all' && it.g !== state.tbSource) return false;
+      if (state.tbTier !== 'all' && classifyTangutCorpusTier({ bookId: it.g, sourceDoc: it.n, hasParallels: Boolean(it.p && it.p.length > 0) }) !== state.tbTier) return false;
       if (!q) return true;
       return `${it.n} ${it.ex} ${it.ft || ''}`.toLowerCase().includes(q);
     });
-  }, [state.tinbreaker, state.tbSource, q]);
+  }, [state.tinbreaker, state.tbSource, state.tbTier, q]);
 
   const handleSelectColumn = (col: AncientBookColumn) => {
     dispatch({ type: 'SELECT_COL', colId: col.id, entryKeys: col.entryKeys || [] });
@@ -200,6 +207,8 @@ export function StaticClassicsPanel() {
           })}
         </div>
       </div>
+
+      <TangutCorpusTierGuide />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[220px]">
@@ -268,8 +277,10 @@ export function StaticClassicsPanel() {
           doc={state.tinbreaker}
           items={filteredTb}
           sourceFilter={state.tbSource}
+          tierFilter={state.tbTier}
           limit={state.limit}
           onSelectSource={(source) => dispatch({ type: 'SET_TB_SOURCE', source })}
+          onSelectTier={(tier) => dispatch({ type: 'SET_TB_TIER', tier })}
           onShowMore={() => dispatch({ type: 'SHOW_MORE' })}
         />
       )}

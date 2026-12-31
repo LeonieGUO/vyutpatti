@@ -12,14 +12,13 @@ interface CatalogBaseJson {
 }
 
 interface CatalogExtraJson {
-  collections?: Record<string, { labelZh?: string; labelEn?: string } | string>;
-  // [sourceId, colIdx, section, callNumber, title, tangutTitle, volumePage, pageNum, concordance, note, url, ...]
   rows: Array<Array<string | number>>;
 }
 
 interface UnifiedCatalogEntry {
   sourceKey: string;
   sourceLabel: string;
+  zhangColIdx?: number;
   callNumber: string;
   title: string;
   tangutTitle?: string;
@@ -58,23 +57,28 @@ const EXTRA_SOURCE_LABELS: Record<string, string> = {
   titles: 'Tangut Titles',
 };
 
-let cachedEntries: UnifiedCatalogEntry[] | null = null;
-let cachedSources: Array<{ key: string; label: string; count: number }> | null = null;
-
-async function loadAllCatalogs(): Promise<{
+interface CatalogCache {
   entries: UnifiedCatalogEntry[];
   sources: Array<{ key: string; label: string; count: number }>;
-}> {
-  if (cachedEntries && cachedSources) return { entries: cachedEntries, sources: cachedSources };
+  zhangHoldings: Array<{ idx: number; label: string; full: string; count: number }>;
+}
+
+let cachedCatalog: CatalogCache | null = null;
+
+async function loadAllCatalogs(): Promise<CatalogCache> {
+  if (cachedCatalog) return cachedCatalog;
   const [base, extra] = await Promise.all([
     fetch(webdataUrl('tangut_catalog_2024.json')).then((r) => r.json() as Promise<CatalogBaseJson>),
     readGzJson<CatalogExtraJson>(webdataUrl('tangut_catalog_extra.json.gz')),
   ]);
   const out: UnifiedCatalogEntry[] = [];
   const counts = new Map<string, { label: string; count: number }>();
+  const zhangCounts = Array.from({ length: base.collections.length }, () => 0);
 
   for (const row of base.entries) {
-    const colName = base.collections[row[0]] || '張恩輔 2024';
+    const colIdx = row[0];
+    zhangCounts[colIdx] = (zhangCounts[colIdx] || 0) + 1;
+    const colName = base.collections[colIdx] || '張恩輔 2024';
     const secName = base.sections[row[1]] || '';
     const callNumber = String(row[2] || '');
     const title = String(row[3] || '');
@@ -83,6 +87,7 @@ async function loadAllCatalogs(): Promise<{
     out.push({
       sourceKey: 'zhang2024',
       sourceLabel: `張恩輔 2024 · ${colName}`,
+      zhangColIdx: colIdx,
       callNumber,
       title,
       section: secName,
@@ -102,8 +107,7 @@ async function loadAllCatalogs(): Promise<{
     const tangutTitle = String(row[5] || '');
     const volumePage = String(row[6] || '');
     const pageNum = row[7] ? String(row[7]) : '';
-    const concordance = String(row[8] || '');
-    const note = [concordance, String(row[9] || '')].filter(Boolean).join(' · ');
+    const note = [String(row[8] || ''), String(row[9] || '')].filter(Boolean).join(' · ');
     const url = String(row[10] || '');
     out.push({
       sourceKey: sk,
@@ -123,26 +127,36 @@ async function loadAllCatalogs(): Promise<{
     counts.set(sk, cur);
   }
 
-  cachedEntries = out;
-  cachedSources = Array.from(counts.entries()).map(([key, v]) => ({ key, ...v }));
-  return { entries: out, sources: cachedSources };
+  const zhangHoldings = base.collections.map((full, idx) => ({
+    idx,
+    full,
+    label: full
+      .replace(/總目録$/, '')
+      .replace(/^Tibetan Texts from Khara-khoto in The Stein Collection of the British Library\s*/, ''),
+    count: zhangCounts[idx] || 0,
+  }));
+
+  cachedCatalog = {
+    entries: out,
+    sources: Array.from(counts.entries()).map(([key, v]) => ({ key, ...v })),
+    zhangHoldings,
+  };
+  return cachedCatalog;
 }
 
 export function StaticCatalogPanel() {
   const { t } = useI18n();
-  const [entries, setEntries] = useState<UnifiedCatalogEntry[] | null>(cachedEntries);
-  const [sources, setSources] = useState<Array<{ key: string; label: string; count: number }>>(cachedSources || []);
+  const [data, setData] = useState<CatalogCache | null>(cachedCatalog);
   const [sourceFilter, setSourceFilter] = useState<string>('all');
+  const [zhangCol, setZhangCol] = useState<number>(-1);
   const [query, setQuery] = useState('TK106');
 
   useEffect(() => {
-    if (cachedEntries) return;
+    if (cachedCatalog) return;
     let alive = true;
     void loadAllCatalogs()
       .then((res) => {
-        if (!alive) return;
-        setEntries(res.entries);
-        setSources(res.sources);
+        if (alive) setData(res);
       })
       .catch(() => undefined);
     return () => {
@@ -151,19 +165,20 @@ export function StaticCatalogPanel() {
   }, []);
 
   const matches = useMemo(() => {
-    if (!entries) return [];
+    if (!data) return [];
     const nq = normCatalog(query);
     const out: UnifiedCatalogEntry[] = [];
-    for (const item of entries) {
+    for (const item of data.entries) {
       if (sourceFilter !== 'all' && item.sourceKey !== sourceFilter) continue;
+      if (sourceFilter === 'zhang2024' && zhangCol >= 0 && item.zhangColIdx !== zhangCol) continue;
       if (nq && !item.searchNorm.includes(nq)) continue;
       out.push(item);
       if (out.length >= 60) break;
     }
     return out;
-  }, [entries, query, sourceFilter]);
+  }, [data, query, sourceFilter, zhangCol]);
 
-  if (!entries) {
+  if (!data) {
     return (
       <div className="py-12 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
         <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--accent)' }} />
@@ -177,12 +192,12 @@ export function StaticCatalogPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold m-0" style={{ color: 'var(--text-primary)' }}>
-            {t('存世西夏文獻目錄檢索（11 大編目）', 'Extant Tangut Manuscript Search (11 Catalogs)')}
+            {t('存世西夏文獻目錄檢索（11 大編目 · 21 子館藏）', 'Extant Tangut Manuscript Search (11 Catalogs · 21 Holdings)')}
           </h2>
           <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--text-muted)' }}>
             {t(
-              `統合 ${entries.length.toLocaleString()} 條中外館藏編目（支援西里爾↔拉丁同形字互通，如 TK106 ↔ ТК106、Tang. 165）`,
-              `${entries.length.toLocaleString()} unified shelfmarks across 11 catalogs (Cyrillic↔Latin normalization, e.g. TK106 ↔ ТК106, Tang. 165)`,
+              `統合 ${data.entries.length.toLocaleString()} 條中外館藏編目（點選「張恩輔 2024」可展開 21 子館藏細篩；支援西里爾↔拉丁同形字互通）`,
+              `${data.entries.length.toLocaleString()} unified shelfmarks across 11 catalogs (select Zhang 2024 for 21 holdings; Cyrillic↔Latin normalized)`,
             )}
           </p>
         </div>
@@ -194,7 +209,10 @@ export function StaticCatalogPanel() {
       <div className="flex flex-wrap gap-1.5">
         <button
           type="button"
-          onClick={() => setSourceFilter('all')}
+          onClick={() => {
+            setSourceFilter('all');
+            setZhangCol(-1);
+          }}
           className="px-2.5 py-1 rounded-lg text-[11px] border cursor-pointer"
           style={{
             backgroundColor: sourceFilter === 'all' ? 'var(--accent-soft)' : 'var(--bg-card)',
@@ -202,13 +220,17 @@ export function StaticCatalogPanel() {
             color: sourceFilter === 'all' ? 'var(--accent)' : 'var(--text-secondary)',
           }}
         >
-          {t(`全部 (${entries.length.toLocaleString()})`, `All (${entries.length.toLocaleString()})`)}
+          {t(`全部 (${data.entries.length.toLocaleString()})`, `All (${data.entries.length.toLocaleString()})`)}
         </button>
-        {sources.map((s) => (
+        {data.sources.map((s) => (
           <button
             key={s.key}
             type="button"
-            onClick={() => setSourceFilter(s.key)}
+            data-cat-source={s.key}
+            onClick={() => {
+              setSourceFilter(s.key);
+              setZhangCol(-1);
+            }}
             className="px-2.5 py-1 rounded-lg text-[11px] border cursor-pointer"
             style={{
               backgroundColor: sourceFilter === s.key ? 'var(--accent-soft)' : 'var(--bg-card)',
@@ -220,6 +242,40 @@ export function StaticCatalogPanel() {
           </button>
         ))}
       </div>
+
+      {/* Sub-holding pills when Zhang 2024 is selected */}
+      {sourceFilter === 'zhang2024' && (
+        <div className="rounded-xl p-2.5 border flex flex-wrap gap-1.5" style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-hairline)' }}>
+          <button
+            type="button"
+            onClick={() => setZhangCol(-1)}
+            className="px-2 py-0.5 rounded-md text-[11px] border cursor-pointer"
+            style={{
+              backgroundColor: zhangCol === -1 ? 'var(--accent-soft)' : 'var(--bg-card)',
+              borderColor: zhangCol === -1 ? 'var(--border-accent)' : 'var(--border-hairline)',
+              color: zhangCol === -1 ? 'var(--accent)' : 'var(--text-secondary)',
+            }}
+          >
+            {t(`張恩輔 2024 全部 ${data.zhangHoldings.length} 館藏`, `All ${data.zhangHoldings.length} Holdings`)}
+          </button>
+          {data.zhangHoldings.map((h) => (
+            <button
+              key={h.idx}
+              type="button"
+              title={h.full}
+              onClick={() => setZhangCol(h.idx)}
+              className="px-2 py-0.5 rounded-md text-[11px] border cursor-pointer"
+              style={{
+                backgroundColor: zhangCol === h.idx ? 'var(--accent-soft)' : 'var(--bg-card)',
+                borderColor: zhangCol === h.idx ? 'var(--border-accent)' : 'var(--border-hairline)',
+                color: zhangCol === h.idx ? 'var(--accent)' : 'var(--text-secondary)',
+              }}
+            >
+              {h.label} ({h.count.toLocaleString()})
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="space-y-2">
         <div className="relative">
@@ -235,13 +291,7 @@ export function StaticCatalogPanel() {
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           <span style={{ color: 'var(--text-muted)' }}>{t('常用範例：', 'Examples:')}</span>
           {['TK106', 'Tang. 165', 'Inv.5522', '妙法蓮華經', '金剛經'].map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              onClick={() => setQuery(chip)}
-              className="px-2 py-0.5 rounded-md border cursor-pointer"
-              style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }}
-            >
+            <button key={chip} type="button" onClick={() => setQuery(chip)} className="px-2 py-0.5 rounded-md border cursor-pointer" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }}>
               {chip}
             </button>
           ))}
@@ -250,69 +300,31 @@ export function StaticCatalogPanel() {
 
       <div className="space-y-2">
         {matches.map((item, idx) => (
-          <div
-            key={`${item.sourceKey}-${item.callNumber}-${idx}`}
-            className="rounded-xl p-3 border flex flex-wrap items-start justify-between gap-2"
-            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}
-          >
+          <div key={`${item.sourceKey}-${item.callNumber}-${idx}`} className="rounded-xl p-3 border flex flex-wrap items-start justify-between gap-2" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}>
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs px-2 py-0.5 rounded" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
-                  {item.callNumber}
-                </span>
+                <span className="font-mono text-xs px-2 py-0.5 rounded" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>{item.callNumber}</span>
                 <span className="text-sm font-medium script-safe" style={{ color: 'var(--text-primary)' }}>
                   {item.title.includes('□')
                     ? item.title.split(/(□+)/g).map((part, pIdx) =>
-                        part.startsWith('□') ? (
-                          <span key={pIdx} className="cat-lacuna" title={t('原目錄殘缺字記號', 'Source catalog lacuna')}>
-                            {part}
-                          </span>
-                        ) : (
-                          part
-                        ),
+                        part.startsWith('□') ? <span key={pIdx} className="cat-lacuna" title={t('原目錄殘缺字記號', 'Source catalog lacuna')}>{part}</span> : part,
                       )
                     : item.title}
                 </span>
-                {item.tangutTitle && (
-                  <span className="text-sm script-safe" style={{ color: 'var(--accent)' }}>
-                    {item.tangutTitle}
-                  </span>
-                )}
+                {item.tangutTitle && <span className="text-sm script-safe" style={{ color: 'var(--accent)' }}>{item.tangutTitle}</span>}
               </div>
               <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                {item.sourceLabel}
-                {item.section ? ` · ${item.section}` : ''}
-                {item.volumePage ? ` · ${item.volumePage}` : ''}
-                {item.pageNum ? ` · p. ${item.pageNum}` : ''}
+                {item.sourceLabel}{item.section ? ` · ${item.section}` : ''}{item.volumePage ? ` · ${item.volumePage}` : ''}{item.pageNum ? ` · p. ${item.pageNum}` : ''}
               </div>
-              {item.note && (
-                <div className="text-[11px] script-safe" style={{ color: 'var(--text-secondary)' }}>
-                  {item.note}
-                </div>
-              )}
+              {item.note && <div className="text-[11px] script-safe" style={{ color: 'var(--text-secondary)' }}>{item.note}</div>}
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               {item.url && (
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-1.5 rounded-lg border"
-                  style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-muted)' }}
-                  title={t('開啟原始編目連結', 'Open upstream catalog reference')}
-                >
+                <a href={item.url} target="_blank" rel="noopener noreferrer" className="p-1.5 rounded-lg border" style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-muted)' }} title={t('開啟原始編目連結', 'Open upstream catalog reference')}>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               )}
-              <CopyCitationButton
-                kind="catalog"
-                entryId={item.callNumber}
-                title={item.title}
-                page={item.pageNum || item.volumePage}
-                sourceLabel={item.sourceLabel}
-                datasetVersion={PROJECT_STATS.versions.catalogExtra || `v${PROJECT_STATS.appVersion}`}
-                compact
-              />
+              <CopyCitationButton kind="catalog" entryId={item.callNumber} title={item.title} page={item.pageNum || item.volumePage} sourceLabel={item.sourceLabel} datasetVersion={PROJECT_STATS.versions.catalogExtra || `v${PROJECT_STATS.appVersion}`} compact />
             </div>
           </div>
         ))}
