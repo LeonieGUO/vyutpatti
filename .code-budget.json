@@ -16,8 +16,8 @@
     "useStates": 0
   },
   "client/src/App.tsx": {
-    "lines": 2753,
-    "useStates": 43,
+    "lines": 2714,
+    "useStates": 1,
     "unsafeEscapes": 3
   },
   "client/src/components/ActiveReviewQueuePanel.tsx": {
@@ -57,8 +57,8 @@
     "useStates": 13
   },
   "client/src/components/FloatingKbAssistant.tsx": {
-    "lines": 2140,
-    "useStates": 40
+    "lines": 2113,
+    "useStates": 0
   },
   "client/src/components/FootnoteSidePanel.tsx": {
     "lines": 544,
@@ -154,8 +154,8 @@
     "useStates": 10
   },
   "client/src/components/SyntaxWorkbenchView.tsx": {
-    "lines": 1528,
-    "useStates": 30
+    "lines": 1509,
+    "useStates": 0
   },
   "client/src/components/TagManagerModal.tsx": {
     "lines": 370,
@@ -174,8 +174,8 @@
     "useStates": 15
   },
   "client/src/components/TangutCorpusView.tsx": {
-    "lines": 1818,
-    "useStates": 28
+    "lines": 1789,
+    "useStates": 0
   },
   "client/src/components/TangutDictionaryPanel.tsx": {
     "lines": 837,
@@ -223,8 +223,8 @@
     "useStates": 12
   },
   "client/src/components/ZeroTokenBridgeModal.tsx": {
-    "lines": 1102,
-    "useStates": 30
+    "lines": 1074,
+    "useStates": 0
   },
   "client/src/utils/ancientBookTypesetter.ts": {
     "lines": 1095,
@@ -251,7 +251,7 @@
     "useStates": 0
   },
   "server/src/appUpdateService.ts": {
-    "lines": 568,
+    "lines": 539,
     "useStates": 0
   },
   "server/src/backupService.ts": {
@@ -301,7 +301,7 @@
     "useStates": 0
   },
   "server/src/knowledgeBaseService.ts": {
-    "lines": 1167,
+    "lines": 1129,
     "useStates": 0
   },
   "server/src/layoutOptimizer.ts": {
@@ -362,7 +362,7 @@
     "useStates": 0
   },
   "server/src/studyTimeService.ts": {
-    "lines": 669,
+    "lines": 600,
     "useStates": 0
   },
   "server/src/styleGuideService.ts": {
@@ -393,10 +393,6 @@
     "lines": 479,
     "useStates": 0
   },
-  "server/src/types.ts": {
-    "lines": 366,
-    "useStates": 0
-  },
   "server/src/udSyntaxService.ts": {
     "lines": 1354,
     "useStates": 0
@@ -411,10 +407,6 @@
   },
   "server/src/voxfiguraBridgeService.ts": {
     "lines": 562,
-    "useStates": 0
-  },
-  "server/src/vyutpattiOcrService.ts": {
-    "lines": 357,
     "useStates": 0
   },
   "server/src/wordParser.ts": {

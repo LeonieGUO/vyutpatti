@@ -1,249 +1,38 @@
-export type TutorMode =
-  | 'quick'
-  | 'etymology'
-  | 'deep_seminar'
-  | 'gloss'
-  | 'sourcing';
+import type {
+  DocumentRecordBase,
+  DocumentSummaryBase,
+  ServerTextQueueInfo,
+} from '../../shared/dist/contracts/readerAndNotesContracts.js';
 
-export type DomainFocus = 'buddhist_philology' | 'linguistics' | 'general';
+export type {
+  BookmarkLink,
+  CitationItem,
+  DomainFocus,
+  FolderRecord,
+  KbMessage,
+  KbSession,
+  KbSourceRef,
+  LiteratureReviewRecord,
+  NoteMessage,
+  NotesMap,
+  OutlineItem,
+  ParagraphItem,
+  ParagraphKind,
+  ParagraphNotes,
+  PdfInfo,
+  PhoneticGlossaryCategory,
+  PhoneticGlossaryEntry,
+  ReadingProgress,
+  ReviewDiscipline,
+  ReviewOrganizationMode,
+  StandaloneNote,
+  TagRecord,
+  TutorMode,
+} from '../../shared/dist/contracts/readerAndNotesContracts.js';
 
-export type ParagraphKind =
-  | 'heading'
-  | 'paragraph'
-  | 'blockquote'
-  | 'gloss'
-  | 'footnote'
-  | 'list';
-
-export interface ParagraphItem {
-  id: string;
-  index: number;
-  kind: ParagraphKind;
-  headingLevel?: number;
-  source: string;
-  translation: string;
-  bookmarked?: boolean;
-  userNote?: string;
-  userNoteUpdatedAt?: string;
-  tags?: string[];
-  glossMarkdown?: string;
-  glossVerified?: boolean;
-  glossVerifiedAt?: string;
-  pageRange?: string;
-  noteId?: string;
-  noteType?: 'footnote' | 'endnote';
-}
-
-export interface StandaloneNote {
-  id: string;
-  title: string;
-  content: string;
-  tags: string[];
-  linkedDocId?: string;
-  linkedDocTitle?: string;
-  linkedParagraphId?: string;
-  linkedParagraphIndex?: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface PdfInfo {
-  filename: string;
-  totalPages: number;
-  translatedUntilPage: number;
-  pagesPerBatch: number;
-}
-
-export interface TextQueueInfo {
-  remainingSections: string[];
-  totalSections: number;
-  translatedSections: number;
-}
-
-export interface BookmarkLink {
-  id: string;
-  title: string;
-  url: string;
-  note?: string;
-  createdAt: string;
-}
-
-export interface FolderRecord {
-  id: string;
-  name: string;
-  parentId?: string;
-  links: BookmarkLink[];
-  createdAt: string;
-}
-
-export interface TagRecord {
-  id: string;
-  name: string;
-  starred?: boolean;
-  color?: string;
-  createdAt: string;
-}
-
-export interface OutlineItem {
-  id: string;
-  paragraphId: string;
-  paragraphIndex: number;
-  title: string;
-  sourceTitle?: string;
-  level: 1 | 2 | 3 | 4;
-  summary?: string;
-  source: 'ai' | 'heuristic' | 'manual';
-}
-
-export interface ReadingProgress {
-  paragraphId: string;
-  paragraphIndex: number;
-  scrollRatio?: number;
-  updatedAt: string;
-}
-
-export type PhoneticGlossaryCategory = 'proper_noun' | 'title' | 'term';
-
-export interface PhoneticGlossaryEntry {
-  id: string;
-  phonetic: string;
-  wylie: string;
-  category: PhoneticGlossaryCategory;
-  note?: string;
-  sourcePage?: string;
-}
-
-export interface DocumentRecord {
-  id: string;
-  title: string;
-  authors?: string;
-  citation?: string;
-  sourceLang: string;
-  domain: DomainFocus;
-  tags?: string[];
-  folderId?: string;
-  sortOrder?: number;
-  sourceUrl?: string;
-  cloudSyncedAt?: string;
-  createdAt: string;
-  updatedAt: string;
-  originType: 'markdown' | 'pdf' | 'text';
-  pdfInfo?: PdfInfo;
-  textQueue?: TextQueueInfo;
-  outline?: OutlineItem[];
-  outlineGeneratedAt?: string;
-  outlineManuallyEdited?: boolean;
-  readingProgress?: ReadingProgress;
-  phoneticGlossary?: PhoneticGlossaryEntry[];
-  paragraphs: ParagraphItem[];
-}
-
-export interface DocumentSummary {
-  id: string;
-  title: string;
-  authors?: string;
-  citation?: string;
-  sourceLang: string;
-  domain: DomainFocus;
-  tags?: string[];
-  folderId?: string;
-  sortOrder?: number;
-  sourceUrl?: string;
-  cloudSyncedAt?: string;
-  originType: 'markdown' | 'pdf' | 'text';
-  paragraphCount: number;
-  noteCount: number;
-  userNoteCount: number;
-  bookmarkCount: number;
-  pdfInfo?: PdfInfo;
-  textQueue?: Omit<TextQueueInfo, 'remainingSections'> & { remainingCount: number };
-  readingProgress?: ReadingProgress;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface CitationItem {
-  title?: string;
-  url?: string;
-}
-
-export interface NoteMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  mode?: TutorMode;
-  model?: string;
-  selectedText?: string;
-  thoughtSummary?: string;
-  citations?: CitationItem[];
-  interactionId?: string;
-  createdAt: string;
-}
-
-export interface ParagraphNotes {
-  paragraphId: string;
-  lastInteractionId?: string;
-  messages: NoteMessage[];
-}
-
-export type NotesMap = Record<string, ParagraphNotes>;
-
-export interface KbSourceRef {
-  sourceIndex: number;
-  docId: string;
-  docTitle: string;
-  paragraphId?: string;
-  paragraphIndex?: number;
-  snippet?: string;
-  fileName?: string;
-}
-
-export interface KbMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  model?: string;
-  thoughtSummary?: string;
-  sources?: KbSourceRef[];
-  citations?: CitationItem[];
-  usedCloudStore?: boolean;
-  createdAt: string;
-}
-
-export interface KbSession {
-  id: string;
-  title: string;
-  selectedDocIds: string[];
-  lastInteractionId?: string;
-  messages: KbMessage[];
-  updatedAt: string;
-}
-
-export type ReviewOrganizationMode = 'both' | 'chronological' | 'thematic';
-
-export type ReviewDiscipline =
-  | 'auto'
-  | 'buddhist_studies'
-  | 'linguistics'
-  | 'general';
-
-export interface LiteratureReviewRecord {
-  id: string;
-  title: string;
-  topic?: string;
-  selectedDocIds: string[];
-  selectedDocTitles: string[];
-  organizationMode: ReviewOrganizationMode;
-  discipline: ReviewDiscipline;
-  includeUserNotes: boolean;
-  usedGoogleSearch: boolean;
-  model: string;
-  content: string;
-  thoughtSummary?: string;
-  citations?: CitationItem[];
-  createdAt: string;
-  updatedAt: string;
-}
+export type TextQueueInfo = ServerTextQueueInfo;
+export type DocumentRecord = DocumentRecordBase<ServerTextQueueInfo>;
+export type DocumentSummary = DocumentSummaryBase & { userNoteCount: number };
 
 export type {
   StyleGuidePromptContext,

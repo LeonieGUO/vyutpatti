@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useReducer, useRef, type ChangeEvent } from 'react';
 import {
   ArrowLeftRight,
   BarChart3,
@@ -23,17 +23,15 @@ import {
   uploadCustomUdTreebankApi,
 } from '../api';
 import { useI18n } from '../i18n';
-import type {
-  ConlluSentence,
-  GrewSearchMatch,
-  GrewSearchResponse,
-  UdCompareResponse,
-  UdCrossLinguisticResponse,
-  UdTreebankMeta,
-} from '../types';
+import type { GrewSearchMatch } from '../types';
+import {
+  buildInitialSyntaxState,
+  SYNTAX_STATE_KEYS,
+  syntaxWorkbenchReducer,
+  type SyntaxWorkbenchState,
+} from '../features/syntax';
+import { useReducerSetters } from '../hooks/useReducerSetters';
 import { DependencyTreeSvg } from './DependencyTreeSvg';
-
-type SyntaxTab = 'search' | 'compare' | 'tree' | 'cross';
 
 const GREW_PRESETS: Array<{
   label: string;
@@ -146,45 +144,24 @@ function UdDiffMetricCells({
 
 export function SyntaxWorkbenchView() {
   const { t } = useI18n();
-  const [tab, setTab] = useState<SyntaxTab>('search');
-  const [treebanks, setTreebanks] = useState<UdTreebankMeta[]>([]);
-  const [loadingMeta, setLoadingMeta] = useState(true);
-
-  // Tab 1: Search state
-  const [selectedTb, setSelectedTb] = useState('txg_mica');
-  const [grewQuery, setGrewQuery] = useState(GREW_PRESETS[0].query);
-  const [headUpos, setHeadUpos] = useState('');
-  const [depUpos, setDepUpos] = useState('');
-  const [deprel, setDeprel] = useState('');
-  const [orderFilter, setOrderFilter] = useState<'any' | 'dep_before_head' | 'head_before_dep'>('any');
-  const [keyword, setKeyword] = useState('');
-  const [searching, setSearching] = useState(false);
-  const [searchResult, setSearchResult] = useState<GrewSearchResponse | null>(null);
-  const [searchError, setSearchError] = useState('');
-
-  // Tab 2: Compare state (default: Lotus Sūtra vs Avataṃsaka Sūtra)
-  const [compareA, setCompareA] = useState('txg_lotus');
-  const [compareB, setCompareB] = useState('txg_avatamsaka');
-  const [comparing, setComparing] = useState(false);
-  const [compareData, setCompareData] = useState<UdCompareResponse | null>(null);
-
-  // Tab 3: Tree visualizer + Custom CoNLL-U upload state
-  const [activeSentence, setActiveSentence] = useState<ConlluSentence | null>(null);
-  const [activeHighlights, setActiveHighlights] = useState<Record<number, string>>({});
-  const [treePool, setTreePool] = useState<GrewSearchMatch[]>([]);
-  const [treeIdx, setTreeIdx] = useState(0);
-  const [showRawConllu, setShowRawConllu] = useState(false);
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [uploadName, setUploadName] = useState('');
-  const [uploadLang, setUploadLang] = useState('Classical Tibetan');
-  const [uploadFamily, setUploadFamily] = useState('Sino-Tibetan / Tibetic');
-  const [uploadText, setUploadText] = useState('');
-  const [uploading, setUploading] = useState(false);
-  const [uploadFeedback, setUploadFeedback] = useState('');
-
-  // Tab 4: Cross-linguistic matrix state
-  const [crossLoading, setCrossLoading] = useState(false);
-  const [crossData, setCrossData] = useState<UdCrossLinguisticResponse | null>(null);
+  const [state, dispatch] = useReducer(
+    syntaxWorkbenchReducer,
+    GREW_PRESETS[0].query,
+    buildInitialSyntaxState,
+  );
+  const {
+    tab, treebanks, loadingMeta, selectedTb, grewQuery, headUpos, depUpos, deprel, orderFilter,
+    keyword, searching, searchResult, searchError, compareA, compareB, comparing, compareData,
+    activeSentence, activeHighlights, treePool, treeIdx, showRawConllu, uploadOpen, uploadName,
+    uploadLang, uploadFamily, uploadText, uploading, uploadFeedback, crossLoading, crossData,
+  } = state;
+  const {
+    setTab, setTreebanks, setLoadingMeta, setSelectedTb, setGrewQuery, setHeadUpos, setDepUpos,
+    setDeprel, setOrderFilter, setKeyword, setSearching, setSearchResult, setSearchError,
+    setCompareA, setCompareB, setComparing, setCompareData, setActiveSentence, setActiveHighlights,
+    setTreePool, setTreeIdx, setShowRawConllu, setUploadOpen, setUploadName, setUploadLang,
+    setUploadFamily, setUploadText, setUploading, setUploadFeedback, setCrossLoading, setCrossData,
+  } = useReducerSetters<SyntaxWorkbenchState>(SYNTAX_STATE_KEYS, dispatch);
 
   const loadTreebanks = async () => {
     setLoadingMeta(true);
@@ -257,6 +234,10 @@ export function SyntaxWorkbenchView() {
     }
   };
 
+  const loadTreebanksRef = useRef(loadTreebanks);
+  loadTreebanksRef.current = loadTreebanks;
+  const loadCrossRef = useRef(loadCrossLinguistic);
+  loadCrossRef.current = loadCrossLinguistic;
   const initSearchRef = useRef(runSearch);
   initSearchRef.current = runSearch;
   const runCompareRef = useRef(runCompare);
@@ -267,7 +248,7 @@ export function SyntaxWorkbenchView() {
   tabLoadedRef.current = { compare: Boolean(compareData), cross: Boolean(crossData) };
 
   useEffect(() => {
-    void loadTreebanks();
+    void loadTreebanksRef.current();
     void initSearchRef.current({ tb: 'txg_mica', grew: GREW_PRESETS[0].query });
   }, []);
 
@@ -275,7 +256,7 @@ export function SyntaxWorkbenchView() {
     if (tab === 'compare' && !tabLoadedRef.current.compare) {
       void runCompareRef.current(comparePairRef.current.a, comparePairRef.current.b);
     } else if (tab === 'cross' && !tabLoadedRef.current.cross) {
-      void loadCrossLinguistic();
+      void loadCrossRef.current();
     }
   }, [tab]);
 

@@ -1,6 +1,21 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { getDataDir } from './storage.js';
+import type {
+  StackedSeriesBar,
+  StudyBucketKey,
+  StudyDocSummaryRow,
+  StudyModuleSummaryRow,
+  StudyTimeSummary,
+} from '../../shared/dist/contracts/ocrAndTelemetryContracts.js';
+
+export type {
+  StackedSeriesBar,
+  StudyBucketKey,
+  StudyDocSummaryRow,
+  StudyModuleSummaryRow,
+  StudyTimeSummary,
+};
 
 export type StudyModuleId =
   | 'reader'
@@ -16,14 +31,6 @@ export type StudyModuleId =
   | 'ime'
   | 'converter'
   | 'catalog';
-
-export type StudyBucketKey =
-  | 'reader'
-  | 'lexicon'
-  | 'corpus'
-  | 'gloss_syntax'
-  | 'kb_notes'
-  | 'tools';
 
 export interface StudyTimeDayRecord {
   date: string; // YYYY-MM-DD (local date sent by client)
@@ -52,82 +59,6 @@ export interface StudyTimeHeartbeatInput {
   docId?: string;
   docTitle?: string;
   docAuthor?: string;
-}
-
-export interface StackedSeriesBar {
-  id: string;
-  label: string;
-  shortLabel: string;
-  totalSeconds: number;
-  /** Above-baseline stacked segments keyed by series id */
-  segments: Record<string, number>;
-  /** Below-baseline segment (tools in module view, or other docs in paper view) */
-  belowSeconds: number;
-  belowLabel?: string;
-}
-
-export interface StudyModuleSummaryRow {
-  key: StudyBucketKey;
-  totalSeconds: number;
-  periodDaySeconds: number;
-  periodWeekSeconds: number;
-  sharePct: number;
-  belowBaseline?: boolean;
-}
-
-export interface StudyDocSummaryRow {
-  docId: string;
-  title: string;
-  author?: string;
-  totalSeconds: number;
-  periodDaySeconds: number;
-  periodWeekSeconds: number;
-  lastReadAt: string;
-  sharePct: number;
-}
-
-export interface StudyTimeSummary {
-  updatedAt: string;
-  todayDate: string;
-  todaySeconds: number;
-  thisWeekSeconds: number;
-  allTimeSeconds: number;
-  streakDays: number;
-  activeDaysTotal: number;
-  /** 20-day and 20-week stacked bar datasets by module bucket */
-  moduleSeries: {
-    day: {
-      totalSeconds: number;
-      startLabel: string;
-      endLabel: string;
-      bars: StackedSeriesBar[];
-    };
-    week: {
-      totalSeconds: number;
-      startLabel: string;
-      endLabel: string;
-      bars: StackedSeriesBar[];
-    };
-  };
-  /** 20-day and 20-week stacked bar datasets by top documents */
-  docSeries: {
-    topDocIds: string[];
-    topDocLabels: Record<string, string>;
-    day: {
-      totalSeconds: number;
-      startLabel: string;
-      endLabel: string;
-      bars: StackedSeriesBar[];
-    };
-    week: {
-      totalSeconds: number;
-      startLabel: string;
-      endLabel: string;
-      bars: StackedSeriesBar[];
-    };
-  };
-  modules: StudyModuleSummaryRow[];
-  documents: StudyDocSummaryRow[];
 }
 
 const VALID_MODULES = new Set<string>([

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   Archive,
   ArrowLeft,
@@ -45,13 +45,19 @@ import {
   optimizeDocumentLayoutApi,
   saveDocumentReadingProgress,
   saveManualDocumentOutline,
-  streamSsePost,
   switchStorageDirectory,
   triggerSyncNow,
   updateSettings,
 } from './api';
-import { useLibraryCrudHandlers } from './features/workspace';
-import { useParagraphHandlers } from './features/reader';
+import {
+  APP_WORKSPACE_STATE_KEYS,
+  appWorkspaceReducer,
+  INITIAL_APP_WORKSPACE_STATE,
+  useLibraryCrudHandlers,
+  type AppWorkspaceState,
+} from './features/workspace';
+import { useReducerSetters } from './hooks/useReducerSetters';
+import { useBatchTranslation, useParagraphHandlers } from './features/reader';
 import { BottomUtilityBar } from './components/BottomUtilityBar';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ConfirmDialogProvider } from './components/ConfirmDialog';
@@ -62,7 +68,7 @@ import { HomePortalView } from './components/HomePortalView';
 import { LoginGate } from './components/LoginGate';
 import { ParagraphCard } from './components/ParagraphCard';
 import { ReaderOutlineSidebar } from './components/ReaderOutlineSidebar';
-import { Sidebar, type ParagraphFilter } from './components/Sidebar';
+import { Sidebar } from './components/Sidebar';
 import { ReaderDocumentHeader } from './components/app/ReaderDocumentHeader';
 import { AppModalsHost } from './components/app/AppModalsHost';
 import { ReaderFloatingOverlays, ReaderStreamingStatus } from './components/app/ReaderStreamingAndOverlays';
@@ -72,7 +78,6 @@ import { normalizeForSearch, tokenizeSearchQuery } from './utils/searchNormalize
 import { I18nProvider, LanguageSwitcher, useI18n } from './i18n';
 import { useStudyTimeTracker } from './utils/useStudyTimeTracker';
 import {
-  FALLBACK_SETTINGS,
   findReferencedNoteIdsInText,
   inferFootnoteMeta,
   LAST_OPENED_DOC_KEY,
@@ -142,16 +147,11 @@ function LazyViewFallback() {
 import {
   type AppLanguage,
   type AppSettings,
-  type AppUpdateStatus,
   type DocumentRecord,
-  type DocumentSummary,
-  type FolderRecord,
   type FootnoteEntry,
   type NotesMap,
   type OutlineItem,
   type ReadingProgress,
-  type StyleGuideRecord,
-  type TagRecord,
   type TutorMode,
 } from './types';
 
@@ -163,12 +163,99 @@ function AppWorkspace({
   registerPersistLang: (fn: (next: AppLanguage) => void) => void;
 }) {
   const { t } = useI18n();
-  const [authChecking, setAuthChecking] = useState(true);
-  const [authRequired, setAuthRequired] = useState(false);
-  const [authenticated, setAuthenticated] = useState(true);
-
-  const [settings, setSettings] = useState<AppSettings>(FALLBACK_SETTINGS);
-  const [appUpdateStatus, setAppUpdateStatus] = useState<AppUpdateStatus | null>(null);
+  const [ws, dispatchWs] = useReducer(appWorkspaceReducer, INITIAL_APP_WORKSPACE_STATE);
+  const {
+    authChecking,
+    authRequired,
+    authenticated,
+    settings,
+    appUpdateStatus,
+    documents,
+    folders,
+    tags,
+    activeDoc,
+    notes,
+    styleGuide,
+    quickTagDraft,
+    generatingOutline,
+    outlineError,
+    retryCountdownSec,
+    currentVisibleParaId,
+    restoredToast,
+    navHistory,
+    navIndex,
+    glossPresetMode,
+    glossPrefillText,
+    glossingParaIds,
+    notesHubCounts,
+    activeParagraphId,
+    formattingHmst,
+    optimizingLayout,
+    layoutOptimizeToast,
+    copiedCitation,
+    showPhoneticOverlay,
+    editingHeaderTitle,
+    headerTitleDraft,
+    detectedGDrivePath,
+    dismissedGDriveBanner,
+    autoBindingGDrive,
+    searchQuery,
+    filter,
+    droppedFile,
+    droppedConverterFile,
+    selectionPopover,
+    pendingTutorReq,
+    translating,
+    translateStatus,
+    translatePreview,
+    translateError,
+  } = ws;
+  const {
+    setAuthChecking,
+    setAuthRequired,
+    setAuthenticated,
+    setSettings,
+    setAppUpdateStatus,
+    setDocuments,
+    setFolders,
+    setTags,
+    setActiveDoc,
+    setNotes,
+    setStyleGuide,
+    setQuickTagDraft,
+    setGeneratingOutline,
+    setOutlineError,
+    setRetryCountdownSec,
+    setCurrentVisibleParaId,
+    setRestoredToast,
+    setNavHistory,
+    setNavIndex,
+    setGlossPresetMode,
+    setGlossPrefillText,
+    setGlossingParaIds,
+    setNotesHubCounts,
+    setActiveParagraphId,
+    setFormattingHmst,
+    setOptimizingLayout,
+    setLayoutOptimizeToast,
+    setCopiedCitation,
+    setShowPhoneticOverlay,
+    setEditingHeaderTitle,
+    setHeaderTitleDraft,
+    setDetectedGDrivePath,
+    setDismissedGDriveBanner,
+    setAutoBindingGDrive,
+    setSearchQuery,
+    setFilter,
+    setDroppedFile,
+    setDroppedConverterFile,
+    setSelectionPopover,
+    setPendingTutorReq,
+    setTranslating,
+    setTranslateStatus,
+    setTranslatePreview,
+    setTranslateError,
+  } = useReducerSetters<AppWorkspaceState>(APP_WORKSPACE_STATE_KEYS, dispatchWs);
   const {
     mainView,
     setMainView,
@@ -247,7 +334,7 @@ function AppWorkspace({
       window.clearTimeout(initialTimer);
       window.clearInterval(interval);
     };
-  }, [authenticated, authChecking]);
+  }, [authenticated, authChecking, setAppUpdateStatus]);
 
   useEffect(() => {
     if (!serverLangSyncedRef.current && (settings.appLanguage === 'en' || settings.appLanguage === 'zh')) {
@@ -263,24 +350,7 @@ function AppWorkspace({
         void updateSettings({ appLanguage: next }).catch(() => {});
       }
     });
-  }, [authenticated, authRequired, registerPersistLang]);
-  const [documents, setDocuments] = useState<DocumentSummary[]>([]);
-  const [folders, setFolders] = useState<FolderRecord[]>([]);
-  const [tags, setTags] = useState<TagRecord[]>([]);
-  const [activeDoc, setActiveDoc] = useState<DocumentRecord | null>(null);
-  const [notes, setNotes] = useState<NotesMap>({});
-  const [styleGuide, setStyleGuide] = useState<StyleGuideRecord | null>(null);
-  const [quickTagDraft, setQuickTagDraft] = useState('');
-
-  const [generatingOutline, setGeneratingOutline] = useState(false);
-  const [outlineError, setOutlineError] = useState('');
-  const [retryCountdownSec, setRetryCountdownSec] = useState<number | null>(null);
-  const [currentVisibleParaId, setCurrentVisibleParaId] = useState<string | null>(null);
-  const [restoredToast, setRestoredToast] = useState<{
-    paragraphIndex: number;
-    paragraphId: string;
-  } | null>(null);
-
+  }, [authenticated, authRequired, registerPersistLang, setSettings]);
   const readerMainRef = useRef<HTMLElement | null>(null);
   const isRestoringScrollRef = useRef(false);
   const explicitJumpTargetRef = useRef<{ docId: string; paragraphId: string } | null>(null);
@@ -306,29 +376,8 @@ function AppWorkspace({
     docTitle: activeDoc?.title,
     docAuthor: activeDoc?.authors,
   });
-  const [navHistory, setNavHistory] = useState<Array<{ view: MainViewId; docId: string | null }>>([
-    { view: 'home', docId: null },
-  ]);
-  const [navIndex, setNavIndex] = useState(0);
   const isReplayingNavRef = useRef(false);
-  const [glossPresetMode, setGlossPresetMode] = useState<'tangut' | 'other' | undefined>(undefined);
-  const [glossPrefillText, setGlossPrefillText] = useState<string>('');
-  const [glossingParaIds, setGlossingParaIds] = useState<Record<string, boolean>>({});
-  const [notesHubCounts, setNotesHubCounts] = useState({ total: 0, standalone: 0 });
-  const [activeParagraphId, setActiveParagraphId] = useState<string | null>(null);
   const userClosedFootnotesRef = useRef(false);
-  const [formattingHmst, setFormattingHmst] = useState(false);
-  const [optimizingLayout, setOptimizingLayout] = useState(false);
-  const [layoutOptimizeToast, setLayoutOptimizeToast] = useState('');
-  const [copiedCitation, setCopiedCitation] = useState(false);
-  const [showPhoneticOverlay, setShowPhoneticOverlay] = useState(true);
-  const [editingHeaderTitle, setEditingHeaderTitle] = useState(false);
-  const [headerTitleDraft, setHeaderTitleDraft] = useState('');
-  const [detectedGDrivePath, setDetectedGDrivePath] = useState<string | null>(null);
-  const [dismissedGDriveBanner, setDismissedGDriveBanner] = useState(false);
-  const [autoBindingGDrive, setAutoBindingGDrive] = useState(false);
-
-  const [searchQuery, setSearchQuery] = useState('');
 
   const openReaderSearch = useCallback(
     (initialQuery = '', scope: 'all' | 'metadata' | 'fulltext' = 'all') => {
@@ -379,34 +428,8 @@ function AppWorkspace({
     },
     [leftPaneWidth, rightPaneWidth, setLeftPaneWidth, setResizingPane, setRightPaneWidth],
   );
-  const [filter, setFilter] = useState<ParagraphFilter>('all');
-
-  const [droppedFile, setDroppedFile] = useState<File | null>(null);
-  const [droppedConverterFile, setDroppedConverterFile] = useState<File | null>(null);
   const activeDocIdRef = useRef<string | null>(null);
   const translatingRef = useRef(false);
-
-  // Floating selection quick-ask popover
-  const [selectionPopover, setSelectionPopover] = useState<{
-    paragraphId: string;
-    text: string;
-    x: number;
-    y: number;
-  } | null>(null);
-
-  const [pendingTutorReq, setPendingTutorReq] = useState<{
-    mode: TutorMode;
-    selectedText?: string;
-    autoPrompt?: string;
-    nonce: number;
-  } | null>(null);
-
-  // Batch translation state (PDF or Raw Text section continuation)
-  const [translating, setTranslating] = useState(false);
-  const [translateStatus, setTranslateStatus] = useState('');
-  const [translatePreview, setTranslatePreview] = useState('');
-  const [translateError, setTranslateError] = useState('');
-  const translateAbortRef = useRef<AbortController | null>(null);
 
   // Record view & document transitions into Back/Forward navigation history
   useEffect(() => {
@@ -442,7 +465,7 @@ function AppWorkspace({
         }
       }
     },
-    [setMainView],
+    [setActiveDoc, setMainView, setNotes],
   );
 
   const canGoBack = navIndex > 0;
@@ -453,14 +476,14 @@ function AppWorkspace({
     const nextIdx = navIndex - 1;
     setNavIndex(nextIdx);
     void applyNavSnapshot(navHistory[nextIdx]);
-  }, [applyNavSnapshot, navHistory, navIndex]);
+  }, [applyNavSnapshot, navHistory, navIndex, setNavIndex]);
 
   const handleNavForward = useCallback(() => {
     if (navIndex >= navHistory.length - 1) return;
     const nextIdx = navIndex + 1;
     setNavIndex(nextIdx);
     void applyNavSnapshot(navHistory[nextIdx]);
-  }, [applyNavSnapshot, navHistory, navIndex]);
+  }, [applyNavSnapshot, navHistory, navIndex, setNavIndex]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -491,7 +514,7 @@ function AppWorkspace({
     } catch {
       // ignore
     }
-  }, []);
+  }, [setNotesHubCounts]);
 
   const loadLibrary = useCallback(
     async (selectDocId?: string, options?: { deferActiveDoc?: boolean }) => {
@@ -543,7 +566,17 @@ function AppWorkspace({
         setCurrentVisibleParaId(null);
       }
     },
-    [refreshNotesCounts],
+    [
+      refreshNotesCounts,
+      setActiveDoc,
+      setActiveParagraphId,
+      setCurrentVisibleParaId,
+      setDocuments,
+      setFolders,
+      setNotes,
+      setStyleGuide,
+      setTags,
+    ],
   );
 
   // Lazy-load the last opened document only when entering the Reader view
@@ -580,7 +613,15 @@ function AppWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [mainView, activeDoc, documents]);
+  }, [
+    mainView,
+    activeDoc,
+    documents,
+    setActiveDoc,
+    setActiveParagraphId,
+    setCurrentVisibleParaId,
+    setNotes,
+  ]);
 
   useEffect(() => {
     void (async () => {
@@ -607,7 +648,7 @@ function AppWorkspace({
       const [loadedSettings] = await Promise.all([settingsPromise, libPromise]);
       if (loadedSettings) setSettings(loadedSettings);
     })();
-  }, [loadLibrary]);
+  }, [loadLibrary, setAuthChecking, setAuthRequired, setAuthenticated, setSettings]);
 
   const handleLoginSuccess = async () => {
     setAuthenticated(true);
@@ -700,7 +741,7 @@ function AppWorkspace({
         flushReadingProgress(false);
       }, 1200);
     },
-    [flushReadingProgress],
+    [flushReadingProgress, setDocuments],
   );
 
   const handleReaderScroll = useCallback(() => {
@@ -736,7 +777,7 @@ function AppWorkspace({
       const scrollRatio = maxScroll > 0 ? Math.min(1, Math.max(0, container.scrollTop / maxScroll)) : 0;
       recordReadingPosition(activeDoc.id, pid, Number.isFinite(pidx) ? pidx : 0, scrollRatio);
     });
-  }, [activeDoc, mainView, recordReadingPosition]);
+  }, [activeDoc, mainView, recordReadingPosition, setCurrentVisibleParaId]);
 
   // Restore last reading position whenever opening a document or returning to Reader view
   useEffect(() => {
@@ -810,7 +851,7 @@ function AppWorkspace({
       outlineRetryIntervalRef.current = null;
     }
     setRetryCountdownSec(null);
-  }, []);
+  }, [setRetryCountdownSec]);
 
   const handleCancelAutoRetry = useCallback(() => {
     clearOutlineRetryTimer();
@@ -885,6 +926,10 @@ function AppWorkspace({
       activeDoc?.id,
       clearOutlineRetryTimer,
       generatingOutline,
+      setActiveDoc,
+      setGeneratingOutline,
+      setOutlineError,
+      setRetryCountdownSec,
       settings.hasApiKey,
       settings.translationModel,
     ],
@@ -911,7 +956,7 @@ function AppWorkspace({
         setActiveDoc(res.document);
       }
     },
-    [activeDoc, clearOutlineRetryTimer],
+    [activeDoc, clearOutlineRetryTimer, setActiveDoc, setOutlineError],
   );
 
   // Opportunistic auto-retry when network reconnects or user returns to tab after a failed outline
@@ -993,14 +1038,14 @@ function AppWorkspace({
 
   const handleClearSelectionPopover = useCallback(() => {
     setSelectionPopover(null);
-  }, []);
+  }, [setSelectionPopover]);
 
   const handleDropForImport = useCallback(
     (file: File) => {
       setDroppedFile(file);
       setImportOpen(true);
     },
-    [setImportOpen],
+    [setDroppedFile, setImportOpen],
   );
 
   const { windowDragActive, setWindowDragActive } = useGlobalFileDrop({
@@ -1011,10 +1056,13 @@ function AppWorkspace({
     onDropForImport: handleDropForImport,
   });
 
-  const handleActiveDocRefreshed = useCallback((doc: DocumentRecord, loadedNotes: NotesMap) => {
-    setActiveDoc(doc);
-    setNotes(loadedNotes);
-  }, []);
+  const handleActiveDocRefreshed = useCallback(
+    (doc: DocumentRecord, loadedNotes: NotesMap) => {
+      setActiveDoc(doc);
+      setNotes(loadedNotes);
+    },
+    [setActiveDoc, setNotes],
+  );
 
   const { syncRevision, setSyncRevision, syncState, setSyncState } = useRealtimeSync({
     enabled: authenticated && !authChecking,
@@ -1056,14 +1104,14 @@ function AppWorkspace({
       clearInterval(timer);
       window.removeEventListener('focus', onFocus);
     };
-  }, [authenticated, authChecking]);
+  }, [authenticated, authChecking, setDetectedGDrivePath, setDocuments]);
 
   // Dismiss selection popover on click outside or scroll
   useEffect(() => {
     const clear = () => setSelectionPopover(null);
     window.addEventListener('scroll', clear, true);
     return () => window.removeEventListener('scroll', clear, true);
-  }, []);
+  }, [setSelectionPopover]);
 
   const handleSelectDocument = async (id: string) => {
     flushReadingProgress(false);
@@ -1187,105 +1235,18 @@ function AppWorkspace({
     window.getSelection()?.removeAllRanges();
   };
 
-  const runNextBatchTranslation = useCallback(
-    async (targetDoc: DocumentRecord, translateAll = true) => {
-      if (translating) return;
-      setTranslating(true);
-      setTranslateError('');
-      setTranslatePreview('');
-      setTranslateStatus('正在連線 Gemini 啟動全文自動分批轉譯…');
-
-      const controller = new AbortController();
-      translateAbortRef.current = controller;
-
-      let currentDoc = targetDoc;
-
-      try {
-        while (true) {
-          const endpoint =
-            currentDoc.originType === 'pdf'
-              ? `/api/documents/${encodeURIComponent(currentDoc.id)}/translate-pdf-batch`
-              : `/api/documents/${encodeURIComponent(currentDoc.id)}/translate-text-batch`;
-
-          let updatedDoc: DocumentRecord | null = null;
-          let streamErr = '';
-
-          await streamSsePost(
-            endpoint,
-            { model: settings.translationModel || 'gemini-4-neon' },
-            {
-              signal: controller.signal,
-              onEvent: (eventName, data) => {
-                const payload = data as Record<string, unknown>;
-                if (eventName === 'status' && typeof payload.message === 'string') {
-                  setTranslateStatus(payload.message);
-                } else if (eventName === 'delta' && typeof payload.text === 'string') {
-                  setTranslatePreview((prev) => prev + payload.text);
-                } else if (eventName === 'done' && payload.document) {
-                  updatedDoc = payload.document as DocumentRecord;
-                  if (activeDocIdRef.current === updatedDoc.id) {
-                    setActiveDoc(updatedDoc);
-                    setActiveParagraphId((prev) => prev || updatedDoc?.paragraphs[0]?.id || null);
-                  }
-                  void fetchDocuments().then(setDocuments);
-                } else if (eventName === 'error' && typeof payload.error === 'string') {
-                  streamErr = payload.error;
-                  setTranslateError(payload.error);
-                }
-              },
-            },
-          );
-
-          if (streamErr || !updatedDoc || !translateAll || controller.signal.aborted) {
-            break;
-          }
-
-          currentDoc = updatedDoc as DocumentRecord;
-
-          // Automatically continue internally for BOTH PDFs (every 5 pages) and Word/Text/URL sections!
-          if (currentDoc.originType === 'pdf') {
-            const pdf = currentDoc.pdfInfo;
-            if (!pdf || pdf.translatedUntilPage >= pdf.totalPages) {
-              break;
-            }
-            const nextStart = pdf.translatedUntilPage + 1;
-            const nextEnd = Math.min(pdf.translatedUntilPage + (pdf.pagesPerBatch || 5), pdf.totalPages);
-            setTranslatePreview('');
-            setTranslateStatus(
-              `已完成至第 ${pdf.translatedUntilPage} / ${pdf.totalPages} 頁，自動接續翻譯第 ${nextStart}–${nextEnd} 頁…`,
-            );
-            await new Promise((r) => setTimeout(r, 350));
-            if (controller.signal.aborted) break;
-            continue;
-          }
-
-          const remainingText =
-            currentDoc.textQueue?.remainingSections?.length ??
-            currentDoc.textQueue?.remainingCount ??
-            0;
-          if (currentDoc.originType !== 'text' || remainingText <= 0) {
-            break;
-          }
-          setTranslatePreview('');
-          setTranslateStatus(
-            `已完成 ${currentDoc.textQueue?.translatedSections || 0} / ${currentDoc.textQueue?.totalSections || 0} 節，自動接續下一節…`,
-          );
-          await new Promise((r) => setTimeout(r, 350));
-          if (controller.signal.aborted) break;
-        }
-      } catch (err) {
-        if ((err as Error).name !== 'AbortError') {
-          setTranslateError(err instanceof Error ? err.message : '自動分批翻譯過程發生錯誤，已保存先前譯完的頁面。');
-        }
-      } finally {
-        translateAbortRef.current = null;
-        setTranslating(false);
-        setTranslateStatus('');
-        setTranslatePreview('');
-      }
-    },
-    [translating, settings.translationModel],
-  );
+  const { runNextBatchTranslation, abortTranslation } = useBatchTranslation({
+    translating,
+    translationModel: settings.translationModel,
+    activeDocIdRef,
+    setActiveDoc,
+    setActiveParagraphId,
+    setDocuments,
+    setTranslating,
+    setTranslateStatus,
+    setTranslatePreview,
+    setTranslateError,
+  });
 
   const handleDocumentImported = async (
     doc: DocumentRecord,
@@ -2512,7 +2473,7 @@ function AppWorkspace({
                 hasRemainingPdf={hasRemainingPdf}
                 hasRemainingText={hasRemainingText}
                 remainingTextSections={remainingTextSections}
-                onAbortTranslation={() => translateAbortRef.current?.abort()}
+                onAbortTranslation={abortTranslation}
                 onOpenSettings={() => setSettingsOpen(true)}
                 onResumeTranslation={() => void runNextBatchTranslation(activeDoc, true)}
               />
