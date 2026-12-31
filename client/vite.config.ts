@@ -30,6 +30,36 @@ const SHARED_WEBDATA_ENTRIES = [
   'vyutpatti-shapes',
 ];
 
+const STATIC_ONLY_WEBDATA_ENTRIES = [
+  'han_index.json',
+  'dict_shards',
+  'pregloss_shards',
+  'suijin_ancient_book.json',
+  'leilin_ancient_book.json',
+  'ezang15_ancient_book.json',
+  'juyongguan_corpus.json',
+  'reader_ma_2025.json',
+  'tangut_radicals.json',
+  'tangut_catalog_extra.json.gz',
+  'tangut_words.json',
+  'tinbreaker_corpus.json',
+];
+
+const STATIC_ROOT_ASSETS = [
+  '.nojekyll',
+  'favicon.ico',
+  'favicon-32x32.png',
+  'favicon-192x192.png',
+  'apple-touch-icon.png',
+  'og-cover.jpg',
+  'manuscript-bg.jpg',
+  'robots.txt',
+  'sitemap.xml',
+  'manifest.webmanifest',
+  'ancient-books',
+  'screenshots',
+];
+
 const SHARED_FONT_ENTRIES = [
   'CharisSIL-Italic.woff2',
   'CharisSIL-Regular.woff2',
@@ -104,9 +134,25 @@ function sharedDocsAssetsPlugin(outDirName: string): Plugin {
         }
       };
 
-      copySubset(SHARED_WEBDATA_SRC, 'webdata', SHARED_WEBDATA_ENTRIES);
+      copySubset(
+        SHARED_WEBDATA_SRC,
+        'webdata',
+        outDirName === 'dist-static'
+          ? [...SHARED_WEBDATA_ENTRIES, ...STATIC_ONLY_WEBDATA_ENTRIES]
+          : SHARED_WEBDATA_ENTRIES,
+      );
       copySubset(SHARED_FONTS_SRC, 'fonts', SHARED_FONT_ENTRIES);
       copySubset(SHARED_WASM_SRC, 'wasm', SHARED_WASM_ENTRIES);
+      if (outDirName === 'dist-static') {
+        const dstRoot = path.resolve(__dirname, outDirName);
+        for (const entry of STATIC_ROOT_ASSETS) {
+          const src = path.join(DOCS_DIR, entry);
+          const dst = path.join(dstRoot, entry);
+          if (fs.existsSync(src)) {
+            fs.cpSync(src, dst, { recursive: true, force: true });
+          }
+        }
+      }
     },
   };
 }

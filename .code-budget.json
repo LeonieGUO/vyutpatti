@@ -1,8 +1,4 @@
 {
-  "client/src/App.tsx": {
-    "lines": 3056,
-    "useStates": 43
-  },
   "client/src/api/documentsAndNotes.ts": {
     "lines": 616,
     "useStates": 0
@@ -19,6 +15,10 @@
     "lines": 490,
     "useStates": 0
   },
+  "client/src/App.tsx": {
+    "lines": 3056,
+    "useStates": 43
+  },
   "client/src/components/ActiveReviewQueuePanel.tsx": {
     "lines": 443,
     "useStates": 8
@@ -34,6 +34,18 @@
   "client/src/components/AncientBookVerticalViewer.tsx": {
     "lines": 633,
     "useStates": 2
+  },
+  "client/src/components/app/ReaderDocumentHeader.tsx": {
+    "lines": 542,
+    "useStates": 0
+  },
+  "client/src/components/collation/CollationCatalogDirectory.tsx": {
+    "lines": 428,
+    "useStates": 0
+  },
+  "client/src/components/collation/CollationTexExportModal.tsx": {
+    "lines": 535,
+    "useStates": 0
   },
   "client/src/components/DependencyTreeSvg.tsx": {
     "lines": 695,
@@ -74,6 +86,18 @@
   "client/src/components/KnowledgeBaseView.tsx": {
     "lines": 1076,
     "useStates": 21
+  },
+  "client/src/components/lexicon/DictExampleItem.tsx": {
+    "lines": 346,
+    "useStates": 7
+  },
+  "client/src/components/lexicon/HanDictEntryCard.tsx": {
+    "lines": 481,
+    "useStates": 2
+  },
+  "client/src/components/lexicon/LexiconOutlineSidebar.tsx": {
+    "lines": 472,
+    "useStates": 0
   },
   "client/src/components/LibraryContextMeter.tsx": {
     "lines": 367,
@@ -198,30 +222,6 @@
   "client/src/components/ZeroTokenBridgeModal.tsx": {
     "lines": 1102,
     "useStates": 30
-  },
-  "client/src/components/app/ReaderDocumentHeader.tsx": {
-    "lines": 542,
-    "useStates": 0
-  },
-  "client/src/components/collation/CollationCatalogDirectory.tsx": {
-    "lines": 428,
-    "useStates": 0
-  },
-  "client/src/components/collation/CollationTexExportModal.tsx": {
-    "lines": 535,
-    "useStates": 0
-  },
-  "client/src/components/lexicon/DictExampleItem.tsx": {
-    "lines": 346,
-    "useStates": 7
-  },
-  "client/src/components/lexicon/HanDictEntryCard.tsx": {
-    "lines": 481,
-    "useStates": 2
-  },
-  "client/src/components/lexicon/LexiconOutlineSidebar.tsx": {
-    "lines": 472,
-    "useStates": 0
   },
   "client/src/types.ts": {
     "lines": 1819,
@@ -421,10 +421,6 @@
   },
   "shared/tangutSynthCore.ts": {
     "lines": 1866,
-    "useStates": 0
-  },
-  "shared/tangutSynthDocsEntry.ts": {
-    "lines": 554,
     "useStates": 0
   }
 }

@@ -1,9 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   Archive,
+  BookMarked,
   BookOpen,
+  BookOpenText,
   GitBranch,
   Grid3X3,
+  Home,
   Keyboard,
   Loader2,
   PenTool,
@@ -19,7 +22,11 @@ import {
   type TangutBuddhistStore,
 } from '../utils/tangutBuddhistLexicon';
 import { loadTangutVerbDict, type TangutVerbStore } from '../utils/tangutVerbDict';
+import { StaticOverviewPanel, type StaticTabId } from './StaticOverviewPanel';
 
+const StaticShardedDictPanel = lazy(() =>
+  import('./StaticShardedDictPanel').then((m) => ({ default: m.StaticShardedDictPanel })),
+);
 const TangutBuddhistLexiconPanel = lazy(() =>
   import('../components/TangutBuddhistLexiconPanel').then((m) => ({
     default: m.TangutBuddhistLexiconPanel,
@@ -34,6 +41,12 @@ const TangutWenhaiPanel = lazy(() =>
   import('../components/TangutWenhaiPanel').then((m) => ({
     default: m.TangutWenhaiPanel,
   })),
+);
+const StaticClassicsPanel = lazy(() =>
+  import('./StaticClassicsPanel').then((m) => ({ default: m.StaticClassicsPanel })),
+);
+const StaticReaderDemoPanel = lazy(() =>
+  import('./StaticReaderDemoPanel').then((m) => ({ default: m.StaticReaderDemoPanel })),
 );
 const TangutHandwritingPanel = lazy(() =>
   import('../components/TangutHandwritingPanel').then((m) => ({
@@ -60,21 +73,37 @@ const StaticCatalogPanel = lazy(() =>
   import('./StaticCatalogPanel').then((m) => ({ default: m.StaticCatalogPanel })),
 );
 
-type StaticTabId =
-  | 'buddhist'
-  | 'verbs'
-  | 'wenhai'
-  | 'draw'
-  | 'chains'
-  | 'rhymes'
-  | 'ime'
-  | 'converter'
-  | 'catalog';
+const VALID_TABS = new Set<StaticTabId>([
+  'overview',
+  'dict',
+  'buddhist',
+  'verbs',
+  'wenhai',
+  'classics',
+  'reader',
+  'ime',
+  'converter',
+  'catalog',
+  'draw',
+  'chains',
+  'rhymes',
+]);
+
+function readInitialTab(): StaticTabId {
+  if (typeof window === 'undefined') return 'overview';
+  const raw = new URLSearchParams(window.location.search).get('tab') as StaticTabId | null;
+  return raw && VALID_TABS.has(raw) ? raw : 'overview';
+}
+
+function readInitialQuery(): string {
+  if (typeof window === 'undefined') return '';
+  return new URLSearchParams(window.location.search).get('q') || '';
+}
 
 function StaticWorkbenchShell() {
   const { t } = useI18n();
-  const [tab, setTab] = useState<StaticTabId>('buddhist');
-  const [query, setQuery] = useState('');
+  const [tab, setTab] = useState<StaticTabId>(readInitialTab);
+  const [query, setQuery] = useState(readInitialQuery);
   const [buddhistStore, setBuddhistStore] = useState<TangutBuddhistStore | null>(null);
   const [verbStore, setVerbStore] = useState<TangutVerbStore | null>(null);
 
@@ -95,35 +124,24 @@ function StaticWorkbenchShell() {
   }, [tab, buddhistStore, verbStore]);
 
   const tabs: Array<{ id: StaticTabId; zh: string; en: string; icon: typeof BookOpen }> = [
-    {
-      id: 'buddhist',
-      zh: `佛教詞彙庫 (${PROJECT_STATS.counts.buddhistEntries})`,
-      en: `Buddhist (${PROJECT_STATS.counts.buddhistEntries})`,
-      icon: BookOpen,
-    },
-    {
-      id: 'verbs',
-      zh: `動詞檢索 (${PROJECT_STATS.counts.verbEntries})`,
-      en: `Verbinator (${PROJECT_STATS.counts.verbEntries})`,
-      icon: Sparkles,
-    },
-    {
-      id: 'wenhai',
-      zh: `文海 (${PROJECT_STATS.counts.wenhaiEntries})`,
-      en: `Wenhai (${PROJECT_STATS.counts.wenhaiEntries})`,
-      icon: ScrollText,
-    },
+    { id: 'overview', zh: '總覽', en: 'Overview', icon: Home },
+    { id: 'dict', zh: '綜合詞典', en: 'Lexicon', icon: BookOpen },
+    { id: 'buddhist', zh: `佛教詞彙庫 (${PROJECT_STATS.counts.buddhistEntries})`, en: `Buddhist (${PROJECT_STATS.counts.buddhistEntries})`, icon: BookOpen },
+    { id: 'verbs', zh: `動詞 (${PROJECT_STATS.counts.verbEntries})`, en: `Verbs (${PROJECT_STATS.counts.verbEntries})`, icon: Sparkles },
+    { id: 'wenhai', zh: '文海', en: 'Wenhai', icon: ScrollText },
+    { id: 'classics', zh: '古籍與居庸關', en: 'Classics', icon: BookMarked },
+    { id: 'reader', zh: '雙語示範', en: 'Reader', icon: BookOpenText },
     { id: 'ime', zh: '輸入法', en: 'IME', icon: Keyboard },
-    { id: 'converter', zh: '字體轉碼', en: 'Converter', icon: Type },
-    { id: 'catalog', zh: '文獻目錄', en: 'Catalog', icon: Archive },
-    { id: 'draw', zh: '手寫查字', en: 'Handwriting', icon: PenTool },
-    { id: 'chains', zh: '反切鏈', en: 'Fanqie Chains', icon: GitBranch },
-    { id: 'rhymes', zh: '韻圖', en: 'Rhyme Chart', icon: Grid3X3 },
+    { id: 'converter', zh: '轉碼', en: 'Converter', icon: Type },
+    { id: 'catalog', zh: '目錄', en: 'Catalog', icon: Archive },
+    { id: 'draw', zh: '手寫', en: 'Draw', icon: PenTool },
+    { id: 'chains', zh: '反切鏈', en: 'Chains', icon: GitBranch },
+    { id: 'rhymes', zh: '韻圖', en: 'Rhymes', icon: Grid3X3 },
   ];
 
   const handleJump = (q: string) => {
     setQuery(q);
-    setTab('buddhist');
+    setTab('dict');
   };
 
   return (
@@ -136,9 +154,14 @@ function StaticWorkbenchShell() {
         style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-hairline)' }}
       >
         <div className="flex items-center gap-2.5">
-          <span className="font-semibold tracking-tight text-sm" style={{ color: 'var(--accent)' }}>
-            Vyutpatti · React Static Workbench
-          </span>
+          <button
+            type="button"
+            onClick={() => setTab('overview')}
+            className="font-semibold tracking-tight text-sm cursor-pointer bg-transparent border-0 p-0"
+            style={{ color: 'var(--accent)' }}
+          >
+            Vyutpatti · Tangut Philology Workbench
+          </button>
           <span
             className="px-2 py-0.5 rounded-full text-[10.5px] font-mono"
             style={{
@@ -146,10 +169,10 @@ function StaticWorkbenchShell() {
               color: 'var(--status-verified-fg)',
             }}
           >
-            v{PROJECT_STATS.appVersion} · Zero-Backend
+            v{PROJECT_STATS.appVersion}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1">
           {tabs.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -159,7 +182,7 @@ function StaticWorkbenchShell() {
                 type="button"
                 data-static-tab={item.id}
                 onClick={() => setTab(item.id)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs cursor-pointer transition"
+                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs cursor-pointer transition"
                 style={{
                   backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
                   color: active ? 'var(--accent)' : 'var(--text-secondary)',
@@ -187,6 +210,10 @@ function StaticWorkbenchShell() {
             </div>
           }
         >
+          {tab === 'overview' && (
+            <StaticOverviewPanel onOpenTab={setTab} onQuickSearch={handleJump} />
+          )}
+          {tab === 'dict' && <StaticShardedDictPanel initialQuery={query} />}
           {tab === 'buddhist' && (
             <TangutBuddhistLexiconPanel
               store={buddhistStore}
@@ -206,6 +233,8 @@ function StaticWorkbenchShell() {
           {tab === 'wenhai' && (
             <TangutWenhaiPanel externalQuery={query} onJumpToLexicon={handleJump} />
           )}
+          {tab === 'classics' && <StaticClassicsPanel />}
+          {tab === 'reader' && <StaticReaderDemoPanel />}
           {tab === 'ime' && <StaticImePanel onSelectChar={handleJump} />}
           {tab === 'converter' && <StaticConverterPanel />}
           {tab === 'catalog' && <StaticCatalogPanel />}

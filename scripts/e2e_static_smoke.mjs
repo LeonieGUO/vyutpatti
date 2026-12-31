@@ -192,7 +192,31 @@ async function main() {
     });
     const st = JSON.parse(bodyCheck.result?.value || '{}');
 
-    // Click through Converter & Catalog tabs to verify subpath JSON fetching
+    // Click through General Dict, Classics, Reader Demo, Converter & Catalog tabs to verify subpath JSON fetching
+    await cdp.send('Runtime.evaluate', {
+      expression: `document.querySelector('[data-static-tab="dict"]')?.click();`,
+    });
+    await new Promise((r) => setTimeout(r, 1200));
+    const dictCheck = await cdp.send('Runtime.evaluate', {
+      expression: `document.body.innerText.includes('韓小忙') || document.body.innerText.includes('Han Xiaomang')`,
+      returnByValue: true,
+    });
+    await cdp.send('Runtime.evaluate', {
+      expression: `document.querySelector('[data-static-tab="classics"]')?.click();`,
+    });
+    await new Promise((r) => setTimeout(r, 900));
+    const classicsCheck = await cdp.send('Runtime.evaluate', {
+      expression: `document.body.innerText.includes('碎金') || document.body.innerText.includes('Suijin')`,
+      returnByValue: true,
+    });
+    await cdp.send('Runtime.evaluate', {
+      expression: `document.querySelector('[data-static-tab="reader"]')?.click();`,
+    });
+    await new Promise((r) => setTimeout(r, 900));
+    const readerCheck = await cdp.send('Runtime.evaluate', {
+      expression: `document.body.innerText.includes('Atiśa') || document.body.innerText.includes('2025')`,
+      returnByValue: true,
+    });
     await cdp.send('Runtime.evaluate', {
       expression: `document.querySelector('[data-static-tab="converter"]')?.click();`,
     });
@@ -207,8 +231,24 @@ async function main() {
     });
     cdp.close();
 
-    if (!st.hasTitle || !st.hasBuddhist || st.textLen < 200 || !catCheck.result?.value) {
-      throw new Error(`Static React workbench failed to hydrate under ${MOUNT_PREFIX}: ${JSON.stringify({ ...st, catalogOk: catCheck.result?.value })}`);
+    if (
+      !st.hasTitle ||
+      !st.hasBuddhist ||
+      st.textLen < 200 ||
+      !dictCheck.result?.value ||
+      !classicsCheck.result?.value ||
+      !readerCheck.result?.value ||
+      !catCheck.result?.value
+    ) {
+      throw new Error(
+        `Static React workbench failed to hydrate under ${MOUNT_PREFIX}: ${JSON.stringify({
+          ...st,
+          dictOk: dictCheck.result?.value,
+          classicsOk: classicsCheck.result?.value,
+          readerOk: readerCheck.result?.value,
+          catalogOk: catCheck.result?.value,
+        })}`,
+      );
     }
     if (failed404s.length > 0) {
       throw new Error(`Subpath 404s detected (likely root-anchored /webdata or /fonts URLs): ${failed404s.join(', ')}`);
