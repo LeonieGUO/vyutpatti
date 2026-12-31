@@ -1,42 +1,27 @@
 import { useState, type FormEvent } from 'react';
-import {
-  Archive,
-  ArrowUpRight,
-  BookMarked,
-  BookOpen,
-  BookOpenText,
-  GitBranch,
-  Grid3X3,
-  Keyboard,
-  PenTool,
-  ScrollText,
-  Search,
-  Sparkles,
-  Type,
-} from 'lucide-react';
+import { Archive, ArrowUpRight, BookMarked, BookOpen, BookOpenText, ExternalLink, GitBranch, Grid3X3, Keyboard, PenTool, ScrollText, Search, Sparkles, Type } from 'lucide-react';
 import { PROJECT_STATS } from '../generated/projectStats';
 import { useI18n } from '../i18n';
+import type { LexiconModeId } from './StaticLexiconWorkspace';
 
-export type StaticTabId =
-  | 'overview'
-  | 'dict'
-  | 'buddhist'
-  | 'verbs'
-  | 'wenhai'
-  | 'classics'
-  | 'reader'
-  | 'ime'
-  | 'converter'
-  | 'catalog'
-  | 'draw'
-  | 'chains'
-  | 'rhymes';
+export type StaticTabId = 'overview' | 'dict' | 'classics' | 'catalog' | 'ime' | 'converter' | 'reader' | 'collation';
+
+const FRIENDLY_LINKS = [
+  { label: 'BabelStone (Andrew West)', url: 'https://www.babelstone.co.uk/Tangut/' },
+  { label: 'CCAMC 西夏文電子檢索', url: 'https://ccamc.co/tangut.php' },
+  { label: '嚴實 Polyhedron 西夏音系', url: 'https://github.com/tupa/tangut' },
+  { label: 'FlagRain Tangut-dictionary', url: 'https://github.com/FlagRain/Tangut-dictionary' },
+  { label: 'tinbreaker Tangut Corpus', url: 'https://github.com/tinbreaker/tangut' },
+  { label: 'mkpoli 數位文海', url: 'https://tangut.mkpoli.com/' },
+];
 
 export function StaticOverviewPanel({
   onOpenTab,
+  onOpenLexMode,
   onQuickSearch,
 }: {
   onOpenTab: (tab: StaticTabId) => void;
+  onOpenLexMode: (mode: LexiconModeId) => void;
   onQuickSearch: (query: string) => void;
 }) {
   const { t } = useI18n();
@@ -53,130 +38,87 @@ export function StaticOverviewPanel({
     PROJECT_STATS.counts.buddhistEntries +
     PROJECT_STATS.counts.verbEntries;
 
-  // Tier 1: 2x2 Obsidian Workspace Cards (matching Desktop HomePortalView design)
+  // Tier 1: Exact 2x2 Obsidian Workspace Cards matching Desktop HomePortalView screenshot
   const primaryWorkspaces = [
     {
       id: 'reader' as const,
       title: t('文本閱讀器', 'Bilingual Reader'),
       subtitle: t('論文精讀 · 腳註同步 · 萊比錫標註', 'Ma 2025 JAOS · Synced Footnotes · Leipzig Glosses'),
       description: t(
-        '開放取用西夏學雙語示範論文（Ma 2025 JAOS），內建萊比錫逐詞標註、同步腳註與 HMST 引著規範。',
-        'Open-access Tangut bilingual paper demo (Ma 2025 JAOS) with aligned paragraphs, synced footnotes & inline Leipzig glosses.',
+        '開放取用西夏學雙語示範論文（Ma 2025 JAOS），內建萊比錫逐詞標註、同步腳註與目錄大綱。',
+        'Open-access Tangut bilingual paper demo (Ma 2025 JAOS) with rendered Leipzig glosses, outline & synced footnotes.',
       ),
-      metric: t('171 段雙語 · 94 條腳註', '171 paragraphs · 94 footnotes'),
+      metric: t('171 段雙語 · 94 條腳註 · 38 條標註', '171 paragraphs · 94 footnotes · 38 glosses'),
       badge: t('HMST 體例', 'HMST Style'),
       accentDot: '#e7c98a',
       icon: BookOpenText,
     },
     {
-      id: 'classics' as const,
-      title: t('西夏古籍與語料庫', 'Tangut Classics & Corpus'),
-      subtitle: t('Vertical Classics · Juyongguan · tinbreaker', 'Vertical Classics · Juyongguan · tinbreaker'),
+      id: 'collation' as const,
+      title: t('圖版對校', 'Plate Collation'),
+      subtitle: t('原件圖版 · 豎排對校 · 萊比錫標註', 'Manuscript Plates · Vertical Collation · Leipzig'),
       description: t(
-        '右起豎排筒子頁古籍刻本（《類林》217 葉、《碎金》、《俄藏15》）、〈居庸關〉四語對勘與 tinbreaker 原典語料。',
-        'Right-to-left vertical woodblock spreads (Leilin 217 folios, Suijin, Ezang 15), Juyongguan 4-language parallels & tinbreaker primary texts.',
+        '本機古籍圖版對校三欄工作台（通用寫本與刻本）：高解析原件圖版、逐列豎排原典編校與同步萊比錫標註。',
+        'Local three-pane manuscript/woodblock collation workbench with high-res plates, vertical editing & Leipzig glosses.',
+      ),
+      metric: t('本機圖版直連 · 寫本刻本通用', 'Local desktop workbench · Plates + Vertical'),
+      badge: t('圖版 ＋ 豎排 ＋ 萊比錫', 'Plates + Vertical'),
+      accentDot: '#f59e0b',
+      icon: ScrollText,
+    },
+    {
+      id: 'classics' as const,
+      title: t('西夏語語料庫', 'Tangut Corpus & Classics'),
+      subtitle: 'Vertical Classics · Juyongguan · tinbreaker',
+      description: t(
+        '右起豎排筒子頁古籍刻本（《類林》217 葉、《碎金》、《俄藏15》）、〈居庸關〉264 組四語勘同與高清拓片、tinbreaker 原典語料。',
+        'RTL vertical woodblock spreads (Leilin 217 folios, Suijin, Ezang 15), Juyongguan 264 parallels + CAFA rubbing & tinbreaker corpus.',
       ),
       metric: t(
         `${PROJECT_STATS.counts.leilinEntries.toLocaleString()} 行刻本 · ${PROJECT_STATS.counts.tinbreakerEntries.toLocaleString()} 條原典`,
         `${PROJECT_STATS.counts.leilinEntries.toLocaleString()} lines · ${PROJECT_STATS.counts.tinbreakerEntries.toLocaleString()} primary texts`,
       ),
-      badge: t('豎排 ＋ 萊比錫', 'Woodblock + Leipzig'),
+      badge: t('豎排 ＋ 四語勘同', 'Woodblock + Parallel'),
       accentDot: '#34d399',
       icon: BookMarked,
     },
     {
       id: 'dict' as const,
       title: t('西夏語字詞檢索', 'Tangut Lexicon Lookup'),
-      subtitle: 'Han · Li · 7-Scholar Phonology · Radicals',
+      subtitle: 'Han · Li · Buddhist · Verbinator · Wenhai',
       description: t(
-        '整合韓小忙《西夏文詞典》、李範文《簡明夏漢字典》、七家擬音對照（含嚴實 2026）、742 構件與 38,769 條預標註例句。',
-        'Han Xiaomang & Li Fanwen sharded lookup, 7-scholar phonology (incl. Yan Shi 2026), 742 radicals & 38,769 pre-glossed examples.',
+        '十模態整合韓小忙、李範文、佛教詞彙庫、Verbinator 動詞檢索、七家擬音、742 方位構件、形近字、漢義反查、手寫查字與《文海》韻圖。',
+        '10-mode workspace: Han, Li, Buddhist Lexicon, Verbinator, 7-scholar phonology, 742 radicals, similar glyphs, CN reverse, drawing & Wenhai.',
       ),
-      metric: t(`${totalLexiconEntries.toLocaleString()} 詞條 · 七家擬音`, `${totalLexiconEntries.toLocaleString()} entries · 7-scholar`),
-      badge: t('辭書 ＋ 佛教 ＋ 動詞 ＋ 文海', 'Lexicon + Buddhist + Verbs + Wenhai'),
+      metric: t(
+        `${totalLexiconEntries.toLocaleString()} 詞條 · ${PROJECT_STATS.counts.wordEntries.toLocaleString()} 複詞`,
+        `${totalLexiconEntries.toLocaleString()} entries · ${PROJECT_STATS.counts.wordEntries.toLocaleString()} compounds`,
+      ),
+      badge: t('辭書 ＋ 佛教 ＋ 動詞 ＋ 文海', '10-Mode Lexicon'),
       accentDot: '#60a5fa',
       icon: BookOpen,
     },
-    {
-      id: 'catalog' as const,
-      title: t('存世西夏文獻檢索', 'Extant Tangut Catalogs'),
-      subtitle: t('11 大國際編目 · 館藏號互通', '11 International Catalogs · Shelfmark Concordance'),
-      description: t(
-        '統合張恩輔 2024、戈爾巴切娃—克恰諾夫 1963、西田 1977、克恰諾夫 1999、惠—段 2015 與 BabelStone IOM / EAP140 十一大編目。',
-        'Unified search across 11 major catalogs (Zhang 2024, GK 1963, Nishida 1977, Kyčanov 1999, Hui–Duan 2015 & BabelStone IOM/EAP140).',
-      ),
-      metric: t(
-        `${PROJECT_STATS.counts.catalogTotalEntries.toLocaleString()} 條目錄 · 西里爾↔拉丁互通`,
-        `${PROJECT_STATS.counts.catalogTotalEntries.toLocaleString()} entries · Cyrillic↔Latin`,
-      ),
-      badge: t('11 大編目', '11 Catalogs'),
-      accentDot: '#f472b6',
-      icon: Archive,
-    },
   ];
 
-  // Tier 2: 3x2 Compact Obsidian Philological Tool Cards (matching screenshot)
+  // Tier 2: 3x2 Compact Obsidian Philological Tool Cards
   const specializedTools = [
-    {
-      id: 'buddhist' as const,
-      title: t('西夏語佛教詞彙庫', 'Tangut Buddhist Lexicon'),
-      description: t('夏・漢・梵・藏四語對照佛典術語與漢藏譯風對勘', 'Quadrilingual Tangut–Chinese–Sanskrit–Tibetan Buddhist terms'),
-      meta: t(`${PROJECT_STATS.counts.buddhistEntries.toLocaleString()} 條 · 1,448 藏文 · 809 梵文`, `${PROJECT_STATS.counts.buddhistEntries.toLocaleString()} terms · 1,448 Tib`),
-      accentDot: '#f59e0b',
-      icon: ScrollText,
-    },
-    {
-      id: 'verbs' as const,
-      title: t('西夏語動詞檢索 Verbinator', 'Tangut Verbinator'),
-      description: t('Stem A/B 詞幹交替、意願性、及物性、趨向前綴與格框', 'Stem A/B alternations, volitionality, valency & case frames'),
-      meta: t(`${PROJECT_STATS.counts.verbEntries.toLocaleString()} 動詞 · 14 槽位模板`, `${PROJECT_STATS.counts.verbEntries.toLocaleString()} verbs · 14-slot`),
-      accentDot: '#c084fc',
-      icon: Sparkles,
-    },
-    {
-      id: 'ime' as const,
-      title: t('西夏文在線輸入法', 'Online Tangut IME'),
-      description: t('河崎啓剛西夏倉頡（26 鍵字根盤）、四角、序號與擬音輸入', 'Tangut Cangjie (26-key keyboard), Four-Corner, LFW & GX/GHC'),
-      meta: t(`11,792 倉頡碼 · ${PROJECT_STATS.counts.charEntries.toLocaleString()} 字 · 0 Token`, `11,792 Cangjie · ${PROJECT_STATS.counts.charEntries.toLocaleString()} chars`),
-      accentDot: '#2dd4bf',
-      icon: Keyboard,
-    },
-    {
-      id: 'converter' as const,
-      title: t('西夏語字體轉換器', 'Tangut Font Converter'),
-      description: t('景永時（JYS）、台灣 tangut、新明細黑與 Unicode 無損互轉', 'Lossless JYS, TW tangut, XMXH PUA & Unicode converter'),
-      meta: t('V1.5.1 ＋ 勘誤 · 離線', 'V1.5.1 + Errata · Offline'),
-      accentDot: '#38bdf8',
-      icon: Type,
-    },
-    {
-      id: 'draw' as const,
-      title: t('手寫查字 v2', 'Tangut Handwriting v2'),
-      description: t('64×64 Inverse-NLN ＋ Zhang-Suen 中軸骨架瀏覽器手寫檢索', '64×64 Inverse-NLN + Zhang-Suen WebWorker stroke matching'),
-      meta: t('4 模態模板 · Web Worker', '4 faces + RRF · Offline'),
-      accentDot: '#a78bfa',
-      icon: PenTool,
-    },
-    {
-      id: 'wenhai' as const,
-      title: t('《文海》・反切鏈・韻圖', 'Wenhai · Chains · Rhymes'),
-      description: t('3,070 條刻本影印對位、《數位文海》反切鏈與 105 韻圖', '3,070 Wenhai woodblocks, fanqie chains & 105-rhyme chart'),
-      meta: t(`${PROJECT_STATS.counts.wenhaiEntries.toLocaleString()} 條目 · 105 韻`, `${PROJECT_STATS.counts.wenhaiEntries.toLocaleString()} entries · 105 rhymes`),
-      accentDot: '#fbbf24',
-      icon: Grid3X3,
-    },
+    { id: 'catalog', title: t('存世西夏文獻檢索', 'Extant Tangut Catalogs'), description: t('統合俄日英中十一套西夏文獻目錄，西里爾↔拉丁館藏號互通', '11 international Tangut catalogs with Cyrillic↔Latin shelfmarks'), meta: t(`${PROJECT_STATS.counts.catalogTotalEntries.toLocaleString()} 條目錄`, `${PROJECT_STATS.counts.catalogTotalEntries.toLocaleString()} entries`), accentDot: '#f472b6', icon: Archive, onClick: () => onOpenTab('catalog') },
+    { id: 'ime', title: t('西夏文在線輸入法', 'Online Tangut IME'), description: t('河崎啓剛西夏倉頡（26 鍵字根盤 ＋ 容錯）、四角、序號與擬音', 'Tangut Cangjie (26-key + 1-edit fuzzy), Four-Corner, LFW & readings'), meta: t(`11,792 倉頡碼 · ${PROJECT_STATS.counts.charEntries.toLocaleString()} 字`, `11,792 Cangjie · ${PROJECT_STATS.counts.charEntries.toLocaleString()} chars`), accentDot: '#2dd4bf', icon: Keyboard, onClick: () => onOpenTab('ime') },
+    { id: 'converter', title: t('西夏語字體轉換器', 'Tangut Font Converter'), description: t('景永時（JYS）、台灣 tangut、新明細黑與 Unicode 無損互轉', 'Lossless JYS, TW tangut, XMXH PUA, L08 & Unicode converter'), meta: t('V1.5.1 ＋ 勘誤 · 離線', 'V1.5.1 + Errata · Offline'), accentDot: '#38bdf8', icon: Type, onClick: () => onOpenTab('converter') },
+    { id: 'buddhist', title: t('西夏語佛教詞彙庫', 'Tangut Buddhist Lexicon'), description: t('夏・漢・梵・藏四語對照佛典術語與漢藏譯風對勘', 'Quadrilingual Tangut–Chinese–Sanskrit–Tibetan Buddhist terms'), meta: t(`${PROJECT_STATS.counts.buddhistEntries.toLocaleString()} 條 · 1,448 藏文 · 809 梵文`, `${PROJECT_STATS.counts.buddhistEntries.toLocaleString()} terms · 1,448 Tib`), accentDot: '#f59e0b', icon: ScrollText, onClick: () => onOpenLexMode('buddhist') },
+    { id: 'verbs', title: t('西夏語動詞檢索 Verbinator', 'Tangut Verbinator'), description: t('Stem A/B 詞幹交替、意願性、及物性、趨向前綴與格框', 'Stem A/B alternations, volitionality, valency & case frames'), meta: t(`${PROJECT_STATS.counts.verbEntries.toLocaleString()} 動詞 · 14 槽位模板`, `${PROJECT_STATS.counts.verbEntries.toLocaleString()} verbs · 14-slot`), accentDot: '#c084fc', icon: Sparkles, onClick: () => onOpenLexMode('verbs') },
+    { id: 'draw', title: t('手寫查字 v2 · 文海韻圖', 'Handwriting v2 · Wenhai'), description: t('64×64 Inverse-NLN 手寫查字、3,070 條《文海》刻本與反切鏈', 'WebWorker stroke search, 3,070 Wenhai woodblocks & fanqie chains'), meta: t(`${PROJECT_STATS.counts.wenhaiEntries.toLocaleString()} 條目 · 105 韻`, `${PROJECT_STATS.counts.wenhaiEntries.toLocaleString()} entries · 105 rhymes`), accentDot: '#a78bfa', icon: PenTool, onClick: () => onOpenLexMode('draw') },
   ];
 
   return (
     <div className="space-y-8 py-2">
-      {/* Compact Brand & Quick Lookup Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-1">
         <div className="space-y-0.5">
           <div className="text-[11px] font-mono tracking-wider uppercase" style={{ color: 'var(--accent)' }}>
             Vyutpatti · v{PROJECT_STATS.appVersion}
           </div>
           <p className="text-xs m-0" style={{ color: 'var(--text-secondary)' }}>
-            {t('西夏語數位語文學統一工作台（純瀏覽器零後端線上版）', 'Open-Source Tangut Digital Philology Workbench (Zero-Backend Online Edition)')}
+            {t('西夏語數位語文學統一工作台（純瀏覽器零後端線上版 · 按 ⌘K 快速跳轉）', 'Open-Source Tangut Digital Philology Workbench (Zero-Backend Online Edition · Press ⌘K)')}
           </p>
         </div>
         <form onSubmit={handleSubmit} className="flex items-center gap-2 w-full sm:w-auto">
@@ -187,11 +129,7 @@ export function StaticOverviewPanel({
               onChange={(e) => setQuickQuery(e.target.value)}
               placeholder={t('查西夏字、GX 擬音或漢義（如 𗫂）…', 'Lookup Tangut, GX, or gloss…')}
               className="w-full rounded-xl pl-8 pr-3 py-1.5 text-xs border focus:outline-none"
-              style={{
-                backgroundColor: 'var(--bg-card)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-primary)',
-              }}
+              style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
             />
           </div>
           <button
@@ -244,10 +182,7 @@ export function StaticOverviewPanel({
                         </div>
                       </div>
                     </div>
-                    <ArrowUpRight
-                      className="w-4 h-4 shrink-0 opacity-35 group-hover:opacity-90 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all"
-                      style={{ color: 'var(--accent)' }}
-                    />
+                    <ArrowUpRight className="w-4 h-4 shrink-0 opacity-35 group-hover:opacity-90 transition-all" style={{ color: 'var(--accent)' }} />
                   </div>
                   <p className="text-[12.5px] leading-relaxed m-0" style={{ color: 'var(--text-secondary)' }}>
                     {card.description}
@@ -277,21 +212,21 @@ export function StaticOverviewPanel({
           <div className="flex items-center gap-2 text-[11px]">
             <button
               type="button"
-              onClick={() => onOpenTab('chains')}
+              onClick={() => onOpenLexMode('chains')}
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md cursor-pointer bg-transparent border-0"
               style={{ color: 'var(--text-muted)' }}
             >
               <GitBranch className="w-3 h-3" />
-              <span>{t('反切系聯圖譜', 'Fanqie Chains')}</span>
+              <span>{t('反切系聯', 'Fanqie Chains')}</span>
             </button>
             <button
               type="button"
-              onClick={() => onOpenTab('rhymes')}
+              onClick={() => onOpenLexMode('rhymes')}
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md cursor-pointer bg-transparent border-0"
               style={{ color: 'var(--text-muted)' }}
             >
               <Grid3X3 className="w-3 h-3" />
-              <span>{t('《文海》105 韻圖', 'Rhyme Chart')}</span>
+              <span>{t('105 韻圖', 'Rhyme Chart')}</span>
             </button>
           </div>
         </div>
@@ -302,7 +237,7 @@ export function StaticOverviewPanel({
               <button
                 key={tool.id}
                 type="button"
-                onClick={() => onOpenTab(tool.id)}
+                onClick={tool.onClick}
                 className="group text-left rounded-xl px-4 py-3.5 transition-all duration-150 cursor-pointer flex items-start gap-3"
                 style={{
                   backgroundColor: 'var(--bg-card)',
@@ -336,6 +271,26 @@ export function StaticOverviewPanel({
           })}
         </div>
       </section>
+
+      {/* Friendly Links Footer */}
+      <footer className="pt-4 border-t flex flex-wrap items-center justify-between gap-2 text-[11px]" style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-muted)' }}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="font-medium">{t('西夏學數位友站與開源致謝：', 'Tangut Digital Resources:')}</span>
+          {FRIENDLY_LINKS.map((lk) => (
+            <a
+              key={lk.url}
+              href={lk.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-0.5 no-underline hover:underline"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              <span>{lk.label}</span>
+              <ExternalLink className="w-2.5 h-2.5" />
+            </a>
+          ))}
+        </div>
+      </footer>
     </div>
   );
 }

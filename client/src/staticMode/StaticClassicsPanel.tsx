@@ -13,8 +13,9 @@ import {
   type StaticAncientBookEntry,
   type TinbreakerJson,
 } from './StaticClassicsSubpanels';
+import { StaticJuyongguanParallelList } from './StaticJuyongguanParallel';
 
-type ShelfId = 'leilin' | 'suijin' | 'ezang15' | 'juyongguan' | 'tinbreaker';
+type ShelfId = 'leilin' | 'suijin' | 'ezang15' | 'juyongguan' | 'juyongguan_parallel' | 'tinbreaker';
 
 interface AncientBookJson {
   book: AncientBookEdition & { titleEn?: string; subtitleEn?: string; citationEn?: string };
@@ -55,28 +56,17 @@ function reducer(state: State, action: Action): State {
   switch (action.type) {
     case 'SELECT_SHELF':
       return { ...state, shelf: action.shelf, query: '', tbSource: 'all', limit: 30, folioIndex: 0, selectedColumnId: null, selectedEntryKeys: [], error: null };
-    case 'SET_VIEW':
-      return { ...state, viewMode: action.viewMode };
-    case 'SET_FOLIO':
-      return { ...state, folioIndex: action.index, selectedColumnId: null, selectedEntryKeys: [] };
-    case 'SELECT_COL':
-      return { ...state, selectedColumnId: action.colId, selectedEntryKeys: action.entryKeys };
-    case 'SET_QUERY':
-      return { ...state, query: action.query, limit: 30 };
-    case 'SET_TB_SOURCE':
-      return { ...state, tbSource: action.source, limit: 30 };
-    case 'SHOW_MORE':
-      return { ...state, limit: state.limit + 30 };
-    case 'LOAD_START':
-      return { ...state, loading: true, error: null };
-    case 'BOOK_LOADED':
-      return { ...state, loading: false, books: { ...state.books, [action.id]: action.data } };
-    case 'JYG_LOADED':
-      return { ...state, loading: false, juyongguan: action.data };
-    case 'TB_LOADED':
-      return { ...state, loading: false, tinbreaker: action.data };
-    case 'ERROR':
-      return { ...state, loading: false, error: action.message };
+    case 'SET_VIEW': return { ...state, viewMode: action.viewMode };
+    case 'SET_FOLIO': return { ...state, folioIndex: action.index, selectedColumnId: null, selectedEntryKeys: [] };
+    case 'SELECT_COL': return { ...state, selectedColumnId: action.colId, selectedEntryKeys: action.entryKeys };
+    case 'SET_QUERY': return { ...state, query: action.query, limit: 30 };
+    case 'SET_TB_SOURCE': return { ...state, tbSource: action.source, limit: 30 };
+    case 'SHOW_MORE': return { ...state, limit: state.limit + 30 };
+    case 'LOAD_START': return { ...state, loading: true, error: null };
+    case 'BOOK_LOADED': return { ...state, loading: false, books: { ...state.books, [action.id]: action.data } };
+    case 'JYG_LOADED': return { ...state, loading: false, juyongguan: action.data };
+    case 'TB_LOADED': return { ...state, loading: false, tinbreaker: action.data };
+    case 'ERROR': return { ...state, loading: false, error: action.message };
   }
 }
 
@@ -84,7 +74,8 @@ const SHELF_META: Record<ShelfId, { file: 'leilin_ancient_book.json' | 'suijin_a
   leilin: { file: 'leilin_ancient_book.json', zh: '《類林》刻本 (217 葉)', en: 'Leilin (217 folios)' },
   suijin: { file: 'suijin_ancient_book.json', zh: '《碎金》刻本 (12 葉)', en: 'Suijin (12 folios)' },
   ezang15: { file: 'ezang15_ancient_book.json', zh: '《俄藏15》刻本 (7 葉)', en: 'Ezang 15 (7 folios)' },
-  juyongguan: { file: 'juyongguan_corpus.json', zh: '《居庸關》四語勘同', en: 'Juyongguan Parallel' },
+  juyongguan: { file: 'juyongguan_corpus.json', zh: '《居庸關》萊比錫標註 (26)', en: 'Juyongguan Glosses (26)' },
+  juyongguan_parallel: { file: 'juyongguan_corpus.json', zh: '《居庸關》四語平行對勘 (264)', en: 'Juyongguan 4-Lang Parallel (264)' },
   tinbreaker: { file: 'tinbreaker_corpus.json', zh: `tinbreaker 原典 (${PROJECT_STATS.counts.tinbreakerEntries.toLocaleString()})`, en: `tinbreaker (${PROJECT_STATS.counts.tinbreakerEntries.toLocaleString()})` },
 };
 
@@ -106,12 +97,13 @@ export function StaticClassicsPanel() {
     tinbreaker: null,
   });
 
-  const cachedLoaded =
-    state.shelf === 'juyongguan'
-      ? Boolean(state.juyongguan)
-      : state.shelf === 'tinbreaker'
-        ? Boolean(state.tinbreaker)
-        : Boolean(state.books[state.shelf]);
+  const bookShelf: 'leilin' | 'suijin' | 'ezang15' | null =
+    state.shelf === 'leilin' || state.shelf === 'suijin' || state.shelf === 'ezang15' ? state.shelf : null;
+  const cachedLoaded = bookShelf
+    ? Boolean(state.books[bookShelf])
+    : state.shelf === 'tinbreaker'
+      ? Boolean(state.tinbreaker)
+      : Boolean(state.juyongguan);
 
   useEffect(() => {
     if (cachedLoaded) return;
@@ -124,9 +116,13 @@ export function StaticClassicsPanel() {
       })
       .then((data) => {
         if (!alive) return;
-        if (state.shelf === 'juyongguan') dispatch({ type: 'JYG_LOADED', data: data as JuyongguanJson });
-        else if (state.shelf === 'tinbreaker') dispatch({ type: 'TB_LOADED', data: data as TinbreakerJson });
-        else dispatch({ type: 'BOOK_LOADED', id: state.shelf, data: data as AncientBookJson });
+        if (bookShelf) {
+          dispatch({ type: 'BOOK_LOADED', id: bookShelf, data: data as AncientBookJson });
+        } else if (state.shelf === 'tinbreaker') {
+          dispatch({ type: 'TB_LOADED', data: data as TinbreakerJson });
+        } else {
+          dispatch({ type: 'JYG_LOADED', data: data as JuyongguanJson });
+        }
       })
       .catch((err) => {
         if (alive) dispatch({ type: 'ERROR', message: err instanceof Error ? err.message : String(err) });
@@ -134,9 +130,9 @@ export function StaticClassicsPanel() {
     return () => {
       alive = false;
     };
-  }, [state.shelf, cachedLoaded]);
+  }, [state.shelf, bookShelf, cachedLoaded]);
 
-  const activeBook = state.shelf !== 'juyongguan' && state.shelf !== 'tinbreaker' ? state.books[state.shelf] : null;
+  const activeBook = bookShelf ? state.books[bookShelf] ?? null : null;
   const q = state.query.trim().toLowerCase();
 
   const entryMap = useMemo(() => {
@@ -157,7 +153,9 @@ export function StaticClassicsPanel() {
   const filteredJyg = useMemo(() => {
     if (!state.juyongguan) return [];
     if (!q) return state.juyongguan.gloss;
-    return state.juyongguan.gloss.filter((g) => `${g.ex} ${g.ft} ${g.ftEn || ''} ${(g.p || []).map((p) => p[2]).join(' ')}`.toLowerCase().includes(q));
+    return state.juyongguan.gloss.filter((g) =>
+      `${g.ex} ${g.ft} ${g.ftEn || ''} ${(g.p || []).map((p) => p[2]).join(' ')}`.toLowerCase().includes(q),
+    );
   }, [state.juyongguan, q]);
 
   const filteredTb = useMemo(() => {
@@ -209,9 +207,9 @@ export function StaticClassicsPanel() {
           <input
             value={state.query}
             onChange={(e) => dispatch({ type: 'SET_QUERY', query: e.target.value })}
-            placeholder={t('在當前典籍中檢索西夏原文或譯文…', 'Filter passages by Tangut text or translation…')}
+            placeholder={t('在當前典籍中檢索西夏原文、漢藏譯文或編號…', 'Filter passages by Tangut text, translation, or ID…')}
             className="w-full rounded-xl pl-9 pr-3 py-2 text-sm border focus:outline-none"
-            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}
+            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)', color: 'var(--text-primary)' }}
           />
         </div>
         {activeBook && (
@@ -220,7 +218,10 @@ export function StaticClassicsPanel() {
               type="button"
               onClick={() => dispatch({ type: 'SET_VIEW', viewMode: 'vertical' })}
               className="inline-flex items-center gap-1 px-2.5 py-2 cursor-pointer"
-              style={{ backgroundColor: state.viewMode === 'vertical' ? 'var(--accent-soft)' : 'var(--bg-card)', color: state.viewMode === 'vertical' ? 'var(--accent)' : 'var(--text-secondary)' }}
+              style={{
+                backgroundColor: state.viewMode === 'vertical' ? 'var(--accent-soft)' : 'var(--bg-card)',
+                color: state.viewMode === 'vertical' ? 'var(--accent)' : 'var(--text-secondary)',
+              }}
             >
               <Columns className="w-3.5 h-3.5" />
               <span>{t('古籍豎排', 'Woodblock')}</span>
@@ -229,7 +230,10 @@ export function StaticClassicsPanel() {
               type="button"
               onClick={() => dispatch({ type: 'SET_VIEW', viewMode: 'list' })}
               className="inline-flex items-center gap-1 px-2.5 py-2 cursor-pointer"
-              style={{ backgroundColor: state.viewMode === 'list' ? 'var(--accent-soft)' : 'var(--bg-card)', color: state.viewMode === 'list' ? 'var(--accent)' : 'var(--text-secondary)' }}
+              style={{
+                backgroundColor: state.viewMode === 'list' ? 'var(--accent-soft)' : 'var(--bg-card)',
+                color: state.viewMode === 'list' ? 'var(--accent)' : 'var(--text-secondary)',
+              }}
             >
               <List className="w-3.5 h-3.5" />
               <span>{t('條目列表', 'List')}</span>
@@ -248,6 +252,15 @@ export function StaticClassicsPanel() {
 
       {!state.loading && state.shelf === 'juyongguan' && state.juyongguan && (
         <StaticJuyongguanList doc={state.juyongguan} items={filteredJyg} limit={state.limit} onShowMore={() => dispatch({ type: 'SHOW_MORE' })} />
+      )}
+
+      {!state.loading && state.shelf === 'juyongguan_parallel' && state.juyongguan && (
+        <StaticJuyongguanParallelList
+          units={state.juyongguan.parallel || []}
+          query={state.query}
+          limit={state.limit}
+          onShowMore={() => dispatch({ type: 'SHOW_MORE' })}
+        />
       )}
 
       {!state.loading && state.shelf === 'tinbreaker' && state.tinbreaker && (

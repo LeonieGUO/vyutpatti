@@ -221,15 +221,31 @@ export function StaticCatalogPanel() {
         ))}
       </div>
 
-      <div className="relative">
-        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('輸入館藏號、西里爾編號或題名（如 TK106、Tang. 165、Inv.5522、妙法蓮華經）…', 'Search shelfmark or title (e.g. TK106, Tang. 165, Inv.5522)…')}
-          className="w-full rounded-xl pl-9 pr-3 py-2 text-sm border focus:outline-none"
-          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)', color: 'var(--text-primary)' }}
-        />
+      <div className="space-y-2">
+        <div className="relative">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('輸入館藏號、西里爾編號或題名（如 TK106、Tang. 165、Inv.5522、妙法蓮華經）…', 'Search shelfmark or title (e.g. TK106, Tang. 165, Inv.5522)…')}
+            className="w-full rounded-xl pl-9 pr-3 py-2 text-sm border focus:outline-none"
+            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)', color: 'var(--text-primary)' }}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span style={{ color: 'var(--text-muted)' }}>{t('常用範例：', 'Examples:')}</span>
+          {['TK106', 'Tang. 165', 'Inv.5522', '妙法蓮華經', '金剛經'].map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              onClick={() => setQuery(chip)}
+              className="px-2 py-0.5 rounded-md border cursor-pointer"
+              style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }}
+            >
+              {chip}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="space-y-2">

@@ -1,172 +1,166 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
-import {
-  Archive,
-  BookMarked,
-  BookOpen,
-  BookOpenText,
-  GitBranch,
-  Grid3X3,
-  Home,
-  Keyboard,
-  Loader2,
-  PenTool,
-  ScrollText,
-  Sparkles,
-  Type,
-} from 'lucide-react';
+import { lazy, Suspense, useEffect, useReducer } from 'react';
+import { Archive, ArrowUp, BookMarked, BookOpen, BookOpenText, Command, Home, Keyboard, Loader2, ScrollText, Type } from 'lucide-react';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { PROJECT_STATS } from '../generated/projectStats';
 import { I18nProvider, LanguageSwitcher, useI18n } from '../i18n';
-import {
-  loadTangutBuddhistLexicon,
-  type TangutBuddhistStore,
-} from '../utils/tangutBuddhistLexicon';
-import { loadTangutVerbDict, type TangutVerbStore } from '../utils/tangutVerbDict';
+import { StaticCommandPalette } from './StaticCommandPalette';
+import type { LexiconModeId } from './StaticLexiconWorkspace';
 import { StaticOverviewPanel, type StaticTabId } from './StaticOverviewPanel';
 
-const StaticShardedDictPanel = lazy(() =>
-  import('./StaticShardedDictPanel').then((m) => ({ default: m.StaticShardedDictPanel })),
-);
-const TangutBuddhistLexiconPanel = lazy(() =>
-  import('../components/TangutBuddhistLexiconPanel').then((m) => ({
-    default: m.TangutBuddhistLexiconPanel,
-  })),
-);
-const TangutVerbDictPanel = lazy(() =>
-  import('../components/TangutVerbDictPanel').then((m) => ({
-    default: m.TangutVerbDictPanel,
-  })),
-);
-const TangutWenhaiPanel = lazy(() =>
-  import('../components/TangutWenhaiPanel').then((m) => ({
-    default: m.TangutWenhaiPanel,
-  })),
-);
-const StaticClassicsPanel = lazy(() =>
-  import('./StaticClassicsPanel').then((m) => ({ default: m.StaticClassicsPanel })),
-);
-const StaticReaderDemoPanel = lazy(() =>
-  import('./StaticReaderDemoPanel').then((m) => ({ default: m.StaticReaderDemoPanel })),
-);
-const TangutHandwritingPanel = lazy(() =>
-  import('../components/TangutHandwritingPanel').then((m) => ({
-    default: m.TangutHandwritingPanel,
-  })),
-);
-const TangutFanqieChainsPanel = lazy(() =>
-  import('../components/TangutFanqieChainsPanel').then((m) => ({
-    default: m.TangutFanqieChainsPanel,
-  })),
-);
-const TangutRhymeChartPanel = lazy(() =>
-  import('../components/TangutRhymeChartPanel').then((m) => ({
-    default: m.TangutRhymeChartPanel,
-  })),
-);
-const StaticConverterPanel = lazy(() =>
-  import('./StaticConverterPanel').then((m) => ({ default: m.StaticConverterPanel })),
-);
-const StaticImePanel = lazy(() =>
-  import('./StaticImePanel').then((m) => ({ default: m.StaticImePanel })),
-);
-const StaticCatalogPanel = lazy(() =>
-  import('./StaticCatalogPanel').then((m) => ({ default: m.StaticCatalogPanel })),
-);
+const StaticLexiconWorkspace = lazy(() => import('./StaticLexiconWorkspace').then((m) => ({ default: m.StaticLexiconWorkspace })));
+const StaticClassicsPanel = lazy(() => import('./StaticClassicsPanel').then((m) => ({ default: m.StaticClassicsPanel })));
+const StaticReaderDemoPanel = lazy(() => import('./StaticReaderDemoPanel').then((m) => ({ default: m.StaticReaderDemoPanel })));
+const StaticConverterPanel = lazy(() => import('./StaticConverterPanel').then((m) => ({ default: m.StaticConverterPanel })));
+const StaticImePanel = lazy(() => import('./StaticImePanel').then((m) => ({ default: m.StaticImePanel })));
+const StaticCatalogPanel = lazy(() => import('./StaticCatalogPanel').then((m) => ({ default: m.StaticCatalogPanel })));
+const StaticCollationPage = lazy(() => import('./StaticCollationPage').then((m) => ({ default: m.StaticCollationPage })));
 
-const VALID_TABS = new Set<StaticTabId>([
-  'overview',
-  'dict',
-  'buddhist',
-  'verbs',
-  'wenhai',
-  'classics',
-  'reader',
-  'ime',
-  'converter',
-  'catalog',
-  'draw',
-  'chains',
-  'rhymes',
-]);
+type ThemeId = 'obsidian' | 'ivory' | 'sepia';
 
-const HASH_TAB_ALIASES: Record<string, StaticTabId> = {
-  lexicon: 'dict',
-  dict: 'dict',
+const LEX_MODE_ALIASES: Record<string, LexiconModeId> = {
+  general: 'general',
   buddhist: 'buddhist',
-  verbinator: 'verbs',
   verbs: 'verbs',
+  verbinator: 'verbs',
   wenhai: 'wenhai',
-  corpus: 'classics',
-  classics: 'classics',
-  reader: 'reader',
-  ime: 'ime',
-  converter: 'converter',
-  catalog: 'catalog',
-  draw: 'draw',
   chains: 'chains',
   rhymes: 'rhymes',
+  chart: 'rhymes',
+  draw: 'draw',
+  radical: 'radical',
+  similar: 'similar',
+  chinese: 'chinese',
 };
 
-function readInitialTab(): StaticTabId {
-  if (typeof window === 'undefined') return 'overview';
-  const raw = new URLSearchParams(window.location.search).get('tab') as StaticTabId | null;
-  if (raw && VALID_TABS.has(raw)) return raw;
-  const hashRaw = window.location.hash.replace(/^#/, '').split('?')[0].toLowerCase();
-  if (hashRaw && HASH_TAB_ALIASES[hashRaw]) return HASH_TAB_ALIASES[hashRaw];
-  return 'overview';
+const TAB_ALIASES: Record<string, StaticTabId> = {
+  overview: 'overview',
+  home: 'overview',
+  dict: 'dict',
+  lexicon: 'dict',
+  classics: 'classics',
+  corpus: 'classics',
+  catalog: 'catalog',
+  ime: 'ime',
+  converter: 'converter',
+  reader: 'reader',
+  collation: 'collation',
+};
+
+function readInitialRoute(): { tab: StaticTabId; lexMode: LexiconModeId; query: string } {
+  if (typeof window === 'undefined') return { tab: 'overview', lexMode: 'general', query: '' };
+  const sp = new URLSearchParams(window.location.search);
+  const hashParts = window.location.hash.replace(/^#/, '').split('?');
+  const hashMain = (hashParts[0] || '').toLowerCase();
+  const hashParams = new URLSearchParams(hashParts[1] || '');
+  const rawTab = (sp.get('tab') || hashMain || '').toLowerCase();
+  const subTab = (hashParams.get('tab') || sp.get('mode') || '').toLowerCase();
+  const query = sp.get('q') || hashParams.get('q') || '';
+
+  if (rawTab && LEX_MODE_ALIASES[rawTab]) {
+    return { tab: 'dict', lexMode: LEX_MODE_ALIASES[rawTab], query };
+  }
+  const tab = (rawTab && TAB_ALIASES[rawTab]) || 'overview';
+  const lexMode = (subTab && LEX_MODE_ALIASES[subTab]) || 'general';
+  return { tab, lexMode, query };
 }
 
-function readInitialQuery(): string {
-  if (typeof window === 'undefined') return '';
-  const fromSearch = new URLSearchParams(window.location.search).get('q');
-  if (fromSearch) return fromSearch;
-  const hashQuery = window.location.hash.split('?')[1];
-  return hashQuery ? new URLSearchParams(hashQuery).get('q') || '' : '';
+function readInitialTheme(): ThemeId {
+  if (typeof window === 'undefined') return 'obsidian';
+  const saved = window.localStorage.getItem('vyutpatti_theme');
+  return saved === 'ivory' || saved === 'sepia' || saved === 'obsidian' ? saved : 'obsidian';
+}
+
+interface State {
+  tab: StaticTabId;
+  lexMode: LexiconModeId;
+  query: string;
+  imeCode: string;
+  converterText: string;
+  theme: ThemeId;
+  cmdOpen: boolean;
+  showTop: boolean;
+}
+
+type Action =
+  | { type: 'SET_TAB'; tab: StaticTabId }
+  | { type: 'SET_LEX'; mode: LexiconModeId; query?: string }
+  | { type: 'SET_QUERY'; query: string }
+  | { type: 'OPEN_IME'; code: string }
+  | { type: 'SEND_TO_CONVERTER'; text: string }
+  | { type: 'SET_THEME'; theme: ThemeId }
+  | { type: 'SET_CMD'; open: boolean }
+  | { type: 'SET_SHOW_TOP'; show: boolean };
+
+function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case 'SET_TAB': return { ...state, tab: action.tab };
+    case 'SET_LEX': return { ...state, tab: 'dict', lexMode: action.mode, query: action.query !== undefined ? action.query : state.query };
+    case 'SET_QUERY': return { ...state, query: action.query };
+    case 'OPEN_IME': return { ...state, tab: 'ime', imeCode: action.code };
+    case 'SEND_TO_CONVERTER': return { ...state, tab: 'converter', converterText: action.text };
+    case 'SET_THEME': return { ...state, theme: action.theme };
+    case 'SET_CMD': return { ...state, cmdOpen: action.open };
+    case 'SET_SHOW_TOP': return { ...state, showTop: action.show };
+  }
 }
 
 function StaticWorkbenchShell() {
   const { t } = useI18n();
-  const [tab, setTab] = useState<StaticTabId>(readInitialTab);
-  const [query, setQuery] = useState(readInitialQuery);
-  const [buddhistStore, setBuddhistStore] = useState<TangutBuddhistStore | null>(null);
-  const [verbStore, setVerbStore] = useState<TangutVerbStore | null>(null);
+  const initial = readInitialRoute();
+  const [state, dispatch] = useReducer(reducer, {
+    tab: initial.tab,
+    lexMode: initial.lexMode,
+    query: initial.query,
+    imeCode: '',
+    converterText: '',
+    theme: readInitialTheme(),
+    cmdOpen: false,
+    showTop: false,
+  });
 
   useEffect(() => {
-    let active = true;
-    if (tab === 'buddhist' && !buddhistStore) {
-      void loadTangutBuddhistLexicon().then((s) => {
-        if (active && s) setBuddhistStore(s);
-      });
-    } else if (tab === 'verbs' && !verbStore) {
-      void loadTangutVerbDict().then((s) => {
-        if (active && s) setVerbStore(s);
-      });
+    document.documentElement.dataset.theme = state.theme;
+    try {
+      window.localStorage.setItem('vyutpatti_theme', state.theme);
+    } catch {
+      // ignore
     }
-    return () => {
-      active = false;
-    };
-  }, [tab, buddhistStore, verbStore]);
+  }, [state.theme]);
 
-  const tabs: Array<{ id: StaticTabId; zh: string; en: string; icon: typeof BookOpen }> = [
-    { id: 'overview', zh: '總覽', en: 'Overview', icon: Home },
-    { id: 'dict', zh: '綜合詞典', en: 'Lexicon', icon: BookOpen },
-    { id: 'buddhist', zh: `佛教詞彙庫 (${PROJECT_STATS.counts.buddhistEntries})`, en: `Buddhist (${PROJECT_STATS.counts.buddhistEntries})`, icon: BookOpen },
-    { id: 'verbs', zh: `動詞 (${PROJECT_STATS.counts.verbEntries})`, en: `Verbs (${PROJECT_STATS.counts.verbEntries})`, icon: Sparkles },
-    { id: 'wenhai', zh: '文海', en: 'Wenhai', icon: ScrollText },
-    { id: 'classics', zh: '古籍與居庸關', en: 'Classics', icon: BookMarked },
-    { id: 'reader', zh: '雙語示範', en: 'Reader', icon: BookOpenText },
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        dispatch({ type: 'SET_CMD', open: !state.cmdOpen });
+      }
+    };
+    const onScroll = () => {
+      dispatch({ type: 'SET_SHOW_TOP', show: window.scrollY > 360 });
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [state.cmdOpen]);
+
+  const navTabs: Array<{ id: StaticTabId; zh: string; en: string; icon: typeof Home }> = [
+    { id: 'overview', zh: '首頁', en: 'Home', icon: Home },
+    { id: 'dict', zh: '字詞檢索', en: 'Lexicon', icon: BookOpen },
+    { id: 'classics', zh: '語料庫', en: 'Corpus', icon: BookMarked },
+    { id: 'catalog', zh: '文獻目錄', en: 'Catalog', icon: Archive },
     { id: 'ime', zh: '輸入法', en: 'IME', icon: Keyboard },
-    { id: 'converter', zh: '轉碼', en: 'Converter', icon: Type },
-    { id: 'catalog', zh: '目錄', en: 'Catalog', icon: Archive },
-    { id: 'draw', zh: '手寫', en: 'Draw', icon: PenTool },
-    { id: 'chains', zh: '反切鏈', en: 'Chains', icon: GitBranch },
-    { id: 'rhymes', zh: '韻圖', en: 'Rhymes', icon: Grid3X3 },
+    { id: 'converter', zh: '轉碼器', en: 'Converter', icon: Type },
+    { id: 'reader', zh: '閱讀器', en: 'Reader', icon: BookOpenText },
+    { id: 'collation', zh: '圖版對校', en: 'Collation', icon: ScrollText },
   ];
 
-  const handleJump = (q: string) => {
-    setQuery(q);
-    setTab('dict');
-  };
+  const themes: Array<{ id: ThemeId; zh: string; en: string }> = [
+    { id: 'obsidian', zh: '曜石', en: 'Obsidian' },
+    { id: 'ivory', zh: '宣紙', en: 'Ivory' },
+    { id: 'sepia', zh: '羊皮', en: 'Sepia' },
+  ];
 
   return (
     <div
@@ -177,40 +171,39 @@ function StaticWorkbenchShell() {
         <div className="bg-manuscript" />
         <div className="bg-aurora" />
       </div>
+
       <header
-        className="sticky top-0 z-30 border-b px-4 py-3 flex flex-wrap items-center justify-between gap-3 backdrop-blur-md"
+        className="sticky top-0 z-30 border-b px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 backdrop-blur-md"
         style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-hairline)' }}
       >
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setTab('overview')}
+            onClick={() => dispatch({ type: 'SET_TAB', tab: 'overview' })}
             className="font-semibold tracking-tight text-sm cursor-pointer bg-transparent border-0 p-0"
             style={{ color: 'var(--accent)' }}
           >
-            Vyutpatti · Tangut Philology Workbench
+            Vyutpatti
           </button>
           <span
             className="px-2 py-0.5 rounded-full text-[10.5px] font-mono"
-            style={{
-              backgroundColor: 'var(--status-verified-bg)',
-              color: 'var(--status-verified-fg)',
-            }}
+            style={{ backgroundColor: 'var(--status-verified-bg)', color: 'var(--status-verified-fg)' }}
           >
             v{PROJECT_STATS.appVersion}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-1">
-          {tabs.map((item) => {
+
+        <nav className="flex flex-wrap items-center gap-1" aria-label="Primary navigation">
+          {navTabs.map((item) => {
             const Icon = item.icon;
-            const active = tab === item.id;
+            const active = state.tab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
                 data-static-tab={item.id}
-                onClick={() => setTab(item.id)}
-                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs cursor-pointer transition"
+                onClick={() => dispatch({ type: 'SET_TAB', tab: item.id })}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs cursor-pointer transition"
                 style={{
                   backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
                   color: active ? 'var(--accent)' : 'var(--text-secondary)',
@@ -222,6 +215,44 @@ function StaticWorkbenchShell() {
               </button>
             );
           })}
+        </nav>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            data-cmd-palette-trigger="1"
+            onClick={() => dispatch({ type: 'SET_CMD', open: true })}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono border cursor-pointer"
+            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)', color: 'var(--text-muted)' }}
+            title={t('全局指令面板 (⌘K)', 'Command Palette (⌘K)')}
+          >
+            <Command className="w-3 h-3" />
+            <span>K</span>
+          </button>
+
+          <div
+            className="inline-flex rounded-lg border overflow-hidden text-[11px]"
+            style={{ borderColor: 'var(--border-hairline)' }}
+            role="group"
+            aria-label={t('主題切換', 'Theme Switcher')}
+          >
+            {themes.map((th) => (
+              <button
+                key={th.id}
+                type="button"
+                data-theme-btn={th.id}
+                onClick={() => dispatch({ type: 'SET_THEME', theme: th.id })}
+                className="px-2 py-1 cursor-pointer border-0"
+                style={{
+                  backgroundColor: state.theme === th.id ? 'var(--accent-soft)' : 'var(--bg-card)',
+                  color: state.theme === th.id ? 'var(--accent)' : 'var(--text-muted)',
+                }}
+              >
+                {t(th.zh, th.en)}
+              </button>
+            ))}
+          </div>
+
           <LanguageSwitcher />
         </div>
       </header>
@@ -229,50 +260,64 @@ function StaticWorkbenchShell() {
       <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 py-6">
         <Suspense
           fallback={
-            <div
-              className="py-16 flex items-center justify-center gap-2 text-xs"
-              style={{ color: 'var(--text-muted)' }}
-            >
+            <div className="py-16 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
               <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--accent)' }} />
               <span>{t('載入靜態模組中…', 'Loading static module…')}</span>
             </div>
           }
         >
-          {tab === 'overview' && (
-            <StaticOverviewPanel onOpenTab={setTab} onQuickSearch={handleJump} />
-          )}
-          {tab === 'dict' && <StaticShardedDictPanel initialQuery={query} />}
-          {tab === 'buddhist' && (
-            <TangutBuddhistLexiconPanel
-              store={buddhistStore}
-              initialQuery={query}
-              onJumpToLexicon={handleJump}
-              onSendToGloss={handleJump}
+          {state.tab === 'overview' && (
+            <StaticOverviewPanel
+              onOpenTab={(tab) => dispatch({ type: 'SET_TAB', tab })}
+              onOpenLexMode={(mode) => dispatch({ type: 'SET_LEX', mode })}
+              onQuickSearch={(query) => dispatch({ type: 'SET_LEX', mode: 'general', query })}
             />
           )}
-          {tab === 'verbs' && (
-            <TangutVerbDictPanel
-              store={verbStore}
-              initialQuery={query}
-              onJumpToLexicon={handleJump}
-              onSendToGloss={handleJump}
+          {state.tab === 'dict' && (
+            <StaticLexiconWorkspace
+              mode={state.lexMode}
+              query={state.query}
+              onChangeMode={(mode) => dispatch({ type: 'SET_LEX', mode })}
+              onChangeQuery={(query) => dispatch({ type: 'SET_QUERY', query })}
+              onOpenImeWithCode={(code) => dispatch({ type: 'OPEN_IME', code })}
             />
           )}
-          {tab === 'wenhai' && (
-            <TangutWenhaiPanel externalQuery={query} onJumpToLexicon={handleJump} />
+          {state.tab === 'classics' && <StaticClassicsPanel />}
+          {state.tab === 'catalog' && <StaticCatalogPanel />}
+          {state.tab === 'ime' && (
+            <StaticImePanel
+              initialQuery={state.imeCode}
+              onSelectChar={(q) => dispatch({ type: 'SET_LEX', mode: 'general', query: q })}
+              onSendToConverter={(text) => dispatch({ type: 'SEND_TO_CONVERTER', text })}
+            />
           )}
-          {tab === 'classics' && <StaticClassicsPanel />}
-          {tab === 'reader' && <StaticReaderDemoPanel />}
-          {tab === 'ime' && <StaticImePanel onSelectChar={handleJump} />}
-          {tab === 'converter' && <StaticConverterPanel />}
-          {tab === 'catalog' && <StaticCatalogPanel />}
-          {tab === 'draw' && (
-            <TangutHandwritingPanel onSelectChar={handleJump} onSendToGloss={handleJump} />
+          {state.tab === 'converter' && <StaticConverterPanel initialInput={state.converterText} />}
+          {state.tab === 'reader' && <StaticReaderDemoPanel />}
+          {state.tab === 'collation' && (
+            <StaticCollationPage onOpenClassics={() => dispatch({ type: 'SET_TAB', tab: 'classics' })} />
           )}
-          {tab === 'chains' && <TangutFanqieChainsPanel onSelectChar={handleJump} />}
-          {tab === 'rhymes' && <TangutRhymeChartPanel onSelectChar={handleJump} />}
         </Suspense>
       </main>
+
+      {state.showTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className="fixed bottom-5 right-5 z-40 p-2.5 rounded-full border cursor-pointer shadow-lg"
+          style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-accent)', color: 'var(--accent)' }}
+          aria-label={t('回到頂部', 'Back to top')}
+        >
+          <ArrowUp className="w-4 h-4" />
+        </button>
+      )}
+
+      <StaticCommandPalette
+        open={state.cmdOpen}
+        onClose={() => dispatch({ type: 'SET_CMD', open: false })}
+        onOpenTab={(tab) => dispatch({ type: 'SET_TAB', tab })}
+        onOpenLexMode={(mode) => dispatch({ type: 'SET_LEX', mode })}
+        onQuickLookup={(query) => dispatch({ type: 'SET_LEX', mode: 'general', query })}
+      />
     </div>
   );
 }

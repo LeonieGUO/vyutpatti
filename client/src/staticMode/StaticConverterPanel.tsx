@@ -22,7 +22,6 @@ let cachedMaps: FontMapsJson | null = null;
 function convertText(input: string, src: Scheme, dst: Scheme, maps: FontMapsJson): string {
   if (!input || src === dst) return input;
 
-  // Step 1: Normalize to Unicode Tangut
   let uni = input;
   if (src === 'lid') {
     uni = input.replace(/L08-(\d{4})/gi, (m, digits: string) => maps.lidToUni[`L08-${digits}`] || m);
@@ -40,7 +39,6 @@ function convertText(input: string, src: Scheme, dst: Scheme, maps: FontMapsJson
 
   if (dst === 'unicode') return uni;
 
-  // Step 2: Unicode -> target encoding
   if (dst === 'lid') {
     return Array.from(uni)
       .map((ch) => maps.uniToLid[ch] || ch)
@@ -57,13 +55,21 @@ function convertText(input: string, src: Scheme, dst: Scheme, maps: FontMapsJson
     .join('');
 }
 
-export function StaticConverterPanel() {
+export function StaticConverterPanel({ initialInput = '' }: { initialInput?: string }) {
   const { t } = useI18n();
   const [maps, setMaps] = useState<FontMapsJson | null>(cachedMaps);
-  const [src, setSrc] = useState<Scheme>('jys');
-  const [dst, setDst] = useState<Scheme>('unicode');
-  const [input, setInput] = useState('');
+  const [src, setSrc] = useState<Scheme>(initialInput ? 'unicode' : 'lid');
+  const [dst, setDst] = useState<Scheme>(initialInput ? 'lid' : 'unicode');
+  const [input, setInput] = useState(initialInput);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (initialInput) {
+      setSrc('unicode');
+      setDst('lid');
+      setInput(initialInput);
+    }
+  }, [initialInput]);
 
   useEffect(() => {
     if (cachedMaps) return;
@@ -91,6 +97,12 @@ export function StaticConverterPanel() {
     { id: 'tw_tangut', zh: '台灣 tangut', en: 'Taiwan tangut' },
     { id: 'tw_xmxh', zh: '台灣新明細黑 PUA', en: 'Taiwan XMXH PUA' },
     { id: 'lid', zh: '李範文 L08-xxxx', en: 'Li Fanwen L08-xxxx' },
+  ];
+
+  const samples: Array<{ labelZh: string; labelEn: string; src: Scheme; dst: Scheme; text: string }> = [
+    { labelZh: '示例：L08 → Unicode', labelEn: 'Sample: L08 → Unicode', src: 'lid', dst: 'unicode', text: 'L08-0001 L08-0002 L08-0003' },
+    { labelZh: '示例：Unicode → L08', labelEn: 'Sample: Unicode → L08', src: 'unicode', dst: 'lid', text: '𗫂𗃣𘄴𗑾' },
+    { labelZh: '示例：Unicode → 景永時 JYS', labelEn: 'Sample: Unicode → JYS', src: 'unicode', dst: 'jys', text: '𗢳𗗚𗵃𘟙' },
   ];
 
   const handleCopy = async () => {
@@ -133,7 +145,10 @@ export function StaticConverterPanel() {
           </select>
           <button
             type="button"
-            onClick={() => { setSrc(dst); setDst(src); }}
+            onClick={() => {
+              setSrc(dst);
+              setDst(src);
+            }}
             className="ghost-btn p-1.5 cursor-pointer"
             title={t('交換方向', 'Swap direction')}
           >
@@ -150,6 +165,24 @@ export function StaticConverterPanel() {
             ))}
           </select>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        {samples.map((s) => (
+          <button
+            key={s.labelEn}
+            type="button"
+            onClick={() => {
+              setSrc(s.src);
+              setDst(s.dst);
+              setInput(s.text);
+            }}
+            className="px-2.5 py-1 rounded-lg border cursor-pointer"
+            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }}
+          >
+            {t(s.labelZh, s.labelEn)}
+          </button>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
