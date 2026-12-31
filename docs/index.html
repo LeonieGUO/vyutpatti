@@ -166,28 +166,6 @@
            =================================================================== -->
       <div id="view-home">
         <section class="hero">
-          <div class="hero-script-pill">
-            <span class="scripts">
-              <span class="sa" lang="sa">व्युत्पत्ति</span> · <span class="bo" lang="bo">བོད་ཡིག</span> · <span class="txg" lang="txg">𗼇𗟲</span>
-            </span>
-            <span class="sep">|</span>
-            <span>Vyutpatti · Tangut Digital Philology Workbench · Philological Suite (HMST)</span>
-          </div>
-
-          <p lang="bo" title="tshig don rig pa" class="vakbod-hero-eyebrow">ཚིག་དོན་རིག་པ།</p>
-
-          <h1 class="vakbod-hero-headline">
-            Man treibt Philosophie, weil man es will.
-            <span class="line-philology">Man treibt Philologie, weil man es muss.</span>
-          </h1>
-
-          <p class="vakbod-hero-subtitle">
-            <span class="zh-only">語文學標準依據</span><span class="en-only">Philological standard following</span>
-            Dorji Wangchuk, <em>Hamburg Manual of Style for Tibetology (HMST)</em>, version of November 3, 2026 (Hamburg: Universität Hamburg, 2026).<br />
-            <span class="zh-only">以西夏語文學為核心的線上辭書查詢、輸入法、字體轉碼與語料庫；本機版另提供學術閱讀器與可溯源跨文獻知識庫（兼支援梵藏平行對讀）。</span>
-            <span class="en-only">Tangut-focused online dictionary, Unicode IME, V1.5 font converter &amp; Leipzig corpus — plus a local philological reader &amp; citation-grounded knowledge base with Classical Tibetan &amp; Sanskrit comparative support.</span>
-          </p>
-
           <button type="button" class="cmd-trigger" onclick="window.VyutpattiCmd.open()">
             <span style="display:inline-flex;align-items:center;gap:8px;overflow:hidden;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -1572,13 +1550,13 @@ npm start
               </div>
 
               <!-- Companion Open-Source Tangut OCR Model Callout -->
-              <div class="glass-box" style="margin:12px 0 14px;padding:13px 16px;border-color:rgba(231,201,138,0.26);background:rgba(231,201,138,0.045);">
-                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;">
+              <div class="glass-box" style="margin:12px 0 14px;padding:11px 16px;border-color:rgba(231,201,138,0.26);background:rgba(231,201,138,0.045);">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <span class="reader-badge" style="color:var(--accent);border-color:rgba(231,201,138,0.4);background:rgba(231,201,138,0.12);font-weight:600;">Vyutpatti-Tangut-OCR v5.1</span>
                     <strong style="font-size:13px;color:var(--text-primary);">
-                      <span class="zh-only">配套開源西夏文 OCR v5.1（<code>StrokeRestore-v5.1</code> 筆畫修復＋多朝代木刻漢字 <code>Line-Han-V-v5.0</code>＋<code>HanGlyph-v5.0</code>＋5/5 盲測 <code>Glyph-v5.0</code>＋<code>Line-Historical-V-v4.8</code>＋<code>Line-Manuscript-V-v4.9</code>＋<code>BiLM-v5</code>，全集 8,675 行 CER 7.91%）</span>
-                      <span class="en-only">Clean-Room Open-Source Tangut OCR v5.1 (<code>StrokeRestore-v5.1</code> + Multi-Dynasty Woodblock Han <code>Line-Han-V-v5.0</code> + <code>HanGlyph-v5.0</code> + 5/5 Sweep <code>Glyph-v5.0</code> + <code>Line-Historical-V-v4.8</code> + <code>Line-Manuscript-V-v4.9</code> + <code>BiLM-v5</code> — 7.91% Full 8,675-Row CER)</span>
+                      <span class="zh-only">配套開源西夏文 OCR v5.1</span>
+                      <span class="en-only">Open-Source Tangut OCR v5.1</span>
                     </strong>
                   </div>
                   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
@@ -1593,10 +1571,6 @@ npm start
                     </a>
                   </div>
                 </div>
-                <p style="margin:0;font-size:12.2px;line-height:1.65;color:var(--text-secondary);">
-                  <span class="zh-only">核心優勢：① <strong>v5.1 筆畫修復與多朝代木刻多專家級聯架構（9 模型 ~366.6 MB 純 CPU ONNX，~0.42s 冷啟動，支援 Python 3.10 + ORT 1.17–1.32 與 <code>--doctor</code> 自檢）</strong>——新增灰階域 <code>StrokeRestore-v5.1</code>（4.13 MB FP32 SE-ResUNet，16 px 散焦竪排西夏 <strong>74.53% → 83.70%</strong>、高清零迴歸）並整合 <code>Line-Historical-V-v4.8</code>、半草書寫本專家 <code>Line-Manuscript-V-v4.9</code>、宋元明清多朝代木刻漢字專家 <code>Line-Han-V-v5.0</code>（未見古籍盲測 <strong>90.94%</strong>）、<code>HanGlyph-v5.0</code>（未見木刻單字 <strong>90.00%</strong>）、<code>Glyph-v5.0</code>（五大歷史盲測 5/5 全勝，未見 <code>Inv. 799</code> <strong>99.04%</strong> / 整欄 <strong>100.0%</strong>）、<code>Line-H-v4.7</code>（CER <strong>3.50%</strong>）與 <code>BiLM-v5</code>（PPL <strong>25.01</strong>），於 <code>TangutOCR-Bench</code> <strong>全集 8,675 行</strong>創下 <strong>7.91%</strong> 嚴格 CER（Unihan <strong>7.85%</strong>）、整行一致 <strong>76.58%</strong>（Unihan <strong>76.81%</strong>）、合併西夏 <strong>94.85%</strong>、合併漢字 <strong>86.97%</strong>、歷史 7 子集 <strong>10.29%</strong>（邊框誤報 0.00%）；② <strong>社科院四行／三行／無框線對譯表與 Hybrid <code>DocVLM-7B-v3</code></strong>——跨行音韻聯合解碼並直出 Leipzig 與獨立 XeLaTeX；③ <strong>雙引擎機器校勘台與按文獻級隔離的主動學習飛輪</strong>——支援雙引擎對照裁決與隱私隔離的 <code>vyutpatti-feedback</code> 持續進化。</span>
-                  <span class="en-only">Key Strengths: (1) <strong>100% Clean-Room v5.1 Stroke-Restoration &amp; Multi-Dynasty Specialist Cascade (9 models ~366.6 MB pure-CPU ONNX, ~0.42s cold load on Python 3.10 + ORT 1.17–1.32 with <code>--doctor</code>)</strong> — adds grayscale <code>StrokeRestore-v5.1</code> (4.13 MB FP32 SE-ResUNet; 16 px defocus Vert-Tg <strong>74.53% → 83.70%</strong>, 0.00% clean regression) alongside <code>Line-Historical-V-v4.8</code>, <code>Line-Manuscript-V-v4.9</code>, <code>Line-Han-V-v5.0</code> (<strong>90.94%</strong> unseen <code>BlindAncientDoc</code>), <code>HanGlyph-v5.0</code> (<strong>90.00%</strong> unseen woodblock Top-1 / <strong>98.76%</strong> MTHv2), <code>Glyph-v5.0</code> (5/5 blind historical sweep; <strong>99.04%</strong> <code>Inv. 799</code> / <strong>100.0%</strong> cascade), <code>Line-H-v4.7</code> (<strong>3.50%</strong> CER), and <code>BiLM-v5</code> (PPL <strong>25.01</strong>) — reaching <strong>7.91%</strong> Strict CER (<strong>7.85%</strong> Unihan), <strong>76.58%</strong> exact match (<strong>76.81%</strong> Unihan), <strong>94.85%</strong> Tangut micro, <strong>86.97%</strong> Han micro, and <strong>10.29%</strong> Hist-7 across all <strong>8,675</strong> <code>TangutOCR-Bench</code> rows (0.00% border FPR); (2) <strong>CASS Interlinear Tables &amp; Hybrid <code>DocVLM-7B-v3</code></strong> — cross-row phonological joint decoding exporting directly to Leipzig &amp; standalone XeLaTeX; (3) <strong>Dual-Engine Machine Collation &amp; Work-Isolated Active-Learning Flywheel</strong> — multi-engine diff, 4-way adjudication, and privacy-scoped <code>vyutpatti-feedback</code> continual learning.</span>
-                </p>
               </div>
 
               <div id="reader-status" class="ws-status" style="margin-bottom:10px;"></div>

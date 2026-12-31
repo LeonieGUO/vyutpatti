@@ -76,7 +76,7 @@
     "useStates": 0
   },
   "client/src/components/HomePortalView.tsx": {
-    "lines": 869,
+    "lines": 835,
     "useStates": 6
   },
   "client/src/components/ImportModal.tsx": {

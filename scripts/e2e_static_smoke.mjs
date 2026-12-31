@@ -91,11 +91,11 @@ async function main() {
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}${MOUNT_PREFIX}` });
     await new Promise((r) => setTimeout(r, 2000));
 
-    // 1. Overview (Hero + Workspaces + Tools + Benchmarks + BibTeX + Links + StudyTime + LibraryMeter)
+    // 1. Overview (Workspaces + Tools + Benchmarks + BibTeX + Links + StudyTime + LibraryMeter; no Hero epigraph)
     const overviewSt = await evalJson(
       cdp,
       `{
-        hasHero: document.body.innerText.includes('Man treibt Philologie'),
+        noHeroEpigraph: !document.body.innerText.includes('Man treibt Philologie'),
         hasWorkspaces: document.body.innerText.includes('工作台') || document.body.innerText.includes('Workspaces'),
         hasCollation: document.body.innerText.includes('圖版對校') || document.body.innerText.includes('Collation'),
         hasUdCard: document.body.innerText.includes('UD_Tangut-MiCA'),
@@ -213,7 +213,7 @@ async function main() {
     cdp.close();
 
     const failures = [];
-    if (!overviewSt.hasHero || !overviewSt.hasWorkspaces || !overviewSt.hasCollation || !overviewSt.hasUdCard || !overviewSt.hasZenodo || !overviewSt.hasStudyTime) {
+    if (!overviewSt.noHeroEpigraph || !overviewSt.hasWorkspaces || !overviewSt.hasCollation || !overviewSt.hasUdCard || !overviewSt.hasZenodo || !overviewSt.hasStudyTime) {
       failures.push(`Overview parity failed: ${JSON.stringify(overviewSt)}`);
     }
     if (ivoryTheme !== 'ivory') failures.push(`Theme switcher failed: ${ivoryTheme}`);
