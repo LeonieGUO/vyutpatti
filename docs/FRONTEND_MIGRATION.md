@@ -14,10 +14,11 @@ Vyutpatti is actively unifying its legacy vanilla-JS online app (`docs/app.js`, 
 | Provenance Badges & Entry Citations | ✅ `provenanceAndCitation.ts` | ✅ Mounted | ✅ Verified |
 | Online Tangut IME (6,175 glyphs) | — | ✅ `StaticImePanel.tsx` | ✅ Verified |
 | Font Converter (JYS / TW / XMXH / L08) | — | ✅ `StaticConverterPanel.tsx` | ✅ Verified |
-| Extant Manuscript Catalog Search | — | ✅ `StaticCatalogPanel.tsx` (base 2024) | ✅ Verified |
-| General Han/Li Sharded Lexicon (`dict_shards`) | — | 🔜 Phase 2 | — |
-| Vertical Woodblock Classics & *Juyongguan* Shelf | — | 🔜 Phase 2 | — |
-| Bilingual Reader Demo (Ma 2025) | — | 🔜 Phase 3 | — |
+| Extant Manuscript Catalog Search | — | ✅ `StaticCatalogPanel.tsx` (2024 + extra) | ✅ Verified |
+| General Han/Li Sharded Lexicon (`dict_shards`) | ✅ `preglossHash.ts` | ✅ `StaticLexiconWorkspace.tsx` / `StaticDictDetailPane.tsx` | ✅ Verified |
+| Vertical Woodblock Classics & *Juyongguan* Shelf | — | ✅ `StaticClassicsPanel.tsx` / `StaticJuyongguanParallel.tsx` | ✅ Verified |
+| Bilingual Reader Demo (Ma 2025) | — | ✅ `StaticReaderDemoPanel.tsx` | ✅ Verified |
+| UD Tangut Syntax Workbench | — | ✅ `StaticSyntaxPanel.tsx` | ✅ Verified |
 
-## Cutover Criterion
-Once the remaining 3 Phase 2–3 modules reach parity with `docs/app.js` and pass `npm run test:e2e:static` + `npm run audit:perf`, `.github/workflows/pages.yml` will switch from uploading `docs/` to uploading `client/dist-static/`, retiring `docs/app.js` permanently.
+## Deployment Status
+Live GitHub Pages currently serves `docs/` via `.github/workflows/pages.yml` to preserve the established online UI and workflows unchanged. The React static build (`client/dist-static/`) is continuously verified in CI (`npm run build:static` + `npm run test:e2e:static`) and remains staged for a future opt-in cutover.

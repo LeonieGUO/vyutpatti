@@ -324,7 +324,7 @@
     "useStates": 0
   },
   "server/src/routes/systemAndSettingsRoutes.ts": {
-    "lines": 724,
+    "lines": 722,
     "useStates": 0
   },
   "server/src/routes/tangutLexiconRoutes.ts": {

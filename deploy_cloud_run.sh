@@ -132,6 +132,8 @@ if [ -n "$GEMINI_KEY" ]; then
   ENV_VARS="${ENV_VARS},GEMINI_API_KEY=${GEMINI_KEY}"
 fi
 
+# Single instance required: GCS FUSE (/data) lacks cross-instance POSIX locking
+# and keeps in-memory login rate limiting consistent across requests.
 gcloud run deploy "$SERVICE_NAME" \
   --source . \
   --region "$REGION" \
@@ -140,7 +142,7 @@ gcloud run deploy "$SERVICE_NAME" \
   --memory 1Gi \
   --cpu 1 \
   --timeout 300 \
-  --max-instances 2 \
+  --max-instances 1 \
   --set-env-vars "$ENV_VARS" \
   --add-volume "name=vyutpatti-data,type=cloud-storage,bucket=${BUCKET_NAME}" \
   --add-volume-mount "volume=vyutpatti-data,mount-path=/data"

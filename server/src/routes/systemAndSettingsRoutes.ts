@@ -3,7 +3,7 @@ import { type RouteContext } from './context.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { v4 as uuidv4 } from 'uuid';
-import { clearSessionCookie, createSessionToken, isAuthEnabled, isRequestAuthenticated, setSessionCookie, verifyPassword } from '../auth.js';
+import { clearSessionCookie, createSessionToken, isAuthEnabled, isRequestAuthenticated, resolveClientIpForRateLimit, setSessionCookie, verifyPassword } from '../auth.js';
 import { validateAccountEmail, validateGcpProjectId } from '../security.js';
 import { parseBilingualMarkdown, splitTextIntoSections } from '../bilingualParser.js';
 import { flushStudyTimeStore, getStudyTimeSummary, recordStudyTimeHeartbeat, resetStudyTimeStore } from '../studyTimeService.js';
@@ -376,9 +376,7 @@ export function createSystemAndSettingsRouter(ctx: RouteContext): Router {
   });
 
   router.post('/api/auth/login', (req, res) => {
-    const clientKey = ctx.isCloudRun
-      ? String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'cloud').split(',')[0].trim()
-      : String(req.socket?.remoteAddress || 'local');
+    const clientKey = resolveClientIpForRateLimit(req, ctx.isCloudRun);
     const limitCheck = ctx.loginRateLimiter.check(clientKey);
     if (!limitCheck.allowed) {
       res.setHeader('Retry-After', String(limitCheck.retryAfterSec));
@@ -409,8 +407,8 @@ export function createSystemAndSettingsRouter(ctx: RouteContext): Router {
     res.json({ ok: true, authenticated: true });
   });
 
-  router.post('/api/auth/logout', (_req, res) => {
-    clearSessionCookie(res);
+  router.post('/api/auth/logout', (req, res) => {
+    clearSessionCookie(res, req);
     res.json({ ok: true });
   });
 

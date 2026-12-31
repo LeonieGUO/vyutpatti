@@ -244,7 +244,13 @@ export function MarkdownRenderer({
           },
           a({ href, children }) {
             if (href && href.startsWith('#vyutpatti-fn-')) {
-              const rawId = decodeURIComponent(href.slice('#vyutpatti-fn-'.length));
+              const encodedId = href.slice('#vyutpatti-fn-'.length);
+              let rawId = encodedId;
+              try {
+                rawId = decodeURIComponent(encodedId);
+              } catch {
+                // Keep literal fragment ID when malformed percent-encoding appears
+              }
               const isEndnote = /^e\d+/i.test(rawId);
               const displayLabel = isEndnote ? `尾${rawId.slice(1)}` : rawId;
               const isSelected = activeNoteId === rawId;
