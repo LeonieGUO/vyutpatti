@@ -70,7 +70,15 @@ function main() {
         }
       }
       if (ce && DISALLOWED_EMAIL_RE.test(ce)) {
-        errors.push(`Commit ${sha} has disallowed committer email: ${ce}`);
+        // When GitHub rebase-merges a PR whose commit author is already a safe noreply address,
+        // GitHub stamps the account's primary email as committer until "Keep my email addresses private" is enabled.
+        if (ae && /@users\.noreply\.github\.com$/i.test(ae)) {
+          warnings.push(
+            `GitHub-rebased commit ${sha} has safe author (${ae}) but committer "${ce}" — enable "Keep my email addresses private" at https://github.com/settings/emails`,
+          );
+        } else {
+          errors.push(`Commit ${sha} has disallowed committer email: ${ce}`);
+        }
       }
     }
   }
