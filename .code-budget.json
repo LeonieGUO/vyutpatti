@@ -268,7 +268,7 @@
     "useStates": 0
   },
   "server/src/corpusStore.ts": {
-    "lines": 2018,
+    "lines": 1799,
     "useStates": 0
   },
   "server/src/dwBlogsService.ts": {
@@ -376,7 +376,7 @@
     "useStates": 0
   },
   "server/src/tangutDictService.ts": {
-    "lines": 1677,
+    "lines": 1357,
     "useStates": 0
   },
   "server/src/tangutImeService.ts": {
