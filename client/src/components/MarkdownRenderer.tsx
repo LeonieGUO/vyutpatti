@@ -147,10 +147,10 @@ function preserveIntentionalLineBreaks(markdown: string): string {
           !nextTrim ||
           /^#{1,6}\s/.test(curTrim) ||
           /^#{1,6}\s/.test(nextTrim) ||
-          /^\|/.test(curTrim) ||
-          /^\|/.test(nextTrim) ||
-          /^>/.test(curTrim) ||
-          /^>/.test(nextTrim) ||
+          curTrim.startsWith('|') ||
+          nextTrim.startsWith('|') ||
+          curTrim.startsWith('>') ||
+          nextTrim.startsWith('>') ||
           /^([-*_]){3,}$/.test(curTrim) ||
           /^([-*_]){3,}$/.test(nextTrim) ||
           /^([-*+]|\d+\.)\s/.test(nextTrim) ||

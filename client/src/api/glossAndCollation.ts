@@ -99,21 +99,6 @@ export async function translitWithVakbodApi(
   return handleJson(res);
 }
 
-export async function generateLeipzigGlossApi(payload: {
-  text: string;
-  lang?: GlossLang;
-  model?: string;
-  includeSyntaxNote?: boolean;
-  exampleStartNum?: number;
-}): Promise<LeipzigGlossResult> {
-  const res = await fetch('/api/gloss/generate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return handleJson<LeipzigGlossResult>(res);
-}
-
 export async function streamLeipzigGlossApi(
   payload: {
     text: string;

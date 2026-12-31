@@ -570,7 +570,7 @@ export function splitTextIntoSections(rawText: string, maxCharsPerSection = 4500
     currentLen += block.length + 2;
   }
 
-  if (current.length > 0 && current.some((b) => !PAGE_MARKER_RE.test(b.trim()))) {
+  if (current.some((b) => !PAGE_MARKER_RE.test(b.trim()))) {
     sections.push(current.join('\n\n'));
   }
 

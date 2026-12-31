@@ -1,0 +1,14 @@
+{
+  "threshold": 5,
+  "minLines": 20,
+  "minTokens": 100,
+  "reporters": ["console"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/dist-static/**",
+    "**/webdata/**",
+    "**/generated/**",
+    "**/docs/**"
+  ]
+}
