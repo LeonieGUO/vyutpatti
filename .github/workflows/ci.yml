@@ -113,22 +113,8 @@ jobs:
           npm run test:e2e:static
           npm run test:e2e:desktop
 
-      - name: Syntax-check Python utility scripts & guard against hardcoded local paths
-        run: |
-          python3 -m py_compile scripts/*.py
-          python3 - <<'PY'
-          import pathlib, re, sys
-          bad = []
-          for p in sorted(pathlib.Path("scripts").glob("*")):
-              if p.is_file():
-                  txt = p.read_text("utf-8", errors="ignore")
-                  if re.search(r"/Users/[A-Za-z0-9_.-]+", txt):
-                      bad.append(str(p))
-          if bad:
-              print("ERROR: Hardcoded /Users/ path found in:", bad)
-              sys.exit(1)
-          print("All scripts syntax-valid and free of hardcoded user paths.")
-          PY
+      - name: Syntax-check Python utility scripts & verify privacy/shard invariants
+        run: npm run health:py
 
   docker-build:
     name: Docker Image Build Check
