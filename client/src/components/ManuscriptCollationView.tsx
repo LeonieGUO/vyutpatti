@@ -1059,8 +1059,8 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
               color: 'var(--accent)',
             }}
             title={t(
-              '啟動雙引擎（Vyutpatti-Tangut-OCR v5.0 × tangut-mixocr）對目前原件圖版逐列機器校勘',
-              'Run Dual-Engine OCR (Vyutpatti-Tangut-OCR v5.0 × tangut-mixocr) on current plate',
+              '啟動雙引擎（Vyutpatti-Tangut-OCR v5.1 × tangut-mixocr）對目前原件圖版逐列機器校勘',
+              'Run Dual-Engine OCR (Vyutpatti-Tangut-OCR v5.1 × tangut-mixocr) on current plate',
             )}
           >
             {runningDualOcr ? (
