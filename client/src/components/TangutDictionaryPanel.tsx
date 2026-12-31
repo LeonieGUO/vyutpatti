@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useReducer } from 'react';
 import {
   BookOpen,
   Check,
@@ -20,7 +20,9 @@ import {
   searchTangutDictExamplesApi,
   updateGlossCorpusEntryApi,
 } from '../api';
-import type { TangutDictEntry, TangutDictExample, TangutDictMeta } from '../types';
+import type { TangutDictExample } from '../types';
+import { useReducerSetters } from '../hooks/useReducerSetters';
+import { INITIAL_TANGUT_DICT_PANEL_STATE, TANGUT_DICT_PANEL_STATE_KEYS, tangutDictPanelReducer, type TangutDictPanelState } from '../features/lexicon';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface TangutDictionaryPanelProps {
@@ -44,31 +46,23 @@ export function TangutDictionaryPanel({
   onSendToGloss,
   onOpenDraftsTab,
 }: TangutDictionaryPanelProps) {
-  const [mode, setMode] = useState<'examples' | 'entries'>('examples');
-  const [dictSource, setDictSource] = useState<'all' | 'han' | 'li'>('all');
-  const [meta, setMeta] = useState<TangutDictMeta | null>(null);
-  const [selectedBook, setSelectedBook] = useState('all');
-  const [entryType, setEntryType] = useState<'all' | 'head' | 'word'>('all');
-  const [limit, setLimit] = useState(30);
-
-  const [examples, setExamples] = useState<TangutDictExample[]>([]);
-  const [filteredExamples, setFilteredExamples] = useState(0);
-  const [entries, setEntries] = useState<TangutDictEntry[]>([]);
-  const [filteredEntries, setFilteredEntries] = useState(0);
-  const [directLiPages, setDirectLiPages] = useState<Array<{ key: string; pageId: string }>>([]);
-  const [loading, setLoading] = useState(true);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [activeLiPage, setActiveLiPage] = useState<string | null>(null);
-  const [batchRunning, setBatchRunning] = useState(false);
-  const [batchStatus, setBatchStatus] = useState('');
-  const [batchError, setBatchError] = useState('');
-  const [verifyingKey, setVerifyingKey] = useState<string | null>(null);
+  const [state, dispatch] = useReducer(tangutDictPanelReducer, INITIAL_TANGUT_DICT_PANEL_STATE);
+  const {
+    mode, dictSource, meta, selectedBook, entryType, limit, examples, filteredExamples,
+    entries, filteredEntries, directLiPages, loading, copiedId, activeLiPage,
+    batchRunning, batchStatus, batchError, verifyingKey,
+  } = state;
+  const {
+    setMode, setDictSource, setMeta, setSelectedBook, setEntryType, setLimit, setExamples,
+    setFilteredExamples, setEntries, setFilteredEntries, setDirectLiPages, setLoading,
+    setCopiedId, setActiveLiPage, setBatchRunning, setBatchStatus, setBatchError, setVerifyingKey,
+  } = useReducerSetters<TangutDictPanelState>(TANGUT_DICT_PANEL_STATE_KEYS, dispatch);
 
   useEffect(() => {
     void fetchTangutDictMetaApi()
       .then(setMeta)
       .catch(() => null);
-  }, []);
+  }, [setMeta]);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,7 +92,7 @@ export function TangutDictionaryPanel({
     return () => {
       cancelled = true;
     };
-  }, [mode, query, selectedBook, dictSource, entryType, limit]);
+  }, [mode, query, selectedBook, dictSource, entryType, limit, setDirectLiPages, setEntries, setExamples, setFilteredEntries, setFilteredExamples, setLoading]);
 
   const handleCopy = async (id: string, text: string) => {
     await navigator.clipboard.writeText(text);

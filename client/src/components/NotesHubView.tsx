@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer } from 'react';
 import {
   BookOpen,
   Bookmark,
@@ -25,8 +25,10 @@ import {
   updateStandaloneNote,
 } from '../api';
 import { useI18n } from '../i18n';
+import { useReducerSetters } from '../hooks/useReducerSetters';
+import { INITIAL_NOTES_HUB_STATE, NOTES_HUB_STATE_KEYS, notesHubReducer, type NotesHubState } from '../features/workspace';
 import { useConfirm } from './ConfirmDialog';
-import type { NotesHubResponse, ParagraphNoteSummary, StandaloneNote } from '../types';
+import type { ParagraphNoteSummary, StandaloneNote } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface NotesHubViewProps {
@@ -36,8 +38,6 @@ interface NotesHubViewProps {
   onNotesChanged: () => void;
 }
 
-type HubFilter = 'all' | 'user' | 'standalone' | 'bookmarks' | 'gemini';
-
 export function NotesHubView({
   syncRevision = 0,
   onJumpToParagraph,
@@ -46,27 +46,18 @@ export function NotesHubView({
 }: NotesHubViewProps) {
   const { t } = useI18n();
   const confirm = useConfirm();
-  const [data, setData] = useState<NotesHubResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<HubFilter>('all');
-  const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
+  const [state, dispatch] = useReducer(notesHubReducer, INITIAL_NOTES_HUB_STATE);
+  const {
+    data, loading, filter, selectedTag, query, creating, editingStandaloneId,
+    draftTitle, draftContent, draftTags, saving, editingParaKey, paraNoteDraft, paraTagsDraft, copiedKey,
+  } = state;
+  const {
+    setData, setLoading, setFilter, setSelectedTag, setQuery, setCreating, setEditingStandaloneId,
+    setDraftTitle, setDraftContent, setDraftTags, setSaving, setEditingParaKey, setParaNoteDraft,
+    setParaTagsDraft, setCopiedKey,
+  } = useReducerSetters<NotesHubState>(NOTES_HUB_STATE_KEYS, dispatch);
 
-  // Create / Edit Standalone Note
-  const [creating, setCreating] = useState(false);
-  const [editingStandaloneId, setEditingStandaloneId] = useState<string | null>(null);
-  const [draftTitle, setDraftTitle] = useState('');
-  const [draftContent, setDraftContent] = useState('');
-  const [draftTags, setDraftTags] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  // Inline edit paragraph note directly inside Notes Hub
-  const [editingParaKey, setEditingParaKey] = useState<string | null>(null);
-  const [paraNoteDraft, setParaNoteDraft] = useState('');
-  const [paraTagsDraft, setParaTagsDraft] = useState('');
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetchNotesHub();
@@ -74,11 +65,11 @@ export function NotesHubView({
     } finally {
       setLoading(false);
     }
-  };
+  }, [setData, setLoading]);
 
   useEffect(() => {
     void load();
-  }, [syncRevision]);
+  }, [syncRevision, load]);
 
   const allTags = useMemo(() => {
     if (!data) return [];

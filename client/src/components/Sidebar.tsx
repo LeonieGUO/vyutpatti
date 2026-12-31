@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from 'react';
+import { useReducer, type DragEvent } from 'react';
 import {
   BookMarked,
   Bookmark,
@@ -28,6 +28,11 @@ import {
   X,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { useReducerSetters } from '../hooks/useReducerSetters';
+import {
+  INITIAL_SIDEBAR_STATE, SIDEBAR_STATE_KEYS, sidebarReducer,
+  type ParagraphFilter, type SidebarState,
+} from '../features/workspace';
 import { useConfirm } from './ConfirmDialog';
 import { normalizeForSearch, tokenizeSearchQuery } from '../utils/searchNormalize';
 import {
@@ -39,7 +44,7 @@ import {
   type TagRecord,
 } from '../types';
 
-export type ParagraphFilter = 'all' | 'notes' | 'bookmarks';
+export type { ParagraphFilter };
 
 const FOLDER_DRAG_MIME = 'application/x-vyutpatti-folder';
 const DOC_DRAG_MIME = 'application/x-vyutpatti-doc';
@@ -129,41 +134,19 @@ export function Sidebar({
 }: SidebarProps) {
   const { t } = useI18n();
   const confirm = useConfirm();
-  const [tab, setTab] = useState<'library' | 'outline'>('library');
-  const [libraryQuery, setLibraryQuery] = useState('');
-  const [selectedFolderFilter, setSelectedFolderFilter] = useState<string>('all'); // 'all' | 'uncategorized' | folderId
-  const [selectedTagFilter, setSelectedTagFilter] = useState<string | null>(null);
-  const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
-
-  // Inline create folder
-  const [creatingFolder, setCreatingFolder] = useState(false);
-  const [newFolderName, setNewFolderName] = useState('');
-
-  // Inline rename folder
-  const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null);
-  const [renameDraft, setRenameDraft] = useState('');
-
-  // Inline rename document
-  const [renamingDocId, setRenamingDocId] = useState<string | null>(null);
-  const [docRenameDraft, setDocRenameDraft] = useState('');
-
-  // Inline add web link to a folder
-  const [addingLinkFolderId, setAddingLinkFolderId] = useState<string | null>(null);
-  const [newLinkTitle, setNewLinkTitle] = useState('');
-  const [newLinkUrl, setNewLinkUrl] = useState('');
-
-  // Internal drag-to-reorder & drag-doc-to-folder state
-  const [draggingFolderId, setDraggingFolderId] = useState<string | null>(null);
-  const [folderDropState, setFolderDropState] = useState<{
-    targetId: string;
-    position: 'before' | 'after';
-  } | null>(null);
-  const [draggingDocId, setDraggingDocId] = useState<string | null>(null);
-  const [docDropState, setDocDropState] = useState<{
-    targetId: string;
-    position: 'before' | 'after';
-  } | null>(null);
-  const [folderDocTargetId, setFolderDocTargetId] = useState<string | null>(null);
+  const [state, dispatch] = useReducer(sidebarReducer, INITIAL_SIDEBAR_STATE);
+  const {
+    tab, libraryQuery, selectedFolderFilter, selectedTagFilter, expandedFolders,
+    creatingFolder, newFolderName, renamingFolderId, renameDraft, renamingDocId, docRenameDraft,
+    addingLinkFolderId, newLinkTitle, newLinkUrl, draggingFolderId, folderDropState,
+    draggingDocId, docDropState, folderDocTargetId,
+  } = state;
+  const {
+    setTab, setLibraryQuery, setSelectedFolderFilter, setSelectedTagFilter, setExpandedFolders,
+    setCreatingFolder, setNewFolderName, setRenamingFolderId, setRenameDraft, setRenamingDocId,
+    setDocRenameDraft, setAddingLinkFolderId, setNewLinkTitle, setNewLinkUrl, setDraggingFolderId,
+    setFolderDropState, setDraggingDocId, setDocDropState, setFolderDocTargetId,
+  } = useReducerSetters<SidebarState>(SIDEBAR_STATE_KEYS, dispatch);
 
   const clearDragState = () => {
     setDraggingFolderId(null);

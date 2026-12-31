@@ -5,3 +5,9 @@ export {
   type CorpusSourceCategoryId,
   type TangutCorpusState,
 } from './tangutCorpusReducer';
+export {
+  INITIAL_PARALLEL_EDITION_STATE,
+  PARALLEL_EDITION_STATE_KEYS,
+  parallelEditionReducer,
+  type ParallelEditionPanelState,
+} from './parallelEditionReducer';

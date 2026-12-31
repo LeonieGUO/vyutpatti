@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useReducer } from 'react';
 import {
   BookOpen,
   Columns,
@@ -17,12 +17,9 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { fetchParallelEditionDetailApi, fetchParallelEditionsApi } from '../api';
-import type {
-  ParallelEditionDetailResponse,
-  ParallelEditionSummary,
-  ParallelLang,
-  ParallelWitness,
-} from '../types';
+import type { ParallelLang, ParallelWitness } from '../types';
+import { useReducerSetters } from '../hooks/useReducerSetters';
+import { INITIAL_PARALLEL_EDITION_STATE, PARALLEL_EDITION_STATE_KEYS, parallelEditionReducer, type ParallelEditionPanelState } from '../features/corpus';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 const LANG_META: Record<
@@ -87,31 +84,17 @@ interface ParallelEditionPanelProps {
 }
 
 export function ParallelEditionPanel({ onSendToGloss }: ParallelEditionPanelProps) {
-  const [editions, setEditions] = useState<ParallelEditionSummary[]>([]);
-  const [selectedId, setSelectedId] = useState<string>('');
-  const [detail, setDetail] = useState<ParallelEditionDetailResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [filter, setFilter] = useState<'all' | 'collated' | 'trilingual' | 'notes'>('collated');
-  const [section, setSection] = useState('all');
-  const [layoutMode, setLayoutMode] = useState<'columns' | 'stacked'>('columns');
-  const [showGloss, setShowGloss] = useState(true);
-  const [visibleLangs, setVisibleLangs] = useState<Record<ParallelLang, boolean>>({
-    tangut: true,
-    tibetan: true,
-    chinese: true,
-    sanskrit: true,
-    uyghur: true,
-    english: true,
-    other: true,
-  });
-  const [activeAppendixId, setActiveAppendixId] = useState<string | null>(null);
-  const [limit, setLimit] = useState(60);
-  const [showRubbingPanel, setShowRubbingPanel] = useState(false);
-  const [localRubbingUrl, setLocalRubbingUrl] = useState<string | null>(null);
-  const [rubbingZoom, setRubbingZoom] = useState(100);
+  const [state, dispatch] = useReducer(parallelEditionReducer, INITIAL_PARALLEL_EDITION_STATE);
+  const {
+    editions, selectedId, detail, loading, query, debouncedQuery, filter, section,
+    layoutMode, showGloss, visibleLangs, activeAppendixId, limit, showRubbingPanel,
+    localRubbingUrl, rubbingZoom,
+  } = state;
+  const {
+    setEditions, setSelectedId, setDetail, setLoading, setQuery, setDebouncedQuery,
+    setFilter, setSection, setLayoutMode, setShowGloss, setVisibleLangs, setActiveAppendixId,
+    setLimit, setShowRubbingPanel, setLocalRubbingUrl, setRubbingZoom,
+  } = useReducerSetters<ParallelEditionPanelState>(PARALLEL_EDITION_STATE_KEYS, dispatch);
 
   const CAFA_JUYONGGUAN_URL =
     'http://dlib.cafa.edu.cn/viewer/5216/#page=1&viewer=picture&o=&n=0&q=';
@@ -122,7 +105,7 @@ export function ParallelEditionPanel({ onSendToGloss }: ParallelEditionPanelProp
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedQuery(query.trim()), 220);
     return () => window.clearTimeout(t);
-  }, [query]);
+  }, [query, setDebouncedQuery]);
 
   useEffect(() => {
     void fetchParallelEditionsApi().then((res) => {
@@ -134,7 +117,7 @@ export function ParallelEditionPanel({ onSendToGloss }: ParallelEditionPanelProp
         setLoading(false);
       }
     });
-  }, []);
+  }, [setEditions, setLoading, setSelectedId]);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -155,7 +138,7 @@ export function ParallelEditionPanel({ onSendToGloss }: ParallelEditionPanelProp
     return () => {
       cancelled = true;
     };
-  }, [selectedId, debouncedQuery, filter, section, limit]);
+  }, [selectedId, debouncedQuery, filter, section, limit, setDetail, setLoading]);
 
   const toggleLang = (lang: ParallelLang) => {
     setVisibleLangs((prev) => ({ ...prev, [lang]: !prev[lang] }));

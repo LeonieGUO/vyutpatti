@@ -2,7 +2,7 @@ import {
   applyFieldReducerAction,
   type FieldReducerAction,
 } from '../../hooks/useReducerSetters';
-import type { ParagraphFilter } from '../../components/Sidebar';
+import type { ParagraphFilter } from './sidebarReducer';
 import type { MainViewId } from '../../config/featureTiers';
 import type {
   AppSettings,
