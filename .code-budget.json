@@ -17,7 +17,8 @@
   },
   "client/src/App.tsx": {
     "lines": 2753,
-    "useStates": 43
+    "useStates": 43,
+    "unsafeEscapes": 3
   },
   "client/src/components/ActiveReviewQueuePanel.tsx": {
     "lines": 443,
@@ -108,8 +109,8 @@
     "useStates": 24
   },
   "client/src/components/ManuscriptCollationView.tsx": {
-    "lines": 2362,
-    "useStates": 49
+    "lines": 2299,
+    "useStates": 0
   },
   "client/src/components/NotesHubView.tsx": {
     "lines": 772,
@@ -137,7 +138,8 @@
   },
   "client/src/components/SettingsModal.tsx": {
     "lines": 1664,
-    "useStates": 0
+    "useStates": 0,
+    "unsafeEscapes": 1
   },
   "client/src/components/Sidebar.tsx": {
     "lines": 1608,
@@ -152,7 +154,7 @@
     "useStates": 10
   },
   "client/src/components/SyntaxWorkbenchView.tsx": {
-    "lines": 1539,
+    "lines": 1528,
     "useStates": 30
   },
   "client/src/components/TagManagerModal.tsx": {
@@ -172,7 +174,7 @@
     "useStates": 15
   },
   "client/src/components/TangutCorpusView.tsx": {
-    "lines": 1853,
+    "lines": 1818,
     "useStates": 28
   },
   "client/src/components/TangutDictionaryPanel.tsx": {
@@ -192,8 +194,8 @@
     "useStates": 8
   },
   "client/src/components/TangutLexiconLookupView.tsx": {
-    "lines": 2257,
-    "useStates": 44
+    "lines": 2209,
+    "useStates": 0
   },
   "client/src/components/TangutOcrCollationModal.tsx": {
     "lines": 763,
@@ -213,7 +215,8 @@
   },
   "client/src/components/TangutWenhaiPanel.tsx": {
     "lines": 1180,
-    "useStates": 14
+    "useStates": 14,
+    "unsafeEscapes": 2
   },
   "client/src/components/UsageModal.tsx": {
     "lines": 1174,
@@ -244,7 +247,7 @@
     "useStates": 0
   },
   "server/src/ancientBookService.ts": {
-    "lines": 445,
+    "lines": 393,
     "useStates": 0
   },
   "server/src/appUpdateService.ts": {
@@ -281,7 +284,8 @@
   },
   "server/src/geminiAccountService.ts": {
     "lines": 1139,
-    "useStates": 0
+    "useStates": 0,
+    "unsafeEscapes": 1
   },
   "server/src/geminiService.ts": {
     "lines": 724,
@@ -289,7 +293,8 @@
   },
   "server/src/glossService.ts": {
     "lines": 1081,
-    "useStates": 0
+    "useStates": 0,
+    "unsafeEscapes": 1
   },
   "server/src/grammarKbService.ts": {
     "lines": 1258,
@@ -305,10 +310,11 @@
   },
   "server/src/literatureReviewService.ts": {
     "lines": 481,
-    "useStates": 0
+    "useStates": 0,
+    "unsafeEscapes": 1
   },
   "server/src/manuscriptCollationService.ts": {
-    "lines": 1536,
+    "lines": 1519,
     "useStates": 0
   },
   "server/src/openaiCompatService.ts": {
@@ -388,11 +394,11 @@
     "useStates": 0
   },
   "server/src/types.ts": {
-    "lines": 462,
+    "lines": 366,
     "useStates": 0
   },
   "server/src/udSyntaxService.ts": {
-    "lines": 1429,
+    "lines": 1354,
     "useStates": 0
   },
   "server/src/usageService.ts": {

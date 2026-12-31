@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer } from 'react';
 import { PROJECT_STATS, formatStatCount } from '../generated/projectStats';
 import {
   BookOpen,
@@ -35,17 +35,16 @@ import {
   stepHanXiaomangPageApi,
   triggerTangutDictBootstrapApi,
   updateGlossCorpusEntryApi,
-  type TangutDictBootstrapStatus,
 } from '../api';
+import {
+  buildInitialLexiconState,
+  LEXICON_STATE_KEYS,
+  lexiconLookupReducer,
+  type LexiconLookupState,
+} from '../features/lexicon';
+import { useReducerSetters } from '../hooks/useReducerSetters';
 import { useI18n } from '../i18n';
-import type {
-  ChineseMeaningMatch,
-  SimilarGlyphMatch,
-  TangutDictEntry,
-  TangutLexiconLookupResult,
-  TangutRadicalCharMatch,
-  TangutRadicalInfo,
-} from '../types';
+import type { TangutDictEntry } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { InlineTangutImeBar } from './TangutImeView';
 import { TangutVoiceControls } from './TangutSpeakButton';
@@ -56,27 +55,15 @@ import { TangutRhymeChartPanel } from './TangutRhymeChartPanel';
 import { TangutCorpusTierBadge } from './TangutCorpusTierBadge';
 import { clearRecentLookups, loadRecentLookups, pushRecentLookup } from '../utils/recentLookups';
 import { classifyTangutCorpusTier } from '../utils/tangutCorpusTier';
-import { loadWenhaiStore, type WenhaiStore } from '../utils/wenhaiIndex';
-import {
-  loadTangutPhilologyExt,
-  type TangutPhilologyExtEntry,
-  type TangutPhilologyExtStore,
-} from '../utils/tangutPhilologyExt';
+import { loadWenhaiStore } from '../utils/wenhaiIndex';
+import { loadTangutPhilologyExt, type TangutPhilologyExtEntry } from '../utils/tangutPhilologyExt';
 import { TangutPhilologyExtCard } from './TangutPhilologyExtCard';
-import {
-  loadTangutBuddhistLexicon,
-  searchBuddhistLexicon,
-  type TangutBuddhistStore,
-} from '../utils/tangutBuddhistLexicon';
+import { loadTangutBuddhistLexicon, searchBuddhistLexicon } from '../utils/tangutBuddhistLexicon';
 import {
   TangutBuddhistEntryCard,
   TangutBuddhistLexiconPanel,
 } from './TangutBuddhistLexiconPanel';
-import {
-  loadTangutVerbDict,
-  searchTangutVerbs,
-  type TangutVerbStore,
-} from '../utils/tangutVerbDict';
+import { loadTangutVerbDict, searchTangutVerbs } from '../utils/tangutVerbDict';
 import {
   TangutVerbDictPanel,
   TangutVerbEntryCard,
@@ -87,7 +74,6 @@ import {
   QUICK_EXAMPLES,
   formatHanPageCode,
   stepLiPage,
-  type ActiveScanState,
 } from './lexicon/lexiconShared';
 import { HanDictEntryCard } from './lexicon/HanDictEntryCard';
 import { LiFanwenOcrCard } from './lexicon/LiFanwenOcrCard';
@@ -106,68 +92,36 @@ export function TangutLexiconLookupView({
   onJumpToParagraph,
 }: TangutLexiconLookupViewProps) {
   const { t } = useI18n();
-  const [lookupTool, setLookupTool] = useState<'general' | 'buddhist' | 'verbs' | 'draw' | 'radical' | 'similar' | 'chinese' | 'wenhai' | 'chains' | 'chart'>('general');
-  const [showInlineIme, setShowInlineIme] = useState(false);
-  const [wenhaiStore, setWenhaiStore] = useState<WenhaiStore | null>(null);
-  const [philExtStore, setPhilExtStore] = useState<TangutPhilologyExtStore | null>(null);
-  const [buddhistStore, setBuddhistStore] = useState<TangutBuddhistStore | null>(null);
-  const [buddhistJumpQuery, setBuddhistJumpQuery] = useState<string>('');
-  const [verbStore, setVerbStore] = useState<TangutVerbStore | null>(null);
-  const [verbJumpQuery, setVerbJumpQuery] = useState<string>('');
-  const [wenhaiJumpQuery, setWenhaiJumpQuery] = useState<string>('');
-  const [wenhaiJumpNonce, setWenhaiJumpNonce] = useState(0);
-  const [chainsJumpQuery, setChainsJumpQuery] = useState<string>('');
-  const [chainsJumpNonce, setChainsJumpNonce] = useState(0);
-
-  const [query, setQuery] = useState(initialQuery || '');
-  const [debouncedQuery, setDebouncedQuery] = useState((initialQuery || '').trim());
-  const [fuzzy, setFuzzy] = useState(true);
-  const [result, setResult] = useState<TangutLexiconLookupResult | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [activeScan, setActiveScan] = useState<ActiveScanState | null>(null);
-  const [steppingPage, setSteppingPage] = useState(false);
-  const [showDraftExamples, setShowDraftExamples] = useState(true);
-  const [verifyingKey, setVerifyingKey] = useState<string | null>(null);
-  const [activeSection, setActiveSection] = useState<'dict' | 'grammar' | 'corpus' | 'all'>('dict');
-
-  // Radical / Component Lookup state
-  const [radicalPos, setRadicalPos] = useState<'all' | '左' | '右' | '上'>('all');
-  const [radicals, setRadicals] = useState<TangutRadicalInfo[]>([]);
-  const [radicalsLimit, setRadicalsLimit] = useState(90);
-  const [selectedComponents, setSelectedComponents] = useState<string[]>([]);
-  const [radicalStrokes, setRadicalStrokes] = useState('');
-  const [radicalMatches, setRadicalMatches] = useState<TangutRadicalCharMatch[]>([]);
-  const [radicalTotal, setRadicalTotal] = useState(0);
-  const [radicalLoading, setRadicalLoading] = useState(false);
-
-  // Similar-Glyph Lookup state
-  const [similarChar, setSimilarChar] = useState('');
-  const [similarTargetInfo, setSimilarTargetInfo] = useState<TangutRadicalCharMatch | null>(null);
-  const [similarMatches, setSimilarMatches] = useState<SimilarGlyphMatch[]>([]);
-  const [similarLoading, setSimilarLoading] = useState(false);
-
-  // Chinese-Meaning -> Tangut Jump state
-  const [chineseQuery, setChineseQuery] = useState('');
-  const [chineseMatches, setChineseMatches] = useState<ChineseMeaningMatch[]>([]);
-  const [chineseTotal, setChineseTotal] = useState(0);
-  const [chineseLoading, setChineseLoading] = useState(false);
-  const [quickChineseMatches, setQuickChineseMatches] = useState<ChineseMeaningMatch[]>([]);
-
-  // Automatic GitHub Release dictionary pack bootstrap status
-  const [bootstrapStatus, setBootstrapStatus] = useState<TangutDictBootstrapStatus | null>(null);
-
-  // Sticky Lexicon Outline Sidebar state
-  const [tocOpen, setTocOpen] = useState(true);
-  const [mobileTocOpen, setMobileTocOpen] = useState(false);
-  const [activeAnchorId, setActiveAnchorId] = useState('');
-  const [forceExpandHanMap, setForceExpandHanMap] = useState<Record<number, boolean>>({});
-  const [forceExpandCompsMap, setForceExpandCompsMap] = useState<Record<number, boolean>>({});
+  const [state, dispatch] = useReducer(
+    lexiconLookupReducer,
+    initialQuery,
+    (q) => buildInitialLexiconState(q, loadRecentLookups('general')),
+  );
+  const {
+    lookupTool, showInlineIme, wenhaiStore, philExtStore, buddhistStore, buddhistJumpQuery,
+    verbStore, verbJumpQuery, wenhaiJumpQuery, wenhaiJumpNonce, chainsJumpQuery, chainsJumpNonce,
+    query, debouncedQuery, fuzzy, result, loading, activeScan, steppingPage, showDraftExamples,
+    verifyingKey, activeSection, radicalPos, radicals, radicalsLimit, selectedComponents,
+    radicalStrokes, radicalMatches, radicalTotal, radicalLoading, similarChar, similarTargetInfo,
+    similarMatches, similarLoading, chineseQuery, chineseMatches, chineseTotal, chineseLoading,
+    quickChineseMatches, bootstrapStatus, tocOpen, mobileTocOpen, activeAnchorId,
+    forceExpandHanMap, forceExpandCompsMap, recentGeneral,
+  } = state;
+  const {
+    setLookupTool, setShowInlineIme, setWenhaiStore, setPhilExtStore, setBuddhistStore,
+    setBuddhistJumpQuery, setVerbStore, setVerbJumpQuery, setWenhaiJumpQuery, setWenhaiJumpNonce,
+    setChainsJumpQuery, setChainsJumpNonce, setQuery, setDebouncedQuery, setFuzzy, setResult,
+    setLoading, setActiveScan, setSteppingPage, setShowDraftExamples, setVerifyingKey,
+    setActiveSection, setRadicalPos, setRadicals, setRadicalsLimit, setSelectedComponents,
+    setRadicalStrokes, setRadicalMatches, setRadicalTotal, setRadicalLoading, setSimilarChar,
+    setSimilarTargetInfo, setSimilarMatches, setSimilarLoading, setChineseQuery,
+    setChineseMatches, setChineseTotal, setChineseLoading, setQuickChineseMatches,
+    setBootstrapStatus, setTocOpen, setMobileTocOpen, setActiveAnchorId,
+    setForceExpandHanMap, setForceExpandCompsMap, setRecentGeneral,
+  } = useReducerSetters<LexiconLookupState>(LEXICON_STATE_KEYS, dispatch);
 
   useEffect(() => {
-    setForceExpandHanMap({});
-    setForceExpandCompsMap({});
-    setActiveAnchorId('');
-    setMobileTocOpen(false);
+    dispatch({ type: 'RESET_TOC_ON_QUERY' });
   }, [result?.query]);
 
   const { primaryHanEntries, secondaryHanEntries } = useMemo(() => {
@@ -180,13 +134,11 @@ export function TangutLexiconLookupView({
     };
   }, [result]);
 
-  const [recentGeneral, setRecentGeneral] = useState<string[]>(() => loadRecentLookups('general'));
-
   useEffect(() => {
     const q = debouncedQuery.trim();
     if (!q || lookupTool !== 'general') return;
     setRecentGeneral(pushRecentLookup('general', q));
-  }, [debouncedQuery, lookupTool]);
+  }, [debouncedQuery, lookupTool, setRecentGeneral]);
 
   const buddhistMatches = useMemo(() => {
     if (!buddhistStore || !debouncedQuery) return [];
@@ -236,7 +188,7 @@ export function TangutLexiconLookupView({
         doScroll();
       }
     },
-    [],
+    [setActiveAnchorId, setForceExpandCompsMap, setForceExpandHanMap, setMobileTocOpen],
   );
 
   // Scroll-spy for Lexicon Outline Sidebar
@@ -290,7 +242,7 @@ export function TangutLexiconLookupView({
     );
     targets.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [lookupTool, result, activeSection, primaryHanEntries, secondaryHanEntries, extEntries, buddhistMatches.length, verbMatches.length, forceExpandHanMap, forceExpandCompsMap]);
+  }, [lookupTool, result, activeSection, primaryHanEntries, secondaryHanEntries, extEntries, buddhistMatches.length, verbMatches.length, forceExpandHanMap, forceExpandCompsMap, setActiveAnchorId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -323,19 +275,19 @@ export function TangutLexiconLookupView({
       cancelled = true;
       if (timer) window.clearTimeout(timer);
     };
-  }, [debouncedQuery, fuzzy]);
+  }, [debouncedQuery, fuzzy, setBootstrapStatus, setResult]);
 
   useEffect(() => {
     if (initialQuery && initialQuery.trim()) {
       setLookupTool('general');
       setQuery(initialQuery.trim());
     }
-  }, [initialQuery]);
+  }, [initialQuery, setLookupTool, setQuery]);
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedQuery(query.trim()), 240);
     return () => window.clearTimeout(t);
-  }, [query]);
+  }, [query, setDebouncedQuery]);
 
   useEffect(() => {
     if (lookupTool !== 'general') return;
@@ -382,7 +334,7 @@ export function TangutLexiconLookupView({
     return () => {
       cancelled = true;
     };
-  }, [debouncedQuery, fuzzy, lookupTool, philExtStore]);
+  }, [debouncedQuery, fuzzy, lookupTool, philExtStore, setLoading, setQuickChineseMatches, setResult]);
 
   // Load radicals list when radical mode opens
   useEffect(() => {
@@ -394,7 +346,7 @@ export function TangutLexiconLookupView({
     return () => {
       cancelled = true;
     };
-  }, [lookupTool, radicalPos, radicalsLimit]);
+  }, [lookupTool, radicalPos, radicalsLimit, setRadicals]);
 
   // Query characters matching selected components
   useEffect(() => {
@@ -425,7 +377,7 @@ export function TangutLexiconLookupView({
     return () => {
       cancelled = true;
     };
-  }, [lookupTool, selectedComponents, radicalPos, radicalStrokes]);
+  }, [lookupTool, selectedComponents, radicalPos, radicalStrokes, setRadicalLoading, setRadicalMatches, setRadicalTotal]);
 
   // Query visually similar glyphs
   useEffect(() => {
@@ -451,7 +403,7 @@ export function TangutLexiconLookupView({
     return () => {
       cancelled = true;
     };
-  }, [lookupTool, similarChar]);
+  }, [lookupTool, similarChar, setSimilarLoading, setSimilarMatches, setSimilarTargetInfo]);
 
   // Query Chinese -> semantically related Tangut characters
   useEffect(() => {
@@ -480,7 +432,7 @@ export function TangutLexiconLookupView({
       cancelled = true;
       window.clearTimeout(t);
     };
-  }, [lookupTool, chineseQuery]);
+  }, [lookupTool, chineseQuery, setChineseLoading, setChineseMatches, setChineseTotal]);
 
   // Preload lightweight Wenhai index (~113 KB) & Abinius/Tangut 6-scholar philology pack (~617 KB gz)
   useEffect(() => {
@@ -508,7 +460,7 @@ export function TangutLexiconLookupView({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [setBuddhistStore, setPhilExtStore, setVerbStore, setWenhaiStore]);
 
   const jumpToTangutEntry = (tangutChar: string) => {
     setLookupTool('general');

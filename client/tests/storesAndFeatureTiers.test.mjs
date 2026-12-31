@@ -12,6 +12,12 @@ const { MODULE_TIERS, isExperimentalModule, listModulesByTier } = await import(
 const { useWorkspaceUiStore } = await import(
   pathToFileURL(path.join(BUNDLE_DIR, 'useWorkspaceUiStore.mjs')).href,
 );
+const { INITIAL_COLLATION_STATE, collationViewReducer } = await import(
+  pathToFileURL(path.join(BUNDLE_DIR, 'collationReducer.mjs')).href,
+);
+const { buildInitialLexiconState, lexiconLookupReducer } = await import(
+  pathToFileURL(path.join(BUNDLE_DIR, 'lexiconLookupReducer.mjs')).href,
+);
 
 test('featureTiers separates core Tangut philology modules from experimental/optional modules', () => {
   const core = listModulesByTier('core').map((m) => m.id);
@@ -44,4 +50,22 @@ test('useWorkspaceUiStore manages modals, navigation, layout & experimental modu
 
   s1.toggleExperimentalModules();
   assert.equal(useWorkspaceUiStore.getState().showExperimentalModules, true);
+});
+
+test('collationViewReducer and lexiconLookupReducer handle SET, functional updaters & resets cleanly', () => {
+  const c1 = collationViewReducer(INITIAL_COLLATION_STATE, { type: 'SET', key: 'zoomScale', value: 1.5 });
+  assert.equal(c1.zoomScale, 1.5);
+  const c2 = collationViewReducer(c1, { type: 'SET', key: 'zoomScale', value: (v) => v + 0.5 });
+  assert.equal(c2.zoomScale, 2.0);
+  const c3 = collationViewReducer(c2, { type: 'START_BOOK_LOAD' });
+  assert.equal(c3.loadingDetail, true);
+  assert.equal(c3.editingCol, false);
+
+  const l0 = buildInitialLexiconState('𗫂', ['𗫂']);
+  assert.equal(l0.query, '𗫂');
+  const l1 = lexiconLookupReducer(l0, { type: 'SET', key: 'mobileTocOpen', value: true });
+  assert.equal(l1.mobileTocOpen, true);
+  const l2 = lexiconLookupReducer(l1, { type: 'RESET_TOC_ON_QUERY' });
+  assert.equal(l2.mobileTocOpen, false);
+  assert.equal(l2.activeAnchorId, '');
 });

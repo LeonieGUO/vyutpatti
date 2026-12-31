@@ -2,10 +2,9 @@
 /**
  * Vyutpatti Ratchet Code-Budget Guardrail
  *
- * Enforces lean, modular TypeScript files without requiring a big-bang rewrite:
- * - New files MUST stay within LIMITS (<= 350 lines, <= 5 useState calls).
- * - Legacy files that already exceed LIMITS are recorded in `.code-budget.json`
- *   and may ONLY shrink — never grow.
+ * Enforces lean, strongly typed TypeScript modules without a big-bang rewrite:
+ * - New files MUST stay within LIMITS (<= 350 lines, <= 5 useState calls, 0 unsafe type escapes).
+ * - Legacy files that exceed LIMITS are recorded in `.code-budget.json` and may ONLY shrink.
  * - Run `npm run health:ratchet` after refactoring to lock lower ceilings permanently.
  */
 import fs from 'node:fs';
@@ -15,46 +14,61 @@ import { fileURLToPath } from 'node:url';
 export const DEFAULT_LIMITS = {
   lines: 350,
   useStates: 5,
+  unsafeEscapes: 0,
 };
 
 const ROOTS = ['client/src', 'server/src', 'shared'];
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-static', 'generated']);
+const UNSAFE_ESCAPE_RE = /\bas\s+any\b|:\s*any\b|@ts-ignore|@ts-expect-error|eslint-disable/g;
 
 export function countUseStateCalls(source) {
   return (source.match(/\buseState\s*(?:<[^>]*>)?\s*\(/g) || []).length;
+}
+
+export function countUnsafeEscapes(source) {
+  return (source.match(UNSAFE_ESCAPE_RE) || []).length;
 }
 
 export function measureSource(source) {
   return {
     lines: source.split('\n').length,
     useStates: countUseStateCalls(source),
+    unsafeEscapes: countUnsafeEscapes(source),
   };
 }
 
 export function evaluateBudget(measurements, existingBudget, limits = DEFAULT_LIMITS) {
   const violations = [];
   const nextBudget = {};
+  const maxEscapesDefault = limits.unsafeEscapes ?? 0;
 
   for (const [file, metrics] of Object.entries(measurements).sort(([a], [b]) => a.localeCompare(b))) {
     const prev = existingBudget[file];
     const maxLines = prev ? Math.max(limits.lines, prev.lines) : limits.lines;
     const maxStates = prev ? Math.max(limits.useStates, prev.useStates) : limits.useStates;
+    const maxEscapes = prev ? Math.max(maxEscapesDefault, prev.unsafeEscapes ?? 0) : maxEscapesDefault;
+    const escapes = metrics.unsafeEscapes ?? 0;
 
-    if (metrics.lines > maxLines || metrics.useStates > maxStates) {
+    if (metrics.lines > maxLines || metrics.useStates > maxStates || escapes > maxEscapes) {
       violations.push({
         file,
         lines: metrics.lines,
         maxLines,
         useStates: metrics.useStates,
         maxStates,
+        unsafeEscapes: escapes,
+        maxEscapes,
       });
     }
 
-    if (metrics.lines > limits.lines || metrics.useStates > limits.useStates) {
-      nextBudget[file] = {
+    if (metrics.lines > limits.lines || metrics.useStates > limits.useStates || escapes > maxEscapesDefault) {
+      const entry = {
         lines: Math.min(metrics.lines, maxLines),
         useStates: Math.min(metrics.useStates, maxStates),
       };
+      const clampedEscapes = Math.min(escapes, maxEscapes);
+      if (clampedEscapes > 0) entry.unsafeEscapes = clampedEscapes;
+      nextBudget[file] = entry;
     }
   }
 
@@ -94,13 +108,19 @@ function runCli() {
   if (init) {
     const fresh = {};
     for (const [file, m] of Object.entries(measurements)) {
-      if (m.lines > DEFAULT_LIMITS.lines || m.useStates > DEFAULT_LIMITS.useStates) {
-        fresh[file] = m;
+      if (
+        m.lines > DEFAULT_LIMITS.lines ||
+        m.useStates > DEFAULT_LIMITS.useStates ||
+        m.unsafeEscapes > DEFAULT_LIMITS.unsafeEscapes
+      ) {
+        const entry = { lines: m.lines, useStates: m.useStates };
+        if (m.unsafeEscapes > 0) entry.unsafeEscapes = m.unsafeEscapes;
+        fresh[file] = entry;
       }
     }
     fs.writeFileSync(budgetPath, JSON.stringify(fresh, null, 2) + '\n', 'utf8');
     console.log(
-      `Initialized .code-budget.json (${Object.keys(fresh).length} legacy files tracked; new files <= ${DEFAULT_LIMITS.lines} lines & <= ${DEFAULT_LIMITS.useStates} useState).`,
+      `Initialized .code-budget.json (${Object.keys(fresh).length} legacy files tracked; new files <= ${DEFAULT_LIMITS.lines} lines, <= ${DEFAULT_LIMITS.useStates} useState, 0 unsafe escapes).`,
     );
     return;
   }
@@ -111,7 +131,7 @@ function runCli() {
     console.error('❌ Code-Budget Ratchet Violations:');
     for (const v of violations) {
       console.error(
-        `  - ${v.file}: lines ${v.lines}/${v.maxLines}, useState ${v.useStates}/${v.maxStates} — split into focused sub-modules/hooks/reducers instead of growing this file.`,
+        `  - ${v.file}: lines ${v.lines}/${v.maxLines}, useState ${v.useStates}/${v.maxStates}, unsafeEscapes ${v.unsafeEscapes}/${v.maxEscapes}`,
       );
     }
     process.exit(1);
@@ -128,11 +148,8 @@ function runCli() {
   let ratchetSavings = 0;
   for (const [file, prev] of Object.entries(existingBudget)) {
     const curr = measurements[file];
-    if (!curr) {
-      ratchetSavings += prev.lines;
-    } else if (curr.lines < prev.lines) {
-      ratchetSavings += prev.lines - curr.lines;
-    }
+    if (!curr) ratchetSavings += prev.lines;
+    else if (curr.lines < prev.lines) ratchetSavings += prev.lines - curr.lines;
   }
   const tip =
     ratchetSavings > 0

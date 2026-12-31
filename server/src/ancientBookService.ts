@@ -5,76 +5,24 @@ import mammoth from 'mammoth';
 import { extractText } from 'unpdf';
 import { getDataDir } from './storage.js';
 import { extractWordToAcademicMarkdown } from './wordParser.js';
+import type {
+  AncientBookColumn,
+  AncientBookEdition,
+  AncientBookFolio,
+  AncientBookLayoutConfig,
+  AncientBookSummary,
+} from '../../shared/dist/contracts/syntaxAndClassicsContracts.js';
+
+export type {
+  AncientBookColumn,
+  AncientBookEdition,
+  AncientBookFolio,
+  AncientBookLayoutConfig,
+  AncientBookSummary,
+};
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-export interface AncientBookColumn {
-  id: string;
-  kind: 'preface_title' | 'preface_line' | 'main_title' | 'couplet' | 'colophon';
-  text: string;
-  subText?: string;
-  label?: string;
-  folioRef?: string;
-  entryKeys: string[];
-}
-
-export interface AncientBookFolio {
-  folioNumber: number;
-  folioLabel: string;
-  section: string;
-  rightHalf: AncientBookColumn[];
-  leftHalf: AncientBookColumn[];
-}
-
-export interface AncientBookLayoutConfig {
-  paperTheme: 'xuan_black' | 'xuan_red' | 'bamboo_green' | 'dark_gold';
-  borderStyle: 'double_outer' | 'single' | 'left_right_double';
-  fishtailStyle: 'double' | 'single' | 'white' | 'none';
-  showGridLines: boolean;
-  hasCenterSpine: boolean;
-  banxinWidthPx: number;
-  fontSizeRem: number;
-  letterSpacingEm: number;
-  colMinWidthPx: number;
-  marginTopPx: number;
-  marginBottomPx: number;
-  lineMode: 'preserve_lines' | 'flow_wrap';
-  punctuationMode: 'keep' | 'period_only' | 'strip' | 'floating';
-  enableVrainMarkup: boolean;
-  pageNumberStyle: 'chinese' | 'arabic';
-  headerNote?: string;
-}
-
-export interface AncientBookEdition {
-  id: string;
-  title: string;
-  tangutTitle?: string;
-  runningTitle?: string;
-  hasCenterSpine?: boolean;
-  subtitle?: string;
-  sourceDoc: string;
-  citation?: string;
-  description?: string;
-  isCustom?: boolean;
-  rawSourceText?: string;
-  layoutConfig?: AncientBookLayoutConfig;
-  coverImages?: {
-    main: string;
-    sub?: string;
-    caption?: string;
-  };
-  columnsPerHalfPage: number;
-  charsPerColumn: number;
-  folios: AncientBookFolio[];
-  updatedAt: string;
-}
-
-export type AncientBookSummary = Omit<AncientBookEdition, 'folios'> & {
-  folioCount: number;
-  columnCount: number;
-  entryCount: number;
-};
 
 function getAncientBooksPath(): string {
   return path.join(getDataDir(), 'ancient_books.json');
