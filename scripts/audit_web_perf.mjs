@@ -11,12 +11,11 @@
  *      `pregloss_shards/*`) are NOT eagerly fetched on initial landing.
  */
 
-import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createCdpClient, launchHeadlessChrome } from './lib/headlessChrome.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -49,31 +48,6 @@ const FORBIDDEN_EAGER_ASSETS = [
   '/webdata/tangut_verb_dictionary.json',
 ];
 
-function findChromeBinary() {
-  const envBin = process.env.CHROME_PATH || process.env.PUPPETEER_EXECUTABLE_PATH;
-  const candidates = [
-    envBin,
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/Applications/Chromium.app/Contents/MacOS/Chromium',
-    '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-  ].filter(Boolean);
-  for (const bin of candidates) {
-    if (fs.existsSync(bin)) return bin;
-  }
-  for (const cmd of ['google-chrome', 'chromium', 'chromium-browser']) {
-    try {
-      const resolved = execFileSync('which', [cmd], { encoding: 'utf8' }).trim();
-      if (resolved && fs.existsSync(resolved)) return resolved;
-    } catch {
-      // ignore
-    }
-  }
-  throw new Error('Could not find Chrome/Chromium binary. Set CHROME_PATH.');
-}
-
 function startStaticServer() {
   const requests = [];
   const server = http.createServer((req, res) => {
@@ -102,88 +76,13 @@ function startStaticServer() {
   });
 }
 
-async function waitForDevToolsWs(port) {
-  const deadline = Date.now() + 15000;
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`http://127.0.0.1:${port}/json/list`);
-      if (res.ok) {
-        const targets = await res.json();
-        const page = targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
-        if (page) return page.webSocketDebuggerUrl;
-      }
-    } catch {
-      // retry
-    }
-    await new Promise((r) => setTimeout(r, 150));
-  }
-  throw new Error('Timed out waiting for Chrome DevTools');
-}
-
-function createCdpClient(wsUrl) {
-  return new Promise((resolve, reject) => {
-    const ws = new WebSocket(wsUrl);
-    let nextId = 1;
-    const pending = new Map();
-    const listeners = new Map();
-    ws.addEventListener('open', () => {
-      resolve({
-        send(method, params = {}) {
-          const id = nextId++;
-          return new Promise((res, rej) => {
-            pending.set(id, { res, rej });
-            ws.send(JSON.stringify({ id, method, params }));
-          });
-        },
-        on(method, fn) {
-          if (!listeners.has(method)) listeners.set(method, []);
-          listeners.get(method).push(fn);
-        },
-        close() {
-          try {
-            ws.close();
-          } catch {
-            // ignore
-          }
-        },
-      });
-    });
-    ws.addEventListener('message', (ev) => {
-      const msg = JSON.parse(String(ev.data));
-      if (msg.id && pending.has(msg.id)) {
-        const { res, rej } = pending.get(msg.id);
-        pending.delete(msg.id);
-        if (msg.error) rej(new Error(msg.error.message || 'CDP error'));
-        else res(msg.result);
-      } else if (msg.method && listeners.has(msg.method)) {
-        for (const fn of listeners.get(msg.method)) fn(msg.params);
-      }
-    });
-    ws.addEventListener('error', (err) => reject(err));
-  });
-}
-
 async function main() {
-  const chromeBin = findChromeBinary();
   const { server, port, requests } = await startStaticServer();
-  const debugPort = 19222 + Math.floor(Math.random() * 1000);
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-perf-'));
-  const chrome = spawn(
-    chromeBin,
-    [
-      '--headless=new',
-      '--disable-gpu',
-      '--no-sandbox',
-      `--remote-debugging-port=${debugPort}`,
-      `--user-data-dir=${userDataDir}`,
-      'about:blank',
-    ],
-    { stdio: 'ignore' },
-  );
+  let browser = null;
 
   try {
-    const wsUrl = await waitForDevToolsWs(debugPort);
-    const cdp = await createCdpClient(wsUrl);
+    browser = await launchHeadlessChrome({ prefix: 'vyutpatti-perf-' });
+    const cdp = await createCdpClient(browser.wsUrl);
     const cspErrors = [];
     cdp.on('Runtime.consoleAPICalled', (p) => {
       const txt = (p.args || []).map((a) => a.value || a.description || '').join(' ');
@@ -235,13 +134,8 @@ async function main() {
       console.log('✅ Zero CSP violations; all heavy JSON/shard datasets verified strictly lazy-loaded!');
     }
   } finally {
-    chrome.kill('SIGKILL');
     server.close();
-    try {
-      fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 80 });
-    } catch {
-      // ignore macOS Chrome profile flush race
-    }
+    if (browser) await browser.cleanup();
   }
 }
 
