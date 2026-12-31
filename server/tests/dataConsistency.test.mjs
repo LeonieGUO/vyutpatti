@@ -127,12 +127,20 @@ test('tangut_verb_dictionary.json: 100% Stem-A & Stem-B glyph cross-ref, totalEn
 });
 
 test('Ancient-book editions & primary corpora: zero U+FFFD, non-empty Leipzig tokens, tinbreaker sum parity', () => {
+  const MACHINE_ENGINE_RE = /(?:mlx-lora|vyutpatti-tangut|mixocr|qwen)/i;
   for (const file of ['leilin_ancient_book.json', 'suijin_ancient_book.json', 'ezang15_ancient_book.json']) {
     const raw = fs.readFileSync(path.join(WEBDATA_DIR, file), 'utf8');
     assert.ok(!raw.includes('\uFFFD'), `Corrupted U+FFFD found in docs/webdata/${file}`);
     const doc = JSON.parse(raw);
     assert.ok(Array.isArray(doc.entries) && doc.entries.length > 0, `${file} must have non-empty entries`);
     for (const entry of doc.entries) {
+      if (typeof entry.engine === 'string' && MACHINE_ENGINE_RE.test(entry.engine)) {
+        assert.notEqual(
+          entry.status,
+          'imported',
+          `${file}: machine-glossed entry (${entry.engine}) must not use status "imported" (use "draft" or human "verified")`,
+        );
+      }
       assert.ok(Array.isArray(entry.sentences) && entry.sentences.length > 0, `${file}: empty sentences`);
       for (const sent of entry.sentences) {
         assert.ok(Array.isArray(sent.tokens) && sent.tokens.length > 0, `${file}: empty tokens`);

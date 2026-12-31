@@ -48,13 +48,26 @@ function main() {
   }
 
   // 2. Check recent commits on HEAD (up to 30 commits, works cleanly on shallow CI clones)
-  const logOut = runGit(['log', '-n', '30', '--format=%h|%ae|%ce']);
+  // Note: GitHub-synthesized PR merge commits (`committer=noreply@github.com`, subject `Merge ...`)
+  // reflect the GitHub account's "Keep my email addresses private" setting rather than local git config;
+  // warn loudly on those instead of failing PR CI, while strictly failing all regular commits.
+  const warnings = [];
+  const logOut = runGit(['log', '-n', '30', '--format=%h|%ae|%ce|%s']);
   if (logOut) {
     for (const line of logOut.split('\n')) {
       if (!line.trim()) continue;
-      const [sha, ae, ce] = line.split('|');
+      const [sha, ae, ce, ...subjParts] = line.split('|');
+      const subject = subjParts.join('|');
+      const isGithubSyntheticMerge =
+        ce === 'noreply@github.com' && /^Merge (?:pull request |[0-9a-f]+ into )/i.test(subject);
       if (ae && DISALLOWED_EMAIL_RE.test(ae)) {
-        errors.push(`Commit ${sha} has disallowed author email: ${ae}`);
+        if (isGithubSyntheticMerge) {
+          warnings.push(
+            `GitHub-synthesized merge commit ${sha} uses "${ae}" — enable "Keep my email addresses private" at https://github.com/settings/emails`,
+          );
+        } else {
+          errors.push(`Commit ${sha} has disallowed author email: ${ae}`);
+        }
       }
       if (ce && DISALLOWED_EMAIL_RE.test(ce)) {
         errors.push(`Commit ${sha} has disallowed committer email: ${ce}`);
@@ -92,6 +105,9 @@ function main() {
     process.exit(1);
   }
 
+  if (warnings.length > 0) {
+    for (const w of warnings) console.warn(`⚠️  ${w}`);
+  }
   console.log('✅ Git & repository hygiene passed (safe author emails, 0 tracked offloaded shards, 0 oversized TTFs)');
 }
 

@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef } from 'react';
+import { useReducerSetters } from '../hooks/useReducerSetters';
+import { INITIAL_READER_OUTLINE_STATE, READER_OUTLINE_STATE_KEYS, readerOutlineReducer, type ReaderOutlineState } from '../features/reader';
 import { useI18n } from '../i18n';
 import { useConfirm } from './ConfirmDialog';
 import {
@@ -175,27 +177,16 @@ export function ReaderOutlineSidebar({
 }: ReaderOutlineSidebarProps) {
   const { t } = useI18n();
   const confirm = useConfirm();
-  const [tab, setTab] = useState<'toc' | 'bookmarks'>('toc');
-  const [bookmarkFilter, setBookmarkFilter] = useState<'bookmarks' | 'all_marked'>('bookmarks');
-  const [bookmarkQuery, setBookmarkQuery] = useState('');
-  const [collapsedIds, setCollapsedIds] = useState<Record<string, boolean>>({});
+  const [state, dispatch] = useReducer(readerOutlineReducer, INITIAL_READER_OUTLINE_STATE);
+  const {
+    tab, bookmarkFilter, bookmarkQuery, collapsedIds, editMode, savingManual, editingItemId,
+    draftTitle, draftSourceTitle, draftLevel, draftParaNum, addingItem, newTitle, newSourceTitle, newLevel, newParaNum,
+  } = state;
+  const {
+    setTab, setBookmarkFilter, setBookmarkQuery, setCollapsedIds, setEditMode, setSavingManual, setEditingItemId,
+    setDraftTitle, setDraftSourceTitle, setDraftLevel, setDraftParaNum, setAddingItem, setNewTitle, setNewSourceTitle, setNewLevel, setNewParaNum,
+  } = useReducerSetters<ReaderOutlineState>(READER_OUTLINE_STATE_KEYS, dispatch);
   const activeTocRef = useRef<HTMLButtonElement | null>(null);
-
-  // Manual outline editing state
-  const [editMode, setEditMode] = useState(false);
-  const [savingManual, setSavingManual] = useState(false);
-  const [editingItemId, setEditingItemId] = useState<string | null>(null);
-  const [draftTitle, setDraftTitle] = useState('');
-  const [draftSourceTitle, setDraftSourceTitle] = useState('');
-  const [draftLevel, setDraftLevel] = useState<1 | 2 | 3 | 4>(1);
-  const [draftParaNum, setDraftParaNum] = useState(1);
-
-  // Add new outline item form
-  const [addingItem, setAddingItem] = useState(false);
-  const [newTitle, setNewTitle] = useState('');
-  const [newSourceTitle, setNewSourceTitle] = useState('');
-  const [newLevel, setNewLevel] = useState<1 | 2 | 3 | 4>(2);
-  const [newParaNum, setNewParaNum] = useState(1);
 
   // Reset per-doc UI state when switching document
   useEffect(() => {
@@ -203,7 +194,7 @@ export function ReaderOutlineSidebar({
     setEditMode(false);
     setEditingItemId(null);
     setAddingItem(false);
-  }, [doc.id]);
+  }, [doc.id, setAddingItem, setCollapsedIds, setEditMode, setEditingItemId]);
 
   const outlineItems = useMemo(() => {
     if (doc.outline && doc.outline.length > 0) {
@@ -272,7 +263,7 @@ export function ReaderOutlineSidebar({
         return changed ? next : prev;
       });
     }
-  }, [activeOutlineId, outlineTree]);
+  }, [activeOutlineId, outlineTree, setCollapsedIds]);
 
   const findSectionLabelForIndex = (paraIndex: number): string | null => {
     let label: string | null = null;

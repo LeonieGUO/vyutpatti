@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useReducer, useRef } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -20,11 +20,12 @@ import type {
 import {
   ANCIENT_BOOK_PRESETS,
   ANCIENT_BOOK_SAMPLES,
-  DEFAULT_ANCIENT_LAYOUT,
   buildPrintableAncientBookHtml,
   typesetAncientBook,
 } from '../utils/ancientBookTypesetter';
 import { AncientBookVerticalViewer } from './AncientBookVerticalViewer';
+import { useReducerSetters } from '../hooks/useReducerSetters';
+import { buildInitialTypesetterState, TYPESETTER_STATE_KEYS, typesetterReducer, type TypesetterStudioState } from '../features/corpus';
 
 interface AncientBookTypesetterStudioProps {
   initialBook?: AncientBookEdition | null;
@@ -59,49 +60,16 @@ export function AncientBookTypesetterStudio({
   onSaved,
   onClose,
 }: AncientBookTypesetterStudioProps) {
-  const defaultSample = ANCIENT_BOOK_SAMPLES[0];
-
-  const [editingId] = useState<string | undefined>(
-    initialBook?.isCustom ? initialBook.id : undefined,
-  );
-  const [title, setTitle] = useState<string>(initialBook?.title || defaultSample.title);
-  const [tangutTitle, setTangutTitle] = useState<string>(
-    initialBook?.tangutTitle || defaultSample.tangutTitle,
-  );
-  const [runningTitle, setRunningTitle] = useState<string>(
-    initialBook?.runningTitle ?? defaultSample.runningTitle,
-  );
-  const [citation, setCitation] = useState<string>(
-    initialBook?.citation || defaultSample.citation,
-  );
-  const [rawText, setRawText] = useState<string>(() => {
-    if (initialBook?.rawSourceText) return initialBook.rawSourceText;
-    if (initialBook?.folios?.length) {
-      return initialBook.folios
-        .map((f) => [...f.rightHalf, ...f.leftHalf].map((c) => c.text).filter(Boolean).join('\n'))
-        .join('\n%\n');
-    }
-    return defaultSample.text;
-  });
-
-  const [columnsPerHalfPage, setColumnsPerHalfPage] = useState<number>(
-    initialBook?.columnsPerHalfPage || 6,
-  );
-  const [charsPerColumn, setCharsPerColumn] = useState<number>(
-    initialBook?.charsPerColumn || 16,
-  );
-  const [layout, setLayout] = useState<AncientBookLayoutConfig>({
-    ...DEFAULT_ANCIENT_LAYOUT,
-    ...initialBook?.layoutConfig,
-  });
-
-  const [activeFolioIndex, setActiveFolioIndex] = useState<number>(0);
-  const [importingFile, setImportingFile] = useState(false);
-  const [importNotice, setImportNotice] = useState('');
-  const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [savedToast, setSavedToast] = useState(false);
-  const [draggingOver, setDraggingOver] = useState(false);
+  const [state, dispatch] = useReducer(typesetterReducer, initialBook ?? null, buildInitialTypesetterState);
+  const {
+    editingId, title, tangutTitle, runningTitle, citation, rawText, columnsPerHalfPage,
+    charsPerColumn, layout, activeFolioIndex, importingFile, importNotice, error, saving, savedToast, draggingOver,
+  } = state;
+  const {
+    setTitle, setTangutTitle, setRunningTitle, setCitation, setRawText, setColumnsPerHalfPage,
+    setCharsPerColumn, setLayout, setActiveFolioIndex, setImportingFile, setImportNotice,
+    setError, setSaving, setSavedToast, setDraggingOver,
+  } = useReducerSetters<TypesetterStudioState>(TYPESETTER_STATE_KEYS, dispatch);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -189,7 +157,7 @@ export function AncientBookTypesetterStudio({
     try {
       const res = await extractAncientBookTextApi(file);
       setRawText(res.text);
-      if (res.suggestedTitle && (!title || title === defaultSample.title)) {
+      if (res.suggestedTitle && (!title || title === ANCIENT_BOOK_SAMPLES[0].title)) {
         setTitle(res.suggestedTitle);
       }
       setActiveFolioIndex(0);

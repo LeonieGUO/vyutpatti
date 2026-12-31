@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useReducerSetters } from '../hooks/useReducerSetters';
+import { buildInitialConverterState, TANGUT_CONVERTER_STATE_KEYS, tangutConverterReducer, type TangutConverterState } from '../features/lexicon';
 import {
   AlertCircle,
   ArrowLeftRight,
@@ -21,11 +23,8 @@ import {
   convertTangutFileApi,
   convertTangutTextApi,
   fetchTangutConverterMeta,
-  type TangutConverterMeta,
-  type TangutFileConvertResult,
   type TangutFontOverrideScheme,
   type TangutFontScheme,
-  type TangutTextConvertResult,
 } from '../api';
 import { useI18n } from '../i18n';
 
@@ -68,43 +67,31 @@ export function TangutConverterView({
   onSendToGloss,
 }: TangutConverterViewProps) {
   const { t } = useI18n();
-  const [mode, setMode] = useState<'text' | 'file'>('text');
-  const [meta, setMeta] = useState<TangutConverterMeta | null>(null);
-  const [sourceFont, setSourceFont] = useState<TangutFontScheme>('auto');
-  const [targetFont, setTargetFont] = useState<Exclude<TangutFontScheme, 'auto'>>('unicode');
-
-  // Text mode states
-  const [inputText, setInputText] = useState('');
-  const [textResult, setTextResult] = useState<TangutTextConvertResult | null>(null);
-  const [textLoading, setTextLoading] = useState(false);
-
-  // File mode states
-  const [isDragging, setIsDragging] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [fileResult, setFileResult] = useState<TangutFileConvertResult | null>(null);
-  const [fontOverrides, setFontOverrides] = useState<Record<string, TangutFontOverrideScheme>>({});
-  const [outputWordFont, setOutputWordFont] = useState<string>(() => {
+  const [state, dispatch] = useReducer(tangutConverterReducer, undefined, () => {
+    let savedFont = 'Tangut N4694';
     try {
       const saved = window.localStorage.getItem(WORD_FONT_STORAGE_KEY);
-      if (saved && WORD_UNICODE_FONTS.some((f) => f.value === saved)) return saved;
-    } catch {
-      // ignore
-    }
-    return 'Tangut N4694';
+      if (saved && WORD_UNICODE_FONTS.some((f) => f.value === saved)) savedFont = saved;
+    } catch { /* ignore */ }
+    return buildInitialConverterState(savedFont);
   });
-  const [showFontInventory, setShowFontInventory] = useState(false);
-  const [renderJysGlyphs, setRenderJysGlyphs] = useState(true);
-  const [fileLoading, setFileLoading] = useState(false);
+  const {
+    mode, meta, sourceFont, targetFont, inputText, textResult, textLoading, isDragging,
+    selectedFile, fileResult, fontOverrides, outputWordFont, showFontInventory, renderJysGlyphs,
+    fileLoading, copied, error,
+  } = state;
+  const {
+    setMode, setMeta, setSourceFont, setTargetFont, setInputText, setTextResult, setTextLoading,
+    setIsDragging, setSelectedFile, setFileResult, setFontOverrides, setOutputWordFont,
+    setShowFontInventory, setRenderJysGlyphs, setFileLoading, setCopied, setError,
+  } = useReducerSetters<TangutConverterState>(TANGUT_CONVERTER_STATE_KEYS, dispatch);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  const [copied, setCopied] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     void fetchTangutConverterMeta()
       .then((m) => setMeta(m))
       .catch(() => null);
-  }, []);
+  }, [setMeta]);
 
   const schemes = meta?.schemes || DEFAULT_SCHEMES;
   const targetSchemes = schemes.filter((s) => s.id !== 'auto') as Array<{
@@ -131,7 +118,7 @@ export function TangutConverterView({
         setTextLoading(false);
       }
     },
-    [],
+    [setError, setTextLoading, setTextResult],
   );
 
   // Live debounced conversion in text mode
@@ -173,7 +160,7 @@ export function TangutConverterView({
         setFileLoading(false);
       }
     },
-    [],
+    [setError, setFileLoading, setFileResult, setSelectedFile, setShowFontInventory],
   );
 
   // Consume files dropped anywhere on the window while in converter view (or forwarded from ImportModal)
@@ -185,7 +172,7 @@ export function TangutConverterView({
     setShowFontInventory(false);
     void runFileConvert(droppedFile, sourceFont, targetFont, {}, outputWordFont);
     onDroppedFileConsumed?.();
-  }, [droppedFile, onDroppedFileConsumed, runFileConvert, sourceFont, targetFont, outputWordFont]);
+  }, [droppedFile, onDroppedFileConsumed, runFileConvert, sourceFont, targetFont, outputWordFont, setFileResult, setFontOverrides, setMode, setShowFontInventory]);
 
   const handleSwapDirection = () => {
     const resolvedSrc =

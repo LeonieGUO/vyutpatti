@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer } from 'react';
 import { BookMarked, Loader2, Search } from 'lucide-react';
+import { classifyExampleProvenance } from '../../../shared/provenanceAndCitation';
 import { TangutSpeakButton } from '../components/TangutSpeakButton';
 import { webdataUrl } from '../generated/projectStats';
 import { useI18n } from '../i18n';
@@ -18,6 +19,8 @@ interface AncientBookJson {
   };
   entries: Array<{
     key: string;
+    status?: string;
+    engine?: string;
     textSnippet: string;
     sentences?: Array<{
       num?: string;
@@ -245,15 +248,39 @@ export function StaticClassicsPanel() {
         </div>
       )}
 
-      {!state.loading && activeBook && (
+      {!state.loading && activeBook && (() => {
+        const sampleEntry = activeBook.entries[0];
+        const bookProv = classifyExampleProvenance({
+          status: sampleEntry?.status || 'draft',
+          model: sampleEntry?.engine || 'V4 MLX',
+        });
+        return (
         <div className="space-y-3">
-          <div className="rounded-xl p-3.5 border space-y-1" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}>
-            <div className="flex flex-wrap items-baseline gap-2">
+          <div className="rounded-xl p-3.5 border space-y-1.5" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}>
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-sm">{lang === 'en' ? activeBook.book.titleEn || activeBook.book.title : activeBook.book.title}</span>
               {activeBook.book.tangutTitle && (
                 <span className="script-safe text-base" style={{ color: 'var(--accent)' }}>{activeBook.book.tangutTitle}</span>
               )}
+              <span
+                className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-medium"
+                style={
+                  bookProv.tier === 'verified'
+                    ? { backgroundColor: 'rgba(52, 211, 153, 0.14)', color: '#6ee7b7' }
+                    : bookProv.tier === 'scholar-cited'
+                      ? { backgroundColor: 'rgba(56, 189, 248, 0.14)', color: '#7dd3fc' }
+                      : { backgroundColor: 'rgba(245, 158, 11, 0.14)', color: '#fbbf24' }
+                }
+                title={lang === 'en' ? bookProv.tooltipEn : bookProv.tooltipZh}
+              >
+                {lang === 'en' ? bookProv.labelEn : bookProv.labelZh}
+              </span>
             </div>
+            {bookProv.tier === 'machine' && (
+              <div className="text-[11px]" style={{ color: '#fbbf24' }}>
+                {lang === 'en' ? bookProv.tooltipEn : bookProv.tooltipZh}
+              </div>
+            )}
             {activeBook.book.citation && <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{activeBook.book.citation}</div>}
           </div>
           {filteredBookEntries.slice(0, state.limit).map((entry) => (
@@ -287,7 +314,8 @@ export function StaticClassicsPanel() {
             </button>
           )}
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

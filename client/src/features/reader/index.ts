@@ -8,3 +8,9 @@ export {
   paragraphCardReducer,
   type ParagraphCardState,
 } from './paragraphCardReducer';
+export {
+  INITIAL_READER_OUTLINE_STATE,
+  READER_OUTLINE_STATE_KEYS,
+  readerOutlineReducer,
+  type ReaderOutlineState,
+} from './readerOutlineReducer';

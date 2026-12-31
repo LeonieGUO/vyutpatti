@@ -249,7 +249,7 @@ function StaticWorkbenchShell() {
   );
 }
 
-export function StaticWorkbenchApp() {
+function StaticWorkbenchApp() {
   return (
     <ErrorBoundary scopeLabel="Vyutpatti Static">
       <I18nProvider>

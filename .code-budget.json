@@ -28,8 +28,8 @@
     "useStates": 11
   },
   "client/src/components/AncientBookTypesetterStudio.tsx": {
-    "lines": 951,
-    "useStates": 16
+    "lines": 919,
+    "useStates": 0
   },
   "client/src/components/AncientBookVerticalViewer.tsx": {
     "lines": 633,
@@ -104,7 +104,7 @@
     "useStates": 0
   },
   "client/src/components/NotesHubView.tsx": {
-    "lines": 763,
+    "lines": 761,
     "useStates": 0
   },
   "client/src/components/ParagraphCard.tsx": {
@@ -120,8 +120,8 @@
     "useStates": 13
   },
   "client/src/components/ReaderOutlineSidebar.tsx": {
-    "lines": 1333,
-    "useStates": 15
+    "lines": 1324,
+    "useStates": 0
   },
   "client/src/components/ReaderSearchModal.tsx": {
     "lines": 925,
@@ -152,16 +152,16 @@
     "useStates": 7
   },
   "client/src/components/TangutBuddhistLexiconPanel.tsx": {
-    "lines": 1339,
-    "useStates": 15
+    "lines": 1333,
+    "useStates": 5
   },
   "client/src/components/TangutCatalogView.tsx": {
     "lines": 623,
     "useStates": 10
   },
   "client/src/components/TangutConverterView.tsx": {
-    "lines": 1088,
-    "useStates": 15
+    "lines": 1075,
+    "useStates": 0
   },
   "client/src/components/TangutCorpusView.tsx": {
     "lines": 1789,

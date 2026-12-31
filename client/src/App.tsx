@@ -2329,7 +2329,7 @@ function AppWorkspace({
   );
 }
 
-export function App() {
+function App() {
   const [persistedLang, setPersistedLang] = useState<AppLanguage | undefined>(undefined);
   const persistRef = useRef<((next: AppLanguage) => void) | null>(null);
   const handleRegisterPersist = useCallback((fn: (next: AppLanguage) => void) => {
