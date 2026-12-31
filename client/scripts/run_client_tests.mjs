@@ -28,6 +28,8 @@ const TARGETS = [
   ['shared/preglossHash.ts', 'preglossHash.mjs'],
   ['client/src/config/featureTiers.ts', 'featureTiers.mjs'],
   ['client/src/stores/useWorkspaceUiStore.ts', 'useWorkspaceUiStore.mjs'],
+  ['client/src/features/collation/collationReducer.ts', 'collationReducer.mjs'],
+  ['client/src/features/lexicon/lexiconLookupReducer.ts', 'lexiconLookupReducer.mjs'],
   ['client/src/generated/projectStats.ts', 'projectStats.mjs'],
   ['client/src/utils/tangutBuddhistLexicon.ts', 'tangutBuddhistLexicon.mjs'],
   ['client/src/utils/tangutCorpusTier.ts', 'tangutCorpusTier.mjs'],

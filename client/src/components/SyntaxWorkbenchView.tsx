@@ -121,6 +121,29 @@ const DEPREL_OPTIONS = [
   'vocative',
 ];
 
+function UdDiffMetricCells({
+  row,
+}: {
+  row: { tag: string; pctA: number; countA: number; pctB: number; countB: number; deltaPct: number };
+}) {
+  const deltaClass =
+    row.deltaPct > 0 ? 'text-emerald-300' : row.deltaPct < 0 ? 'text-rose-300' : 'text-zinc-500';
+  return (
+    <>
+      <code className="col-span-3 text-zinc-200 font-semibold">{row.tag}</code>
+      <span className="col-span-3 font-mono text-[11px] text-amber-300">
+        {row.pctA}% <span className="text-zinc-500">({row.countA})</span>
+      </span>
+      <span className="col-span-3 font-mono text-[11px] text-sky-300">
+        {row.pctB}% <span className="text-zinc-500">({row.countB})</span>
+      </span>
+      <span className={`col-span-3 text-right font-mono text-[11px] ${deltaClass}`}>
+        {row.deltaPct > 0 ? `+${row.deltaPct}%` : `${row.deltaPct}%`}
+      </span>
+    </>
+  );
+}
+
 export function SyntaxWorkbenchView() {
   const { t } = useI18n();
   const [tab, setTab] = useState<SyntaxTab>('search');
@@ -1129,24 +1152,7 @@ export function SyntaxWorkbenchView() {
                         onClick={() => jumpSearchFromDeprel(compareA, row.tag)}
                         className="w-full grid grid-cols-12 items-center px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-left cursor-pointer"
                       >
-                        <code className="col-span-3 text-zinc-200 font-semibold">{row.tag}</code>
-                        <span className="col-span-3 font-mono text-[11px] text-amber-300">
-                          {row.pctA}% <span className="text-zinc-500">({row.countA})</span>
-                        </span>
-                        <span className="col-span-3 font-mono text-[11px] text-sky-300">
-                          {row.pctB}% <span className="text-zinc-500">({row.countB})</span>
-                        </span>
-                        <span
-                          className={`col-span-3 text-right font-mono text-[11px] ${
-                            row.deltaPct > 0
-                              ? 'text-emerald-300'
-                              : row.deltaPct < 0
-                                ? 'text-rose-300'
-                                : 'text-zinc-500'
-                          }`}
-                        >
-                          {row.deltaPct > 0 ? `+${row.deltaPct}%` : `${row.deltaPct}%`}
-                        </span>
+                        <UdDiffMetricCells row={row} />
                       </button>
                     ))}
                   </div>
@@ -1169,24 +1175,7 @@ export function SyntaxWorkbenchView() {
                         key={row.tag}
                         className="grid grid-cols-12 items-center px-2.5 py-1.5 rounded-lg bg-white/[0.015]"
                       >
-                        <code className="col-span-3 text-zinc-200 font-semibold">{row.tag}</code>
-                        <span className="col-span-3 font-mono text-[11px] text-amber-300">
-                          {row.pctA}% <span className="text-zinc-500">({row.countA})</span>
-                        </span>
-                        <span className="col-span-3 font-mono text-[11px] text-sky-300">
-                          {row.pctB}% <span className="text-zinc-500">({row.countB})</span>
-                        </span>
-                        <span
-                          className={`col-span-3 text-right font-mono text-[11px] ${
-                            row.deltaPct > 0
-                              ? 'text-emerald-300'
-                              : row.deltaPct < 0
-                                ? 'text-rose-300'
-                                : 'text-zinc-500'
-                          }`}
-                        >
-                          {row.deltaPct > 0 ? `+${row.deltaPct}%` : `${row.deltaPct}%`}
-                        </span>
+                        <UdDiffMetricCells row={row} />
                       </div>
                     ))}
                   </div>

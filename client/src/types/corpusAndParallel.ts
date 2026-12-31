@@ -1,27 +1,17 @@
-export type CorpusVerificationStatus = 'verified' | 'imported' | 'draft';
-
-export type InterpretationStance = 'consensus' | 'alternative' | 'critique' | 'personal';
-
-export interface CorpusInterpretation {
-  id: string;
-  scholar: string;
-  citation?: string;
-  targetForm?: string;
-  reading?: string;
-  stance: InterpretationStance;
-  commentary: string;
-  createdAt: string;
-}
-
-export type ParallelLang = 'tangut' | 'tibetan' | 'chinese' | 'sanskrit' | 'uyghur' | 'english' | 'other';
-
-export interface ParallelWitness {
-  lang: ParallelLang;
-  label: string;
-  text: string;
-  glossMarkdown?: string;
-  translation?: string;
-}
+export type {
+  CorpusVerificationStatus,
+  InterpretationStance,
+  CorpusInterpretation,
+  ParallelLang,
+  ParallelWitness,
+} from '../../../shared/contracts/corpusContracts';
+import type {
+  CorpusInterpretation,
+  CorpusVerificationStatus,
+  InterpretationStance,
+  ParallelLang,
+  ParallelWitness,
+} from '../../../shared/contracts/corpusContracts';
 
 export interface ParallelEditionUnit {
   id: string;
