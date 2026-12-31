@@ -26,12 +26,24 @@ export interface ClassifyProvenanceInput {
   isCurated?: boolean;
 }
 
+const MACHINE_MODEL_RE =
+  /(?:^|[\s:/_-])(mlx-lora|vyutpatti-tangut|qwen|mixocr|ocr|v[234]\b|draft|llm|gemini|gpt|claude|deepseek|ollama)/i;
+
+function looksLikeMachineModel(model: string): boolean {
+  return Boolean(model && MACHINE_MODEL_RE.test(model));
+}
+
 export function classifyExampleProvenance(input: ClassifyProvenanceInput): ProvenanceBadgeInfo {
   const st = String(input.status || '').trim().toLowerCase();
   const rawModel = String(input.model || '').trim();
   const rawSource = String(input.source || '').trim();
+  const inferredMachine =
+    Boolean(input.isMachineGenerated) ||
+    st === 'draft' ||
+    st === 'machine' ||
+    looksLikeMachineModel(rawModel);
 
-  if (st === 'verified' || (!st && input.isCurated && !input.isMachineGenerated)) {
+  if (st === 'verified' || (!st && input.isCurated && !inferredMachine)) {
     return {
       tier: 'verified',
       labelZh: '已審定 Verified',
@@ -45,10 +57,11 @@ export function classifyExampleProvenance(input: ClassifyProvenanceInput): Prove
   }
 
   if (
-    st === 'imported' ||
-    st === 'scholarly' ||
-    st === 'scholar-cited' ||
-    (input.hasScholarCitation && !input.isMachineGenerated && st !== 'draft' && st !== 'machine')
+    !inferredMachine &&
+    (st === 'imported' ||
+      st === 'scholarly' ||
+      st === 'scholar-cited' ||
+      Boolean(input.hasScholarCitation))
   ) {
     const tag = rawSource || rawModel || 'Scholar';
     return {

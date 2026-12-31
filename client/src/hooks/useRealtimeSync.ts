@@ -76,9 +76,9 @@ export function useRealtimeSync({
 
     const es = new EventSource('/api/events');
 
-    es.onopen = () => {
+    es.addEventListener('open', () => {
       setSyncState('connected');
-    };
+    });
 
     es.addEventListener('sync', (ev) => {
       try {
@@ -107,9 +107,9 @@ export function useRealtimeSync({
       }
     });
 
-    es.onerror = () => {
+    es.addEventListener('error', () => {
       setSyncState('reconnecting');
-    };
+    });
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {

@@ -30,7 +30,7 @@ type WorkerResponse =
 const indexes: ShapeIndex[] = [];
 let strokeCounts = new Map<string, number>();
 
-self.onmessage = (e: MessageEvent<WorkerRequest>) => {
+self.addEventListener('message', (e: MessageEvent<WorkerRequest>) => {
   const msg = e.data;
   if (msg.type === 'addFace') {
     const parsed = parseShapes(new Uint8Array(msg.bytes));
@@ -65,4 +65,4 @@ self.onmessage = (e: MessageEvent<WorkerRequest>) => {
     const res: WorkerResponse = { type: 'ranked', reqId: msg.reqId, hits, mask };
     self.postMessage(res, { transfer: [mask.buffer] });
   }
-};
+});

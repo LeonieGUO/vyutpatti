@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useReducerSetters } from '../hooks/useReducerSetters';
+import { buildInitialBuddhistLexiconState, BUDDHIST_LEXICON_STATE_KEYS, buddhistLexiconReducer, type BuddhistLexiconPanelState } from '../features/lexicon';
 import {
   ArrowLeftRight,
   BookOpen,
@@ -29,7 +31,6 @@ import {
   type BuddhistCategory,
   type BuddhistPrivateOverlayEntry,
   type BuddhistStyle,
-  type BuddhistVerificationStatus,
   type TangutBuddhistEntry,
   type TangutBuddhistStore,
 } from '../utils/tangutBuddhistLexicon';
@@ -743,16 +744,9 @@ export function TangutBuddhistLexiconPanel({
   onStoreUpdated,
 }: TangutBuddhistLexiconPanelProps) {
   const { t } = useI18n();
-  const [query, setQuery] = useState(initialQuery);
-  const [styleFilter, setStyleFilter] = useState<'all' | BuddhistStyle>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | BuddhistVerificationStatus | 'has_example'>('all');
-  const [catFilter, setCatFilter] = useState<'all' | BuddhistCategory>('all');
-  const [lenFilter, setLenFilter] = useState<'all' | '2' | '3' | '4+'>('all');
-  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(36);
-  const [recentQueries, setRecentQueries] = useState<string[]>(() => loadRecentLookups('buddhist'));
-  const [rebuilding, setRebuilding] = useState(false);
-  const [rebuildError, setRebuildError] = useState<string | null>(null);
+  const [state, dispatch] = useReducer(buddhistLexiconReducer, initialQuery, (q) => buildInitialBuddhistLexiconState(q, loadRecentLookups('buddhist')));
+  const { query, styleFilter, statusFilter, catFilter, lenFilter, showAdvancedFilters, visibleCount, recentQueries, rebuilding, rebuildError } = state;
+  const { setQuery, setStyleFilter, setStatusFilter, setCatFilter, setLenFilter, setShowAdvancedFilters, setVisibleCount, setRecentQueries, setRebuilding, setRebuildError } = useReducerSetters<BuddhistLexiconPanelState>(BUDDHIST_LEXICON_STATE_KEYS, dispatch);
 
   useEffect(() => {
     if (initialQuery) {
@@ -760,7 +754,7 @@ export function TangutBuddhistLexiconPanel({
       setVisibleCount(36);
       setRecentQueries(pushRecentLookup('buddhist', initialQuery));
     }
-  }, [initialQuery]);
+  }, [initialQuery, setQuery, setRecentQueries, setVisibleCount]);
 
   // Debounced recording of typed queries into localStorage recent lookups
   useEffect(() => {
@@ -770,7 +764,7 @@ export function TangutBuddhistLexiconPanel({
       setRecentQueries(pushRecentLookup('buddhist', q));
     }, 700);
     return () => window.clearTimeout(timer);
-  }, [query]);
+  }, [query, setRecentQueries]);
 
   const hasActiveSearch = Boolean(
     query.trim() ||

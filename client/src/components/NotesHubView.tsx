@@ -38,6 +38,10 @@ interface NotesHubViewProps {
   onNotesChanged: () => void;
 }
 
+function parseNoteTags(raw: string): string[] {
+  return raw.split(/[,，\s#]+/).map((tag) => tag.trim()).filter(Boolean);
+}
+
 export function NotesHubView({
   syncRevision = 0,
   onJumpToParagraph,
@@ -83,12 +87,6 @@ export function NotesHubView({
     return Array.from(counts.entries()).toSorted((a, b) => b[1] - a[1]);
   }, [data]);
 
-  const parseTags = (raw: string) =>
-    raw
-      .split(/[,，\s#]+/)
-      .map((tag) => tag.trim())
-      .filter(Boolean);
-
   const handleSaveStandalone = async () => {
     if (!draftTitle.trim() && !draftContent.trim()) return;
     setSaving(true);
@@ -97,13 +95,13 @@ export function NotesHubView({
         await updateStandaloneNote(editingStandaloneId, {
           title: draftTitle.trim() || '未命名研讀筆記',
           content: draftContent,
-          tags: parseTags(draftTags),
+          tags: parseNoteTags(draftTags),
         });
       } else {
         await createStandaloneNote({
           title: draftTitle.trim() || '未命名研讀筆記',
           content: draftContent,
-          tags: parseTags(draftTags),
+          tags: parseNoteTags(draftTags),
         });
       }
       setCreating(false);
@@ -146,7 +144,7 @@ export function NotesHubView({
     try {
       await updateParagraph(item.docId, item.paragraphId, {
         userNote: paraNoteDraft.trim(),
-        tags: parseTags(paraTagsDraft),
+        tags: parseNoteTags(paraTagsDraft),
       });
       setEditingParaKey(null);
       await load();

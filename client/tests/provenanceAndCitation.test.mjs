@@ -33,6 +33,20 @@ test('classifyExampleProvenance distinguishes verified, scholar-cited, and machi
   });
   assert.equal(machineOcr.tier, 'machine');
   assert.match(machineOcr.labelZh, /mixocr-v4\.9/);
+
+  // Regression guard: machine-generated ancient books marked `imported` must still classify as `machine`, never `scholar-cited`
+  const importedLeilinLlm = classifyExampleProvenance({
+    status: 'imported',
+    model: 'vyutpatti-tangut-4b-sft-v1.4-modern-zh',
+  });
+  assert.equal(importedLeilinLlm.tier, 'machine');
+  assert.equal(importedLeilinLlm.modelTag, 'vyutpatti-tangut-4b-sft-v1.4-modern-zh');
+
+  const importedMlx = classifyExampleProvenance({
+    status: 'imported',
+    model: 'mlx-lora:qwen25-3b-tangut-v4',
+  });
+  assert.equal(importedMlx.tier, 'machine');
 });
 
 test('buildEntryCitation generates stable IDs, permalinks, plain text & BibTeX across all resource kinds', () => {
