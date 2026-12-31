@@ -16,9 +16,8 @@
     "useStates": 0
   },
   "client/src/App.tsx": {
-    "lines": 2714,
-    "useStates": 1,
-    "unsafeEscapes": 3
+    "lines": 2687,
+    "useStates": 1
   },
   "client/src/components/ActiveReviewQueuePanel.tsx": {
     "lines": 443,
@@ -73,24 +72,20 @@
     "useStates": 5
   },
   "client/src/components/GlossStudioView.tsx": {
-    "lines": 1018,
-    "useStates": 23
+    "lines": 1013,
+    "useStates": 0
   },
   "client/src/components/HomePortalView.tsx": {
     "lines": 919,
     "useStates": 6
   },
   "client/src/components/ImportModal.tsx": {
-    "lines": 1035,
-    "useStates": 20
+    "lines": 1021,
+    "useStates": 0
   },
   "client/src/components/KnowledgeBaseView.tsx": {
-    "lines": 1076,
-    "useStates": 21
-  },
-  "client/src/components/lexicon/DictExampleItem.tsx": {
-    "lines": 346,
-    "useStates": 7
+    "lines": 1071,
+    "useStates": 0
   },
   "client/src/components/lexicon/HanDictEntryCard.tsx": {
     "lines": 481,
@@ -100,16 +95,12 @@
     "lines": 472,
     "useStates": 0
   },
-  "client/src/components/LibraryContextMeter.tsx": {
-    "lines": 367,
-    "useStates": 5
-  },
   "client/src/components/LiteratureReviewView.tsx": {
-    "lines": 1022,
-    "useStates": 24
+    "lines": 1016,
+    "useStates": 0
   },
   "client/src/components/ManuscriptCollationView.tsx": {
-    "lines": 2299,
+    "lines": 2272,
     "useStates": 0
   },
   "client/src/components/NotesHubView.tsx": {
@@ -117,8 +108,8 @@
     "useStates": 15
   },
   "client/src/components/ParagraphCard.tsx": {
-    "lines": 1286,
-    "useStates": 24
+    "lines": 1279,
+    "useStates": 0
   },
   "client/src/components/ParallelEditionPanel.tsx": {
     "lines": 835,
@@ -137,9 +128,8 @@
     "useStates": 6
   },
   "client/src/components/SettingsModal.tsx": {
-    "lines": 1664,
-    "useStates": 0,
-    "unsafeEscapes": 1
+    "lines": 1635,
+    "useStates": 0
   },
   "client/src/components/Sidebar.tsx": {
     "lines": 1608,
@@ -186,8 +176,8 @@
     "useStates": 8
   },
   "client/src/components/TangutHandwritingPanel.tsx": {
-    "lines": 1223,
-    "useStates": 22
+    "lines": 1220,
+    "useStates": 0
   },
   "client/src/components/TangutImeView.tsx": {
     "lines": 693,
@@ -214,9 +204,8 @@
     "useStates": 18
   },
   "client/src/components/TangutWenhaiPanel.tsx": {
-    "lines": 1180,
-    "useStates": 14,
-    "unsafeEscapes": 2
+    "lines": 1179,
+    "useStates": 14
   },
   "client/src/components/UsageModal.tsx": {
     "lines": 1174,
@@ -239,7 +228,7 @@
     "useStates": 0
   },
   "client/src/utils/tangutVerbDict.ts": {
-    "lines": 456,
+    "lines": 433,
     "useStates": 0
   },
   "client/src/utils/wenhaiIndex.ts": {
@@ -267,15 +256,11 @@
     "useStates": 0
   },
   "server/src/buddhistProvenanceService.ts": {
-    "lines": 860,
+    "lines": 584,
     "useStates": 0
   },
   "server/src/corpusStore.ts": {
-    "lines": 1799,
-    "useStates": 0
-  },
-  "server/src/dwBlogsService.ts": {
-    "lines": 357,
+    "lines": 1768,
     "useStates": 0
   },
   "server/src/flagrainOcrService.ts": {
@@ -283,18 +268,16 @@
     "useStates": 0
   },
   "server/src/geminiAccountService.ts": {
-    "lines": 1139,
-    "useStates": 0,
-    "unsafeEscapes": 1
+    "lines": 1124,
+    "useStates": 0
   },
   "server/src/geminiService.ts": {
-    "lines": 724,
+    "lines": 607,
     "useStates": 0
   },
   "server/src/glossService.ts": {
-    "lines": 1081,
-    "useStates": 0,
-    "unsafeEscapes": 1
+    "lines": 1064,
+    "useStates": 0
   },
   "server/src/grammarKbService.ts": {
     "lines": 1258,
@@ -309,16 +292,15 @@
     "useStates": 0
   },
   "server/src/literatureReviewService.ts": {
-    "lines": 481,
-    "useStates": 0,
-    "unsafeEscapes": 1
+    "lines": 407,
+    "useStates": 0
   },
   "server/src/manuscriptCollationService.ts": {
-    "lines": 1519,
+    "lines": 1506,
     "useStates": 0
   },
   "server/src/openaiCompatService.ts": {
-    "lines": 658,
+    "lines": 635,
     "useStates": 0
   },
   "server/src/outlineService.ts": {
@@ -373,16 +355,12 @@
     "lines": 478,
     "useStates": 0
   },
-  "server/src/tangutCatalogService.ts": {
-    "lines": 393,
-    "useStates": 0
-  },
   "server/src/tangutConverterService.ts": {
     "lines": 1582,
     "useStates": 0
   },
   "server/src/tangutDictService.ts": {
-    "lines": 1357,
+    "lines": 1284,
     "useStates": 0
   },
   "server/src/tangutImeService.ts": {
@@ -402,7 +380,7 @@
     "useStates": 0
   },
   "server/src/verbProvenanceService.ts": {
-    "lines": 867,
+    "lines": 617,
     "useStates": 0
   },
   "server/src/voxfiguraBridgeService.ts": {

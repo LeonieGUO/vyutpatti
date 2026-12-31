@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef } from 'react';
 import {
   BookMarked,
   Check,
@@ -38,6 +38,13 @@ import type {
   ReviewDiscipline,
   ReviewOrganizationMode,
 } from '../types';
+import {
+  buildInitialLiteratureReviewState,
+  LITERATURE_REVIEW_STATE_KEYS,
+  literatureReviewReducer,
+  type LiteratureReviewState,
+} from '../features/review';
+import { useReducerSetters } from '../hooks/useReducerSetters';
 import { resolveViewModelOptions } from '../utils/aiProviderModels';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
@@ -81,49 +88,36 @@ export function LiteratureReviewView({
 }: LiteratureReviewViewProps) {
   const { t } = useI18n();
   const confirm = useConfirm();
-  const [selectedDocIds, setSelectedDocIds] = useState<string[]>(() =>
-    documents.map((d) => d.id),
-  );
-  const [folderFilter, setFolderFilter] = useState<string>('all');
-  const [topic, setTopic] = useState('');
-  const [organizationMode, setOrganizationMode] = useState<ReviewOrganizationMode>('both');
-  const [discipline, setDiscipline] = useState<ReviewDiscipline>('auto');
-  const [includeUserNotes, setIncludeUserNotes] = useState(true);
-  const [useGoogleSearch, setUseGoogleSearch] = useState(false);
   const modelConfig = resolveViewModelOptions(
     settings,
     REVIEW_MODELS,
     settings.defaultModel || 'gemini-4-neon',
   );
   const modelOptionIdsKey = modelConfig.options.map((o) => o.id).join('|');
-  const [model, setModel] = useState<string>(modelConfig.defaultModel);
+  const [st, dispatch] = useReducer(
+    literatureReviewReducer,
+    undefined,
+    () => buildInitialLiteratureReviewState(documents.map((d) => d.id), modelConfig.defaultModel),
+  );
+  const {
+    selectedDocIds, folderFilter, topic, organizationMode, discipline, includeUserNotes,
+    useGoogleSearch, model, reviews, activeReviewId, generating, statusMsg, streamContent,
+    streamThought, streamCitations, showThought, error, editing, editTitle, editContent,
+    savingEdit, copied, savedToNotes, showSourceList,
+  } = st;
+  const {
+    setSelectedDocIds, setFolderFilter, setTopic, setOrganizationMode, setDiscipline,
+    setIncludeUserNotes, setUseGoogleSearch, setModel, setReviews, setActiveReviewId,
+    setGenerating, setStatusMsg, setStreamContent, setStreamThought, setStreamCitations,
+    setShowThought, setError, setEditing, setEditTitle, setEditContent, setSavingEdit,
+    setCopied, setSavedToNotes, setShowSourceList,
+  } = useReducerSetters<LiteratureReviewState>(LITERATURE_REVIEW_STATE_KEYS, dispatch);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const validIds = new Set(modelOptionIdsKey.split('|'));
     setModel((prev) => (validIds.has(prev) ? prev : modelConfig.defaultModel));
-  }, [modelConfig.providerId, modelConfig.defaultModel, modelOptionIdsKey]);
-
-  const [reviews, setReviews] = useState<LiteratureReviewRecord[]>([]);
-  const [activeReviewId, setActiveReviewId] = useState<string | null>(null);
-
-  // Streaming generation state
-  const [generating, setGenerating] = useState(false);
-  const [statusMsg, setStatusMsg] = useState('');
-  const [streamContent, setStreamContent] = useState('');
-  const [streamThought, setStreamThought] = useState('');
-  const [streamCitations, setStreamCitations] = useState<CitationItem[]>([]);
-  const [showThought, setShowThought] = useState(false);
-  const [error, setError] = useState('');
-  const abortRef = useRef<AbortController | null>(null);
-
-  // Editing saved review state
-  const [editing, setEditing] = useState(false);
-  const [editTitle, setEditTitle] = useState('');
-  const [editContent, setEditContent] = useState('');
-  const [savingEdit, setSavingEdit] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [savedToNotes, setSavedToNotes] = useState(false);
-  const [showSourceList, setShowSourceList] = useState(false);
+  }, [modelConfig.providerId, modelConfig.defaultModel, modelOptionIdsKey, setModel]);
 
   useEffect(() => {
     void fetchLiteratureReviews()
@@ -134,7 +128,7 @@ export function LiteratureReviewView({
         );
       })
       .catch(() => {});
-  }, [syncRevision]);
+  }, [syncRevision, setActiveReviewId, setReviews]);
 
   // Keep selectedDocIds clean if documents are added/deleted
   useEffect(() => {
@@ -146,7 +140,7 @@ export function LiteratureReviewView({
       }
       return kept;
     });
-  }, [documents]);
+  }, [documents, setSelectedDocIds]);
 
   const filteredDocs = useMemo(() => {
     return documents.filter((d) => {

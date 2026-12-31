@@ -1,4 +1,4 @@
-import { useMemo, useState, type MouseEvent } from 'react';
+import { useMemo, useReducer, type MouseEvent } from 'react';
 import {
   Bookmark,
   BookOpen,
@@ -20,6 +20,13 @@ import {
 import { saveGlossToCorpusApi } from '../api';
 import { useI18n } from '../i18n';
 import type { ParagraphItem, PhoneticGlossaryEntry } from '../types';
+import {
+  buildInitialParagraphCardState,
+  PARAGRAPH_CARD_STATE_KEYS,
+  paragraphCardReducer,
+  type ParagraphCardState,
+} from '../features/reader';
+import { useReducerSetters } from '../hooks/useReducerSetters';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 const ANCIENT_SCRIPT_RE = /[\u0F00-\u0FFF\u0900-\u097F\u{17000}-\u{187FF}\u{18800}-\u{18AFF}\u{18D00}-\u{18D7F}āīūṛṝḷṃḥśṣṇṭḍñṅ]/u;
@@ -155,31 +162,20 @@ export function ParagraphCard({
   onTextSelected,
 }: ParagraphCardProps) {
   const { t, isEn } = useI18n();
-  const [editing, setEditing] = useState(false);
-  const [editBilingual, setEditBilingual] = useState(false);
-  const [draftSource, setDraftSource] = useState(paragraph.source);
-  const [draftTranslation, setDraftTranslation] = useState(paragraph.translation);
-  const [draftPageRange, setDraftPageRange] = useState(paragraph.pageRange || '');
-  const [syncCorpusOnEdit, setSyncCorpusOnEdit] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-
-  // Inline Leipzig Gloss editor (with live full-site Corpus sync)
-  const [editingGloss, setEditingGloss] = useState(false);
-  const [draftGloss, setDraftGloss] = useState('');
-  const [syncCorpusOnGlossEdit, setSyncCorpusOnGlossEdit] = useState(true);
-  const [savingGlossEdit, setSavingGlossEdit] = useState(false);
-  const [corpusSyncToast, setCorpusSyncToast] = useState('');
-  const [copiedHmstKey, setCopiedHmstKey] = useState<string | null>(null);
-
-  // Inline personal study note editor
-  const [editingNote, setEditingNote] = useState(false);
-  const [draftNote, setDraftNote] = useState(paragraph.userNote || '');
-  const [draftTags, setDraftTags] = useState((paragraph.tags || []).join(', '));
-  const [alsoBookmark, setAlsoBookmark] = useState(Boolean(paragraph.bookmarked));
-  const [savingNote, setSavingNote] = useState(false);
+  const [st, dispatch] = useReducer(paragraphCardReducer, paragraph, buildInitialParagraphCardState);
+  const {
+    editing, editBilingual, draftSource, draftTranslation, draftPageRange, syncCorpusOnEdit,
+    saving, confirmingDelete, deleting, moreMenuOpen, editingGloss, draftGloss,
+    syncCorpusOnGlossEdit, savingGlossEdit, corpusSyncToast, copiedHmstKey, editingNote,
+    draftNote, draftTags, alsoBookmark, savingNote, verifyingGloss, savingToCorpus, savedToCorpus,
+  } = st;
+  const {
+    setEditing, setEditBilingual, setDraftSource, setDraftTranslation, setDraftPageRange,
+    setSyncCorpusOnEdit, setSaving, setConfirmingDelete, setDeleting, setMoreMenuOpen,
+    setEditingGloss, setDraftGloss, setSyncCorpusOnGlossEdit, setSavingGlossEdit,
+    setCorpusSyncToast, setCopiedHmstKey, setEditingNote, setDraftNote, setDraftTags,
+    setAlsoBookmark, setSavingNote, setVerifyingGloss, setSavingToCorpus, setSavedToCorpus,
+  } = useReducerSetters<ParagraphCardState>(PARAGRAPH_CARD_STATE_KEYS, dispatch);
 
   const handleMouseUp = (e: MouseEvent<HTMLElement>) => {
     if (editing) return;
@@ -275,7 +271,6 @@ export function ParagraphCard({
     }
   };
 
-  const [verifyingGloss, setVerifyingGloss] = useState(false);
   const handleQuickVerifyGloss = async () => {
     if (!onSaveGlossEdit || !effectiveGlossMarkdown || verifyingGloss) return;
     setVerifyingGloss(true);
@@ -320,8 +315,6 @@ export function ParagraphCard({
     }
   };
 
-  const [savingToCorpus, setSavingToCorpus] = useState(false);
-  const [savedToCorpus, setSavedToCorpus] = useState(false);
   const hasUserNote = Boolean(paragraph.userNote?.trim());
   const effectiveGlossMarkdown = (
     paragraph.glossMarkdown ||

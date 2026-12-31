@@ -4,8 +4,9 @@ import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { Worker } from 'node:worker_threads';
-import type {
-  CorpusInterpretation,
+import {
+  buildCorpusSearchBlob,
+  type CorpusInterpretation,
   CorpusVerificationStatus,
   GlossCacheEntry,
   InterpretationStance,
@@ -57,38 +58,6 @@ export function resolveCorpusStatusInternal(
   }
   const src = (entry.sourceDoc || '').trim();
   return DRAFT_DEFAULT_SOURCES.has(src) ? 'draft' : 'imported';
-}
-
-function buildSearchBlob(e: GlossCacheEntry): string {
-  const parts: string[] = [
-    e.textSnippet || '',
-    e.sourceDoc || '',
-    e.reviewerNote || '',
-    e.markdown || '',
-  ];
-  for (const interp of e.interpretations || []) {
-    if (interp.scholar) parts.push(interp.scholar);
-    if (interp.citation) parts.push(interp.citation);
-    if (interp.targetForm) parts.push(interp.targetForm);
-    if (interp.reading) parts.push(interp.reading);
-    if (interp.commentary) parts.push(interp.commentary);
-  }
-  for (const par of e.parallels || []) {
-    if (par.label) parts.push(par.label);
-    if (par.text) parts.push(par.text);
-    if (par.translation) parts.push(par.translation);
-    if (par.glossMarkdown) parts.push(par.glossMarkdown);
-  }
-  for (const s of e.sentences || []) {
-    if (s.ex) parts.push(s.ex);
-    if (s.ft) parts.push(s.ft);
-    for (const t of s.tokens || []) {
-      if (t.gla) parts.push(t.gla);
-      if (t.glb) parts.push(t.glb);
-      if (t.glc) parts.push(t.glc);
-    }
-  }
-  return parts.join(' ');
 }
 
 function getFileStamp(filePath: string): { exists: boolean; mtimeMs: number; size: number } {
@@ -465,7 +434,7 @@ function insertEntryIntoDb(
   const sentences = Array.isArray(entry.sentences) ? entry.sentences : [];
   const interpretations = Array.isArray(entry.interpretations) ? entry.interpretations : [];
   const parallels = Array.isArray(entry.parallels) ? entry.parallels : [];
-  const searchBlob = buildSearchBlob(entry);
+  const searchBlob = buildCorpusSearchBlob(entry);
   const updatedAt = entry.updatedAt || new Date().toISOString();
 
   stmts.upsertEntry.run(
@@ -1269,7 +1238,7 @@ export function queryCorpusFromStore(
   if (q) {
     const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
     filtered = filtered.filter((e) => {
-      const blob = buildSearchBlob(e).toLowerCase();
+      const blob = buildCorpusSearchBlob(e).toLowerCase();
       return terms.every((t) => blob.includes(t));
     });
   }

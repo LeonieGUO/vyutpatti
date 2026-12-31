@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { GoogleGenAI } from '@google/genai';
+import { consumeInteractionStream } from './geminiStreamConsumer.js';
 import { runLocalFlagrainOcr, type FlagrainCursiveMode } from './flagrainOcrService.js';
 import {
   getVyutpattiOcrStatus,
@@ -997,27 +998,9 @@ export async function streamGenerateLeipzigGloss(params: {
     stream: true,
   });
 
-  let fullText = '';
-  let usage:
-    | {
-        total_input_tokens?: number;
-        total_output_tokens?: number;
-        total_thought_tokens?: number;
-        total_cached_tokens?: number;
-        total_tokens?: number;
-      }
-    | undefined;
-
-  for await (const event of stream) {
-     
-    const ev = event as any;
-    if (ev.event_type === 'step.delta' && ev.delta?.type === 'text' && typeof ev.delta.text === 'string') {
-      fullText += ev.delta.text;
-      params.onTextDelta?.(ev.delta.text);
-    } else if (ev.event_type === 'interaction.completed' && ev.interaction?.usage) {
-      usage = ev.interaction.usage;
-    }
-  }
+  const { fullText, usage } = await consumeInteractionStream(stream, {
+    onTextDelta: params.onTextDelta,
+  });
 
   recordUsage({
     feature: 'leipzig_gloss',

@@ -25,21 +25,14 @@ function getBlogsCachePath(): string {
   return path.join(getDataDir(), 'dw_blogs_cache.json');
 }
 
+const NAMED_HTML_ENTITIES: Record<string, string> = {
+  nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'",
+  mdash: '—', ndash: '–', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', hellip: '…',
+};
+
 export function decodeHtmlEntities(input: string): string {
   return input
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&mdash;/gi, '—')
-    .replace(/&ndash;/gi, '–')
-    .replace(/&lsquo;/gi, '‘')
-    .replace(/&rsquo;/gi, '’')
-    .replace(/&ldquo;/gi, '“')
-    .replace(/&rdquo;/gi, '”')
-    .replace(/&hellip;/gi, '…')
+    .replace(/&(nbsp|amp|lt|gt|quot|#39|apos|mdash|ndash|lsquo|rsquo|ldquo|rdquo|hellip);/gi, (m, k: string) => NAMED_HTML_ENTITIES[k.toLowerCase()] ?? m)
     .replace(/&#(\d+);/g, (_m, dec) => {
       const code = Number(dec);
       return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';

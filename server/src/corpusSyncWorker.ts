@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { parentPort, workerData } from 'node:worker_threads';
+import { buildCorpusSearchBlob } from './corpusTypes.js';
 
 const require = createRequire(import.meta.url);
 
@@ -75,38 +76,6 @@ function resolveStatus(entry: Partial<GlossEntry>): 'verified' | 'imported' | 'd
   }
   const src = (entry.sourceDoc || '').trim();
   return DRAFT_DEFAULT_SOURCES.has(src) ? 'draft' : 'imported';
-}
-
-function buildSearchBlob(e: GlossEntry): string {
-  const parts: string[] = [
-    e.textSnippet || '',
-    e.sourceDoc || '',
-    e.reviewerNote || '',
-    e.markdown || '',
-  ];
-  for (const interp of e.interpretations || []) {
-    if (interp.scholar) parts.push(interp.scholar);
-    if (interp.citation) parts.push(interp.citation);
-    if (interp.targetForm) parts.push(interp.targetForm);
-    if (interp.reading) parts.push(interp.reading);
-    if (interp.commentary) parts.push(interp.commentary);
-  }
-  for (const par of e.parallels || []) {
-    if (par.label) parts.push(par.label);
-    if (par.text) parts.push(par.text);
-    if (par.translation) parts.push(par.translation);
-    if (par.glossMarkdown) parts.push(par.glossMarkdown);
-  }
-  for (const s of e.sentences || []) {
-    if (s.ex) parts.push(s.ex);
-    if (s.ft) parts.push(s.ft);
-    for (const t of s.tokens || []) {
-      if (t.gla) parts.push(t.gla);
-      if (t.glb) parts.push(t.glb);
-      if (t.glc) parts.push(t.glc);
-    }
-  }
-  return parts.join(' ');
 }
 
 function runWorkerSync(payload: WorkerPayload): void {
@@ -223,7 +192,7 @@ function runWorkerSync(payload: WorkerPayload): void {
           sentences: Array.isArray(entry.sentences) ? entry.sentences : [],
           interpretations: Array.isArray(entry.interpretations) ? entry.interpretations : [],
           parallels: Array.isArray(entry.parallels) ? entry.parallels : [],
-          searchBlob: buildSearchBlob(entry),
+          searchBlob: buildCorpusSearchBlob(entry),
           updatedAt: entry.updatedAt || new Date().toISOString(),
         });
       }

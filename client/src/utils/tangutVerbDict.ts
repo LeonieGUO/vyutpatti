@@ -1,45 +1,22 @@
-import {
-  normalizeAsciiPhon,
-  normalizeChineseQuery,
-  type BuddhistFreqBreakdown,
-  type BuddhistPrivateExample,
-  type BuddhistProvenanceItem,
-  type BuddhistVerificationStatus,
-} from './tangutBuddhistLexicon';
+import { normalizeAsciiPhon, normalizeChineseQuery } from './tangutBuddhistLexicon';
 import { webdataUrl } from '../generated/projectStats';
+import type {
+  VerbFreqBreakdown,
+  VerbPrivateExample,
+  VerbPrivateOverlayEntry,
+  VerbPrivateOverlayFile,
+  VerbProvenanceItem,
+  VerbVerificationStatus,
+} from '../../../shared/contracts/tangutLexiconContracts';
 
-export type VerbVerificationStatus = BuddhistVerificationStatus;
-export type VerbProvenanceItem = BuddhistProvenanceItem;
-export type VerbPrivateExample = BuddhistPrivateExample;
-
-export interface VerbFreqBreakdown extends BuddhistFreqBreakdown {
-  stemAHits: number;
-  stemBHits: number;
-}
-
-export interface VerbPrivateOverlayEntry {
-  status: VerbVerificationStatus;
-  statusSource: 'manual' | 'auto';
-  provenance: VerbProvenanceItem[];
-  freqBreakdown: VerbFreqBreakdown;
-  privateExamples: VerbPrivateExample[];
-  manualNote?: string;
-  manualRef?: string;
-  updatedAt?: string;
-}
-
-export interface VerbPrivateOverlayFile {
-  version: number;
-  builtAt: string;
-  totalVerbs: number;
-  countsByStatus: { verified: number; scholarly: number; draft: number };
-  withProvenance: number;
-  withPrivateExamples: number;
-  withAnyExample: number;
-  freqBasisZh: string;
-  freqBasisEn: string;
-  entries: Record<string, VerbPrivateOverlayEntry>;
-}
+export type {
+  VerbFreqBreakdown,
+  VerbPrivateExample,
+  VerbPrivateOverlayEntry,
+  VerbPrivateOverlayFile,
+  VerbProvenanceItem,
+  VerbVerificationStatus,
+};
 
 export type VerbVolitionality = 'autonomous' | 'heteronomous' | 'both';
 export type VerbTransitivity = 'vt' | 'vdt' | 'vi' | 'vi/vt' | 'aux';

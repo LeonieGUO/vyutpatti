@@ -1,14 +1,8 @@
 import type { DomainFocus, TutorMode } from "./glossAndNotes";
 import type { ModelOption, SubscriptionQuotaSummary, UsageEntry, UsageFeature, UsageTotals } from "./searchAndKb";
+import type { AiProviderId, AppLanguage, AppSettingsCore } from '../../../shared/contracts/bridgeAndStyleContracts';
 
-export type AiProviderId =
-  | 'gemini'
-  | 'deepseek'
-  | 'qwen'
-  | 'zhipu'
-  | 'moonshot'
-  | 'volcengine'
-  | 'custom_openai';
+export type { AiProviderId, AppLanguage };
 
 export interface AiProviderPreset {
   id: AiProviderId;
@@ -96,57 +90,13 @@ export interface UsageDashboardSummary {
   };
 }
 
-export type AppLanguage = 'zh' | 'en';
-
-export interface AppSettings {
-  appLanguage?: AppLanguage;
-  aiProvider?: AiProviderId;
+export interface AppSettings extends AppSettingsCore {
   activeProvider?: AiProviderId;
-  openaiBaseUrl?: string;
-  openaiModel?: string;
-  openaiTranslationModel?: string;
   hasStoredOpenAiKey?: boolean;
   maskedOpenAiKey?: string;
-  webdavEnabled?: boolean;
-  webdavUrl?: string;
-  webdavUsername?: string;
   hasWebDavPassword?: boolean;
-  webdavLastSyncAt?: string;
-  githubMirrorUrl?: string;
   aiProviders?: AiProviderPreset[];
-  geminiAccountEmail?: string;
-  preferGeminiAccountCli?: boolean;
-  subscriptionPlan?: 'google_ai_ultra' | 'google_ai_pro' | 'google_ai_free' | 'gcp_paid' | 'auto';
-  subscriptionCheckedAt?: string;
-  defaultModel: string;
-  translationModel: string;
-  defaultThinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
-  adaptiveThinking?: boolean;
-  ecoTokenMode?: boolean;
-  theme: 'obsidian' | 'ivory' | 'sepia';
-  layout: 'vertical' | 'split' | 'source' | 'translation';
-  fontSize: number;
-  lineHeight: number;
-  autoHmstTitle?: boolean;
-  localTangutGlosserEnabled?: boolean;
-  localTangutGlosserUrl?: string;
-  voxfiguraEnabled?: boolean;
-  voxfiguraUrl?: string;
   hasVoxFiguraToken?: boolean;
-  voxfiguraSynthMode?: 'neural' | 'physical';
-  cloudFileSearchStoreName?: string;
-  gcpProjectId?: string;
-  gcpBillingAccountId?: string;
-  freeCreditUsd?: number;
-  monthlyBudgetUsd?: number;
-  monthlyBudgetCny?: number;
-  customFonts: {
-    latin: string;
-    cjk: string;
-    tibetan: string;
-    devanagari: string;
-    tangut: string;
-  };
   hasStoredApiKey?: boolean;
   hasEnvApiKey?: boolean;
   hasApiKey?: boolean;
