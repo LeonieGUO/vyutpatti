@@ -193,6 +193,12 @@ export function StaticConverterPanel() {
           )}
         </div>
       </div>
+      <div className="text-[11px] px-1" style={{ color: 'var(--text-muted)' }}>
+        {t(
+          '純瀏覽器版提供即時雙向純文字轉碼；需保留表格／註腳版面的 .docx 與 PDF 批次轉檔請使用本機桌面版。',
+          'Online edition performs instant offline text conversion; use the local Desktop edition for layout-preserving .docx / PDF batch conversion.',
+        )}
+      </div>
     </div>
   );
 }

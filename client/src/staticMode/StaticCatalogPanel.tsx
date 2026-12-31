@@ -1,14 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2, Search } from 'lucide-react';
+import { ExternalLink, Loader2, Search } from 'lucide-react';
 import { CopyCitationButton } from '../components/CopyCitationButton';
 import { PROJECT_STATS, webdataUrl } from '../generated/projectStats';
 import { useI18n } from '../i18n';
+import { readGzJson } from '../utils/mkpoliData';
 
-interface CatalogJson {
+interface CatalogBaseJson {
   collections: string[];
   sections: string[];
-  // [collectionIdx, sectionIdx, callNumber, title, volumePage, catalogPage]
   entries: Array<[number, number, string, string, string, number]>;
+}
+
+interface CatalogExtraJson {
+  collections?: Record<string, { labelZh?: string; labelEn?: string } | string>;
+  // [sourceId, colIdx, section, callNumber, title, tangutTitle, volumePage, pageNum, concordance, note, url, ...]
+  rows: Array<Array<string | number>>;
+}
+
+interface UnifiedCatalogEntry {
+  sourceKey: string;
+  sourceLabel: string;
+  callNumber: string;
+  title: string;
+  tangutTitle?: string;
+  section: string;
+  volumePage: string;
+  pageNum: string;
+  note?: string;
+  url?: string;
+  searchNorm: string;
 }
 
 const CYR_TO_LAT: Record<string, string> = {
@@ -26,21 +46,103 @@ function normCatalog(raw: string): string {
   return out.replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
-let cachedCatalog: CatalogJson | null = null;
+const EXTRA_SOURCE_LABELS: Record<string, string> = {
+  gk1963: '戈—克 1963',
+  grinstead1971: '葛林斯泰 1971',
+  nishida1977: '西田 1977',
+  kychanov1999: '克恰諾夫 1999',
+  jieti2015: '惠—段 2015',
+  iom_pressmarks: 'BabelStone IOM',
+  iom_inv: 'IOM Inv.Nos',
+  eap140: 'BL EAP140',
+  titles: 'Tangut Titles',
+};
+
+let cachedEntries: UnifiedCatalogEntry[] | null = null;
+let cachedSources: Array<{ key: string; label: string; count: number }> | null = null;
+
+async function loadAllCatalogs(): Promise<{
+  entries: UnifiedCatalogEntry[];
+  sources: Array<{ key: string; label: string; count: number }>;
+}> {
+  if (cachedEntries && cachedSources) return { entries: cachedEntries, sources: cachedSources };
+  const [base, extra] = await Promise.all([
+    fetch(webdataUrl('tangut_catalog_2024.json')).then((r) => r.json() as Promise<CatalogBaseJson>),
+    readGzJson<CatalogExtraJson>(webdataUrl('tangut_catalog_extra.json.gz')),
+  ]);
+  const out: UnifiedCatalogEntry[] = [];
+  const counts = new Map<string, { label: string; count: number }>();
+
+  for (const row of base.entries) {
+    const colName = base.collections[row[0]] || '張恩輔 2024';
+    const secName = base.sections[row[1]] || '';
+    const callNumber = String(row[2] || '');
+    const title = String(row[3] || '');
+    const volumePage = String(row[4] || '');
+    const pageNum = row[5] ? String(row[5]) : '';
+    out.push({
+      sourceKey: 'zhang2024',
+      sourceLabel: `張恩輔 2024 · ${colName}`,
+      callNumber,
+      title,
+      section: secName,
+      volumePage,
+      pageNum,
+      searchNorm: normCatalog(`${callNumber} ${title} ${colName} ${volumePage}`),
+    });
+  }
+  counts.set('zhang2024', { label: '張恩輔 2024', count: base.entries.length });
+
+  for (const row of extra.rows || []) {
+    const sk = String(row[0] || 'extra');
+    const label = EXTRA_SOURCE_LABELS[sk] || sk;
+    const section = String(row[2] || '');
+    const callNumber = String(row[3] || '');
+    const title = String(row[4] || '');
+    const tangutTitle = String(row[5] || '');
+    const volumePage = String(row[6] || '');
+    const pageNum = row[7] ? String(row[7]) : '';
+    const concordance = String(row[8] || '');
+    const note = [concordance, String(row[9] || '')].filter(Boolean).join(' · ');
+    const url = String(row[10] || '');
+    out.push({
+      sourceKey: sk,
+      sourceLabel: label,
+      callNumber,
+      title,
+      tangutTitle: tangutTitle || undefined,
+      section,
+      volumePage,
+      pageNum,
+      note: note || undefined,
+      url: url.startsWith('http') ? url : undefined,
+      searchNorm: normCatalog(`${callNumber} ${title} ${tangutTitle} ${label} ${note}`),
+    });
+    const cur = counts.get(sk) || { label, count: 0 };
+    cur.count += 1;
+    counts.set(sk, cur);
+  }
+
+  cachedEntries = out;
+  cachedSources = Array.from(counts.entries()).map(([key, v]) => ({ key, ...v }));
+  return { entries: out, sources: cachedSources };
+}
 
 export function StaticCatalogPanel() {
   const { t } = useI18n();
-  const [data, setData] = useState<CatalogJson | null>(cachedCatalog);
+  const [entries, setEntries] = useState<UnifiedCatalogEntry[] | null>(cachedEntries);
+  const [sources, setSources] = useState<Array<{ key: string; label: string; count: number }>>(cachedSources || []);
+  const [sourceFilter, setSourceFilter] = useState<string>('all');
   const [query, setQuery] = useState('TK106');
 
   useEffect(() => {
-    if (cachedCatalog) return;
+    if (cachedEntries) return;
     let alive = true;
-    void fetch(webdataUrl('tangut_catalog_2024.json'))
-      .then((r) => r.json() as Promise<CatalogJson>)
-      .then((d) => {
-        cachedCatalog = d;
-        if (alive) setData(d);
+    void loadAllCatalogs()
+      .then((res) => {
+        if (!alive) return;
+        setEntries(res.entries);
+        setSources(res.sources);
       })
       .catch(() => undefined);
     return () => {
@@ -49,26 +151,23 @@ export function StaticCatalogPanel() {
   }, []);
 
   const matches = useMemo(() => {
-    if (!data) return [];
+    if (!entries) return [];
     const nq = normCatalog(query);
-    if (!nq) return data.entries.slice(0, 40);
-    const out: CatalogJson['entries'] = [];
-    for (const row of data.entries) {
-      const colName = data.collections[row[0]] || '';
-      const blob = normCatalog(`${row[2]} ${row[3]} ${colName} ${row[4]}`);
-      if (blob.includes(nq)) {
-        out.push(row);
-        if (out.length >= 60) break;
-      }
+    const out: UnifiedCatalogEntry[] = [];
+    for (const item of entries) {
+      if (sourceFilter !== 'all' && item.sourceKey !== sourceFilter) continue;
+      if (nq && !item.searchNorm.includes(nq)) continue;
+      out.push(item);
+      if (out.length >= 60) break;
     }
     return out;
-  }, [data, query]);
+  }, [entries, query, sourceFilter]);
 
-  if (!data) {
+  if (!entries) {
     return (
       <div className="py-12 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
         <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--accent)' }} />
-        <span>{t('載入存世西夏文獻總目録中…', 'Loading extant Tangut manuscript catalog…')}</span>
+        <span>{t('載入 11 大存世西夏文獻總目録（28,045 條）中…', 'Loading 11 extant Tangut catalogs (28,045 entries)…')}</span>
       </div>
     );
   }
@@ -78,18 +177,48 @@ export function StaticCatalogPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold m-0" style={{ color: 'var(--text-primary)' }}>
-            {t('存世西夏文獻目錄檢索（純靜態）', 'Extant Tangut Manuscript Search (Zero-Backend)')}
+            {t('存世西夏文獻目錄檢索（11 大編目）', 'Extant Tangut Manuscript Search (11 Catalogs)')}
           </h2>
           <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--text-muted)' }}>
             {t(
-              `收錄 ${data.entries.length.toLocaleString()} 條基礎編目（支援西里爾↔拉丁同形字自動互通，如 TK106 ↔ ТК106）`,
-              `${data.entries.length.toLocaleString()} core shelfmarks with automatic Cyrillic↔Latin normalization (e.g. TK106 ↔ ТК106)`,
+              `統合 ${entries.length.toLocaleString()} 條中外館藏編目（支援西里爾↔拉丁同形字互通，如 TK106 ↔ ТК106、Tang. 165）`,
+              `${entries.length.toLocaleString()} unified shelfmarks across 11 catalogs (Cyrillic↔Latin normalization, e.g. TK106 ↔ ТК106, Tang. 165)`,
             )}
           </p>
         </div>
         <span className="font-mono text-xs px-2 py-0.5 rounded" style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}>
-          {matches.length} {t('筆結果', 'matches')}
+          {matches.length} {t('筆顯示', 'shown')}
         </span>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={() => setSourceFilter('all')}
+          className="px-2.5 py-1 rounded-lg text-[11px] border cursor-pointer"
+          style={{
+            backgroundColor: sourceFilter === 'all' ? 'var(--accent-soft)' : 'var(--bg-card)',
+            borderColor: sourceFilter === 'all' ? 'var(--border-accent)' : 'var(--border-hairline)',
+            color: sourceFilter === 'all' ? 'var(--accent)' : 'var(--text-secondary)',
+          }}
+        >
+          {t(`全部 (${entries.length.toLocaleString()})`, `All (${entries.length.toLocaleString()})`)}
+        </button>
+        {sources.map((s) => (
+          <button
+            key={s.key}
+            type="button"
+            onClick={() => setSourceFilter(s.key)}
+            className="px-2.5 py-1 rounded-lg text-[11px] border cursor-pointer"
+            style={{
+              backgroundColor: sourceFilter === s.key ? 'var(--accent-soft)' : 'var(--bg-card)',
+              borderColor: sourceFilter === s.key ? 'var(--border-accent)' : 'var(--border-hairline)',
+              color: sourceFilter === s.key ? 'var(--accent)' : 'var(--text-secondary)',
+            }}
+          >
+            {s.label} ({s.count.toLocaleString()})
+          </button>
+        ))}
       </div>
 
       <div className="relative">
@@ -97,67 +226,80 @@ export function StaticCatalogPanel() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('輸入館藏號、西里爾編號或題名（如 TK106、Inv.5522、妙法蓮華經）…', 'Search shelfmark or title (e.g. TK106, Inv.5522, Lotus)…')}
+          placeholder={t('輸入館藏號、西里爾編號或題名（如 TK106、Tang. 165、Inv.5522、妙法蓮華經）…', 'Search shelfmark or title (e.g. TK106, Tang. 165, Inv.5522)…')}
           className="w-full rounded-xl pl-9 pr-3 py-2 text-sm border focus:outline-none"
           style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)', color: 'var(--text-primary)' }}
         />
       </div>
 
       <div className="space-y-2">
-        {matches.map((row, idx) => {
-          const colName = data.collections[row[0]] || '';
-          const secName = data.sections[row[1]] || '';
-          return (
-            <div
-              key={`${row[2]}-${idx}`}
-              className="rounded-xl p-3 border flex flex-wrap items-start justify-between gap-2"
-              style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}
-            >
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs px-2 py-0.5 rounded" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
-                    {row[2]}
+        {matches.map((item, idx) => (
+          <div
+            key={`${item.sourceKey}-${item.callNumber}-${idx}`}
+            className="rounded-xl p-3 border flex flex-wrap items-start justify-between gap-2"
+            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}
+          >
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs px-2 py-0.5 rounded" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                  {item.callNumber}
+                </span>
+                <span className="text-sm font-medium script-safe" style={{ color: 'var(--text-primary)' }}>
+                  {item.title.includes('□')
+                    ? item.title.split(/(□+)/g).map((part, pIdx) =>
+                        part.startsWith('□') ? (
+                          <span key={pIdx} className="cat-lacuna" title={t('原目錄殘缺字記號', 'Source catalog lacuna')}>
+                            {part}
+                          </span>
+                        ) : (
+                          part
+                        ),
+                      )
+                    : item.title}
+                </span>
+                {item.tangutTitle && (
+                  <span className="text-sm script-safe" style={{ color: 'var(--accent)' }}>
+                    {item.tangutTitle}
                   </span>
-                  <span className="text-sm font-medium script-safe" style={{ color: 'var(--text-primary)' }}>
-                    {row[3].includes('□')
-                      ? row[3].split(/(□+)/g).map((part, pIdx) =>
-                          part.startsWith('□') ? (
-                            <span
-                              key={pIdx}
-                              className="cat-lacuna"
-                              title={t(
-                                '原目錄文獻殘缺／未釋字記號（非字體缺字）',
-                                'Editorial lacuna / unidentified character in source catalog (not a missing font)',
-                              )}
-                            >
-                              {part}
-                            </span>
-                          ) : (
-                            part
-                          ),
-                        )
-                      : row[3]}
-                  </span>
-                </div>
-                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  {colName}
-                  {secName ? ` · ${secName}` : ''}
-                  {row[4] ? ` · ${row[4]}` : ''}
-                  {row[5] ? ` · p. ${row[5]}` : ''}
-                </div>
+                )}
               </div>
+              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                {item.sourceLabel}
+                {item.section ? ` · ${item.section}` : ''}
+                {item.volumePage ? ` · ${item.volumePage}` : ''}
+                {item.pageNum ? ` · p. ${item.pageNum}` : ''}
+              </div>
+              {item.note && (
+                <div className="text-[11px] script-safe" style={{ color: 'var(--text-secondary)' }}>
+                  {item.note}
+                </div>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {item.url && (
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-1.5 rounded-lg border"
+                  style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-muted)' }}
+                  title={t('開啟原始編目連結', 'Open upstream catalog reference')}
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
               <CopyCitationButton
                 kind="catalog"
-                entryId={row[2]}
-                title={row[3]}
-                page={row[5] ? String(row[5]) : row[4]}
-                sourceLabel={colName}
+                entryId={item.callNumber}
+                title={item.title}
+                page={item.pageNum || item.volumePage}
+                sourceLabel={item.sourceLabel}
                 datasetVersion={PROJECT_STATS.versions.catalogExtra || `v${PROJECT_STATS.appVersion}`}
                 compact
               />
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
     </div>
   );

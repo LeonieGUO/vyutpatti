@@ -97,29 +97,52 @@ async function main() {
       expression: `JSON.stringify({
         textLen: document.body.innerText.length,
         hasTitle: document.body.innerText.includes('Vyutpatti'),
+        hasWorkspaces: document.body.innerText.includes('工作台') || document.body.innerText.includes('Workspaces'),
+        hasTools: document.body.innerText.includes('語文學工具') || document.body.innerText.includes('Philological Tools'),
         hasBuddhist: document.body.innerText.includes('佛教詞彙庫') || document.body.innerText.includes('Buddhist'),
       })`,
       returnByValue: true,
     });
     const st = JSON.parse(bodyCheck.result?.value || '{}');
 
-    // Click through General Dict, Classics, Reader Demo, Converter & Catalog tabs to verify subpath JSON fetching
+    // Click through General Dict (+ 7-scholar phonology), Classics (+ vertical woodblock + tinbreaker), IME (+ Cangjie), Reader Demo, Converter & 11-Catalog tabs
     await cdp.send('Runtime.evaluate', {
       expression: `document.querySelector('[data-static-tab="dict"]')?.click();`,
     });
-    await new Promise((r) => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 1400));
     const dictCheck = await cdp.send('Runtime.evaluate', {
-      expression: `document.body.innerText.includes('韓小忙') || document.body.innerText.includes('Han Xiaomang')`,
+      expression: `JSON.stringify({
+        hasHan: document.body.innerText.includes('韓小忙') || document.body.innerText.includes('Han Xiaomang'),
+        hasSevenScholar: document.body.innerText.includes('七家擬音') || document.body.innerText.includes('7-Scholar'),
+      })`,
       returnByValue: true,
     });
+    const dictSt = JSON.parse(dictCheck.result?.value || '{}');
+
     await cdp.send('Runtime.evaluate', {
       expression: `document.querySelector('[data-static-tab="classics"]')?.click();`,
     });
-    await new Promise((r) => setTimeout(r, 900));
+    await new Promise((r) => setTimeout(r, 1200));
     const classicsCheck = await cdp.send('Runtime.evaluate', {
-      expression: `document.body.innerText.includes('碎金') || document.body.innerText.includes('Suijin')`,
+      expression: `JSON.stringify({
+        hasLeilin: document.body.innerText.includes('類林') || document.body.innerText.includes('Leilin'),
+        hasWoodblock: Boolean(document.querySelector('.ancient-folio, .ancient-col')),
+        hasMachineBadge: document.body.innerText.includes('Machine') || document.body.innerText.includes('機器'),
+        hasTinbreakerTab: Boolean(document.querySelector('[data-classics-shelf="tinbreaker"]')),
+      })`,
       returnByValue: true,
     });
+    const classicsSt = JSON.parse(classicsCheck.result?.value || '{}');
+
+    await cdp.send('Runtime.evaluate', {
+      expression: `document.querySelector('[data-static-tab="ime"]')?.click();`,
+    });
+    await new Promise((r) => setTimeout(r, 1000));
+    const imeCheck = await cdp.send('Runtime.evaluate', {
+      expression: `document.body.innerText.includes('倉頡') || document.body.innerText.includes('Cangjie')`,
+      returnByValue: true,
+    });
+
     await cdp.send('Runtime.evaluate', {
       expression: `document.querySelector('[data-static-tab="reader"]')?.click();`,
     });
@@ -135,29 +158,42 @@ async function main() {
     await cdp.send('Runtime.evaluate', {
       expression: `document.querySelector('[data-static-tab="catalog"]')?.click();`,
     });
-    await new Promise((r) => setTimeout(r, 1100));
+    await new Promise((r) => setTimeout(r, 1500));
     const catCheck = await cdp.send('Runtime.evaluate', {
-      expression: `document.body.innerText.includes('ТК106') || document.body.innerText.includes('TK106')`,
+      expression: `JSON.stringify({
+        hasTk106: document.body.innerText.includes('ТК106') || document.body.innerText.includes('TK106'),
+        has28k: document.body.innerText.includes('28,045'),
+      })`,
       returnByValue: true,
     });
+    const catSt = JSON.parse(catCheck.result?.value || '{}');
     cdp.close();
 
     if (
       !st.hasTitle ||
+      !st.hasWorkspaces ||
+      !st.hasTools ||
       !st.hasBuddhist ||
       st.textLen < 200 ||
-      !dictCheck.result?.value ||
-      !classicsCheck.result?.value ||
+      !dictSt.hasHan ||
+      !dictSt.hasSevenScholar ||
+      !classicsSt.hasLeilin ||
+      !classicsSt.hasWoodblock ||
+      !classicsSt.hasMachineBadge ||
+      !classicsSt.hasTinbreakerTab ||
+      !imeCheck.result?.value ||
       !readerCheck.result?.value ||
-      !catCheck.result?.value
+      !catSt.hasTk106 ||
+      !catSt.has28k
     ) {
       throw new Error(
         `Static React workbench failed to hydrate under ${MOUNT_PREFIX}: ${JSON.stringify({
           ...st,
-          dictOk: dictCheck.result?.value,
-          classicsOk: classicsCheck.result?.value,
+          dictSt,
+          classicsSt,
+          imeOk: imeCheck.result?.value,
           readerOk: readerCheck.result?.value,
-          catalogOk: catCheck.result?.value,
+          catSt,
         })}`,
       );
     }

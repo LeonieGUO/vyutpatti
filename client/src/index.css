@@ -503,7 +503,7 @@ body,
 .bg-manuscript {
   position: absolute;
   inset: 0;
-  background-image: url("/manuscript-bg.jpg");
+  background-image: url("../manuscript-bg.jpg");
   background-size: cover;
   background-position: center 56%;
   opacity: 0.26;

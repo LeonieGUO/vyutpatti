@@ -1,0 +1,184 @@
+import { TangutSpeakButton } from '../components/TangutSpeakButton';
+import { useI18n } from '../i18n';
+
+export interface StaticAncientBookEntry {
+  key: string;
+  status?: string;
+  engine?: string;
+  textSnippet: string;
+  sentences?: Array<{
+    num?: string;
+    ex: string;
+    tokens?: Array<{ gla: string; glb: string; glc: string }>;
+    ft?: string;
+  }>;
+}
+
+export interface JuyongguanJson {
+  title: string;
+  titleEn?: string;
+  citation?: string;
+  gloss: Array<{
+    n: string;
+    ex: string;
+    t: Array<[string, string, string]>;
+    ft: string;
+    ftEn?: string;
+    p?: Array<[string, string, string]>;
+  }>;
+}
+
+export interface TinbreakerJson {
+  title: string;
+  titleEn?: string;
+  citation?: string;
+  sources: Array<{ id: string; zh: string; en: string; count: number }>;
+  items: Array<{
+    g: string;
+    n: string;
+    ex: string;
+    t: Array<[string, string, string]>;
+    ft?: string;
+    st?: string;
+  }>;
+}
+
+export function StaticAncientEntryCard({ entry }: { entry: StaticAncientBookEntry }) {
+  return (
+    <div className="rounded-xl p-3.5 border space-y-2" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}>
+      {(entry.sentences || []).map((sent, sIdx) => (
+        <div key={sIdx} className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-mono" style={{ color: 'var(--accent)' }}>{sent.num || `#${sIdx + 1}`}</span>
+            <TangutSpeakButton text={sent.ex} compact />
+          </div>
+          <div className="text-base script-safe font-medium">{sent.ex}</div>
+          {sent.tokens && sent.tokens.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {sent.tokens.map((tok, tIdx) => (
+                <div key={tIdx} className="inline-flex flex-col px-1.5 py-0.5 rounded text-xs" style={{ backgroundColor: 'var(--bg-subtle)' }}>
+                  <span className="script-safe font-medium">{tok.gla}</span>
+                  <span className="font-mono text-[10px]" style={{ color: 'var(--accent)' }}>{tok.glb}</span>
+                  <span className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>{tok.glc}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {sent.ft && <div className="text-xs" style={{ color: 'var(--text-primary)' }}>{sent.ft}</div>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function StaticJuyongguanList({
+  doc,
+  items,
+  limit,
+  onShowMore,
+}: {
+  doc: JuyongguanJson;
+  items: JuyongguanJson['gloss'];
+  limit: number;
+  onShowMore: () => void;
+}) {
+  const { t, lang } = useI18n();
+  return (
+    <div className="space-y-3">
+      <div className="rounded-xl p-3 border text-xs space-y-1" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}>
+        <div className="font-semibold text-sm">{lang === 'en' ? doc.titleEn || doc.title : doc.title}</div>
+        {doc.citation && <div style={{ color: 'var(--text-muted)' }}>{doc.citation}</div>}
+      </div>
+      {items.slice(0, limit).map((item) => (
+        <div key={item.n} className="rounded-xl p-3.5 border space-y-2" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[11px] px-1.5 py-0.5 rounded" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>#{item.n}</span>
+            <TangutSpeakButton text={item.ex} compact />
+          </div>
+          <div className="text-base script-safe font-medium">{item.ex}</div>
+          <div className="flex flex-wrap gap-2">
+            {item.t.map(([gla, glb, glc], idx) => (
+              <div key={idx} className="inline-flex flex-col px-1.5 py-0.5 rounded text-xs" style={{ backgroundColor: 'var(--bg-subtle)' }}>
+                <span className="script-safe font-medium">{gla}</span>
+                <span className="font-mono text-[10px]" style={{ color: 'var(--accent)' }}>{glb}</span>
+                <span className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>{glc}</span>
+              </div>
+            ))}
+          </div>
+          <div className="text-xs" style={{ color: 'var(--text-primary)' }}>{lang === 'en' ? item.ftEn || item.ft : item.ft}</div>
+        </div>
+      ))}
+      {items.length > limit && (
+        <button type="button" onClick={onShowMore} className="px-4 py-1.5 rounded-lg text-xs border cursor-pointer" style={{ borderColor: 'var(--border-hairline)' }}>
+          {t(`載入更多（尚餘 ${items.length - limit} 條）`, `Load more (${items.length - limit} remaining)`)}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function StaticTinbreakerList({
+  doc,
+  items,
+  sourceFilter,
+  limit,
+  onSelectSource,
+  onShowMore,
+}: {
+  doc: TinbreakerJson;
+  items: TinbreakerJson['items'];
+  sourceFilter: string;
+  limit: number;
+  onSelectSource: (source: string) => void;
+  onShowMore: () => void;
+}) {
+  const { t, lang } = useI18n();
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={() => onSelectSource('all')}
+          className="px-2.5 py-1 rounded-lg text-[11px] border cursor-pointer"
+          style={{
+            backgroundColor: sourceFilter === 'all' ? 'var(--accent-soft)' : 'var(--bg-card)',
+            borderColor: sourceFilter === 'all' ? 'var(--border-accent)' : 'var(--border-hairline)',
+            color: sourceFilter === 'all' ? 'var(--accent)' : 'var(--text-secondary)',
+          }}
+        >
+          {t(`全部 (${doc.items.length.toLocaleString()})`, `All (${doc.items.length.toLocaleString()})`)}
+        </button>
+        {doc.sources.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => onSelectSource(s.id)}
+            className="px-2.5 py-1 rounded-lg text-[11px] border cursor-pointer"
+            style={{
+              backgroundColor: sourceFilter === s.id ? 'var(--accent-soft)' : 'var(--bg-card)',
+              borderColor: sourceFilter === s.id ? 'var(--border-accent)' : 'var(--border-hairline)',
+              color: sourceFilter === s.id ? 'var(--accent)' : 'var(--text-secondary)',
+            }}
+          >
+            {lang === 'en' ? s.en : s.zh} ({s.count})
+          </button>
+        ))}
+      </div>
+      {items.slice(0, limit).map((it, idx) => (
+        <div key={`${it.g}-${idx}`} className="rounded-xl p-3.5 border space-y-2" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[11px]" style={{ color: 'var(--accent)' }}>{it.n}</span>
+            <TangutSpeakButton text={it.ex} compact />
+          </div>
+          <div className="text-base script-safe font-medium">{it.ex}</div>
+          {it.ft && <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>{it.ft}</div>}
+        </div>
+      ))}
+      {items.length > limit && (
+        <button type="button" onClick={onShowMore} className="px-4 py-1.5 rounded-lg text-xs border cursor-pointer" style={{ borderColor: 'var(--border-hairline)' }}>
+          {t(`載入更多（尚餘 ${items.length - limit} 條）`, `Load more (${items.length - limit} remaining)`)}
+        </button>
+      )}
+    </div>
+  );
+}

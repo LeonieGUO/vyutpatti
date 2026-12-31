@@ -18,7 +18,6 @@ import {
 import { fetchHomeSummary, fetchLibraryComposition, fetchStudyTimeSummary, resetStudyTimeApi } from '../api';
 import { useI18n } from '../i18n';
 import { PROJECT_STATS } from '../generated/projectStats';
-import { useWorkspaceUiStore } from '../stores/useWorkspaceUiStore';
 import { useConfirm } from './ConfirmDialog';
 import type {
   DocumentSummary,
@@ -204,8 +203,6 @@ export function HomePortalView({
   };
 
   const sub = usage?.subscription;
-  const showExperimentalModules = useWorkspaceUiStore((s) => s.showExperimentalModules);
-  const toggleExperimentalModules = useWorkspaceUiStore((s) => s.toggleExperimentalModules);
   const totalLexiconEntries =
     PROJECT_STATS.counts.hanEntries +
     4505 +
@@ -287,20 +284,22 @@ export function HomePortalView({
     },
   ];
 
-  // Tier 2: Core Reference Tools vs Optional / Experimental Modules
-  const specializedTools: Array<{
-    id: string;
-    tier: 'core' | 'experimental';
-    title: string;
-    description: string;
-    meta: string;
-    icon: typeof ScrollText;
-    accentDot: string;
-    onClick: () => void;
-  }> = [
+  // Tier 2: Specialized Philological Tools & Engines (3x2 grid, all 6 tools directly accessible)
+  const specializedTools = [
+    {
+      id: 'tangut-gloss',
+      title: t('西夏語萊比錫標註器', 'Tangut Leipzig Glosser'),
+      description: t(
+        '整合 Vyutpatti-Tangut-4B 開源大模型與本機 MLX，輸出 LaTeX / Obsidian / Typst 標註',
+        'Vyutpatti-Tangut-4B & local MLX 1:1 Leipzig glosses for LaTeX, Obsidian & Typst',
+      ),
+      meta: t(`Vyutpatti-Tangut-4B · ${corpusStats.tangutRules || 236} 條規則`, `Vyutpatti-Tangut-4B · ${corpusStats.tangutRules || 236} rules`),
+      icon: ScrollText,
+      accentDot: '#f59e0b',
+      onClick: onEnterTangutGloss,
+    },
     {
       id: 'tangut-catalog',
-      tier: 'core',
       title: t('存世西夏文獻檢索', 'Extant Tangut Catalogs'),
       description: t(
         '統合俄日英中十一套西夏文獻目錄，支援特藏號、入藏號與多語書題對檢。',
@@ -316,7 +315,6 @@ export function HomePortalView({
     },
     {
       id: 'tangut-ime',
-      tier: 'core',
       title: t('西夏文在線輸入法', 'Online Tangut IME'),
       description: t(
         '四角號碼、夏漢序號、龔煌城擬音與漢字詞義輸入',
@@ -329,7 +327,6 @@ export function HomePortalView({
     },
     {
       id: 'tangut-converter',
-      tier: 'core',
       title: t('西夏語字體轉換器', 'Tangut Font Converter'),
       description: t(
         '景永時、台灣 tangut、新明細黑與 Unicode 互轉',
@@ -341,21 +338,7 @@ export function HomePortalView({
       onClick: onEnterTangutConverter,
     },
     {
-      id: 'tangut-gloss',
-      tier: 'experimental',
-      title: t('西夏語萊比錫標註器', 'Tangut Leipzig Glosser'),
-      description: t(
-        '整合 Vyutpatti-Tangut-4B 開源大模型與本機 MLX，輸出 LaTeX / Obsidian / Typst 標註',
-        'Vyutpatti-Tangut-4B & local MLX 1:1 Leipzig glosses for LaTeX, Obsidian & Typst',
-      ),
-      meta: t(`Vyutpatti-Tangut-4B · ${corpusStats.tangutRules || 236} 條規則`, `Vyutpatti-Tangut-4B · ${corpusStats.tangutRules || 236} rules`),
-      icon: ScrollText,
-      accentDot: '#f59e0b',
-      onClick: onEnterTangutGloss,
-    },
-    {
       id: 'syntax-workbench',
-      tier: 'experimental',
       title: t('UD 句法與依存樹', 'UD Syntax & Trees'),
       description: t(
         'Grew-match 句法檢索、佛經統計與 SVG 依存樹',
@@ -368,7 +351,6 @@ export function HomePortalView({
     },
     {
       id: 'other-gloss',
-      tier: 'experimental',
       title: t('梵藏語文學標註器', 'Sanskrit & Tibetan Glosser'),
       description: t(
         '梵語、古典藏語與多語混排原典 OCR 逐詞標註',
@@ -380,9 +362,6 @@ export function HomePortalView({
       onClick: onEnterOtherGloss,
     },
   ];
-  const visibleSpecializedTools = showExperimentalModules
-    ? specializedTools
-    : specializedTools.filter((tool) => tool.tier === 'core');
 
   return (
     <div className="min-h-full flex flex-col justify-between max-w-6xl mx-auto px-2 sm:px-4 py-7 sm:py-10 space-y-9">
@@ -636,33 +615,17 @@ export function HomePortalView({
         </div>
       </section>
 
-      {/* Tier 2: Compact Specialized Philological Tools Grid (Core + toggleable Experimental) */}
+      {/* Tier 2: Compact Specialized Philological Tools Grid (6 cards) */}
       <section className="space-y-3">
-        <div className="px-1 flex flex-wrap items-center justify-between gap-2">
-          <div
-            className="text-[11px] font-medium uppercase tracking-wider"
-            style={{ color: 'var(--text-muted)' }}
-          >
-            {t('語文學工具（核心 ＋ 實驗性擴展）', 'Philological Tools (Core + Optional Experimental)')}
-          </div>
-          <button
-            type="button"
-            onClick={toggleExperimentalModules}
-            className="text-[11px] px-2.5 py-0.5 rounded-full cursor-pointer transition hover:opacity-90"
-            style={{
-              backgroundColor: showExperimentalModules ? 'var(--bg-subtle)' : 'var(--accent-soft)',
-              border: `1px solid ${showExperimentalModules ? 'var(--border-hairline)' : 'var(--border-accent)'}`,
-              color: showExperimentalModules ? 'var(--text-secondary)' : 'var(--accent)',
-            }}
-          >
-            {showExperimentalModules
-              ? t('僅顯示核心模組', 'Core Modules Only')
-              : t('顯示實驗性擴展 (+3)', 'Show Experimental (+3)')}
-          </button>
+        <div
+          className="px-1 text-[11px] font-medium uppercase tracking-wider"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          {t('語文學工具', 'Philological Tools')}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {visibleSpecializedTools.map((tool) => {
+          {specializedTools.map((tool) => {
             const Icon = tool.icon;
             return (
               <button
@@ -696,25 +659,12 @@ export function HomePortalView({
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <h3
-                        className="text-[13.5px] font-semibold leading-snug m-0 truncate"
-                        style={{ color: 'var(--text-primary)' }}
-                      >
-                        {tool.title}
-                      </h3>
-                      {tool.tier === 'experimental' && (
-                        <span
-                          className="px-1.5 py-0.5 rounded text-[9.5px] font-mono shrink-0"
-                          style={{
-                            backgroundColor: 'var(--status-warn-bg)',
-                            color: 'var(--status-warn-fg)',
-                          }}
-                        >
-                          {t('實驗', 'Exp')}
-                        </span>
-                      )}
-                    </div>
+                    <h3
+                      className="text-[13.5px] font-semibold leading-snug m-0 truncate"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {tool.title}
+                    </h3>
                     <ArrowUpRight
                       className="w-3.5 h-3.5 shrink-0 opacity-25 group-hover:opacity-85 transition-opacity"
                       style={{ color: 'var(--accent)' }}
