@@ -209,14 +209,14 @@ export async function speakScholar(
     src.connect(ctx.destination);
     rt.activeSource = src;
     emitState({ status: 'playing', key, compareKey: null, text: char || reading, ipa: cached.ipa, system: scholar, scholar, scholarLabel, voice });
-    src.onended = () => {
+    src.addEventListener('ended', () => {
       if (rt.activeSource === src) {
         rt.activeSource = null;
         rt.activeKey = null;
         clearActiveBtn();
         emitState({ status: 'idle', key: null, compareKey: null, ipa: '', text: '', scholar: null, scholarLabel: '' });
       }
-    };
+    });
     src.start();
     return { playing: true, ipa: cached.ipa, duration: cached.buffer.duration };
   } catch (err) {
@@ -281,7 +281,7 @@ export async function speakCompareSequence(
         src.connect(ctx.destination);
         rt.activeSource = src;
         emitState({ status: 'playing', key: sKey, compareKey: cKey, text: char || it.reading, ipa: rendered.cached.ipa, system: it.scholar, scholar: it.scholar, scholarLabel: it.label || it.scholar, compareIndex: i, compareTotal: items.length, voice });
-        src.onended = () => { if (rt.activeSource === src) rt.activeSource = null; resolve(); };
+        src.addEventListener('ended', () => { if (rt.activeSource === src) rt.activeSource = null; resolve(); });
         src.start();
       });
       if (mySeq !== rt.playSeq) return { cancelled: true };

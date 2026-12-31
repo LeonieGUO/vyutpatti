@@ -32,6 +32,7 @@ export interface SpeechRecognitionLike {
   onresult: ((e: SpeechRecognitionEventLike) => void) | null;
   onerror: ((e: { error?: string }) => void) | null;
   onend: (() => void) | null;
+  addEventListener: (type: 'error', listener: (e: { error?: string }) => void) => void;
   start: () => void;
   stop: () => void;
   abort: () => void;

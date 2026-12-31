@@ -304,7 +304,7 @@ class TangutSpeechEngine {
         prefs: { ...this.prefs },
       });
 
-      src.onended = () => {
+      src.addEventListener('ended', () => {
         if (this.activeSource === src) {
           this.activeSource = null;
           this.activeKey = null;
@@ -322,7 +322,7 @@ class TangutSpeechEngine {
             prefs: { ...this.prefs },
           });
         }
-      };
+      });
       src.start();
     } catch (err) {
       if (mySeq === this.playSeq) {
@@ -409,10 +409,10 @@ class TangutSpeechEngine {
             fallbackNotice: rendered.fallbackNotice,
             prefs: { ...this.prefs },
           });
-          src.onended = () => {
+          src.addEventListener('ended', () => {
             if (this.activeSource === src) this.activeSource = null;
             resolve();
-          };
+          });
           src.start();
         });
 
@@ -650,7 +650,7 @@ class TangutSpeechEngine {
         prefs: { ...this.prefs },
       });
 
-      src.onended = () => {
+      src.addEventListener('ended', () => {
         if (this.activeSource === src) {
           this.activeSource = null;
           this.activeKey = null;
@@ -665,7 +665,7 @@ class TangutSpeechEngine {
             prefs: { ...this.prefs },
           });
         }
-      };
+      });
       src.start();
     } catch (err) {
       if (mySeq === this.playSeq) {

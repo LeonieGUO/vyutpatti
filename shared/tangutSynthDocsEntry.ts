@@ -131,14 +131,14 @@ async function speak(
     rt.activeSource = src;
     emitState({ status: 'playing', key, text, ipa: cached.ipa, system, voice });
 
-    src.onended = () => {
+    src.addEventListener('ended', () => {
       if (rt.activeSource === src) {
         rt.activeSource = null;
         rt.activeKey = null;
         clearActiveBtn();
         emitState({ status: 'idle', key: null, text: '', ipa: '' });
       }
-    };
+    });
     src.start();
     return { playing: true, ipa: cached.ipa, duration: cached.buffer.duration };
   } catch (err) {

@@ -221,7 +221,7 @@ export function DependencyTreeSvg({
     const img = new Image();
     const svgBlob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(svgBlob);
-    img.onload = () => {
+    img.addEventListener('load', () => {
       const scale = 2;
       const canvas = document.createElement('canvas');
       canvas.width = layout.totalWidth * scale;
@@ -239,7 +239,7 @@ export function DependencyTreeSvg({
         a.click();
       }
       URL.revokeObjectURL(url);
-    };
+    });
     img.src = url;
   };
 

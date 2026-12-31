@@ -94,6 +94,11 @@ function GhostOverlayCanvas({ mask }: { mask: Uint8Array | null }) {
   );
 }
 
+function getCanvasPoint(e: React.PointerEvent<HTMLCanvasElement>): [number, number] {
+  const rect = e.currentTarget.getBoundingClientRect();
+  return [e.clientX - rect.left, e.clientY - rect.top];
+}
+
 export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHandwritingPanelProps) {
   const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -139,7 +144,7 @@ export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHa
       worker = new Worker(new URL('../utils/handwritingWorker.ts', import.meta.url), {
         type: 'module',
       });
-      worker.onmessage = (e: MessageEvent) => {
+      worker.addEventListener('message', (e: MessageEvent) => {
         if (!alive) return;
         const msg = e.data;
         if (msg.type === 'faceLoaded') {
@@ -152,10 +157,10 @@ export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHa
             setRanking(false);
           }
         }
-      };
-      worker.onerror = () => {
+      });
+      worker.addEventListener('error', () => {
         workerRef.current = null;
-      };
+      });
       workerRef.current = worker;
     } catch {
       workerRef.current = null;
@@ -548,21 +553,16 @@ export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHa
     return () => window.removeEventListener('keydown', onKey);
   }, [handleUndo, handleRedo, handleClear, visibleHits, handlePickCandidate]);
 
-  const getPoint = (e: React.PointerEvent<HTMLCanvasElement>): [number, number] => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    return [e.clientX - rect.left, e.clientY - rect.top];
-  };
-
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (e.button !== 0 || !e.isPrimary || currentRef.current) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    currentRef.current = [getPoint(e)];
+    currentRef.current = [getCanvasPoint(e)];
     paint();
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!currentRef.current) return;
-    const pt = getPoint(e);
+    const pt = getCanvasPoint(e);
     const last = currentRef.current[currentRef.current.length - 1];
     if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) < 2.2) return;
     currentRef.current.push(pt);

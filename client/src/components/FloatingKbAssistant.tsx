@@ -622,13 +622,13 @@ export function FloatingKbAssistant({
             }
           };
 
-          rec.onerror = (ev) => {
+          rec.addEventListener('error', (ev) => {
             if (ev.error && ev.error !== 'no-speech' && ev.error !== 'aborted') {
               setVoiceError(
                 t(`瀏覽器聽寫錯誤：${ev.error}`, `Speech recognition error: ${ev.error}`),
               );
             }
-          };
+          });
 
           rec.onend = () => {
             speechRecRef.current = null;

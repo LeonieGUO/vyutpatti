@@ -954,18 +954,18 @@ export function buildPrintableAncientBookHtml(book: AncientBookEdition): string 
     return `<svg width="22" height="12" viewBox="0 0 22 12" style="${inv ? 'transform:rotate(180deg);' : ''}"><path d="M1 1 H21 V11 L11 6.5 L1 11 Z" fill="${fill}" ${stroke}/></svg>`;
   };
 
+  const padHalf = (arr: AncientBookColumn[]) => {
+    const out: Array<AncientBookColumn | null> = [...arr];
+    while (out.length < colsPerHalf) out.push(null);
+    return out;
+  };
+  const renderCol = (c: AncientBookColumn | null) => {
+    if (!c || !c.text) return `<div class="col"></div>`;
+    const wt = c.kind === 'main_title' || c.kind === 'preface_title' ? 'font-weight:600;' : '';
+    return `<div class="col"><div class="vtext" style="${wt}">${renderPrintableSegmentsHtml(c.text, layout)}</div></div>`;
+  };
   const foliosHtml = book.folios
     .map((folio) => {
-      const padHalf = (arr: AncientBookColumn[]) => {
-        const out: Array<AncientBookColumn | null> = [...arr];
-        while (out.length < colsPerHalf) out.push(null);
-        return out;
-      };
-      const renderCol = (c: AncientBookColumn | null) => {
-        if (!c || !c.text) return `<div class="col"></div>`;
-        const wt = c.kind === 'main_title' || c.kind === 'preface_title' ? 'font-weight:600;' : '';
-        return `<div class="col"><div class="vtext" style="${wt}">${renderPrintableSegmentsHtml(c.text, layout)}</div></div>`;
-      };
       const leftCols = padHalf(folio.leftHalf || []).map(renderCol).join('');
       const rightCols = padHalf(folio.rightHalf || []).map(renderCol).join('');
       const banxin = showBanxin

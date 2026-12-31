@@ -58,6 +58,19 @@ interface ManuscriptCollationViewProps {
   onOpenTangutGloss?: (prefill?: string) => void;
 }
 
+function triggerDownloadBlob(filename: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  // Defer revocation so Safari/WebKit never aborts the pending download stream
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
 export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollationViewProps) {
   const { t } = useI18n();
   const [state, dispatch] = useReducer(collationViewReducer, INITIAL_COLLATION_STATE);
@@ -495,19 +508,6 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
     win.document.open();
     win.document.write(html);
     win.document.close();
-  };
-
-  const triggerDownloadBlob = (filename: string, blob: Blob) => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    // Defer revocation so Safari/WebKit never aborts the pending download stream
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
 
   const triggerDownloadTex = (filename: string, tex: string) => {

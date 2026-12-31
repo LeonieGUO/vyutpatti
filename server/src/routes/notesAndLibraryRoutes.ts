@@ -15,6 +15,32 @@ import { applyExtractedStyleGuide, detectHmstVersionLabel, getStyleGuide, refres
 import { ADVISOR_BLOGS_FOLDER_ID, getDocument, getFolders, getKbSessions, getLiteratureReviews, getNotes, getPdfPath, getSettings, getStandaloneNotes, hasPrivateDwBlogsFolder, listDocuments, reorderFolders, saveDocument, saveFolders, saveKbSessions, saveLiteratureReviews, saveNotes, savePdfBuffer, saveStandaloneNotes } from '../storage.js';
 import { notifyDataChanged, scheduleQuietCloudPush } from '../syncService.js';
 import type { BookmarkLink, DocumentRecord, FolderRecord, KbMessage, KbSession, LiteratureReviewRecord, ReviewDiscipline, ReviewOrganizationMode, StandaloneNote } from '../types.js';
+function enrichDwPosts(cache: ReturnType<typeof getCachedDwBlogs>) {
+  const docs = listDocuments();
+  const docByUrl = new Map(docs.filter((d) => d.sourceUrl).map((d) => [d.sourceUrl!, d]));
+  const posts = (cache?.posts || []).map((post) => {
+    const existing = docByUrl.get(post.url);
+    return {
+      id: post.id,
+      sourceId: post.sourceId,
+      sourceName: post.sourceName,
+      title: post.title,
+      url: post.url,
+      publishedAt: post.publishedAt,
+      excerpt: post.excerpt,
+      hasFullContent: post.markdownContent.length > 120,
+      existingDocId: existing?.id,
+      translatedParagraphCount: existing?.paragraphCount || 0,
+      remainingSections: existing?.textQueue?.remainingCount || 0,
+    };
+  });
+  return {
+    updatedAt: cache?.updatedAt || null,
+    errors: cache?.errors || [],
+    posts,
+  };
+}
+
 export function createNotesAndLibraryRouter(ctx: RouteContext): Router {
   const router = Router();
   // --- Personal Notes & Bookmarks Hub ("我的筆記" Folder) ---
@@ -529,32 +555,6 @@ export function createNotesAndLibraryRouter(ctx: RouteContext): Router {
   });
 
   // --- DW's Blogs Feed & 1-Click Translation Pipeline ---
-  function enrichDwPosts(cache: ReturnType<typeof getCachedDwBlogs>) {
-    const docs = listDocuments();
-    const docByUrl = new Map(docs.filter((d) => d.sourceUrl).map((d) => [d.sourceUrl!, d]));
-    const posts = (cache?.posts || []).map((post) => {
-      const existing = docByUrl.get(post.url);
-      return {
-        id: post.id,
-        sourceId: post.sourceId,
-        sourceName: post.sourceName,
-        title: post.title,
-        url: post.url,
-        publishedAt: post.publishedAt,
-        excerpt: post.excerpt,
-        hasFullContent: post.markdownContent.length > 120,
-        existingDocId: existing?.id,
-        translatedParagraphCount: existing?.paragraphCount || 0,
-        remainingSections: existing?.textQueue?.remainingCount || 0,
-      };
-    });
-    return {
-      updatedAt: cache?.updatedAt || null,
-      errors: cache?.errors || [],
-      posts,
-    };
-  }
-
   router.get('/api/dw-blogs', async (req, res) => {
     if (!hasPrivateDwBlogsFolder()) {
       res.status(404).json({ error: '此內部博客功能未在此書庫啟用。' });

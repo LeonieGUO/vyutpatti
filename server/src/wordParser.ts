@@ -409,6 +409,34 @@ const ENDNOTES_SECTION_HEADING_RE = /^(?:尾注|尾註|Endnotes?)\s*$/i;
  * where superscript numbers `{{SUP:N}}`, `[N]`, or `①`–`⑳` in the body correspond to numbered note definitions
  * at the bottom of the document (or under a 註釋/尾注/Footnotes/Endnotes heading).
  */
+function parseLeadingManualNote(
+  raw: string,
+  inExplicitNotesSection: boolean,
+): { num: string; body: string } | null {
+  const trimmed = raw.trim();
+  // [1] ..., ① ..., 註1：..., ^1 ..., (1) ...
+  const explicitLead = trimmed.match(
+    /^(?:\[(\d{1,3})\]|([①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳])|(?:註|注|Note|Fn\.?)\s*(\d{1,3})[:.：]?|\^(\d{1,3}))\s*([\s\S]+)$/i,
+  );
+  if (explicitLead) {
+    const num =
+      explicitLead[1] ||
+      (explicitLead[2] ? CIRCLED_NUM_MAP[explicitLead[2]] : '') ||
+      explicitLead[3] ||
+      explicitLead[4];
+    const body = explicitLead[5]?.trim();
+    if (num && body) return { num, body };
+  }
+  // `1. ...` or `1 ...` ONLY inside an explicit Notes/Endnotes section (to avoid hijacking normal numbered lists!)
+  if (inExplicitNotesSection) {
+    const numLead = trimmed.match(/^(\d{1,3})[.)、:：\s]\s*([\s\S]+)$/);
+    if (numLead && numLead[2].trim()) {
+      return { num: numLead[1], body: numLead[2].trim() };
+    }
+  }
+  return null;
+}
+
 function reconcileManualWordNotes(
   bodyBlocks: BodyBlock[],
   existingFootnoteCount: number,
@@ -442,34 +470,6 @@ function reconcileManualWordNotes(
     }
     for (const m of t.matchAll(/(?<!\[)\[(\d{1,3})\](?![(:])/g)) bodySupNums.add(m[1]);
   }
-
-  const parseLeadingManualNote = (
-    raw: string,
-    inExplicitNotesSection: boolean,
-  ): { num: string; body: string } | null => {
-    const trimmed = raw.trim();
-    // [1] ..., ① ..., 註1：..., ^1 ..., (1) ...
-    const explicitLead = trimmed.match(
-      /^(?:\[(\d{1,3})\]|([①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳])|(?:註|注|Note|Fn\.?)\s*(\d{1,3})[:.：]?|\^(\d{1,3}))\s*([\s\S]+)$/i,
-    );
-    if (explicitLead) {
-      const num =
-        explicitLead[1] ||
-        (explicitLead[2] ? CIRCLED_NUM_MAP[explicitLead[2]] : '') ||
-        explicitLead[3] ||
-        explicitLead[4];
-      const body = explicitLead[5]?.trim();
-      if (num && body) return { num, body };
-    }
-    // `1. ...` or `1 ...` ONLY inside an explicit Notes/Endnotes section (to avoid hijacking normal numbered lists!)
-    if (inExplicitNotesSection) {
-      const numLead = trimmed.match(/^(\d{1,3})[.)、:：\s]\s*([\s\S]+)$/);
-      if (numLead && numLead[2].trim()) {
-        return { num: numLead[1], body: numLead[2].trim() };
-      }
-    }
-    return null;
-  };
 
   if (existingFootnoteCount === 0 && existingEndnoteCount === 0 && bodySupNums.size > 0) {
     const seenNums = new Set<string>();

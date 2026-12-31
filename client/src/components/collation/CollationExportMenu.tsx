@@ -38,33 +38,19 @@ interface CollationExportMenuProps {
   ) => void;
 }
 
-export function CollationExportMenu({
-  book,
-  orderedBookEntryCount,
-  dualOcrResult,
-  exportingTex,
-  texMenuOpen,
-  texMenuPos,
-  texTriggerRef,
-  texMenuRef,
-  onToggleMenu,
-  onExportTxt,
-  onExportTex,
-}: CollationExportMenuProps) {
-  const { t } = useI18n();
-
-  const renderExportMenuItem = (
-    item: {
-      key: string;
-      title: string;
-      badge?: string;
-      desc: string;
-      run: (directDownload: boolean) => void;
-    },
-    badgeBg: string,
-    badgeColor: string,
-    downloadTitle: string,
-  ) => (
+function renderExportMenuItem(
+  item: {
+    key: string;
+    title: string;
+    badge?: string;
+    desc: string;
+    run: (directDownload: boolean) => void;
+  },
+  badgeBg: string,
+  badgeColor: string,
+  downloadTitle: string,
+) {
+  return (
     <div key={item.key} className="flex items-stretch gap-1 rounded-lg hover:bg-white/10 transition-colors">
       <button
         type="button"
@@ -101,6 +87,22 @@ export function CollationExportMenu({
       </button>
     </div>
   );
+}
+
+export function CollationExportMenu({
+  book,
+  orderedBookEntryCount,
+  dualOcrResult,
+  exportingTex,
+  texMenuOpen,
+  texMenuPos,
+  texTriggerRef,
+  texMenuRef,
+  onToggleMenu,
+  onExportTxt,
+  onExportTex,
+}: CollationExportMenuProps) {
+  const { t } = useI18n();
 
   return (
     <div className="relative">

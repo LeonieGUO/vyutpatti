@@ -65,6 +65,21 @@ function renderWoodblockBanxinCell(runningTitle: string, folioLabel: string): st
   return `\\begin{tabular}[t]{@{}c@{}}\n      ${lines.join(' \\\\\n      ')}\n    \\end{tabular}`;
 }
 
+function wrapDoubleBorder(innerTabular: string, comment: string): string {
+  return [
+    `% ${comment}`,
+    '\\begin{center}',
+    '\\resizebox{\\ifdim\\width>\\textwidth\\textwidth\\else\\width\\fi}{!}{%',
+    '{\\fboxsep=2.6pt\\fboxrule=1.1pt\\fcolorbox{vyutpattiRule}{white}{%',
+    '\\fboxsep=1.4pt\\fboxrule=0.45pt\\fcolorbox{vyutpattiRule}{white}{%',
+    '\\arrayrulecolor{vyutpattiRule}%',
+    innerTabular,
+    '}}}%',
+    '}',
+    '\\end{center}',
+  ].join('\n');
+}
+
 export function renderWoodblockSpreadTex(
   rightCols: Array<Pick<AncientBookColumn, 'label' | 'text' | 'subText'>>,
   leftCols: Array<Pick<AncientBookColumn, 'label' | 'text' | 'subText'>>,
@@ -74,20 +89,6 @@ export function renderWoodblockSpreadTex(
 ): string {
   const hasBoth = rightCols.length > 0 && leftCols.length > 0;
   const combineSpread = hasBoth && rightCols.length + leftCols.length <= 16;
-
-  const wrapDoubleBorder = (innerTabular: string, comment: string) =>
-    [
-      `% ${comment}`,
-      '\\begin{center}',
-      '\\resizebox{\\ifdim\\width>\\textwidth\\textwidth\\else\\width\\fi}{!}{%',
-      '{\\fboxsep=2.6pt\\fboxrule=1.1pt\\fcolorbox{vyutpattiRule}{white}{%',
-      '\\fboxsep=1.4pt\\fboxrule=0.45pt\\fcolorbox{vyutpattiRule}{white}{%',
-      '\\arrayrulecolor{vyutpattiRule}%',
-      innerTabular,
-      '}}}%',
-      '}',
-      '\\end{center}',
-    ].join('\n');
 
   if (combineSpread) {
     const leftVisual = [...leftCols].toReversed();
