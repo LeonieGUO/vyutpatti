@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   ChevronLeft,
@@ -42,11 +42,7 @@ const WENHAI_QUICK_EXAMPLES = [
   { labelZh: 'L04.2 (平聲卷首殘葉)', labelEn: 'L04.2 (Level Opening)', type: 'ref' as const, value: 'L04.2' },
 ];
 
-export function TangutWenhaiPanel({
-  externalQuery,
-  externalQueryNonce,
-  onJumpToLexicon,
-}: TangutWenhaiPanelProps) {
+export function TangutWenhaiPanel({ externalQuery, externalQueryNonce, onJumpToLexicon }: TangutWenhaiPanelProps) {
   const { t } = useI18n();
   const [store, setStore] = useState<WenhaiStore | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -70,6 +66,47 @@ export function TangutWenhaiPanel({
   const [rhymeFilter, setRhymeFilter] = useState('');
   const [activeSectionId, setActiveSectionId] = useState<string>('Ping_01');
 
+  const initialExternalQueryRef = useRef(externalQuery);
+
+  const applySelection = useCallback((sel: WenhaiResolvedSelection) => {
+    setSelection(sel);
+    setLookupError(null);
+    setRefInput(sel.ref);
+    if (sel.entry) {
+      setUnicodeInput(sel.entry.char);
+      setLfwInput(String(sel.entry.lfw));
+      setActiveSectionId(sel.sectionId || sel.entry.sectionId);
+    } else {
+      setUnicodeInput('');
+      setLfwInput('');
+    }
+  }, []);
+
+  const applySmartLookup = useCallback(
+    (s: WenhaiStore, raw: string) => {
+      const trimmed = raw.trim();
+      if (!trimmed) return;
+      const tangutChars = extractTangutChars(trimmed);
+      setMultiChars(tangutChars.length > 1 ? tangutChars : []);
+      if (tangutChars.length > 0 || /^(?:U\+)?1[78][0-9A-Fa-f]{3}$/i.test(trimmed)) {
+        const res = lookupWenhaiByChar(s, tangutChars[0] || trimmed);
+        if (res.ok && res.selection) applySelection(res.selection);
+        else setLookupError(t(res.errorZh || '查無此字', res.errorEn || 'Not found'));
+        return;
+      }
+      if (/^[LlPpMmZz平雜杂]\d{1,2}(?:\.[12]|[AaBb])/.test(trimmed)) {
+        const res = lookupWenhaiByRef(s, trimmed);
+        if (res.ok && res.selection) applySelection(res.selection);
+        else setLookupError(t(res.errorZh || '頁欄號無效', res.errorEn || 'Invalid Wenhai ref'));
+        return;
+      }
+      const res = lookupWenhaiByLfw(s, trimmed);
+      if (res.ok && res.selection) applySelection(res.selection);
+      else setLookupError(t(res.errorZh || '查無此編號', res.errorEn || 'Invalid LFW number'));
+    },
+    [applySelection, t],
+  );
+
   useEffect(() => {
     let cancelled = false;
     loadWenhaiStore()
@@ -77,7 +114,7 @@ export function TangutWenhaiPanel({
         if (cancelled) return;
         setStore(s);
         // Initial load: honor externalQuery if supplied, else L0008 (𗀀 / L56.161)
-        const initTarget = (externalQuery || '').trim();
+        const initTarget = (initialExternalQueryRef.current || '').trim();
         if (initTarget) {
           applySmartLookup(s, initTarget);
         } else {
@@ -93,52 +130,14 @@ export function TangutWenhaiPanel({
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [applySelection, applySmartLookup]);
 
   // Respond to external jumps (e.g. clicking a 《文海》 badge on a Lexicon card or IME commit)
   useEffect(() => {
     if (!store || !externalQuery || !externalQuery.trim()) return;
     setSubTab('lookup');
     applySmartLookup(store, externalQuery.trim());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [externalQuery, externalQueryNonce, store]);
-
-  function applySelection(sel: WenhaiResolvedSelection) {
-    setSelection(sel);
-    setLookupError(null);
-    setRefInput(sel.ref);
-    if (sel.entry) {
-      setUnicodeInput(sel.entry.char);
-      setLfwInput(String(sel.entry.lfw));
-      setActiveSectionId(sel.sectionId || sel.entry.sectionId);
-    } else {
-      setUnicodeInput('');
-      setLfwInput('');
-    }
-  }
-
-  function applySmartLookup(s: WenhaiStore, raw: string) {
-    const trimmed = raw.trim();
-    if (!trimmed) return;
-    const tangutChars = extractTangutChars(trimmed);
-    setMultiChars(tangutChars.length > 1 ? tangutChars : []);
-    if (tangutChars.length > 0 || /^(?:U\+)?1[78][0-9A-Fa-f]{3}$/i.test(trimmed)) {
-      const res = lookupWenhaiByChar(s, tangutChars[0] || trimmed);
-      if (res.ok && res.selection) applySelection(res.selection);
-      else setLookupError(t(res.errorZh || '查無此字', res.errorEn || 'Not found'));
-      return;
-    }
-    if (/^[LlPpMmZz平雜杂]\d{1,2}(?:\.[12]|[AaBb])/.test(trimmed)) {
-      const res = lookupWenhaiByRef(s, trimmed);
-      if (res.ok && res.selection) applySelection(res.selection);
-      else setLookupError(t(res.errorZh || '頁欄號無效', res.errorEn || 'Invalid Wenhai ref'));
-      return;
-    }
-    const res = lookupWenhaiByLfw(s, trimmed);
-    if (res.ok && res.selection) applySelection(res.selection);
-    else setLookupError(t(res.errorZh || '查無此編號', res.errorEn || 'Invalid LFW number'));
-  }
+  }, [applySmartLookup, externalQuery, externalQueryNonce, store]);
 
   const handleUnicodeSubmit = (override?: string) => {
     if (!store) return;

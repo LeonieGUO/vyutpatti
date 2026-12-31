@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
 import {
   BookOpen,
   Brain,
@@ -37,8 +37,14 @@ import type {
   DocumentSummary,
   FolderRecord,
   KbSession,
-  LibrarySearchHit,
 } from '../types';
+import {
+  buildInitialKnowledgeBaseState,
+  KNOWLEDGE_BASE_STATE_KEYS,
+  knowledgeBaseReducer,
+  type KnowledgeBaseState,
+} from '../features/kb';
+import { useReducerSetters } from '../hooks/useReducerSetters';
 import { resolveViewModelOptions } from '../utils/aiProviderModels';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
@@ -87,51 +93,40 @@ export function KnowledgeBaseView({
   onOpenSettings,
 }: KnowledgeBaseViewProps) {
   const { t } = useI18n();
-  const [subTab, setSubTab] = useState<'chat' | 'search'>('chat');
-  const [selectedDocIds, setSelectedDocIds] = useState<string[]>(() => [
-    '__standalone_notes__',
-    ...documents.filter((d) => d.paragraphCount > 0).map((d) => d.id),
-  ]);
-
-  // Sessions & Chat
-  const [sessions, setSessions] = useState<KbSession[]>([]);
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const modelConfig = resolveViewModelOptions(
     settings,
     (settings.models || []).map((m) => ({ id: m.id, label: m.label })),
     settings.defaultModel || 'gemini-4-neon',
   );
   const modelOptionIdsKey = modelConfig.options.map((o) => o.id).join('|');
-  const [model, setModel] = useState(modelConfig.defaultModel);
+  const [st, dispatch] = useReducer(knowledgeBaseReducer, undefined, () =>
+    buildInitialKnowledgeBaseState({
+      selectedDocIds: [
+        '__standalone_notes__',
+        ...documents.filter((d) => d.paragraphCount > 0).map((d) => d.id),
+      ],
+      defaultModel: modelConfig.defaultModel,
+      defaultThinkingLevel: settings.defaultThinkingLevel || 'medium',
+      useCloudStore: Boolean(settings.cloudFileSearchStoreName),
+    }),
+  );
+  const {
+    subTab, selectedDocIds, sessions, activeSessionId, model, thinkingLevel, useCloudStore,
+    useGoogleSearch, input, streaming, streamQuestion, streamText, streamThought, streamCitations,
+    chatError, copiedId, openThoughts, searchQuery, searchHits, searching, syncingCloud,
+    cloudMessage,
+  } = st;
+  const {
+    setSubTab, setSelectedDocIds, setSessions, setActiveSessionId, setModel, setThinkingLevel,
+    setUseCloudStore, setUseGoogleSearch, setInput, setStreaming, setStreamQuestion, setStreamText,
+    setStreamThought, setStreamCitations, setChatError, setCopiedId, setOpenThoughts,
+    setSearchQuery, setSearchHits, setSearching, setSyncingCloud, setCloudMessage,
+  } = useReducerSetters<KnowledgeBaseState>(KNOWLEDGE_BASE_STATE_KEYS, dispatch);
 
   useEffect(() => {
     const validIds = new Set(modelOptionIdsKey.split('|'));
     setModel((prev) => (validIds.has(prev) ? prev : modelConfig.defaultModel));
-  }, [modelConfig.providerId, modelConfig.defaultModel, modelOptionIdsKey]);
-  const [thinkingLevel, setThinkingLevel] = useState<'minimal' | 'low' | 'medium' | 'high'>(
-    settings.defaultThinkingLevel || 'medium',
-  );
-  const [useCloudStore, setUseCloudStore] = useState(Boolean(settings.cloudFileSearchStoreName));
-  const [useGoogleSearch, setUseGoogleSearch] = useState(false);
-
-  const [input, setInput] = useState('');
-  const [streaming, setStreaming] = useState(false);
-  const [streamQuestion, setStreamQuestion] = useState('');
-  const [streamText, setStreamText] = useState('');
-  const [streamThought, setStreamThought] = useState('');
-  const [streamCitations, setStreamCitations] = useState<CitationItem[]>([]);
-  const [chatError, setChatError] = useState('');
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [openThoughts, setOpenThoughts] = useState<Record<string, boolean>>({});
-
-  // Full-Text Search
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchHits, setSearchHits] = useState<LibrarySearchHit[]>([]);
-  const [searching, setSearching] = useState(false);
-
-  // Cloud Sync
-  const [syncingCloud, setSyncingCloud] = useState(false);
-  const [cloudMessage, setCloudMessage] = useState('');
+  }, [modelConfig.providerId, modelConfig.defaultModel, modelOptionIdsKey, setModel]);
 
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -143,7 +138,7 @@ export function KnowledgeBaseView({
         if (list[0]) setActiveSessionId(list[0].id);
       })
       .catch(() => {});
-  }, []);
+  }, [setActiveSessionId, setSessions]);
 
   useEffect(() => {
     setSelectedDocIds((prev) => {
@@ -153,7 +148,7 @@ export function KnowledgeBaseView({
         ? kept
         : ['__standalone_notes__', ...documents.filter((d) => d.paragraphCount > 0).map((d) => d.id)];
     });
-  }, [documents]);
+  }, [documents, setSelectedDocIds]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -175,7 +170,7 @@ export function KnowledgeBaseView({
         .finally(() => setSearching(false));
     }, 220);
     return () => clearTimeout(timer);
-  }, [searchQuery, selectedDocIds, subTab]);
+  }, [searchQuery, selectedDocIds, setSearchHits, setSearching, subTab]);
 
   const activeSession = sessions.find((s) => s.id === activeSessionId) || null;
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import {
   Check,
   Copy,
@@ -20,6 +20,13 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../i18n';
 import {
+  buildInitialHandwritingState,
+  HANDWRITING_STATE_KEYS,
+  handwritingReducer,
+  type HandwritingState,
+} from '../features/lexicon';
+import { useReducerSetters } from '../hooks/useReducerSetters';
+import {
   indexShapes,
   loadShapeFaceBytes,
   loadStrokeCounts,
@@ -29,19 +36,14 @@ import {
   rasterizeStrokes,
   SHAPE_FACES,
   SHAPE_SIZE,
-  type ShapeHit,
   type ShapeIndex,
   type Stroke,
-  type TangutCharMeta,
 } from '../utils/mkpoliData';
 
 interface TangutHandwritingPanelProps {
   onSelectChar: (ch: string) => void;
   onSendToGloss?: (tangutText: string) => void;
 }
-
-type GuideStyle = 'nine' | 'cross' | 'none';
-type StrokeFilterMode = 'all' | 'tight' | 'loose';
 
 const HISTORY_KEY = 'vyutpatti:hw-history-v1';
 
@@ -105,36 +107,22 @@ export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHa
   const reqIdRef = useRef(0);
   const canvasCssSizeRef = useRef(300);
 
-  const [strokeCount, setStrokeCount] = useState(0);
-  const [canRedo, setCanRedo] = useState(false);
-  const [canRestoreClear, setCanRestoreClear] = useState(false);
-  const [useStrokeWeight, setUseStrokeWeight] = useState(true);
-  const [includeComponents, setIncludeComponents] = useState(false);
-  const [partialMode, setPartialMode] = useState(false);
-  const [guideStyle, setGuideStyle] = useState<GuideStyle>('nine');
-  const [strokeFilter, setStrokeFilter] = useState<StrokeFilterMode>('all');
-
-  // Tracing underlay (paste ⌘V / drop / upload manuscript crop)
-  const [traceUrl, setTraceUrl] = useState<string | null>(null);
-  const [traceOpacity, setTraceOpacity] = useState(0.38);
-  const [showGhostOverlay, setShowGhostOverlay] = useState(true);
-
-  // Compound builder mode (multi-char handwriting)
-  const [compoundMode, setCompoundMode] = useState(false);
-  const [compoundBuffer, setCompoundBuffer] = useState('');
-  const [copiedBuffer, setCopiedBuffer] = useState(false);
-
-  // Engine state
-  const [loadedFaces, setLoadedFaces] = useState(0);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const [ranking, setRanking] = useState(false);
-  const [strokeMap, setStrokeMap] = useState<Map<string, number>>(new Map());
-  const [charMeta, setCharMeta] = useState<Map<string, TangutCharMeta>>(new Map());
-  const [rawHits, setRawHits] = useState<ShapeHit[]>([]);
-  const [drawnMask, setDrawnMask] = useState<Uint8Array | null>(null);
-  const [hoveredChar, setHoveredChar] = useState<string | null>(null);
-  const [copiedChar, setCopiedChar] = useState<string | null>(null);
-  const [history, setHistory] = useState<string[]>(() => readHistory());
+  const [st, dispatch] = useReducer(handwritingReducer, undefined, () =>
+    buildInitialHandwritingState(readHistory()),
+  );
+  const {
+    strokeCount, canRedo, canRestoreClear, useStrokeWeight, includeComponents, partialMode,
+    guideStyle, strokeFilter, traceUrl, traceOpacity, showGhostOverlay, compoundMode,
+    compoundBuffer, copiedBuffer, loadedFaces, status, ranking, strokeMap, charMeta, rawHits,
+    drawnMask, hoveredChar, copiedChar, history,
+  } = st;
+  const {
+    setStrokeCount, setCanRedo, setCanRestoreClear, setUseStrokeWeight, setIncludeComponents,
+    setPartialMode, setGuideStyle, setStrokeFilter, setTraceUrl, setTraceOpacity,
+    setShowGhostOverlay, setCompoundMode, setCompoundBuffer, setCopiedBuffer, setLoadedFaces,
+    setStatus, setRanking, setStrokeMap, setCharMeta, setRawHits, setDrawnMask, setHoveredChar,
+    setCopiedChar, setHistory,
+  } = useReducerSetters<HandwritingState>(HANDWRITING_STATE_KEYS, dispatch);
 
   // Clean up object URL on unmount / change
   useEffect(() => {
@@ -235,7 +223,7 @@ export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHa
       }
       workerRef.current = null;
     };
-  }, []);
+  }, [setCharMeta, setDrawnMask, setLoadedFaces, setRanking, setRawHits, setStatus, setStrokeMap]);
 
   // Trigger off-thread (or fallback) ranking whenever strokes / options / loadedFaces change
   const requestRank = useCallback(
@@ -275,7 +263,16 @@ export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHa
         setDrawnMask(mask);
       }
     },
-    [status, useStrokeWeight, includeComponents, partialMode, strokeMap],
+    [
+      status,
+      useStrokeWeight,
+      includeComponents,
+      partialMode,
+      strokeMap,
+      setDrawnMask,
+      setRanking,
+      setRawHits,
+    ],
   );
 
   useEffect(() => {
@@ -408,7 +405,7 @@ export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHa
     setCanRedo(redoRef.current.length > 0);
     paint();
     requestRank(strokesRef.current);
-  }, [paint, requestRank]);
+  }, [paint, requestRank, setCanRedo, setStrokeCount]);
 
   const finishStroke = useCallback(() => {
     if (!currentRef.current) return;
@@ -418,7 +415,7 @@ export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHa
     clearedBackupRef.current = null;
     setCanRestoreClear(false);
     syncAfterStrokeChange();
-  }, [syncAfterStrokeChange]);
+  }, [setCanRestoreClear, syncAfterStrokeChange]);
 
   const handleUndo = useCallback(() => {
     if (currentRef.current) finishStroke();
@@ -448,7 +445,7 @@ export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHa
     setHoveredChar(null);
     setStrokeFilter('all');
     syncAfterStrokeChange();
-  }, [syncAfterStrokeChange]);
+  }, [setCanRestoreClear, setHoveredChar, setStrokeFilter, syncAfterStrokeChange]);
 
   const handleRestoreClear = useCallback(() => {
     if (!clearedBackupRef.current?.length) return;
@@ -457,7 +454,7 @@ export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHa
     redoRef.current = [];
     setCanRestoreClear(false);
     syncAfterStrokeChange();
-  }, [syncAfterStrokeChange]);
+  }, [setCanRestoreClear, syncAfterStrokeChange]);
 
   // Apply secondary stroke-range filter on candidates
   const visibleHits = useMemo(() => {
@@ -475,7 +472,7 @@ export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHa
       writeHistory(next);
       return next;
     });
-  }, []);
+  }, [setHistory]);
 
   const handlePickCandidate = useCallback(
     (ch: string) => {
@@ -487,7 +484,7 @@ export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHa
         onSelectChar(ch);
       }
     },
-    [compoundMode, handleClear, onSelectChar, pushHistory],
+    [compoundMode, handleClear, onSelectChar, pushHistory, setCompoundBuffer],
   );
 
   // Paste image for tracing underlay (⌘V / Ctrl+V)
@@ -498,7 +495,7 @@ export function TangutHandwritingPanel({ onSelectChar, onSendToGloss }: TangutHa
       if (prev) URL.revokeObjectURL(prev);
       return url;
     });
-  }, []);
+  }, [setTraceUrl]);
 
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {

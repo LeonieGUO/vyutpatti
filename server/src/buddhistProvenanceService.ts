@@ -2,76 +2,45 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getDataDir } from './storage.js';
+import {
+  addPrivateExample,
+  addProvenanceItem,
+  bumpProvenanceSource,
+  cleanSnippet,
+  createBaseProvenanceAcc,
+  extractShelfmark,
+  finalizeBaseAccumulator,
+  formatDocLabel,
+  recordGlossCacheHit,
+  scanAncientBooksForProvenance,
+  scanGlossCacheForProvenance,
+  scanGlossaryMarkdownsForProvenance,
+  type BaseProvenanceAcc,
+} from './provenanceIndexCore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export type BuddhistVerificationStatus = 'verified' | 'scholarly' | 'draft';
+import type {
+  BuddhistFreqBreakdown,
+  BuddhistPrivateExample,
+  BuddhistPrivateOverlayEntry,
+  BuddhistPrivateOverlayFile,
+  BuddhistProvenanceItem,
+  BuddhistVerificationStatus,
+} from '../../shared/dist/contracts/tangutLexiconContracts.js';
 
-export interface BuddhistProvenanceItem {
-  kind: 'document' | 'parallel_edition' | 'ancient_book' | 'gloss_corpus' | 'glossary_md' | 'manual';
-  label: string;
-  ref?: string;
-  shelfmark?: string;
-  docId?: string;
-  paragraphId?: string;
-  paragraphIndex?: number;
-  status?: 'verified' | 'imported' | 'draft';
-  localOnly: true;
-}
-
-export interface BuddhistFreqBreakdown {
-  totalLocalHits: number;
-  verifiedGlossHits: number;
-  importedGlossHits: number;
-  draftGlossHits: number;
-  documentHits: number;
-  parallelHits: number;
-  ancientBookHits: number;
-  glossaryMdHits: number;
-  topSources: Array<{ label: string; count: number }>;
-}
-
-export interface BuddhistPrivateExample {
-  tangut: string;
-  chinese: string;
-  tibetan?: string;
-  source: string;
-  ref?: string;
-  status: 'verified' | 'imported' | 'draft';
-  docId?: string;
-  paragraphId?: string;
-  localOnly: true;
-}
-
-export interface BuddhistPrivateOverlayEntry {
-  status: BuddhistVerificationStatus;
-  statusSource: 'manual' | 'auto';
-  provenance: BuddhistProvenanceItem[];
-  freqBreakdown: BuddhistFreqBreakdown;
-  privateExamples: BuddhistPrivateExample[];
-  manualNote?: string;
-  manualRef?: string;
-  updatedAt?: string;
-}
-
-export interface BuddhistPrivateOverlayFile {
-  version: number;
-  builtAt: string;
-  totalHeadwords: number;
-  countsByStatus: { verified: number; scholarly: number; draft: number };
-  withProvenance: number;
-  withPrivateExamples: number;
-  withAnyExample: number;
-  freqBasisZh: string;
-  freqBasisEn: string;
-  entries: Record<string, BuddhistPrivateOverlayEntry>;
-}
+export type {
+  BuddhistFreqBreakdown,
+  BuddhistPrivateExample,
+  BuddhistPrivateOverlayEntry,
+  BuddhistPrivateOverlayFile,
+  BuddhistProvenanceItem,
+  BuddhistVerificationStatus,
+};
 
 const OVERLAY_FILENAME = 'buddhist_lexicon_private_provenance.json';
 const TANGUT_SPAN_RE = /[\u{17000}-\u{187FF}\u{18D00}-\u{18D7F}]{2,}/gu;
-const SHELFMARK_RE =
-  /(?:Инв\.?\s*(?:№|No\.?)\s*\d+[A-Za-z0-9/\-]*|Tang\.?\s*\d+[A-Za-z0-9/\-]*|ТК\.?\s*\d+[A-Za-z0-9/\-]*|Or\.?\s*12380\/\d+[A-Za-z0-9/\-]*)/i;
 
 interface CachedOverlay {
   filePath: string;
@@ -97,12 +66,6 @@ function resolvePublicBuddhistLexiconPath(overridePath?: string): string | null 
     if (fs.existsSync(p)) return p;
   }
   return null;
-}
-
-function extractShelfmark(text?: string): string | undefined {
-  if (!text) return undefined;
-  const m = text.match(SHELFMARK_RE);
-  return m ? m[0].replace(/\s+/g, ' ').trim() : undefined;
 }
 
 function buildHeadwordBuckets(headwords: string[]): {
@@ -151,115 +114,11 @@ function findHeadwordsInText(
   return counts;
 }
 
-function extractFtFromGlossMarkdown(md?: string): string {
-  if (!md) return '';
-  const m = md.match(/^\s*\\ft\s+(.+)$/m);
-  return m ? m[1].trim() : '';
-}
-
-function extractExFromGlossMarkdown(md?: string): string {
-  if (!md) return '';
-  const m = md.match(/^\s*\\ex\s+(.+)$/m);
-  return m ? m[1].trim() : '';
-}
-
-function cleanSnippet(s: string, maxLen = 140): string {
-  const oneLine = String(s || '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (oneLine.length <= maxLen) return oneLine;
-  return `${oneLine.slice(0, maxLen - 1)}…`;
-}
-
-function formatDocLabel(title?: string, authors?: string, citation?: string): string {
-  const parts: string[] = [];
-  if (authors && authors.trim()) parts.push(authors.trim());
-  if (title && title.trim()) parts.push(title.trim());
-  const base = parts.join('：') || citation?.trim() || '本機文獻';
-  return cleanSnippet(base, 110);
-}
-
-interface Accumulator {
-  provenance: BuddhistProvenanceItem[];
-  provKeys: Set<string>;
-  examples: BuddhistPrivateExample[];
-  exKeys: Set<string>;
-  sourceCounts: Map<string, number>;
-  verifiedGlossHits: number;
-  importedGlossHits: number;
-  draftGlossHits: number;
-  documentHits: number;
-  parallelHits: number;
-  ancientBookHits: number;
-  glossaryMdHits: number;
-}
-
-function createAcc(): Accumulator {
-  return {
-    provenance: [],
-    provKeys: new Set<string>(),
-    examples: [],
-    exKeys: new Set<string>(),
-    sourceCounts: new Map<string, number>(),
-    verifiedGlossHits: 0,
-    importedGlossHits: 0,
-    draftGlossHits: 0,
-    documentHits: 0,
-    parallelHits: 0,
-    ancientBookHits: 0,
-    glossaryMdHits: 0,
-  };
-}
-
-function addProvenance(acc: Accumulator, item: BuddhistProvenanceItem) {
-  const key = `${item.kind}|${item.label}|${item.ref || ''}|${item.docId || ''}`;
-  if (acc.provKeys.has(key)) return;
-  acc.provKeys.add(key);
-  acc.provenance.push(item);
-}
-
-function addExample(acc: Accumulator, ex: BuddhistPrivateExample) {
-  const tangut = cleanSnippet(ex.tangut, 120);
-  const chinese = cleanSnippet(ex.chinese, 160);
-  if (!tangut || !chinese) return;
-  if (acc.exKeys.has(tangut)) return;
-  acc.exKeys.add(tangut);
-  acc.examples.push({ ...ex, tangut, chinese });
-}
-
-function bumpSource(acc: Accumulator, label: string, count: number) {
-  const clean = cleanSnippet(label, 64);
-  acc.sourceCounts.set(clean, (acc.sourceCounts.get(clean) || 0) + count);
-}
-
-function rankProvenance(item: BuddhistProvenanceItem): number {
-  let score = 0;
-  if (item.kind === 'manual') score += 1000;
-  else if (item.status === 'verified') score += 500;
-  else if (item.kind === 'document') score += 420;
-  else if (item.kind === 'parallel_edition') score += 390;
-  else if (item.kind === 'ancient_book') score += 350;
-  else if (item.kind === 'glossary_md') score += 320;
-  else if (item.kind === 'gloss_corpus' && item.status === 'imported') score += 260;
-  else score += 100;
-
-  if (item.ref) score += 40;
-  if (item.shelfmark) score += 30;
-  if (item.docId) score += 20;
-  return score;
-}
-
-function rankExample(ex: BuddhistPrivateExample): number {
-  let score = 0;
-  if (ex.status === 'verified') score += 500;
-  else if (ex.status === 'imported') score += 300;
-  else score += 100;
-  if (ex.tibetan) score += 60;
-  if (ex.ref) score += 30;
-  const len = Array.from(ex.tangut).length;
-  if (len >= 5 && len <= 36) score += 40;
-  return score;
-}
+type Accumulator = BaseProvenanceAcc;
+const createAcc = createBaseProvenanceAcc;
+const addProvenance = (acc: Accumulator, item: BuddhistProvenanceItem) => addProvenanceItem(acc, item);
+const addExample = (acc: Accumulator, ex: BuddhistPrivateExample) => addPrivateExample(acc, ex);
+const bumpSource = bumpProvenanceSource;
 
 export function loadBuddhistPrivateOverlay(dataDirOverride?: string): BuddhistPrivateOverlayFile | null {
   const filePath = getBuddhistOverlayPath(dataDirOverride);
@@ -511,194 +370,59 @@ export function rebuildBuddhistPrivateOverlay(opts?: {
   }
 
   // 3. Scan local ancient books (`<dataDir>/ancient_books.json`)
-  const abPath = path.join(dataDir, 'ancient_books.json');
-  if (fs.existsSync(abPath)) {
-    try {
-      const books = JSON.parse(fs.readFileSync(abPath, 'utf-8')) as Array<{
-        title?: string;
-        citation?: string;
-        folios?: Array<{
-          folioLabel?: string;
-          section?: string;
-          rightHalf?: Array<{ text?: string; folioRef?: string; label?: string }>;
-          leftHalf?: Array<{ text?: string; folioRef?: string; label?: string }>;
-        }>;
-      }>;
-      if (Array.isArray(books)) {
-        for (const book of books) {
-          const label = cleanSnippet(book.title || book.citation || '本機古籍豎排', 90);
-          const bookShelf = extractShelfmark(`${book.title || ''} ${book.citation || ''}`);
-          for (const folio of book.folios || []) {
-            const cols = [...(folio.rightHalf || []), ...(folio.leftHalf || [])];
-            for (const col of cols) {
-              const txt = col.text || '';
-              if (!txt) continue;
-              const hits = findHeadwordsInText(txt, buckets, lengths);
-              if (hits.size === 0) continue;
-              const ref =
-                col.folioRef ||
-                [folio.section, folio.folioLabel ? `葉${folio.folioLabel}` : '', col.label]
-                  .filter(Boolean)
-                  .join(' · ') ||
-                undefined;
-              for (const [hw, cnt] of hits.entries()) {
-                const acc = accMap.get(hw);
-                if (!acc) continue;
-                acc.ancientBookHits += cnt;
-                bumpSource(acc, label, cnt);
-                addProvenance(acc, {
-                  kind: 'ancient_book',
-                  label,
-                  ref,
-                  shelfmark: extractShelfmark(ref) || bookShelf,
-                  status: 'imported',
-                  localOnly: true,
-                });
-              }
-            }
-          }
-        }
-      }
-    } catch {
-      // ignore malformed ancient_books.json
+  scanAncientBooksForProvenance(dataDir, (txt, { label, ref, shelfmark }) => {
+    const hits = findHeadwordsInText(txt, buckets, lengths);
+    for (const [hw, cnt] of hits.entries()) {
+      const acc = accMap.get(hw);
+      if (!acc) continue;
+      acc.ancientBookHits += cnt;
+      bumpSource(acc, label, cnt);
+      addProvenance(acc, {
+        kind: 'ancient_book',
+        label,
+        ref,
+        shelfmark,
+        status: 'imported',
+        localOnly: true,
+      });
     }
-  }
+  });
 
   // 4. Scan local Markdown glossaries (`<dataDir>/*_glossary.md`)
-  if (fs.existsSync(dataDir)) {
-    for (const fileName of fs.readdirSync(dataDir)) {
-      if (!fileName.endsWith('_glossary.md')) continue;
-      const fullPath = path.join(dataDir, fileName);
-      try {
-        const mdLines = fs.readFileSync(fullPath, 'utf-8').split('\n');
-        const headingLine = mdLines.find((l) => l.startsWith('# '))?.replace(/^#\s+/, '').trim();
-        const label = cleanSnippet(headingLine || fileName, 90);
-        for (let i = 0; i < mdLines.length; i++) {
-          const line = mdLines[i];
-          if (!TANGUT_SPAN_RE.test(line)) continue;
-          const hits = findHeadwordsInText(line, buckets, lengths);
-          for (const [hw, cnt] of hits.entries()) {
-            const acc = accMap.get(hw);
-            if (!acc) continue;
-            acc.glossaryMdHits += cnt;
-            bumpSource(acc, label, cnt);
-            addProvenance(acc, {
-              kind: 'glossary_md',
-              label,
-              ref: `${fileName}:L${i + 1}`,
-              shelfmark: extractShelfmark(line),
-              status: 'imported',
-              localOnly: true,
-            });
-          }
-        }
-      } catch {
-        // skip unreadable glossary md
-      }
+  scanGlossaryMarkdownsForProvenance(dataDir, ({ line, lineNumber, fileName, label }) => {
+    if (!TANGUT_SPAN_RE.test(line)) return;
+    const hits = findHeadwordsInText(line, buckets, lengths);
+    for (const [hw, cnt] of hits.entries()) {
+      const acc = accMap.get(hw);
+      if (!acc) continue;
+      acc.glossaryMdHits += cnt;
+      bumpSource(acc, label, cnt);
+      addProvenance(acc, {
+        kind: 'glossary_md',
+        label,
+        ref: `${fileName}:L${lineNumber}`,
+        shelfmark: extractShelfmark(line),
+        status: 'imported',
+        localOnly: true,
+      });
     }
-  }
+  });
 
   // 5. Scan local `gloss_cache.json` (verified / reviewed / imported / draft)
-  const gcPath = path.join(dataDir, 'gloss_cache.json');
-  if (fs.existsSync(gcPath)) {
-    try {
-      const rawGc = JSON.parse(fs.readFileSync(gcPath, 'utf-8')) as
-        | { entries?: Record<string, Record<string, unknown>> }
-        | Record<string, Record<string, unknown>>;
-      const gcMap =
-        rawGc && typeof rawGc === 'object' && 'entries' in rawGc && rawGc.entries && typeof rawGc.entries === 'object'
-          ? (rawGc.entries as Record<string, Record<string, unknown>>)
-          : (rawGc as Record<string, Record<string, unknown>>);
-
-      for (const rec of Object.values(gcMap)) {
-        if (!rec || typeof rec !== 'object') continue;
-        const rawStatus = String(rec.status || 'draft').toLowerCase();
-        const normStatus: 'verified' | 'imported' | 'draft' =
-          rawStatus === 'verified' || rawStatus === 'reviewed'
-            ? 'verified'
-            : rawStatus === 'imported'
-              ? 'imported'
-              : 'draft';
-
-        const md = typeof rec.markdown === 'string' ? rec.markdown : '';
-        const snippet = typeof rec.textSnippet === 'string' ? rec.textSnippet : '';
-        const exText = snippet || extractExFromGlossMarkdown(md);
-        if (!exText) continue;
-
-        const hits = findHeadwordsInText(exText, buckets, lengths);
-        if (hits.size === 0) continue;
-
-        const sourceDoc = typeof rec.sourceDoc === 'string' && rec.sourceDoc.trim() ? rec.sourceDoc.trim() : '本機語料庫';
-        const ft = extractFtFromGlossMarkdown(md);
-        const shelfmark = extractShelfmark(sourceDoc);
-        const parallels = rec.parallels && typeof rec.parallels === 'object'
-          ? (rec.parallels as Record<string, string>)
-          : undefined;
-        const tibParallel = parallels?.tibetan || parallels?.bo || undefined;
-
-        for (const [hw, cnt] of hits.entries()) {
-          const acc = accMap.get(hw);
-          if (!acc) continue;
-          if (normStatus === 'verified') acc.verifiedGlossHits += cnt;
-          else if (normStatus === 'imported') acc.importedGlossHits += cnt;
-          else acc.draftGlossHits += cnt;
-
-          bumpSource(acc, sourceDoc, cnt);
-
-          if (normStatus !== 'draft' || acc.provenance.length < 3) {
-            addProvenance(acc, {
-              kind: 'gloss_corpus',
-              label: cleanSnippet(sourceDoc, 100),
-              shelfmark,
-              status: normStatus,
-              localOnly: true,
-            });
-          }
-
-          if (ft && exText.length <= 130) {
-            addExample(acc, {
-              tangut: exText,
-              chinese: ft,
-              tibetan: tibParallel,
-              source: cleanSnippet(sourceDoc, 90),
-              status: normStatus,
-              localOnly: true,
-            });
-          }
-        }
-      }
-    } catch {
-      // ignore unreadable gloss_cache.json
+  scanGlossCacheForProvenance(dataDir, (ctx) => {
+    const hits = findHeadwordsInText(ctx.exText, buckets, lengths);
+    for (const [hw, cnt] of hits.entries()) {
+      const acc = accMap.get(hw);
+      if (acc) recordGlossCacheHit(acc, cnt, ctx);
     }
-  }
+  });
 
   // 6. Assemble final entries, merging preserved manual verifications & notes
   const entriesOut: Record<string, BuddhistPrivateOverlayEntry> = {};
   for (const hw of headwords) {
     const acc = accMap.get(hw)!;
     const prev = existing?.entries?.[hw];
-
-    const provenance = acc.provenance
-      .sort((a, b) => rankProvenance(b) - rankProvenance(a))
-      .slice(0, 8);
-
-    const privateExamples = acc.examples
-      .sort((a, b) => rankExample(b) - rankExample(a))
-      .slice(0, 3);
-
-    const topSources = Array.from(acc.sourceCounts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 4)
-      .map(([label, count]) => ({ label, count }));
-
-    const totalLocalHits =
-      acc.verifiedGlossHits +
-      acc.importedGlossHits +
-      acc.draftGlossHits +
-      acc.documentHits +
-      acc.parallelHits +
-      acc.ancientBookHits +
-      acc.glossaryMdHits;
+    const { provenance, privateExamples, topSources, totalLocalHits } = finalizeBaseAccumulator(acc);
 
     let autoStatus: BuddhistVerificationStatus = 'draft';
     if (acc.verifiedGlossHits > 0 || acc.parallelHits > 0) {

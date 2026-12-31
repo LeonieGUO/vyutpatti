@@ -16,45 +16,47 @@ export interface DictExampleItemProps {
 }
 
 export function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: DictExampleItemProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [editDraft, setEditDraft] = useState('');
-  const [savingEdit, setSavingEdit] = useState(false);
-  const [editError, setEditError] = useState<string | null>(null);
-  const [localMarkdown, setLocalMarkdown] = useState<string | null>(null);
-  const [localStatus, setLocalStatus] = useState<TangutDictEntryExample['glossedStatus'] | null>(null);
+  const [edit, setEdit] = useState<{
+    active: boolean;
+    draft: string;
+    saving: boolean;
+    error: string | null;
+  }>({ active: false, draft: '', saving: false, error: null });
+  const [localOverride, setLocalOverride] = useState<{
+    markdown: string | null;
+    status: TangutDictEntryExample['glossedStatus'] | null;
+  }>({ markdown: null, status: null });
+
+  const { active: isEditing, draft: editDraft, saving: savingEdit, error: editError } = edit;
 
   useEffect(() => {
-    setLocalMarkdown(null);
-    setLocalStatus(null);
-    setIsEditing(false);
-    setEditError(null);
+    setLocalOverride({ markdown: null, status: null });
+    setEdit((prev) => (prev.active || prev.error ? { ...prev, active: false, error: null } : prev));
   }, [ex.glossedKey, ex.glossedMarkdown, ex.glossedStatus]);
 
-  const effectiveMarkdown = localMarkdown ?? ex.glossedMarkdown;
-  const effectiveStatus = localStatus ?? ex.glossedStatus;
+  const effectiveMarkdown = localOverride.markdown ?? ex.glossedMarkdown;
+  const effectiveStatus = localOverride.status ?? ex.glossedStatus;
 
   const startEditing = () => {
-    setEditDraft(effectiveMarkdown || '');
-    setEditError(null);
-    setIsEditing(true);
+    setEdit({ active: true, draft: effectiveMarkdown || '', saving: false, error: null });
   };
 
   const handleSaveInlineEdit = async () => {
     if (!ex.glossedKey || !editDraft.trim()) return;
-    setSavingEdit(true);
-    setEditError(null);
+    setEdit((prev) => ({ ...prev, saving: true, error: null }));
     try {
       const res = await updateGlossCorpusEntryApi(ex.glossedKey, {
         markdown: editDraft.trim(),
         status: 'verified',
       });
-      setLocalMarkdown(res.entry?.markdown || editDraft.trim());
-      setLocalStatus('verified');
-      setIsEditing(false);
+      setLocalOverride({ markdown: res.entry?.markdown || editDraft.trim(), status: 'verified' });
+      setEdit((prev) => ({ ...prev, active: false, saving: false }));
     } catch (err) {
-      setEditError(err instanceof Error ? err.message : '儲存失敗');
-    } finally {
-      setSavingEdit(false);
+      setEdit((prev) => ({
+        ...prev,
+        saving: false,
+        error: err instanceof Error ? err.message : '儲存失敗',
+      }));
     }
   };
 
@@ -128,7 +130,7 @@ export function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: D
               {ex.glossedKey && (
                 <button
                   type="button"
-                  onClick={() => (isEditing ? setIsEditing(false) : startEditing())}
+                  onClick={() => (isEditing ? setEdit((p) => ({ ...p, active: false })) : startEditing())}
                   className="ghost-btn inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] cursor-pointer"
                   style={{ color: isEditing ? 'var(--text-primary)' : '#93c5fd' }}
                   title="直接在詞典卡片上修改萊比錫標註並自動儲存至語料庫"
@@ -164,7 +166,7 @@ export function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: D
             <div className="space-y-2 pt-1">
               <textarea
                 value={editDraft}
-                onChange={(ev) => setEditDraft(ev.target.value)}
+                onChange={(ev) => setEdit((p) => ({ ...p, draft: ev.target.value }))}
                 rows={8}
                 spellCheck={false}
                 className="w-full rounded-lg p-2.5 text-[12px] font-mono leading-relaxed script-safe focus:outline-none"
@@ -186,7 +188,7 @@ export function DictExampleItem({ ex, verifyingKey, onVerify, onSendToGloss }: D
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setIsEditing(false)}
+                    onClick={() => setEdit((p) => ({ ...p, active: false }))}
                     className="ghost-btn px-2.5 py-1 text-[11px] cursor-pointer"
                     style={{ color: 'var(--text-muted)' }}
                   >

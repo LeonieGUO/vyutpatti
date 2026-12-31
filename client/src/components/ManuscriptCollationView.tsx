@@ -95,6 +95,49 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
   const texTriggerRef = useRef<HTMLButtonElement | null>(null);
   const texMenuRef = useRef<HTMLDivElement | null>(null);
 
+  const renderExportMenuItem = (
+    item: { key: string; title: string; badge?: string; desc: string; run: (directDownload: boolean) => void },
+    badgeBg: string,
+    badgeColor: string,
+    downloadTitle: string,
+  ) => (
+    <div key={item.key} className="flex items-stretch gap-1 rounded-lg hover:bg-white/10 transition-colors">
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => item.run(false)}
+        className="flex-1 min-w-0 text-left px-2.5 py-2 cursor-pointer flex flex-col gap-0.5"
+      >
+        <span className="font-medium flex items-center gap-1.5">
+          <span className="truncate">{item.title}</span>
+          {item.badge && (
+            <span
+              className="text-[9.5px] px-1.5 py-0.5 rounded font-semibold shrink-0"
+              style={{ backgroundColor: badgeBg, color: badgeColor }}
+            >
+              {item.badge}
+            </span>
+          )}
+        </span>
+        <span className="text-[10.5px] truncate" style={{ color: 'var(--text-muted)' }}>
+          {item.desc}
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          item.run(true);
+        }}
+        className="px-2 my-1 mr-1 rounded-md hover:bg-white/15 cursor-pointer flex items-center justify-center shrink-0"
+        style={{ color: 'var(--text-secondary)' }}
+        title={downloadTitle}
+      >
+        <Download className="w-3.5 h-3.5" />
+      </button>
+    </div>
+  );
+
   // Load manuscript catalog (lands on Corpus-style Catalog Directory by default)
   useEffect(() => {
     let alive = true;
@@ -1157,49 +1200,14 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                           directDownload,
                         }),
                     },
-                  ].map((item) => (
-                    <div
-                      key={item.key}
-                      className="flex items-stretch gap-1 rounded-lg hover:bg-white/10 transition-colors"
-                    >
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => item.run(false)}
-                        className="flex-1 min-w-0 text-left px-2.5 py-2 cursor-pointer flex flex-col gap-0.5"
-                      >
-                        <span className="font-medium flex items-center gap-1.5">
-                          <span className="truncate">{item.title}</span>
-                          {item.badge && (
-                            <span
-                              className="text-[9.5px] px-1.5 py-0.5 rounded font-semibold shrink-0"
-                              style={{
-                                backgroundColor: 'rgba(16, 185, 129, 0.18)',
-                                color: '#6ee7b7',
-                              }}
-                            >
-                              {item.badge}
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-[10.5px] truncate" style={{ color: 'var(--text-muted)' }}>
-                          {item.desc}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          item.run(true);
-                        }}
-                        className="px-2 my-1 mr-1 rounded-md hover:bg-white/15 cursor-pointer flex items-center justify-center shrink-0"
-                        style={{ color: 'var(--text-secondary)' }}
-                        title={t('直接下載 .txt 檔案', 'Download .txt immediately')}
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
+                  ].map((item) =>
+                    renderExportMenuItem(
+                      item,
+                      'rgba(16, 185, 129, 0.18)',
+                      '#6ee7b7',
+                      t('直接下載 .txt 檔案', 'Download .txt immediately'),
+                    ),
+                  )}
 
                   <div className="my-1 border-t" style={{ borderColor: 'var(--border-hairline)' }} />
 
@@ -1281,49 +1289,14 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
                           directDownload,
                         }),
                     },
-                  ].map((item) => (
-                    <div
-                      key={item.key}
-                      className="flex items-stretch gap-1 rounded-lg hover:bg-white/10 transition-colors"
-                    >
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => item.run(false)}
-                        className="flex-1 min-w-0 text-left px-2.5 py-2 cursor-pointer flex flex-col gap-0.5"
-                      >
-                        <span className="font-medium flex items-center gap-1.5">
-                          <span className="truncate">{item.title}</span>
-                          {item.badge && (
-                            <span
-                              className="text-[9.5px] px-1.5 py-0.5 rounded font-semibold shrink-0"
-                              style={{
-                                backgroundColor: 'rgba(231, 201, 138, 0.18)',
-                                color: 'var(--accent)',
-                              }}
-                            >
-                              {item.badge}
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-[10.5px] truncate" style={{ color: 'var(--text-muted)' }}>
-                          {item.desc}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          item.run(true);
-                        }}
-                        className="px-2 my-1 mr-1 rounded-md hover:bg-white/15 cursor-pointer flex items-center justify-center shrink-0"
-                        style={{ color: 'var(--text-secondary)' }}
-                        title={t('直接下載 .tex 檔案', 'Download .tex immediately')}
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
+                  ].map((item) =>
+                    renderExportMenuItem(
+                      item,
+                      'rgba(231, 201, 138, 0.18)',
+                      'var(--accent)',
+                      t('直接下載 .tex 檔案', 'Download .tex immediately'),
+                    ),
+                  )}
 
                   <div className="my-1 border-t" style={{ borderColor: 'var(--border-hairline)' }} />
 

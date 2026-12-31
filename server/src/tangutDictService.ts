@@ -16,6 +16,27 @@ import {
 } from './grammarKbService.js';
 import { safeMirrorCopyFile } from './platformUtils.js';
 import { getDataDir } from './storage.js';
+import type {
+  HanScanPageRef,
+  LiFanwenOcrEntry,
+  TangutDictCompoundBlock,
+  TangutDictEntry,
+  TangutDictEntryExample,
+  TangutDictExample,
+  TangutDictRichDetail,
+  TangutDictSense,
+} from '../../shared/dist/contracts/tangutLexiconContracts.js';
+
+export type {
+  HanScanPageRef,
+  LiFanwenOcrEntry,
+  TangutDictCompoundBlock,
+  TangutDictEntry,
+  TangutDictEntryExample,
+  TangutDictExample,
+  TangutDictRichDetail,
+  TangutDictSense,
+};
 
 const require = createRequire(import.meta.url);
 
@@ -254,11 +275,6 @@ function hasTable(db: SqliteDatabase, tableName: string): boolean {
   }
 }
 
-export interface HanScanPageRef {
-  pageId: string;
-  label: string;
-}
-
 export interface TangutDictMeta {
   available: boolean;
   hanHeads: number;
@@ -325,37 +341,6 @@ export function getTangutDictMeta(): TangutDictMeta {
     liOcrModel: String(meta.liOcrModel || ''),
     books: bookRows.map((r) => ({ name: String(r.name), count: Number(r.count) })),
   };
-}
-
-export interface TangutDictExample {
-  id: number;
-  dictSource: 'han' | 'li';
-  pageId?: string;
-  exTangut: string;
-  exChinese: string;
-  citation: string;
-  citationBook: string;
-  headwords: string[];
-  glossContext: string;
-  /** Matched aligned Leipzig gloss entry from the corpus (if pre-glossed / curated) */
-  glossedKey?: string;
-  glossedStatus?: CorpusVerificationStatus;
-  glossedMarkdown?: string;
-  glossedEngine?: string;
-}
-
-export interface LiFanwenOcrEntry {
-  id: number;
-  headword: string;
-  liNumber: string;
-  fourCorner: string;
-  pageId: string;
-  phonLine: string;
-  englishGloss: string;
-  chineseGloss: string;
-  examples: TangutDictEntryExample[];
-  rawOcrText: string;
-  ocrModel: string;
 }
 
 const TANGUT_ONLY_RE = /[\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}]/gu;
@@ -532,64 +517,6 @@ export function searchTangutDictExamples(params?: {
       };
     }),
   };
-}
-
-export interface TangutDictEntryExample {
-  et: string;
-  ez: string;
-  citation: string;
-  book: string;
-  glossedKey?: string;
-  glossedStatus?: CorpusVerificationStatus;
-  glossedMarkdown?: string;
-  glossedEngine?: string;
-}
-
-export interface TangutDictSense {
-  num: string;
-  text: string;
-  examples: TangutDictEntryExample[];
-}
-
-export interface TangutDictCompoundBlock {
-  headword: string;
-  reading: string;
-  gongReading: string;
-  senses: TangutDictSense[];
-}
-
-export interface TangutDictRichDetail {
-  verifyBadges?: string[];
-  initialClass?: string;
-  radical?: string;
-  senses?: TangutDictSense[];
-  compounds?: TangutDictCompoundBlock[];
-  continuationNotes?: string[];
-  editorNotes?: string[];
-  scanSegmentSummary?: string;
-  sourceFooters?: string[];
-}
-
-export interface TangutDictEntry {
-  id: number;
-  headword: string;
-  entryType: 'head' | 'word';
-  reading: string;
-  gongReading: string;
-  rhyme: string;
-  klsCode: string;
-  fourCorner: string;
-  strokes: string;
-  chineseTrans: string;
-  glossSummary: string;
-  shapeNote: string;
-  phonNote: string;
-  sourcePage: string;
-  exampleCount: number;
-  examples: TangutDictEntryExample[];
-  richDetail?: TangutDictRichDetail;
-  liPages: string[];
-  hanPages: HanScanPageRef[];
 }
 
 function enrichExampleWithGloss(

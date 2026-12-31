@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import { consumeInteractionStream } from './geminiStreamConsumer.js';
 import { isOpenAiCompatActive, streamOpenAiCompatChat } from './openaiCompatService.js';
 import { getDocument, getSettings, resolveApiKey } from './storage.js';
 import { getStyleGuidePromptBlock } from './styleGuideService.js';
@@ -252,17 +253,6 @@ ${taxonomyGuide}
 ${structureGuide}${getStyleGuidePromptBlock('literatureReview')}`;
 }
 
-function dedupeCitations(list: CitationItem[]): CitationItem[] {
-  const seen = new Set<string>();
-  const out: CitationItem[] = [];
-  for (const item of list) {
-    if (!item.url || seen.has(item.url)) continue;
-    seen.add(item.url);
-    out.push(item);
-  }
-  return out;
-}
-
 export async function streamGenerateLiteratureReview(params: {
   docIds: string[];
   topic?: string;
@@ -356,75 +346,11 @@ export async function streamGenerateLiteratureReview(params: {
     stream: true,
   });
 
-  let fullText = '';
-  let thoughtSummary = '';
-  const rawCitations: CitationItem[] = [];
-  let usage:
-    | {
-        total_input_tokens?: number;
-        total_output_tokens?: number;
-        total_thought_tokens?: number;
-        total_cached_tokens?: number;
-        total_tokens?: number;
-      }
-    | undefined;
-
-  for await (const rawEvent of stream) {
-     
-    const event = rawEvent as any;
-    if (event.event_type === 'step.delta' && event.delta) {
-      const delta = event.delta;
-      if (delta.type === 'text' && typeof delta.text === 'string') {
-        fullText += delta.text;
-        params.onTextDelta(delta.text);
-      } else if (delta.type === 'thought_summary') {
-        const thoughtText =
-          typeof delta.content?.text === 'string'
-            ? delta.content.text
-            : typeof delta.text === 'string'
-              ? delta.text
-              : '';
-        if (thoughtText) {
-          thoughtSummary += thoughtText;
-          params.onThoughtDelta(thoughtText);
-        }
-      } else if (delta.type === 'text_annotation_delta' && Array.isArray(delta.annotations)) {
-        for (const ann of delta.annotations) {
-          if (ann?.type === 'url_citation' && ann.url) {
-            rawCitations.push({ title: ann.title, url: ann.url });
-          }
-        }
-        const deduped = dedupeCitations(rawCitations);
-        if (deduped.length > 0) params.onCitations(deduped);
-      }
-    } else if (event.event_type === 'interaction.completed' && event.interaction) {
-      if (event.interaction.usage) {
-        usage = event.interaction.usage;
-      }
-      if (!fullText && typeof event.interaction.output_text === 'string' && event.interaction.output_text) {
-        fullText = event.interaction.output_text;
-        params.onTextDelta(fullText);
-      }
-      const steps = event.interaction.steps;
-      if (Array.isArray(steps)) {
-        for (const step of steps) {
-          if (step?.type === 'model_output' && Array.isArray(step.content)) {
-            for (const part of step.content) {
-              if (part?.type === 'text' && Array.isArray(part.annotations)) {
-                for (const ann of part.annotations) {
-                  if (ann?.type === 'url_citation' && ann.url) {
-                    rawCitations.push({ title: ann.title, url: ann.url });
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-
-  const citations = dedupeCitations(rawCitations);
+  const { fullText, thoughtSummary, citations, usage } = await consumeInteractionStream(stream, {
+    onTextDelta: params.onTextDelta,
+    onThoughtDelta: params.onThoughtDelta,
+    onCitations: params.onCitations,
+  });
   if (citations.length > 0) {
     params.onCitations(citations);
   }

@@ -211,50 +211,16 @@ function AppWorkspace({
     translateError,
   } = ws;
   const {
-    setAuthChecking,
-    setAuthRequired,
-    setAuthenticated,
-    setSettings,
-    setAppUpdateStatus,
-    setDocuments,
-    setFolders,
-    setTags,
-    setActiveDoc,
-    setNotes,
-    setStyleGuide,
-    setQuickTagDraft,
-    setGeneratingOutline,
-    setOutlineError,
-    setRetryCountdownSec,
-    setCurrentVisibleParaId,
-    setRestoredToast,
-    setNavHistory,
-    setNavIndex,
-    setGlossPresetMode,
-    setGlossPrefillText,
-    setGlossingParaIds,
-    setNotesHubCounts,
-    setActiveParagraphId,
-    setFormattingHmst,
-    setOptimizingLayout,
-    setLayoutOptimizeToast,
-    setCopiedCitation,
-    setShowPhoneticOverlay,
-    setEditingHeaderTitle,
-    setHeaderTitleDraft,
-    setDetectedGDrivePath,
-    setDismissedGDriveBanner,
-    setAutoBindingGDrive,
-    setSearchQuery,
-    setFilter,
-    setDroppedFile,
-    setDroppedConverterFile,
-    setSelectionPopover,
-    setPendingTutorReq,
-    setTranslating,
-    setTranslateStatus,
-    setTranslatePreview,
-    setTranslateError,
+    setAuthChecking, setAuthRequired, setAuthenticated, setSettings, setAppUpdateStatus,
+    setDocuments, setFolders, setTags, setActiveDoc, setNotes, setStyleGuide, setQuickTagDraft,
+    setGeneratingOutline, setOutlineError, setRetryCountdownSec, setCurrentVisibleParaId,
+    setRestoredToast, setNavHistory, setNavIndex, setGlossPresetMode, setGlossPrefillText,
+    setGlossingParaIds, setNotesHubCounts, setActiveParagraphId, setFormattingHmst,
+    setOptimizingLayout, setLayoutOptimizeToast, setCopiedCitation, setShowPhoneticOverlay,
+    setEditingHeaderTitle, setHeaderTitleDraft, setDetectedGDrivePath, setDismissedGDriveBanner,
+    setAutoBindingGDrive, setSearchQuery, setFilter, setDroppedFile, setDroppedConverterFile,
+    setSelectionPopover, setPendingTutorReq, setTranslating, setTranslateStatus,
+    setTranslatePreview, setTranslateError,
   } = useReducerSetters<AppWorkspaceState>(APP_WORKSPACE_STATE_KEYS, dispatchWs);
   const {
     mainView,
@@ -431,6 +397,13 @@ function AppWorkspace({
   const activeDocIdRef = useRef<string | null>(null);
   const translatingRef = useRef(false);
 
+  const navIndexRef = useRef(navIndex);
+  navIndexRef.current = navIndex;
+  const activeDocRef = useRef(activeDoc);
+  activeDocRef.current = activeDoc;
+  const panelOpenRef = useRef(panelOpen);
+  panelOpenRef.current = panelOpen;
+
   // Record view & document transitions into Back/Forward navigation history
   useEffect(() => {
     if (isReplayingNavRef.current) {
@@ -439,16 +412,16 @@ function AppWorkspace({
     }
     const snap = { view: mainView, docId: mainView === 'reader' ? activeDoc?.id ?? null : null };
     setNavHistory((prev) => {
-      const cur = prev[navIndex];
+      const idx = navIndexRef.current;
+      const cur = prev[idx];
       if (cur && cur.view === snap.view && cur.docId === snap.docId) {
         return prev;
       }
-      const next = [...prev.slice(0, navIndex + 1), snap].slice(-60);
+      const next = [...prev.slice(0, idx + 1), snap].slice(-60);
       setNavIndex(next.length - 1);
       return next;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mainView, activeDoc?.id]);
+  }, [mainView, activeDoc?.id, setNavHistory, setNavIndex]);
 
   const applyNavSnapshot = useCallback(
     async (snap: { view: MainViewId; docId: string | null }) => {
@@ -780,10 +753,12 @@ function AppWorkspace({
   }, [activeDoc, mainView, recordReadingPosition, setCurrentVisibleParaId]);
 
   // Restore last reading position whenever opening a document or returning to Reader view
+  const activeDocId = activeDoc?.id;
   useEffect(() => {
-    if (mainView !== 'reader' || !activeDoc || activeDoc.paragraphs.length === 0) return;
+    const doc = activeDocRef.current;
+    if (mainView !== 'reader' || !doc || doc.paragraphs.length === 0) return;
 
-    const docId = activeDoc.id;
+    const docId = doc.id;
     const explicit = explicitJumpTargetRef.current;
     if (explicit && explicit.docId === docId) {
       explicitJumpTargetRef.current = null;
@@ -801,10 +776,10 @@ function AppWorkspace({
       return () => clearTimeout(timer);
     }
 
-    const saved = pickFreshestProgress(activeDoc.readingProgress, readLocalProgress(docId));
+    const saved = pickFreshestProgress(doc.readingProgress, readLocalProgress(docId));
     const hasSavedTarget =
       saved &&
-      activeDoc.paragraphs.some((p) => p.id === saved.paragraphId) &&
+      doc.paragraphs.some((p) => p.id === saved.paragraphId) &&
       (saved.paragraphIndex > 0 || (saved.scrollRatio ?? 0) > 0.03);
 
     isRestoringScrollRef.current = true;
@@ -832,7 +807,7 @@ function AppWorkspace({
         }
       } else if (container) {
         container.scrollTo({ top: 0, behavior: 'auto' });
-        const firstId = activeDoc.paragraphs[0]?.id || null;
+        const firstId = doc.paragraphs[0]?.id || null;
         setCurrentVisibleParaId(firstId);
       }
       setTimeout(() => {
@@ -841,9 +816,7 @@ function AppWorkspace({
     }, 60);
 
     return () => clearTimeout(timer);
-    // Only run when switching active document or returning to reader view
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeDoc?.id, mainView]);
+  }, [activeDocId, mainView, setActiveParagraphId, setCurrentVisibleParaId, setRestoredToast]);
 
   const clearOutlineRetryTimer = useCallback(() => {
     if (outlineRetryIntervalRef.current) {
@@ -1423,15 +1396,15 @@ function AppWorkspace({
   }, [activeDoc]);
 
   // Auto-open right-side Footnote box when opening a document that has footnotes/endnotes
+  const hasFootnotes = footnoteEntries.length > 0;
   useEffect(() => {
     setActiveNoteId(null);
-    if (footnoteEntries.length > 0 && !userClosedFootnotesRef.current && !panelOpen) {
+    if (hasFootnotes && !userClosedFootnotesRef.current && !panelOpenRef.current) {
       setFootnotePanelOpen(true);
-    } else if (footnoteEntries.length === 0) {
+    } else if (!hasFootnotes) {
       setFootnotePanelOpen(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeDoc?.id, footnoteEntries.length > 0]);
+  }, [activeDoc?.id, hasFootnotes, setActiveNoteId, setFootnotePanelOpen]);
 
   const handleFootnoteClick = useCallback(
     (noteId: string) => {

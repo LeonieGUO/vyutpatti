@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
 import {
   Check, Cloud, Copy, Download, ExternalLink, FolderSync, Globe, HardDrive, KeyRound,
   RefreshCw, Save, Smartphone, Sparkles, Trash2, Upload, Volume2, X,
@@ -113,21 +113,20 @@ export function SettingsModal({
   const setCustomDataDir = (v: string) => patchUi({ customDataDir: v });
   const setCleanOldLocal = (v: boolean) => patchUi({ cleanOldLocal: v });
   const setSwitchingDir = (v: boolean) => patchUi({ switchingDir: v });
-  const setScanningDrives = (v: boolean) => patchUi({ scanningDrives: v });
   const setDirError = (v: string) => patchUi({ dirError: v });
   const setCopiedUrl = (v: string | null) => patchUi({ copiedUrl: v });
 
-  const reloadStorageInfo = async () => {
-    setScanningDrives(true);
+  const reloadStorageInfo = useCallback(async () => {
+    dispatchUi({ type: 'PATCH', patch: { scanningDrives: true } });
     try {
       const info = await fetchStorageInfo();
-      setStorageInfo(info);
+      dispatchUi({ type: 'PATCH', patch: { storageInfo: info } });
     } catch {
       // ignore
     } finally {
-      setScanningDrives(false);
+      dispatchUi({ type: 'PATCH', patch: { scanningDrives: false } });
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -137,8 +136,7 @@ export function SettingsModal({
       .then((st) => dispatchUi({ type: 'PATCH', patch: { flagrainStatus: st } }))
       .catch(() => null);
     void reloadStorageInfo();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, settings, lang]);
+  }, [open, settings, lang, reloadStorageInfo]);
 
   const handleSwitchDir = async (targetDir: string) => {
     const cleanTarget = targetDir.trim();
@@ -579,86 +577,59 @@ export function SettingsModal({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="block text-[11px] font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
-                          問答／綜述／Gloss 模型 ID
-                        </label>
-                        {activePreset && activePreset.models.length > 0 && aiProvider !== 'custom_openai' && (
-                          <select
-                            value={activePreset.models.some((m) => m.id === openaiModel) ? openaiModel : '__custom__'}
-                            onChange={(e) => {
-                              if (e.target.value !== '__custom__') setOpenaiModel(e.target.value);
-                            }}
-                            className="w-full rounded-lg border px-2 py-1.5 text-xs mb-1.5"
+                      {([
+                        {
+                          label: '問答／綜述／Gloss 模型 ID',
+                          value: openaiModel,
+                          onChange: setOpenaiModel,
+                          placeholder: '如 deepseek-flash / qwen-plus / ep-xxxx',
+                        },
+                        {
+                          label: '論文翻譯專用模型 ID',
+                          value: openaiTranslationModel,
+                          onChange: setOpenaiTranslationModel,
+                          placeholder: '留空則與主力模型相同',
+                        },
+                      ] as const).map((field) => (
+                        <div key={field.label}>
+                          <label className="block text-[11px] font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
+                            {field.label}
+                          </label>
+                          {activePreset && activePreset.models.length > 0 && aiProvider !== 'custom_openai' && (
+                            <select
+                              value={activePreset.models.some((m) => m.id === field.value) ? field.value : '__custom__'}
+                              onChange={(e) => {
+                                if (e.target.value !== '__custom__') field.onChange(e.target.value);
+                              }}
+                              className="w-full rounded-lg border px-2 py-1.5 text-xs mb-1.5"
+                              style={{
+                                backgroundColor: 'var(--bg-surface)',
+                                borderColor: 'var(--border-strong)',
+                                color: 'var(--text-primary)',
+                              }}
+                            >
+                              {activePreset.models.map((m) => (
+                                <option key={m.id} value={m.id}>
+                                  {m.label}
+                                </option>
+                              ))}
+                              <option value="__custom__">手動填寫自訂模型 / Endpoint ID…</option>
+                            </select>
+                          )}
+                          <input
+                            type="text"
+                            value={field.value}
+                            onChange={(e) => field.onChange(e.target.value)}
+                            placeholder={field.placeholder}
+                            className="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono"
                             style={{
                               backgroundColor: 'var(--bg-surface)',
                               borderColor: 'var(--border-strong)',
                               color: 'var(--text-primary)',
                             }}
-                          >
-                            {activePreset.models.map((m) => (
-                              <option key={m.id} value={m.id}>
-                                {m.label}
-                              </option>
-                            ))}
-                            <option value="__custom__">手動填寫自訂模型 / Endpoint ID…</option>
-                          </select>
-                        )}
-                        <input
-                          type="text"
-                          value={openaiModel}
-                          onChange={(e) => setOpenaiModel(e.target.value)}
-                          placeholder="如 deepseek-flash / qwen-plus / ep-xxxx"
-                          className="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono"
-                          style={{
-                            backgroundColor: 'var(--bg-surface)',
-                            borderColor: 'var(--border-strong)',
-                            color: 'var(--text-primary)',
-                          }}
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
-                          論文翻譯專用模型 ID
-                        </label>
-                        {activePreset && activePreset.models.length > 0 && aiProvider !== 'custom_openai' && (
-                          <select
-                            value={
-                              activePreset.models.some((m) => m.id === openaiTranslationModel)
-                                ? openaiTranslationModel
-                                : '__custom__'
-                            }
-                            onChange={(e) => {
-                              if (e.target.value !== '__custom__') setOpenaiTranslationModel(e.target.value);
-                            }}
-                            className="w-full rounded-lg border px-2 py-1.5 text-xs mb-1.5"
-                            style={{
-                              backgroundColor: 'var(--bg-surface)',
-                              borderColor: 'var(--border-strong)',
-                              color: 'var(--text-primary)',
-                            }}
-                          >
-                            {activePreset.models.map((m) => (
-                              <option key={m.id} value={m.id}>
-                                {m.label}
-                              </option>
-                            ))}
-                            <option value="__custom__">手動填寫自訂模型 / Endpoint ID…</option>
-                          </select>
-                        )}
-                        <input
-                          type="text"
-                          value={openaiTranslationModel}
-                          onChange={(e) => setOpenaiTranslationModel(e.target.value)}
-                          placeholder="留空則與主力模型相同"
-                          className="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono"
-                          style={{
-                            backgroundColor: 'var(--bg-surface)',
-                            borderColor: 'var(--border-strong)',
-                            color: 'var(--text-primary)',
-                          }}
-                        />
-                      </div>
+                          />
+                        </div>
+                      ))}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">

@@ -1,4 +1,21 @@
-import type { CorpusVerificationStatus, GlossCorpusEntry } from "./corpusAndParallel";
+import type { GlossCorpusEntry } from "./corpusAndParallel";
+import type {
+  LiFanwenOcrEntry,
+  TangutDictEntry,
+} from '../../../shared/contracts/tangutLexiconContracts';
+
+export type {
+  HanScanPageRef,
+  LiFanwenOcrEntry,
+  TangutCatalogEntry,
+  TangutCatalogMeta,
+  TangutDictCompoundBlock,
+  TangutDictEntry,
+  TangutDictEntryExample,
+  TangutDictExample,
+  TangutDictRichDetail,
+  TangutDictSense,
+} from '../../../shared/contracts/tangutLexiconContracts';
 
 export interface TangutDictMeta {
   available: boolean;
@@ -14,36 +31,6 @@ export interface TangutDictMeta {
   liOcrExamples?: number;
   liOcrModel?: string;
   books: Array<{ name: string; count: number }>;
-}
-
-export interface TangutDictExample {
-  id: number;
-  dictSource?: 'han' | 'li';
-  pageId?: string;
-  exTangut: string;
-  exChinese: string;
-  citation: string;
-  citationBook: string;
-  headwords: string[];
-  glossContext: string;
-  glossedKey?: string;
-  glossedStatus?: CorpusVerificationStatus;
-  glossedMarkdown?: string;
-  glossedEngine?: string;
-}
-
-export interface LiFanwenOcrEntry {
-  id: number;
-  headword: string;
-  liNumber: string;
-  fourCorner: string;
-  pageId: string;
-  phonLine: string;
-  englishGloss: string;
-  chineseGloss: string;
-  examples: TangutDictEntryExample[];
-  rawOcrText: string;
-  ocrModel: string;
 }
 
 export interface CursiveOcrModelStatus {
@@ -182,69 +169,6 @@ export interface ChineseMeaningMatch {
   exampleCount: number;
 }
 
-export interface HanScanPageRef {
-  pageId: string;
-  label: string;
-}
-
-export interface TangutDictEntryExample {
-  et: string;
-  ez: string;
-  citation: string;
-  book: string;
-  glossedKey?: string;
-  glossedStatus?: CorpusVerificationStatus;
-  glossedMarkdown?: string;
-  glossedEngine?: string;
-}
-
-export interface TangutDictSense {
-  num: string;
-  text: string;
-  examples: TangutDictEntryExample[];
-}
-
-export interface TangutDictCompoundBlock {
-  headword: string;
-  reading: string;
-  gongReading: string;
-  senses: TangutDictSense[];
-}
-
-export interface TangutDictRichDetail {
-  verifyBadges?: string[];
-  initialClass?: string;
-  radical?: string;
-  senses?: TangutDictSense[];
-  compounds?: TangutDictCompoundBlock[];
-  continuationNotes?: string[];
-  editorNotes?: string[];
-  scanSegmentSummary?: string;
-  sourceFooters?: string[];
-}
-
-export interface TangutDictEntry {
-  id: number;
-  headword: string;
-  entryType: 'head' | 'word';
-  reading: string;
-  gongReading: string;
-  rhyme: string;
-  klsCode: string;
-  fourCorner: string;
-  strokes: string;
-  chineseTrans: string;
-  glossSummary: string;
-  shapeNote: string;
-  phonNote: string;
-  sourcePage: string;
-  exampleCount: number;
-  examples: TangutDictEntryExample[];
-  richDetail?: TangutDictRichDetail;
-  liPages: string[];
-  hanPages?: HanScanPageRef[];
-}
-
 export interface TangutLexiconLookupResult {
   query: string;
   fuzzy: boolean;
@@ -262,36 +186,6 @@ export interface TangutLexiconLookupResult {
   corpusDraftTotal: number;
   corpusDraftExamples: GlossCorpusEntry[];
   corpusGlossDistribution: Array<{ glc: string; count: number }>;
-}
-
-export interface TangutCatalogMeta {
-  available: boolean;
-  title: string;
-  editor: string;
-  academiaUrl: string;
-  totalPages: number;
-  totalEntries: number;
-  zhangEntries?: number;
-  sources?: Array<{ id: string; count: number }>;
-  collections: Array<{ name: string; count: number; startPage: number; source?: string }>;
-}
-
-export interface TangutCatalogEntry {
-  id: number;
-  catalogSource?: string;
-  collection: string;
-  section: string;
-  callNumber: string;
-  title: string;
-  tangutTitle?: string;
-  volumePage: string;
-  catalogPage: number;
-  pdfPage: number;
-  crossRefs?: string;
-  description?: string;
-  externalUrl?: string;
-  idpUrl?: string;
-  eapUrl?: string;
 }
 
 export interface GrammarRuleEntry {

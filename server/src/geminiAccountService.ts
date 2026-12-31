@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { GoogleGenAI } from '@google/genai';
+import { consumeInteractionStream } from './geminiStreamConsumer.js';
 import { parseBilingualMarkdown, parseGeminiPairOutput } from './bilingualParser.js';
 import { getBridgeTask, upsertBridgeTask } from './bridgeService.js';
 import { preprocessWithVakbod } from './philologyPreprocess.js';
@@ -529,8 +530,7 @@ export async function runPromptWithGeminiAccount(params: {
   params.onStatus?.(`正在直連官方 Gemini API（${model} · 思考：${thinkingLevel}）處理…`);
 
   const ai = new GoogleGenAI({ apiKey });
-   
-  const stream = await (ai.interactions as any).create({
+  const stream = await ai.interactions.create({
     model,
     input: params.prompt,
     generation_config: {
@@ -539,25 +539,10 @@ export async function runPromptWithGeminiAccount(params: {
     stream: true,
   });
 
-  let fullText = '';
-  let usage: {
-    total_input_tokens?: number;
-    total_output_tokens?: number;
-    total_thought_tokens?: number;
-    total_cached_tokens?: number;
-  } | undefined;
-
-  for await (const event of stream) {
-    if (params.signal?.aborted) {
-      throw new Error('使用者已中止處理。');
-    }
-    if (event.event_type === 'step.delta' && event.delta?.type === 'text' && typeof event.delta.text === 'string') {
-      fullText += event.delta.text;
-      params.onDelta?.(event.delta.text);
-    } else if (event.event_type === 'interaction.completed' && event.interaction?.usage) {
-      usage = event.interaction.usage;
-    }
-  }
+  const { fullText, usage } = await consumeInteractionStream(stream, {
+    onTextDelta: params.onDelta,
+    signal: params.signal,
+  });
 
   if (usage) {
     recordUsage({

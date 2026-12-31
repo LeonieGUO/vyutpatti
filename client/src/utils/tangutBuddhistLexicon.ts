@@ -16,67 +16,23 @@ export type BuddhistCategory =
 
 export type BuddhistStyle = 'bilingual-pair' | 'tibetan-calque' | 'sinitic-loan' | 'general';
 
-export type BuddhistVerificationStatus = 'verified' | 'scholarly' | 'draft';
+import type {
+  BuddhistFreqBreakdown,
+  BuddhistPrivateExample,
+  BuddhistPrivateOverlayEntry,
+  BuddhistPrivateOverlayFile,
+  BuddhistProvenanceItem,
+  BuddhistVerificationStatus,
+} from '../../../shared/contracts/tangutLexiconContracts';
 
-export interface BuddhistProvenanceItem {
-  kind: 'document' | 'parallel_edition' | 'ancient_book' | 'gloss_corpus' | 'glossary_md' | 'manual';
-  label: string;
-  ref?: string;
-  shelfmark?: string;
-  docId?: string;
-  paragraphId?: string;
-  paragraphIndex?: number;
-  status?: 'verified' | 'imported' | 'draft';
-  localOnly: true;
-}
-
-export interface BuddhistFreqBreakdown {
-  totalLocalHits: number;
-  verifiedGlossHits: number;
-  importedGlossHits: number;
-  draftGlossHits: number;
-  documentHits: number;
-  parallelHits: number;
-  ancientBookHits: number;
-  glossaryMdHits: number;
-  topSources: Array<{ label: string; count: number }>;
-}
-
-export interface BuddhistPrivateExample {
-  tangut: string;
-  chinese: string;
-  tibetan?: string;
-  source: string;
-  ref?: string;
-  status: 'verified' | 'imported' | 'draft';
-  docId?: string;
-  paragraphId?: string;
-  localOnly: true;
-}
-
-export interface BuddhistPrivateOverlayEntry {
-  status: BuddhistVerificationStatus;
-  statusSource: 'manual' | 'auto';
-  provenance: BuddhistProvenanceItem[];
-  freqBreakdown: BuddhistFreqBreakdown;
-  privateExamples: BuddhistPrivateExample[];
-  manualNote?: string;
-  manualRef?: string;
-  updatedAt?: string;
-}
-
-export interface BuddhistPrivateOverlayFile {
-  version: number;
-  builtAt: string;
-  totalHeadwords: number;
-  countsByStatus: { verified: number; scholarly: number; draft: number };
-  withProvenance: number;
-  withPrivateExamples: number;
-  withAnyExample: number;
-  freqBasisZh: string;
-  freqBasisEn: string;
-  entries: Record<string, BuddhistPrivateOverlayEntry>;
-}
+export type {
+  BuddhistFreqBreakdown,
+  BuddhistPrivateExample,
+  BuddhistPrivateOverlayEntry,
+  BuddhistPrivateOverlayFile,
+  BuddhistProvenanceItem,
+  BuddhistVerificationStatus,
+};
 
 export interface TangutBuddhistExample {
   tangut: string;
