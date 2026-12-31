@@ -13,7 +13,7 @@
 
 import { getSettings } from './storage.js';
 
-export const DEFAULT_VOXFIGURA_URL = 'http://127.0.0.1:8766';
+const DEFAULT_VOXFIGURA_URL = 'http://127.0.0.1:8766';
 const STEP_HZ = 200;
 const SAMPLES_PER_FRAME_48K = 240; // 48000 / 200
 const MAX_FRAMES = 60 * STEP_HZ;
@@ -189,7 +189,7 @@ function defaultDurationSec(seg: VoxFiguraSegmentInput): number {
  * Compile Vyutpatti Tangut prosodic feet into VoxFigura's 200 Hz M27/M33 control contract
  * (`POST /vtl/synthesize` with `predict_articulation: true`).
  */
-export function buildVoxFiguraPayload(req: VoxFiguraSynthesizeRequest) {
+function buildVoxFiguraPayload(req: VoxFiguraSynthesizeRequest) {
   const isFemale = req.voice === 'female';
   const baseF0 = isFemale ? 212 : 124;
   const rate = Math.max(0.55, Math.min(1.6, Number(req.rate) || 0.92));

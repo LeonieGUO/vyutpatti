@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import {
   ArrowUpRight,
   BookOpen,
@@ -93,19 +94,18 @@ export function StudyTimeStackedCard({
   onReset,
 }: StudyTimeStackedCardProps) {
   const { isEn, t } = useI18n();
-  const [period, setPeriod] = useState<'day' | 'week'>('day');
-  const [dimension, setDimension] = useState<'modules' | 'docs'>('modules');
-  const [colourMode, setColourMode] = useState<'on' | 'off'>('on');
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const [plotWidth, setPlotWidth] = useState<number>(360);
-  const [mounted, setMounted] = useState(false);
+  const [st, setters] = useFieldState({
+    period: 'day' as 'day' | 'week', dimension: 'modules' as 'modules' | 'docs', colourMode: 'on' as 'on' | 'off', hoveredIdx: null as number | null, plotWidth: 360, mounted: false,
+  });
+  const { period, dimension, colourMode, hoveredIdx, plotWidth, mounted } = st;
+  const { setPeriod, setDimension, setColourMode, setHoveredIdx, setPlotWidth, setMounted } = setters;
 
   const plotRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true));
     return () => cancelAnimationFrame(id);
-  }, []);
+  }, [setMounted]);
 
   useEffect(() => {
     const el = plotRef.current;
@@ -118,7 +118,7 @@ export function StudyTimeStackedCard({
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [setPlotWidth]);
 
   // Build active dataset (bars, series order, colors, labels, totals)
   const dataset = useMemo(() => {

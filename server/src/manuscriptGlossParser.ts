@@ -5,7 +5,7 @@ export interface ParsedGlossFenceBlock {
   tiers: Array<{ tag: string; tokens: string[] }>;
 }
 
-export function splitGlossTokens(raw: string): string[] {
+function splitGlossTokens(raw: string): string[] {
   const tokens: string[] = [];
   let current = '';
   let braceDepth = 0;
@@ -23,7 +23,7 @@ export function splitGlossTokens(raw: string): string[] {
   return tokens;
 }
 
-export function unwrapPlainGlossToken(tok: string): string {
+function unwrapPlainGlossToken(tok: string): string {
   const trimmed = (tok || '').trim();
   if (
     trimmed.length >= 2 &&

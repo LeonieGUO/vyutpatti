@@ -63,10 +63,10 @@ export const LEGACY_TO_YUEJI_TAG_MAP: Record<string, string> = {
   TERM: '=LOC',
 };
 
-export const V4_CLAUSE_BREAK_RE = /[，。；：！？、,.!?;:「」『』《》—–…()\[\]（）]+$/;
-export const V4_TANGUT_CHAR_RE = /[\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}\u{16FE0}]/gu;
+const V4_CLAUSE_BREAK_RE = /[，。；：！？、,.!?;:「」『』《》—–…()\[\]（）]+$/;
+const V4_TANGUT_CHAR_RE = /[\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}\u{16FE0}]/gu;
 
-export function normalizeGlcTokenToYueJi(glc: string, gla: string): string {
+function normalizeGlcTokenToYueJi(glc: string, gla: string): string {
   let t = (glc || '').trim();
   if (t.startsWith('[') && t.endsWith(']') && t.indexOf('[', 1) === -1) {
     t = t.slice(1, -1).trim();

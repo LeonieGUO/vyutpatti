@@ -1259,10 +1259,6 @@ export function deletePdfFile(docId: string): boolean {
   return true;
 }
 
-export function getBilingualMdPath(docId: string): string {
-  return path.join(docDir(docId), 'bilingual.md');
-}
-
 export function getKbSessions(): KbSession[] {
   ensureDataDirs();
   const kp = getKbSessionsPath();

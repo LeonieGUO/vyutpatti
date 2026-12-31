@@ -5,7 +5,7 @@ import type {
   BuddhistProvenanceItem,
 } from '../../shared/dist/contracts/tangutLexiconContracts.js';
 
-export const SHELFMARK_RE =
+const SHELFMARK_RE =
   /(?:Инв\.?\s*(?:№|No\.?)\s*\d+[A-Za-z0-9/\-]*|Tang\.?\s*\d+[A-Za-z0-9/\-]*|ТК\.?\s*\d+[A-Za-z0-9/\-]*|Or\.?\s*12380\/\d+[A-Za-z0-9/\-]*)/i;
 
 export function extractShelfmark(text?: string): string | undefined {
@@ -14,13 +14,13 @@ export function extractShelfmark(text?: string): string | undefined {
   return m ? m[0].replace(/\s+/g, ' ').trim() : undefined;
 }
 
-export function extractFtFromGlossMarkdown(md?: string): string {
+function extractFtFromGlossMarkdown(md?: string): string {
   if (!md) return '';
   const m = md.match(/^\s*\\ft\s+(.+)$/m);
   return m ? m[1].trim() : '';
 }
 
-export function extractExFromGlossMarkdown(md?: string): string {
+function extractExFromGlossMarkdown(md?: string): string {
   if (!md) return '';
   const m = md.match(/^\s*\\ex\s+(.+)$/m);
   return m ? m[1].trim() : '';
@@ -105,7 +105,7 @@ export function bumpProvenanceSource(acc: BaseProvenanceAcc, label: string, coun
   acc.sourceCounts.set(clean, (acc.sourceCounts.get(clean) || 0) + count);
 }
 
-export function rankProvenance(item: BuddhistProvenanceItem): number {
+function rankProvenance(item: BuddhistProvenanceItem): number {
   let score = 0;
   if (item.kind === 'manual') score += 1000;
   else if (item.status === 'verified') score += 500;
@@ -122,7 +122,7 @@ export function rankProvenance(item: BuddhistProvenanceItem): number {
   return score;
 }
 
-export function rankExample(ex: BuddhistPrivateExample): number {
+function rankExample(ex: BuddhistPrivateExample): number {
   let score = 0;
   if (ex.status === 'verified') score += 500;
   else if (ex.status === 'imported') score += 300;

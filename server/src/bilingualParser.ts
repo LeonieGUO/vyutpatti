@@ -118,7 +118,7 @@ export function normalizeExtractedPdfTocText(pageText: string): string {
     .replace(/(?:\.\s*){4,}/g, ' …… ');
 }
 
-export function normalizePageLabel(raw?: string): string | undefined {
+function normalizePageLabel(raw?: string): string | undefined {
   if (!raw) return undefined;
   const trimmed = raw.trim();
   if (!trimmed) return undefined;

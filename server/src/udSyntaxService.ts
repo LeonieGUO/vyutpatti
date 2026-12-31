@@ -174,7 +174,7 @@ function parseKvField(raw: string): Record<string, string> {
   return out;
 }
 
-export function inferTangutSubcorpus(sentId: string): string | undefined {
+function inferTangutSubcorpus(sentId: string): string | undefined {
   if (/^lotus_sutra/i.test(sentId)) return 'lotus_sutra';
   if (/^avatamsaka_sutra/i.test(sentId)) return 'avatamsaka_sutra';
   return undefined;
@@ -183,7 +183,7 @@ export function inferTangutSubcorpus(sentId: string): string | undefined {
 /**
  * Parse a CoNLL-U string into structured sentences while keeping raw CoNLL-U blocks verbatim.
  */
-export function parseConllu(content: string, treebankId: string): ConlluSentence[] {
+function parseConllu(content: string, treebankId: string): ConlluSentence[] {
   const sentences: ConlluSentence[] = [];
   const blocks = content.replace(/\r\n/g, '\n').split(/\n\n+/);
 
@@ -674,7 +674,7 @@ function parseSingleGrewClause(body: string): ParsedGrewClause {
   return { vars, nodeConstraints, edges, orders };
 }
 
-export function parseGrewQuery(rawQuery: string): ParsedGrewQuery {
+function parseGrewQuery(rawQuery: string): ParsedGrewQuery {
   const q = rawQuery.trim();
   if (!q) {
     throw new Error('請輸入 Grew-match 檢索式，例如：pattern { H [upos=VERB]; D [upos=NOUN]; H -[obj]-> D }');

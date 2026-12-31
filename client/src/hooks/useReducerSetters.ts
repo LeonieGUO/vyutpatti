@@ -1,4 +1,4 @@
-import { useMemo, type Dispatch, type SetStateAction } from 'react';
+import { useMemo, useReducer, useRef, type Dispatch, type SetStateAction } from 'react';
 
 type SetterKey<K extends string> = `set${Capitalize<K>}`;
 
@@ -44,4 +44,25 @@ export function useReducerSetters<S extends object>(
     }
     return out as ReducerSetters<S>;
   }, [keys, dispatch]);
+}
+
+/**
+ * Combines `useReducer(applyFieldReducerAction)` and `useReducerSetters` into a
+ * single declarative slice hook, replacing multi-`useState` bags with one atomic
+ * reducer while keeping stable, strictly typed `set<Field>` callbacks.
+ */
+export function useFieldState<S extends object>(
+  initial: S | (() => S),
+): readonly [S, ReducerSetters<S>, Dispatch<FieldReducerAction<S>>] {
+  const [state, dispatch] = useReducer(
+    applyFieldReducerAction<S>,
+    initial,
+    (init) => (typeof init === 'function' ? (init as () => S)() : init),
+  );
+  const keysRef = useRef<ReadonlyArray<keyof S & string> | null>(null);
+  if (!keysRef.current) {
+    keysRef.current = Object.keys(state) as Array<keyof S & string>;
+  }
+  const setters = useReducerSetters<S>(keysRef.current, dispatch);
+  return [state, setters, dispatch] as const;
 }

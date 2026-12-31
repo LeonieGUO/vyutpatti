@@ -55,7 +55,7 @@ export function formatWylieHmst(
  * Heuristic check: does a Latin string look like genuine Tibetan Wylie transliteration
  * (rather than an English/German/French word or phonetic transcription)?
  */
-export function looksLikeTibetanWylie(text: string): boolean {
+function looksLikeTibetanWylie(text: string): boolean {
   const s = normalizeHmstWylieRaw(text);
   if (!s || s.length < 2 || s.length > 140) return false;
   // Must be primarily Latin letters + Wylie punctuation (’, ., -, space, /)
@@ -391,7 +391,7 @@ export interface MatchedGlossaryHit {
  * Find all Phonetic Glossary terms occurring in a given source paragraph text.
  * Matches longest phonetic forms first to prevent partial prefix shadowing.
  */
-export function findGlossaryMatchesInText(
+function findGlossaryMatchesInText(
   text: string,
   glossary: PhoneticGlossaryEntry[] | undefined,
 ): MatchedGlossaryHit[] {

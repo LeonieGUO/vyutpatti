@@ -136,7 +136,7 @@ function isPuaChar(cp: number): boolean {
 /**
  * Detect likely source font scheme for plain text.
  */
-export function detectTextTangutScheme(text: string): Exclude<TangutFontScheme, 'auto'> {
+function detectTextTangutScheme(text: string): Exclude<TangutFontScheme, 'auto'> {
   if (/L08-\d{1,4}/i.test(text)) return 'lid';
   let uniCount = 0;
   let puaCount = 0;
@@ -165,7 +165,7 @@ export function detectTextTangutScheme(text: string): Exclude<TangutFontScheme, 
 /**
  * Normalize a font name (strip PDF 6-letter subset prefix like ABCDEF+ and whitespace).
  */
-export function normalizeFontName(fontName: string): string {
+function normalizeFontName(fontName: string): string {
   return fontName.replace(/^[A-Z]{6}\+/, '').trim();
 }
 

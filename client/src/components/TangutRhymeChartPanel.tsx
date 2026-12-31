@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import { ChevronLeft, ChevronRight, ExternalLink, Grid3X3, Loader2, Search, Table2 } from 'lucide-react';
 import { useI18n } from '../i18n';
 import {
@@ -22,25 +23,19 @@ const initialOf = (r: string) => /^[^aeiouəɨɐɛɔɑ]+/i.exec(toneOff(r))?.[0]
 
 export function TangutRhymeChartPanel({ onSelectChar }: TangutRhymeChartPanelProps) {
   const { t, lang } = useI18n();
-  const [bundle, setBundle] = useState<{
-    rhymes: RhymesDoc;
-    gong: Record<string, string>;
-    chinese: Record<string, [string, string?][]>;
-    tibetan: Record<string, Record<string, [string, string][]>>;
-  } | null>(null);
-  const [charMeta, setCharMeta] = useState<Map<string, TangutCharMeta>>(new Map());
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const [mode, setMode] = useState<'rhyme' | 'spelling'>('rhyme');
-  const [adjacentTones, setAdjacentTones] = useState(true);
-  const [toneFilter, setToneFilter] = useState<'all' | '1' | '2' | '4'>('all');
-  const [rhymeFilter, setRhymeFilter] = useState('');
-  const [readingKey, setReadingKey] = useState<'gx' | 'ghc'>('gx');
-  const [showTibetan, setShowTibetan] = useState(true);
-  const [openedChineseKey, setOpenedChineseKey] = useState<string | null>(null);
-  const [spellingPage, setSpellingPage] = useState(0);
-  const [spellingSearch, setSpellingSearch] = useState('');
+  const [st, setters] = useFieldState(() => ({
+    bundle: null as {
+      rhymes: RhymesDoc; gong: Record<string, string>;
+      chinese: Record<string, [string, string?][]>;
+      tibetan: Record<string, Record<string, [string, string][]>>;
+    } | null,
+    charMeta: new Map<string, TangutCharMeta>(), loading: true, error: null as string | null,
+    mode: 'rhyme' as 'rhyme' | 'spelling', adjacentTones: true, toneFilter: 'all' as 'all' | '1' | '2' | '4',
+    rhymeFilter: '', readingKey: 'gx' as 'gx' | 'ghc', showTibetan: true,
+    openedChineseKey: null as string | null, spellingPage: 0, spellingSearch: '',
+  }));
+  const { bundle, charMeta, loading, error, mode, adjacentTones, toneFilter, rhymeFilter, readingKey, showTibetan, openedChineseKey, spellingPage, spellingSearch } = st;
+  const { setBundle, setCharMeta, setLoading, setError, setMode, setAdjacentTones, setToneFilter, setRhymeFilter, setReadingKey, setShowTibetan, setOpenedChineseKey, setSpellingPage, setSpellingSearch } = setters;
 
   useEffect(() => {
     let alive = true;
@@ -59,7 +54,7 @@ export function TangutRhymeChartPanel({ onSelectChar }: TangutRhymeChartPanelPro
     return () => {
       alive = false;
     };
-  }, []);
+  }, [setBundle, setCharMeta, setError, setLoading]);
 
   const toneLabel = (tone: number) => {
     if (tone === 1) return t('平聲', 'Level');

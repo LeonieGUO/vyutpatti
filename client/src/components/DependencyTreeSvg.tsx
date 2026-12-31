@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import {
   Check,
   Code2,
@@ -99,13 +100,12 @@ export function DependencyTreeSvg({
   highlightedTokenIds = {},
 }: DependencyTreeSvgProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const [paperMode, setPaperMode] = useState(false);
-  const [showTranslit, setShowTranslit] = useState(true);
-  const [showGloss, setShowGloss] = useState(true);
-  const [showPunctArcs, setShowPunctArcs] = useState(false);
-  const [selectedTokenId, setSelectedTokenId] = useState<number | null>(null);
-  const [hoveredTokenId, setHoveredTokenId] = useState<number | null>(null);
-  const [copiedMode, setCopiedMode] = useState<'conllu' | 'latex' | null>(null);
+  const [st, setters] = useFieldState({
+    paperMode: false, showTranslit: true, showGloss: true, showPunctArcs: false,
+    selectedTokenId: null as number | null, hoveredTokenId: null as number | null, copiedMode: null as 'conllu' | 'latex' | null,
+  });
+  const { paperMode, showTranslit, showGloss, showPunctArcs, selectedTokenId, hoveredTokenId, copiedMode } = st;
+  const { setPaperMode, setShowTranslit, setShowGloss, setShowPunctArcs, setSelectedTokenId, setHoveredTokenId, setCopiedMode } = setters;
 
   const tokens = sentence.tokens;
   const activeId = hoveredTokenId ?? selectedTokenId;

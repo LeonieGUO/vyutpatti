@@ -281,7 +281,7 @@ function makeUserTermRuleId(lang: GrammarLanguage, form: string): string {
  * `grammar_kb.json` under a dedicated source (`user-verified-terminology-<lang>`),
  * using deterministic IDs so re-edits update existing term rules in place with zero duplicates.
  */
-export function syncVerifiedTermsToGrammarKb(params: {
+function syncVerifiedTermsToGrammarKb(params: {
   oldSentences?: Array<{ ex?: string; tokens?: Array<{ gla: string; glb: string; glc: string }> }>;
   newSentences: Array<{ ex?: string; tokens?: Array<{ gla: string; glb: string; glc: string }> }>;
   sourceDoc?: string;

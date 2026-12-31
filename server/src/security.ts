@@ -525,7 +525,7 @@ export async function safeFetchExternalHtml(
   throw new Error('目標網頁重導向次數過多，已中止抓取。');
 }
 
-export const DEFAULT_CSP_POLICY = [
+const DEFAULT_CSP_POLICY = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",

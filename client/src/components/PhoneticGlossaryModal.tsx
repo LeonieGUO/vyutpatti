@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import {
   Check,
   Languages,
@@ -62,20 +63,14 @@ export function PhoneticGlossaryModal({
   onClose,
   onDocumentUpdated,
 }: PhoneticGlossaryModalProps) {
-  const [entries, setEntries] = useState<PhoneticGlossaryEntry[]>(doc.phoneticGlossary || []);
-  const [newPhonetic, setNewPhonetic] = useState('');
-  const [newWylie, setNewWylie] = useState('');
-  const [newCategory, setNewCategory] = useState<PhoneticGlossaryCategory>('proper_noun');
-  const [newNote, setNewNote] = useState('');
-  const [filterText, setFilterText] = useState('');
-
-  const [scanning, setScanning] = useState(false);
-  const [aiExtracting, setAiExtracting] = useState(false);
-  const [applying, setApplying] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [statusMsg, setStatusMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
-  const [dirty, setDirty] = useState(false);
+  const [st, setters] = useFieldState(() => ({
+    entries: (doc.phoneticGlossary || []) as PhoneticGlossaryEntry[],
+    newPhonetic: '', newWylie: '', newCategory: 'proper_noun' as PhoneticGlossaryCategory,
+    newNote: '', filterText: '', scanning: false, aiExtracting: false, applying: false,
+    saving: false, statusMsg: '', errorMsg: '', dirty: false,
+  }));
+  const { entries, newPhonetic, newWylie, newCategory, newNote, filterText, scanning, aiExtracting, applying, saving, statusMsg, errorMsg, dirty } = st;
+  const { setEntries, setNewPhonetic, setNewWylie, setNewCategory, setNewNote, setFilterText, setScanning, setAiExtracting, setApplying, setSaving, setStatusMsg, setErrorMsg, setDirty } = setters;
 
   useEffect(() => {
     if (open) {
@@ -84,7 +79,7 @@ export function PhoneticGlossaryModal({
       setStatusMsg('');
       setErrorMsg('');
     }
-  }, [open, doc.id, doc.phoneticGlossary]);
+  }, [open, doc.id, doc.phoneticGlossary, setDirty, setEntries, setErrorMsg, setStatusMsg]);
 
   useModalEscape(open, onClose);
 

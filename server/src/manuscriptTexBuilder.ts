@@ -245,7 +245,3 @@ export function buildManuscriptCollationTexWithMeta(opts: ManuscriptTexExportOpt
     stats: computeTexStats(tex, targetFolios.length, totalColumns, totalGlossBlocks),
   };
 }
-
-export function buildManuscriptCollationTex(opts: ManuscriptTexExportOptions): string {
-  return buildManuscriptCollationTexWithMeta(opts).tex;
-}

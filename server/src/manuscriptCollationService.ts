@@ -30,7 +30,7 @@ function getPlatesRootDir(): string {
   return path.join(getDataDir(), 'manuscript_plates');
 }
 
-export function getBookPlatesDir(bookId: string): string {
+function getBookPlatesDir(bookId: string): string {
   const safeId = sanitizeSegment(bookId);
   if (!safeId) throw new Error('無效的寫本編號。');
   return path.join(getPlatesRootDir(), safeId);
@@ -40,7 +40,7 @@ function toPlateUrl(bookId: string, filename: string): string {
   return `/api/collation/plates/${encodeURIComponent(bookId)}/${encodeURIComponent(filename)}`;
 }
 
-export function loadPlateManifest(bookId: string): ManuscriptPlateManifest | null {
+function loadPlateManifest(bookId: string): ManuscriptPlateManifest | null {
   const safeId = sanitizeSegment(bookId);
   if (!safeId) return null;
   const dir = path.join(getPlatesRootDir(), safeId);
@@ -292,7 +292,6 @@ export {
   type ManuscriptTexLayoutStyle,
 } from './manuscriptTexFormatters.js';
 export {
-  buildManuscriptCollationTex,
   buildManuscriptCollationTexWithMeta,
 } from './manuscriptTexBuilder.js';
 export {

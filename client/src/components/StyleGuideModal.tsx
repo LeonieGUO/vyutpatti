@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import {
   BookCheck,
   Check,
@@ -59,16 +60,13 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
   onStyleGuideChanged,
 }) => {
   const { t } = useI18n();
-  const [guide, setGuide] = useState<StyleGuideRecord | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const [expandedSection, setExpandedSection] = useState<string>('bibliographyAndReferences');
-  const [customAddendum, setCustomAddendum] = useState('');
-  const [activeTab, setActiveTab] = useState<'rules' | 'update' | 'history'>('rules');
+  const [st, setters] = useFieldState({
+    guide: null as StyleGuideRecord | null, loading: false, saving: false, refreshing: false,
+    uploading: false, error: null as string | null, toast: null as string | null,
+    expandedSection: 'bibliographyAndReferences', customAddendum: '', activeTab: 'rules' as 'rules' | 'update' | 'history',
+  });
+  const { guide, loading, saving, refreshing, uploading, error, toast, expandedSection, customAddendum, activeTab } = st;
+  const { setGuide, setLoading, setSaving, setRefreshing, setUploading, setError, setToast, setExpandedSection, setCustomAddendum, setActiveTab } = setters;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const onStyleGuideChangedRef = useRef(onStyleGuideChanged);
   onStyleGuideChangedRef.current = onStyleGuideChanged;
@@ -85,7 +83,7 @@ export const StyleGuideModal: React.FC<StyleGuideModalProps> = ({
       })
       .catch((err) => setError(err instanceof Error ? err.message : '無法讀取 HMST 規範。'))
       .finally(() => setLoading(false));
-  }, [open]);
+  }, [open, setCustomAddendum, setError, setGuide, setLoading]);
 
   useModalEscape(open, onClose);
 

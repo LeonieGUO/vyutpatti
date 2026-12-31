@@ -561,7 +561,7 @@ function reconcileManualWordNotes(
  *  - Manual/WPS superscript footnotes & endnotes auto-linked to `[^N]` / `[^eN]`
  *  - Full footnote & endnote texts tagged with their originating page!
  */
-export function extractDocxOoxmlToMarkdown(buffer: Buffer): {
+function extractDocxOoxmlToMarkdown(buffer: Buffer): {
   markdown: string;
   totalPages: number;
   hasExactPageBreaks: boolean;

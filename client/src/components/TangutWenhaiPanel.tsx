@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import {
   BookOpen,
   ChevronLeft,
@@ -44,27 +45,15 @@ const WENHAI_QUICK_EXAMPLES = [
 
 export function TangutWenhaiPanel({ externalQuery, externalQueryNonce, onJumpToLexicon }: TangutWenhaiPanelProps) {
   const { t } = useI18n();
-  const [store, setStore] = useState<WenhaiStore | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  // Sub-view: 'lookup' (WenhaiLookup.html facsimile viewer) vs 'rhymes' (Wenhai.html 97 rhymes + 11 mixed)
-  const [subTab, setSubTab] = useState<'lookup' | 'rhymes'>('lookup');
-
-  // 3 synchronized inputs (mirroring BabelStone WenhaiLookup.html)
-  const [unicodeInput, setUnicodeInput] = useState('𗀀');
-  const [lfwInput, setLfwInput] = useState('8');
-  const [refInput, setRefInput] = useState('L56.161');
-  const [multiChars, setMultiChars] = useState<string[]>([]);
-
-  const [selection, setSelection] = useState<WenhaiResolvedSelection | null>(null);
-  const [lookupError, setLookupError] = useState<string | null>(null);
-  const [zoomPct, setZoomPct] = useState(100);
-  const [imgStatus, setImgStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
-
-  // Rhyme browser state
-  const [rhymeVolume, setRhymeVolume] = useState<'level' | 'mixed'>('level');
-  const [rhymeFilter, setRhymeFilter] = useState('');
-  const [activeSectionId, setActiveSectionId] = useState<string>('Ping_01');
+  const [st, setters] = useFieldState({
+    store: null as WenhaiStore | null, loadError: null as string | null,
+    subTab: 'lookup' as 'lookup' | 'rhymes', unicodeInput: '𗀀', lfwInput: '8', refInput: 'L56.161',
+    multiChars: [] as string[], selection: null as WenhaiResolvedSelection | null,
+    lookupError: null as string | null, zoomPct: 100, imgStatus: 'loading' as 'loading' | 'loaded' | 'error',
+    rhymeVolume: 'level' as 'level' | 'mixed', rhymeFilter: '', activeSectionId: 'Ping_01',
+  });
+  const { store, loadError, subTab, unicodeInput, lfwInput, refInput, multiChars, selection, lookupError, zoomPct, imgStatus, rhymeVolume, rhymeFilter, activeSectionId } = st;
+  const { setStore, setLoadError, setSubTab, setUnicodeInput, setLfwInput, setRefInput, setMultiChars, setSelection, setLookupError, setZoomPct, setImgStatus, setRhymeVolume, setRhymeFilter, setActiveSectionId } = setters;
 
   const initialExternalQueryRef = useRef(externalQuery);
 
@@ -80,7 +69,7 @@ export function TangutWenhaiPanel({ externalQuery, externalQueryNonce, onJumpToL
       setUnicodeInput('');
       setLfwInput('');
     }
-  }, []);
+  }, [setActiveSectionId, setLfwInput, setLookupError, setRefInput, setSelection, setUnicodeInput]);
 
   const applySmartLookup = useCallback(
     (s: WenhaiStore, raw: string) => {
@@ -104,7 +93,7 @@ export function TangutWenhaiPanel({ externalQuery, externalQueryNonce, onJumpToL
       if (res.ok && res.selection) applySelection(res.selection);
       else setLookupError(t(res.errorZh || '查無此編號', res.errorEn || 'Invalid LFW number'));
     },
-    [applySelection, t],
+    [applySelection, setLookupError, setMultiChars, t],
   );
 
   useEffect(() => {
@@ -130,14 +119,14 @@ export function TangutWenhaiPanel({ externalQuery, externalQueryNonce, onJumpToL
     return () => {
       cancelled = true;
     };
-  }, [applySelection, applySmartLookup]);
+  }, [applySelection, applySmartLookup, setLoadError, setStore]);
 
   // Respond to external jumps (e.g. clicking a 《文海》 badge on a Lexicon card or IME commit)
   useEffect(() => {
     if (!store || !externalQuery || !externalQuery.trim()) return;
     setSubTab('lookup');
     applySmartLookup(store, externalQuery.trim());
-  }, [applySmartLookup, externalQuery, externalQueryNonce, store]);
+  }, [applySmartLookup, externalQuery, externalQueryNonce, setSubTab, store]);
 
   const handleUnicodeSubmit = (override?: string) => {
     if (!store) return;
@@ -186,7 +175,7 @@ export function TangutWenhaiPanel({ externalQuery, externalQueryNonce, onJumpToL
 
   useEffect(() => {
     if (currentPageUrl) setImgStatus('loading');
-  }, [currentPageUrl]);
+  }, [currentPageUrl, setImgStatus]);
 
   const currentPageIdx = useMemo(() => {
     if (!store || !selection) return -1;

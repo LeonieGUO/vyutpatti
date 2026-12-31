@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import { BookOpen, Edit3, Layers, Loader2, ScrollText, Sparkles, Trash2, X } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useConfirm } from './ConfirmDialog';
@@ -28,20 +29,15 @@ interface AncientBookCorpusPanelProps {
 export function AncientBookCorpusPanel({ query = '' }: AncientBookCorpusPanelProps) {
   const { t } = useI18n();
   const confirm = useConfirm();
-  const [books, setBooks] = useState<AncientBookSummary[]>([]);
-  const [selectedBookId, setSelectedBookId] = useState<string>('');
-  const [book, setBook] = useState<AncientBookEdition | null>(null);
-  const [entries, setEntries] = useState<GlossCorpusEntry[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [activeFolioIndex, setActiveFolioIndex] = useState<number>(0);
-  const [glossScope, setGlossScope] = useState<'folio' | 'all'>('all');
-  const [selectedColumn, setSelectedColumn] = useState<{
-    col: AncientBookColumn;
-    folio: AncientBookFolio;
-  } | null>(null);
-  const [studioOpen, setStudioOpen] = useState(false);
-  const [studioEditBook, setStudioEditBook] = useState<AncientBookEdition | null>(null);
-  const [deletingBookId, setDeletingBookId] = useState<string | null>(null);
+  const [st, setters] = useFieldState({
+    books: [] as AncientBookSummary[], selectedBookId: '', book: null as AncientBookEdition | null,
+    entries: [] as GlossCorpusEntry[], loading: true, activeFolioIndex: 0,
+    glossScope: 'all' as 'folio' | 'all',
+    selectedColumn: null as { col: AncientBookColumn; folio: AncientBookFolio } | null,
+    studioOpen: false, studioEditBook: null as AncientBookEdition | null, deletingBookId: null as string | null,
+  });
+  const { books, selectedBookId, book, entries, loading, activeFolioIndex, glossScope, selectedColumn, studioOpen, studioEditBook, deletingBookId } = st;
+  const { setBooks, setSelectedBookId, setBook, setEntries, setLoading, setActiveFolioIndex, setGlossScope, setSelectedColumn, setStudioOpen, setStudioEditBook, setDeletingBookId } = setters;
 
   const glossListRef = useRef<HTMLDivElement | null>(null);
 
@@ -65,7 +61,7 @@ export function AncientBookCorpusPanel({ query = '' }: AncientBookCorpusPanelPro
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [setBooks, setLoading, setSelectedBookId]);
 
   useEffect(() => {
     if (!selectedBookId) return;
@@ -94,7 +90,7 @@ export function AncientBookCorpusPanel({ query = '' }: AncientBookCorpusPanelPro
     return () => {
       cancelled = true;
     };
-  }, [selectedBookId]);
+  }, [selectedBookId, setActiveFolioIndex, setBook, setEntries, setLoading, setSelectedColumn]);
 
   const entryByKey = useMemo(() => {
     const map = new Map<string, GlossCorpusEntry>();
