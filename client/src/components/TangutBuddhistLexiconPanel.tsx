@@ -36,6 +36,7 @@ import {
 import { clearRecentLookups, loadRecentLookups, pushRecentLookup } from '../utils/recentLookups';
 import { TangutSpeakButton } from './TangutSpeakButton';
 import { CopyCitationButton } from './CopyCitationButton';
+import { LEXICON_STATUS_BADGE_META } from '../ui/lexiconStatusMeta';
 
 interface TangutBuddhistLexiconPanelProps {
   store: TangutBuddhistStore | null;
@@ -64,32 +65,7 @@ const STYLE_TONE: Record<BuddhistStyle, { fg: string; bg: string; border: string
   general: { fg: 'var(--tone-violet-fg)', bg: 'var(--tone-violet-bg)', border: 'var(--tone-violet-border)' },
 };
 
-const STATUS_BADGE_META: Record<
-  BuddhistVerificationStatus,
-  { zh: string; en: string; fg: string; bg: string; border: string }
-> = {
-  verified: {
-    zh: '已審定',
-    en: 'Verified',
-    fg: 'var(--status-verified-fg)',
-    bg: 'var(--status-verified-bg)',
-    border: 'var(--status-verified-border)',
-  },
-  scholarly: {
-    zh: '文獻引證',
-    en: 'Scholarly',
-    fg: 'var(--status-info-fg)',
-    bg: 'var(--status-info-bg)',
-    border: 'var(--status-info-border)',
-  },
-  draft: {
-    zh: '待核初稿',
-    en: 'Draft',
-    fg: 'var(--status-warn-fg)',
-    bg: 'var(--status-warn-bg)',
-    border: 'var(--status-warn-border)',
-  },
-};
+const STATUS_BADGE_META = LEXICON_STATUS_BADGE_META;
 
 export function TangutBuddhistEntryCard({
   entry,

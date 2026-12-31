@@ -45,6 +45,8 @@ COPY package.json ./package.json
 COPY server/package*.json ./server/
 RUN npm --prefix server ci --omit=dev
 
+COPY --from=builder /app/shared/package.json ./shared/package.json
+COPY --from=builder /app/shared/dist ./shared/dist
 COPY --from=builder /app/server/dist ./server/dist
 COPY --from=builder /app/client/dist ./client/dist
 COPY server/philology ./server/philology

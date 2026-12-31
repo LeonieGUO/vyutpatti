@@ -1,39 +1,30 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
 import {
-  Check,
-  Cloud,
-  Copy,
-  Download,
-  ExternalLink,
-  FolderSync,
-  Globe,
-  HardDrive,
-  KeyRound,
-  Palette,
-  RefreshCw,
-  Save,
-  Smartphone,
-  Sparkles,
-  Trash2,
-  Type,
-  Upload,
-  Volume2,
-  X,
+  Check, Cloud, Copy, Download, ExternalLink, FolderSync, Globe, HardDrive, KeyRound,
+  RefreshCw, Save, Smartphone, Sparkles, Trash2, Upload, Volume2, X,
 } from 'lucide-react';
 import {
   checkLocalTangutGlosserHealthApi,
   fetchFlagrainStatusApi,
   fetchStorageInfo,
-  pullWebDavApi,
   purgeCompletedPdfs,
-  pushWebDavApi,
   switchStorageDirectory,
   testAiProviderApi,
   testVoxFiguraApi,
-  testWebDavApi,
   updateFlagrainModelApi,
   updateSettings,
 } from '../api';
+import {
+  buildInitialSettingsDraft,
+  INITIAL_SETTINGS_UI_STATE,
+  settingsDraftReducer,
+  SettingsTypographySection,
+  settingsUiReducer,
+  SettingsWebdavSection,
+  type LocalGlosserStatus,
+  type SettingsDraftState,
+  type SettingsUiState,
+} from '../features/settings';
 import { useModalEscape } from '../hooks/useModalEscape';
 import { SettingsScanImportCard } from './settings/SettingsScanImportCard';
 import { useI18n } from '../i18n';
@@ -59,70 +50,72 @@ export function SettingsModal({
   const { lang, setLang, t } = useI18n();
   const confirm = useConfirm();
   const restoreFileInputRef = useRef<HTMLInputElement | null>(null);
-  const [restoringBackup, setRestoringBackup] = useState(false);
-  const [appLanguage, setAppLanguage] = useState<AppLanguage>(settings.appLanguage || lang);
-  const [aiProvider, setAiProvider] = useState<AiProviderId>(settings.aiProvider || 'gemini');
-  const [apiKeyInput, setApiKeyInput] = useState('');
-  const [openaiApiKeyInput, setOpenaiApiKeyInput] = useState('');
-  const [openaiBaseUrl, setOpenaiBaseUrl] = useState(settings.openaiBaseUrl || '');
-  const [openaiModel, setOpenaiModel] = useState(settings.openaiModel || 'deepseek-flash');
-  const [openaiTranslationModel, setOpenaiTranslationModel] = useState(
-    settings.openaiTranslationModel || settings.openaiModel || 'deepseek-flash',
+  const [draft, dispatchDraft] = useReducer(
+    settingsDraftReducer,
+    { settings, lang },
+    ({ settings: s, lang: l }) => buildInitialSettingsDraft(s, l),
   );
-  const [testingProvider, setTestingProvider] = useState(false);
-  const [providerTestMsg, setProviderTestMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [webdavEnabled, setWebdavEnabled] = useState(Boolean(settings.webdavEnabled));
-  const [webdavUrl, setWebdavUrl] = useState(settings.webdavUrl || '');
-  const [webdavUsername, setWebdavUsername] = useState(settings.webdavUsername || '');
-  const [webdavPasswordInput, setWebdavPasswordInput] = useState('');
-  const [githubMirrorUrl, setGithubMirrorUrl] = useState(settings.githubMirrorUrl || '');
-  const [webdavBusy, setWebdavBusy] = useState<'test' | 'push' | 'pull' | null>(null);
-  const [webdavStatusMsg, setWebdavStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [defaultModel, setDefaultModel] = useState(settings.defaultModel);
-  const [translationModel, setTranslationModel] = useState(settings.translationModel);
-  const [thinkingLevel, setThinkingLevel] = useState(settings.defaultThinkingLevel);
-  const [adaptiveThinking, setAdaptiveThinking] = useState(settings.adaptiveThinking !== false);
-  const [ecoTokenMode, setEcoTokenMode] = useState(settings.ecoTokenMode !== false);
-  const [localTangutEnabled, setLocalTangutEnabled] = useState(Boolean(settings.localTangutGlosserEnabled));
-  const [localTangutUrl, setLocalTangutUrl] = useState(
-    settings.localTangutGlosserUrl || 'http://127.0.0.1:8765',
-  );
-  const [testingLocalGlosser, setTestingLocalGlosser] = useState(false);
-  const [localGlosserStatus, setLocalGlosserStatus] = useState<{
-    ok: boolean;
-    engine?: string;
-    model?: string;
-    error?: string;
-  } | null>(null);
-  const [voxfiguraEnabled, setVoxfiguraEnabled] = useState(Boolean(settings.voxfiguraEnabled));
-  const [voxfiguraUrl, setVoxfiguraUrl] = useState(
-    settings.voxfiguraUrl || 'http://127.0.0.1:8766',
-  );
-  const [voxfiguraTokenInput, setVoxfiguraTokenInput] = useState('');
-  const [voxfiguraSynthMode, setVoxfiguraSynthMode] = useState<'neural' | 'physical'>(
-    settings.voxfiguraSynthMode === 'physical' ? 'physical' : 'neural',
-  );
-  const [testingVoxfigura, setTestingVoxfigura] = useState(false);
-  const [voxfiguraStatus, setVoxfiguraStatus] = useState<VoxFiguraStatus | null>(null);
-  const [flagrainStatus, setFlagrainStatus] = useState<FlagrainModelStatus | null>(null);
-  const [updatingFlagrain, setUpdatingFlagrain] = useState(false);
-  const [flagrainMsg, setFlagrainMsg] = useState('');
-  const [theme, setTheme] = useState(settings.theme);
-  const [fontSize, setFontSize] = useState(settings.fontSize);
-  const [lineHeight, setLineHeight] = useState(settings.lineHeight);
-  const [fonts, setFonts] = useState(settings.customFonts);
-  const [saving, setSaving] = useState(false);
-  const [savedToast, setSavedToast] = useState(false);
+  const [ui, dispatchUi] = useReducer(settingsUiReducer, INITIAL_SETTINGS_UI_STATE);
 
-  const [storageInfo, setStorageInfo] = useState<StorageInfo | null>(null);
-  const [purging, setPurging] = useState(false);
-  const [purgeMsg, setPurgeMsg] = useState('');
-  const [customDataDir, setCustomDataDir] = useState('');
-  const [cleanOldLocal, setCleanOldLocal] = useState(false);
-  const [switchingDir, setSwitchingDir] = useState(false);
-  const [scanningDrives, setScanningDrives] = useState(false);
-  const [dirError, setDirError] = useState('');
-  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+  const patchDraft = (patch: Partial<SettingsDraftState>) => dispatchDraft({ type: 'PATCH', patch });
+  const patchUi = (patch: Partial<SettingsUiState>) => dispatchUi({ type: 'PATCH', patch });
+
+  const {
+    appLanguage, aiProvider, apiKeyInput, openaiApiKeyInput, openaiBaseUrl, openaiModel,
+    openaiTranslationModel, webdavEnabled, webdavUrl, webdavUsername, webdavPasswordInput,
+    githubMirrorUrl, defaultModel, translationModel, thinkingLevel, adaptiveThinking,
+    ecoTokenMode, localTangutEnabled, localTangutUrl, voxfiguraEnabled, voxfiguraUrl,
+    voxfiguraTokenInput, voxfiguraSynthMode, theme, fontSize, lineHeight, fonts,
+  } = draft;
+  const {
+    restoringBackup, exportingBackup, testingProvider, providerTestMsg, testingLocalGlosser,
+    localGlosserStatus, testingVoxfigura, voxfiguraStatus, flagrainStatus, updatingFlagrain,
+    flagrainMsg, saving, savedToast, storageInfo, purging, purgeMsg, customDataDir,
+    cleanOldLocal, switchingDir, scanningDrives, dirError, copiedUrl,
+  } = ui;
+
+  const setAppLanguage = (v: AppLanguage) => patchDraft({ appLanguage: v });
+  const setAiProvider = (v: AiProviderId) => patchDraft({ aiProvider: v });
+  const setApiKeyInput = (v: string) => patchDraft({ apiKeyInput: v });
+  const setOpenaiApiKeyInput = (v: string) => patchDraft({ openaiApiKeyInput: v });
+  const setOpenaiBaseUrl = (v: string) => patchDraft({ openaiBaseUrl: v });
+  const setOpenaiModel = (v: string) => patchDraft({ openaiModel: v });
+  const setOpenaiTranslationModel = (v: string) => patchDraft({ openaiTranslationModel: v });
+  const setDefaultModel = (v: string) => patchDraft({ defaultModel: v });
+  const setTranslationModel = (v: string) => patchDraft({ translationModel: v });
+  const setThinkingLevel = (v: AppSettings['defaultThinkingLevel']) => patchDraft({ thinkingLevel: v });
+  const setAdaptiveThinking = (v: boolean) => patchDraft({ adaptiveThinking: v });
+  const setEcoTokenMode = (v: boolean) => patchDraft({ ecoTokenMode: v });
+  const setLocalTangutEnabled = (v: boolean) => patchDraft({ localTangutEnabled: v });
+  const setLocalTangutUrl = (v: string) => patchDraft({ localTangutUrl: v });
+  const setVoxfiguraEnabled = (v: boolean) => patchDraft({ voxfiguraEnabled: v });
+  const setVoxfiguraUrl = (v: string) => patchDraft({ voxfiguraUrl: v });
+  const setVoxfiguraTokenInput = (v: string) => patchDraft({ voxfiguraTokenInput: v });
+  const setVoxfiguraSynthMode = (v: 'neural' | 'physical') => patchDraft({ voxfiguraSynthMode: v });
+
+  const setRestoringBackup = (v: boolean) => patchUi({ restoringBackup: v });
+  const setExportingBackup = (v: boolean) => patchUi({ exportingBackup: v });
+  const setTestingProvider = (v: boolean) => patchUi({ testingProvider: v });
+  const setProviderTestMsg = (v: { ok: boolean; text: string } | null) => patchUi({ providerTestMsg: v });
+  const setTestingLocalGlosser = (v: boolean) => patchUi({ testingLocalGlosser: v });
+  const setLocalGlosserStatus = (v: LocalGlosserStatus | null) => patchUi({ localGlosserStatus: v });
+  const setTestingVoxfigura = (v: boolean) => patchUi({ testingVoxfigura: v });
+  const setVoxfiguraStatus = (v: VoxFiguraStatus | null) => patchUi({ voxfiguraStatus: v });
+  const setFlagrainStatus = (v: FlagrainModelStatus | null) => patchUi({ flagrainStatus: v });
+  const setUpdatingFlagrain = (v: boolean) => patchUi({ updatingFlagrain: v });
+  const setFlagrainMsg = (v: string) => patchUi({ flagrainMsg: v });
+  const setSaving = (v: boolean) => patchUi({ saving: v });
+  const setSavedToast = (v: boolean) => patchUi({ savedToast: v });
+  const setStorageInfo = (v: StorageInfo | null | ((prev: StorageInfo | null) => StorageInfo | null)) =>
+    patchUi({ storageInfo: typeof v === 'function' ? v(storageInfo) : v });
+  const setPurging = (v: boolean) => patchUi({ purging: v });
+  const setPurgeMsg = (v: string) => patchUi({ purgeMsg: v });
+  const setCustomDataDir = (v: string) => patchUi({ customDataDir: v });
+  const setCleanOldLocal = (v: boolean) => patchUi({ cleanOldLocal: v });
+  const setSwitchingDir = (v: boolean) => patchUi({ switchingDir: v });
+  const setScanningDrives = (v: boolean) => patchUi({ scanningDrives: v });
+  const setDirError = (v: string) => patchUi({ dirError: v });
+  const setCopiedUrl = (v: string | null) => patchUi({ copiedUrl: v });
 
   const reloadStorageInfo = async () => {
     setScanningDrives(true);
@@ -138,48 +131,13 @@ export function SettingsModal({
 
   useEffect(() => {
     if (!open) return;
-    setAppLanguage(settings.appLanguage || lang);
-    setAiProvider(settings.aiProvider || 'gemini');
-    setApiKeyInput('');
-    setOpenaiApiKeyInput('');
-    setOpenaiBaseUrl(settings.openaiBaseUrl || '');
-    setOpenaiModel(settings.openaiModel || 'deepseek-flash');
-    setOpenaiTranslationModel(settings.openaiTranslationModel || settings.openaiModel || 'deepseek-flash');
-    setProviderTestMsg(null);
-    setWebdavEnabled(Boolean(settings.webdavEnabled));
-    setWebdavUrl(settings.webdavUrl || '');
-    setWebdavUsername(settings.webdavUsername || '');
-    setWebdavPasswordInput('');
-    setGithubMirrorUrl(settings.githubMirrorUrl || '');
-    setWebdavStatusMsg(null);
-    setDefaultModel(settings.defaultModel);
-    setTranslationModel(settings.translationModel);
-    setThinkingLevel(settings.defaultThinkingLevel);
-    setAdaptiveThinking(settings.adaptiveThinking !== false);
-    setEcoTokenMode(settings.ecoTokenMode !== false);
-    setLocalTangutEnabled(Boolean(settings.localTangutGlosserEnabled));
-    setLocalTangutUrl(settings.localTangutGlosserUrl || 'http://127.0.0.1:8765');
-    setVoxfiguraEnabled(Boolean(settings.voxfiguraEnabled));
-    setVoxfiguraUrl(settings.voxfiguraUrl || 'http://127.0.0.1:8766');
-    setVoxfiguraTokenInput('');
-    setVoxfiguraSynthMode(settings.voxfiguraSynthMode === 'physical' ? 'physical' : 'neural');
-    setVoxfiguraStatus(null);
-    setLocalGlosserStatus(null);
-    setFlagrainMsg('');
-    if (open) {
-      void fetchFlagrainStatusApi()
-        .then(setFlagrainStatus)
-        .catch(() => null);
-    }
-    setTheme(settings.theme);
-    setFontSize(settings.fontSize);
-    setLineHeight(settings.lineHeight);
-    setFonts(settings.customFonts);
-    setSavedToast(false);
-    setPurgeMsg('');
-    setDirError('');
-    setCustomDataDir('');
+    dispatchDraft({ type: 'RESET', settings, lang });
+    dispatchUi({ type: 'RESET_ON_OPEN' });
+    void fetchFlagrainStatusApi()
+      .then((st) => dispatchUi({ type: 'PATCH', patch: { flagrainStatus: st } }))
+      .catch(() => null);
     void reloadStorageInfo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, settings, lang]);
 
   const handleSwitchDir = async (targetDir: string) => {
@@ -206,8 +164,6 @@ export function SettingsModal({
       setSwitchingDir(false);
     }
   };
-
-  const [exportingBackup, setExportingBackup] = useState(false);
 
   const handleDownloadBackupSnapshot = async () => {
     if (exportingBackup) return;
@@ -381,10 +337,7 @@ export function SettingsModal({
       const next = await updateSettings(patch);
       tangutSynth.invalidateVoxFiguraCache();
       onSaved(next);
-      setApiKeyInput('');
-      setOpenaiApiKeyInput('');
-      setWebdavPasswordInput('');
-      setVoxfiguraTokenInput('');
+      dispatchDraft({ type: 'CLEAR_SECRETS' });
       setSavedToast(true);
       setTimeout(() => setSavedToast(false), 1800);
     } finally {
@@ -1290,120 +1243,16 @@ export function SettingsModal({
             </div>
           </section>
 
-          {/* Theme & Reading Typography */}
-          <section className="space-y-3 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-            <h3
-              className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 m-0"
-              style={{ color: 'var(--accent)' }}
-            >
-              <Palette className="w-3.5 h-3.5" />
-              {t('閱讀外觀與字級', 'Reader Theme & Typography')}
-            </h3>
-
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  { id: 'obsidian', label: t('曜石流金 (VākBod)', 'Obsidian Gold'), bg: '#09090b', fg: '#e7c98a' },
-                  { id: 'ivory', label: t('宣紙象牙', 'Ivory Paper'), bg: '#f7f4ee', fg: '#211d18' },
-                  { id: 'sepia', label: t('古籍羊皮', 'Archival Sepia'), bg: '#efe6d5', fg: '#2c2319' },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTheme(item.id)}
-                  className="flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-medium cursor-pointer"
-                  style={{
-                    backgroundColor: item.bg,
-                    color: item.fg,
-                    borderColor: theme === item.id ? 'var(--accent)' : 'var(--border-strong)',
-                    boxShadow: theme === item.id ? '0 0 0 2px var(--accent)' : 'none',
-                  }}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <div className="flex justify-between text-xs mb-1">
-                  <span style={{ color: 'var(--text-secondary)' }}>{t('正文字體大小', 'Body Font Size')}</span>
-                  <span className="font-mono" style={{ color: 'var(--text-primary)' }}>
-                    {fontSize}px
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={14}
-                  max={24}
-                  step={1}
-                  value={fontSize}
-                  onChange={(e) => setFontSize(Number(e.target.value))}
-                  className="w-full accent-[var(--accent)]"
-                />
-              </div>
-              <div>
-                <div className="flex justify-between text-xs mb-1">
-                  <span style={{ color: 'var(--text-secondary)' }}>{t('段落行高', 'Line Height')}</span>
-                  <span className="font-mono" style={{ color: 'var(--text-primary)' }}>
-                    {lineHeight.toFixed(2)}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={1.45}
-                  max={2.3}
-                  step={0.05}
-                  value={lineHeight}
-                  onChange={(e) => setLineHeight(Number(e.target.value))}
-                  className="w-full accent-[var(--accent)]"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Multilingual Philology Font Stacks */}
-          <section className="space-y-2.5 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-            <h3
-              className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 m-0"
-              style={{ color: 'var(--accent)' }}
-            >
-              <Type className="w-3.5 h-3.5" />
-              {t(
-                '多語古文字字體設定（支援本機字體如 Kailasa / QomolangmaUme / TangutN4694）',
-                'Philological Script Fonts (Supports Local Kailasa / QomolangmaUme / TangutN4694)',
-              )}
-            </h3>
-
-            {(
-              [
-                { key: 'latin', label: t('拉丁 / IAST 梵文轉寫字體', 'Latin / IAST Transliteration Font') },
-                { key: 'cjk', label: t('繁體中文正文字體', 'Chinese Body Font') },
-                { key: 'devanagari', label: t('梵文天城體 (Devanagari)', 'Sanskrit Devanagari Font') },
-                { key: 'tibetan', label: t('古典藏文字體 (Tibetan)', 'Classical Tibetan Font') },
-                { key: 'tangut', label: t('西夏文字體 (Tangut)', 'Tangut Script Font') },
-              ] as const
-            ).map((item) => (
-              <div key={item.key}>
-                <label className="block text-[11px] mb-1" style={{ color: 'var(--text-muted)' }}>
-                  {item.label}
-                </label>
-                <input
-                  type="text"
-                  value={fonts[item.key]}
-                  onChange={(e) => setFonts((prev) => ({ ...prev, [item.key]: e.target.value }))}
-                  className="w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none"
-                  style={{
-                    backgroundColor: 'var(--bg-surface)',
-                    borderColor: 'var(--border-strong)',
-                    color: 'var(--text-primary)',
-                    fontFamily: 'var(--font-mono)',
-                  }}
-                />
-              </div>
-            ))}
-          </section>
+          <SettingsTypographySection
+            theme={theme}
+            fontSize={fontSize}
+            lineHeight={lineHeight}
+            fonts={fonts}
+            onThemeChange={(v) => patchDraft({ theme: v })}
+            onFontSizeChange={(v) => patchDraft({ fontSize: v })}
+            onLineHeightChange={(v) => patchDraft({ lineHeight: v })}
+            onFontChange={(key, value) => dispatchDraft({ type: 'SET_FONT', key, value })}
+          />
 
           {/* Storage & Google Cloud Hosting Info */}
           {storageInfo && (
@@ -1760,201 +1609,21 @@ export function SettingsModal({
                   </div>
                 )}
 
-                {/* Mainland China Cloud Sync: WebDAV (Nutstore 堅果雲 / Alist / Nextcloud / NAS) */}
-                <div
-                  className="rounded-xl border p-3.5 space-y-2.5 mt-3"
-                  style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.02)',
-                    borderColor: 'var(--border-strong)',
-                  }}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--accent)' }}>
-                      <Cloud className="w-3.5 h-3.5" />
-                      <span>WebDAV 雲端書庫同步（堅果雲 / Alist / Nextcloud / NAS）</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWebdavEnabled(true);
-                        setWebdavUrl('https://dav.jianguoyun.com/dav/Vyutpatti-Library/');
-                      }}
-                      className="px-2 py-0.5 rounded-md text-[10.5px] border cursor-pointer hover:opacity-85"
-                      style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
-                    >
-                      填入堅果雲範例
-                    </button>
-                  </div>
-                  <p className="text-[11px] m-0 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                    無需 Google Drive 或海外雲端：綁定堅果雲（或 Alist / 群暉 NAS / Nextcloud）WebDAV 後，可跨電腦一鍵上傳與拉取論文、筆記、標籤與西夏語語料庫。
-                  </p>
-                  <label className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: 'var(--text-secondary)' }}>
-                    <input
-                      type="checkbox"
-                      checked={webdavEnabled}
-                      onChange={(e) => setWebdavEnabled(e.target.checked)}
-                    />
-                    <span>啟用 WebDAV 雲端同步</span>
-                    {settings.webdavLastSyncAt && (
-                      <span className="ml-auto font-mono text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                        上次同步：{new Date(settings.webdavLastSyncAt).toLocaleString()}
-                      </span>
-                    )}
-                  </label>
-                  <div className="space-y-2">
-                    <input
-                      type="text"
-                      value={webdavUrl}
-                      onChange={(e) => setWebdavUrl(e.target.value)}
-                      placeholder="WebDAV 目錄位址，如 https://dav.jianguoyun.com/dav/Vyutpatti-Library/"
-                      className="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono"
-                      style={{
-                        backgroundColor: 'var(--bg-surface)',
-                        borderColor: 'var(--border-strong)',
-                        color: 'var(--text-primary)',
-                      }}
-                    />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <input
-                        type="text"
-                        value={webdavUsername}
-                        onChange={(e) => setWebdavUsername(e.target.value)}
-                        placeholder="帳號 / 註冊信箱"
-                        className="w-full rounded-lg border px-2.5 py-1.5 text-xs"
-                        style={{
-                          backgroundColor: 'var(--bg-surface)',
-                          borderColor: 'var(--border-strong)',
-                          color: 'var(--text-primary)',
-                        }}
-                      />
-                      <input
-                        type="password"
-                        value={webdavPasswordInput}
-                        onChange={(e) => setWebdavPasswordInput(e.target.value)}
-                        placeholder={
-                          settings.hasWebDavPassword
-                            ? '已保存應用密碼（留空不變更）'
-                            : '第三方應用密碼（堅果雲安全選項產生）'
-                        }
-                        className="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono"
-                        style={{
-                          backgroundColor: 'var(--bg-surface)',
-                          borderColor: 'var(--border-strong)',
-                          color: 'var(--text-primary)',
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    <button
-                      type="button"
-                      disabled={webdavBusy !== null}
-                      onClick={async () => {
-                        setWebdavBusy('test');
-                        setWebdavStatusMsg(null);
-                        try {
-                          const r = await testWebDavApi({
-                            url: webdavUrl,
-                            username: webdavUsername,
-                            password: webdavPasswordInput || undefined,
-                          });
-                          setWebdavStatusMsg({ ok: r.ok, text: r.message });
-                        } catch (err) {
-                          setWebdavStatusMsg({ ok: false, text: err instanceof Error ? err.message : '測試失敗' });
-                        } finally {
-                          setWebdavBusy(null);
-                        }
-                      }}
-                      className="px-2.5 py-1 rounded-lg text-[11px] border cursor-pointer disabled:opacity-50"
-                      style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
-                    >
-                      {webdavBusy === 'test' ? '測試中…' : '測試連線'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={webdavBusy !== null}
-                      onClick={async () => {
-                        setWebdavBusy('push');
-                        setWebdavStatusMsg(null);
-                        try {
-                          const r = await pushWebDavApi({
-                            url: webdavUrl || undefined,
-                            username: webdavUsername || undefined,
-                            password: webdavPasswordInput || undefined,
-                          });
-                          setWebdavStatusMsg({
-                            ok: true,
-                            text: `已上傳 ${r.uploadedCount} 個檔案（${formatBytes(r.totalBytes)}）至 WebDAV`,
-                          });
-                        } catch (err) {
-                          setWebdavStatusMsg({ ok: false, text: err instanceof Error ? err.message : '上傳失敗' });
-                        } finally {
-                          setWebdavBusy(null);
-                        }
-                      }}
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer disabled:opacity-50"
-                      style={{ backgroundColor: 'rgba(52, 211, 153, 0.16)', color: '#6ee7b7' }}
-                    >
-                      {webdavBusy === 'push' ? '上傳中…' : '上傳書庫至 WebDAV'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={webdavBusy !== null}
-                      onClick={async () => {
-                        setWebdavBusy('pull');
-                        setWebdavStatusMsg(null);
-                        try {
-                          const r = await pullWebDavApi({
-                            url: webdavUrl || undefined,
-                            username: webdavUsername || undefined,
-                            password: webdavPasswordInput || undefined,
-                          });
-                          setWebdavStatusMsg({
-                            ok: true,
-                            text: `已從 WebDAV 拉取 ${r.downloadedCount} 個檔案（${formatBytes(r.totalBytes)}）`,
-                          });
-                          onStorageSwitched?.();
-                        } catch (err) {
-                          setWebdavStatusMsg({ ok: false, text: err instanceof Error ? err.message : '拉取失敗' });
-                        } finally {
-                          setWebdavBusy(null);
-                        }
-                      }}
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer disabled:opacity-50"
-                      style={{ backgroundColor: 'rgba(56, 189, 248, 0.16)', color: '#7dd3fc' }}
-                    >
-                      {webdavBusy === 'pull' ? '拉取中…' : '從 WebDAV 拉取書庫'}
-                    </button>
-                  </div>
-                  {webdavStatusMsg && (
-                    <div
-                      className="text-[11px]"
-                      style={{ color: webdavStatusMsg.ok ? '#6ee7b7' : '#fca5a5' }}
-                    >
-                      {webdavStatusMsg.ok ? '✓ ' : '✗ '}
-                      {webdavStatusMsg.text}
-                    </div>
-                  )}
-
-                  {/* Optional GitHub Release Mirror for Tangut Dictionary Downloads in China */}
-                  <div className="pt-2 border-t space-y-1" style={{ borderColor: 'var(--border-subtle)' }}>
-                    <label className="block text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      中國大陸詞典包下載加速鏡像（選填，例如自建 GitHub Release 代理前綴）
-                    </label>
-                    <input
-                      type="text"
-                      value={githubMirrorUrl}
-                      onChange={(e) => setGithubMirrorUrl(e.target.value)}
-                      placeholder="留空則直連 GitHub Releases（例：https://ghfast.top/）"
-                      className="w-full rounded-lg border px-2.5 py-1.5 text-xs font-mono"
-                      style={{
-                        backgroundColor: 'var(--bg-surface)',
-                        borderColor: 'var(--border-strong)',
-                        color: 'var(--text-primary)',
-                      }}
-                    />
-                  </div>
-                </div>
+                <SettingsWebdavSection
+                  settings={settings}
+                  webdavEnabled={webdavEnabled}
+                  webdavUrl={webdavUrl}
+                  webdavUsername={webdavUsername}
+                  webdavPasswordInput={webdavPasswordInput}
+                  githubMirrorUrl={githubMirrorUrl}
+                  formatBytes={formatBytes}
+                  onWebdavEnabledChange={(v) => patchDraft({ webdavEnabled: v })}
+                  onWebdavUrlChange={(v) => patchDraft({ webdavUrl: v })}
+                  onWebdavUsernameChange={(v) => patchDraft({ webdavUsername: v })}
+                  onWebdavPasswordChange={(v) => patchDraft({ webdavPasswordInput: v })}
+                  onGithubMirrorUrlChange={(v) => patchDraft({ githubMirrorUrl: v })}
+                  onStorageSwitched={onStorageSwitched}
+                />
               </div>
             </section>
           )}

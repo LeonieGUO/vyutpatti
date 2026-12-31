@@ -1,0 +1,1 @@
+export { useParagraphHandlers } from './useParagraphHandlers';
