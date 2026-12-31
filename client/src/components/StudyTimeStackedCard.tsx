@@ -277,7 +277,7 @@ export function StudyTimeStackedCard({
     if (!activeCol) return [];
     const rows = activeCol.placed
       .slice()
-      .sort((a, b) => b.seconds - a.seconds)
+      .toSorted((a, b) => b.seconds - a.seconds)
       .slice(0, 3)
       .map((s) => ({
         key: s.key,
@@ -346,7 +346,7 @@ export function StudyTimeStackedCard({
           isBelow: topIdx < 0,
         };
       })
-      .sort((a, b) => b.periodSeconds - a.periodSeconds || b.totalSeconds - a.totalSeconds)
+      .toSorted((a, b) => b.periodSeconds - a.periodSeconds || b.totalSeconds - a.totalSeconds)
       .slice(0, compact ? 5 : 7);
   }, [summary, period, compact]);
 

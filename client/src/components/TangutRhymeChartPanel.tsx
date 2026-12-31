@@ -89,7 +89,7 @@ export function TangutRhymeChartPanel({ onSelectChar }: TangutRhymeChartPanelPro
       out.set(
         roman,
         [...row.entries()]
-          .sort((a, b) => b[1] - a[1])
+          .toSorted((a, b) => b[1] - a[1])
           .slice(0, 4)
           .map(([h]) => h),
       );
@@ -140,7 +140,7 @@ export function TangutRhymeChartPanel({ onSelectChar }: TangutRhymeChartPanelPro
       finalsMap.set(
         k,
         [...fc.entries()]
-          .sort((a, b) => b[1] - a[1])
+          .toSorted((a, b) => b[1] - a[1])
           .slice(0, 2)
           .map(([f]) => f),
       );
@@ -200,10 +200,10 @@ export function TangutRhymeChartPanel({ onSelectChar }: TangutRhymeChartPanelPro
     }
 
     const uppers = [...upperUses.entries()]
-      .sort((a, b) => b[1] - a[1] || (a[0].codePointAt(0) ?? 0) - (b[0].codePointAt(0) ?? 0))
+      .toSorted((a, b) => b[1] - a[1] || (a[0].codePointAt(0) ?? 0) - (b[0].codePointAt(0) ?? 0))
       .map(([c]) => c);
     const lowers = [...lowerUses.entries()]
-      .sort((a, b) => b[1] - a[1] || (a[0].codePointAt(0) ?? 0) - (b[0].codePointAt(0) ?? 0))
+      .toSorted((a, b) => b[1] - a[1] || (a[0].codePointAt(0) ?? 0) - (b[0].codePointAt(0) ?? 0))
       .map(([c]) => c);
 
     return { spellingGrid: grid, allUppers: uppers, allLowers: lowers };

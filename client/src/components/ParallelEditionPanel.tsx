@@ -724,7 +724,7 @@ export function ParallelEditionPanel({ onSendToGloss }: ParallelEditionPanelProp
               {detail.units.map((unit) => {
                 const shownWitnesses = [...unit.witnesses]
                   .filter((w) => visibleLangs[w.lang] !== false)
-                  .sort(
+                  .toSorted(
                     (a, b) =>
                       (LANG_ORDER.indexOf(a.lang) === -1 ? 99 : LANG_ORDER.indexOf(a.lang)) -
                       (LANG_ORDER.indexOf(b.lang) === -1 ? 99 : LANG_ORDER.indexOf(b.lang)),

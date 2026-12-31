@@ -331,7 +331,7 @@ export async function syncDwBlogs(options?: {
     byUrl.set(p.url, p);
   }
 
-  const mergedPosts = Array.from(byUrl.values()).sort((a, b) =>
+  const mergedPosts = Array.from(byUrl.values()).toSorted((a, b) =>
     b.publishedAt.localeCompare(a.publishedAt),
   );
 

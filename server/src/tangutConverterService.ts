@@ -991,7 +991,7 @@ function finalizeFontInventory(map: Map<string, FontInventoryAccumulator>): DocF
       sample: item.sample,
       locations: item.locations.size > 0 ? Array.from(item.locations) : undefined,
     }))
-    .sort((a, b) => {
+    .toSorted((a, b) => {
       // Sort converted / detected Tangut fonts first, then by charCount descending
       const aPriority = (a.convertedCount > 0 ? 4 : 0) + (a.detectedScheme ? 2 : 0) + (a.appliedScheme && a.appliedScheme !== 'ignore' ? 1 : 0);
       const bPriority = (b.convertedCount > 0 ? 4 : 0) + (b.detectedScheme ? 2 : 0) + (b.appliedScheme && b.appliedScheme !== 'ignore' ? 1 : 0);

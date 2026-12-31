@@ -159,7 +159,7 @@ export function detectAvailableFlagrainModels(repoDir = getFlagrainRepoDir()): {
       const dir = path.join(weightsDir, name);
       return fs.existsSync(path.join(dir, 'model_info.json')) || fs.existsSync(path.join(dir, 'rec.onnx'));
     })
-    .sort(compareVersionsDesc);
+    .toSorted(compareVersionsDesc);
 
   if (modelDirs.length > 0) {
     return {
@@ -173,7 +173,7 @@ export function detectAvailableFlagrainModels(repoDir = getFlagrainRepoDir()): {
   const onnxFiles = entries
     .filter((d) => d.isFile() && /^mixocr-v\d+(?:\.\d+)?\.onnx$/i.test(d.name))
     .map((d) => d.name.replace(/\.onnx$/i, ''))
-    .sort(compareVersionsDesc);
+    .toSorted(compareVersionsDesc);
   return {
     activeModel: onnxFiles[0] || '',
     activeModelDir: null,

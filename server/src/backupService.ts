@@ -190,7 +190,7 @@ export function buildLibraryBackupZip(customDataDir?: string): LibraryBackupResu
 
   const walk = (dir: string, relPrefix: string) => {
     if (!fs.existsSync(dir)) return;
-    const items = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+    const items = fs.readdirSync(dir, { withFileTypes: true }).toSorted((a, b) => a.name.localeCompare(b.name));
     for (const item of items) {
       if (item.name.startsWith('.') && item.name !== '.vyutpatti') continue;
       const fullPath = path.join(dir, item.name);

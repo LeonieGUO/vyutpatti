@@ -461,7 +461,7 @@ export function getStudyTimeSummary(referenceDateStr?: string): StudyTimeSummary
   });
 
   // Rank top 4 documents for stacked paper bars (ranked by 20-week seconds, fallback all-time)
-  const rankedDocs = [...allDocTotals.entries()].sort((a, b) => {
+  const rankedDocs = [...allDocTotals.entries()].toSorted((a, b) => {
     const wa = weekDocTotals.get(a[0]) || 0;
     const wb = weekDocTotals.get(b[0]) || 0;
     if (wb !== wa) return wb - wa;
@@ -541,7 +541,7 @@ export function getStudyTimeSummary(referenceDateStr?: string): StudyTimeSummary
     periodWeekSeconds: weekModuleTotals[key],
     sharePct: allTimeSeconds > 0 ? Math.round((allModuleTotals[key] / allTimeSeconds) * 1000) / 10 : 0,
     ...(key === 'tools' ? { belowBaseline: true } : {}),
-  })).sort((a, b) => b.periodWeekSeconds - a.periodWeekSeconds || b.totalSeconds - a.totalSeconds);
+  })).toSorted((a, b) => b.periodWeekSeconds - a.periodWeekSeconds || b.totalSeconds - a.totalSeconds);
 
   const allDocTotalSum = [...allDocTotals.values()].reduce((a, b) => a + b, 0);
   const documents: StudyDocSummaryRow[] = rankedDocs.slice(0, 25).map(([docId, total]) => ({

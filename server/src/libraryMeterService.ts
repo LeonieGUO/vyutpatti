@@ -86,7 +86,7 @@ function normalizeSegments(
 ): { total: number; segments: LibraryMeterSegment[] } {
   const sorted = raw
     .map((item) => ({ ...item, value: Math.max(0, Math.round(item.value)) }))
-    .sort((a, b) => b.value - a.value);
+    .toSorted((a, b) => b.value - a.value);
   const total = sorted.reduce((acc, s) => acc + s.value, 0);
   const segments: LibraryMeterSegment[] = sorted.map((s) => ({
     ...s,

@@ -140,10 +140,10 @@ export function finalizeBaseAccumulator(acc: BaseProvenanceAcc): {
   topSources: Array<{ label: string; count: number }>;
   totalLocalHits: number;
 } {
-  const provenance = acc.provenance.sort((a, b) => rankProvenance(b) - rankProvenance(a)).slice(0, 8);
-  const privateExamples = acc.examples.sort((a, b) => rankExample(b) - rankExample(a)).slice(0, 3);
+  const provenance = acc.provenance.toSorted((a, b) => rankProvenance(b) - rankProvenance(a)).slice(0, 8);
+  const privateExamples = acc.examples.toSorted((a, b) => rankExample(b) - rankExample(a)).slice(0, 3);
   const topSources = Array.from(acc.sourceCounts.entries())
-    .sort((a, b) => b[1] - a[1])
+    .toSorted((a, b) => b[1] - a[1])
     .slice(0, 4)
     .map(([label, count]) => ({ label, count }));
   const totalLocalHits =

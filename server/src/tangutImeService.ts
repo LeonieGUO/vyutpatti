@@ -526,7 +526,7 @@ function getCharacterIndex(): BuiltIndex {
 
   const radicals: TangutRadicalInfo[] = Array.from(radMap.entries())
     .map(([glyph, info]) => ({ glyph, count: info.count, positions: info.positions }))
-    .sort((a, b) => b.count - a.count);
+    .toSorted((a, b) => b.count - a.count);
 
   cachedIndex = {
     signature: sig,
@@ -653,7 +653,7 @@ export function queryTangutIme(params: {
       }
 
       if (bestByChar.size > 0) {
-        const hits = Array.from(bestByChar.entries()).sort(([chA, codeA], [chB, codeB]) => {
+        const hits = Array.from(bestByChar.entries()).toSorted(([chA, codeA], [chB, codeB]) => {
           const rDiff = rankCode(codeA) - rankCode(codeB);
           if (rDiff !== 0) return rDiff;
           const fA = idx.profilesByChar.get(chA)?.exampleCount || 0;
@@ -684,7 +684,7 @@ export function queryTangutIme(params: {
         }
         if (nearByChar.size > 0) {
           nearMatch = true;
-          const hits = Array.from(nearByChar.entries()).sort(([chA, codeA], [chB, codeB]) => {
+          const hits = Array.from(nearByChar.entries()).toSorted(([chA, codeA], [chB, codeB]) => {
             if (codeA.length !== codeB.length) return codeA.length - codeB.length;
             const fA = idx.profilesByChar.get(chA)?.exampleCount || 0;
             const fB = idx.profilesByChar.get(chB)?.exampleCount || 0;
@@ -805,7 +805,7 @@ export function listTangutRadicals(params?: {
   if (pos && pos !== 'all') {
     list = list
       .filter((r) => (r.positions[pos] || 0) > 0)
-      .sort((a, b) => (b.positions[pos] || 0) - (a.positions[pos] || 0));
+      .toSorted((a, b) => (b.positions[pos] || 0) - (a.positions[pos] || 0));
   }
 
   return {

@@ -160,12 +160,12 @@ export function AncientBookCorpusPanel({ query = '' }: AncientBookCorpusPanelPro
             s.num || '',
             s.ex,
             s.ft,
-            ...(s.tokens || []).flatMap((t) => [t.gla, t.glb, t.glc]),
+            ...(s.tokens || []).flatMap((tok) => [tok.gla, tok.glb, tok.glc]),
           ]),
         ]
           .join(' ')
           .toLowerCase();
-        return terms.every((t) => blob.includes(t));
+        return terms.every((term) => blob.includes(term));
       });
     }
     return list;

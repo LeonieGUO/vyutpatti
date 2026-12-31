@@ -84,18 +84,18 @@ export function NotesHubView({
     if (!data) return [];
     const counts = new Map<string, number>();
     for (const sn of data.standaloneNotes) {
-      for (const t of sn.tags) counts.set(t, (counts.get(t) || 0) + 1);
+      for (const tag of sn.tags) counts.set(tag, (counts.get(tag) || 0) + 1);
     }
     for (const pn of data.paragraphNotes) {
-      for (const t of pn.tags) counts.set(t, (counts.get(t) || 0) + 1);
+      for (const tag of pn.tags) counts.set(tag, (counts.get(tag) || 0) + 1);
     }
-    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+    return Array.from(counts.entries()).toSorted((a, b) => b[1] - a[1]);
   }, [data]);
 
   const parseTags = (raw: string) =>
     raw
       .split(/[,，\s#]+/)
-      .map((t) => t.trim())
+      .map((tag) => tag.trim())
       .filter(Boolean);
 
   const handleSaveStandalone = async () => {
@@ -190,7 +190,7 @@ export function NotesHubView({
         return (
           n.title.toLowerCase().includes(qLower) ||
           n.content.toLowerCase().includes(qLower) ||
-          n.tags.some((t) => t.toLowerCase().includes(qLower))
+          n.tags.some((tag) => tag.toLowerCase().includes(qLower))
         );
       }
       return true;
@@ -211,7 +211,7 @@ export function NotesHubView({
           p.userNote.toLowerCase().includes(qLower) ||
           p.source.toLowerCase().includes(qLower) ||
           p.translation.toLowerCase().includes(qLower) ||
-          p.tags.some((t) => t.toLowerCase().includes(qLower))
+          p.tags.some((tag) => tag.toLowerCase().includes(qLower))
         );
       }
       return true;
@@ -518,13 +518,13 @@ export function NotesHubView({
                     >
                       獨立研讀筆記
                     </span>
-                    {note.tags.map((t) => (
+                    {note.tags.map((tag) => (
                       <span
-                        key={t}
+                        key={tag}
                         className="px-2 py-0.5 rounded-full text-[10px]"
                         style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--accent)' }}
                       >
-                        #{t}
+                        #{tag}
                       </span>
                     ))}
                     <span className="font-mono text-[10px]" style={{ color: 'var(--text-muted)' }}>
@@ -619,13 +619,13 @@ export function NotesHubView({
                           Gemini {item.geminiReplyCount} 則
                         </span>
                       )}
-                      {item.tags.map((t) => (
+                      {item.tags.map((tag) => (
                         <span
-                          key={t}
+                          key={tag}
                           className="px-2 py-0.5 rounded-full text-[10px]"
                           style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
                         >
-                          #{t}
+                          #{tag}
                         </span>
                       ))}
                     </div>

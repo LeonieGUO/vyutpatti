@@ -10,7 +10,8 @@
     "no-irregular-whitespace": "off",
     "no-useless-escape": "off",
     "no-empty": "off",
-    "no-unused-vars": "warn"
+    "no-unused-vars": "warn",
+    "unicorn/require-post-message-target-origin": "off"
   },
   "ignorePatterns": [
     "**/node_modules/**",

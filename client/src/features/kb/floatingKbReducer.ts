@@ -61,9 +61,10 @@ export function buildInitialFloatingKbState(
   prefs: SavedPrefs,
   defaultModel: string,
   useCloudStore: boolean,
+  initialOpen = false,
 ): FloatingKbState {
   return {
-    open: false,
+    open: initialOpen,
     expanded: false,
     tab: 'chat',
     pipWindow: null,

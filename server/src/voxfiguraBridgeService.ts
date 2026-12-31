@@ -552,7 +552,7 @@ export async function synthesizeWithVoxFigura(
     };
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {
-      throw new Error('VoxFigura 本機引擎合成逾時（30 秒），已建議回退 CHIMERA WASM。');
+      throw new Error('VoxFigura 本機引擎合成逾時（30 秒），已建議回退 CHIMERA WASM。', { cause: err });
     }
     throw err;
   } finally {

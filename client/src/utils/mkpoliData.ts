@@ -816,7 +816,7 @@ export function rankEveryFace(
     });
   }
   return [...agg.values()]
-    .sort((a, b) => b.rrf - a.rrf || a.bestRank - b.bestRank || a.hit.score - b.hit.score)
+    .toSorted((a, b) => b.rrf - a.rrf || a.bestRank - b.bestRank || a.hit.score - b.hit.score)
     .slice(0, limit)
     .map((e) => e.hit);
 }

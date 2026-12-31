@@ -9,14 +9,17 @@ import {
   type CorpusInterpretation,
   CorpusVerificationStatus,
   GlossCacheEntry,
-  InterpretationStance,
   ParallelWitness,
 } from './corpusTypes.js';
 import {
-  buildYueJiNormalizedMarkdown,
-  HIGH_AMBIGUITY_YUEJI_PARTICLES,
-  LEGACY_TO_YUEJI_TAG_MAP,
-} from './corpusYueJiNormalizer.js';
+  executeMorphemeConcordanceQuery,
+  type MorphemeConcordanceItem,
+} from './corpusConcordanceQuery.js';
+import {
+  executeActiveReviewQueueQuery,
+  type ActiveReviewQueueItem,
+  type ActiveReviewQueueResult,
+} from './corpusReviewQueueQuery.js';
 
 const require = createRequire(import.meta.url);
 
@@ -953,7 +956,7 @@ export function extractVerifiedTermOverridesFromStore(
           resolveCorpusStatusInternal(e) === 'verified' &&
           (e.lang || e.detectedScript || 'tangut').toLowerCase() === cleanLang,
       )
-      .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+      .toSorted((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 
     for (const entry of verified) {
       if (matched.size >= maxItems) break;
@@ -972,7 +975,7 @@ export function extractVerifiedTermOverridesFromStore(
     }
   }
 
-  return Array.from(matched.values()).sort(
+  return Array.from(matched.values()).toSorted(
     (a, b) => Array.from(b.form).length - Array.from(a.form).length,
   );
 }
@@ -1254,514 +1257,39 @@ export function queryCorpusFromStore(
     statusCounts,
     sources: Array.from(sourceCountMap.entries())
       .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count),
+      .toSorted((a, b) => b.count - a.count),
     entries: filtered.slice(offset, offset + limit),
     storageEngine: 'memory-index',
   };
 }
 
-export interface MorphemeConcordanceItem {
-  headword: string;
-  totalOccurrences: number;
-  verifiedOccurrences: number;
-  sourceCount: number;
-  readings: Array<{ glb: string; count: number }>;
-  glossDistribution: Array<{ glc: string; count: number }>;
-  sources: Array<{ name: string; count: number }>;
-  apparatusNotes: Array<{
-    entryKey: string;
-    sourceDoc: string;
-    scholar: string;
-    citation?: string;
-    stance: InterpretationStance;
-    reading?: string;
-    commentary: string;
-  }>;
-  examples: Array<{
-    entryKey: string;
-    sourceDoc: string;
-    status: CorpusVerificationStatus;
-    ex: string;
-    ft: string;
-    glb: string;
-    glc: string;
-  }>;
-}
+export type { ActiveReviewQueueItem, ActiveReviewQueueResult, MorphemeConcordanceItem };
 
-/**
- * Cross-monograph Morpheme Concordance Index (Nathan Hill-style philological dictionary).
- * Aggregates ONLY trusted (`verified` & `imported`) tokens so unverified AI drafts never pollute lexicon entries.
- */
 export function queryMorphemeConcordanceFromStore(
   jsonPath: string,
-  params?: {
-    lang?: string;
-    query?: string;
-    minCount?: number;
-    divergentOnly?: boolean;
-    limit?: number;
-    offset?: number;
-  },
-): {
-  totalHeadwords: number;
-  filteredHeadwords: number;
-  totalTokensIndexed: number;
-  items: MorphemeConcordanceItem[];
-  storageEngine: 'sqlite-fts5' | 'memory-index';
-} {
-  const langFilter = (params?.lang || 'tangut').trim().toLowerCase();
-  const q = (params?.query || '').trim().toLowerCase();
-  const minCount = Math.max(1, Number(params?.minCount) || 1);
-  const divergentOnly = Boolean(params?.divergentOnly);
-  const offset = Math.max(0, Number(params?.offset) || 0);
-  const limit = Math.min(100, Math.max(1, Number(params?.limit) || 30));
-
-  interface Acc {
-    headword: string;
-    totalOccurrences: number;
-    verifiedOccurrences: number;
-    readings: Map<string, number>;
-    glosses: Map<string, number>;
-    sources: Map<string, number>;
-    examples: MorphemeConcordanceItem['examples'];
-    seenExampleKeys: Set<string>;
-  }
-
-  const accMap = new Map<string, Acc>();
-  const apparatusByForm: Array<{
-    entryKey: string;
-    sourceDoc: string;
-    targetForm: string;
-    scholar: string;
-    citation?: string;
-    stance: InterpretationStance;
-    reading?: string;
-    commentary: string;
-  }> = [];
-  let totalTokensIndexed = 0;
-  let storageEngine: 'sqlite-fts5' | 'memory-index' = 'memory-index';
-
-  const pushToken = (t: {
-    entryKey: string;
-    sourceDoc: string;
-    statusRank: number;
-    glaNorm: string;
-    glb: string;
-    glc: string;
-    exText: string;
-    ftText: string;
-  }) => {
-    totalTokensIndexed += 1;
-    let acc = accMap.get(t.glaNorm);
-    if (!acc) {
-      acc = {
-        headword: t.glaNorm,
-        totalOccurrences: 0,
-        verifiedOccurrences: 0,
-        readings: new Map(),
-        glosses: new Map(),
-        sources: new Map(),
-        examples: [],
-        seenExampleKeys: new Set(),
-      };
-      accMap.set(t.glaNorm, acc);
-    }
-    acc.totalOccurrences += 1;
-    if (t.statusRank === 0) acc.verifiedOccurrences += 1;
-    if (t.glb && t.glb !== '—') {
-      acc.readings.set(t.glb, (acc.readings.get(t.glb) || 0) + 1);
-    }
-    if (t.glc && t.glc !== '—') {
-      acc.glosses.set(t.glc, (acc.glosses.get(t.glc) || 0) + 1);
-    }
-    acc.sources.set(t.sourceDoc, (acc.sources.get(t.sourceDoc) || 0) + 1);
-    if (acc.examples.length < 6 && !acc.seenExampleKeys.has(t.entryKey)) {
-      acc.seenExampleKeys.add(t.entryKey);
-      acc.examples.push({
-        entryKey: t.entryKey,
-        sourceDoc: t.sourceDoc,
-        status: t.statusRank === 0 ? 'verified' : 'imported',
-        ex: t.exText,
-        ft: t.ftText,
-        glb: t.glb,
-        glc: t.glc,
-      });
-    }
-  };
-
-  const sq = ensureSqliteHandle(jsonPath);
-  if (sq) {
-    storageEngine = 'sqlite-fts5';
-    const langClause = langFilter && langFilter !== 'all' ? 'WHERE INSTR(lang, ?) > 0' : '';
-    const langArgs = langFilter && langFilter !== 'all' ? [langFilter] : [];
-    const tokenRows = sq.db
-      .prepare(
-        `SELECT entry_key, source_doc, status_rank, gla_norm, glb, glc, ex_text, ft_text
-         FROM corpus_tokens ${langClause}
-         ORDER BY status_rank ASC, updated_at DESC`,
-      )
-      .all(...langArgs);
-    for (const r of tokenRows) {
-      pushToken({
-        entryKey: String(r.entry_key),
-        sourceDoc: String(r.source_doc || '未知文獻'),
-        statusRank: Number(r.status_rank),
-        glaNorm: String(r.gla_norm),
-        glb: String(r.glb || ''),
-        glc: String(r.glc || ''),
-        exText: String(r.ex_text || ''),
-        ftText: String(r.ft_text || ''),
-      });
-    }
-    const interpRows = sq.db
-      .prepare(
-        `SELECT key, source_doc, interpretations_json
-         FROM corpus_entries
-         WHERE interpretation_count > 0 ${langFilter && langFilter !== 'all' ? 'AND INSTR(lang, ?) > 0' : ''}`,
-      )
-      .all(...langArgs);
-    for (const r of interpRows) {
-      try {
-        const list = JSON.parse(String(r.interpretations_json || '[]')) as CorpusInterpretation[];
-        for (const item of list) {
-          if (item.targetForm?.trim()) {
-            apparatusByForm.push({
-              entryKey: String(r.key),
-              sourceDoc: String(r.source_doc || ''),
-              targetForm: item.targetForm.trim(),
-              scholar: item.scholar,
-              citation: item.citation,
-              stance: item.stance,
-              reading: item.reading,
-              commentary: item.commentary,
-            });
-          }
-        }
-      } catch {
-        // ignore
-      }
-    }
-  } else {
-    const mem = ensureMemoryHandle(jsonPath);
-    for (const e of Object.values(mem.map)) {
-      const st = resolveCorpusStatusInternal(e);
-      if (st === 'draft') continue;
-      const lang = (e.lang || e.detectedScript || 'tangut').toLowerCase();
-      if (langFilter && langFilter !== 'all' && !lang.includes(langFilter)) continue;
-      const src = (e.sourceDoc || '未知文獻').trim();
-      for (const s of e.sentences || []) {
-        for (const tok of s.tokens || []) {
-          const form = tok.gla?.replace(/[།༎।॥,.;:，。；：]+$/g, '').trim();
-          if (!form || form.length < 2 || !tok.glc || tok.glc === '—') continue;
-          pushToken({
-            entryKey: e.key,
-            sourceDoc: src,
-            statusRank: st === 'verified' ? 0 : 1,
-            glaNorm: form,
-            glb: String(tok.glb || '').trim(),
-            glc: tok.glc.trim(),
-            exText: String(s.ex || ''),
-            ftText: String(s.ft || ''),
-          });
-        }
-      }
-      for (const item of e.interpretations || []) {
-        if (item.targetForm?.trim()) {
-          apparatusByForm.push({
-            entryKey: e.key,
-            sourceDoc: src,
-            targetForm: item.targetForm.trim(),
-            scholar: item.scholar,
-            citation: item.citation,
-            stance: item.stance,
-            reading: item.reading,
-            commentary: item.commentary,
-          });
-        }
-      }
-    }
-  }
-
-  const allItems: MorphemeConcordanceItem[] = Array.from(accMap.values()).map((acc) => {
-    const notes = apparatusByForm
-      .filter(
-        (a) =>
-          a.targetForm === acc.headword ||
-          a.targetForm.includes(acc.headword) ||
-          acc.headword.includes(a.targetForm),
-      )
-      .map(({ targetForm: _tf, ...rest }) => rest);
-    return {
-      headword: acc.headword,
-      totalOccurrences: acc.totalOccurrences,
-      verifiedOccurrences: acc.verifiedOccurrences,
-      sourceCount: acc.sources.size,
-      readings: Array.from(acc.readings.entries())
-        .map(([glb, count]) => ({ glb, count }))
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 6),
-      glossDistribution: Array.from(acc.glosses.entries())
-        .map(([glc, count]) => ({ glc, count }))
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 12),
-      sources: Array.from(acc.sources.entries())
-        .map(([name, count]) => ({ name, count }))
-        .sort((a, b) => b.count - a.count),
-      apparatusNotes: notes,
-      examples: acc.examples,
-    };
-  });
-
-  let filtered = allItems.filter((it) => it.totalOccurrences >= minCount);
-  if (divergentOnly) {
-    // Highlight morphemes with competing glosses across >= 2 sources or carrying scholarly apparatus
-    filtered = filtered.filter(
-      (it) =>
-        it.apparatusNotes.length > 0 ||
-        (it.sourceCount >= 2 && it.glossDistribution.length >= 2),
-    );
-  }
-  if (q) {
-    const terms = q.split(/\s+/).filter(Boolean);
-    filtered = filtered.filter((it) => {
-      const hay = [
-        it.headword,
-        ...it.readings.map((r) => r.glb),
-        ...it.glossDistribution.map((g) => g.glc),
-        ...it.sources.map((s) => s.name),
-        ...it.apparatusNotes.map((n) => `${n.scholar} ${n.reading || ''} ${n.commentary}`),
-      ]
-        .join(' ')
-        .toLowerCase();
-      return terms.every((t) => hay.includes(t));
-    });
-  }
-
-  filtered.sort((a, b) => {
-    // Exact headword match floats to the top when searching
-    if (q) {
-      const aExact = a.headword.toLowerCase() === q ? 1 : 0;
-      const bExact = b.headword.toLowerCase() === q ? 1 : 0;
-      if (aExact !== bExact) return bExact - aExact;
-    }
-    if (b.apparatusNotes.length !== a.apparatusNotes.length && divergentOnly) {
-      return b.apparatusNotes.length - a.apparatusNotes.length;
-    }
-    return b.totalOccurrences - a.totalOccurrences;
-  });
-
-  return {
-    totalHeadwords: allItems.length,
-    filteredHeadwords: filtered.length,
-    totalTokensIndexed,
-    items: filtered.slice(offset, offset + limit),
-    storageEngine,
-  };
-}
-
-export interface ActiveReviewQueueItem {
-  entry: GlossCacheEntry;
-  priorityScore: number;
-  reasons: string[];
-  ambiguousParticles: string[];
-  legacyTags: string[];
-  hasGluedAffix: boolean;
-  hasUncertainToken: boolean;
-  yuejiNormalizedMarkdown: string;
-  changedByYuejiNorm: boolean;
-}
-
-export interface ActiveReviewQueueResult {
-  standard: string;
-  verifiedCount: number;
-  importedCount: number;
-  draftCount: number;
-  nextMilestone: number;
-  totalCandidates: number;
-  items: ActiveReviewQueueItem[];
-  storageEngine: 'sqlite-fts5' | 'memory-index';
+  params?: Parameters<typeof executeMorphemeConcordanceQuery>[1],
+) {
+  return executeMorphemeConcordanceQuery(
+    {
+      getSqliteDb: () => ensureSqliteHandle(jsonPath)?.db ?? null,
+      getMemoryMap: () => ensureMemoryHandle(jsonPath).map,
+      resolveStatus: resolveCorpusStatusInternal,
+    },
+    params,
+  );
 }
 
 export function queryActiveReviewQueueFromStore(
   jsonPath: string,
-  params?: {
-    scope?: 'imported' | 'draft' | 'all';
-    focus?: 'all' | 'ambiguous_particles' | 'non_yueji_tags' | 'glued_affixes' | 'uncertain';
-    source?: string;
-    limit?: number;
-  },
+  params?: Parameters<typeof executeActiveReviewQueueQuery>[1],
 ): ActiveReviewQueueResult {
-  const scope = params?.scope || 'imported';
-  const focus = params?.focus || 'all';
-  const sourceFilter = (params?.source || 'all').trim();
-  const limit = Math.max(1, Math.min(params?.limit || 25, 100));
-
-  const handle = ensureSqliteHandle(jsonPath);
-  let allEntries: GlossCacheEntry[];
-  let storageEngine: 'sqlite-fts5' | 'memory-index' = 'memory-index';
-  let verifiedCount = 0;
-  let importedCount = 0;
-  let draftCount = 0;
-
-  if (handle) {
-    storageEngine = 'sqlite-fts5';
-    const counts = handle.db
-      .prepare(`SELECT status, COUNT(*) as c FROM corpus_entries WHERE lang = 'tangut' GROUP BY status`)
-      .all();
-    for (const r of counts) {
-      if (r.status === 'verified') verifiedCount = Number(r.c || 0);
-      else if (r.status === 'imported') importedCount = Number(r.c || 0);
-      else if (r.status === 'draft') draftCount = Number(r.c || 0);
-    }
-
-    const where: string[] = [`lang = 'tangut'`];
-    const binds: unknown[] = [];
-    if (scope === 'imported') where.push(`status = 'imported'`);
-    else if (scope === 'draft') where.push(`status = 'draft'`);
-    else where.push(`status IN ('imported', 'draft')`);
-
-    if (sourceFilter && sourceFilter !== 'all') {
-      where.push(`source_doc = ?`);
-      binds.push(sourceFilter);
-    }
-
-    // Cap scan window for draft scope (22k rows) so response remains sub-80ms on Cloud Run
-    const scanLimit = scope === 'draft' ? 2500 : 4500;
-    const rows = handle.db
-      .prepare(
-        `SELECT * FROM corpus_entries WHERE ${where.join(' AND ')} ORDER BY CASE status WHEN 'imported' THEN 0 ELSE 1 END, sentence_count DESC LIMIT ?`,
-      )
-      .all(...binds, scanLimit);
-    allEntries = rows.map(rowToEntry);
-  } else {
-    const raw = Object.values(loadRawJsonMap(jsonPath)).filter((e) => (e.lang || 'tangut') === 'tangut');
-    for (const e of raw) {
-      const st = resolveCorpusStatusInternal(e);
-      if (st === 'verified') verifiedCount += 1;
-      else if (st === 'imported') importedCount += 1;
-      else draftCount += 1;
-    }
-    allEntries = raw
-      .filter((e) => {
-        const st = resolveCorpusStatusInternal(e);
-        if (st === 'verified') return false;
-        if (scope === 'imported' && st !== 'imported') return false;
-        if (scope === 'draft' && st !== 'draft') return false;
-        if (sourceFilter && sourceFilter !== 'all' && (e.sourceDoc || '') !== sourceFilter) return false;
-        return true;
-      })
-      .slice(0, 3500);
-  }
-
-  const scored: ActiveReviewQueueItem[] = [];
-
-  for (const entry of allEntries) {
-    const sents = entry.sentences || [];
-    if (!sents.length) continue;
-
-    const ambigSet = new Set<string>();
-    const legacySet = new Set<string>();
-    let hasGluedAffix = false;
-    let hasUncertainToken = false;
-    let totalTokens = 0;
-    let hasFt = false;
-
-    for (const s of sents) {
-      if ((s.ft || '').trim().length >= 4) hasFt = true;
-      const toks = s.tokens || [];
-      totalTokens += toks.length;
-      for (const tok of toks) {
-        const gla = String(tok.gla || '').trim();
-        const glc = String(tok.glc || '').trim();
-        const tangutChars = Array.from(gla).filter((ch) => {
-          const cp = ch.codePointAt(0) || 0;
-          return (cp >= 0x17000 && cp <= 0x18aff) || (cp >= 0x18d00 && cp <= 0x18d7f);
-        });
-        if (tangutChars.length === 0) continue;
-        const tStr = tangutChars.join('');
-
-        if (HIGH_AMBIGUITY_YUEJI_PARTICLES[tStr]) {
-          ambigSet.add(`${tStr} (${HIGH_AMBIGUITY_YUEJI_PARTICLES[tStr]})`);
-        }
-        if (tangutChars.length >= 2 && /[=\-]/.test(glc)) {
-          hasGluedAffix = true;
-        }
-        const bare = glc.replace(/^\[|\]$/g, '').replace(/^-+|-+$/g, '').toUpperCase();
-        if (LEGACY_TO_YUEJI_TAG_MAP[bare]) {
-          legacySet.add(`${bare}→${LEGACY_TO_YUEJI_TAG_MAP[bare]}`);
-        }
-        if (glc === '?' || glc === '△' || /\[[AB]$/.test(glc) || /\[\?\]/.test(gla)) {
-          hasUncertainToken = true;
-        }
-      }
-    }
-
-    if (totalTokens < 3) continue;
-
-    if (focus === 'ambiguous_particles' && ambigSet.size === 0) continue;
-    if (focus === 'non_yueji_tags' && legacySet.size === 0) continue;
-    if (focus === 'glued_affixes' && !hasGluedAffix) continue;
-    if (focus === 'uncertain' && !hasUncertainToken) continue;
-
-    let score = 0;
-    const reasons: string[] = [];
-
-    if (ambigSet.size > 0) {
-      score += Math.min(36, ambigSet.size * 12);
-      reasons.push(`高歧義虛詞 ${ambigSet.size} 個`);
-    }
-    if (legacySet.size > 0) {
-      score += Math.min(28, 16 + legacySet.size * 4);
-      reasons.push(`含待統一舊標籤（${Array.from(legacySet).slice(0, 2).join('、')}）`);
-    }
-    if (hasGluedAffix) {
-      score += 18;
-      reasons.push('含黏連詞綴（待依統一標準切分）');
-    }
-    if (hasUncertainToken) {
-      score += 20;
-      reasons.push('含待核查標記（?/△/殘括號）');
-    }
-    if (totalTokens >= 4 && totalTokens <= 18 && hasFt) {
-      score += 10;
-      reasons.push('黃金長度＋完整譯文');
-    }
-    if ((entry.sourceDoc || '').includes('Yue Ji') || (entry.sourceDoc || '').includes('姬越')) {
-      score += 8;
-      reasons.push('基準語法教材例句');
-    }
-
-    if (score < 12) continue;
-
-    const { markdown: yuejiNormalizedMarkdown, changed: changedByYuejiNorm } =
-      buildYueJiNormalizedMarkdown(entry);
-
-    scored.push({
-      entry,
-      priorityScore: Math.min(100, score),
-      reasons,
-      ambiguousParticles: Array.from(ambigSet).slice(0, 6),
-      legacyTags: Array.from(legacySet).slice(0, 5),
-      hasGluedAffix,
-      hasUncertainToken,
-      yuejiNormalizedMarkdown,
-      changedByYuejiNorm,
-    });
-  }
-
-  scored.sort((a, b) => b.priorityScore - a.priorityScore);
-
-  const milestones = [250, 500, 1000, 2000, 5000];
-  const nextMilestone = milestones.find((m) => m > verifiedCount) || verifiedCount + 500;
-
-  return {
-    standard: 'Unified Leipzig + GX2024.11',
-    verifiedCount,
-    importedCount,
-    draftCount,
-    nextMilestone,
-    totalCandidates: scored.length,
-    items: scored.slice(0, limit),
-    storageEngine,
-  };
+  return executeActiveReviewQueueQuery(
+    {
+      getSqliteDb: () => ensureSqliteHandle(jsonPath)?.db ?? null,
+      loadRawJsonMap: () => loadRawJsonMap(jsonPath),
+      rowToEntry,
+      resolveStatus: resolveCorpusStatusInternal,
+    },
+    params,
+  );
 }

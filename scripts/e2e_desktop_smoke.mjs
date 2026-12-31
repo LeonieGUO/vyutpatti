@@ -138,12 +138,15 @@ async function main() {
         requestUrlById.set(params.requestId, params.request.url);
       }
     });
+    const loadedAssetUrls = [];
     cdp.on('Network.responseReceived', (params) => {
       const url = params.response && params.response.url ? params.response.url : '';
       const status = params.response ? params.response.status : 0;
-      // Ignore expected 404 only if unrelated external; all local SPA + API calls should succeed
-      if (url.startsWith(baseUrl) && status >= 400) {
-        failedRequests.push(`HTTP ${status} ${url}`);
+      if (url.startsWith(baseUrl)) {
+        loadedAssetUrls.push(url);
+        if (status >= 400) {
+          failedRequests.push(`HTTP ${status} ${url}`);
+        }
       }
     });
     cdp.on('Network.loadingFailed', (params) => {
@@ -153,7 +156,17 @@ async function main() {
       }
     });
 
-    // 1. Open built React SPA served by Express
+    const clickNavButton = async (regexSrc) =>
+      cdp.evaluate(`(() => {
+        const re = new RegExp(${JSON.stringify(regexSrc)});
+        const btns = Array.from(document.querySelectorAll('button'));
+        const target = btns.find((b) => re.test(((b.getAttribute('title') || '') + ' ' + (b.textContent || '')).trim()));
+        if (!target) return false;
+        target.click();
+        return true;
+      })()`);
+
+    // 1. Open built React SPA served by Express + verify Reader/Markdown chunks stay lazy on Home Portal
     await cdp.send('Page.navigate', { url: `${baseUrl}/` });
     await waitForCondition(
       cdp,
@@ -165,16 +178,36 @@ async function main() {
           && document.querySelectorAll('button').length >= 6;
       })()`,
     );
-    console.log(`✔ [1/4] Desktop React SPA hydrated cleanly from Express (${baseUrl})`);
+    const eagerMarkdownLoaded = loadedAssetUrls.some((u) => /vendor-markdown|ParagraphCard|Sidebar-/i.test(u));
+    if (eagerMarkdownLoaded) {
+      throw new Error(`Expected Reader/Markdown chunks to stay lazy on Home Portal, but loaded: ${loadedAssetUrls.join(', ')}`);
+    }
+    console.log(`✔ [1/8] Desktop React SPA hydrated cleanly from Express (${baseUrl}; Reader & Markdown strictly lazy)`);
 
-    // 2. Navigate to Tangut Lexicon & verify Buddhist Lexicon + Verbinator live UI
-    const clickedLex = await cdp.evaluate(`(() => {
-      const btns = Array.from(document.querySelectorAll('button'));
-      const target = btns.find((b) => /西夏語字詞檢索|Tangut Lexicon|西夏辭書/.test(b.textContent || ''));
-      if (!target) return false;
-      target.click();
-      return true;
-    })()`);
+    // 2. Bilingual Reader workflow: enter Reader, verify lazy Sidebar + ParagraphCard render seeded paper
+    const clickedReader = await clickNavButton('文本閱讀器|Bilingual Academic Reader');
+    if (!clickedReader) throw new Error('Could not find Reader navigation button on Home Portal.');
+    await waitForCondition(
+      cdp,
+      'Lazy Reader workspace + bilingual paragraphs rendering',
+      `(() => document.querySelectorAll('article[data-para-id]').length >= 2)()`,
+    );
+    console.log('✔ [2/8] Bilingual Reader lazy chunks hydrated and rendered seeded academic paragraphs');
+
+    // Return Home for clean portal navigation checks
+    const backHome = await clickNavButton('回到 Vyutpatti 首頁|Return to Vyutpatti Home');
+    if (!backHome) throw new Error('Could not find Home button in top navigation.');
+    await waitForCondition(
+      cdp,
+      'Return to Home Portal',
+      `(() => {
+        const txt = document.body?.textContent || '';
+        return txt.includes('西夏語字詞檢索') || txt.includes('Tangut Lexicon');
+      })()`,
+    );
+
+    // 3. Navigate to Tangut Lexicon & verify Buddhist Lexicon + Verbinator live UI
+    const clickedLex = await clickNavButton('西夏語字詞檢索|Tangut Lexicon');
     if (!clickedLex) throw new Error('Could not find Tangut Lexicon navigation button in React SPA.');
     await waitForCondition(
       cdp,
@@ -184,16 +217,55 @@ async function main() {
         return (txt.includes('佛教詞彙') || txt.includes('Buddhist')) && txt.includes('Verbinator');
       })()`,
     );
-    console.log('✔ [2/4] Tangut Lexicon lazy chunk & Buddhist/Verbinator tabs mounted cleanly');
+    console.log('✔ [3/8] Tangut Lexicon lazy chunk & Buddhist/Verbinator tabs mounted cleanly');
 
-    // 3. Open Settings modal & verify accessible role="dialog" aria-modal="true"
-    const openedSettings = await cdp.evaluate(`(() => {
-      const btns = Array.from(document.querySelectorAll('button'));
-      const target = btns.find((b) => /設定|Settings/.test((b.getAttribute('title') || '') + ' ' + (b.textContent || '')));
-      if (!target) return false;
-      target.click();
-      return true;
-    })()`);
+    // 4. Navigate to Tangut Corpus & verify corpus workspace mounts cleanly
+    await clickNavButton('回到 Vyutpatti 首頁|Return to Vyutpatti Home');
+    await waitForCondition(cdp, 'Home Portal before Corpus', `Boolean((document.body?.textContent || '').includes('西夏語語料庫') || (document.body?.textContent || '').includes('Tangut Corpus'))`);
+    const clickedCorpus = await clickNavButton('西夏語語料庫|Tangut Corpus');
+    if (!clickedCorpus) throw new Error('Could not find Tangut Corpus navigation button.');
+    await waitForCondition(
+      cdp,
+      'Tangut Corpus view mounting',
+      `(() => {
+        const txt = document.body?.textContent || '';
+        return txt.includes('審定') || txt.includes('古籍') || txt.includes('Corpus');
+      })()`,
+    );
+    console.log('✔ [4/8] Tangut Corpus lazy chunk mounted cleanly');
+
+    // 5. Navigate to Manuscript Collation & verify catalog directory + split service mounts cleanly
+    await clickNavButton('回到 Vyutpatti 首頁|Return to Vyutpatti Home');
+    await waitForCondition(cdp, 'Home Portal before Collation', `Boolean((document.body?.textContent || '').includes('圖版對校') || (document.body?.textContent || '').includes('Plate Collation'))`);
+    const clickedCollation = await clickNavButton('圖版對校|Plate Collation');
+    if (!clickedCollation) throw new Error('Could not find Manuscript Collation navigation button.');
+    await waitForCondition(
+      cdp,
+      'Manuscript Collation view mounting',
+      `(() => {
+        const txt = document.body?.textContent || '';
+        return txt.includes('圖版') || txt.includes('寫本') || txt.includes('Collation');
+      })()`,
+    );
+    console.log('✔ [5/8] Manuscript Collation lazy chunk & catalog directory mounted cleanly');
+
+    // 6. Navigate to Tangut IME & verify IME view mounts cleanly
+    await clickNavButton('回到 Vyutpatti 首頁|Return to Vyutpatti Home');
+    await waitForCondition(cdp, 'Home Portal before IME', `Boolean((document.body?.textContent || '').includes('西夏文在線輸入法') || (document.body?.textContent || '').includes('Online Tangut IME'))`);
+    const clickedIme = await clickNavButton('西夏文在線輸入法|Online Tangut IME');
+    if (!clickedIme) throw new Error('Could not find Tangut IME navigation button.');
+    await waitForCondition(
+      cdp,
+      'Tangut IME view mounting',
+      `(() => {
+        const txt = document.body?.textContent || '';
+        return txt.includes('倉頡') || txt.includes('四角') || txt.includes('部首') || txt.includes('IME');
+      })()`,
+    );
+    console.log('✔ [6/8] Tangut IME lazy chunk mounted cleanly');
+
+    // 7. Open Settings modal & verify accessible role="dialog" aria-modal="true"
+    const openedSettings = await clickNavButton('設定|Settings');
     if (!openedSettings) throw new Error('Could not find Settings button in React SPA.');
     await waitForCondition(
       cdp,
@@ -213,21 +285,25 @@ async function main() {
     if (!dismissed) {
       throw new Error('Settings modal did not dismiss after Escape keypress retries');
     }
-    console.log('✔ [3/4] Settings modal rendered with role="dialog" aria-modal="true" and dismissed cleanly via Escape');
+    console.log('✔ [7/8] Settings modal rendered with role="dialog" aria-modal="true" and dismissed cleanly via Escape');
 
-    // 4. Verify live Express API & seeded starter documents over HTTP
+    // 8. Verify live Express APIs (health, starter docs, collation catalog, corpus review queue)
     const apiCheck = await cdp.evaluate(`(async () => {
       const health = await fetch('/api/health').then((r) => r.json());
       const docsRes = await fetch('/api/documents').then((r) => r.json());
+      const colRes = await fetch('/api/collation/manuscripts').then((r) => r.json());
+      const rqRes = await fetch('/api/corpus/review-queue?limit=5').then((r) => r.json());
       return {
         healthOk: Boolean(health && health.ok === true),
         docsCount: Array.isArray(docsRes && docsRes.documents) ? docsRes.documents.length : -1,
+        collationOk: Array.isArray(colRes && colRes.manuscripts),
+        reviewQueueOk: typeof (rqRes && rqRes.verifiedCount) === 'number',
       };
     })()`);
-    if (!apiCheck || !apiCheck.healthOk || apiCheck.docsCount < 1) {
+    if (!apiCheck || !apiCheck.healthOk || apiCheck.docsCount < 1 || !apiCheck.collationOk || !apiCheck.reviewQueueOk) {
       throw new Error(`Unexpected Express API response: ${JSON.stringify(apiCheck)}`);
     }
-    console.log(`✔ [4/4] Express APIs live (health=ok, seeded starter docs=${apiCheck.docsCount})`);
+    console.log(`✔ [8/8] Express APIs live (health=ok, docs=${apiCheck.docsCount}, collation=ok, reviewQueue=ok)`);
 
     if (pageExceptions.length || consoleErrors.length || failedRequests.length) {
       throw new Error(

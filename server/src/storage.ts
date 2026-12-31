@@ -696,7 +696,7 @@ export function getTags(): TagRecord[] {
       saveTags(seeded);
       return seeded;
     }
-    const sorted = raw.sort((a, b) => {
+    const sorted = raw.toSorted((a, b) => {
       const sa = a.starred ? 0 : 1;
       const sb = b.starred ? 0 : 1;
       if (sa !== sb) return sa - sb;
@@ -950,7 +950,7 @@ export function listDocuments(): DocumentSummary[] {
   if (cloud && docIndexCache && Date.now() - docIndexCache.loadedAtMs < CLOUD_CACHE_TTL_MS) {
     return Object.values(docIndexCache.entries)
       .map((e) => e.summary)
-      .sort((a, b) => {
+      .toSorted((a, b) => {
         const aOrder = typeof a.sortOrder === 'number' ? a.sortOrder : -1;
         const bOrder = typeof b.sortOrder === 'number' ? b.sortOrder : -1;
         if (aOrder !== bOrder) return aOrder - bOrder;
@@ -1026,7 +1026,7 @@ export function listDocuments(): DocumentSummary[] {
 
   return Object.values(nextEntries)
     .map((e) => e.summary)
-    .sort((a, b) => {
+    .toSorted((a, b) => {
       const aOrder = typeof a.sortOrder === 'number' ? a.sortOrder : -1;
       const bOrder = typeof b.sortOrder === 'number' ? b.sortOrder : -1;
       if (aOrder !== bOrder) return aOrder - bOrder;
@@ -1309,7 +1309,7 @@ export function getStandaloneNotes(): StandaloneNote[] {
   try {
     const parsed = JSON.parse(fs.readFileSync(fp, 'utf-8')) as StandaloneNote[];
     const sorted = Array.isArray(parsed)
-      ? parsed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      ? parsed.toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       : [];
     standaloneNotesCache = { value: sorted, mtimeMs: st.mtimeMs, size: st.size, cachedAtMs: Date.now() };
     return sorted;
@@ -1322,7 +1322,7 @@ export function getStandaloneNotes(): StandaloneNote[] {
 export function saveStandaloneNotes(notes: StandaloneNote[]): StandaloneNote[] {
   ensureDataDirs();
   syncCacheDir();
-  const sorted = [...notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const sorted = [...notes].toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const fp = getStandaloneNotesPath();
   writeJsonAtomic(fp, sorted);
   const st = safeFileStamp(fp);
@@ -1338,7 +1338,7 @@ export function getLiteratureReviews(): LiteratureReviewRecord[] {
   try {
     const parsed = JSON.parse(fs.readFileSync(fp, 'utf-8')) as LiteratureReviewRecord[];
     return Array.isArray(parsed)
-      ? parsed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      ? parsed.toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       : [];
   } catch (err) {
     console.warn('[storage] Transient error reading literature_reviews.json:', err);
@@ -1350,7 +1350,7 @@ export function saveLiteratureReviews(
   reviews: LiteratureReviewRecord[],
 ): LiteratureReviewRecord[] {
   ensureDataDirs();
-  const sorted = [...reviews].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const sorted = [...reviews].toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   writeJsonAtomic(getLiteratureReviewsPath(), sorted);
   emitChange('kb');
   return sorted;
