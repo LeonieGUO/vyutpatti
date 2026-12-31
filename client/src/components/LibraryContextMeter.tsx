@@ -31,9 +31,9 @@ function formatByteSize(bytes: number): string {
 
 /** Allocate exactly 200 dots across segments using largest-remainder, guaranteeing >=1 dot for any non-zero segment. */
 function allocateDots(segments: LibraryMeterSegment[], total: number): number[] {
-  if (!segments.length || total <= 0) return new Array<number>(DOT_TOTAL).fill(-1);
+  if (!segments.length || total <= 0) return Array.from<number>({ length: DOT_TOTAL }).fill(-1);
   const nonZeroIdxs = segments.map((s, i) => (s.value > 0 ? i : -1)).filter((i) => i >= 0);
-  if (!nonZeroIdxs.length) return new Array<number>(DOT_TOTAL).fill(-1);
+  if (!nonZeroIdxs.length) return Array.from<number>({ length: DOT_TOTAL }).fill(-1);
 
   const exact = segments.map((s) => (s.value / total) * DOT_TOTAL);
   const counts = segments.map((s, i) => (s.value > 0 ? Math.max(1, Math.floor(exact[i])) : 0));

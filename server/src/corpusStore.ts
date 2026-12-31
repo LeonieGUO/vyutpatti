@@ -10,7 +10,7 @@ import type {
   GlossCacheEntry,
   InterpretationStance,
   ParallelWitness,
-} from './grammarKbService.js';
+} from './corpusTypes.js';
 
 const require = createRequire(import.meta.url);
 

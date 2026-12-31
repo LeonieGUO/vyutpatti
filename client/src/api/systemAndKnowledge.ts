@@ -71,12 +71,6 @@ export async function testWebDavApi(payload: {
   return handleJson(res);
 }
 
-export async function fetchVoxFiguraStatusApi(url?: string): Promise<VoxFiguraStatus> {
-  const qs = url ? `?url=${encodeURIComponent(url)}` : '';
-  const res = await fetch(`/api/tangut-voice/voxfigura/status${qs}`);
-  return handleJson<VoxFiguraStatus>(res);
-}
-
 export async function testVoxFiguraApi(payload: {
   url?: string;
   token?: string;
@@ -512,18 +506,6 @@ export async function createBridgeTaskApi(payload: {
   });
   const data = await handleJson<{ task: BridgeTaskRecord }>(res);
   return data.task;
-}
-
-export async function dispatchBridgeToAntigravityApi(taskId: string): Promise<{
-  dispatched: boolean;
-  conversationId?: string;
-  message: string;
-  task: BridgeTaskRecord;
-}> {
-  const res = await fetch(`/api/bridge/tasks/${encodeURIComponent(taskId)}/dispatch-antigravity`, {
-    method: 'POST',
-  });
-  return handleJson(res);
 }
 
 export async function applyBridgePasteApi(

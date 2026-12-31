@@ -6,7 +6,7 @@ import * as path from 'node:path';
 import { GoogleGenAI } from '@google/genai';
 import { parseBilingualMarkdown, parseGeminiPairOutput } from './bilingualParser.js';
 import { getBridgeTask, upsertBridgeTask } from './bridgeService.js';
-import { preprocessWithVakbod } from './glossService.js';
+import { preprocessWithVakbod } from './philologyPreprocess.js';
 import {
   getDocument,
   getLiteratureReviews,

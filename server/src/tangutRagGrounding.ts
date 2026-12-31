@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { LeipzigSentence } from './glossService.js';
+import type { LeipzigSentence } from './corpusTypes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -298,7 +298,7 @@ export function buildTangutRagCard(text: string, maxCardChars = 1400): string {
   if (chars.length === 0) return '';
 
   const n = chars.length;
-  const covered = new Array<boolean>(n).fill(false);
+  const covered = Array.from<boolean>({ length: n }).fill(false);
   const budHits: BuddhistEntry[] = [];
   const seenBud = new Set<string>();
 

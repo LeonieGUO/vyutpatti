@@ -1,0 +1,29 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "shared/*DocsEntry.ts"
+  ],
+  "ignore": [
+    "client/src/generated/**",
+    "docs/**",
+    "desktop/**",
+    "scripts/**"
+  ],
+  "workspaces": {
+    "client": {
+      "entry": [
+        "src/main.tsx",
+        "src/staticMode/StaticWorkbenchApp.tsx",
+        "scripts/*.mjs",
+        "tests/*.mjs"
+      ],
+      "project": ["src/**/*.{ts,tsx}"]
+    },
+    "server": {
+      "entry": [
+        "tests/*.mjs"
+      ],
+      "project": ["src/**/*.ts"]
+    }
+  }
+}

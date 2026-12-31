@@ -901,7 +901,7 @@ export function getSettings(): AppSettings {
       ...raw,
       customFonts: {
         ...DEFAULT_SETTINGS.customFonts,
-        ...(raw.customFonts || {}),
+        ...raw.customFonts,
       },
     };
     const st = safeFileStamp(sp);
@@ -921,7 +921,7 @@ export function saveSettings(partial: Partial<AppSettings>): AppSettings {
     ...partial,
     customFonts: {
       ...current.customFonts,
-      ...(partial.customFonts || {}),
+      ...partial.customFonts,
     },
   };
   const sp = getSettingsPath();
