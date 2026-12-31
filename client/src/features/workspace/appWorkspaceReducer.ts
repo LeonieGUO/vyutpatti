@@ -128,9 +128,21 @@ export const APP_WORKSPACE_STATE_KEYS = Object.keys(
   INITIAL_APP_WORKSPACE_STATE,
 ) as ReadonlyArray<keyof AppWorkspaceState & string>;
 
+export type AppWorkspaceAction =
+  | FieldReducerAction<AppWorkspaceState>
+  | { type: 'PUSH_NAV'; snap: { view: MainViewId; docId: string | null } };
+
 export function appWorkspaceReducer(
   state: AppWorkspaceState,
-  action: FieldReducerAction<AppWorkspaceState>,
+  action: AppWorkspaceAction,
 ): AppWorkspaceState {
+  if (action.type === 'PUSH_NAV') {
+    const cur = state.navHistory[state.navIndex];
+    if (cur && cur.view === action.snap.view && cur.docId === action.snap.docId) {
+      return state;
+    }
+    const next = [...state.navHistory.slice(0, state.navIndex + 1), action.snap].slice(-60);
+    return { ...state, navHistory: next, navIndex: next.length - 1 };
+  }
   return applyFieldReducerAction(state, action);
 }

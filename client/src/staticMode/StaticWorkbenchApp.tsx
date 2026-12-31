@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useReducer } from 'react';
-import { Archive, ArrowUp, BookMarked, BookOpen, BookOpenText, Command, GitBranch, Home, Keyboard, Loader2, ScrollText, Type } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, ArrowUp, BookMarked, BookOpen, BookOpenText, Command, GitBranch, Home, Keyboard, Loader2, ScrollText, Type } from 'lucide-react';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { PROJECT_STATS } from '../generated/projectStats';
 import { I18nProvider, LanguageSwitcher, useI18n } from '../i18n';
@@ -21,34 +21,15 @@ const StaticCollationPage = lazy(() => import('./StaticCollationPage').then((m) 
 type ThemeId = 'obsidian' | 'ivory' | 'sepia';
 
 const LEX_MODE_ALIASES: Record<string, LexiconModeId> = {
-  general: 'general',
-  buddhist: 'buddhist',
-  verbs: 'verbs',
-  verbinator: 'verbs',
-  wenhai: 'wenhai',
-  chains: 'chains',
-  rhymes: 'rhymes',
-  chart: 'rhymes',
-  draw: 'draw',
-  radical: 'radical',
-  similar: 'similar',
-  chinese: 'chinese',
+  general: 'general', buddhist: 'buddhist', verbs: 'verbs', verbinator: 'verbs',
+  wenhai: 'wenhai', chains: 'chains', rhymes: 'rhymes', chart: 'rhymes',
+  draw: 'draw', radical: 'radical', similar: 'similar', chinese: 'chinese',
 };
 
 const TAB_ALIASES: Record<string, StaticTabId> = {
-  overview: 'overview',
-  home: 'overview',
-  dict: 'dict',
-  lexicon: 'dict',
-  classics: 'classics',
-  corpus: 'classics',
-  syntax: 'syntax',
-  ud: 'syntax',
-  catalog: 'catalog',
-  ime: 'ime',
-  converter: 'converter',
-  reader: 'reader',
-  collation: 'collation',
+  overview: 'overview', home: 'overview', dict: 'dict', lexicon: 'dict',
+  classics: 'classics', corpus: 'classics', syntax: 'syntax', ud: 'syntax',
+  catalog: 'catalog', ime: 'ime', converter: 'converter', reader: 'reader', collation: 'collation',
 };
 
 function readInitialRoute(): { tab: StaticTabId; lexMode: LexiconModeId; query: string } {
@@ -87,10 +68,14 @@ interface State {
   theme: ThemeId;
   cmdOpen: boolean;
   showTop: boolean;
+  history: StaticTabId[];
+  historyIdx: number;
 }
 
 type Action =
   | { type: 'SET_TAB'; tab: StaticTabId }
+  | { type: 'NAV_BACK' }
+  | { type: 'NAV_FORWARD' }
   | { type: 'SET_LEX'; mode: LexiconModeId; query?: string }
   | { type: 'SET_QUERY'; query: string }
   | { type: 'OPEN_IME'; code: string }
@@ -99,13 +84,21 @@ type Action =
   | { type: 'SET_CMD'; open: boolean }
   | { type: 'SET_SHOW_TOP'; show: boolean };
 
+function pushTab(state: State, nextTab: StaticTabId): Pick<State, 'tab' | 'history' | 'historyIdx'> {
+  if (state.history[state.historyIdx] === nextTab) return { tab: nextTab, history: state.history, historyIdx: state.historyIdx };
+  const next = [...state.history.slice(0, state.historyIdx + 1), nextTab].slice(-60);
+  return { tab: nextTab, history: next, historyIdx: next.length - 1 };
+}
+
 function reducer(state: State, action: Action): State {
   switch (action.type) {
-    case 'SET_TAB': return { ...state, tab: action.tab };
-    case 'SET_LEX': return { ...state, tab: 'dict', lexMode: action.mode, query: action.query !== undefined ? action.query : state.query };
+    case 'SET_TAB': return { ...state, ...pushTab(state, action.tab) };
+    case 'NAV_BACK': return state.historyIdx > 0 ? { ...state, historyIdx: state.historyIdx - 1, tab: state.history[state.historyIdx - 1] } : state;
+    case 'NAV_FORWARD': return state.historyIdx < state.history.length - 1 ? { ...state, historyIdx: state.historyIdx + 1, tab: state.history[state.historyIdx + 1] } : state;
+    case 'SET_LEX': return { ...state, ...pushTab(state, 'dict'), lexMode: action.mode, query: action.query !== undefined ? action.query : state.query };
     case 'SET_QUERY': return { ...state, query: action.query };
-    case 'OPEN_IME': return { ...state, tab: 'ime', imeCode: action.code };
-    case 'SEND_TO_CONVERTER': return { ...state, tab: 'converter', converterText: action.text };
+    case 'OPEN_IME': return { ...state, ...pushTab(state, 'ime'), imeCode: action.code };
+    case 'SEND_TO_CONVERTER': return { ...state, ...pushTab(state, 'converter'), converterText: action.text };
     case 'SET_THEME': return { ...state, theme: action.theme };
     case 'SET_CMD': return { ...state, cmdOpen: action.open };
     case 'SET_SHOW_TOP': return { ...state, showTop: action.show };
@@ -124,6 +117,8 @@ function StaticWorkbenchShell() {
     theme: readInitialTheme(),
     cmdOpen: false,
     showTop: false,
+    history: [initial.tab],
+    historyIdx: 0,
   });
 
   useEffect(() => {
@@ -149,6 +144,9 @@ function StaticWorkbenchShell() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         dispatch({ type: 'SET_CMD', open: !state.cmdOpen });
+      } else if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); dispatch({ type: 'NAV_BACK' }); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); dispatch({ type: 'NAV_FORWARD' }); }
       }
     };
     const onScroll = () => dispatch({ type: 'SET_SHOW_TOP', show: window.scrollY > 360 });
@@ -196,6 +194,14 @@ function StaticWorkbenchShell() {
           <span className="px-2 py-0.5 rounded-full text-[10.5px] font-mono" style={{ backgroundColor: 'var(--status-verified-bg)', color: 'var(--status-verified-fg)' }}>
             v{PROJECT_STATS.appVersion}
           </span>
+          <div className="flex items-center gap-0.5">
+            <button type="button" disabled={state.historyIdx <= 0} onClick={() => dispatch({ type: 'NAV_BACK' })} className="p-1 rounded-md border-0 bg-transparent cursor-pointer disabled:opacity-25 disabled:cursor-default" style={{ color: 'var(--text-secondary)' }} title={t('退回上一頁（快捷鍵 Alt + ←）', 'Back (Alt + ←)')} aria-label={t('退回上一頁', 'Back')}>
+              <ArrowLeft className="w-3.5 h-3.5" />
+            </button>
+            <button type="button" disabled={state.historyIdx >= state.history.length - 1} onClick={() => dispatch({ type: 'NAV_FORWARD' })} className="p-1 rounded-md border-0 bg-transparent cursor-pointer disabled:opacity-25 disabled:cursor-default" style={{ color: 'var(--text-secondary)' }} title={t('前進下一頁（快捷鍵 Alt + →）', 'Forward (Alt + →)')} aria-label={t('前進下一頁', 'Forward')}>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
         <nav className="flex flex-wrap items-center gap-1" aria-label="Primary navigation">

@@ -954,9 +954,68 @@
     return STATE.cache.catalog;
   }
 
-  /* -------------------- View Router -------------------- */
+  /* -------------------- View Router & Navigation History (← → / Alt+← / Alt+→) -------------------- */
+  const NAV_HISTORY = [];
+  let NAV_INDEX = -1;
+  let isReplayingNav = false;
+
+  function makeNavSnapshot(view, opts) {
+    return {
+      view: view,
+      tab: (opts && opts.tab) || undefined,
+      book: (opts && opts.book) || undefined,
+      q: (opts && opts.q) || undefined,
+    };
+  }
+
+  function sameNavSnapshot(a, b) {
+    return Boolean(a && b && a.view === b.view && a.tab === b.tab && a.book === b.book && a.q === b.q);
+  }
+
+  function syncNavHistoryButtons() {
+    const backBtn = document.getElementById('btn-nav-back');
+    const fwdBtn = document.getElementById('btn-nav-forward');
+    if (backBtn) backBtn.disabled = NAV_INDEX <= 0;
+    if (fwdBtn) fwdBtn.disabled = NAV_INDEX < 0 || NAV_INDEX >= NAV_HISTORY.length - 1;
+  }
+
+  function pushNavSnapshot(snap) {
+    if (isReplayingNav) return;
+    const cur = NAV_HISTORY[NAV_INDEX];
+    if (sameNavSnapshot(cur, snap)) {
+      syncNavHistoryButtons();
+      return;
+    }
+    NAV_HISTORY.splice(NAV_INDEX + 1);
+    NAV_HISTORY.push(snap);
+    if (NAV_HISTORY.length > 60) NAV_HISTORY.shift();
+    NAV_INDEX = NAV_HISTORY.length - 1;
+    syncNavHistoryButtons();
+  }
+
+  function replayNavAt(idx) {
+    if (idx < 0 || idx >= NAV_HISTORY.length) return;
+    NAV_INDEX = idx;
+    syncNavHistoryButtons();
+    const snap = NAV_HISTORY[idx];
+    isReplayingNav = true;
+    try {
+      showView(snap.view, { tab: snap.tab, book: snap.book, q: snap.q, replaceHash: true });
+    } finally {
+      isReplayingNav = false;
+    }
+  }
+
+  function navBack() {
+    if (NAV_INDEX > 0) replayNavAt(NAV_INDEX - 1);
+  }
+
+  function navForward() {
+    if (NAV_INDEX >= 0 && NAV_INDEX < NAV_HISTORY.length - 1) replayNavAt(NAV_INDEX + 1);
+  }
+
   function showView(view, opts) {
-    const valid = ['home', 'reader', 'lexicon', 'ime', 'converter', 'corpus', 'collation', 'catalog'];
+    const valid = ['home', 'reader', 'lexicon', 'ime', 'converter', 'corpus', 'collation', 'catalog', 'syntax'];
     if (!valid.includes(view)) view = 'home';
     STATE.view = view;
     document.body.classList.toggle('is-reader-view', view === 'reader');
@@ -968,6 +1027,8 @@
       if (nav) nav.classList.toggle('active', v === view);
     });
 
+    pushNavSnapshot(makeNavSnapshot(view, opts));
+
     if (!opts || !opts.skipHash) {
       const qs = [];
       if (opts && opts.tab) qs.push('tab=' + encodeURIComponent(opts.tab));
@@ -975,7 +1036,11 @@
       if (opts && opts.q) qs.push('q=' + encodeURIComponent(opts.q));
       const hash = view === 'home' ? '#top' : '#' + view + (qs.length ? '?' + qs.join('&') : '');
       if (window.location.hash !== hash) {
-        history.replaceState(null, '', hash);
+        if (opts && opts.replaceHash) {
+          history.replaceState(null, '', hash);
+        } else {
+          history.pushState(null, '', hash);
+        }
       }
     }
 
@@ -995,6 +1060,8 @@
       initCorpus(opts && opts.q, opts && opts.tab, opts && opts.book);
     } else if (view === 'catalog') {
       initCatalog(opts && opts.q);
+    } else if (view === 'syntax' && window.VyutpattiUd && typeof window.VyutpattiUd.init === 'function') {
+      window.VyutpattiUd.init(opts && opts.q);
     }
   }
 
@@ -5917,6 +5984,8 @@
   /* -------------------- Public API & Hash Boot -------------------- */
   window.VyutpattiWeb = {
     show: showView,
+    navBack: navBack,
+    navForward: navForward,
     lookup: function (q) {
       STATE.lexMode = 'general';
       syncLexModeButtons('general');
@@ -6347,6 +6416,30 @@
       const outEl = document.getElementById('conv-output');
       if (outEl && outEl.value) copyText(outEl.value, btn);
     },
+    convImportTxt: function (inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        const inEl = document.getElementById('conv-input');
+        if (inEl) {
+          inEl.value = String(reader.result || '');
+          runConvert();
+        }
+        inputEl.value = '';
+      };
+      reader.readAsText(file, 'utf-8');
+    },
+    convDownloadTxt: function () {
+      const outEl = document.getElementById('conv-output');
+      if (!outEl || !outEl.value) return;
+      const blob = new Blob([outEl.value], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'vyutpatti-tangut-converted.txt';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    },
     convToLexicon: function () {
       const outEl = document.getElementById('conv-output');
       showView('lexicon', { q: outEl ? outEl.value.trim() : '' });
@@ -6354,10 +6447,12 @@
     setCorpusTab: function (tab) {
       STATE.corpusTab = tab;
       syncCorpusTabButtons();
+      const bookId = tab === 'ancient' ? (STATE.suijin.bookId || 'suijin') : undefined;
+      pushNavSnapshot(makeNavSnapshot('corpus', { tab: tab, book: bookId }));
       const nextHash = tab === 'ancient'
-        ? '#corpus?tab=ancient&book=' + encodeURIComponent(STATE.suijin.bookId || 'suijin')
+        ? '#corpus?tab=ancient&book=' + encodeURIComponent(bookId)
         : '#corpus?tab=' + encodeURIComponent(tab);
-      if (window.location.hash !== nextHash) history.replaceState(null, '', nextHash);
+      if (window.location.hash !== nextHash) history.pushState(null, '', nextHash);
       void initCorpus(undefined, tab);
     },
     selectAncientBook: function (bookId) {
@@ -6368,8 +6463,9 @@
       STATE.suijin.selectedColId = null;
       if (meta.id === 'leilin') STATE.suijin.glossScope = 'folio';
       syncCorpusTabButtons();
+      pushNavSnapshot(makeNavSnapshot('corpus', { tab: 'ancient', book: meta.id }));
       const nextHash = '#corpus?tab=ancient&book=' + encodeURIComponent(meta.id);
-      if (window.location.hash !== nextHash) history.replaceState(null, '', nextHash);
+      if (window.location.hash !== nextHash) history.pushState(null, '', nextHash);
       void initCorpus(undefined, 'ancient', STATE.suijin.bookId);
     },
     setSuijinFolio: function (idx) {
@@ -6692,6 +6788,9 @@
         renderCatalogPills();
         runCatalogSearch(true);
       }
+      if (STATE.view === 'syntax' && window.VyutpattiUd && typeof window.VyutpattiUd.onLangChanged === 'function') {
+        window.VyutpattiUd.onLangChanged();
+      }
     },
   };
 
@@ -6707,7 +6806,7 @@
     const q = params.get('q') || undefined;
     const tab = params.get('tab') || undefined;
     const book = params.get('book') || undefined;
-    if (['reader', 'lexicon', 'ime', 'converter', 'corpus', 'collation', 'catalog'].includes(view)) {
+    if (['reader', 'lexicon', 'ime', 'converter', 'corpus', 'collation', 'catalog', 'syntax'].includes(view)) {
       showView(view, { q: q, tab: tab, book: book, skipHash: true });
     }
   }
@@ -6732,9 +6831,22 @@
   });
 
   window.addEventListener('hashchange', routeFromHash);
+  window.addEventListener('popstate', routeFromHash);
+  window.addEventListener('keydown', function (e) {
+    if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navBack();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        navForward();
+      }
+    }
+  });
   window.addEventListener('DOMContentLoaded', function () {
     initSynthUi();
     routeFromHash();
+    syncNavHistoryButtons();
   });
   window.addEventListener('load', function () {
     if (

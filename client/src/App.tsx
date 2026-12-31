@@ -220,7 +220,7 @@ function AppWorkspace({
     setAuthChecking, setAuthRequired, setAuthenticated, setSettings, setAppUpdateStatus,
     setDocuments, setFolders, setTags, setActiveDoc, setNotes, setStyleGuide, setQuickTagDraft,
     setGeneratingOutline, setOutlineError, setRetryCountdownSec, setCurrentVisibleParaId,
-    setRestoredToast, setNavHistory, setNavIndex, setGlossPresetMode, setGlossPrefillText,
+    setRestoredToast, setNavIndex, setGlossPresetMode, setGlossPrefillText,
     setGlossingParaIds, setNotesHubCounts, setActiveParagraphId, setFormattingHmst,
     setOptimizingLayout, setLayoutOptimizeToast, setCopiedCitation, setShowPhoneticOverlay,
     setEditingHeaderTitle, setHeaderTitleDraft, setDetectedGDrivePath, setDismissedGDriveBanner,
@@ -388,31 +388,20 @@ function AppWorkspace({
   const activeDocIdRef = useRef<string | null>(null);
   const translatingRef = useRef(false);
 
-  const navIndexRef = useRef(navIndex);
-  navIndexRef.current = navIndex;
   const activeDocRef = useRef(activeDoc);
   activeDocRef.current = activeDoc;
   const panelOpenRef = useRef(panelOpen);
   panelOpenRef.current = panelOpen;
 
-  // Record view & document transitions into Back/Forward navigation history
+  // Record view & document transitions into Back/Forward navigation history atomically
   useEffect(() => {
     if (isReplayingNavRef.current) {
       isReplayingNavRef.current = false;
       return;
     }
     const snap = { view: mainView, docId: mainView === 'reader' ? activeDoc?.id ?? null : null };
-    setNavHistory((prev) => {
-      const idx = navIndexRef.current;
-      const cur = prev[idx];
-      if (cur && cur.view === snap.view && cur.docId === snap.docId) {
-        return prev;
-      }
-      const next = [...prev.slice(0, idx + 1), snap].slice(-60);
-      setNavIndex(next.length - 1);
-      return next;
-    });
-  }, [mainView, activeDoc?.id, setNavHistory, setNavIndex]);
+    dispatchWs({ type: 'PUSH_NAV', snap });
+  }, [mainView, activeDoc?.id]);
 
   const applyNavSnapshot = useCallback(
     async (snap: { view: MainViewId; docId: string | null }) => {
@@ -1248,23 +1237,19 @@ function AppWorkspace({
   ];
 
   const handleToggleLibrarySidebar = () => {
-    setSidebarOpen((prev) => {
-      const next = !prev;
-      if (next && mainView === 'reader' && typeof window !== 'undefined' && window.innerWidth < 1680) {
-        setOutlineSidebarOpen(false);
-      }
-      return next;
-    });
+    const next = !sidebarOpen;
+    setSidebarOpen(next);
+    if (next && mainView === 'reader' && typeof window !== 'undefined' && window.innerWidth < 1680) {
+      setOutlineSidebarOpen(false);
+    }
   };
 
   const handleToggleOutlineSidebar = () => {
-    setOutlineSidebarOpen((prev) => {
-      const next = !prev;
-      if (next && typeof window !== 'undefined' && window.innerWidth < 1680) {
-        setSidebarOpen(false);
-      }
-      return next;
-    });
+    const next = !outlineSidebarOpen;
+    setOutlineSidebarOpen(next);
+    if (next && typeof window !== 'undefined' && window.innerWidth < 1680) {
+      setSidebarOpen(false);
+    }
   };
 
   const showLeftLibrary = !focusMode && sidebarOpen && isLibraryContextView;

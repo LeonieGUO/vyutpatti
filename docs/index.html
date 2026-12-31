@@ -98,7 +98,7 @@
   }
   </script>
 
-  <link rel="stylesheet" href="./styles.css?v=20261229b" />
+  <link rel="stylesheet" href="./styles.css?v=20261231a" />
 </head>
 <body>
   <div class="bg-stage" aria-hidden="true">
@@ -110,10 +110,21 @@
     <!-- Top Chrome Bar -->
     <header class="topbar">
       <div class="topbar-inner">
-        <button type="button" class="brand" onclick="window.VyutpattiWeb.show('home')">
-          <span>Vyutpatti</span>
-          <span class="ume" lang="bo">ཚིག་དོན་རིག་པ།</span>
-        </button>
+        <div class="topbar-left">
+          <button type="button" class="brand" onclick="window.VyutpattiWeb.show('home')">
+            <span>Vyutpatti</span>
+            <span class="ume" lang="bo">ཚིག་དོན་རིག་པ།</span>
+          </button>
+
+          <div class="nav-history-group" role="group" aria-label="Navigation History">
+            <button type="button" id="btn-nav-back" class="nav-hist-btn" disabled onclick="window.VyutpattiWeb.navBack()" title="退回上一頁（快捷鍵 Alt + ←） / Back (Alt + ←)" aria-label="Back">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+            </button>
+            <button type="button" id="btn-nav-forward" class="nav-hist-btn" disabled onclick="window.VyutpattiWeb.navForward()" title="前進下一頁（快捷鍵 Alt + →） / Forward (Alt + →)" aria-label="Forward">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div>
 
         <nav class="nav-seg" id="topbar-nav" aria-label="Workspace Navigation">
           <button type="button" id="nav-home" class="active" onclick="window.VyutpattiWeb.show('home');window.VyutpattiNav.close();">
@@ -130,6 +141,9 @@
           </button>
           <button type="button" id="nav-corpus" onclick="window.VyutpattiWeb.show('corpus');window.VyutpattiNav.close();">
             <span class="zh-only">語料庫</span><span class="en-only">Corpus</span>
+          </button>
+          <button type="button" id="nav-syntax" onclick="window.VyutpattiWeb.show('syntax');window.VyutpattiNav.close();">
+            <span class="zh-only">UD 句法</span><span class="en-only">UD Syntax</span>
           </button>
           <button type="button" id="nav-reader" onclick="window.VyutpattiWeb.show('reader');window.VyutpattiNav.close();">
             <span class="zh-only">閱讀器</span><span class="en-only">Reader</span>
@@ -357,7 +371,7 @@
                 </p>
                 <div class="portal-tool-meta">
                   <span style="color:var(--status-verified-fg);">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
-                  <span><span class="zh-only">6,175 西夏字</span><span class="en-only">6,175 Glyphs</span></span>
+                  <span><span class="zh-only">7,058 字與部件 · 11,792 倉頡碼</span><span class="en-only">7,058 Glyphs · 11,792 Cangjie</span></span>
                 </div>
               </div>
             </button>
@@ -383,8 +397,8 @@
               </div>
             </button>
 
-            <!-- 5. UD Syntax Workbench (Desktop) -->
-            <a class="portal-tool-card" href="https://github.com/LeonieGUO/vyutpatti#5-universal-dependencies-syntax-search-statistics-tree-visualization--cross-linguistic-typology" target="_blank" rel="noopener">
+            <!-- 5. UD Syntax Workbench (LIVE WEB!) -->
+            <button type="button" class="portal-tool-card" onclick="window.VyutpattiWeb.show('syntax')">
               <div class="card-icon" style="color:#a78bfa">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
               </div>
@@ -394,15 +408,15 @@
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
                 <p class="portal-tool-desc">
-                  <span class="zh-only">Grew-match 句法檢索、佛經統計對比與 SVG／LaTeX 依存樹視覺化。</span>
-                  <span class="en-only">Grew-match structural queries, dual-sūtra stats &amp; SVG/LaTeX dependency trees.</span>
+                  <span class="zh-only">Grew-match 句法檢索、五語 UD 樹庫語序統計與互動式 SVG 依存樹視覺化。</span>
+                  <span class="en-only">Grew-match structural queries, 5-language UD typology stats &amp; interactive SVG dependency trees.</span>
                 </p>
                 <div class="portal-tool-meta">
-                  <span class="demo-pill">● <span class="zh-only">需安裝本機版</span><span class="en-only">Desktop Local Only</span></span>
-                  <span>UD_Tangut-MiCA</span>
+                  <span style="color:var(--status-verified-fg);">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
+                  <span>UD_Tangut-MiCA · 503</span>
                 </div>
               </div>
-            </a>
+            </button>
 
             <!-- 9. Sanskrit & Classical Tibetan (Desktop) -->
             <a class="portal-tool-card" href="https://github.com/LeonieGUO/vyutpatti#2-automated-leipzig-interlinear-glossing--local-fine-tuned-tangut-nlp-model" target="_blank" rel="noopener">
@@ -466,8 +480,8 @@
                   <span class="micro-badge"><span class="zh-only">西夏原生基座與推理模型</span><span class="en-only">Tangut-Native Base &amp; Reasoning LLM</span></span>
                 </div>
                 <p style="margin:0;font-size:12.5px;line-height:1.68;color:var(--text-secondary);">
-                  <span class="zh-only">面向西夏語文學的開源西夏原生基座與推理大模型管線（已獨立開源於 <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener" style="color:var(--accent);">LeonieGUO/vyutpatti-tangut</a>）。基於 <code>Qwen/Qwen3-4B</code> 新增 <strong>6,176 個原生 Unicode 西夏字 Token</strong>（編碼由 <code>3.975 → 1.000</code> token/字，壓縮 <code>-74.84%</code>，評測推論提速 <code>1.84×</code>），僅以公版古籍與開放授權語料完成四階段訓練（詞表擴充 → 繼續預訓練 → 七任務 SFT → 可驗證強化學習 GRPO）。在 <code>Tangut-Bench</code> 五大任務上，宏平均由原版 <code>1.98%</code> 提升至 <strong><code>43.90%</code></strong>，並可量化為 MLX 4-bit 供 Apple Silicon 本機部署。</span>
-                  <span class="en-only">An open-source Tangut-native base and reasoning LLM pipeline for Tangut philology (<a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener" style="color:var(--accent);">LeonieGUO/vyutpatti-tangut</a>). Built on <code>Qwen/Qwen3-4B</code> with <strong>+6,176 atomic Unicode Tangut tokens</strong> (<code>3.975 → 1.000</code> tok/char, <code>-74.84%</code> length, <code>1.84×</code> faster eval) and trained across four stages (tokenizer expansion → CPT → 7-task SFT → GRPO) using only public-domain historical texts and openly licensed resources. Lifts 5-task <code>Tangut-Bench</code> macro average from <code>1.98%</code> to <strong><code>43.90%</code></strong>, and converts cleanly to 4-bit MLX for local Apple Silicon inference.</span>
+                  <span class="zh-only">面向西夏語文學的開源西夏原生大模型管線（已獨立開源於 <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener" style="color:var(--accent);">LeonieGUO/vyutpatti-tangut</a>）。基於 <code>Qwen/Qwen3-4B</code> 新增 <strong>6,176 個原生 Unicode 西夏字 Token</strong>（編碼由 <code>3.975 → 1.000</code> token/字，壓縮 <code>-74.84%</code>），僅以公版古籍與開放授權語料完成訓練。推薦版本 <code>sft-v3.1</code> 搭配確定性佛學詞彙＋動詞＋780 句佛典 Few-Shot RAG 檢索卡片，在小型自動評測中：40 題幻覺防禦探針 <strong><code>98.25%</code></strong>（0% 偽造碼位）、80 句佛典翻譯 <strong><code>58.25%</code></strong>（零樣本 <code>54.22%</code>）、佛教詞彙留出 <strong><code>61.80%</code></strong>、動詞形態留出 <strong><code>60.62%</code></strong>。</span>
+                  <span class="en-only">An open-source Tangut-native LLM pipeline for Tangut philology (<a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener" style="color:var(--accent);">LeonieGUO/vyutpatti-tangut</a>). Built on <code>Qwen/Qwen3-4B</code> with <strong>+6,176 atomic Unicode Tangut tokens</strong> (<code>3.975 → 1.000</code> tok/char, <code>-74.84%</code> length) using only public-domain historical texts and openly licensed resources. Paired with deterministic Buddhist Lexicon + Verbinator + 780-sentence Few-Shot RAG grounding, the recommended <code>sft-v3.1</code> checkpoint reaches <strong><code>98.25%</code></strong> on 40 hallucination probes (0% fake codepoints), <strong><code>58.25%</code></strong> on 80 Buddhist sentences (<code>54.22%</code> zero-shot), <strong><code>61.80%</code></strong> on the held-out Buddhist Lexicon, and <strong><code>60.62%</code></strong> on Verb Morphology in small automatic evaluations.</span>
                 </p>
               </div>
               <div style="padding:12px 14px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border-hairline);">
@@ -772,21 +786,19 @@
                 <table class="bench-table">
                   <thead>
                     <tr>
-                      <th><span class="zh-only">評測項目</span><span class="en-only">Benchmark / Metric</span></th>
-                      <th><span class="zh-only">原版 Qwen3</span><span class="en-only">Stock Qwen3</span></th>
-                      <th>v1.4 現代漢語</th>
-                      <th>v2.0 SFT</th>
-                      <th>v2.0 RLVR (旗艦)</th>
+                      <th><span class="zh-only">評測項目（小型自動評測）</span><span class="en-only">Benchmark / Metric (Small Auto Eval)</span></th>
+                      <th>v2.0</th>
+                      <th>v3.0 RLVR</th>
+                      <th>v3.1 SFT（推薦）</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr><td><span class="zh-only">GX2024.11 音韻與《文海》</span><span class="en-only">GX2024.11 &amp; Wenhai</span></td><td>0.00%</td><td>72.00%</td><td class="bench-best">80.67%</td><td class="bench-best">80.67%</td></tr>
-                    <tr><td><span class="zh-only">對勘翻譯（夏 → 漢／英）</span><span class="en-only">Parallel Trans. (Txg → Zh/En)</span></td><td>3.92%</td><td>54.54%</td><td>55.40%</td><td class="bench-best">55.49%</td></tr>
-                    <tr><td><span class="zh-only">UD 依存句法（CoNLL-U）</span><span class="en-only">UD Syntax (CoNLL-U)</span></td><td>0.00%</td><td>23.24%</td><td>22.36%</td><td class="bench-best">23.55%</td></tr>
-                    <tr><td><span class="zh-only">古籍殘卷缺字 <code>□</code> 補全</span><span class="en-only">Manuscript Cloze <code>□</code></span></td><td>6.00%</td><td class="bench-best">18.67%</td><td>15.50%</td><td class="bench-best">18.67%</td></tr>
-                    <tr><td><strong><span class="zh-only">Tangut-Bench 五任務宏平均</span><span class="en-only">Tangut-Bench 5-Task Macro</span></strong></td><td>1.98%</td><td>42.36%</td><td>42.84%</td><td class="bench-best">43.73% (+1.37)</td></tr>
-                    <tr><td><strong><span class="zh-only">V4《類林》留出（舊 V3 標籤 ↓ / V4 合規 / 1對1對齊）</span><span class="en-only">V4 Leilin Held-Out (Legacy ↓ / V4 / 1:1 Align)</span></strong></td><td>—</td><td>46.67% / 80.67% / 86.67%</td><td class="bench-best">0.00% / 97.50% / 96.67%</td><td class="bench-best">0.00% / 97.50% / 93.33%</td></tr>
-                    <tr><td><strong><span class="zh-only">動詞形態（40）／佛教詞彙（60）留出集</span><span class="en-only">Verb (40) &amp; Buddhist (60) Held-Out</span></strong></td><td>—</td><td>41.92% / 48.40%</td><td>57.11% / 52.15%</td><td class="bench-best">58.53% / 52.65% (+10.43)</td></tr>
+                    <tr><td><span class="zh-only">40 題幻覺防禦探針 ↑</span><span class="en-only">40-Item Hallucination Probes ↑</span></td><td>25.13%</td><td>98.25%</td><td class="bench-best">98.25% (0% 偽造碼位)</td></tr>
+                    <tr><td><span class="zh-only">80 句佛典行文翻譯（零樣本 / RAG）</span><span class="en-only">80-Sentence Buddhist Text (0-shot / RAG)</span></td><td>52.01%</td><td>54.11%</td><td class="bench-best">54.22% / RAG 58.25%</td></tr>
+                    <tr><td><span class="zh-only">佛教詞彙庫 v2.3 留出集（60 題）</span><span class="en-only">Held-Out Buddhist Lexicon (60)</span></td><td>52.65%</td><td>61.28%</td><td class="bench-best">61.80%</td></tr>
+                    <tr><td><span class="zh-only">動詞形態 v3.2 留出集（40 題）</span><span class="en-only">Held-Out Verb Morphology (40)</span></td><td>58.53%</td><td>61.25%</td><td class="bench-best">60.62%</td></tr>
+                    <tr><td><span class="zh-only">原版分詞壓縮率（+6,176 西夏原生詞元）</span><span class="en-only">Native Tokenization (+6,176 Tangut)</span></td><td>−74.84%</td><td>−74.84%</td><td class="bench-best">3.975 → 1.000 tok/字</td></tr>
+                    <tr><td><strong><span class="zh-only">配套 OCR：<code>Vyutpatti-Tangut-OCR v5.1</code>（8,675 行）</span><span class="en-only">Companion <code>Vyutpatti-Tangut-OCR v5.1</code> (8,675)</span></strong></td><td>v4.8</td><td>Hist-7 10.29%</td><td class="bench-best">CER 7.91% · Exact 76.58%</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -811,8 +823,8 @@ npm start
 # Open http://127.0.0.1:3188</pre>
               </div>
               <p class="table-note">
-                <span class="zh-only">免 C++ 編譯（原生 <code>node:sqlite</code> + FTS5）。首次啟動自動下載韓小忙／李範文 5,602 頁掃描辭書套件（<code>dict-data-v1</code>）與開放取用論文範例等資料。</span>
-                <span class="en-only">Zero C++ build (built-in <code>node:sqlite</code> + FTS5). First launch auto-downloads the <code>dict-data-v1</code> dictionary pack (5,602 scan pages), open-access sample paper, and starter datasets.</span>
+                <span class="zh-only">免 C++ 編譯（原生 <code>node:sqlite</code> + FTS5）。內建開放取用論文範例與公開語料庫；辭書原書掃描頁支援於「設定」中掛載使用者本機自備掃描庫。</span>
+                <span class="en-only">Zero C++ build (built-in <code>node:sqlite</code> + FTS5). Ships with open-access sample papers and public corpora; dictionary scan pages can be attached locally via user-supplied scan packs in Settings.</span>
               </p>
               <div class="qs-highlights">
                 <div><span class="qs-bullet">◆</span><span><strong><span class="zh-only">圖版對校與古籍豎排：</span><span class="en-only">Plate Collation &amp; Vertical Classics: </span></strong><span class="zh-only">匯入本機寫本／刻本原件 PDF 或高清圖版，左圖右文與豎排錄文逐列精準對校，同步聯動下方萊比錫逐詞標註與版本考異。</span><span class="en-only">Import local manuscript or woodblock PDFs/plates for side-by-side column collation against vertical classics, synced live with Leipzig glosses and textual apparatus.</span></span></div>
@@ -1176,7 +1188,11 @@ npm start
           <div class="glass-box">
             <div class="section-label" style="min-height:26px;align-items:center;">
               <h3><span class="zh-only">來源文字</span><span class="en-only">Source Text</span></h3>
-              <button type="button" class="mini-act" onclick="document.getElementById('conv-input').value='';window.VyutpattiWeb.runConvert();"><span class="zh-only">清空</span><span class="en-only">Clear</span></button>
+              <span style="display:inline-flex;gap:6px;align-items:center;">
+                <input id="conv-file-input" type="file" accept=".txt,text/plain" style="display:none;" onchange="window.VyutpattiWeb.convImportTxt(this)" />
+                <button type="button" class="mini-act" onclick="document.getElementById('conv-file-input').click()"><span class="zh-only">匯入 .txt</span><span class="en-only">Import .txt</span></button>
+                <button type="button" class="mini-act" onclick="document.getElementById('conv-input').value='';window.VyutpattiWeb.runConvert();"><span class="zh-only">清空</span><span class="en-only">Clear</span></button>
+              </span>
             </div>
             <textarea id="conv-input" class="glass-textarea txg" placeholder="在此貼上欲轉換的西夏文編碼文字或 L08-0001 編號…" data-ph-zh="在此貼上欲轉換的西夏文編碼文字或 L08-0001 編號…" data-ph-en="Paste legacy-encoded Tangut text or L08-0001 IDs here…" oninput="window.VyutpattiWeb.runConvert()"></textarea>
           </div>
@@ -1185,6 +1201,7 @@ npm start
               <h3><span class="zh-only">轉換結果</span><span class="en-only">Converted Output</span></h3>
               <span style="display:inline-flex;gap:6px;">
                 <button type="button" class="mini-act" onclick="window.VyutpattiWeb.convCopy(this)"><span class="zh-only">複製</span><span class="en-only">Copy</span></button>
+                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.convDownloadTxt()"><span class="zh-only">下載 .txt</span><span class="en-only">Save .txt</span></button>
                 <button type="button" class="mini-act" onclick="window.VyutpattiWeb.convToLexicon()"><span class="zh-only">送至查詞 →</span><span class="en-only">Lexicon →</span></button>
               </span>
             </div>
@@ -1692,6 +1709,45 @@ npm start
           </div>
         </div>
       </section>
+
+      <!-- ===================================================================
+           VIEW 8: LIVE UD SYNTAX & DEPENDENCY TREE WORKBENCH (5 OPEN TREEBANKS)
+           =================================================================== -->
+      <section id="view-syntax" style="display:none;" aria-label="Universal Dependencies Syntax Workbench">
+        <div class="ws-head">
+          <div class="ws-head-left">
+            <div>
+              <h2 class="ws-title"><span class="zh-only">UD 句法與依存樹工作台</span><span class="en-only">UD Syntax &amp; Dependency Trees</span></h2>
+              <p class="ws-sub"><span class="zh-only">Universal Dependencies 五語開源樹庫（西夏語 UD_Tangut-MiCA 503 句・古漢語・現代漢語・梵語・巴利語）· Grew-match 句法檢索 · 互動式 SVG 依存樹</span><span class="en-only">Five open-source Universal Dependencies treebanks (Tangut UD_Tangut-MiCA 503, Classical Chinese, Modern Chinese, Sanskrit, Pāli) · Grew-match structural queries · Interactive SVG trees</span></p>
+            </div>
+          </div>
+          <a class="mini-act" href="https://universaldependencies.org/" target="_blank" rel="noopener" style="text-decoration:none;">Universal Dependencies ↗</a>
+        </div>
+
+        <div id="ud-tb-tabs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+        <div id="ud-subcorpus-bar" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+
+        <div class="glass-box" style="margin-bottom:12px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <input id="ud-grew-input" class="glass-input" style="flex:2 1 320px;font-family:ui-monospace,monospace;font-size:12.5px;" type="text" placeholder="Grew-match 句法模式，例如 pattern { H [upos=VERB]; D [upos=NOUN]; H -[obj]-> D }" data-ph-zh="Grew-match 句法模式，例如 pattern { H [upos=VERB]; D [upos=NOUN]; H -[obj]-> D }" data-ph-en="Grew-match pattern, e.g. pattern { H [upos=VERB]; D [upos=NOUN]; H -[obj]-> D }" onkeydown="if(event.key==='Enter')window.VyutpattiUd.runFromInputs()" />
+            <input id="ud-text-filter" class="glass-input txg" style="flex:1 1 180px;" type="search" placeholder="關鍵詞／句號／譯文過濾…" data-ph-zh="關鍵詞／句號／譯文過濾…" data-ph-en="Filter by text, ID, or translation…" oninput="window.VyutpattiUd.runFromInputs()" />
+            <button type="button" class="btn-glass primary" onclick="window.VyutpattiUd.runFromInputs()"><span class="zh-only">檢索句法</span><span class="en-only">Search</span></button>
+          </div>
+          <div id="ud-presets" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+          <div id="ud-stats" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+        </div>
+
+        <div id="ud-status" class="ws-status" style="margin-bottom:10px;"></div>
+
+        <div class="glass-box" id="ud-tree-wrap" style="margin-bottom:14px;"></div>
+
+        <div class="glass-box">
+          <div class="section-label" style="margin-bottom:8px;">
+            <h3><span class="zh-only">命中例句列表</span><span class="en-only">Matched Sentences</span></h3>
+          </div>
+          <div id="ud-sent-list" style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;"></div>
+        </div>
+      </section>
     </main>
 
     <!-- Bottom Status Bar -->
@@ -1771,7 +1827,8 @@ npm start
   <script src="./vyutpatti-citation.js?v=20261229a"></script>
   <script src="./mkpoli-tools.js?v=20261223a"></script>
   <script src="./study-time.js?v=20261223a"></script>
-  <script src="./app.js?v=2026122903"></script>
+  <script src="./ud-syntax.js?v=20261231a"></script>
+  <script src="./app.js?v=20261231a"></script>
   <script>
     function setLang(lang) {
       document.documentElement.setAttribute('data-lang', lang);
@@ -1867,6 +1924,7 @@ npm start
         { g: 'tools', zh: '西夏語動詞檢索 Verbinator', en: 'Tangut Verbinator', sub: '834', kw: 'verbinator verb 動詞 意願性 及物性 詞幹 格框 模板 趨向', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('verbs'); } },
         { g: 'ws', zh: '文本閱讀器（Ma 2025 雙語精讀）', en: 'Bilingual Reader (Ma 2025)', sub: 'Reader', kw: 'reader 閱讀 閱讀器 論文 ma atisa 阿底峽', run: function () { window.VyutpattiWeb.show('reader'); } },
         { g: 'ws', zh: '西夏語語料庫（居庸關 ＋ 四語勘同）', en: 'Tangut Corpus & Parallels', sub: 'Corpus', kw: 'corpus 語料 語料庫 居庸關 勘同', run: function () { window.VyutpattiWeb.show('corpus'); } },
+        { g: 'tools', zh: 'UD 句法與依存樹（UD_Tangut-MiCA 503）', en: 'UD Syntax & Dependency Trees (503)', sub: '503 · SVG', kw: 'ud syntax grew dependency tree mica 句法 依存樹 華嚴經 法華經 樹庫', run: function () { window.VyutpattiWeb.show('syntax'); } },
         { g: 'ws', zh: '圖版對校工作台（需本機版）', en: 'Plate Collation (Local Only)', sub: 'Local', kw: 'collation plate manuscript woodblock 圖版 對校 校勘 寫本 刻本 刊本 豎排 識典 github', run: function () { window.VyutpattiWeb.show('collation'); } },
         { g: 'ws', zh: '古籍豎排 · 《碎金》／《類林》／《俄藏15》', en: 'Vertical Classics · Suijin / Leilin / Ezang 15', sub: 'Ancient', kw: 'suijin leilin ezang ancient 碎金 類林 俄藏 古籍 豎排', run: function () { window.VyutpattiWeb.show('corpus', { tab: 'ancient' }); } },
         { g: 'tools', zh: '《文海》查字與平聲 97 韻', en: 'Wenhai Facsimile Lookup', sub: 'Wenhai', kw: 'wenhai 文海 韻書 影印', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('wenhai'); } },
