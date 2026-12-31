@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import {
   BookOpen,
   Check,
@@ -65,16 +66,12 @@ export function FootnoteSidePanel({
   widthPx,
 }: FootnoteSidePanelProps) {
   const { t } = useI18n();
-  const [typeFilter, setTypeFilter] = useState<'all' | 'footnote' | 'endnote'>('all');
-  const [autoSync, setAutoSync] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-
-  // Inline editing of a footnote
-  const [editingParaId, setEditingParaId] = useState<string | null>(null);
-  const [editBilingual, setEditBilingual] = useState(false);
-  const [draftSource, setDraftSource] = useState('');
-  const [draftTranslation, setDraftTranslation] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [st, setters] = useFieldState({
+    typeFilter: 'all' as 'all' | 'footnote' | 'endnote', autoSync: true, searchQuery: '',
+    editingParaId: null as string | null, editBilingual: false, draftSource: '', draftTranslation: '', saving: false,
+  });
+  const { typeFilter, autoSync, searchQuery, editingParaId, editBilingual, draftSource, draftTranslation, saving } = st;
+  const { setTypeFilter, setAutoSync, setSearchQuery, setEditingParaId, setEditBilingual, setDraftSource, setDraftTranslation, setSaving } = setters;
 
   const listRef = useRef<HTMLDivElement | null>(null);
   const syncedSet = useMemo(() => new Set(syncedNoteIds), [syncedNoteIds]);

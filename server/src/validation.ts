@@ -12,10 +12,10 @@ import express, {
  * manuscript collation batches, bridge paste payloads, style-guide imports, or
  * grammar/corpus bulk saves). All other endpoints are capped at `DEFAULT_JSON_LIMIT`.
  */
-export const DEFAULT_JSON_LIMIT = '2mb';
-export const LARGE_JSON_LIMIT = '25mb';
+const DEFAULT_JSON_LIMIT = '2mb';
+const LARGE_JSON_LIMIT = '25mb';
 
-export const LARGE_JSON_PATH_PREFIXES = [
+const LARGE_JSON_PATH_PREFIXES = [
   '/api/import/',
   '/api/documents',
   '/api/ancient-books',
@@ -55,7 +55,7 @@ export class ValidationError extends Error {
   }
 }
 
-export function isValidationError(err: unknown): err is ValidationError {
+function isValidationError(err: unknown): err is ValidationError {
   return err instanceof ValidationError;
 }
 

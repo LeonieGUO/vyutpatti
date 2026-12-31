@@ -131,7 +131,7 @@ function getMonday(d: Date): Date {
   return out;
 }
 
-export function mapModuleToBucket(moduleId: string): StudyBucketKey {
+function mapModuleToBucket(moduleId: string): StudyBucketKey {
   switch (moduleId) {
     case 'reader':
       return 'reader';

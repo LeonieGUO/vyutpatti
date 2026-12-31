@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import {
   Archive,
   ArrowRight,
@@ -122,12 +123,11 @@ export function ReaderSearchModal({
   onToggleFocusMode,
 }: ReaderSearchModalProps) {
   const { t } = useI18n();
-  const [query, setQuery] = useState(initialQuery);
-  const [scope, setScope] = useState<'all' | 'metadata' | 'fulltext'>(initialScope);
-  const [folderId, setFolderId] = useState<string>('all');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [result, setResult] = useState<ReaderSearchResult | null>(null);
+  const [st, setters] = useFieldState(() => ({
+    query: initialQuery, scope: initialScope as 'all' | 'metadata' | 'fulltext', folderId: 'all', loading: false, error: '', result: null as ReaderSearchResult | null,
+  }));
+  const { query, scope, folderId, loading, error, result } = st;
+  const { setQuery, setScope, setFolderId, setLoading, setError, setResult } = setters;
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const folderNameById = useMemo(() => {
@@ -290,7 +290,7 @@ export function ReaderSearchModal({
       inputRef.current?.select();
     }, 30);
     return () => window.clearTimeout(timer);
-  }, [open, initialQuery, initialScope]);
+  }, [open, initialQuery, initialScope, setQuery, setScope]);
 
   useEffect(() => {
     if (!open) return;
@@ -341,7 +341,7 @@ export function ReaderSearchModal({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [open, query, scope, folderId]);
+  }, [open, query, scope, folderId, setError, setLoading, setResult]);
 
   if (!open) return null;
 

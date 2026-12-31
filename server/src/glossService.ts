@@ -518,7 +518,7 @@ function formatGlcTokenOut(raw: string): string {
   return /\s/.test(clean) ? `[${clean}]` : clean;
 }
 
-export function compileLeipzigSentencesToMarkdown(
+function compileLeipzigSentencesToMarkdown(
   sentences: LeipzigSentence[],
   syntaxNote?: string,
 ): string {

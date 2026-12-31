@@ -12,7 +12,7 @@ const FLAGRAIN_GIT_URL = `https://github.com/${FLAGRAIN_GITHUB_REPO}.git`;
 const FLAGRAIN_COMMITS_API = `https://api.github.com/repos/${FLAGRAIN_GITHUB_REPO}/commits/main`;
 const AUTO_CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000; // Check every 12 hours
 
-export function getFlagrainHome(): string {
+function getFlagrainHome(): string {
   return process.env.VYUTPATTI_FLAGRAIN_HOME || path.join(os.homedir(), '.vyutpatti-flagrain');
 }
 
@@ -20,7 +20,7 @@ export function getFlagrainRepoDir(): string {
   return path.join(getFlagrainHome(), 'tangut-mixocr');
 }
 
-export function getFlagrainCursiveModelDir(): string {
+function getFlagrainCursiveModelDir(): string {
   return path.join(getFlagrainHome(), 'cursive-model');
 }
 
@@ -199,7 +199,7 @@ async function readLocalGitInfo(repoDir: string): Promise<{ sha: string; date: s
   }
 }
 
-export function readCursiveModelStatus(cursiveDir = getFlagrainCursiveModelDir()): CursiveOcrModelStatus | undefined {
+function readCursiveModelStatus(cursiveDir = getFlagrainCursiveModelDir()): CursiveOcrModelStatus | undefined {
   try {
     const metaPath = path.join(cursiveDir, 'model_meta.json');
     const adapterPath = path.join(cursiveDir, 'cursive_adapter.npz');

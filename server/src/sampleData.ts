@@ -6,9 +6,9 @@ import type { DocumentRecord, NotesMap } from './types.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export const SAMPLE_DOC_ID = 'sample-ma-2025-atisa';
-export const SAMPLE_OPEN_ACCESS_PDF_URL = 'https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf';
-export const NISHIDA_STARTER_DOC_ID = 'nishida-1989-seika-moji';
+const SAMPLE_DOC_ID = 'sample-ma-2025-atisa';
+const SAMPLE_OPEN_ACCESS_PDF_URL = 'https://epub.oeaw.ac.at/0xc1aa5572_0x00402c68.pdf';
+const NISHIDA_STARTER_DOC_ID = 'nishida-1989-seika-moji';
 
 export function createNishidaSampleDocument(): { doc: DocumentRecord; notes: NotesMap } | null {
   const now = new Date().toISOString();

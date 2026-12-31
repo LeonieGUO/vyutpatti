@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import {
   BookOpen,
   Brain,
@@ -56,30 +57,20 @@ export function GeminiPanel({
   onOpenSettings,
 }: GeminiPanelProps) {
   const { t } = useI18n();
-  const [mode, setMode] = useState<TutorMode>('quick');
   const modelConfig = resolveViewModelOptions(
     settings,
     (settings.models || []).map((m) => ({ id: m.id, label: m.label })),
     settings.defaultModel || 'gemini-4-neon',
   );
-  const [model, setModel] = useState(modelConfig.defaultModel);
-  const [thinkingLevel, setThinkingLevel] = useState<'minimal' | 'low' | 'medium' | 'high'>(
-    settings.defaultThinkingLevel || 'medium',
-  );
-  const [useGoogleSearch, setUseGoogleSearch] = useState(false);
-  const [selectedText, setSelectedText] = useState('');
-  const [input, setInput] = useState('');
-  const [showRef, setShowRef] = useState(true);
-
-  // Streaming state
-  const [streaming, setStreaming] = useState(false);
-  const [streamQuestion, setStreamQuestion] = useState('');
-  const [streamText, setStreamText] = useState('');
-  const [streamThought, setStreamThought] = useState('');
-  const [streamCitations, setStreamCitations] = useState<CitationItem[]>([]);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [openThoughts, setOpenThoughts] = useState<Record<string, boolean>>({});
+  const [st, setters] = useFieldState(() => ({
+    mode: 'quick' as TutorMode, model: modelConfig.defaultModel,
+    thinkingLevel: (settings.defaultThinkingLevel || 'medium') as 'minimal' | 'low' | 'medium' | 'high',
+    useGoogleSearch: false, selectedText: '', input: '', showRef: true, streaming: false,
+    streamQuestion: '', streamText: '', streamThought: '', streamCitations: [] as CitationItem[],
+    errorMsg: '', copiedId: null as string | null, openThoughts: {} as Record<string, boolean>,
+  }));
+  const { mode, model, thinkingLevel, useGoogleSearch, selectedText, input, showRef, streaming, streamQuestion, streamText, streamThought, streamCitations, errorMsg, copiedId, openThoughts } = st;
+  const { setMode, setModel, setThinkingLevel, setUseGoogleSearch, setSelectedText, setInput, setShowRef, setStreaming, setStreamQuestion, setStreamText, setStreamThought, setStreamCitations, setErrorMsg, setCopiedId, setOpenThoughts } = setters;
 
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -103,7 +94,7 @@ export function GeminiPanel({
     const validIds = new Set(modelOptionIdsKey.split('|'));
     setModel((prev) => (validIds.has(prev) ? prev : modelConfig.defaultModel));
     setThinkingLevel(settings.defaultThinkingLevel || 'medium');
-  }, [modelConfig.providerId, modelConfig.defaultModel, modelOptionIdsKey, settings.defaultThinkingLevel]);
+  }, [modelConfig.providerId, modelConfig.defaultModel, modelOptionIdsKey, settings.defaultThinkingLevel, setModel, setThinkingLevel]);
 
   // Reset transient state when switching paragraph
   useEffect(() => {
@@ -111,7 +102,7 @@ export function GeminiPanel({
     if (!pendingRequestRef.current) {
       setSelectedText('');
     }
-  }, [paragraph?.id]);
+  }, [paragraph?.id, setErrorMsg, setSelectedText]);
 
   // Handle incoming quick-ask request from floating text selection popover
   useEffect(() => {
@@ -134,7 +125,7 @@ export function GeminiPanel({
         pendingRequest.mode === 'sourcing' ? true : useGoogleSearchRef.current,
       );
     }
-  }, [pendingRequest, paragraph]);
+  }, [pendingRequest, paragraph, setMode, setSelectedText, setUseGoogleSearch]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });

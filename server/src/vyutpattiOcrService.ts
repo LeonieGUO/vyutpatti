@@ -40,7 +40,7 @@ export interface VyutpattiOcrStatus {
   version: string;
 }
 
-export function getVyutpattiOcrHome(): string {
+function getVyutpattiOcrHome(): string {
   return process.env.VYUTPATTI_OCR_HOME || path.join(os.homedir(), '.vyutpatti-ocr');
 }
 

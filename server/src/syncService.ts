@@ -388,7 +388,7 @@ async function executeGcsPush(): Promise<void> {
   await syncWithGcsBidirectional('push_prefer');
 }
 
-export async function pullFromGcsIfConfigured(): Promise<boolean> {
+async function pullFromGcsIfConfigured(): Promise<boolean> {
   return syncWithGcsBidirectional('periodic');
 }
 
@@ -469,9 +469,4 @@ export function stopPeriodicCloudSync(): void {
     clearInterval(periodicSyncInterval);
     periodicSyncInterval = null;
   }
-}
-
-// Keep unused path import cleanly utilized for future watchers
-export function getSyncPointerPath(dir: string): string {
-  return path.join(dir, 'folders.json');
 }

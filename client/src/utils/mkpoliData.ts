@@ -207,7 +207,7 @@ function once<T>(key: string, loader: () => Promise<T>): Promise<T> {
   return pending.get(key) as Promise<T>;
 }
 
-export async function readGzBytes(url: string): Promise<Uint8Array> {
+async function readGzBytes(url: string): Promise<Uint8Array> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
   const bytes = new Uint8Array(await res.arrayBuffer());
@@ -355,13 +355,13 @@ export function parseShapes(bytes: Uint8Array): ShapesBinary {
   return { size: header.size, chars: [...header.chars], masks: bytes.subarray(4 + length) };
 }
 
-export function directionBin(dx: number, dy: number): number {
+function directionBin(dx: number, dy: number): number {
   let angle = Math.atan2(dy, dx);
   if (angle < 0) angle += Math.PI;
   return Math.min(DIRECTIONS - 1, Math.floor((angle / Math.PI) * DIRECTIONS));
 }
 
-export function inkDirections(grid: Uint8Array, ink: ArrayLike<number>): Uint8Array {
+function inkDirections(grid: Uint8Array, ink: ArrayLike<number>): Uint8Array {
   const bins = new Uint8Array(ink.length);
   for (let k = 0; k < ink.length; k++) {
     const c = ink[k];
@@ -393,7 +393,7 @@ export function inkDirections(grid: Uint8Array, ink: ArrayLike<number>): Uint8Ar
   return bins;
 }
 
-export function distanceField(grid: Uint8Array): Uint8Array {
+function distanceField(grid: Uint8Array): Uint8Array {
   const field = new Uint8Array(CELLS);
   for (let c = 0; c < CELLS; c++) field[c] = grid[c] ? 0 : FAR;
   for (let y = 0; y < SHAPE_SIZE; y++) {
@@ -425,7 +425,7 @@ export function distanceField(grid: Uint8Array): Uint8Array {
   return field;
 }
 
-export function blockHistogram(bins: Uint8Array, ink: ArrayLike<number>): Uint8Array {
+function blockHistogram(bins: Uint8Array, ink: ArrayLike<number>): Uint8Array {
   const counts = new Uint8Array(BLOCK * BLOCK * DIRECTIONS);
   for (let k = 0; k < ink.length; k++) {
     const bin = bins[k];
@@ -480,7 +480,7 @@ export function indexShapes(shapes: ShapesBinary): ShapeIndex {
 }
 
 /** Light Chaikin midpoint smoothing to reduce mouse/trackpad jitter before direction-field extraction. */
-export function smoothStrokes(strokes: Stroke[]): Stroke[] {
+function smoothStrokes(strokes: Stroke[]): Stroke[] {
   return strokes.map((stroke) => {
     if (stroke.length < 3) return stroke;
     const out: Stroke = [stroke[0]];
@@ -687,7 +687,7 @@ export function rasterizeStrokes(
   return out;
 }
 
-export function rankShapes(
+function rankShapes(
   index: ShapeIndex,
   drawn: Uint8Array,
   options: {
@@ -778,7 +778,7 @@ export function rankShapes(
   return scored.slice(0, limit);
 }
 
-export function isTangutComponent(ch: string): boolean {
+function isTangutComponent(ch: string): boolean {
   const cp = ch.codePointAt(0) ?? 0;
   return cp >= 0x18800 && cp <= 0x18aff;
 }
@@ -831,7 +831,7 @@ function isComponentOrNull(ch: string): boolean {
 
 export const nodeChar = (node: string): string => [...node][0] ?? '';
 
-export function indexWenhai(doc: WenhaiDoc): WenhaiChainsIndex {
+function indexWenhai(doc: WenhaiDoc): WenhaiChainsIndex {
   const chains = new Map<string, WenhaiChainWithGraph>();
   const members = new Map<string, { initial: Set<string>; rhyme: Set<string> }>();
   const graphs: ['initial' | 'rhyme', WenhaiChain[]][] = [

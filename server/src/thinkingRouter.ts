@@ -9,8 +9,6 @@ export interface AdaptiveThinkingDecision {
   reason: string;
 }
 
-export const PREFERRED_GEMINI_MODEL = 'gemini-4-neon';
-
 /**
  * Gemini 4 models (gemini-4-neon, gemini-4-hydrogen, gemini-4-carbon) do NOT support
  * thinking_level: "minimal" (API returns HTTP 400 INVALID_ARGUMENT).
@@ -159,7 +157,7 @@ export function selectAdaptiveThinkingLevel(params: {
 /**
  * Scores text philological translation difficulty in [0, 1] using zero-cost local heuristics.
  */
-export function estimatePhilologicalDifficulty(text: string): number {
+function estimatePhilologicalDifficulty(text: string): number {
   const clean = text.trim();
   if (!clean) return 0;
   const len = Math.max(clean.length, 1);

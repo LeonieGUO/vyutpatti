@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import {
   BookOpen,
   Check,
@@ -51,12 +52,11 @@ export function InlineTangutImeBar({
   placeholder,
   compact = false,
 }: InlineTangutImeBarProps) {
-  const [mode, setMode] = useState<Exclude<TangutImeMode, 'auto'>>('four_corner');
-  const [codeInput, setCodeInput] = useState('');
-  const [page, setPage] = useState(1);
-  const [res, setRes] = useState<TangutImeQueryResult | null>(null);
-  const [cjRoots, setCjRoots] = useState<Record<string, string[]> | null>(cachedDesktopCjRoots);
-  const [showVirtualKeyboard, setShowVirtualKeyboard] = useState(!compact);
+  const [st, setters] = useFieldState(() => ({
+    mode: 'four_corner' as Exclude<TangutImeMode, 'auto'>, codeInput: '', page: 1, res: null as TangutImeQueryResult | null, cjRoots: cachedDesktopCjRoots as Record<string, string[]> | null, showVirtualKeyboard: !compact,
+  }));
+  const { mode, codeInput, page, res, cjRoots, showVirtualKeyboard } = st;
+  const { setMode, setCodeInput, setPage, setRes, setCjRoots, setShowVirtualKeyboard } = setters;
   const inputRef = useRef<HTMLInputElement>(null);
 
   const isNumericMode = mode === 'four_corner' || mode === 'xhzd_no';
@@ -74,7 +74,7 @@ export function InlineTangutImeBar({
     return () => {
       cancelled = true;
     };
-  }, [mode]);
+  }, [mode, setCjRoots]);
 
   useEffect(() => {
     const q = codeInput.trim();
@@ -92,7 +92,7 @@ export function InlineTangutImeBar({
       cancelled = true;
       window.clearTimeout(t);
     };
-  }, [mode, codeInput, page]);
+  }, [mode, codeInput, page, setRes]);
 
   const commitCandidate = (cand: TangutImeCandidate | undefined) => {
     if (!cand) return;
@@ -473,10 +473,9 @@ export function TangutImeView({
   onSendToConverter,
 }: TangutImeViewProps) {
   const { t } = useI18n();
-  const [composed, setComposed] = useState('');
-  const [fontSize, setFontSize] = useState(32);
-  const [copied, setCopied] = useState(false);
-  const [showCheatsheet, setShowCheatsheet] = useState(false);
+  const [st, setters] = useFieldState({ composed: '', fontSize: 32, copied: false, showCheatsheet: false });
+  const { composed, fontSize, copied, showCheatsheet } = st;
+  const { setComposed, setFontSize, setCopied, setShowCheatsheet } = setters;
 
   const handleCopy = async () => {
     if (!composed.trim()) return;

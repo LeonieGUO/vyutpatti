@@ -174,7 +174,7 @@ export function isNonOpenAiModelId(modelId?: string): boolean {
  * `deepseek-chat` / `deepseek-reasoner` on `api.deepseek.com`) to their current canonical IDs,
  * while leaving custom third-party relays untouched.
  */
-export function normalizeProviderModelId(
+function normalizeProviderModelId(
   provider: AiProviderId,
   baseUrl: string,
   modelId: string,

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import {
   Activity,
   Archive,
@@ -76,17 +77,13 @@ export function HomePortalView({
 }: HomePortalViewProps) {
   const { t, isEn } = useI18n();
   const confirm = useConfirm();
-  const [corpusStats, setCorpusStats] = useState<{
-    entries: number;
-    sentences: number;
-    tangutRules: number;
-    catalogEntries: number;
-  }>({ entries: 0, sentences: 0, tangutRules: 0, catalogEntries: 0 });
-  const [usage, setUsage] = useState<UsageDashboardSummary | null>(null);
-  const [studyTime, setStudyTime] = useState<StudyTimeSummary | null>(null);
-  const [studyTimeLoading, setStudyTimeLoading] = useState(true);
-  const [libComposition, setLibComposition] = useState<LibraryCompositionSummary | null>(null);
-  const [libCompositionLoading, setLibCompositionLoading] = useState(true);
+  const [portalSt, setters] = useFieldState({
+    corpusStats: { entries: 0, sentences: 0, tangutRules: 0, catalogEntries: 0 },
+    usage: null as UsageDashboardSummary | null, studyTime: null as StudyTimeSummary | null,
+    studyTimeLoading: true, libComposition: null as LibraryCompositionSummary | null, libCompositionLoading: true,
+  });
+  const { corpusStats, usage, studyTime, studyTimeLoading, libComposition, libCompositionLoading } = portalSt;
+  const { setCorpusStats, setUsage, setStudyTime, setStudyTimeLoading, setLibComposition, setLibCompositionLoading } = setters;
 
   useEffect(() => {
     let alive = true;
@@ -121,7 +118,7 @@ export function HomePortalView({
     return () => {
       alive = false;
     };
-  }, []);
+  }, [setCorpusStats, setLibComposition, setLibCompositionLoading, setStudyTime, setStudyTimeLoading, setUsage]);
 
   const handleRefreshLibComposition = async () => {
     setLibCompositionLoading(true);

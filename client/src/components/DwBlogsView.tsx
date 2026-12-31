@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import {
   BookOpen,
   CheckCircle2,
@@ -36,24 +37,17 @@ export function DwBlogsView({
   onStartTranslatingDoc,
   onOpenSettings,
 }: DwBlogsViewProps) {
-  const [posts, setPosts] = useState<DwBlogPostSummary[]>([]);
-  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
-  const [feedErrors, setFeedErrors] = useState<{ sourceId: DwBlogSourceId; message: string }[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [pageLoaded, setPageLoaded] = useState(1);
+  const [st, setters] = useFieldState({
+    posts: [] as DwBlogPostSummary[], updatedAt: null as string | null,
+    feedErrors: [] as { sourceId: DwBlogSourceId; message: string }[],
+    loading: true, syncing: false, loadingMore: false, pageLoaded: 1,
+    sourceFilter: 'all' as 'all' | DwBlogSourceId | 'translated', query: '',
+    busyPostId: null as string | null, actionError: '', customUrl: '', fetchingCustomUrl: false,
+  });
+  const { posts, updatedAt, feedErrors, loading, syncing, loadingMore, pageLoaded, sourceFilter, query, busyPostId, actionError, customUrl, fetchingCustomUrl } = st;
+  const { setPosts, setUpdatedAt, setFeedErrors, setLoading, setSyncing, setLoadingMore, setPageLoaded, setSourceFilter, setQuery, setBusyPostId, setActionError, setCustomUrl, setFetchingCustomUrl } = setters;
 
-  const [sourceFilter, setSourceFilter] = useState<'all' | DwBlogSourceId | 'translated'>('all');
-  const [query, setQuery] = useState('');
-  const [busyPostId, setBusyPostId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState('');
-
-  // Quick custom article URL input
-  const [customUrl, setCustomUrl] = useState('');
-  const [fetchingCustomUrl, setFetchingCustomUrl] = useState(false);
-
-  const loadInitial = async () => {
+  const loadInitial = useCallback(async () => {
     setLoading(true);
     setActionError('');
     try {
@@ -66,11 +60,11 @@ export function DwBlogsView({
     } finally {
       setLoading(false);
     }
-  };
+  }, [setActionError, setFeedErrors, setLoading, setPosts, setUpdatedAt]);
 
   useEffect(() => {
     void loadInitial();
-  }, []);
+  }, [loadInitial]);
 
   const handleSyncLatest = async () => {
     setSyncing(true);

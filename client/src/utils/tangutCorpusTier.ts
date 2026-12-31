@@ -20,7 +20,7 @@ export interface TangutCorpusTierMeta {
   dot: string;
 }
 
-export const TANGUT_CORPUS_TIER_META: Record<TangutCorpusTier, TangutCorpusTierMeta> = {
+const TANGUT_CORPUS_TIER_META: Record<TangutCorpusTier, TangutCorpusTierMeta> = {
   3: {
     tier: 3,
     rankLabelZh: '三類語料',

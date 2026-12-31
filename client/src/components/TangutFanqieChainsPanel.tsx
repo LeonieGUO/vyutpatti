@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import { ChevronDown, ChevronRight, ExternalLink, Filter, Link2, Loader2, Search } from 'lucide-react';
 import { useI18n } from '../i18n';
 import {
@@ -28,17 +29,14 @@ export function TangutFanqieChainsPanel({
   onSelectChar,
 }: TangutFanqieChainsPanelProps) {
   const { t } = useI18n();
-  const [index, setIndex] = useState<WenhaiChainsIndex | null>(null);
-  const [charMeta, setCharMeta] = useState<Map<string, TangutCharMeta>>(new Map());
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const [graph, setGraph] = useState<'initial' | 'rhyme'>('initial');
-  const [query, setQuery] = useState('');
-  const [onlyCross, setOnlyCross] = useState(false);
-  const [readingKey, setReadingKey] = useState<ReadingKey>('gx');
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [showAllLinks, setShowAllLinks] = useState<Record<string, boolean>>({});
+  const [st, setters] = useFieldState(() => ({
+    index: null as WenhaiChainsIndex | null, charMeta: new Map<string, TangutCharMeta>(),
+    loading: true, error: null as string | null, graph: 'initial' as 'initial' | 'rhyme',
+    query: '', onlyCross: false, readingKey: 'gx' as ReadingKey, openId: null as string | null,
+    showAllLinks: {} as Record<string, boolean>,
+  }));
+  const { index, charMeta, loading, error, graph, query, onlyCross, readingKey, openId, showAllLinks } = st;
+  const { setIndex, setCharMeta, setLoading, setError, setGraph, setQuery, setOnlyCross, setReadingKey, setOpenId, setShowAllLinks } = setters;
 
   useEffect(() => {
     let alive = true;
@@ -57,14 +55,14 @@ export function TangutFanqieChainsPanel({
     return () => {
       alive = false;
     };
-  }, []);
+  }, [setCharMeta, setError, setIndex, setLoading]);
 
   useEffect(() => {
     if (!externalQuery) return;
     setQuery(externalQuery);
     setOnlyCross(false);
     setOpenId(null);
-  }, [externalQuery, externalQueryNonce]);
+  }, [externalQuery, externalQueryNonce, setOnlyCross, setOpenId, setQuery]);
 
   const typedTangut = useMemo(
     () => [...query].filter((ch) => (ch.codePointAt(0) ?? 0) >= 0x17000),

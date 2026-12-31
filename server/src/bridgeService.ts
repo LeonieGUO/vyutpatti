@@ -46,7 +46,7 @@ export function listBridgeTasks(): BridgeTaskRecord[] {
   }
 }
 
-export function saveBridgeTasks(tasks: BridgeTaskRecord[]): void {
+function saveBridgeTasks(tasks: BridgeTaskRecord[]): void {
   const p = getQueuePath();
   fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, JSON.stringify(tasks, null, 2), 'utf-8');
@@ -110,7 +110,7 @@ export async function extractPdfPagesWithUnpdf(pdfPath: string): Promise<Extract
  * Extracts text from every page of a PDF completely locally (0 API tokens!)
  * using macOS native PDFKit via osascript JXA (synchronous, macOS only).
  */
-export function extractPdfPagesLocally(pdfPath: string): ExtractedPage[] {
+function extractPdfPagesLocally(pdfPath: string): ExtractedPage[] {
   if (process.platform !== 'darwin') {
     throw new Error('同步 PDFKit 提取僅適用於 macOS；請改用跨平台 extractPdfPagesLocallyAsync。');
   }

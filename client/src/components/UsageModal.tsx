@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import { useModalEscape } from '../hooks/useModalEscape';
 import { useI18n } from '../i18n';
 import { useConfirm } from './ConfirmDialog';
@@ -72,31 +73,26 @@ function fmtBytes(bytes: number): string {
 export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
   const { t } = useI18n();
   const confirm = useConfirm();
-  const [summary, setSummary] = useState<UsageDashboardSummary | null>(null);
-  const [studyTime, setStudyTime] = useState<StudyTimeSummary | null>(null);
-  const [libComposition, setLibComposition] = useState<LibraryCompositionSummary | null>(null);
-  const [activeTab, setActiveTab] = useState<'study' | 'api'>('study');
-  const [loading, setLoading] = useState(false);
-  const [projectIdInput, setProjectIdInput] = useState('');
-  const [billingIdInput, setBillingIdInput] = useState('');
-  const [freeCreditInput, setFreeCreditInput] = useState('0');
-  const [monthlyBudgetInput, setMonthlyBudgetInput] = useState('5');
-  const [planInput, setPlanInput] = useState<
-    'google_ai_ultra' | 'google_ai_pro' | 'google_ai_free' | 'gcp_paid' | 'auto'
-  >('google_ai_ultra');
-  const [savingIds, setSavingIds] = useState(false);
-  const [savedIdsToast, setSavedIdsToast] = useState(false);
+  const [st, setters] = useFieldState({
+    summary: null as UsageDashboardSummary | null, studyTime: null as StudyTimeSummary | null,
+    libComposition: null as LibraryCompositionSummary | null, activeTab: 'study' as 'study' | 'api',
+    loading: false, projectIdInput: '', billingIdInput: '', freeCreditInput: '0', monthlyBudgetInput: '5',
+    planInput: 'google_ai_ultra' as 'google_ai_ultra' | 'google_ai_pro' | 'google_ai_free' | 'gcp_paid' | 'auto',
+    savingIds: false, savedIdsToast: false,
+  });
+  const { summary, studyTime, libComposition, activeTab, loading, projectIdInput, billingIdInput, freeCreditInput, monthlyBudgetInput, planInput, savingIds, savedIdsToast } = st;
+  const { setSummary, setStudyTime, setLibComposition, setActiveTab, setLoading, setProjectIdInput, setBillingIdInput, setFreeCreditInput, setMonthlyBudgetInput, setPlanInput, setSavingIds, setSavedIdsToast } = setters;
 
-  const load = async (forceDetect = false) => {
+  const load = useCallback(async (forceDetect = false) => {
     setLoading(true);
     try {
-      const [data, st, comp] = await Promise.all([
+      const [data, studyData, comp] = await Promise.all([
         fetchUsageSummary(forceDetect),
         fetchStudyTimeSummary(getLocalYmd()).catch(() => null),
         fetchLibraryComposition(forceDetect).catch(() => null),
       ]);
       setSummary(data);
-      if (st) setStudyTime(st);
+      if (studyData) setStudyTime(studyData);
       if (comp) setLibComposition(comp);
       setProjectIdInput(data.cloud.gcpProjectId || '');
       setBillingIdInput(data.cloud.gcpBillingAccountId || '');
@@ -108,7 +104,7 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [setBillingIdInput, setFreeCreditInput, setLibComposition, setLoading, setMonthlyBudgetInput, setPlanInput, setProjectIdInput, setStudyTime, setSummary]);
 
   const handlePlanChange = async (
     nextPlan: 'google_ai_ultra' | 'google_ai_pro' | 'google_ai_free' | 'gcp_paid' | 'auto',
@@ -123,7 +119,7 @@ export function UsageModal({ open, onClose, onOpenDocument }: UsageModalProps) {
       setSavedIdsToast(false);
       void load(false);
     }
-  }, [open]);
+  }, [open, load, setSavedIdsToast]);
 
   useModalEscape(open, onClose);
 

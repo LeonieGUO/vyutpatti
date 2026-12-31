@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useFieldState } from '../hooks/useReducerSetters';
 import {
   Archive,
   Check,
@@ -84,28 +85,24 @@ export function TangutCatalogView() {
     '原目錄文獻殘缺／未釋字記號（非字體缺字）',
     'Editorial lacuna / unidentified character in source catalog (not a missing font)',
   );
-  const [meta, setMeta] = useState<TangutCatalogMeta | null>(null);
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [selectedSource, setSelectedSource] = useState('all');
-  const [selectedCollection, setSelectedCollection] = useState('all');
-  const [limit, setLimit] = useState(50);
-
-  const [entries, setEntries] = useState<TangutCatalogEntry[]>([]);
-  const [filteredEntries, setFilteredEntries] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [st, setters] = useFieldState({
+    meta: null as TangutCatalogMeta | null, query: '', debouncedQuery: '', selectedSource: 'all',
+    selectedCollection: 'all', limit: 50, entries: [] as TangutCatalogEntry[],
+    filteredEntries: 0, loading: true, copiedId: null as number | null,
+  });
+  const { meta, query, debouncedQuery, selectedSource, selectedCollection, limit, entries, filteredEntries, loading, copiedId } = st;
+  const { setMeta, setQuery, setDebouncedQuery, setSelectedSource, setSelectedCollection, setLimit, setEntries, setFilteredEntries, setLoading, setCopiedId } = setters;
 
   useEffect(() => {
     void fetchTangutCatalogMetaApi()
       .then(setMeta)
       .catch(() => null);
-  }, []);
+  }, [setMeta]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 180);
     return () => window.clearTimeout(timer);
-  }, [query]);
+  }, [query, setDebouncedQuery]);
 
   const hasActiveCatalogQuery = Boolean(
     debouncedQuery || selectedSource !== 'all' || selectedCollection !== 'all',
@@ -137,7 +134,7 @@ export function TangutCatalogView() {
     return () => {
       cancelled = true;
     };
-  }, [hasActiveCatalogQuery, debouncedQuery, selectedSource, selectedCollection, limit]);
+  }, [hasActiveCatalogQuery, debouncedQuery, selectedSource, selectedCollection, limit, setEntries, setFilteredEntries, setLoading]);
 
   const sourceCounts = useMemo(() => {
     const m = new Map<string, number>();

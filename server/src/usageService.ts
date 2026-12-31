@@ -158,7 +158,7 @@ function runAgyQuotaRefresh(agyBin: string): Promise<void> {
   return agyRefreshInFlight;
 }
 
-export async function detectSubscriptionAndQuota(force = false): Promise<SubscriptionQuotaSummary> {
+async function detectSubscriptionAndQuota(force = false): Promise<SubscriptionQuotaSummary> {
   const settings = getSettings();
   const refreshIntervalMs = 15 * 60_000;
   const agyBin = process.env.K_SERVICE ? null : findAgyBin();
@@ -404,7 +404,7 @@ async function runGcloudBillingDetection(): Promise<DetectedGcloudBilling | null
  * Dynamically inspects local gcloud CLI configuration & linked billing account at runtime
  * (zero hardcoded personal IDs in source code!). Non-blocking stale-while-revalidate unless force=true.
  */
-export async function detectLocalGcloudBilling(force = false): Promise<DetectedGcloudBilling | null> {
+async function detectLocalGcloudBilling(force = false): Promise<DetectedGcloudBilling | null> {
   if (process.env.K_SERVICE) return null; // Cloud Run uses env vars instead of local gcloud CLI
   const isFresh = cachedGcloudAt > 0 && Date.now() - cachedGcloudAt < 15 * 60_000;
   if (!force && isFresh) {
@@ -473,7 +473,7 @@ function getUsageLogPath(): string {
   return path.join(getDataDir(), 'usage_log.json');
 }
 
-export function readUsageLog(): UsageEntry[] {
+function readUsageLog(): UsageEntry[] {
   ensureDataDirs();
   const fp = getUsageLogPath();
   if (!fs.existsSync(fp)) return [];

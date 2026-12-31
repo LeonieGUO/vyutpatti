@@ -45,6 +45,11 @@ const TARGETS = [
   ['client/src/generated/projectStats.ts', 'projectStats.mjs'],
   ['client/src/utils/tangutBuddhistLexicon.ts', 'tangutBuddhistLexicon.mjs'],
   ['client/src/utils/tangutCorpusTier.ts', 'tangutCorpusTier.mjs'],
+  ['client/src/hooks/useReducerSetters.ts', 'useReducerSetters.mjs'],
+  ['client/src/components/GlossBlock.tsx', 'glossBlock.mjs'],
+  ['client/src/utils/ancientBookTypesetter.ts', 'ancientBookTypesetter.mjs'],
+  ['client/src/staticMode/staticUdEngine.ts', 'staticUdEngine.mjs'],
+  ['client/src/staticMode/StaticGlossExportBar.tsx', 'staticGlossExportBar.mjs'],
 ];
 
 const REACT_SSR_HARNESS_SOURCE = `

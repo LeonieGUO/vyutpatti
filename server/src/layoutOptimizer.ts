@@ -22,7 +22,7 @@ const QUOTE_TRANSLATION_RE = /^[‘'“"「『]/;
 /**
  * Estimates monospace visual width of a string (CJK / Tangut wide chars = 2, others = 1).
  */
-export function visualWidth(str: string): number {
+function visualWidth(str: string): number {
   let w = 0;
   for (const ch of str) {
     const cp = ch.codePointAt(0) ?? 0;

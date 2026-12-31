@@ -143,7 +143,7 @@ let updateInFlight = false;
 let currentUpdateState: AppUpdateStage = 'idle';
 let currentUpdateMessage = '';
 
-export function getLiveUpdateState(): {
+function getLiveUpdateState(): {
   updating: boolean;
   updateState: AppUpdateStage;
   updateMessage?: string;

@@ -12,7 +12,7 @@ export type TangutWordTuple = [string, string, string, string, string];
 let cachedRadicals: RadicalTuple[] | null = null;
 let cachedWords: TangutWordTuple[] | null = null;
 
-export async function loadTangutRadicals(): Promise<RadicalTuple[]> {
+async function loadTangutRadicals(): Promise<RadicalTuple[]> {
   if (cachedRadicals) return cachedRadicals;
   const data = await fetch(webdataUrl('tangut_radicals.json')).then((r) => r.json() as Promise<RadicalTuple[]>);
   cachedRadicals = data;

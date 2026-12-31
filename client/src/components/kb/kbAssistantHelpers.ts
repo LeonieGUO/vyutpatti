@@ -47,7 +47,7 @@ export interface DocumentPiPApiLike {
   window?: DocumentPiPWindowLike | null;
 }
 
-export const VOICE_PREFS_KEY = 'vyutpatti.floating_kb_prefs.v2';
+const VOICE_PREFS_KEY = 'vyutpatti.floating_kb_prefs.v2';
 
 export interface SavedPrefs {
   voiceEngine: VoiceEngine;
