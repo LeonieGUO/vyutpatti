@@ -9,6 +9,7 @@ desktop/release/
 client/dist/
 client/dist-static/
 server/dist/
+shared/dist/
 dist-datasets/
 *.tsbuildinfo
 
