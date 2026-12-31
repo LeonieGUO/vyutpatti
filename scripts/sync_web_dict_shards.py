@@ -31,29 +31,20 @@ import sys
 from collections import defaultdict
 from typing import Any
 
+# Ensure sibling shared pipeline core is importable regardless of cwd
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from tangut_pipeline_core import (  # noqa: E402
+    DICT_SHARD_COUNT,
+    PREGLOSS_SHARD_COUNT,
+    dict_shard_id,
+    pregloss_shard_id,
+)
+
 # Strictly allowlisted dictionary pre-gloss sources (never export private monographs!)
 ALLOWED_PREGLOSS_SOURCES = {
     "韓小忙《西夏文詞典》（AI 預標註）",
     "李範文《簡明夏漢字典》（FlagRain OCR 預標註草稿）",
 }
-
-DICT_SHARD_COUNT = 128
-PREGLOSS_SHARD_COUNT = 256
-
-
-def dict_shard_id(headword: str) -> str:
-    if not headword:
-        return "00"
-    return f"{ord(headword[0]) % DICT_SHARD_COUNT:02x}"
-
-
-def pregloss_shard_id(sentence: str) -> str:
-    """FNV-1a 32-bit over Unicode code points (matches docs/app.js bit-for-bit)."""
-    h = 2166136261
-    for ch in sentence:
-        h ^= ord(ch)
-        h = (h * 16777619) & 0xFFFFFFFF
-    return f"{h % PREGLOSS_SHARD_COUNT:02x}"
 
 
 def parse_gloss_entry_to_pairs(entry: dict[str, Any]) -> list[tuple[str, list[Any]]]:
