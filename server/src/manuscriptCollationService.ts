@@ -9,37 +9,20 @@ import {
   listAncientBooks,
   type AncientBookColumn,
   type AncientBookEdition,
-  type AncientBookSummary,
 } from './ancientBookService.js';
+import type {
+  CollationManuscriptSummary,
+  ManuscriptPlateEntry,
+  ManuscriptPlateManifest,
+} from '../../shared/dist/contracts/syntaxAndClassicsContracts.js';
+
+export type {
+  CollationManuscriptSummary,
+  ManuscriptPlateEntry,
+  ManuscriptPlateManifest,
+};
 
 const execFileAsync = promisify(execFile);
-
-export interface ManuscriptPlateEntry {
-  filename: string;
-  plateCode?: string;
-  label?: string;
-  width?: number;
-  height?: number;
-  url: string;
-}
-
-export interface ManuscriptPlateManifest {
-  version: 1;
-  bookId: string;
-  manuscriptTitle?: string;
-  sourcePdfName?: string;
-  totalPlates: number;
-  folios: Record<string, ManuscriptPlateEntry[]>;
-  updatedAt: string;
-}
-
-export interface CollationManuscriptSummary extends AncientBookSummary {
-  hasPlates: boolean;
-  plateCount: number;
-  boundFolioCount: number;
-  sourcePdfName?: string;
-  coverPlateUrl?: string;
-}
 
 function sanitizeSegment(raw: string): string {
   return (raw || '').trim().replace(/[^a-zA-Z0-9._-]/g, '');

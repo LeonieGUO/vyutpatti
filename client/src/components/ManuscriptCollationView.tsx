@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowDown,
@@ -40,16 +40,14 @@ import {
   uploadCollationPlatesApi,
 } from '../api';
 import { useI18n } from '../i18n';
-import type {
-  AncientBookColumn,
-  AncientBookEdition,
-  AncientBookFolio,
-  CollationManuscriptSummary,
-  DualCollateResult,
-  GlossCorpusEntry,
-  ManuscriptPlateEntry,
-  ManuscriptPlateManifest,
-} from '../types';
+import type { AncientBookColumn, AncientBookFolio, GlossCorpusEntry, ManuscriptPlateEntry } from '../types';
+import {
+  COLLATION_STATE_KEYS,
+  INITIAL_COLLATION_STATE,
+  collationViewReducer,
+  type CollationViewState,
+} from '../features/collation';
+import { useReducerSetters } from '../hooks/useReducerSetters';
 import { buildPrintableAncientBookHtml } from '../utils/ancientBookTypesetter';
 import { WoodblockFolioSpread } from './AncientBookVerticalViewer';
 import { TangutOcrCollationModal } from './TangutOcrCollationModal';
@@ -57,7 +55,7 @@ import { CollationCatalogDirectory } from './collation/CollationCatalogDirectory
 import { CollationLeipzigGlossSection } from './collation/CollationLeipzigGlossSection';
 import { CollationTexExportModal } from './collation/CollationTexExportModal';
 import { PlateFullscreenLightbox } from './collation/PlateFullscreenLightbox';
-import { PAPER_THEMES, type TexPreviewState, type VerticalPaperTheme } from './collation/types';
+import { PAPER_THEMES } from './collation/types';
 
 interface ManuscriptCollationViewProps {
   onOpenTangutGloss?: (prefill?: string) => void;
@@ -65,83 +63,37 @@ interface ManuscriptCollationViewProps {
 
 export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollationViewProps) {
   const { t } = useI18n();
+  const [state, dispatch] = useReducer(collationViewReducer, INITIAL_COLLATION_STATE);
+  const {
+    manuscripts, selectedBookId, book, manifest, entries, loadingList, loadingDetail,
+    tocOpen, tocFilter, activeFolioIndex, activeSubPlateIdx, splitRatio, draggingSplit,
+    zoomMode, zoomScale, pan, isPanning, highContrast, invertPlate, fullscreenPlate,
+    paperTheme, halfFilter, selectedColumn, editingCol, draftText, draftSubText, draftLabel,
+    savingCol, saveFeedback, copiedColId, dirSearch, dirPlateFilter, uploadingPlates,
+    uploadError, glossScope, glossQuery, runningDualOcr, dualOcrResult, dualOcrPlateName,
+    dualOcrModalOpen, dualOcrBanner, texMenuOpen, texMenuPos, exportingTex, texPreview,
+    copiedTex, downloadedTex, compilingPdf, pdfCompileStatus,
+  } = state;
+  const {
+    setManuscripts, setSelectedBookId, setBook, setManifest, setEntries, setLoadingList,
+    setLoadingDetail, setTocOpen, setTocFilter, setActiveFolioIndex, setActiveSubPlateIdx,
+    setSplitRatio, setDraggingSplit, setZoomMode, setZoomScale, setPan, setIsPanning,
+    setHighContrast, setInvertPlate, setFullscreenPlate, setPaperTheme, setHalfFilter,
+    setSelectedColumn, setEditingCol, setDraftText, setDraftSubText, setDraftLabel,
+    setSavingCol, setSaveFeedback, setCopiedColId, setDirSearch, setDirPlateFilter,
+    setUploadingPlates, setUploadError, setGlossScope, setGlossQuery, setRunningDualOcr,
+    setDualOcrResult, setDualOcrPlateName, setDualOcrModalOpen, setDualOcrBanner,
+    setTexMenuOpen, setTexMenuPos, setExportingTex, setTexPreview, setCopiedTex,
+    setDownloadedTex, setCompilingPdf, setPdfCompileStatus,
+  } = useReducerSetters<CollationViewState>(COLLATION_STATE_KEYS, dispatch);
 
-  // Manuscript list & selected manuscript
-  const [manuscripts, setManuscripts] = useState<CollationManuscriptSummary[]>([]);
-  const [selectedBookId, setSelectedBookId] = useState<string>('');
-  const [book, setBook] = useState<AncientBookEdition | null>(null);
-  const [manifest, setManifest] = useState<ManuscriptPlateManifest | null>(null);
-  const [entries, setEntries] = useState<GlossCorpusEntry[]>([]);
-  const [loadingList, setLoadingList] = useState(true);
-  const [loadingDetail, setLoadingDetail] = useState(false);
-
-  // Navigation & layout state
-  const [tocOpen, setTocOpen] = useState(true);
-  const [tocFilter, setTocFilter] = useState('');
-  const [activeFolioIndex, setActiveFolioIndex] = useState(0);
-  const [activeSubPlateIdx, setActiveSubPlateIdx] = useState(0);
-  const [splitRatio, setSplitRatio] = useState(49); // center plate % vs right vertical %
-  const [draggingSplit, setDraggingSplit] = useState(false);
-
-  // Center plate viewer state (Shidian-Guji–inspired)
-  const [zoomMode, setZoomMode] = useState<'fit' | 'manual'>('fit');
-  const [zoomScale, setZoomScale] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [isPanning, setIsPanning] = useState(false);
   const panStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
-  const [highContrast, setHighContrast] = useState(false);
-  const [invertPlate, setInvertPlate] = useState(false);
-  const [fullscreenPlate, setFullscreenPlate] = useState(false);
-
-  // Right vertical pane state
-  const [paperTheme, setPaperTheme] = useState<VerticalPaperTheme>('paper');
-  const [halfFilter, setHalfFilter] = useState<'both' | 'right' | 'left'>('both');
-  const [selectedColumn, setSelectedColumn] = useState<{
-    col: AncientBookColumn;
-    folio: AncientBookFolio;
-  } | null>(null);
-
-  // Inline column collation editing state
-  const [editingCol, setEditingCol] = useState(false);
-  const [draftText, setDraftText] = useState('');
-  const [draftSubText, setDraftSubText] = useState('');
-  const [draftLabel, setDraftLabel] = useState('');
-  const [savingCol, setSavingCol] = useState(false);
-  const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
-  const [copiedColId, setCopiedColId] = useState<string | null>(null);
-
-  // Directory view state (Corpus-style catalog shelf)
-  const [dirSearch, setDirSearch] = useState('');
-  const [dirPlateFilter, setDirPlateFilter] = useState<'all' | 'bound' | 'unbound'>('all');
-
-  // Plate upload state
-  const [uploadingPlates, setUploadingPlates] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
   const uploadTargetBookIdRef = useRef<string>('');
-
-  // Bottom Leipzig Gloss state
-  const [glossScope, setGlossScope] = useState<'folio' | 'all'>('folio');
-  const [glossQuery, setGlossQuery] = useState('');
   const glossSectionRef = useRef<HTMLDivElement | null>(null);
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
-
-  // Dual-Engine OCR (Vyutpatti-Tangut-OCR v4.0 × tangut-mixocr) & XeLaTeX (.tex) export state
-  const [runningDualOcr, setRunningDualOcr] = useState(false);
-  const [dualOcrResult, setDualOcrResult] = useState<DualCollateResult | null>(null);
-  const [dualOcrPlateName, setDualOcrPlateName] = useState('');
-  const [dualOcrModalOpen, setDualOcrModalOpen] = useState(false);
-  const [dualOcrBanner, setDualOcrBanner] = useState<string | null>(null);
-  const [texMenuOpen, setTexMenuOpen] = useState(false);
-  const [texMenuPos, setTexMenuPos] = useState<{ top: number; left: number; maxHeight: number } | null>(null);
   const texTriggerRef = useRef<HTMLButtonElement | null>(null);
   const texMenuRef = useRef<HTMLDivElement | null>(null);
-  const [exportingTex, setExportingTex] = useState(false);
-  const [texPreview, setTexPreview] = useState<TexPreviewState | null>(null);
-  const [copiedTex, setCopiedTex] = useState(false);
-  const [downloadedTex, setDownloadedTex] = useState(false);
-  const [compilingPdf, setCompilingPdf] = useState(false);
-  const [pdfCompileStatus, setPdfCompileStatus] = useState<{ ok: boolean; message: string } | null>(null);
 
   // Load manuscript catalog (lands on Corpus-style Catalog Directory by default)
   useEffect(() => {
@@ -159,28 +111,17 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
     return () => {
       alive = false;
     };
-  }, []);
+  }, [setLoadingList, setManuscripts]);
 
   // Load selected manuscript + plates + Leipzig gloss corpus entries
   useEffect(() => {
     if (!selectedBookId) return;
     let alive = true;
-    setLoadingDetail(true);
-    setSelectedColumn(null);
-    setEditingCol(false);
-    setSaveFeedback(null);
-    setUploadError(null);
+    dispatch({ type: 'START_BOOK_LOAD' });
     void fetchCollationManuscriptDetailApi(selectedBookId)
       .then(async (res) => {
         if (!alive) return;
-        setBook(res.book);
-        setManifest(res.manifest || null);
-        setActiveFolioIndex(0);
-        setActiveSubPlateIdx(0);
-        setHalfFilter('both');
-        setZoomMode('fit');
-        setZoomScale(1);
-        setPan({ x: 0, y: 0 });
+        dispatch({ type: 'BOOK_LOADED', book: res.book, manifest: res.manifest || null });
         try {
           const corpusRes = await fetchGlossCorpus({
             lang: 'tangut',
@@ -194,11 +135,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
         }
       })
       .catch(() => {
-        if (alive) {
-          setBook(null);
-          setManifest(null);
-          setEntries([]);
-        }
+        if (alive) dispatch({ type: 'PATCH', patch: { book: null, manifest: null, entries: [] } });
       })
       .finally(() => {
         if (alive) setLoadingDetail(false);
@@ -206,7 +143,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
     return () => {
       alive = false;
     };
-  }, [selectedBookId]);
+  }, [selectedBookId, setEntries, setLoadingDetail]);
 
   const folios = useMemo(() => book?.folios || [], [book]);
   const clampedFolioIdx = Math.max(0, Math.min(Math.max(0, folios.length - 1), activeFolioIndex));
@@ -239,7 +176,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
       setZoomScale(1);
       setPan({ x: 0, y: 0 });
     },
-    [folios.length],
+    [folios.length, setActiveFolioIndex, setActiveSubPlateIdx, setEditingCol, setHalfFilter, setPan, setSaveFeedback, setSelectedColumn, setZoomMode, setZoomScale],
   );
 
   // Keyboard shortcuts for fast collation page turning
@@ -273,7 +210,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [clampedFolioIdx, editingCol, fullscreenPlate, goToFolio]);
+  }, [clampedFolioIdx, editingCol, fullscreenPlate, goToFolio, setEditingCol, setFullscreenPlate]);
 
   // Resizable split drag handling
   useEffect(() => {
@@ -291,7 +228,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
     };
-  }, [draggingSplit]);
+  }, [draggingSplit, setDraggingSplit, setSplitRatio]);
 
   // Filtered TOC folios
   const filteredFolios = useMemo(() => {
@@ -620,7 +557,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [texMenuOpen]);
+  }, [texMenuOpen, setTexMenuOpen, setTexMenuPos]);
 
   // Allow Escape to close the XeLaTeX Preview Modal
   useEffect(() => {
@@ -630,7 +567,7 @@ export function ManuscriptCollationView({ onOpenTangutGloss }: ManuscriptCollati
     };
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
-  }, [texPreview]);
+  }, [texPreview, setTexPreview]);
 
   const handleRunPlateDualOcr = async () => {
     if (!book || !currentPlate) return;

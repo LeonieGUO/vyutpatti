@@ -234,47 +234,8 @@ export const DOMAIN_OPTIONS: { id: DomainFocus; label: string }[] = [
   { id: 'general', label: '一般人文學術論文' },
 ];
 
-export interface StyleGuideRule {
-  ref: string;
-  rule: string;
-  examples?: string;
-}
-
-export interface StyleGuideHistoryEntry {
-  versionLabel: string;
-  updatedAt: string;
-  source: 'antigravity' | 'gemini_api' | 'manual' | 'seed';
-  note: string;
-}
-
-export interface StyleGuideRecord {
-  enabled: boolean;
-  priorityMode: 'hmst_first';
-  title: string;
-  author: string;
-  versionLabel: string;
-  summary: string;
-  linkedDocId?: string;
-  linkedDocTitle?: string;
-  updatedAt: string;
-  sections: {
-    generalAndProse: StyleGuideRule[];
-    structureAndFootnotes: StyleGuideRule[];
-    punctuationAndQuotations: StyleGuideRule[];
-    tibetanTransliterationAndNames: StyleGuideRule[];
-    sanskritAndOtherScripts: StyleGuideRule[];
-    titlesAndTranslations: StyleGuideRule[];
-    primarySourcesAndTextualCriticism: StyleGuideRule[];
-    secondaryCitations: StyleGuideRule[];
-    bibliographyAndReferences: StyleGuideRule[];
-    abbreviationsAndSigla: StyleGuideRule[];
-  };
-  promptPacks: {
-    citationAndTitle: string;
-    literatureReview: string;
-    translationAndFormatting: string;
-    generalQA: string;
-  };
-  customAddendum?: string;
-  history: StyleGuideHistoryEntry[];
-}
+export type {
+  StyleGuideRule,
+  StyleGuideHistoryEntry,
+  StyleGuideRecord,
+} from '../../../shared/contracts/bridgeAndStyleContracts';

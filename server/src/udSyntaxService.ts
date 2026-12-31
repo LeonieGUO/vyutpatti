@@ -2,99 +2,24 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getDataDir } from './storage.js';
+import type {
+  ConlluSentence,
+  ConlluToken,
+  TreebankStats,
+  UdTreebankMeta,
+  WordOrderMetric,
+} from '../../shared/dist/contracts/syntaxAndClassicsContracts.js';
+
+export type {
+  ConlluSentence,
+  ConlluToken,
+  TreebankStats,
+  UdTreebankMeta,
+  WordOrderMetric,
+};
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-export interface ConlluToken {
-  id: number;
-  form: string;
-  lemma: string;
-  upos: string;
-  xpos: string;
-  feats: Record<string, string>;
-  featsRaw: string;
-  head: number;
-  deprel: string;
-  baseDeprel: string;
-  deps: string;
-  misc: Record<string, string>;
-  miscRaw: string;
-  gloss?: string;
-  translit?: string;
-}
-
-export interface ConlluSentence {
-  sentId: string;
-  treebankId: string;
-  subcorpus?: string;
-  text: string;
-  textLzh?: string;
-  textEn?: string;
-  textZh?: string;
-  tokens: ConlluToken[];
-  rawConllu: string;
-}
-
-export interface UdTreebankMeta {
-  id: string;
-  name: string;
-  shortName: string;
-  language: string;
-  languageCode: string;
-  family: string;
-  description: string;
-  source: 'builtin' | 'subcorpus' | 'custom';
-  parentId?: string;
-  sentenceCount: number;
-  tokenCount: number;
-}
-
-export interface WordOrderMetric {
-  key: string;
-  label: string;
-  shortLabel: string;
-  leftLabel: string;
-  rightLabel: string;
-  leftCount: number;
-  rightCount: number;
-  total: number;
-  leftPct: number;
-  /** Which direction represents the named typological feature (e.g. OV = depBeforeHead, Postp = headBeforeDep) */
-  featurePct: number;
-  featureName: string;
-}
-
-export interface TreebankStats {
-  treebankId: string;
-  name: string;
-  shortName: string;
-  language: string;
-  family: string;
-  sentenceCount: number;
-  tokenCount: number;
-  lexicalTokenCount: number;
-  avgSentenceLength: number;
-  meanDependencyDistance: number;
-  headFinalRatio: number;
-  nonProjectiveSentenceCount: number;
-  nonProjectiveRatio: number;
-  uposDistribution: Array<{ tag: string; count: number; pct: number }>;
-  deprelDistribution: Array<{ tag: string; count: number; pct: number }>;
-  wordOrder: WordOrderMetric[];
-  topCaseMarkers: Array<{
-    form: string;
-    translit?: string;
-    gloss?: string;
-    count: number;
-    pct: number;
-  }>;
-  topVerbFrames: Array<{
-    frame: string;
-    count: number;
-    pct: number;
-  }>;
-}
 
 export interface GrewSearchMatch {
   sentId: string;

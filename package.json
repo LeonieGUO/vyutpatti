@@ -22,6 +22,7 @@
     "health:arch": "depcruise shared client/src server/src --config .dependency-cruiser.cjs",
     "health:deadcode": "knip",
     "health:dupes": "jscpd --config .jscpd.json shared client/src server/src",
+    "health:report": "node scripts/audit_code_health.mjs",
     "health:py": "python3 scripts/check_python_hygiene.py",
     "sync-stats": "node scripts/sync_project_stats.mjs",
     "check-stats": "node scripts/sync_project_stats.mjs --check",
