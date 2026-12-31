@@ -185,6 +185,25 @@ function renderClientTs(stats) {
   ].join('\n');
 }
 
+function renderDocsInlineBlock(stats) {
+  const compact = JSON.stringify({
+    dataVer: stats.dataVer,
+    counts: stats.counts,
+    hashes: stats.hashes,
+  });
+  return [
+    '  /* @generated-project-stats:start */',
+    `  const PROJECT_STATS = ${compact};`,
+    '  const DATA_VER = PROJECT_STATS.dataVer;',
+    '  function webdataUrl(relPath) {',
+    "    const clean = String(relPath || '').replace(/^\\.\\//, '').replace(/^\\/+/, '').replace(/^webdata\\//, '');",
+    '    const ver = (PROJECT_STATS.hashes && PROJECT_STATS.hashes[clean]) || DATA_VER;',
+    "    return './webdata/' + clean + '?v=' + ver;",
+    '  }',
+    '  /* @generated-project-stats:end */',
+  ].join('\n');
+}
+
 function syncOrCheckFile(filePath, expectedContent, label, failures) {
   const exists = fs.existsSync(filePath);
   const current = exists ? fs.readFileSync(filePath, 'utf8') : null;
@@ -256,7 +275,21 @@ function main() {
   const tsContent = renderClientTs(stats);
   const changedTs = syncOrCheckFile(tsPath, tsContent, 'client projectStats.ts', failures);
 
-  // 3. Guard README.md against stale catalog counts or contradictory numbers
+  // 3. Inline generated block in docs/app.js (if present)
+  const appJsPath = path.join(REPO_ROOT, 'docs', 'app.js');
+  let changedAppJs = false;
+  if (fs.existsSync(appJsPath)) {
+    const appJsRaw = fs.readFileSync(appJsPath, 'utf8');
+    const markerRe = / {2}\/\* @generated-project-stats:start \*\/[\s\S]*?\/\* @generated-project-stats:end \*\//;
+    if (markerRe.test(appJsRaw)) {
+      const nextAppJs = appJsRaw.replace(markerRe, renderDocsInlineBlock(stats));
+      changedAppJs = syncOrCheckFile(appJsPath, nextAppJs, 'docs/app.js generated stats block', failures);
+    } else {
+      failures.push('docs/app.js is missing @generated-project-stats markers');
+    }
+  }
+
+  // 4. Guard README.md against stale catalog counts or contradictory numbers
   const readmePath = path.join(REPO_ROOT, 'README.md');
   if (fs.existsSync(readmePath)) {
     const readmeText = fs.readFileSync(readmePath, 'utf8');
@@ -284,7 +317,7 @@ function main() {
   console.log(
     `${CHECK_MODE ? '✅ Verified' : '✅ Synced'} project_stats.json (han=${c.hanEntries}, words=${c.wordEntries}, buddhist=${c.buddhistEntries}, verbs=${c.verbEntries}, catalog=${c.catalogTotalEntries}, dataVer=${stats.dataVer})` +
       (!CHECK_MODE
-        ? ` [updated: json=${changedJson}, ts=${changedTs}]`
+        ? ` [updated: json=${changedJson}, ts=${changedTs}, app.js=${changedAppJs}]`
         : ''),
   );
 }
