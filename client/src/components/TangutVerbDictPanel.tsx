@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import {
   ArrowLeftRight,
   BookOpen,
@@ -19,6 +19,8 @@ import {
   X,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { useReducerSetters } from '../hooks/useReducerSetters';
+import { buildInitialVerbDictState, VERB_DICT_STATE_KEYS, verbDictReducer, type VerbDictPanelState } from '../features/lexicon';
 import { normalizeAsciiPhon, normalizeChineseQuery } from '../utils/tangutBuddhistLexicon';
 import { clearRecentLookups, loadRecentLookups, pushRecentLookup } from '../utils/recentLookups';
 import {
@@ -34,8 +36,6 @@ import {
   type TangutVerbEntry,
   type TangutVerbStore,
   type VerbCaseFrame,
-  type VerbDirFlex,
-  type VerbMorphClass,
   type VerbPrivateOverlayEntry,
   type VerbTransitivity,
   type VerbVerificationStatus,
@@ -871,21 +871,17 @@ export function TangutVerbDictPanel({
   onStoreUpdated,
 }: TangutVerbDictPanelProps) {
   const { t } = useI18n();
-  const [query, setQuery] = useState(initialQuery);
-  const [volFilter, setVolFilter] = useState<'all' | VerbVolitionality>('all');
-  const [trFilter, setTrFilter] = useState<'all' | VerbTransitivity>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | VerbVerificationStatus | 'has_local_prov'>('all');
-  const [clsFilter, setClsFilter] = useState<'all' | 'curated' | 'alternating' | VerbMorphClass>('all');
-  const [frameFilter, setFrameFilter] = useState<'all' | VerbCaseFrame>('all');
-  const [dirFlexFilter, setDirFlexFilter] = useState<
-    'all' | VerbDirFlex | 'tpl_suffix' | 'aux_true' | 'clause_matrix'
-  >('all');
-  const [showTemplate, setShowTemplate] = useState(false);
-  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(32);
-  const [recentQueries, setRecentQueries] = useState<string[]>(() => loadRecentLookups('verbs'));
-  const [rebuildingOverlay, setRebuildingOverlay] = useState(false);
-  const [overlayBanner, setOverlayBanner] = useState<string | null>(null);
+  const [state, dispatch] = useReducer(verbDictReducer, initialQuery, (q) =>
+    buildInitialVerbDictState(q, loadRecentLookups('verbs')),
+  );
+  const {
+    query, volFilter, trFilter, statusFilter, clsFilter, frameFilter, dirFlexFilter,
+    showTemplate, showAdvancedFilters, visibleCount, recentQueries, rebuildingOverlay, overlayBanner,
+  } = state;
+  const {
+    setQuery, setVolFilter, setTrFilter, setStatusFilter, setClsFilter, setFrameFilter, setDirFlexFilter,
+    setShowTemplate, setShowAdvancedFilters, setVisibleCount, setRecentQueries, setRebuildingOverlay, setOverlayBanner,
+  } = useReducerSetters<VerbDictPanelState>(VERB_DICT_STATE_KEYS, dispatch);
 
   useEffect(() => {
     if (initialQuery) {
@@ -893,7 +889,7 @@ export function TangutVerbDictPanel({
       setVisibleCount(32);
       setRecentQueries(pushRecentLookup('verbs', initialQuery));
     }
-  }, [initialQuery]);
+  }, [initialQuery, setQuery, setRecentQueries, setVisibleCount]);
 
   useEffect(() => {
     const q = query.trim();
@@ -902,7 +898,7 @@ export function TangutVerbDictPanel({
       setRecentQueries(pushRecentLookup('verbs', q));
     }, 700);
     return () => window.clearTimeout(timer);
-  }, [query]);
+  }, [query, setRecentQueries]);
 
   const hasActiveSearch = Boolean(
     query.trim() ||

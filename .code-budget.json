@@ -104,16 +104,16 @@
     "useStates": 0
   },
   "client/src/components/NotesHubView.tsx": {
-    "lines": 772,
-    "useStates": 15
+    "lines": 763,
+    "useStates": 0
   },
   "client/src/components/ParagraphCard.tsx": {
     "lines": 1279,
     "useStates": 0
   },
   "client/src/components/ParallelEditionPanel.tsx": {
-    "lines": 835,
-    "useStates": 15
+    "lines": 818,
+    "useStates": 0
   },
   "client/src/components/PhoneticGlossaryModal.tsx": {
     "lines": 508,
@@ -132,8 +132,8 @@
     "useStates": 0
   },
   "client/src/components/Sidebar.tsx": {
-    "lines": 1608,
-    "useStates": 18
+    "lines": 1591,
+    "useStates": 0
   },
   "client/src/components/StudyTimeStackedCard.tsx": {
     "lines": 845,
@@ -168,8 +168,8 @@
     "useStates": 0
   },
   "client/src/components/TangutDictionaryPanel.tsx": {
-    "lines": 837,
-    "useStates": 17
+    "lines": 831,
+    "useStates": 0
   },
   "client/src/components/TangutFanqieChainsPanel.tsx": {
     "lines": 643,
@@ -200,8 +200,8 @@
     "useStates": 11
   },
   "client/src/components/TangutVerbDictPanel.tsx": {
-    "lines": 1707,
-    "useStates": 18
+    "lines": 1703,
+    "useStates": 5
   },
   "client/src/components/TangutWenhaiPanel.tsx": {
     "lines": 1179,

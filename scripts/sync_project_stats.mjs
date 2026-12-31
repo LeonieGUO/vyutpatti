@@ -131,11 +131,13 @@ function computeStats() {
       catalogTotalEntries: catalogBaseEntries + catalogExtraEntries,
       juyongguanGlossEntries: Array.isArray(juyongguan.gloss) ? juyongguan.gloss.length : 0,
       juyongguanParallelEntries: Array.isArray(juyongguan.parallel) ? juyongguan.parallel.length : 0,
-      tinbreakerEntries: Array.isArray(tinbreaker.entries)
-        ? tinbreaker.entries.length
-        : Array.isArray(tinbreaker)
-          ? tinbreaker.length
-          : 0,
+      tinbreakerEntries: Array.isArray(tinbreaker.items)
+        ? tinbreaker.items.length
+        : Array.isArray(tinbreaker.entries)
+          ? tinbreaker.entries.length
+          : Array.isArray(tinbreaker)
+            ? tinbreaker.length
+            : 0,
       suijinEntries: Array.isArray(suijin.entries) ? suijin.entries.length : 0,
       leilinEntries: Array.isArray(leilin.entries) ? leilin.entries.length : 0,
       ezang15Entries: Array.isArray(ezang15.entries) ? ezang15.entries.length : 0,

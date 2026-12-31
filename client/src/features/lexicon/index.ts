@@ -14,3 +14,16 @@ export {
   type HandwritingState,
   type StrokeFilterMode,
 } from './handwritingReducer';
+export {
+  buildInitialVerbDictState,
+  VERB_DICT_STATE_KEYS,
+  verbDictReducer,
+  type VerbDirFlexFilter,
+  type VerbDictPanelState,
+} from './verbDictReducer';
+export {
+  INITIAL_TANGUT_DICT_PANEL_STATE,
+  TANGUT_DICT_PANEL_STATE_KEYS,
+  tangutDictPanelReducer,
+  type TangutDictPanelState,
+} from './tangutDictPanelReducer';

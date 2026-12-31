@@ -15,37 +15,39 @@ Rebuilt from scratch via `scripts/build_vyutpatti_tangut_shapes.m` (macOS CoreTe
 | Legacy 32×32 forward-warped templates (3 held-out faces) | 26.3% | 53.8% | 68.8% |
 | **Vyutpatti `v2` Inverse-NLN + Zhang-Suen (4 faces + RRF)** | **50.0%** | **81.3%** | **93.8%** |
 
-### 2. Clean-Room Tangut OCR Suite (`Vyutpatti-Tangut-OCR v4.7`) & Flagship `DocVLM-7B-v3`
+### 2. Clean-Room Tangut OCR Suite (`Vyutpatti-Tangut-OCR v5.0`) & Flagship `DocVLM-7B-v3`
 
 - **Repository (MIT)**: [github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)
-- **Pure-CPU INT8 ONNX (~314.5 MB, ~0.35 s cold load)**: [XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)
+- **Pure-CPU INT8 ONNX (~362.5 MB, ~0.40 s cold load)**: [XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)
 - **Whole-Page GPU DocVLM-7B**: [XiajieGuo/vyutpatti-tangut-docvlm-7b-v3](https://huggingface.co/XiajieGuo/vyutpatti-tangut-docvlm-7b-v3)
 
-Trained 100% from scratch with zero third-party Tangut OCR dependencies. **`v4.7`** uses a frame-aligned character-level weak-column expert-fusion 3-stage cascade (`Line-Historical-V-v4.7` + `Line-Manuscript-V-v4.7` + `Line-H-v4.7` + class-balanced `HanGlyph-v4.4` + `Glyph-v4.2` + historical/modern Chinese 5-gram LM + `Line-v3.3`), integrated into Vyutpatti's Gloss Studio and Plate Collation Workbench alongside an optional **Dual-Engine Machine Collation Workbench** (`Vyutpatti v4.7 × tangut-mixocr`):
+Trained 100% from scratch with zero third-party Tangut OCR dependencies. **`v5.0`** uses a frame-aligned character-level expert-fusion 3-stage cascade (`Line-Historical-V-v4.8` + semi-cursive specialist `Line-Manuscript-V-v4.9` + multi-dynasty woodblock Han specialist `Line-Han-V-v5.0` + `Line-H-v4.7` + `HanGlyph-v5.0` + `Glyph-v5.0` + `BiLM-v5` + Han 5-gram LM + `Line-v3.3`), integrated into Vyutpatti's Gloss Studio and Plate Collation Workbench alongside an optional **Dual-Engine Machine Collation Workbench** (`Vyutpatti v5.0 × tangut-mixocr`):
 
 | Clean-Room Component / Benchmark | Spec / Holdout Split | Result |
 | --- | --- | ---: |
-| **`Vyutpatti-Line-Historical-V-v4.7` + `Line-Manuscript-V-v4.7` + `Line-H-v4.7` + `HanGlyph-v4.4`** | Full `FlagRain/TangutOCR-Bench` (**8,675 rows**, 6,176 Tangut + 11,700 Han + Cyrillic + editorial marks) | **Overall CER `10.20%`** (`-3.40 pts` vs v4.6) · **Exact Line `70.21%`** · **Vertical Macro `92.57%`** · **Merged Han `82.77%`** · **`zzz_typeset 3.52% CER (82.6% exact)`** · **Border FPR `0.00%`** |
-| **`Vyutpatti-Glyph-v4.2`** (73.5 MB INT8 ONNX, 6,176 Tangut + 402 IDS, 12.8k real 12th-c. woodblock glyphs) | Unseen 12th-c. woodblock folios (1,355 glyphs) · Blind `Tang. 5116` (848 glyphs, CPU) | **Unseen Woodblock `93.58%` Top-1 / `99.41%` Top-24** · **Blind `Tang. 5116` `60.73%` Top-1 / `89.27%` Top-24** |
+| **`Vyutpatti-Tangut-OCR v5.0` Full Cascade** (`Line-Historical-V-v4.8` + `Line-Manuscript-V-v4.9` + `Line-Han-V-v5.0` + `Line-H-v4.7` + `Glyph-v5.0` + `HanGlyph-v5.0`) | Full `FlagRain/TangutOCR-Bench` (**8,675 rows**, 6,176 Tangut + 11,700 Han + Cyrillic + editorial marks) | **Strict CER `7.93%`** (`7.86%` Unihan) · **Exact Line `76.46%`** (`76.69%` Unihan) · **Hist-7 `10.32%`** · **Tangut Micro `94.85%`** · **Han Micro `86.92%`** · **Border FPR `0.00%`** · **Unseen `Inv. 799` `100.0%`** |
+| **`Vyutpatti-Glyph-v5.0`** (INT8 ONNX, 6,176 Tangut + 402 IDS, 36.9k real historical glyphs incl. `Inv. 799` & *Lotus Sūtra*) | 5/5 blind historical glyph sweep (woodblock / *Vimalakīrti* / `Inv. 574` / `Inv. 799` / `Tang. 5116`) | **Woodblock `95.65%`** · ***Vimalakīrti* `94.49%`** · **`Inv. 574` `86.60%`** · **`Inv. 799` `99.04%`** · **`Tang. 5116` `91.63%` Top-24** |
+| **`Vyutpatti-HanGlyph-v5.0` & `Line-Han-V-v5.0`** (`ByteDance/AncientDoc` CC0 + `MTHv2` + `Huiwen-mincho` & `BabelStone Han`) | Unseen Song–Qing woodblocks & `BlindAncientDoc` / `MTHv2` | **`Line-Han-V-v5.0` `90.94%` unseen `BlindAncientDoc`** · **`HanGlyph-v5.0` `90.00%` Top-1 / `98.76%` `MTHv2`** |
 | **`Vyutpatti-Line-v3.3`** (19.5 MB INT8 ONNX, 7-modality Real-PDF SVTR-CTC) | Academic Real-PDFs & Border-Robust Negative Rejection (8–32 ms CPU) | **0.00% Rhyme / 0.06% IAST / 1.08% IPA CER** · **0.42% Neg FPR** |
-| **`Vyutpatti-BiLM-v4`** (26.9 MB CPU: 6L 13.08M INT8 + 5-gram, 652k leak-filtered corpus) | Validation Perplexity & Native Lacuna (`□`) Restoration | **PPL `35.07`** (down from `40.18`) · **3-Stage Cascade + 2-pass Cloze** |
+| **`Vyutpatti-BiLM-v5`** (CPU INT8 + Han 5-gram LM) | Validation Perplexity & Native Lacuna (`□`) Restoration | **PPL `25.01`** · **3-Stage Cascade + 2-pass Cloze** |
 | **`Vyutpatti-Tangut-DocVLM-7B-v3`** (`Qwen2.5-VL-7B` ViT+LLM LoRA `r=64` + `--docvlm-hybrid`) | Held-Out Degraded Academic PDFs (36 pages, 6 layouts) | **6.07% Overall CER** (`1.97%` CASS4 · `1.32%` Dhāraṇī3 · `0.86%` IPA/IAST) |
-| **Dual-Engine Machine Collation & Flywheel** (`GlossStudioView` + `vyutpatti-feedback`) | Unified `layout_v3` (±6° auto-deskew) + Needleman-Wunsch + `BiLM-v4` Top-5 | **4-way adjudication + XeLaTeX export + privacy-scoped flywheel** |
+| **Dual-Engine Machine Collation & Flywheel** (`GlossStudioView` + `vyutpatti-feedback`) | Unified `layout_v3` (±6° auto-deskew) + Needleman-Wunsch + `BiLM-v5` Top-5 | **4-way adjudication + XeLaTeX export + privacy-scoped flywheel** |
 
-### 3. Open-Source Tangut-Native Base & Reasoning LLM (`Vyutpatti-Tangut-4B v3.0`)
+### 3. Open-Source Tangut-Native Base & Reasoning LLM (`Vyutpatti-Tangut-4B v3.1`)
 
 - **Repository (Apache-2.0)**: [github.com/LeonieGUO/vyutpatti-tangut](https://github.com/LeonieGUO/vyutpatti-tangut)
-- **Hugging Face Collection**: [Vyutpatti Tangut Philology Suite](https://huggingface.co/collections/XiajieGuo/vyutpatti-tangut-philology-suite-6b2f81106960db7e8e54f00f) — [`rlvr-v3` (Flagship)](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr-v3) · [`sft-v3`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v3) · [`rlvr-v2`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr-v2) · [`base`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-base)
+- **Hugging Face Collection**: [Vyutpatti Tangut Philology Suite](https://huggingface.co/collections/XiajieGuo/vyutpatti-tangut-philology-suite-6b2f81106960db7e8e54f00f) — [`sft-v3.1` (Recommended)](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v3.1) · [`rlvr-v3` (v3.0)](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr-v3) · [`8B v1.0` (Experimental)](https://huggingface.co/XiajieGuo/vyutpatti-tangut-8b-sft) · [`base`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-base)
 
-Built on `Qwen/Qwen3-4B` with **+6,176 atomic Unicode Tangut tokens** (`-74.84%` compression) using strictly public-domain historical texts and CC BY-SA 4.0 datasets (`UD_Tangut-MiCA`, `FlagRain/Tangut-dictionary v1.0.0`, `semakosa` `GX2024.11`). **`v3.0`** refreshes CPT (`unfreeze_embed=True`, `49.3%` Buddhist chars, `cpt_train_loss = 0.6753`) + dual-mode RAG/zero-shot SFT (`10,337` train / `327` valid, `sft_eval_loss = 0.2980`) + **7-verifier anti-hallucination GRPO** (`grpo_loss = 0.0017`), paired with deterministic `[詞典與佛學參考卡片]` RAG grounding & `GX2024.11` `\glb` repair (`server/src/tangutRagGrounding.ts`):
+Built on `Qwen/Qwen3-4B` with **+6,176 atomic Unicode Tangut tokens** (`-74.84%` compression) using strictly public-domain historical texts and CC BY-SA 4.0 datasets (`UD_Tangut-MiCA`, `FlagRain/Tangut-dictionary v1.0.0`, `semakosa` `GX2024.11`). Recommended checkpoint **`sft-v3.1`** (NVIDIA A100-SXM4-40GB, unfrozen `embed_tokens`) is paired with deterministic `[詞典與佛學參考卡片]` RAG grounding (Buddhist Lexicon v2.3 + Verbinator v3.2 + 780-sentence Buddhist parallel Few-Shot bank) and `GX2024.11` `\glb` repair (`server/src/tangutRagGrounding.ts`):
 
-| Evaluation Benchmark (`v3_0_summary.json` · NVIDIA A100-40GB) | `rlvr-v2` (v2.0) | **`sft-v3` (v3.0 SFT)** | **`rlvr-v3` (v3.0 Flagship)** |
+| Small Automatic Test Set (NVIDIA A100-40GB) | `rlvr-v2` (v2.0) | `rlvr-v3` (v3.0) | **`sft-v3.1` (v3.1 Recommended)** |
 | --- | ---: | ---: | ---: |
-| **40-Item Anti-Hallucination Score ↑** | 25.13% | 96.50% | **98.25% (+73.12 pts)** |
-| **Hallucination / Fabrication Rate ↓** | 70.00% | 5.00% | **2.50% (-67.50 pts)** |
-| **Fake `U+1792D` Catalog-ID Rate ↓ / Calibrated Abstention ↑** | 47.50% / 0.00% | **0.00% / 100.0%** | **0.00% / 100.0%** |
-| **80-Item Multi-Genre Buddhist Running-Text (Zero-Shot)** | 52.01% | **54.49% (+2.48)** | 54.11% (`0.00%` RAG fabrication) |
-| **Held-Out Buddhist Lexicon v2.3 (60) & Verb Morphology v3.2 (40)** | 52.65% / 58.53% (`55.59%`) | **61.63% / 61.25% (`61.44%`, +5.85)** | 61.28% / **61.25%** (`61.27%`) |
+| **40-Item Hallucination Probes ↑** | 25.13% | **98.25%** | **98.25%** (`2.50%` fabrication, `0.00%` fake `U+1792D`) |
+| **80-Item Buddhist Running-Text (Zero-Shot)** | 52.01% | 54.11% | **54.22%** (`58.25%` with Few-Shot RAG) |
+| **Held-Out Buddhist Lexicon v2.3 (60)** | 52.65% | 61.28% | **61.80%** |
+| **Held-Out Verb Morphology v3.2 (40)** | 58.53% | **61.25%** | 60.62% |
+
+> **Known limitations**: Texts translated from Tibetan remain around 35–50%, manuscript lacuna (`□`) restoration is not learned, compound prompts can still trigger fabricated parallels, and the experimental `8B v1.0` (`Qwen3-8B`) checkpoint currently underperforms the 4B model. An Apple Silicon 4-bit MLX build is available for `v3.0` (`vyutpatti-tangut-4b-rlvr-v3-mlx-4bit`).
 
 ### Local & CLI Commands
 
@@ -57,13 +59,14 @@ bash scripts/run_pipeline.sh
 .venv-mlx/bin/python -m tangut_glosser.serve_api --port 8765
 ```
 
-**Clean-Room `Vyutpatti-Tangut-OCR v4.7` & Dual-Engine Machine Collation (Pure CPU / Optional Hybrid `DocVLM-7B`):**
+**Clean-Room `Vyutpatti-Tangut-OCR v5.0` & Dual-Engine Machine Collation (Pure CPU / Optional Hybrid `DocVLM-7B`):**
 ```bash
 pip install vyutpatti-tangut-ocr
 vyutpatti-ocr-download                                        # INT8 ONNX -> ~/.vyutpatti-ocr/
+vyutpatti-ocr --doctor                                        # Verify ORT, models & image codecs
 vyutpatti-ocr folio.png --mode page --out folio.json          # 3-stage cascade, ±6° auto-deskew & lacuna □ restore
 vyutpatti-table-ocr --pdf monograph.pdf --format gloss        # Bordered / three-line / borderless CASS tables & XeLaTeX
-# Dual-Engine Machine Collation API (Vyutpatti v4.7 x optional local tangut-mixocr):
+# Dual-Engine Machine Collation API (Vyutpatti v5.0 x optional local tangut-mixocr):
 curl -F "file=@folio.png" -F "mode=dual" http://127.0.0.1:3188/api/gloss/ocr-collate
 ```
 
@@ -80,27 +83,29 @@ curl -F "file=@folio.png" -F "mode=dual" http://127.0.0.1:3188/api/gloss/ocr-col
 | 舊版 32×32 正向拉伸模板（3 留一字體） | 26.3% | 53.8% | 68.8% |
 | **Vyutpatti `v2` Inverse-NLN＋中軸骨架（四模態＋RRF）** | **50.0%** | **81.3%** | **93.8%** |
 
-### 2. 西夏文 OCR 套件（`Vyutpatti-Tangut-OCR v4.7`）與旗艦 `DocVLM-7B-v3`
+### 2. 西夏文 OCR 套件（`Vyutpatti-Tangut-OCR v5.0`）與旗艦 `DocVLM-7B-v3`
 
-獨立 MIT 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **純 CPU INT8 ONNX 權重（~314.5 MB，~0.35 秒冷啟動）**：**[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)** · **整頁 GPU DocVLM-7B**：**[XiajieGuo/vyutpatti-tangut-docvlm-7b-v3](https://huggingface.co/XiajieGuo/vyutpatti-tangut-docvlm-7b-v3)**。
+獨立 MIT 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **純 CPU INT8 ONNX 權重（~362.5 MB，~0.40 秒冷啟動）**：**[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)** · **整頁 GPU DocVLM-7B**：**[XiajieGuo/vyutpatti-tangut-docvlm-7b-v3](https://huggingface.co/XiajieGuo/vyutpatti-tangut-docvlm-7b-v3)**。
 
 | 模組／功能 | 規格與留出盲測集 | 實測結果 |
 | --- | --- | ---: |
-| **`Vyutpatti-Line-Historical-V-v4.7` + `Line-Manuscript-V-v4.7` + `Line-H-v4.7` + `HanGlyph-v4.4`** | `FlagRain/TangutOCR-Bench` **全集 8,675 行**無幀移字級專家融合三級級聯（6,176 西夏＋11,700 刻本漢字＋西里爾＋檢索符號） | **全集 8,675 行總 CER `10.20%`**（`-3.40 pts` vs v4.6） · **整行完全一致 `70.21%`** · **豎排西夏宏平均 `92.57%`** · **合併漢字 `82.77%`** · **`zzz_typeset 3.52% CER (82.6% 精確)` / `jinglu 97.86%` / `jingang 96.63%`** · **邊框誤報 `0.00%`** |
-| **`Vyutpatti-Glyph-v4.2`**（73.5 MB INT8 ONNX，6,176 字＋402 IDS，12.8k 真實 12 世紀西夏雕版實訓） | 未見 12 世紀雕版葉（1,355 字）· 盲測 `Tang. 5116`（848 字，純視覺 CPU） | **未見雕版 `93.58%` Top-1 / `99.41%` Top-24** · **盲測 `Tang. 5116` `60.73%` Top-1 / `89.27%` Top-24** |
+| **`Vyutpatti-Tangut-OCR v5.0` 完整級聯**（`Line-Historical-V-v4.8`＋`Line-Manuscript-V-v4.9`＋`Line-Han-V-v5.0`＋`Line-H-v4.7`＋`Glyph-v5.0`＋`HanGlyph-v5.0`） | `FlagRain/TangutOCR-Bench` **全集 8,675 行**（6,176 西夏＋11,700 刻本漢字＋西里爾＋檢索符號） | **嚴格 CER `7.93%`**（Unihan 異體歸一 `7.86%`）· **整行一致 `76.46%`**（Unihan `76.69%`）· **歷史 7 子集 `10.32%`** · **西夏微平均 `94.85%`** · **漢字微平均 `86.92%`** · **邊框誤報 `0.00%`** · **未見 `Inv. 799` `100.0%`** |
+| **`Vyutpatti-Glyph-v5.0`**（INT8 ONNX，6,176 字＋402 IDS，3.69 萬真實古字含 `Inv. 799` 與《法華經》） | 5 大未見歷史字庫盲測（雕版／《維摩詰經》／`Inv. 574`／`Inv. 799`／`Tang. 5116`） | **雕版 `95.65%`** · **《維摩詰經》`94.49%`** · **`Inv. 574` `86.60%`** · **`Inv. 799` `99.04%`** · **`Tang. 5116` `91.63%` Top-24** |
+| **`Vyutpatti-HanGlyph-v5.0` 與 `Line-Han-V-v5.0`**（`ByteDance/AncientDoc` CC0＋`MTHv2`＋匯文明朝／BabelStone Han） | 未見宋元明清刻本與 `BlindAncientDoc`／`MTHv2` | **`Line-Han-V-v5.0` 未見 `BlindAncientDoc` `90.94%`** · **`HanGlyph-v5.0` 宋清刻本 Top-1 `90.00%` / `MTHv2` `98.76%`** |
 | **`Vyutpatti-Line-v3.3`**（19.5 MB INT8 ONNX，7 模態 Real-PDF SVTR-CTC） | 學術論文 PDF 與抗框線負樣本拒識（CPU 8–32 ms） | **韻部 0.00% / IAST 0.06% / IPA 1.08% CER** · **負樣本誤報 0.42%** |
-| **`Vyutpatti-BiLM-v4`**（26.9 MB CPU：6 層 13.08M INT8＋5-gram，65.2 萬字零洩漏語料） | 驗證困惑度與原生殘字 `□` 補全 | **PPL `35.07`**（原 `40.18`）· **三級級聯＋雙輪完形重排** |
+| **`Vyutpatti-BiLM-v5`**（純 CPU INT8 ＋ 漢文 5-gram LM） | 驗證困惑度與原生殘字 `□` 補全 | **PPL `25.01`** · **三級級聯＋雙輪完形重排** |
 | **`Vyutpatti-Tangut-DocVLM-7B-v3`**（`Qwen2.5-VL-7B` ViT+LLM LoRA `r=64`＋`--docvlm-hybrid`） | 退化學術 PDF 留出盲測（36 頁、6 種版面） | **整體 CER `6.07%`**（社科院四行 `1.97%` · 密咒三行 `1.32%` · IPA/IAST `0.86%`） |
-| **雙引擎機器校勘台與主動學習飛輪**（`GlossStudioView`＋`vyutpatti-feedback`） | 統一 `layout_v3`（±6° 自動糾偏）＋Needleman-Wunsch＋`BiLM-v4` Top-5 | **原圖四選一裁決＋獨立 XeLaTeX 匯出＋隱私隔離飛輪** |
+| **雙引擎機器校勘台與主動學習飛輪**（`GlossStudioView`＋`vyutpatti-feedback`） | 統一 `layout_v3`（±6° 自動糾偏）＋Needleman-Wunsch＋`BiLM-v5` Top-5 | **原圖四選一裁決＋獨立 XeLaTeX 匯出＋隱私隔離飛輪** |
 
-### 3. 開源西夏語原生基座與推理大模型（`Vyutpatti-Tangut-4B v3.0`）
+### 3. 開源西夏語原生基座與推理大模型（`Vyutpatti-Tangut-4B v3.1`）
 
-獨立 Apache-2.0 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut](https://github.com/LeonieGUO/vyutpatti-tangut)** · **Hugging Face 旗艦權重**（[精選合集](https://huggingface.co/collections/XiajieGuo/vyutpatti-tangut-philology-suite-6b2f81106960db7e8e54f00f)）：[`rlvr-v3`（旗艦）](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr-v3) · [`sft-v3`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v3) · [`rlvr-v2`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr-v2) · [`base`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-base)。
+獨立 Apache-2.0 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut](https://github.com/LeonieGUO/vyutpatti-tangut)** · **Hugging Face 權重**（[精選合集](https://huggingface.co/collections/XiajieGuo/vyutpatti-tangut-philology-suite-6b2f81106960db7e8e54f00f)）：[`sft-v3.1`（建議使用）](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v3.1) · [`rlvr-v3`（v3.0）](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr-v3) · [`8B v1.0`（實驗性）](https://huggingface.co/XiajieGuo/vyutpatti-tangut-8b-sft) · [`base`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-base)。
 
-| 評測基準（`v3_0_summary.json` · NVIDIA A100-40GB） | `rlvr-v2` (v2.0) | **`sft-v3`（v3.0 SFT）** | **`rlvr-v3`（v3.0 旗艦）** |
+| 小型自動評分測試集（NVIDIA A100-40GB） | `rlvr-v2` (v2.0) | `rlvr-v3` (v3.0) | **`sft-v3.1`（v3.1 建議使用）** |
 | --- | ---: | ---: | ---: |
-| **40 題反幻覺綜合分 ↑** | 25.13% | 96.50% | **98.25%（+73.12 pts）** |
-| **編造／幻覺率 ↓** | 70.00% | 5.00% | **2.50%（-67.50 pts）** |
-| **假 `U+1792D` 虛構率 ↓ ／ 誠實拒答率 ↑** | 47.50% / 0.00% | **0.00% / 100.0%** | **0.00% / 100.0%** |
-| **80 句跨文體佛典實測（零樣本）** | 52.01% | **54.49%（+2.48）** | 54.11%（RAG 編造率 `0.00%`） |
-| **佛教詞庫 v2.3（60）／動詞形態 v3.2（40）留出集** | 52.65% / 58.53%（`55.59%`） | **61.63% / 61.25%（`61.44%`，+5.85）** | 61.28% / **61.25%**（`61.27%`） |
+| **40 題幻覺探針 ↑** | 25.13% | **98.25%** | **98.25%**（編造率 `2.50%`、假 `U+1792D` `0.00%`） |
+| **80 句跨文體佛典實測（零樣本）** | 52.01% | 54.11% | **54.22%**（搭配 Few-Shot RAG 達 **58.25%**） |
+| **佛教詞庫 v2.3（60 題）留出集** | 52.65% | 61.28% | **61.80%** |
+| **動詞形態 v3.2（40 題）留出集** | 58.53% | **61.25%** | 60.62% |
+
+> **已知弱點**：譯自藏文的文本仍約在 35–50%、殘字 `□` 補全尚未學會、複合式提問仍可能編造平行詞；實驗性 `8B v1.0`（`Qwen3-8B`）目前整體仍弱於 4B。Apple Silicon 4-bit MLX 版目前僅提供 `v3.0`（`vyutpatti-tangut-4b-rlvr-v3-mlx-4bit`）。
