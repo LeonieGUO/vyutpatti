@@ -12,51 +12,22 @@ const PROJECT_ROOT = path.resolve(__dirname, '../..');
 
 const DEFAULT_REPO_OWNER = 'LeonieGUO';
 const DEFAULT_REPO_NAME = 'vyutpatti';
+import type {
+  ApplyAppUpdateResult,
+  AppUpdateCommit,
+  AppUpdateStage,
+  AppUpdateStatus,
+} from '../../shared/dist/contracts/ocrAndTelemetryContracts.js';
+
+export type {
+  ApplyAppUpdateResult,
+  AppUpdateCommit,
+  AppUpdateStage,
+  AppUpdateStatus,
+};
+
 const DEFAULT_REPO_URL = `https://github.com/${DEFAULT_REPO_OWNER}/${DEFAULT_REPO_NAME}`;
 const CHECK_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
-
-export interface AppUpdateCommit {
-  sha: string;
-  message: string;
-  date?: string;
-}
-
-export type AppUpdateStage =
-  | 'idle'
-  | 'pulling'
-  | 'installing'
-  | 'building'
-  | 'restarting'
-  | 'done'
-  | 'error';
-
-export interface AppUpdateStatus {
-  supported: boolean;
-  isGitRepo: boolean;
-  canOneClickUpdate: boolean;
-  currentVersion: string;
-  localSha: string;
-  remoteSha: string;
-  branch: string;
-  behindCount: number;
-  hasUpdate: boolean;
-  dirtyTrackedFiles: number;
-  commits: AppUpdateCommit[];
-  repoUrl: string;
-  checkedAt: string;
-  error?: string;
-  updating: boolean;
-  updateState: AppUpdateStage;
-  updateMessage?: string;
-}
-
-export interface ApplyAppUpdateResult {
-  ok: boolean;
-  status: AppUpdateStatus;
-  log: string;
-  willRestart: boolean;
-  error?: string;
-}
 
 function isCloudRunEnv(): boolean {
   return Boolean(process.env.K_SERVICE || process.env.CLOUD_RUN_JOB);

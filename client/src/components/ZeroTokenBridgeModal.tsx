@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useReducer, useRef } from 'react';
 import {
   Check,
   ChevronDown,
@@ -26,13 +26,14 @@ import {
   updateGeminiAccountConfigApi,
 } from '../api';
 import { useModalEscape } from '../hooks/useModalEscape';
-import type {
-  BridgeCapabilities,
-  BridgeTaskAction,
-  BridgeTaskRecord,
-  DocumentSummary,
-  GeminiAccountStatus,
-} from '../types';
+import {
+  BRIDGE_STATE_KEYS,
+  buildInitialBridgeState,
+  zeroTokenBridgeReducer,
+  type ZeroTokenBridgeState,
+} from '../features/bridge';
+import { useReducerSetters } from '../hooks/useReducerSetters';
+import type { BridgeTaskAction, BridgeTaskRecord, DocumentSummary } from '../types';
 
 interface ZeroTokenBridgeModalProps {
   open: boolean;
@@ -87,29 +88,28 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
   initialTask,
   onDocumentUpdated,
 }) => {
-  const [account, setAccount] = useState<GeminiAccountStatus | null>(null);
-  const [, setCaps] = useState<BridgeCapabilities | null>(null);
-  const [tasks, setTasks] = useState<BridgeTaskRecord[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [state, dispatch] = useReducer(
+    zeroTokenBridgeReducer,
+    QUICK_COMMANDS[0].prompt,
+    buildInitialBridgeState,
+  );
+  const {
+    account, tasks, loading, emailInput, selectedEngine, selectedModel, thinkingMode,
+    allowApiFallback, loginLaunching, loginCmd, sourceMode, targetDocId, uploadFile, rawText,
+    action, instruction, startPage, endPage, replaceExisting, runningTaskId, runStatus,
+    runProgress, streamPreview, error, toast, copiedKey, fallbackTaskId, pasteText, applyingPaste,
+  } = state;
+  const {
+    setAccount, setTasks, setLoading, setEmailInput, setSelectedEngine, setSelectedModel,
+    setThinkingMode, setAllowApiFallback, setLoginLaunching, setLoginCmd, setSourceMode,
+    setTargetDocId, setUploadFile, setRawText, setAction, setInstruction, setStartPage,
+    setEndPage, setReplaceExisting, setRunningTaskId, setRunStatus, setRunProgress,
+    setStreamPreview, setError, setToast, setCopiedKey, setFallbackTaskId, setPasteText,
+    setApplyingPaste,
+  } = useReducerSetters<ZeroTokenBridgeState>(BRIDGE_STATE_KEYS, dispatch);
 
-  // Engine, Model & Thinking Mode selectors (defaults to Antigravity $0 quota — zero API billing!)
-  const [emailInput, setEmailInput] = useState('');
-  const [selectedEngine, setSelectedEngine] = useState<'gemini-api' | 'agy-cli' | 'gemini-cli'>(() => {
-    const saved = window.localStorage.getItem('vyutpatti_at_engine_v2');
-    if (saved === 'agy-cli' || saved === 'gemini-cli' || saved === 'gemini-api') return saved;
-    return 'agy-cli';
-  });
-  const [selectedModel, setSelectedModel] = useState<string>(() => {
-    return window.localStorage.getItem('vyutpatti_at_model') || 'gemini-4-neon';
-  });
-  const [thinkingMode, setThinkingMode] = useState<'auto' | 'low' | 'medium' | 'high'>(() => {
-    const saved = window.localStorage.getItem('vyutpatti_at_thinking');
-    if (saved === 'low' || saved === 'medium' || saved === 'high' || saved === 'auto') return saved;
-    return 'auto';
-  });
-  const [allowApiFallback, setAllowApiFallback] = useState(false);
-  const [loginLaunching, setLoginLaunching] = useState(false);
-  const [loginCmd, setLoginCmd] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleEngineChange = (eng: 'gemini-api' | 'agy-cli' | 'gemini-cli') => {
     setSelectedEngine(eng);
@@ -130,33 +130,6 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
     window.localStorage.setItem('vyutpatti_at_thinking', mode);
   };
 
-  // @Gemini direct command state
-  const [sourceMode, setSourceMode] = useState<'doc' | 'file' | 'text'>('doc');
-  const [targetDocId, setTargetDocId] = useState<string>('');
-  const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const [rawText, setRawText] = useState('');
-  const [action, setAction] = useState<BridgeTaskAction>('full_translate');
-  const [instruction, setInstruction] = useState(QUICK_COMMANDS[0].prompt);
-  const [startPage, setStartPage] = useState('');
-  const [endPage, setEndPage] = useState('');
-  const [replaceExisting, setReplaceExisting] = useState(false);
-
-  // Running / streaming state
-  const [runningTaskId, setRunningTaskId] = useState<string | null>(null);
-  const [runStatus, setRunStatus] = useState('');
-  const [runProgress, setRunProgress] = useState<{ current: number; total: number } | null>(null);
-  const [streamPreview, setStreamPreview] = useState('');
-  const abortRef = useRef<AbortController | null>(null);
-
-  // Feedback & fallback state
-  const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [fallbackTaskId, setFallbackTaskId] = useState<string | null>(null);
-  const [pasteText, setPasteText] = useState('');
-  const [applyingPaste, setApplyingPaste] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(null), 4500);
@@ -166,7 +139,6 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
     setLoading(true);
     try {
       const res = await fetchBridgeStatus();
-      setCaps(res.capabilities);
       if (res.geminiAccount) {
         setAccount(res.geminiAccount);
         if (res.geminiAccount.accountEmail) {
@@ -196,7 +168,7 @@ export const ZeroTokenBridgeModal: React.FC<ZeroTokenBridgeModalProps> = ({
     setError(null);
     if (activeDocId) setTargetDocId(activeDocId);
     void loadStatusRef.current(initialTask?.id);
-  }, [open, activeDocId, initialTask?.id]);
+  }, [open, activeDocId, initialTask?.id, setError, setTargetDocId]);
 
   useModalEscape(open, onClose);
 
