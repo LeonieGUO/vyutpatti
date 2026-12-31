@@ -329,56 +329,18 @@ export function searchKnowledgeBase(
   return hits.sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
-export interface ReaderDocMetaHit {
-  docId: string;
-  title: string;
-  authors?: string;
-  citation?: string;
-  folderId?: string;
-  tags: string[];
-  sourceLang: string;
-  paragraphCount: number;
-  matchedFields: ('title' | 'authors' | 'citation' | 'tags' | 'outline')[];
-  matchedHeadings: {
-    title: string;
-    paragraphId: string;
-    paragraphIndex: number;
-    level: number;
-  }[];
-  score: number;
-}
-
-export interface ReaderPassageMatch {
-  paragraphId: string;
-  paragraphIndex: number;
-  pageRange?: string;
-  matchIn: 'source' | 'translation' | 'gloss' | 'user_note' | 'note';
-  snippet: string;
-  score: number;
-}
-
-export interface ReaderDocPassageGroup {
-  docId: string;
-  title: string;
-  authors?: string;
-  folderId?: string;
-  tags: string[];
-  totalHits: number;
-  topScore: number;
-  matches: ReaderPassageMatch[];
-}
-
-export interface ReaderSearchResult {
-  query: string;
-  normalizedTerms: string[];
-  scope: 'all' | 'metadata' | 'fulltext';
-  documents: ReaderDocMetaHit[];
-  groupedPassages: ReaderDocPassageGroup[];
-  totalDocumentMatches: number;
-  totalPassageDocs: number;
-  totalPassageHits: number;
-  elapsedMs: number;
-}
+export type {
+  ReaderDocMetaHit,
+  ReaderDocPassageGroup,
+  ReaderPassageMatch,
+  ReaderSearchResult,
+} from '../../shared/dist/contracts/readerAndNotesContracts.js';
+import type {
+  ReaderDocMetaHit,
+  ReaderDocPassageGroup,
+  ReaderPassageMatch,
+  ReaderSearchResult,
+} from '../../shared/dist/contracts/readerAndNotesContracts.js';
 
 function scoreNormalizedField(normText: string, qNorm: string, terms: string[], exactWeight: number, termWeight: number): number {
   if (!normText) return 0;

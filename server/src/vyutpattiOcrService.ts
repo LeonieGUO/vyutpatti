@@ -6,60 +6,25 @@ import { promisify } from 'node:util';
 import { getFlagrainPythonBin, getFlagrainRepoDir } from './flagrainOcrService.js';
 import { getVenvPythonCandidates } from './platformUtils.js';
 
+import type {
+  DualCollateBilmCandidate,
+  DualCollateLine,
+  DualCollateResult,
+  DualCollateSummary,
+  DualCollateToken,
+  TangutOcrEngineMode,
+} from '../../shared/dist/contracts/ocrAndTelemetryContracts.js';
+
+export type {
+  DualCollateBilmCandidate,
+  DualCollateLine,
+  DualCollateResult,
+  DualCollateSummary,
+  DualCollateToken,
+  TangutOcrEngineMode,
+};
+
 const execFileAsync = promisify(execFile);
-
-export type TangutOcrEngineMode = 'dual' | 'vyutpatti' | 'mixocr';
-
-export interface DualCollateBilmCandidate {
-  char: string;
-  prob: number;
-}
-
-export interface DualCollateToken {
-  index: number;
-  charA: string;
-  charB: string;
-  status: 'agree' | 'diff' | 'only_a' | 'only_b';
-  selected: string;
-  bilmCandidates: DualCollateBilmCandidate[];
-  glyphCropDataUrl?: string;
-}
-
-export interface DualCollateLine {
-  page: number;
-  lineIndex: number;
-  vertical: boolean;
-  bbox: [number, number, number, number];
-  pageWidth?: number;
-  pageHeight?: number;
-  textA: string;
-  textB: string;
-  cropDataUrl: string;
-  tokens: DualCollateToken[];
-}
-
-export interface DualCollateSummary {
-  lineCount: number;
-  totalChars: number;
-  agreeChars: number;
-  diffChars: number;
-  agreementRate: number;
-  seconds: number;
-}
-
-export interface DualCollateResult {
-  mode: TangutOcrEngineMode;
-  dualActive: boolean;
-  engine: string;
-  engineAName: string;
-  engineBName: string;
-  mixocrAvailable: boolean;
-  text: string;
-  textA: string;
-  textB: string;
-  summary: DualCollateSummary;
-  lines: DualCollateLine[];
-}
 
 export interface VyutpattiOcrStatus {
   installed: boolean;

@@ -1,4 +1,15 @@
-import type { CitationItem } from "./readerDocuments";
+export type {
+  KbMessage,
+  KbSession,
+  KbSourceRef,
+  LiteratureReviewRecord,
+  ReaderDocMetaHit,
+  ReaderDocPassageGroup,
+  ReaderPassageMatch,
+  ReaderSearchResult,
+  ReviewDiscipline,
+  ReviewOrganizationMode,
+} from '../../../shared/contracts/readerAndNotesContracts';
 
 export interface ModelOption {
   id: string;
@@ -15,114 +26,6 @@ export interface LibrarySearchHit {
   matchIn: 'source' | 'translation' | 'note' | 'user_note' | 'standalone_note' | 'title';
   snippet: string;
   score: number;
-}
-
-export interface ReaderDocMetaHit {
-  docId: string;
-  title: string;
-  authors?: string;
-  citation?: string;
-  folderId?: string;
-  tags: string[];
-  sourceLang: string;
-  paragraphCount: number;
-  matchedFields: ('title' | 'authors' | 'citation' | 'tags' | 'outline')[];
-  matchedHeadings: {
-    title: string;
-    paragraphId: string;
-    paragraphIndex: number;
-    level: number;
-  }[];
-  score: number;
-}
-
-export interface ReaderPassageMatch {
-  paragraphId: string;
-  paragraphIndex: number;
-  pageRange?: string;
-  matchIn: 'source' | 'translation' | 'gloss' | 'user_note' | 'note';
-  snippet: string;
-  score: number;
-}
-
-export interface ReaderDocPassageGroup {
-  docId: string;
-  title: string;
-  authors?: string;
-  folderId?: string;
-  tags: string[];
-  totalHits: number;
-  topScore: number;
-  matches: ReaderPassageMatch[];
-}
-
-export interface ReaderSearchResult {
-  query: string;
-  normalizedTerms: string[];
-  scope: 'all' | 'metadata' | 'fulltext';
-  documents: ReaderDocMetaHit[];
-  groupedPassages: ReaderDocPassageGroup[];
-  totalDocumentMatches: number;
-  totalPassageDocs: number;
-  totalPassageHits: number;
-  elapsedMs: number;
-}
-
-export interface KbSourceRef {
-  sourceIndex: number;
-  docId: string;
-  docTitle: string;
-  paragraphId?: string;
-  paragraphIndex?: number;
-  snippet?: string;
-  fileName?: string;
-}
-
-export interface KbMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  model?: string;
-  thoughtSummary?: string;
-  sources?: KbSourceRef[];
-  citations?: CitationItem[];
-  usedCloudStore?: boolean;
-  createdAt: string;
-}
-
-export interface KbSession {
-  id: string;
-  title: string;
-  selectedDocIds: string[];
-  lastInteractionId?: string;
-  messages: KbMessage[];
-  updatedAt: string;
-}
-
-export type ReviewOrganizationMode = 'both' | 'chronological' | 'thematic';
-
-export type ReviewDiscipline =
-  | 'auto'
-  | 'buddhist_studies'
-  | 'linguistics'
-  | 'general';
-
-export interface LiteratureReviewRecord {
-  id: string;
-  title: string;
-  topic?: string;
-  selectedDocIds: string[];
-  selectedDocTitles: string[];
-  organizationMode: ReviewOrganizationMode;
-  discipline: ReviewDiscipline;
-  includeUserNotes: boolean;
-  usedGoogleSearch: boolean;
-  model: string;
-  content: string;
-  thoughtSummary?: string;
-  citations?: CitationItem[];
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface DetectedCloudDrive {

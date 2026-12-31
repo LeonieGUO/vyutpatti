@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BookOpen,
@@ -40,14 +40,14 @@ import {
   transcribeVoiceAudioApi,
 } from '../api';
 import { useI18n } from '../i18n';
-import type {
-  AppSettings,
-  CitationItem,
-  DocumentRecord,
-  DocumentSummary,
-  KbSession,
-  LibrarySearchHit,
-} from '../types';
+import type { AppSettings, CitationItem, DocumentRecord, DocumentSummary, KbSession } from '../types';
+import {
+  buildInitialFloatingKbState,
+  FLOATING_KB_STATE_KEYS,
+  floatingKbReducer,
+  type FloatingKbState,
+} from '../features/kb';
+import { useReducerSetters } from '../hooks/useReducerSetters';
 import { resolveViewModelOptions } from '../utils/aiProviderModels';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import {
@@ -61,10 +61,7 @@ import {
   syncRootThemeToPip,
   type AssistantTab,
   type DictationEntry,
-  type DocumentPiPWindowLike,
-  type LocalOllamaStatus,
   type SavedPrefs,
-  type ScopePreset,
   type SpeechRecognitionLike,
   type VoiceEngine,
 } from './kb/kbAssistantHelpers';
@@ -93,30 +90,50 @@ export function FloatingKbAssistant({
   onOpenSettings,
 }: FloatingKbAssistantProps) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const [tab, setTab] = useState<AssistantTab>('chat');
-
-  // Document Picture-in-Picture state
-  const [pipWindow, setPipWindow] = useState<DocumentPiPWindowLike | null>(null);
-  const [pipContainer, setPipContainer] = useState<HTMLElement | null>(null);
   const pipSupported = useMemo(() => Boolean(getDocumentPiP()), []);
   const speechSupported = useMemo(() => Boolean(getSpeechRecognitionCtor()), []);
+  const modelConfig = resolveViewModelOptions(
+    settings,
+    (settings.models || []).map((m) => ({ id: m.id, label: m.label })),
+    settings.defaultModel || 'gemini-4-neon',
+  );
+  const modelOptionIdsKey = modelConfig.options.map((o) => o.id).join('|');
 
-  // Voice & Backend preferences
-  const [prefs, setPrefs] = useState<SavedPrefs>(() => loadPrefs(speechSupported));
-  const updatePrefs = useCallback((patch: Partial<SavedPrefs>) => {
-    setPrefs((prev) => {
-      const next = { ...prev, ...patch };
-      savePrefs(next);
-      return next;
-    });
-  }, []);
+  const [state, dispatch] = useReducer(
+    floatingKbReducer,
+    { speechSupported, defaultModel: modelConfig.defaultModel, useCloudStore: Boolean(settings.cloudFileSearchStoreName) },
+    (init) => buildInitialFloatingKbState(loadPrefs(init.speechSupported), init.defaultModel, init.useCloudStore),
+  );
+  const {
+    open, expanded, tab, pipWindow, pipContainer, prefs, ollamaStatus, checkingOllama,
+    backendNeedsRestart, scopePreset, customDocIds, scopePickerOpen, sessionMenuOpen, sessions,
+    activeSessionId, sessionsLoaded, model, useGoogleSearch, useCloudStore, chatInput, streaming,
+    streamQuestion, streamText, streamThought, streamCitations, chatError, openThoughts, copiedId,
+    dictationDraft, dictationHistory, polishing, searchQuery, searchHits, searching, recording,
+    recordingTarget, recordingSeconds, audioLevel, transcribing, voiceError, voiceStatusToast,
+  } = state;
+  const {
+    setOpen, setExpanded, setTab, setPipWindow, setPipContainer, setPrefs, setOllamaStatus,
+    setCheckingOllama, setBackendNeedsRestart, setScopePreset, setCustomDocIds, setScopePickerOpen,
+    setSessionMenuOpen, setSessions, setActiveSessionId, setSessionsLoaded, setModel,
+    setUseGoogleSearch, setUseCloudStore, setChatInput, setStreaming, setStreamQuestion,
+    setStreamText, setStreamThought, setStreamCitations, setChatError, setOpenThoughts,
+    setCopiedId, setDictationDraft, setDictationHistory, setPolishing, setSearchQuery,
+    setSearchHits, setSearching, setRecording, setRecordingTarget, setRecordingSeconds,
+    setAudioLevel, setTranscribing, setVoiceError, setVoiceStatusToast,
+  } = useReducerSetters<FloatingKbState>(FLOATING_KB_STATE_KEYS, dispatch);
 
-  // Local Ollama auto-detection (free 0-Token backend)
-  const [ollamaStatus, setOllamaStatus] = useState<LocalOllamaStatus | null>(null);
-  const [checkingOllama, setCheckingOllama] = useState(false);
-  const [backendNeedsRestart, setBackendNeedsRestart] = useState(false);
+  const updatePrefs = useCallback(
+    (patch: Partial<SavedPrefs>) => {
+      setPrefs((prev) => {
+        const next = { ...prev, ...patch };
+        savePrefs(next);
+        return next;
+      });
+    },
+    [setPrefs],
+  );
+
   const lastQuestionRef = useRef<string>('');
 
   const refreshOllamaStatus = useCallback(async () => {
@@ -151,7 +168,7 @@ export function FloatingKbAssistant({
     } finally {
       setCheckingOllama(false);
     }
-  }, []);
+  }, [setBackendNeedsRestart, setCheckingOllama, setOllamaStatus, setPrefs]);
 
   useEffect(() => {
     if (open || pipWindow) {
@@ -166,62 +183,14 @@ export function FloatingKbAssistant({
       ? prefs.localOllamaModel
       : ollamaStatus?.recommendedModel) || '';
 
-  // Knowledge Base scope & sessions
-  const [scopePreset, setScopePreset] = useState<ScopePreset>('all');
-  const [customDocIds, setCustomDocIds] = useState<string[]>([]);
-  const [scopePickerOpen, setScopePickerOpen] = useState(false);
-  const [sessionMenuOpen, setSessionMenuOpen] = useState(false);
-  const [sessions, setSessions] = useState<KbSession[]>([]);
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-  const [sessionsLoaded, setSessionsLoaded] = useState(false);
-
-  const modelConfig = resolveViewModelOptions(
-    settings,
-    (settings.models || []).map((m) => ({ id: m.id, label: m.label })),
-    settings.defaultModel || 'gemini-4-neon',
-  );
-  const modelOptionIdsKey = modelConfig.options.map((o) => o.id).join('|');
-  const [model, setModel] = useState(modelConfig.defaultModel);
   useEffect(() => {
     const validIds = new Set(modelOptionIdsKey.split('|'));
     setModel((prev) => (validIds.has(prev) ? prev : modelConfig.defaultModel));
-  }, [modelConfig.providerId, modelConfig.defaultModel, modelOptionIdsKey]);
+  }, [modelConfig.providerId, modelConfig.defaultModel, modelOptionIdsKey, setModel]);
 
-  const [useGoogleSearch, setUseGoogleSearch] = useState(false);
-  const [useCloudStore, setUseCloudStore] = useState(Boolean(settings.cloudFileSearchStoreName));
   useEffect(() => {
     if (!settings.cloudFileSearchStoreName) setUseCloudStore(false);
-  }, [settings.cloudFileSearchStoreName]);
-
-  // Chat streaming state
-  const [chatInput, setChatInput] = useState('');
-  const [streaming, setStreaming] = useState(false);
-  const [streamQuestion, setStreamQuestion] = useState('');
-  const [streamText, setStreamText] = useState('');
-  const [streamThought, setStreamThought] = useState('');
-  const [streamCitations, setStreamCitations] = useState<CitationItem[]>([]);
-  const [chatError, setChatError] = useState('');
-  const [openThoughts, setOpenThoughts] = useState<Record<string, boolean>>({});
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  // Dictation (Typeless) state
-  const [dictationDraft, setDictationDraft] = useState('');
-  const [dictationHistory, setDictationHistory] = useState<DictationEntry[]>([]);
-  const [polishing, setPolishing] = useState(false);
-
-  // 0-Token Instant Local Search state
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchHits, setSearchHits] = useState<LibrarySearchHit[]>([]);
-  const [searching, setSearching] = useState(false);
-
-  // Shared Voice Recording state
-  const [recording, setRecording] = useState(false);
-  const [recordingTarget, setRecordingTarget] = useState<AssistantTab>('chat');
-  const [recordingSeconds, setRecordingSeconds] = useState(0);
-  const [audioLevel, setAudioLevel] = useState(0);
-  const [transcribing, setTranscribing] = useState(false);
-  const [voiceError, setVoiceError] = useState('');
-  const [voiceStatusToast, setVoiceStatusToast] = useState('');
+  }, [settings.cloudFileSearchStoreName, setUseCloudStore]);
 
   const abortRef = useRef<AbortController | null>(null);
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
@@ -250,13 +219,13 @@ export function FloatingKbAssistant({
       const kept = prev.filter((id) => valid.has(id));
       return kept.length > 0 ? kept : allQueryableDocIds;
     });
-  }, [documents, allQueryableDocIds]);
+  }, [documents, allQueryableDocIds, setCustomDocIds]);
 
   useEffect(() => {
     if (scopePreset === 'current' && !activeDoc) {
       setScopePreset('all');
     }
-  }, [scopePreset, activeDoc]);
+  }, [scopePreset, activeDoc, setScopePreset]);
 
   const effectiveDocIds = useMemo(() => {
     if (scopePreset === 'current' && activeDoc) {
@@ -284,7 +253,7 @@ export function FloatingKbAssistant({
         .finally(() => setSearching(false));
     }, 180);
     return () => window.clearTimeout(timer);
-  }, [searchQuery, effectiveDocIds, tab]);
+  }, [searchQuery, effectiveDocIds, tab, setSearchHits, setSearching]);
 
   const contextHint = useMemo(() => {
     if (!open && !pipWindow) return '';
@@ -310,7 +279,7 @@ export function FloatingKbAssistant({
         if (list[0]) setActiveSessionId(list[0].id);
       })
       .catch(() => {});
-  }, [open, pipWindow, sessionsLoaded]);
+  }, [open, pipWindow, sessionsLoaded, setActiveSessionId, setSessions, setSessionsLoaded]);
 
   useEffect(() => {
     if (tab !== 'chat') return;
@@ -340,14 +309,14 @@ export function FloatingKbAssistant({
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [open, pipWindow, recording]);
+  }, [open, pipWindow, recording, setOpen]);
 
   const showToast = useCallback((msg: string) => {
     setVoiceStatusToast(msg);
     window.setTimeout(() => {
       setVoiceStatusToast((curr) => (curr === msg ? '' : curr));
     }, 2800);
-  }, []);
+  }, [setVoiceStatusToast]);
 
   const writeClipboard = useCallback(
     async (text: string, badgeId?: string) => {
@@ -366,7 +335,7 @@ export function FloatingKbAssistant({
         return false;
       }
     },
-    [pipWindow],
+    [pipWindow, setCopiedId],
   );
 
   // Knowledge Base Ask (supports Free Local Ollama OR Cloud API)
@@ -454,6 +423,7 @@ export function FloatingKbAssistant({
       useLocalOllama,
       activeOllamaModel,
       t,
+      setActiveSessionId, setChatError, setChatInput, setSessions, setStreamCitations, setStreamQuestion, setStreamText, setStreamThought, setStreaming, setTab,
     ],
   );
 
@@ -478,7 +448,7 @@ export function FloatingKbAssistant({
       mediaStreamRef.current = null;
     }
     setAudioLevel(0);
-  }, []);
+  }, [setAudioLevel]);
 
   useEffect(() => {
     return () => {
@@ -578,6 +548,7 @@ export function FloatingKbAssistant({
       showToast,
       t,
       writeClipboard,
+      setChatInput, setDictationDraft, setDictationHistory, setPolishing, setSearchQuery, setVoiceError,
     ],
   );
 
@@ -600,7 +571,7 @@ export function FloatingKbAssistant({
       setRecording(false);
       cleanupAudioHardware();
     }
-  }, [recording, cleanupAudioHardware]);
+  }, [recording, cleanupAudioHardware, setRecording]);
 
   const startRecording = useCallback(
     async (target: AssistantTab) => {
@@ -800,6 +771,7 @@ export function FloatingKbAssistant({
       polishAndFinalizeText,
       showToast,
       t,
+      setAudioLevel, setChatInput, setDictationDraft, setRecording, setRecordingSeconds, setRecordingTarget, setSearchQuery, setTranscribing, setVoiceError,
     ],
   );
 
@@ -868,6 +840,7 @@ export function FloatingKbAssistant({
       showToast,
       t,
       writeClipboard,
+      setChatInput, setDictationDraft, setDictationHistory, setPolishing, setVoiceError,
     ],
   );
 
@@ -927,7 +900,7 @@ export function FloatingKbAssistant({
         err instanceof Error ? err.message : t('無法開啟系統置頂懸浮窗。', 'Failed to open PiP window.'),
       );
     }
-  }, [pipWindow, showToast, t]);
+  }, [pipWindow, showToast, t, setOpen, setPipContainer, setPipWindow, setVoiceError]);
 
   const handleJumpSource = useCallback(
     (docId: string, paragraphId?: string) => {
@@ -955,7 +928,7 @@ export function FloatingKbAssistant({
         // ignore
       }
     },
-    [activeSessionId],
+    [activeSessionId, setActiveSessionId, setSessions],
   );
 
   const activeSession = sessions.find((s) => s.id === activeSessionId) || null;

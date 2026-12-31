@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -37,16 +37,15 @@ import {
   updateGlossCorpusEntryApi,
 } from '../api';
 import { useI18n } from '../i18n';
-import type {
-  AncientBookColumn,
-  AncientBookEdition,
-  AncientBookSummary,
-  CorpusVerificationStatus,
-  GlossCorpusEntry,
-  GlossCorpusResponse,
-  GrammarKbRecord,
-  InterpretationStance,
-} from '../types';
+import type { CorpusVerificationStatus, GlossCorpusEntry, InterpretationStance } from '../types';
+import {
+  CORPUS_STATE_KEYS,
+  INITIAL_CORPUS_STATE,
+  tangutCorpusReducer,
+  type CorpusSourceCategoryId,
+  type TangutCorpusState,
+} from '../features/corpus';
+import { useReducerSetters } from '../hooks/useReducerSetters';
 import { ActiveReviewQueuePanel } from './ActiveReviewQueuePanel';
 import { AncientBookCorpusPanel } from './AncientBookCorpusPanel';
 import { AncientBookVerticalViewer } from './AncientBookVerticalViewer';
@@ -65,8 +64,6 @@ import {
   TANGUT_TIER_ORDER,
   type TangutCorpusTier,
 } from '../utils/tangutCorpusTier';
-
-type CorpusSourceCategoryId = 'ancient' | 'secular' | 'buddhist' | 'grammar' | 'dict';
 
 const CORPUS_SOURCE_CATEGORIES: Array<{
   id: CorpusSourceCategoryId;
@@ -187,53 +184,27 @@ export function TangutCorpusView({
   onOpenSyntaxWorkbench,
 }: TangutCorpusViewProps) {
   const { t } = useI18n();
-  const [subTab, setSubTab] = useState<'corpus' | 'ancient' | 'review' | 'parallel' | 'concordance' | 'dictionary' | 'grammar'>('corpus');
-  const [ancientBooks, setAncientBooks] = useState<AncientBookSummary[]>([]);
-  const [inlineAncientBook, setInlineAncientBook] = useState<AncientBookEdition | null>(null);
-  const [inlineFolioIndex, setInlineFolioIndex] = useState(0);
-  const [inlineSelectedCol, setInlineSelectedCol] = useState<AncientBookColumn | null>(null);
-  const [selectedLang, setSelectedLang] = useState<'tangut' | 'tibetan' | 'all'>('tangut');
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [selectedSource, setSelectedSource] = useState('all');
-  const [selectedStatus, setSelectedStatus] = useState<'all' | CorpusVerificationStatus>('all');
-  const [onlyApparatus, setOnlyApparatus] = useState(false);
-  const [onlyParallels, setOnlyParallels] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [limit, setLimit] = useState(30);
-  const [showAllFlat, setShowAllFlat] = useState(false);
-  const [dirSearch, setDirSearch] = useState('');
-  const [dirCategory, setDirCategory] = useState<'all' | CorpusSourceCategoryId>('all');
-  const [dirTierFilter, setDirTierFilter] = useState<'all' | TangutCorpusTier>('all');
-
-  const [corpus, setCorpus] = useState<GlossCorpusResponse | null>(null);
-  const [grammarKb, setGrammarKb] = useState<GrammarKbRecord | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
-  const [editingEntry, setEditingEntry] = useState<{
-    key: string;
-    sourceDoc: string;
-    reviewerNote: string;
-    markdown: string;
-  } | null>(null);
-  const [addingApparatus, setAddingApparatus] = useState<{
-    key: string;
-    scholar: string;
-    citation: string;
-    targetForm: string;
-    reading: string;
-    stance: InterpretationStance;
-    commentary: string;
-  } | null>(null);
-  const [apparatusError, setApparatusError] = useState('');
-  const [editError, setEditError] = useState('');
-  const [cacheNotice, setCacheNotice] = useState('');
+  const [state, dispatch] = useReducer(tangutCorpusReducer, INITIAL_CORPUS_STATE);
+  const {
+    subTab, ancientBooks, inlineAncientBook, inlineFolioIndex, inlineSelectedCol, selectedLang,
+    query, debouncedQuery, selectedSource, selectedStatus, onlyApparatus, onlyParallels,
+    selectedCategory, limit, showAllFlat, dirSearch, dirCategory, dirTierFilter, corpus,
+    grammarKb, loading, busyKey, confirmDeleteKey, editingEntry, addingApparatus, apparatusError,
+    editError, cacheNotice,
+  } = state;
+  const {
+    setSubTab, setAncientBooks, setInlineAncientBook, setInlineFolioIndex, setInlineSelectedCol,
+    setSelectedLang, setQuery, setDebouncedQuery, setSelectedSource, setSelectedStatus,
+    setOnlyApparatus, setOnlyParallels, setSelectedCategory, setLimit, setShowAllFlat,
+    setDirSearch, setDirCategory, setDirTierFilter, setCorpus, setGrammarKb, setLoading,
+    setBusyKey, setConfirmDeleteKey, setEditingEntry, setAddingApparatus, setApparatusError,
+    setEditError, setCacheNotice,
+  } = useReducerSetters<TangutCorpusState>(CORPUS_STATE_KEYS, dispatch);
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedQuery(query.trim()), 200);
     return () => window.clearTimeout(t);
-  }, [query]);
+  }, [query, setDebouncedQuery]);
 
   const showCorpusDirectory =
     selectedSource === 'all' &&
@@ -259,7 +230,7 @@ export function TangutCorpusView({
     } finally {
       setLoading(false);
     }
-  }, [selectedLang, debouncedQuery, selectedSource, selectedStatus, onlyApparatus, onlyParallels, showCorpusDirectory, limit]);
+  }, [selectedLang, debouncedQuery, selectedSource, selectedStatus, onlyApparatus, onlyParallels, showCorpusDirectory, limit, setCorpus, setLoading]);
 
   useEffect(() => {
     void loadData();
@@ -272,7 +243,7 @@ export function TangutCorpusView({
     void fetchGrammarKb()
       .then(setGrammarKb)
       .catch(() => {});
-  }, []);
+  }, [setAncientBooks, setGrammarKb]);
 
   const ancientSourceSet = useMemo(
     () => new Set(ancientBooks.map((b) => b.sourceDoc)),
@@ -361,7 +332,7 @@ export function TangutCorpusView({
     return () => {
       cancelled = true;
     };
-  }, [selectedSource, ancientBooks]);
+  }, [selectedSource, ancientBooks, setInlineAncientBook, setInlineFolioIndex, setInlineSelectedCol]);
 
   const handleAddApparatus = async () => {
     if (!addingApparatus) return;

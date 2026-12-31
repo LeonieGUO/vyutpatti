@@ -18,6 +18,21 @@ const { INITIAL_COLLATION_STATE, collationViewReducer } = await import(
 const { buildInitialLexiconState, lexiconLookupReducer } = await import(
   pathToFileURL(path.join(BUNDLE_DIR, 'lexiconLookupReducer.mjs')).href,
 );
+const { buildInitialSyntaxState, SYNTAX_STATE_KEYS, syntaxWorkbenchReducer } = await import(
+  pathToFileURL(path.join(BUNDLE_DIR, 'syntaxWorkbenchReducer.mjs')).href,
+);
+const { buildInitialFloatingKbState, FLOATING_KB_STATE_KEYS, floatingKbReducer } = await import(
+  pathToFileURL(path.join(BUNDLE_DIR, 'floatingKbReducer.mjs')).href,
+);
+const { buildInitialBridgeState, BRIDGE_STATE_KEYS, zeroTokenBridgeReducer } = await import(
+  pathToFileURL(path.join(BUNDLE_DIR, 'zeroTokenBridgeReducer.mjs')).href,
+);
+const { INITIAL_CORPUS_STATE, CORPUS_STATE_KEYS, tangutCorpusReducer } = await import(
+  pathToFileURL(path.join(BUNDLE_DIR, 'tangutCorpusReducer.mjs')).href,
+);
+const { INITIAL_APP_WORKSPACE_STATE, APP_WORKSPACE_STATE_KEYS, appWorkspaceReducer } = await import(
+  pathToFileURL(path.join(BUNDLE_DIR, 'appWorkspaceReducer.mjs')).href,
+);
 
 test('featureTiers separates core Tangut philology modules from experimental/optional modules', () => {
   const core = listModulesByTier('core').map((m) => m.id);
@@ -68,4 +83,32 @@ test('collationViewReducer and lexiconLookupReducer handle SET, functional updat
   const l2 = lexiconLookupReducer(l1, { type: 'RESET_TOC_ON_QUERY' });
   assert.equal(l2.mobileTocOpen, false);
   assert.equal(l2.activeAnchorId, '');
+});
+
+test('Phase 6 feature reducers preserve identity on no-op, support functional updates & cover all state keys', () => {
+  const s0 = buildInitialSyntaxState('pattern { X [upos=NOUN] }');
+  const s1 = syntaxWorkbenchReducer(s0, { type: 'SET', key: 'grewQuery', value: 'pattern { X [upos=VERB] }' });
+  assert.equal(s1.grewQuery, 'pattern { X [upos=VERB] }');
+  assert.equal(syntaxWorkbenchReducer(s1, { type: 'SET', key: 'grewQuery', value: 'pattern { X [upos=VERB] }' }), s1);
+  assert.equal(SYNTAX_STATE_KEYS.length, Object.keys(s0).length);
+
+  const kb0 = buildInitialFloatingKbState({ width: 420, height: 600, right: 20, bottom: 20 }, 'gemini-4-hydrogen', false);
+  const kb1 = floatingKbReducer(kb0, { type: 'SET', key: 'input', value: '𗫂' });
+  const kb2 = floatingKbReducer(kb1, { type: 'SET', key: 'input', value: (v) => `${v} 佛` });
+  assert.equal(kb2.input, '𗫂 佛');
+  assert.equal(FLOATING_KB_STATE_KEYS.length, Object.keys(kb0).length);
+
+  const b0 = buildInitialBridgeState('Default instruction');
+  const b1 = zeroTokenBridgeReducer(b0, { type: 'SET', key: 'bridgeEngine', value: 'agy-cli' });
+  assert.equal(b1.bridgeEngine, 'agy-cli');
+  assert.equal(BRIDGE_STATE_KEYS.length, Object.keys(b0).length);
+
+  const tc1 = tangutCorpusReducer(INITIAL_CORPUS_STATE, { type: 'SET', key: 'limit', value: (n) => n + 30 });
+  assert.equal(tc1.limit, 60);
+  assert.equal(CORPUS_STATE_KEYS.length, Object.keys(INITIAL_CORPUS_STATE).length);
+
+  const ws1 = appWorkspaceReducer(INITIAL_APP_WORKSPACE_STATE, { type: 'SET', key: 'navIndex', value: (n) => n + 1 });
+  assert.equal(ws1.navIndex, 1);
+  assert.equal(appWorkspaceReducer(ws1, { type: 'SET', key: 'navIndex', value: 1 }), ws1);
+  assert.equal(APP_WORKSPACE_STATE_KEYS.length, Object.keys(INITIAL_APP_WORKSPACE_STATE).length);
 });

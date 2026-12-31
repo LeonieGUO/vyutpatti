@@ -1,38 +1,26 @@
-export type TutorMode =
-  | 'quick'
-  | 'etymology'
-  | 'deep_seminar'
-  | 'gloss'
-  | 'sourcing';
+import type { StandaloneNote } from '../../../shared/contracts/readerAndNotesContracts';
 
-export type DomainFocus = 'buddhist_philology' | 'linguistics' | 'general';
+export type {
+  BookmarkLink,
+  ClientTextQueueInfo as TextQueueInfo,
+  DomainFocus,
+  FolderRecord,
+  ParagraphItem,
+  ParagraphKind,
+  PdfInfo,
+  StandaloneNote,
+  TagRecord,
+  TutorMode,
+} from '../../../shared/contracts/readerAndNotesContracts';
 
-export type ParagraphKind =
-  | 'heading'
-  | 'paragraph'
-  | 'blockquote'
-  | 'gloss'
-  | 'footnote'
-  | 'list';
-
-export interface ParagraphItem {
-  id: string;
-  index: number;
-  kind: ParagraphKind;
-  headingLevel?: number;
-  source: string;
-  translation: string;
-  bookmarked?: boolean;
-  userNote?: string;
-  userNoteUpdatedAt?: string;
-  tags?: string[];
-  glossMarkdown?: string;
-  glossVerified?: boolean;
-  glossVerifiedAt?: string;
-  pageRange?: string;
-  noteId?: string;
-  noteType?: 'footnote' | 'endnote';
-}
+export type {
+  DualCollateBilmCandidate,
+  DualCollateLine,
+  DualCollateResult,
+  DualCollateSummary,
+  DualCollateToken,
+  TangutOcrEngineMode,
+} from '../../../shared/contracts/ocrAndTelemetryContracts';
 
 export interface FootnoteEntry {
   paragraphId: string;
@@ -47,57 +35,6 @@ export interface FootnoteEntry {
 }
 
 export type GlossLang = 'auto' | 'tibetan' | 'sanskrit' | 'tangut';
-
-export type TangutOcrEngineMode = 'dual' | 'vyutpatti' | 'mixocr';
-
-export interface DualCollateBilmCandidate {
-  char: string;
-  prob: number;
-}
-
-export interface DualCollateToken {
-  index: number;
-  charA: string;
-  charB: string;
-  status: 'agree' | 'diff' | 'only_a' | 'only_b';
-  selected: string;
-  bilmCandidates: DualCollateBilmCandidate[];
-  glyphCropDataUrl?: string;
-}
-
-export interface DualCollateLine {
-  page: number;
-  lineIndex: number;
-  vertical: boolean;
-  bbox: [number, number, number, number];
-  pageWidth?: number;
-  pageHeight?: number;
-  textA: string;
-  textB: string;
-  cropDataUrl: string;
-  tokens: DualCollateToken[];
-}
-
-export interface DualCollateResult {
-  mode: TangutOcrEngineMode;
-  dualActive: boolean;
-  engine: string;
-  engineAName: string;
-  engineBName: string;
-  mixocrAvailable: boolean;
-  text: string;
-  textA: string;
-  textB: string;
-  summary: {
-    lineCount: number;
-    totalChars: number;
-    agreeChars: number;
-    diffChars: number;
-    agreementRate: number;
-    seconds: number;
-  };
-  lines: DualCollateLine[];
-}
 
 export interface GlossCapabilities {
   vakbodAvailable: boolean;
@@ -125,19 +62,6 @@ export interface LeipzigGlossResult {
   };
 }
 
-export interface StandaloneNote {
-  id: string;
-  title: string;
-  content: string;
-  tags: string[];
-  linkedDocId?: string;
-  linkedDocTitle?: string;
-  linkedParagraphId?: string;
-  linkedParagraphIndex?: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface ParagraphNoteSummary {
   docId: string;
   docTitle: string;
@@ -163,44 +87,6 @@ export interface NotesHubResponse {
     geminiNotes: number;
     standalone: number;
   };
-}
-
-export interface PdfInfo {
-  filename: string;
-  totalPages: number;
-  translatedUntilPage: number;
-  pagesPerBatch: number;
-}
-
-export interface TextQueueInfo {
-  remainingSections?: string[];
-  remainingCount?: number;
-  totalSections: number;
-  translatedSections: number;
-}
-
-export interface BookmarkLink {
-  id: string;
-  title: string;
-  url: string;
-  note?: string;
-  createdAt: string;
-}
-
-export interface FolderRecord {
-  id: string;
-  name: string;
-  parentId?: string;
-  links: BookmarkLink[];
-  createdAt: string;
-}
-
-export interface TagRecord {
-  id: string;
-  name: string;
-  starred?: boolean;
-  color?: string;
-  createdAt: string;
 }
 
 export const TAG_COLORS: Record<
