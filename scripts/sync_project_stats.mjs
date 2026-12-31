@@ -299,8 +299,15 @@ function main() {
     if (/\b102 total\b|\(72 tests\)/.test(readmeText)) {
       failures.push('README.md contains stale test counts (102 total / 72 tests).');
     }
-    if (/Vyutpatti-Tangut-OCR v4\.[0-7]\b/.test(readmeText)) {
-      failures.push('README.md contains stale Vyutpatti-Tangut-OCR version (must match v4.8 across all sections).');
+    if (/Vyutpatti-Tangut-OCR v4\.[0-9]\b/.test(readmeText)) {
+      failures.push('README.md contains stale Vyutpatti-Tangut-OCR v4.x version (must match v5.1 across all sections).');
+    }
+  }
+  const docsIndexPath = path.join(REPO_ROOT, 'docs', 'index.html');
+  if (fs.existsSync(docsIndexPath)) {
+    const docsHtml = fs.readFileSync(docsIndexPath, 'utf8');
+    if (/Vyutpatti-Tangut-OCR v4\.[0-9]\b/.test(docsHtml)) {
+      failures.push('docs/index.html contains stale Vyutpatti-Tangut-OCR v4.x version.');
     }
   }
 

@@ -4723,11 +4723,23 @@
       )
       .join('');
 
+    const prov =
+      window.VyutpattiCitation && typeof window.VyutpattiCitation.classifyExampleProvenance === 'function'
+        ? window.VyutpattiCitation.classifyExampleProvenance({
+            status: entry.status || 'draft',
+            model: entry.engine || 'V4 MLX',
+          })
+        : null;
+    const provBadgeHtml = prov
+      ? `<span class="draft-badge" style="${prov.tier === 'verified' ? 'color:#6ee7b7;border-color:rgba(52,211,153,0.35);background:rgba(52,211,153,0.12);' : ''}" title="${esc(isEn ? prov.tooltipEn : prov.tooltipZh)}">${esc(isEn ? prov.labelEn : prov.labelZh)}</span>`
+      : '';
+
     return `
       <div class="ab-gloss-entry">
         <div class="ab-entry-meta">
           <div class="ab-entry-meta-left">
             <span class="ab-entry-num">${esc(dispNum)}</span>
+            ${provBadgeHtml}
             ${!isEn && entry.reviewerNote ? `<span class="ab-entry-rev">· ${esc(entry.reviewerNote)}</span>` : ''}
           </div>
           <span class="export-btns">
