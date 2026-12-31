@@ -43,6 +43,7 @@ const STATIC_ONLY_WEBDATA_ENTRIES = [
   'tangut_catalog_extra.json.gz',
   'tangut_words.json',
   'tinbreaker_corpus.json',
+  'ud',
 ];
 
 const STATIC_ROOT_ASSETS = [

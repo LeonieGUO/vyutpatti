@@ -55,7 +55,13 @@ function convertText(input: string, src: Scheme, dst: Scheme, maps: FontMapsJson
     .join('');
 }
 
-export function StaticConverterPanel({ initialInput = '' }: { initialInput?: string }) {
+export function StaticConverterPanel({
+  initialInput = '',
+  onLookupText,
+}: {
+  initialInput?: string;
+  onLookupText?: (text: string) => void;
+}) {
   const { t } = useI18n();
   const [maps, setMaps] = useState<FontMapsJson | null>(cachedMaps);
   const [src, setSrc] = useState<Scheme>(initialInput ? 'unicode' : 'lid');
@@ -90,6 +96,16 @@ export function StaticConverterPanel({ initialInput = '' }: { initialInput?: str
     if (!maps || !input) return '';
     return convertText(input, src, dst, maps);
   }, [maps, input, src, dst]);
+
+  const stats = useMemo(() => {
+    const inChars = Array.from(input);
+    const outChars = Array.from(output);
+    const tangutOut = outChars.filter((ch) => {
+      const cp = ch.codePointAt(0) || 0;
+      return (cp >= 0x17000 && cp <= 0x18aff) || (cp >= 0x18d00 && cp <= 0x18d7f);
+    }).length;
+    return { inLen: inChars.length, outLen: outChars.length, tangutOut };
+  }, [input, output]);
 
   const schemes: Array<{ id: Scheme; zh: string; en: string }> = [
     { id: 'unicode', zh: 'Unicode 西夏文', en: 'Unicode Tangut' },
@@ -214,22 +230,41 @@ export function StaticConverterPanel({ initialInput = '' }: { initialInput?: str
             }}
           />
           {output && (
-            <button
-              type="button"
-              onClick={() => void handleCopy()}
-              className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs cursor-pointer"
-              style={{ backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--accent)' }}
-            >
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? t('已複製', 'Copied') : t('複製', 'Copy')}</span>
-            </button>
+            <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+              {onLookupText && stats.tangutOut > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onLookupText(output)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs cursor-pointer"
+                  style={{ backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-accent)', color: 'var(--accent)' }}
+                >
+                  <span>{t('查詞 →', 'Lookup →')}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void handleCopy()}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs cursor-pointer"
+                style={{ backgroundColor: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--accent)' }}
+              >
+                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copied ? t('已複製', 'Copied') : t('複製', 'Copy')}</span>
+              </button>
+            </div>
           )}
         </div>
       </div>
-      <div className="text-[11px] px-1" style={{ color: 'var(--text-muted)' }}>
-        {t(
-          '純瀏覽器版提供即時雙向純文字轉碼；需保留表格／註腳版面的 .docx 與 PDF 批次轉檔請使用本機桌面版。',
-          'Online edition performs instant offline text conversion; use the local Desktop edition for layout-preserving .docx / PDF batch conversion.',
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1" style={{ color: 'var(--text-muted)' }}>
+        <span>
+          {t(
+            '純瀏覽器版提供即時雙向純文字轉碼；需保留表格／註腳版面的 .docx 與 PDF 批次轉檔請使用本機桌面版。',
+            'Online edition performs instant offline text conversion; use the local Desktop edition for layout-preserving .docx / PDF batch conversion.',
+          )}
+        </span>
+        {input && (
+          <span className="font-mono" style={{ color: 'var(--accent)' }}>
+            {t(`輸入 ${stats.inLen} 字 → 輸出 ${stats.outLen} 字（含 Unicode 西夏字 ${stats.tangutOut}）`, `${stats.inLen} in → ${stats.outLen} out (${stats.tangutOut} Tangut)`)}
+          </span>
         )}
       </div>
     </div>

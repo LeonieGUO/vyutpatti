@@ -4,9 +4,9 @@ import type { DictShardPayload, HanIndexRow, PreglossTuple } from '../../../shar
 import { staticPhilologyAdapter } from '../adapters/staticAdapter';
 import { useI18n } from '../i18n';
 import { clearRecentLookups, loadRecentLookups, pushRecentLookup } from '../utils/recentLookups';
+import { loadTangutPhilologyExt, type TangutPhilologyExtStore } from '../utils/tangutPhilologyExt';
 import { StaticDictDetailPane } from './StaticDictDetailPane';
 import { StaticMiniImePopover } from './StaticDictLinkedCards';
-import { getTongyinIndex, loadPhilologyExt, type PhilologyExtDoc } from './StaticPhilologyCard';
 
 function foldPhon(s: string): string {
   return s
@@ -17,7 +17,7 @@ function foldPhon(s: string): string {
 
 interface State {
   index: HanIndexRow[] | null;
-  ext: PhilologyExtDoc | null;
+  ext: TangutPhilologyExtStore | null;
   query: string;
   fuzzy: boolean;
   showMiniIme: boolean;
@@ -31,7 +31,7 @@ interface State {
 
 type Action =
   | { type: 'INDEX_LOADED'; index: HanIndexRow[] }
-  | { type: 'EXT_LOADED'; ext: PhilologyExtDoc }
+  | { type: 'EXT_LOADED'; ext: TangutPhilologyExtStore }
   | { type: 'SET_QUERY'; query: string }
   | { type: 'TOGGLE_FUZZY' }
   | { type: 'TOGGLE_MINI_IME' }
@@ -69,13 +69,13 @@ function reducer(state: State, action: Action): State {
 export function StaticShardedDictPanel({
   initialQuery = '',
   onFindSimilar,
-  onOpenCangjie,
+  onOpenWenhai,
   onOpenBuddhist,
   onOpenVerbs,
 }: {
   initialQuery?: string;
   onFindSimilar?: (ch: string) => void;
-  onOpenCangjie?: (code: string) => void;
+  onOpenWenhai?: (ch: string) => void;
   onOpenBuddhist?: (q: string) => void;
   onOpenVerbs?: (q: string) => void;
 }) {
@@ -108,9 +108,9 @@ export function StaticShardedDictPanel({
       .catch((err) => {
         if (alive) dispatch({ type: 'ERROR', message: err instanceof Error ? err.message : String(err) });
       });
-    void loadPhilologyExt()
+    void loadTangutPhilologyExt()
       .then((ext) => {
-        if (alive) dispatch({ type: 'EXT_LOADED', ext });
+        if (alive && ext) dispatch({ type: 'EXT_LOADED', ext });
       })
       .catch(() => undefined);
     return () => {
@@ -121,8 +121,7 @@ export function StaticShardedDictPanel({
   const tongyinPeers = useMemo(() => {
     const raw = state.query.trim();
     if (!state.ext || !raw) return [];
-    const idx = getTongyinIndex(state.ext);
-    return idx.get(raw) || idx.get(raw.toUpperCase()) || [];
+    return state.ext.byTongyin.get(raw) || state.ext.byTongyin.get(raw.toUpperCase()) || [];
   }, [state.ext, state.query]);
 
   const matches = useMemo(() => {
@@ -300,7 +299,7 @@ export function StaticShardedDictPanel({
           onLoadPregloss={handleLoadPregloss}
           onLookupQuery={(q) => dispatch({ type: 'SET_QUERY', query: q })}
           onFindSimilar={onFindSimilar}
-          onOpenCangjie={onOpenCangjie}
+          onOpenWenhai={onOpenWenhai}
           onOpenBuddhist={onOpenBuddhist}
           onOpenVerbs={onOpenVerbs}
         />
