@@ -89,15 +89,39 @@ const VALID_TABS = new Set<StaticTabId>([
   'rhymes',
 ]);
 
+const HASH_TAB_ALIASES: Record<string, StaticTabId> = {
+  lexicon: 'dict',
+  dict: 'dict',
+  buddhist: 'buddhist',
+  verbinator: 'verbs',
+  verbs: 'verbs',
+  wenhai: 'wenhai',
+  corpus: 'classics',
+  classics: 'classics',
+  reader: 'reader',
+  ime: 'ime',
+  converter: 'converter',
+  catalog: 'catalog',
+  draw: 'draw',
+  chains: 'chains',
+  rhymes: 'rhymes',
+};
+
 function readInitialTab(): StaticTabId {
   if (typeof window === 'undefined') return 'overview';
   const raw = new URLSearchParams(window.location.search).get('tab') as StaticTabId | null;
-  return raw && VALID_TABS.has(raw) ? raw : 'overview';
+  if (raw && VALID_TABS.has(raw)) return raw;
+  const hashRaw = window.location.hash.replace(/^#/, '').split('?')[0].toLowerCase();
+  if (hashRaw && HASH_TAB_ALIASES[hashRaw]) return HASH_TAB_ALIASES[hashRaw];
+  return 'overview';
 }
 
 function readInitialQuery(): string {
   if (typeof window === 'undefined') return '';
-  return new URLSearchParams(window.location.search).get('q') || '';
+  const fromSearch = new URLSearchParams(window.location.search).get('q');
+  if (fromSearch) return fromSearch;
+  const hashQuery = window.location.hash.split('?')[1];
+  return hashQuery ? new URLSearchParams(hashQuery).get('q') || '' : '';
 }
 
 function StaticWorkbenchShell() {
@@ -146,9 +170,13 @@ function StaticWorkbenchShell() {
 
   return (
     <div
-      className="min-h-screen flex flex-col"
-      style={{ backgroundColor: 'var(--bg-canvas)', color: 'var(--text-primary)' }}
+      className="min-h-screen flex flex-col relative"
+      style={{ backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)' }}
     >
+      <div className="bg-stage" aria-hidden="true">
+        <div className="bg-manuscript" />
+        <div className="bg-aurora" />
+      </div>
       <header
         className="sticky top-0 z-30 border-b px-4 py-3 flex flex-wrap items-center justify-between gap-3 backdrop-blur-md"
         style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-hairline)' }}
@@ -198,7 +226,7 @@ function StaticWorkbenchShell() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 py-6">
         <Suspense
           fallback={
             <div

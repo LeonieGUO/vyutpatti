@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import { BookOpen, Loader2, Search } from 'lucide-react';
 import type {
   DictShardPayload,
@@ -11,6 +11,7 @@ import { TangutSpeakButton } from '../components/TangutSpeakButton';
 import { PROJECT_STATS } from '../generated/projectStats';
 import { useI18n } from '../i18n';
 import { StaticDictExampleRow } from './StaticDictExampleRow';
+import { StaticPhilologyCard, StaticRadicalsStrip } from './StaticPhilologyCard';
 
 interface State {
   index: HanIndexRow[] | null;
@@ -49,6 +50,7 @@ function reducer(state: State, action: Action): State {
 
 export function StaticShardedDictPanel({ initialQuery = '' }: { initialQuery?: string }) {
   const { t } = useI18n();
+  const [showRadicals, setShowRadicals] = useState(false);
   const [state, dispatch] = useReducer(reducer, {
     index: null,
     query: initialQuery || '𗫂',
@@ -156,16 +158,34 @@ export function StaticShardedDictPanel({ initialQuery = '' }: { initialQuery?: s
         </span>
       </div>
 
-      <div className="relative">
-        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
-        <input
-          value={state.query}
-          onChange={(e) => dispatch({ type: 'SET_QUERY', query: e.target.value })}
-          placeholder={t('輸入西夏字（如 𗫂、𗃣）、擬音（tja、do）、四角號碼或釋義…', 'Search Tangut glyph, GX reading, four-corner, or meaning…')}
-          className="w-full rounded-xl pl-9 pr-3 py-2 text-sm border focus:outline-none"
-          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}
-        />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
+          <input
+            value={state.query}
+            onChange={(e) => dispatch({ type: 'SET_QUERY', query: e.target.value })}
+            placeholder={t('輸入西夏字（如 𗫂、𗃣）、擬音（tja、do）、四角號碼或釋義…', 'Search Tangut glyph, GX reading, four-corner, or meaning…')}
+            className="w-full rounded-xl pl-9 pr-3 py-2 text-sm border focus:outline-none"
+            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowRadicals((v) => !v)}
+          className="px-3 py-2 rounded-xl text-xs border cursor-pointer"
+          style={{
+            backgroundColor: showRadicals ? 'var(--accent-soft)' : 'var(--bg-card)',
+            borderColor: showRadicals ? 'var(--border-accent)' : 'var(--border-hairline)',
+            color: showRadicals ? 'var(--accent)' : 'var(--text-secondary)',
+          }}
+        >
+          {t(`方位構件 (${PROJECT_STATS.counts.radicals})`, `Radicals (${PROJECT_STATS.counts.radicals})`)}
+        </button>
       </div>
+
+      {showRadicals && (
+        <StaticRadicalsStrip onPickRadical={(rad) => dispatch({ type: 'SET_QUERY', query: rad })} />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-4 space-y-1.5 max-h-[65vh] overflow-y-auto pr-1">
@@ -236,6 +256,8 @@ export function StaticShardedDictPanel({ initialQuery = '' }: { initialQuery?: s
                   />
                 </div>
               </div>
+
+              {hw && <StaticPhilologyCard headword={hw} />}
 
               {hanEntries.map((rec, idx) => (
                 <div key={idx} className="space-y-2.5">
