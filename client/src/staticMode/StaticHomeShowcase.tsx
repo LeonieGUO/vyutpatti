@@ -50,38 +50,8 @@ export function StaticHomeHero({
 }) {
   const { t } = useI18n();
   return (
-    <section className="text-center space-y-4 py-4 sm:py-6 max-w-4xl mx-auto">
-      <div
-        className="inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1 rounded-full text-xs border"
-        style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }}
-      >
-        <span className="script-safe" style={{ color: 'var(--accent)' }}>
-          <span lang="sa">व्युत्पत्ति</span> · <span lang="bo">བོད་ཡིག</span> · <span lang="txg">𗼇𗟲</span>
-        </span>
-        <span style={{ color: 'var(--border-subtle)' }}>|</span>
-        <span>Vyutpatti · Tangut Digital Philology Workbench · HMST</span>
-      </div>
-
-      <p lang="bo" title="tshig don rig pa" className="vakbod-hero-eyebrow m-0 text-sm tracking-widest">
-        ཚིག་དོན་རིག་པ།
-      </p>
-
-      <h1 className="vakbod-hero-headline m-0 text-2xl sm:text-3xl font-serif leading-snug">
-        Man treibt Philosophie, weil man es will.{' '}
-        <span className="line-philology block sm:inline">Man treibt Philologie, weil man es muss.</span>
-      </h1>
-
-      <p className="vakbod-hero-subtitle text-xs sm:text-[13px] leading-relaxed max-w-3xl mx-auto m-0" style={{ color: 'var(--text-secondary)' }}>
-        {t('語文學標準依據 ', 'Philological standard following ')}
-        Dorji Wangchuk, <em>Hamburg Manual of Style for Tibetology (HMST)</em>, version of November 3, 2026 (Hamburg: Universität Hamburg, 2026).
-        <br />
-        {t(
-          '以西夏語文學為核心的線上辭書、輸入法、字體轉碼、古籍豎排語料、UD 依存句法與雙語論文示範；本機版另提供私人文獻閱讀器、圖版對校與離線 AI 標註。',
-          'Tangut-focused online lexicon, Unicode IME, font converter, vertical woodblock corpus, UD syntax trees & bilingual paper demo — plus a local workbench for private libraries, plate collation & offline AI glossing.',
-        )}
-      </p>
-
-      <div className="flex justify-center pt-1">
+    <section className="text-center space-y-3 py-2 sm:py-3 max-w-4xl mx-auto">
+      <div className="flex justify-center">
         <button
           type="button"
           onClick={onOpenCmdPalette}

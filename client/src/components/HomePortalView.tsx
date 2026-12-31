@@ -364,44 +364,11 @@ export function HomePortalView({
   ];
 
   return (
-    <div className="min-h-full flex flex-col justify-between max-w-6xl mx-auto px-2 sm:px-4 py-7 sm:py-10 space-y-9">
-      {/* Hero (Qomolangma Ume + Cormorant Garamond Epigraph) + Quick Command Trigger */}
-      <div className="relative text-center max-w-4xl mx-auto w-full">
-        <div
-          className="inline-flex items-center gap-2.5 px-3 py-1 rounded-full text-[12px] tracking-wide mb-4"
-          style={{
-            backgroundColor: 'var(--bg-card)',
-            border: '1px solid var(--border-hairline)',
-            color: 'var(--text-muted)',
-            backdropFilter: 'blur(14px)',
-            WebkitBackdropFilter: 'blur(14px)',
-          }}
-        >
-          <span className="script-safe tracking-normal text-[14px]" style={{ color: 'var(--accent)' }}>
-            व्युत्पत्ति · བོད་ཡིག · 𗼇𗟲
-          </span>
-          <span className="opacity-30">|</span>
-          <span>Vyutpatti · Tangut Digital Philology Workbench · Philological Suite (HMST)</span>
-        </div>
-
-        <p lang="bo" title="tshig don rig pa" className="vakbod-hero-eyebrow">
-          ཚིག་དོན་རིག་པ།
-        </p>
-
-        <h1 className="vakbod-hero-headline">
-          Man treibt Philosophie, weil man es will.
-          <span className="line-philology">Man treibt Philologie, weil man es muss.</span>
-        </h1>
-
-        <p className="vakbod-hero-subtitle">
-          {t('語文學標準依據', 'Philological standard following')} Dorji Wangchuk,{' '}
-          <em>Hamburg Manual of Style for Tibetology (HMST)</em>, version of November 3, 2026
-          (Hamburg: Universität Hamburg, 2026).
-        </p>
-
-        {onOpenGlobalSearch && (
-          <div className="mt-6 flex justify-center">
-            <button
+    <div className="min-h-full flex flex-col justify-between max-w-6xl mx-auto px-2 sm:px-4 py-6 sm:py-8 space-y-8">
+      {/* Quick Command Trigger */}
+      {onOpenGlobalSearch && (
+        <div className="relative text-center max-w-4xl mx-auto w-full flex justify-center">
+          <button
               type="button"
               onClick={onOpenGlobalSearch}
               className="w-full max-w-md flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-left text-[12.5px] transition cursor-pointer"
@@ -438,8 +405,7 @@ export function HomePortalView({
               </kbd>
             </button>
           </div>
-        )}
-      </div>
+      )}
 
       {/* Continue Reading Strip (Only when documents exist) */}
       {recentDocuments.length > 0 && onOpenDocument && (
