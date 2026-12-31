@@ -14,40 +14,17 @@
  *   5. Clean `SIGTERM` graceful shutdown of Express server (exit code 0).
  */
 
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createCdpClient, launchHeadlessChrome, removeDirSafe, stopProcessGracefully } from './lib/headlessChrome.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
-
-function findChromeBinary() {
-  const candidates = [
-    process.env.CHROME_PATH,
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/Applications/Chromium.app/Contents/MacOS/Chromium',
-    '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-  ].filter(Boolean);
-  for (const p of candidates) {
-    if (fs.existsSync(p)) return p;
-  }
-  for (const cmd of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) {
-    try {
-      const resolved = execFileSync('which', [cmd], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-      if (resolved && fs.existsSync(resolved)) return resolved;
-    } catch {
-      // continue
-    }
-  }
-  throw new Error('Could not locate Chrome/Chromium binary. Set CHROME_PATH to run desktop E2E tests.');
-}
 
 function getFreePort() {
   return new Promise((resolve, reject) => {
@@ -60,107 +37,6 @@ function getFreePort() {
       srv.close(() => resolve(port));
     });
   });
-}
-
-function launchChrome(chromePath, userDataDir) {
-  return new Promise((resolve, reject) => {
-    const proc = spawn(
-      chromePath,
-      [
-        '--headless=new',
-        '--remote-debugging-port=0',
-        '--no-sandbox',
-        '--disable-gpu',
-        '--disable-dev-shm-usage',
-        '--disable-extensions',
-        '--disable-background-networking',
-        '--no-first-run',
-        '--no-default-browser-check',
-        `--user-data-dir=${userDataDir}`,
-        'about:blank',
-      ],
-      { stdio: ['ignore', 'pipe', 'pipe'] },
-    );
-
-    let stderrBuf = '';
-    const timer = setTimeout(() => {
-      proc.kill('SIGKILL');
-      reject(new Error(`Timed out waiting for Chrome DevTools endpoint. stderr:\n${stderrBuf}`));
-    }, 20000);
-
-    proc.stderr.on('data', (chunk) => {
-      stderrBuf += chunk.toString('utf8');
-      const m = stderrBuf.match(/DevTools listening on (ws:\/\/127\.0\.0\.1:(\d+)\/[^\s]+)/);
-      if (m) {
-        clearTimeout(timer);
-        resolve({ proc, port: Number(m[2]) });
-      }
-    });
-
-    proc.on('exit', (code) => {
-      clearTimeout(timer);
-      reject(new Error(`Chrome exited prematurely (code=${code}). stderr:\n${stderrBuf}`));
-    });
-  });
-}
-
-class CdpClient {
-  constructor(wsUrl) {
-    this.ws = new WebSocket(wsUrl);
-    this.nextId = 1;
-    this.pending = new Map();
-    this.listeners = new Map();
-    this.ready = new Promise((resolve, reject) => {
-      this.ws.addEventListener('open', () => resolve());
-      this.ws.addEventListener('error', (err) => reject(err));
-    });
-    this.ws.addEventListener('message', (evt) => {
-      const msg = JSON.parse(String(evt.data));
-      if (msg.id && this.pending.has(msg.id)) {
-        const { resolve, reject } = this.pending.get(msg.id);
-        this.pending.delete(msg.id);
-        if (msg.error) reject(new Error(`CDP error ${msg.error.code}: ${msg.error.message}`));
-        else resolve(msg.result);
-      } else if (msg.method) {
-        const cbs = this.listeners.get(msg.method);
-        if (cbs) for (const cb of cbs) cb(msg.params);
-      }
-    });
-  }
-
-  on(method, cb) {
-    if (!this.listeners.has(method)) this.listeners.set(method, []);
-    this.listeners.get(method).push(cb);
-  }
-
-  async send(method, params = {}) {
-    await this.ready;
-    const id = this.nextId++;
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      this.ws.send(JSON.stringify({ id, method, params }));
-    });
-  }
-
-  async evaluate(expression) {
-    const res = await this.send('Runtime.evaluate', {
-      expression,
-      awaitPromise: true,
-      returnByValue: true,
-    });
-    if (res.exceptionDetails) {
-      throw new Error(`Page evaluation failed: ${res.exceptionDetails.text}`);
-    }
-    return res.result ? res.result.value : undefined;
-  }
-
-  close() {
-    try {
-      this.ws.close();
-    } catch {
-      // ignore
-    }
-  }
 }
 
 async function waitForCondition(cdp, description, expr, timeoutMs = 18000) {
@@ -223,13 +99,11 @@ async function startExpressServer(port, dataDir) {
 }
 
 async function main() {
-  const chromePath = findChromeBinary();
   const port = await getFreePort();
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-e2e-data-'));
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vyutpatti-e2e-desktop-chrome-'));
 
   let serverProc = null;
-  let chromeProc = null;
+  let browser = null;
   let cdp = null;
 
   const pageExceptions = [];
@@ -242,15 +116,8 @@ async function main() {
     serverProc = srv.proc;
     const baseUrl = srv.baseUrl;
 
-    const launched = await launchChrome(chromePath, userDataDir);
-    chromeProc = launched.proc;
-
-    const targetsRes = await fetch(`http://127.0.0.1:${launched.port}/json/list`);
-    const targets = await targetsRes.json();
-    const pageTarget = targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
-    if (!pageTarget) throw new Error('No inspectable page target found in headless Chrome.');
-
-    cdp = new CdpClient(pageTarget.webSocketDebuggerUrl);
+    browser = await launchHeadlessChrome({ prefix: 'vyutpatti-e2e-desktop-chrome-' });
+    cdp = await createCdpClient(browser.wsUrl);
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
     await cdp.send('Network.enable');
@@ -377,11 +244,9 @@ async function main() {
     // Close headless browser before testing server graceful SIGTERM shutdown
     cdp.close();
     cdp = null;
-    if (chromeProc && !chromeProc.killed) {
-      chromeProc.kill('SIGTERM');
-      await new Promise((r) => setTimeout(r, 200));
-      if (!chromeProc.killed) chromeProc.kill('SIGKILL');
-      chromeProc = null;
+    if (browser) {
+      await browser.cleanup();
+      browser = null;
     }
 
     // 5. Verify graceful SIGTERM shutdown exits cleanly with code 0
@@ -406,16 +271,11 @@ async function main() {
     throw err;
   } finally {
     if (cdp) cdp.close();
-    if (chromeProc && !chromeProc.killed) {
-      chromeProc.kill('SIGTERM');
-      await new Promise((r) => setTimeout(r, 200));
-      if (!chromeProc.killed) chromeProc.kill('SIGKILL');
-    }
+    if (browser) await browser.cleanup();
     if (serverProc && serverProc.exitCode === null) {
-      serverProc.kill('SIGKILL');
+      await stopProcessGracefully(serverProc);
     }
-    fs.rmSync(userDataDir, { recursive: true, force: true });
-    fs.rmSync(dataDir, { recursive: true, force: true });
+    removeDirSafe(dataDir);
   }
 }
 
