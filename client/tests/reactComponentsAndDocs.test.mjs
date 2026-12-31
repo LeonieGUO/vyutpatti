@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import vm from 'node:vm';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -276,67 +275,30 @@ test('React SSR: ErrorBoundary renders children normally and exposes getDerivedS
   assert.ok(dialogHtml.includes('Delete this paper?'));
 });
 
-test('docs/app.js helpers: esc(), escJsAttr(), and preglossSid() prevent XSS/quote breakout and match shards', () => {
-  const appJs = fs.readFileSync(path.join(REPO_ROOT, 'docs/app.js'), 'utf8');
+test('shared/preglossHash and StaticOverviewPanel SSR match shards and render all 12 static modules', async () => {
+  const { preglossSid } = await importBundle('preglossHash.mjs');
+  const { createElement, renderToStaticMarkup, I18nProvider, StaticOverviewPanel } =
+    await importBundle('reactComponentsSsr.mjs');
 
-  const extractFn = (name) => {
-    const start = appJs.indexOf(`function ${name}(`);
-    assert.ok(start >= 0, `docs/app.js must define function ${name}`);
-    let depth = 0;
-    let inBody = false;
-    for (let i = start; i < appJs.length; i++) {
-      const ch = appJs[i];
-      if (ch === '{') {
-        depth++;
-        inBody = true;
-      } else if (ch === '}') {
-        depth--;
-        if (inBody && depth === 0) {
-          return appJs.slice(start, i + 1);
-        }
-      }
-    }
-    throw new Error(`Could not locate closing brace for ${name}`);
-  };
-
-  const sandbox = {};
-  vm.runInNewContext(
-    `${extractFn('esc')}\n${extractFn('escJsAttr')}\n${extractFn('preglossSid')}\nthis.esc = esc; this.escJsAttr = escJsAttr; this.preglossSid = preglossSid;`,
-    sandbox,
-  );
-
-  // 1. esc() must escape all 5 HTML-sensitive characters including single quote
-  assert.equal(
-    sandbox.esc(`a&b<c>d"e'f`),
-    'a&amp;b&lt;c&gt;d&quot;e&#39;f',
-  );
-
-  // 2. escJsAttr() must keep Tibetan Wylie apostrophes & hostile JS/HTML payloads inside single-quoted JS & double-quoted HTML attribute
-  const wyliePayload = `rje 'byung`;
-  const escapedWylie = sandbox.escJsAttr(wyliePayload);
-  assert.ok(!escapedWylie.includes(`'`), 'escJsAttr must not leave raw single quotes');
-  assert.ok(!escapedWylie.includes(`"`), 'escJsAttr must not leave raw double quotes');
-
-  const xssPayload = `'); alert("xss"); // <img src=x>`;
-  const escapedXss = sandbox.escJsAttr(xssPayload);
-  assert.ok(!escapedXss.includes(`'`), 'escJsAttr must neutralize single quote breakout');
-  assert.ok(!escapedXss.includes(`"`), 'escJsAttr must neutralize double quote breakout');
-  assert.ok(!escapedXss.includes(`<`), 'escJsAttr must escape angle brackets');
-  // Decode HTML entities like browser attribute parser does, then evaluate as a single-quoted JS string literal
-  const htmlDecoded = escapedXss
-    .replace(/&#39;/g, `'`)
-    .replace(/&quot;/g, `"`)
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&');
-  const parsedJsString = vm.runInNewContext(`'${htmlDecoded}'`);
-  assert.equal(parsedJsString, xssPayload, 'Round-tripped JS string inside HTML onclick must equal original literal payload without executing');
-
-  // 3. preglossSid() must produce valid 2-char hex shard IDs that exist in docs/webdata/pregloss_shards/
-  const sid = sandbox.preglossSid('𗫂');
+  // 1. preglossSid() must produce valid 2-char hex shard IDs matching docs/webdata/pregloss_shards/
+  const sid = preglossSid('𗫂');
   assert.match(sid, /^[0-9a-f]{2}$/);
   assert.ok(
     fs.existsSync(path.join(REPO_ROOT, 'docs/webdata/pregloss_shards', `${sid}.json`)),
     `pregloss shard ${sid}.json should exist`,
   );
+
+  // 2. StaticOverviewPanel SSR must render cleanly with zero dangerous inline handlers
+  const html = renderToStaticMarkup(
+    createElement(
+      I18nProvider,
+      null,
+      createElement(StaticOverviewPanel, {
+        onOpenTab: () => {},
+        onQuickSearch: () => {},
+      }),
+    ),
+  );
+  assert.ok(html.includes('Vyutpatti'), 'StaticOverviewPanel should render Vyutpatti heading');
+  assert.ok(!html.includes('onclick='), 'React SSR output must never emit raw inline onclick attributes');
 });

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Zero-dependency headless Chrome (CDP) first-load performance & lazy-loading audit
- * for the online GitHub Pages workbench (`docs/`).
+ * for the unified static React workbench (`client/dist-static/`).
  *
  * Verifies:
  *   1. Initial page load completes cleanly with zero CSP violations or failed local assets.
@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
-const DOCS_DIR = path.join(REPO_ROOT, 'docs');
+const DOCS_DIR = path.join(REPO_ROOT, 'client', 'dist-static');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -212,7 +212,7 @@ async function main() {
       FORBIDDEN_EAGER_ASSETS.some((bad) => r.path.includes(bad)),
     );
 
-    console.log(`📊 Vyutpatti Online Initial-Load Audit (docs/)`);
+    console.log(`📊 Vyutpatti Unified Static Initial-Load Audit (client/dist-static/)`);
     console.log(`   Local requests     : ${requests.length}`);
     console.log(`   Transferred (raw)  : ${(totalBytes / 1024).toFixed(1)} KB`);
     console.log(`   DOMContentLoaded   : ${timing.domContentLoadedMs ?? 'n/a'} ms`);
