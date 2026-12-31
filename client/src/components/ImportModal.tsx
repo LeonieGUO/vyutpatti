@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
 import {
   CheckCircle2,
   FileCode2,
@@ -29,8 +29,15 @@ import {
   type DocumentRecord,
   type DomainFocus,
   type FolderRecord,
-  type ParagraphItem,
 } from '../types';
+import {
+  buildInitialImportModalState,
+  IMPORT_MODAL_STATE_KEYS,
+  importModalReducer,
+  type ImportModalState,
+  type ImportTab,
+} from '../features/workspace';
+import { useReducerSetters } from '../hooks/useReducerSetters';
 
 interface ImportModalProps {
   open: boolean;
@@ -44,8 +51,6 @@ interface ImportModalProps {
   onDocumentImported: (doc: DocumentRecord, autoTranslateFirstBatch?: boolean) => void;
 }
 
-type ImportTab = 'markdown' | 'pdf' | 'word' | 'text' | 'url';
-
 export function ImportModal({
   open,
   settings,
@@ -58,40 +63,18 @@ export function ImportModal({
   onDocumentImported,
 }: ImportModalProps) {
   const { t, isEn } = useI18n();
-  const [tab, setTab] = useState<ImportTab>('markdown');
-  const [title, setTitle] = useState('');
-  const [authors, setAuthors] = useState('');
-  const [domain, setDomain] = useState<DomainFocus>('buddhist_philology');
-  const [folderId, setFolderId] = useState<string>(defaultFolderId || '');
-  const [autoHmst, setAutoHmst] = useState(true);
-  const [generatingHmst, setGeneratingHmst] = useState(false);
-
-  // Markdown tab state
-  const [markdownText, setMarkdownText] = useState('');
-  const [mdFileName, setMdFileName] = useState('');
-  const [mdPreview, setMdPreview] = useState<{
-    totalParagraphs: number;
-    preview: ParagraphItem[];
-  } | null>(null);
-
-  // PDF tab state
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
-  const [pagesPerBatch, setPagesPerBatch] = useState(5);
-
-  // Word tab state
-  const [wordFile, setWordFile] = useState<File | null>(null);
-  const [wordMode, setWordMode] = useState<'auto' | 'translate' | 'bilingual'>('auto');
-
-  // Raw Text tab state
-  const [rawText, setRawText] = useState('');
-  const [maxCharsPerSection, setMaxCharsPerSection] = useState(4200);
-
-  // URL tab state
-  const [articleUrl, setArticleUrl] = useState('');
-
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [draggingOverModal, setDraggingOverModal] = useState(false);
+  const [st, dispatch] = useReducer(importModalReducer, defaultFolderId || '', buildInitialImportModalState);
+  const {
+    tab, title, authors, domain, folderId, autoHmst, generatingHmst, markdownText, mdFileName,
+    mdPreview, pdfFile, pagesPerBatch, wordFile, wordMode, rawText, maxCharsPerSection, articleUrl,
+    loading, error, draggingOverModal,
+  } = st;
+  const {
+    setTab, setTitle, setAuthors, setDomain, setFolderId, setAutoHmst, setGeneratingHmst,
+    setMarkdownText, setMdFileName, setMdPreview, setPdfFile, setPagesPerBatch, setWordFile,
+    setWordMode, setRawText, setMaxCharsPerSection, setArticleUrl, setLoading, setError,
+    setDraggingOverModal,
+  } = useReducerSetters<ImportModalState>(IMPORT_MODAL_STATE_KEYS, dispatch);
 
   const mdInputRef = useRef<HTMLInputElement | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
@@ -118,7 +101,10 @@ export function ImportModal({
       clearTimeout(modalDragTimerRef.current);
       modalDragTimerRef.current = null;
     }
-  }, []);
+  }, [
+    setArticleUrl, setAuthors, setDraggingOverModal, setError, setMarkdownText,
+    setMdFileName, setMdPreview, setPdfFile, setRawText, setTitle, setWordFile, setWordMode,
+  ]);
 
   // Automatically clear all stale state whenever modal closes!
   useEffect(() => {
@@ -127,7 +113,7 @@ export function ImportModal({
     } else {
       setFolderId(defaultFolderId || '');
     }
-  }, [open, defaultFolderId, resetForm]);
+  }, [open, defaultFolderId, resetForm, setFolderId]);
 
   const loadMarkdownFile = useCallback(async (file: File) => {
     const content = await file.text();
@@ -141,7 +127,7 @@ export function ImportModal({
     } catch {
       // ignore preview error
     }
-  }, []);
+  }, [setAuthors, setMarkdownText, setMdFileName, setMdPreview]);
 
   const handleIncomingFile = useCallback(
     async (file: File) => {
@@ -191,7 +177,7 @@ export function ImportModal({
 
       setError('目前支援拖拽匯入 PDF（.pdf）、Word（.docx / .doc）、Markdown（.md）或純文字（.txt）。');
     },
-    [loadMarkdownFile, resetForm],
+    [loadMarkdownFile, resetForm, setError, setPdfFile, setRawText, setTab, setWordFile],
   );
 
   useEffect(() => {

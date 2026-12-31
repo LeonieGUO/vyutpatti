@@ -755,16 +755,18 @@ function formatGlossTokenTex(tok: string, isLeipzigGlossTier = false, isFirstTok
   return formatted;
 }
 
-function convertGlossMarkdownToLatex(
+interface ParsedGlossFenceBlock {
+  numLabel: string;
+  exText: string;
+  ft: string;
+  tiers: Array<{ tag: string; tokens: string[] }>;
+}
+
+function parseGlossFenceBlocks(
   glossMarkdown: string,
-  glossPkg: 'expex' | 'gb4e',
-  opts?: { showExampleHeader?: boolean; fallbackLabel?: string },
-): {
-  tex: string;
-  count: number;
-} {
-  const showHeader = opts?.showExampleHeader !== false;
-  const blocks: string[] = [];
+  unwrapTokens = false,
+): ParsedGlossFenceBlock[] {
+  const parsed: ParsedGlossFenceBlock[] = [];
   const fenceRe = /```gloss\s*\n([\s\S]*?)```/gi;
   let m: RegExpExecArray | null;
   while ((m = fenceRe.exec(glossMarkdown || '')) !== null) {
@@ -792,10 +794,27 @@ function convertGlossMarkdownToLatex(
       const mTier = ln.match(/^\\(gla|glb|glc|gld)\s+(.*)$/);
       if (mTier) {
         const cleaned = mTier[2].trim().replace(/\s*\/\/\s*$/, '');
-        const toks = splitGlossTokens(cleaned);
+        const rawToks = splitGlossTokens(cleaned);
+        const toks = unwrapTokens ? rawToks.map(unwrapPlainGlossToken) : rawToks;
         if (toks.length > 0) tiers.push({ tag: mTier[1], tokens: toks });
       }
     }
+    parsed.push({ numLabel, exText, ft, tiers });
+  }
+  return parsed;
+}
+
+function convertGlossMarkdownToLatex(
+  glossMarkdown: string,
+  glossPkg: 'expex' | 'gb4e',
+  opts?: { showExampleHeader?: boolean; fallbackLabel?: string },
+): {
+  tex: string;
+  count: number;
+} {
+  const showHeader = opts?.showExampleHeader !== false;
+  const blocks: string[] = [];
+  for (const { numLabel, exText, ft, tiers } of parseGlossFenceBlocks(glossMarkdown, false)) {
     if (tiers.length === 0) continue;
 
     // Identify which tier carries Leipzig morpheme glosses (typically \glc, or the last tier when >=3 tiers)
@@ -1215,39 +1234,7 @@ export function formatAlignedGlossMarkdownToTxt(
   const gapSpaces = ' '.repeat(Math.max(1, Math.min(8, Math.round(opts?.columnGap ?? 2))));
 
   const blocks: string[] = [];
-  const fenceRe = /```gloss\s*\n([\s\S]*?)```/gi;
-  let m: RegExpExecArray | null;
-  while ((m = fenceRe.exec(glossMarkdown || '')) !== null) {
-    const rawLines = m[1].split('\n').map((l) => l.trim()).filter(Boolean);
-    const tiers: Array<{ tag: string; tokens: string[] }> = [];
-    let numLabel = '';
-    let exText = '';
-    let ft = '';
-
-    for (const ln of rawLines) {
-      const mNum = ln.match(/^\\num(?:\s+(.*))?$/);
-      if (mNum) {
-        numLabel = (mNum[1] || '').trim();
-        continue;
-      }
-      const mEx = ln.match(/^\\ex(?:\s+(.*))?$/);
-      if (mEx) {
-        exText = (mEx[1] || '').trim();
-        continue;
-      }
-      const mFt = ln.match(/^\\(?:ft|glft)\s+(.*)$/);
-      if (mFt) {
-        ft = mFt[1].trim().replace(/\s*\/\/\s*$/, '');
-        continue;
-      }
-      const mTier = ln.match(/^\\(gla|glb|glc|gld)\s+(.*)$/);
-      if (mTier) {
-        const cleaned = mTier[2].trim().replace(/\s*\/\/\s*$/, '');
-        const toks = splitGlossTokens(cleaned).map(unwrapPlainGlossToken);
-        if (toks.length > 0) tiers.push({ tag: mTier[1], tokens: toks });
-      }
-    }
-
+  for (const { numLabel, exText, ft, tiers } of parseGlossFenceBlocks(glossMarkdown, true)) {
     if (tiers.length === 0 && !exText) continue;
 
     const colCount = tiers.reduce((acc, t) => Math.max(acc, t.tokens.length), 0);

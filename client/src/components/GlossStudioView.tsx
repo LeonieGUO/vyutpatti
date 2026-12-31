@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
 import {
   ArrowRightLeft,
   BookPlus,
@@ -25,15 +25,14 @@ import {
   translitWithVakbodApi,
 } from '../api';
 import { useI18n } from '../i18n';
-import type {
-  AppSettings,
-  DocumentRecord,
-  DualCollateResult,
-  GlossCapabilities,
-  GlossLang,
-  LeipzigGlossResult,
-  TangutOcrEngineMode,
-} from '../types';
+import type { AppSettings, DocumentRecord, GlossLang, LeipzigGlossResult, TangutOcrEngineMode } from '../types';
+import {
+  buildInitialGlossStudioState,
+  GLOSS_STUDIO_STATE_KEYS,
+  glossStudioReducer,
+  type GlossStudioState,
+} from '../features/gloss';
+import { useReducerSetters } from '../hooks/useReducerSetters';
 import { resolveViewModelOptions } from '../utils/aiProviderModels';
 import { parseGlossContent, toAlignedPlainText, toLatexExpex, toTypstLeipzig } from './GlossBlock';
 import { MarkdownRenderer } from './MarkdownRenderer';
@@ -72,10 +71,6 @@ export function GlossStudioView({
   onImportedDoc,
 }: GlossStudioViewProps) {
   const { t } = useI18n();
-  const [caps, setCaps] = useState<GlossCapabilities | null>(null);
-  const [lang, setLang] = useState<GlossLang>(
-    initialLang || (presetMode === 'tangut' ? 'tangut' : 'auto'),
-  );
   const baseModels = settings.localTangutGlosserEnabled
     ? [
         ...GLOSS_MODELS,
@@ -84,46 +79,46 @@ export function GlossStudioView({
     : GLOSS_MODELS;
   const modelConfig = resolveViewModelOptions(settings, baseModels, 'agy:gemini-4-neon-low');
   const modelOptionIdsKey = modelConfig.options.map((o) => o.id).join('|');
-  const [model, setModel] = useState<string>(modelConfig.defaultModel);
+  const [st, dispatch] = useReducer(
+    glossStudioReducer,
+    undefined,
+    () =>
+      buildInitialGlossStudioState(
+        initialLang || (presetMode === 'tangut' ? 'tangut' : 'auto'),
+        modelConfig.defaultModel,
+        initialText || '',
+      ),
+  );
+  const {
+    caps, lang, model, includeSyntaxNote, startNum, inputText, translitPreview, tangutOcrMode,
+    collationData, collationSourceName, collationOpen, ocrRunning, ocrStatus, translitRunning,
+    glossing, glossStatus, streamPreview, result, error, copiedAll, savingToLib, savingToCorpus,
+    savedToCorpus,
+  } = st;
+  const {
+    setCaps, setLang, setModel, setIncludeSyntaxNote, setStartNum, setInputText,
+    setTranslitPreview, setTangutOcrMode, setCollationData, setCollationSourceName,
+    setCollationOpen, setOcrRunning, setOcrStatus, setTranslitRunning, setGlossing,
+    setGlossStatus, setStreamPreview, setResult, setError, setCopiedAll, setSavingToLib,
+    setSavingToCorpus, setSavedToCorpus,
+  } = useReducerSetters<GlossStudioState>(GLOSS_STUDIO_STATE_KEYS, dispatch);
 
   useEffect(() => {
     const validIds = new Set(modelOptionIdsKey.split('|'));
     setModel((prev) => (validIds.has(prev) ? prev : modelConfig.defaultModel));
-  }, [modelConfig.providerId, modelConfig.defaultModel, modelOptionIdsKey]);
+  }, [modelConfig.providerId, modelConfig.defaultModel, modelOptionIdsKey, setModel]);
 
   useEffect(() => {
     if (initialLang) setLang(initialLang);
     else if (presetMode === 'tangut') setLang('tangut');
     else if (presetMode === 'other') setLang('auto');
-  }, [initialLang, presetMode]);
-  const [includeSyntaxNote, setIncludeSyntaxNote] = useState(false);
-  const [startNum, setStartNum] = useState(1);
-
-  const [inputText, setInputText] = useState(initialText || '');
+  }, [initialLang, presetMode, setLang]);
 
   useEffect(() => {
     if (initialText && initialText.trim()) {
       setInputText(initialText);
     }
-  }, [initialText]);
-  const [translitPreview, setTranslitPreview] = useState('');
-  const [tangutOcrMode, setTangutOcrMode] = useState<TangutOcrEngineMode>('dual');
-  const [collationData, setCollationData] = useState<DualCollateResult | null>(null);
-  const [collationSourceName, setCollationSourceName] = useState('');
-  const [collationOpen, setCollationOpen] = useState(false);
-  const [ocrRunning, setOcrRunning] = useState(false);
-  const [ocrStatus, setOcrStatus] = useState('');
-  const [translitRunning, setTranslitRunning] = useState(false);
-
-  const [glossing, setGlossing] = useState(false);
-  const [glossStatus, setGlossStatus] = useState('');
-  const [streamPreview, setStreamPreview] = useState('');
-  const [result, setResult] = useState<LeipzigGlossResult | null>(null);
-  const [error, setError] = useState('');
-  const [copiedAll, setCopiedAll] = useState<'obsidian' | 'latex' | 'typst' | 'txt' | null>(null);
-  const [savingToLib, setSavingToLib] = useState(false);
-  const [savingToCorpus, setSavingToCorpus] = useState(false);
-  const [savedToCorpus, setSavedToCorpus] = useState(false);
+  }, [initialText, setInputText]);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -139,7 +134,7 @@ export function GlossStudioView({
     void fetchGlossCapabilities()
       .then(setCaps)
       .catch(() => {});
-  }, []);
+  }, [setCaps]);
 
   const handleOcrFile = async (file: File) => {
     setError('');

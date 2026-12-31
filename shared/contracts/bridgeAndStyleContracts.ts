@@ -106,3 +106,59 @@ export interface BridgeTaskRecord {
   completedAt?: string;
   resultSummary?: string;
 }
+
+export type AppLanguage = 'zh' | 'en';
+
+export type AiProviderId =
+  | 'gemini'
+  | 'deepseek'
+  | 'qwen'
+  | 'zhipu'
+  | 'moonshot'
+  | 'volcengine'
+  | 'custom_openai';
+
+export interface AppSettingsCore {
+  appLanguage?: AppLanguage;
+  aiProvider?: AiProviderId;
+  openaiBaseUrl?: string;
+  openaiModel?: string;
+  openaiTranslationModel?: string;
+  webdavEnabled?: boolean;
+  webdavUrl?: string;
+  webdavUsername?: string;
+  webdavLastSyncAt?: string;
+  githubMirrorUrl?: string;
+  geminiAccountEmail?: string;
+  preferGeminiAccountCli?: boolean;
+  subscriptionPlan?: 'google_ai_ultra' | 'google_ai_pro' | 'google_ai_free' | 'gcp_paid' | 'auto';
+  subscriptionCheckedAt?: string;
+  defaultModel: string;
+  translationModel: string;
+  defaultThinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
+  adaptiveThinking?: boolean;
+  ecoTokenMode?: boolean;
+  theme: 'obsidian' | 'ivory' | 'sepia';
+  layout: 'vertical' | 'split' | 'source' | 'translation';
+  fontSize: number;
+  lineHeight: number;
+  autoHmstTitle?: boolean;
+  localTangutGlosserEnabled?: boolean;
+  localTangutGlosserUrl?: string;
+  voxfiguraEnabled?: boolean;
+  voxfiguraUrl?: string;
+  voxfiguraSynthMode?: 'neural' | 'physical';
+  cloudFileSearchStoreName?: string;
+  gcpProjectId?: string;
+  gcpBillingAccountId?: string;
+  freeCreditUsd?: number;
+  monthlyBudgetUsd?: number;
+  monthlyBudgetCny?: number;
+  customFonts: {
+    latin: string;
+    cjk: string;
+    tibetan: string;
+    devanagari: string;
+    tangut: string;
+  };
+}

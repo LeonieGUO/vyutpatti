@@ -259,6 +259,82 @@ export interface OpenAiCompatUsage {
   total_tokens: number;
 }
 
+interface OpenAiSsePayload {
+  choices?: Array<{
+    delta?: { content?: string | null; reasoning_content?: string | null; reasoning?: string | null };
+  }>;
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+    prompt_cache_hit_tokens?: number;
+    completion_tokens_details?: { reasoning_tokens?: number };
+  };
+}
+
+async function consumeOpenAiSseStream(
+  body: ReadableStream<Uint8Array>,
+  callbacks: {
+    onTextDelta?: (text: string) => void;
+    onThoughtDelta?: (thought: string) => void;
+  },
+): Promise<{ fullText: string; thoughtSummary: string; usage: OpenAiCompatUsage }> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  let fullText = '';
+  let thoughtSummary = '';
+  const usage: OpenAiCompatUsage = {
+    total_input_tokens: 0,
+    total_output_tokens: 0,
+    total_thought_tokens: 0,
+    total_cached_tokens: 0,
+    total_tokens: 0,
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let nlIdx = buffer.indexOf('\n');
+    while (nlIdx !== -1) {
+      const line = buffer.slice(0, nlIdx).trim();
+      buffer = buffer.slice(nlIdx + 1);
+      nlIdx = buffer.indexOf('\n');
+      if (!line || !line.startsWith('data:')) continue;
+      const payload = line.slice(5).trim();
+      if (payload === '[DONE]') continue;
+      try {
+        const parsed = JSON.parse(payload) as OpenAiSsePayload;
+        const delta = parsed.choices?.[0]?.delta;
+        const reasoningChunk = delta?.reasoning_content || delta?.reasoning;
+        if (reasoningChunk) {
+          thoughtSummary += reasoningChunk;
+          callbacks.onThoughtDelta?.(reasoningChunk);
+        }
+        if (delta?.content) {
+          fullText += delta.content;
+          callbacks.onTextDelta?.(delta.content);
+        }
+        if (parsed.usage) {
+          usage.total_input_tokens = Number(parsed.usage.prompt_tokens || 0);
+          usage.total_output_tokens = Number(parsed.usage.completion_tokens || 0);
+          usage.total_thought_tokens = Number(
+            parsed.usage.completion_tokens_details?.reasoning_tokens || 0,
+          );
+          usage.total_cached_tokens = Number(parsed.usage.prompt_cache_hit_tokens || 0);
+          usage.total_tokens = Number(
+            parsed.usage.total_tokens || usage.total_input_tokens + usage.total_output_tokens,
+          );
+        }
+      } catch {
+        // Ignore partial SSE comment/keepalive frames
+      }
+    }
+  }
+  return { fullText, thoughtSummary, usage };
+}
+
 export async function streamOpenAiCompatChat(params: {
   systemInstruction: string;
   userPrompt: string;
@@ -322,74 +398,10 @@ export async function streamOpenAiCompatChat(params: {
     throw new Error(`${cfg.preset.label} 未回傳串流回應。`);
   }
 
-  const reader = resp.body.getReader();
-  const decoder = new TextDecoder('utf-8');
-  let buffer = '';
-  let fullText = '';
-  let thoughtSummary = '';
-  const usage: OpenAiCompatUsage = {
-    total_input_tokens: 0,
-    total_output_tokens: 0,
-    total_thought_tokens: 0,
-    total_cached_tokens: 0,
-    total_tokens: 0,
-  };
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-
-    let nlIdx = buffer.indexOf('\n');
-    while (nlIdx !== -1) {
-      const line = buffer.slice(0, nlIdx).trim();
-      buffer = buffer.slice(nlIdx + 1);
-      nlIdx = buffer.indexOf('\n');
-
-      if (!line || !line.startsWith('data:')) continue;
-      const payload = line.slice(5).trim();
-      if (payload === '[DONE]') continue;
-
-      try {
-        const parsed = JSON.parse(payload) as {
-          choices?: Array<{
-            delta?: { content?: string | null; reasoning_content?: string | null };
-          }>;
-          usage?: {
-            prompt_tokens?: number;
-            completion_tokens?: number;
-            total_tokens?: number;
-            prompt_cache_hit_tokens?: number;
-            completion_tokens_details?: { reasoning_tokens?: number };
-          };
-        };
-
-        const delta = parsed.choices?.[0]?.delta;
-        if (delta?.reasoning_content) {
-          thoughtSummary += delta.reasoning_content;
-          params.onThoughtDelta?.(delta.reasoning_content);
-        }
-        if (delta?.content) {
-          fullText += delta.content;
-          params.onTextDelta?.(delta.content);
-        }
-
-        if (parsed.usage) {
-          usage.total_input_tokens = Number(parsed.usage.prompt_tokens || 0);
-          usage.total_output_tokens = Number(parsed.usage.completion_tokens || 0);
-          usage.total_thought_tokens = Number(
-            parsed.usage.completion_tokens_details?.reasoning_tokens || 0,
-          );
-          usage.total_cached_tokens = Number(parsed.usage.prompt_cache_hit_tokens || 0);
-          usage.total_tokens = Number(
-            parsed.usage.total_tokens || usage.total_input_tokens + usage.total_output_tokens,
-          );
-        }
-      } catch {
-        // Ignore partial SSE comment/keepalive frames
-      }
-    }
-  }
+  const { fullText, thoughtSummary, usage } = await consumeOpenAiSseStream(resp.body, {
+    onTextDelta: params.onTextDelta,
+    onThoughtDelta: params.onThoughtDelta,
+  });
 
   // Fallback rough token estimation if provider omitted stream usage chunk (e.g. Zhipu / local Ollama)
   if (usage.total_tokens === 0) {
@@ -533,45 +545,10 @@ export async function streamLocalOllamaChat(params: {
     throw new Error(`本機 Ollama (${chosenModel}) 未回傳串流內容。`);
   }
 
-  const reader = resp.body.getReader();
-  const decoder = new TextDecoder('utf-8');
-  let buffer = '';
-  let fullText = '';
-  let thoughtSummary = '';
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    let nlIdx = buffer.indexOf('\n');
-    while (nlIdx !== -1) {
-      const line = buffer.slice(0, nlIdx).trim();
-      buffer = buffer.slice(nlIdx + 1);
-      nlIdx = buffer.indexOf('\n');
-      if (!line || !line.startsWith('data:')) continue;
-      const payload = line.slice(5).trim();
-      if (payload === '[DONE]') continue;
-      try {
-        const parsed = JSON.parse(payload) as {
-          choices?: Array<{
-            delta?: { content?: string | null; reasoning_content?: string | null; reasoning?: string | null };
-          }>;
-        };
-        const delta = parsed.choices?.[0]?.delta;
-        const reasoningChunk = delta?.reasoning_content || delta?.reasoning;
-        if (reasoningChunk) {
-          thoughtSummary += reasoningChunk;
-          params.onThoughtDelta?.(reasoningChunk);
-        }
-        if (delta?.content) {
-          fullText += delta.content;
-          params.onTextDelta?.(delta.content);
-        }
-      } catch {
-        // ignore keepalive chunks
-      }
-    }
-  }
+  const { fullText, thoughtSummary } = await consumeOpenAiSseStream(resp.body, {
+    onTextDelta: params.onTextDelta,
+    onThoughtDelta: params.onThoughtDelta,
+  });
 
   return { fullText, thoughtSummary, modelUsed: chosenModel };
 }

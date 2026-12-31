@@ -5,6 +5,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { safeMirrorCopyFile } from './platformUtils.js';
 import { getDataDir } from './storage.js';
+import type { TangutCatalogEntry, TangutCatalogMeta } from '../../shared/dist/contracts/tangutLexiconContracts.js';
+
+export type { TangutCatalogEntry, TangutCatalogMeta };
 
 const require = createRequire(import.meta.url);
 
@@ -130,23 +133,10 @@ function getCatalogDb(): SqliteDatabase | null {
 }
 
 const CYR_TO_LAT: Record<string, string> = {
-  А: 'A', а: 'a',
-  В: 'B', в: 'b',
-  Е: 'E', е: 'e',
-  К: 'K', к: 'k',
-  М: 'M', м: 'm',
-  Н: 'H', н: 'h',
-  О: 'O', о: 'o',
-  Р: 'P', р: 'p',
-  С: 'C', с: 'c',
-  Т: 'T', т: 't',
-  Х: 'X', х: 'x',
-  Ф: 'F', ф: 'f',
-  Д: 'D', д: 'd',
-  И: 'I', и: 'i',
-  Г: 'G', г: 'g',
-  '№': 'No.',
-  'Ⅰ': 'I', 'Ⅱ': 'II', 'Ⅲ': 'III', 'Ⅳ': 'IV', 'Ⅴ': 'V',
+  А: 'A', а: 'a', В: 'B', в: 'b', Е: 'E', е: 'e', К: 'K', к: 'k', М: 'M', м: 'm',
+  Н: 'H', н: 'h', О: 'O', о: 'o', Р: 'P', р: 'p', С: 'C', с: 'c', Т: 'T', т: 't',
+  Х: 'X', х: 'x', Ф: 'F', ф: 'f', Д: 'D', д: 'd', И: 'I', и: 'i', Г: 'G', г: 'g',
+  '№': 'No.', 'Ⅰ': 'I', 'Ⅱ': 'II', 'Ⅲ': 'III', 'Ⅳ': 'IV', 'Ⅴ': 'V',
   'Ⅵ': 'VI', 'Ⅶ': 'VII', 'Ⅷ': 'VIII', 'Ⅸ': 'IX', 'Ⅹ': 'X',
 };
 
@@ -163,41 +153,7 @@ export function normalizeCatalogQuery(raw: string): string {
     .replace(/В(?=\d)/g, 'B')
     .replace(/А(?=\d)/g, 'A')
     .replace(/Х(?=\d)/g, 'X');
-  let out = '';
-  for (const ch of s) {
-    out += CYR_TO_LAT[ch] || ch;
-  }
-  return out.replace(/\s+/g, ' ').trim().toLowerCase();
-}
-
-export interface TangutCatalogMeta {
-  available: boolean;
-  title: string;
-  editor: string;
-  academiaUrl: string;
-  totalPages: number;
-  totalEntries: number;
-  zhangEntries?: number;
-  sources?: Array<{ id: string; count: number }>;
-  collections: Array<{ name: string; count: number; startPage: number; source?: string }>;
-}
-
-export interface TangutCatalogEntry {
-  id: number;
-  catalogSource?: string;
-  collection: string;
-  section: string;
-  callNumber: string;
-  title: string;
-  tangutTitle?: string;
-  volumePage: string;
-  catalogPage: number;
-  pdfPage: number;
-  crossRefs?: string;
-  description?: string;
-  externalUrl?: string;
-  idpUrl?: string;
-  eapUrl?: string;
+  return Array.from(s, (ch) => CYR_TO_LAT[ch] || ch).join('').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
 function hasExtendedColumns(db: SqliteDatabase): boolean {

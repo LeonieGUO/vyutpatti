@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { PDFDocument } from 'pdf-lib';
 import { extractText } from 'unpdf';
+import { consumeInteractionStream, type StreamCallbacks } from './geminiStreamConsumer.js';
 import {
   completeOpenAiCompatChat,
   isOpenAiCompatActive,
@@ -69,125 +70,7 @@ export async function slicePdfToBase64(
   };
 }
 
-export interface StreamCallbacks {
-  onTextDelta?: (text: string) => void;
-  onThoughtDelta?: (thought: string) => void;
-  onCitations?: (citations: CitationItem[]) => void;
-}
-
-function dedupeCitations(list: CitationItem[]): CitationItem[] {
-  const seen = new Set<string>();
-  const out: CitationItem[] = [];
-  for (const item of list) {
-    if (!item.url) continue;
-    if (seen.has(item.url)) continue;
-    seen.add(item.url);
-    out.push(item);
-  }
-  return out;
-}
-
-function extractCitationsFromAnnotations(annotations: unknown): CitationItem[] {
-  if (!Array.isArray(annotations)) return [];
-  const results: CitationItem[] = [];
-  for (const ann of annotations) {
-    if (ann && typeof ann === 'object' && 'type' in ann && (ann as { type: string }).type === 'url_citation') {
-      const urlCit = ann as { title?: string; url?: string };
-      if (urlCit.url) {
-        results.push({ title: urlCit.title, url: urlCit.url });
-      }
-    }
-  }
-  return results;
-}
-
-async function consumeInteractionStream(
-   
-  stream: AsyncIterable<any>,
-  callbacks: StreamCallbacks,
-): Promise<{
-  fullText: string;
-  thoughtSummary: string;
-  citations: CitationItem[];
-  interactionId?: string;
-  usage?: {
-    total_input_tokens?: number;
-    total_output_tokens?: number;
-    total_thought_tokens?: number;
-    total_cached_tokens?: number;
-    total_tokens?: number;
-  };
-}> {
-  let fullText = '';
-  let thoughtSummary = '';
-  const rawCitations: CitationItem[] = [];
-  let interactionId: string | undefined;
-  let usage:
-    | {
-        total_input_tokens?: number;
-        total_output_tokens?: number;
-        total_thought_tokens?: number;
-        total_cached_tokens?: number;
-        total_tokens?: number;
-      }
-    | undefined;
-
-  for await (const event of stream) {
-    if (event.event_type === 'interaction.created' && event.interaction?.id) {
-      interactionId = event.interaction.id;
-    } else if (event.event_type === 'step.delta' && event.delta) {
-      const delta = event.delta;
-      if (delta.type === 'text' && typeof delta.text === 'string') {
-        fullText += delta.text;
-        callbacks.onTextDelta?.(delta.text);
-      } else if (delta.type === 'thought_summary') {
-        const thoughtText =
-          typeof delta.content?.text === 'string'
-            ? delta.content.text
-            : typeof delta.text === 'string'
-              ? delta.text
-              : '';
-        if (thoughtText) {
-          thoughtSummary += thoughtText;
-          callbacks.onThoughtDelta?.(thoughtText);
-        }
-      } else if (delta.type === 'text_annotation_delta') {
-        const extracted = extractCitationsFromAnnotations(delta.annotations);
-        if (extracted.length > 0) {
-          rawCitations.push(...extracted);
-          callbacks.onCitations?.(dedupeCitations(rawCitations));
-        }
-      }
-    } else if (event.event_type === 'interaction.completed' && event.interaction) {
-      if (event.interaction.id) {
-        interactionId = event.interaction.id;
-      }
-      if (event.interaction.usage) {
-        usage = event.interaction.usage;
-      }
-      // Scan completed steps for any annotations not emitted via delta
-      const steps = event.interaction.steps;
-      if (Array.isArray(steps)) {
-        for (const step of steps) {
-          if (step?.type === 'model_output' && Array.isArray(step.content)) {
-            for (const part of step.content) {
-              if (part?.type === 'text' && Array.isArray(part.annotations)) {
-                rawCitations.push(...extractCitationsFromAnnotations(part.annotations));
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-
-  const citations = dedupeCitations(rawCitations);
-  if (citations.length > 0) {
-    callbacks.onCitations?.(citations);
-  }
-
-  return { fullText, thoughtSummary, citations, interactionId, usage };
-}
+export type { StreamCallbacks };
 
 export async function streamTranslatePdfBatch(params: {
   pdfBase64: string;
