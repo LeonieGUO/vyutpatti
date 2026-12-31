@@ -89,9 +89,21 @@ test('isBlockedSsrfIp and assertSafeExternalUrl block loopback, private, and clo
   assert.equal(ok.hostname, '93.184.216.34');
 });
 
-test('legacy docs/app.js is retired and staticMode React panels contain zero raw dangerouslySetInnerHTML', () => {
-  const legacyAppJs = path.resolve(import.meta.dirname, '../../docs/app.js');
-  assert.equal(fs.existsSync(legacyAppJs), false, 'Legacy docs/app.js should remain retired after React static cutover');
+test('docs/app.js escapes inline onclick payloads safely and staticMode React panels contain zero raw dangerouslySetInnerHTML', () => {
+  const appJsPath = path.resolve(import.meta.dirname, '../../docs/app.js');
+  const appSrc = fs.readFileSync(appJsPath, 'utf-8');
+  assert.ok(appSrc.includes('function escJsAttr('), 'docs/app.js must define escJsAttr');
+  assert.ok(appSrc.includes(".replace(/'/g, '&#39;')"), 'docs/app.js esc() must escape single quotes');
+  const badLines = [];
+  const lines = appSrc.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const onclickMatches = lines[i].match(/onclick="[^"]*"/g) || [];
+    for (const attr of onclickMatches) {
+      if (attr.includes("'${esc(")) badLines.push(`${i + 1}: ${attr}`);
+    }
+  }
+  assert.deepEqual(badLines, [], `Found unsafe onclick string interpolations: ${badLines.join('; ')}`);
+
   const staticDir = path.resolve(import.meta.dirname, '../../client/src/staticMode');
   for (const name of fs.readdirSync(staticDir)) {
     if (!name.endsWith('.tsx')) continue;

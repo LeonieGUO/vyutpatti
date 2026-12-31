@@ -32,6 +32,7 @@ jobs:
       - name: Install, test & build client
         run: |
           npm --prefix client ci
+          npm run check-shared-docs
           npm --prefix client test
           npm --prefix client run build
           test -f client/dist/webdata/tangut_buddhist_lexicon.json
@@ -45,11 +46,18 @@ jobs:
           npm --prefix server ci
           npm --prefix server test
 
-      - name: Validate static webdata shards & canary pregloss integrity
+      - name: Validate online web workbench (docs/) & static webdata shards
         run: |
+          node --check docs/app.js
+          node --check docs/sw.js
           node -e '
             const fs = require("fs");
             const required = [
+              "docs/index.html",
+              "docs/styles.css",
+              "docs/app.js",
+              "docs/sw.js",
+              "docs/tangut-lexicon-core.js",
               "docs/manifest.webmanifest",
               "docs/fonts/Tangut_N4694_V17.woff2",
               "docs/fonts/Qomolangma-Betsu.woff2",
@@ -106,10 +114,11 @@ jobs:
             console.log("Web workbench checks passed!");
           '
 
-      - name: Run headless browser E2E smoke & perf/CSP audits (unified static React & desktop React+Express)
+      - name: Run headless browser E2E smoke & perf/CSP audits (docs/, static React & desktop React+Express)
         run: |
           npm run build:static
           npm run audit:perf
+          npm run test:e2e
           npm run test:e2e:static
           npm run test:e2e:desktop
 
