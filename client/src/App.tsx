@@ -40,11 +40,8 @@ import {
   fetchStyleGuide,
   fetchTags,
   formatDocumentHmst,
-  generateDocumentOutline,
   getExportUrl,
   optimizeDocumentLayoutApi,
-  saveDocumentReadingProgress,
-  saveManualDocumentOutline,
   switchStorageDirectory,
   triggerSyncNow,
   updateSettings,
@@ -57,7 +54,12 @@ import {
   type AppWorkspaceState,
 } from './features/workspace';
 import { useReducerSetters } from './hooks/useReducerSetters';
-import { useBatchTranslation, useParagraphHandlers } from './features/reader';
+import {
+  useBatchTranslation,
+  useParagraphHandlers,
+  useReaderOutline,
+  useReadingProgress,
+} from './features/reader';
 import { BottomUtilityBar } from './components/BottomUtilityBar';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ConfirmDialogProvider } from './components/ConfirmDialog';
@@ -66,10 +68,6 @@ import { useGlobalFileDrop } from './hooks/useGlobalFileDrop';
 import { useRealtimeSync } from './hooks/useRealtimeSync';
 import { HomePortalView } from './components/HomePortalView';
 import { LoginGate } from './components/LoginGate';
-import { ParagraphCard } from './components/ParagraphCard';
-import { ReaderOutlineSidebar } from './components/ReaderOutlineSidebar';
-import { Sidebar } from './components/Sidebar';
-import { ReaderDocumentHeader } from './components/app/ReaderDocumentHeader';
 import { AppModalsHost } from './components/app/AppModalsHost';
 import { ReaderFloatingOverlays, ReaderStreamingStatus } from './components/app/ReaderStreamingAndOverlays';
 import type { MainViewId } from './config/featureTiers';
@@ -81,13 +79,23 @@ import {
   findReferencedNoteIdsInText,
   inferFootnoteMeta,
   LAST_OPENED_DOC_KEY,
-  OUTLINE_SIDEBAR_OPEN_KEY,
   pickFreshestProgress,
   readLocalProgress,
-  writeLocalProgress,
 } from './utils/readerHelpers';
 
-// Code-split secondary workspace views & slide-over panels to keep initial bundle lean
+// Code-split Reader components + secondary workspace views & slide-over panels to keep initial desktop bundle lean
+const Sidebar = lazy(() =>
+  import('./components/Sidebar').then((m) => ({ default: m.Sidebar })),
+);
+const ReaderOutlineSidebar = lazy(() =>
+  import('./components/ReaderOutlineSidebar').then((m) => ({ default: m.ReaderOutlineSidebar })),
+);
+const ParagraphCard = lazy(() =>
+  import('./components/ParagraphCard').then((m) => ({ default: m.ParagraphCard })),
+);
+const ReaderDocumentHeader = lazy(() =>
+  import('./components/app/ReaderDocumentHeader').then((m) => ({ default: m.ReaderDocumentHeader })),
+);
 const FootnoteSidePanel = lazy(() =>
   import('./components/FootnoteSidePanel').then((m) => ({ default: m.FootnoteSidePanel })),
 );
@@ -150,8 +158,6 @@ import {
   type DocumentRecord,
   type FootnoteEntry,
   type NotesMap,
-  type OutlineItem,
-  type ReadingProgress,
   type TutorMode,
 } from './types';
 
@@ -318,22 +324,7 @@ function AppWorkspace({
     });
   }, [authenticated, authRequired, registerPersistLang, setSettings]);
   const readerMainRef = useRef<HTMLElement | null>(null);
-  const isRestoringScrollRef = useRef(false);
   const explicitJumpTargetRef = useRef<{ docId: string; paragraphId: string } | null>(null);
-  const autoOutlineAttemptedRef = useRef<Set<string>>(new Set());
-  const outlineRetryCountRef = useRef<Record<string, number>>({});
-  const outlineRetryPausedRef = useRef<Set<string>>(new Set());
-  const outlineFailedDocsRef = useRef<Set<string>>(new Set());
-  const outlineRetryIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const progressSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const scrollSpyRafRef = useRef<number | null>(null);
-  const restoredToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latestProgressRef = useRef<{
-    docId: string;
-    paragraphId: string;
-    paragraphIndex: number;
-    scrollRatio: number;
-  } | null>(null);
 
   // Track active reading & workspace study time (idle-aware, persisted in Vyutpatti-Library/study_time.json)
   useStudyTimeTracker({
@@ -651,359 +642,36 @@ function AppWorkspace({
     }
   }, [activeDoc?.id]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(OUTLINE_SIDEBAR_OPEN_KEY, outlineSidebarOpen ? '1' : '0');
-    } catch {
-      // ignore
-    }
-  }, [outlineSidebarOpen]);
-
-  const flushReadingProgress = useCallback((keepalive = false) => {
-    if (progressSaveTimerRef.current) {
-      clearTimeout(progressSaveTimerRef.current);
-      progressSaveTimerRef.current = null;
-    }
-    const pending = latestProgressRef.current;
-    if (!pending) return;
-    latestProgressRef.current = null;
-    void saveDocumentReadingProgress(
-      pending.docId,
-      {
-        paragraphId: pending.paragraphId,
-        paragraphIndex: pending.paragraphIndex,
-        scrollRatio: pending.scrollRatio,
-      },
-      keepalive,
-    ).catch(() => {});
-  }, []);
-
-  // Flush reading progress on tab hide / window close so position is never lost
-  useEffect(() => {
-    const onHide = () => {
-      if (document.visibilityState === 'hidden') {
-        flushReadingProgress(true);
-      }
-    };
-    const onUnload = () => flushReadingProgress(true);
-    document.addEventListener('visibilitychange', onHide);
-    window.addEventListener('beforeunload', onUnload);
-    return () => {
-      document.removeEventListener('visibilitychange', onHide);
-      window.removeEventListener('beforeunload', onUnload);
-    };
-  }, [flushReadingProgress]);
-
-  const recordReadingPosition = useCallback(
-    (docId: string, paragraphId: string, paragraphIndex: number, scrollRatio: number) => {
-      const progress: ReadingProgress = {
-        paragraphId,
-        paragraphIndex,
-        scrollRatio,
-        updatedAt: new Date().toISOString(),
-      };
-      writeLocalProgress(docId, progress);
-      latestProgressRef.current = { docId, paragraphId, paragraphIndex, scrollRatio };
-
-      setDocuments((prev) =>
-        prev.map((d) => (d.id === docId ? { ...d, readingProgress: progress } : d)),
-      );
-
-      if (progressSaveTimerRef.current) clearTimeout(progressSaveTimerRef.current);
-      progressSaveTimerRef.current = setTimeout(() => {
-        flushReadingProgress(false);
-      }, 1200);
-    },
-    [flushReadingProgress, setDocuments],
-  );
-
-  const handleReaderScroll = useCallback(() => {
-    if (mainView !== 'reader' || !activeDoc || isRestoringScrollRef.current) return;
-    if (scrollSpyRafRef.current !== null) return;
-
-    scrollSpyRafRef.current = requestAnimationFrame(() => {
-      scrollSpyRafRef.current = null;
-      const container = readerMainRef.current;
-      if (!container || !activeDoc) return;
-
-      const containerTop = container.getBoundingClientRect().top;
-      const articles = container.querySelectorAll<HTMLElement>('article[data-para-id]');
-      if (articles.length === 0) return;
-
-      let visibleEl: HTMLElement = articles[0];
-      for (const el of articles) {
-        const relTop = el.getBoundingClientRect().top - containerTop;
-        if (relTop <= 130) {
-          visibleEl = el;
-        } else {
-          break;
-        }
-      }
-
-      const pid = visibleEl.dataset.paraId;
-      const pidx = Number(visibleEl.dataset.paraIndex || '0');
-      if (!pid) return;
-
-      setCurrentVisibleParaId((prev) => (prev === pid ? prev : pid));
-
-      const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
-      const scrollRatio = maxScroll > 0 ? Math.min(1, Math.max(0, container.scrollTop / maxScroll)) : 0;
-      recordReadingPosition(activeDoc.id, pid, Number.isFinite(pidx) ? pidx : 0, scrollRatio);
-    });
-  }, [activeDoc, mainView, recordReadingPosition, setCurrentVisibleParaId]);
-
-  // Restore last reading position whenever opening a document or returning to Reader view
-  const activeDocId = activeDoc?.id;
-  useEffect(() => {
-    const doc = activeDocRef.current;
-    if (mainView !== 'reader' || !doc || doc.paragraphs.length === 0) return;
-
-    const docId = doc.id;
-    const explicit = explicitJumpTargetRef.current;
-    if (explicit && explicit.docId === docId) {
-      explicitJumpTargetRef.current = null;
-      isRestoringScrollRef.current = true;
-      const targetPid = explicit.paragraphId;
-      const timer = setTimeout(() => {
-        const el = document.getElementById(`para-${targetPid}`);
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setActiveParagraphId(targetPid);
-        setCurrentVisibleParaId(targetPid);
-        setTimeout(() => {
-          isRestoringScrollRef.current = false;
-        }, 400);
-      }, 90);
-      return () => clearTimeout(timer);
-    }
-
-    const saved = pickFreshestProgress(doc.readingProgress, readLocalProgress(docId));
-    const hasSavedTarget =
-      saved &&
-      doc.paragraphs.some((p) => p.id === saved.paragraphId) &&
-      (saved.paragraphIndex > 0 || (saved.scrollRatio ?? 0) > 0.03);
-
-    isRestoringScrollRef.current = true;
-    const timer = setTimeout(() => {
-      const container = readerMainRef.current;
-      if (hasSavedTarget && saved && container) {
-        const el = document.getElementById(`para-${saved.paragraphId}`);
-        if (el) {
-          const offsetTop =
-            el.getBoundingClientRect().top -
-            container.getBoundingClientRect().top +
-            container.scrollTop -
-            20;
-          container.scrollTo({ top: Math.max(0, offsetTop), behavior: 'auto' });
-          setActiveParagraphId(saved.paragraphId);
-          setCurrentVisibleParaId(saved.paragraphId);
-          setRestoredToast({
-            paragraphIndex: saved.paragraphIndex,
-            paragraphId: saved.paragraphId,
-          });
-          if (restoredToastTimerRef.current) clearTimeout(restoredToastTimerRef.current);
-          restoredToastTimerRef.current = setTimeout(() => {
-            setRestoredToast(null);
-          }, 4200);
-        }
-      } else if (container) {
-        container.scrollTo({ top: 0, behavior: 'auto' });
-        const firstId = doc.paragraphs[0]?.id || null;
-        setCurrentVisibleParaId(firstId);
-      }
-      setTimeout(() => {
-        isRestoringScrollRef.current = false;
-      }, 250);
-    }, 60);
-
-    return () => clearTimeout(timer);
-  }, [activeDocId, mainView, setActiveParagraphId, setCurrentVisibleParaId, setRestoredToast]);
-
-  const clearOutlineRetryTimer = useCallback(() => {
-    if (outlineRetryIntervalRef.current) {
-      clearInterval(outlineRetryIntervalRef.current);
-      outlineRetryIntervalRef.current = null;
-    }
-    setRetryCountdownSec(null);
-  }, [setRetryCountdownSec]);
-
-  const handleCancelAutoRetry = useCallback(() => {
-    clearOutlineRetryTimer();
-    if (activeDocIdRef.current) {
-      outlineRetryPausedRef.current.add(activeDocIdRef.current);
-    }
-  }, [clearOutlineRetryTimer]);
-
-  const handleGenerateAiOutline = useCallback(
-    async (docId?: string, forceManualClick = false) => {
-      const targetId = docId || activeDoc?.id;
-      if (!targetId || generatingOutline) return;
-
-      clearOutlineRetryTimer();
-      if (forceManualClick) {
-        outlineRetryPausedRef.current.delete(targetId);
-        outlineRetryCountRef.current[targetId] = 0;
-      }
-
-      setGeneratingOutline(true);
-      setOutlineError('');
-      try {
-        const res = await generateDocumentOutline(targetId, {
-          model: settings.translationModel || 'gemini-4-hydrogen',
-        });
-        outlineFailedDocsRef.current.delete(targetId);
-        outlineRetryCountRef.current[targetId] = 0;
-        if (activeDocIdRef.current === targetId) {
-          setActiveDoc(res.document);
-        }
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'AI 章節結構識別失敗。';
-        setOutlineError(msg);
-        outlineFailedDocsRef.current.add(targetId);
-
-        const isMissingKey = /API Key/i.test(msg);
-        const attemptsSoFar = outlineRetryCountRef.current[targetId] || 0;
-        const retryDelaysSec = [15, 45, 90];
-
-        if (
-          !isMissingKey &&
-          settings.hasApiKey &&
-          !outlineRetryPausedRef.current.has(targetId) &&
-          attemptsSoFar < retryDelaysSec.length &&
-          activeDocIdRef.current === targetId
-        ) {
-          const delaySec = retryDelaysSec[attemptsSoFar];
-          outlineRetryCountRef.current[targetId] = attemptsSoFar + 1;
-          let remaining = delaySec;
-          setRetryCountdownSec(remaining);
-          outlineRetryIntervalRef.current = setInterval(() => {
-            remaining -= 1;
-            if (activeDocIdRef.current !== targetId || outlineRetryPausedRef.current.has(targetId)) {
-              clearOutlineRetryTimer();
-              return;
-            }
-            if (remaining <= 0) {
-              clearOutlineRetryTimer();
-              if (document.visibilityState === 'visible' && navigator.onLine !== false) {
-                void handleGenerateAiOutline(targetId, false);
-              }
-            } else {
-              setRetryCountdownSec(remaining);
-            }
-          }, 1000);
-        }
-      } finally {
-        setGeneratingOutline(false);
-      }
-    },
-    [
-      activeDoc?.id,
-      clearOutlineRetryTimer,
-      generatingOutline,
-      setActiveDoc,
-      setGeneratingOutline,
-      setOutlineError,
-      setRetryCountdownSec,
-      settings.hasApiKey,
-      settings.translationModel,
-    ],
-  );
-
-  const handleSaveManualOutline = useCallback(
-    async (nextOutline: OutlineItem[]) => {
-      if (!activeDoc) return;
-      const targetId = activeDoc.id;
-      clearOutlineRetryTimer();
-      setOutlineError('');
-      outlineFailedDocsRef.current.delete(targetId);
-      outlineRetryPausedRef.current.add(targetId);
-
-      // Optimistic UI update
-      setActiveDoc((prev) =>
-        prev && prev.id === targetId
-          ? { ...prev, outline: nextOutline, outlineManuallyEdited: true }
-          : prev,
-      );
-
-      const res = await saveManualDocumentOutline(targetId, nextOutline);
-      if (activeDocIdRef.current === targetId) {
-        setActiveDoc(res.document);
-      }
-    },
-    [activeDoc, clearOutlineRetryTimer, setActiveDoc, setOutlineError],
-  );
-
-  // Opportunistic auto-retry when network reconnects or user returns to tab after a failed outline
-  useEffect(() => {
-    const maybeRetryCurrent = () => {
-      const targetId = activeDocIdRef.current;
-      if (
-        mainView !== 'reader' ||
-        !targetId ||
-        !settings.hasApiKey ||
-        generatingOutline ||
-        translating ||
-        !outlineFailedDocsRef.current.has(targetId) ||
-        outlineRetryPausedRef.current.has(targetId) ||
-        activeDoc?.outlineManuallyEdited
-      ) {
-        return;
-      }
-      if (outlineRetryIntervalRef.current) return; // already counting down
-      void handleGenerateAiOutline(targetId, false);
-    };
-
-    const onOnline = () => maybeRetryCurrent();
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') {
-        maybeRetryCurrent();
-      }
-    };
-    window.addEventListener('online', onOnline);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      window.removeEventListener('online', onOnline);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [
-    activeDoc?.outlineManuallyEdited,
-    generatingOutline,
-    handleGenerateAiOutline,
+  const { flushReadingProgress, recordReadingPosition, handleReaderScroll } = useReadingProgress({
     mainView,
-    settings.hasApiKey,
-    translating,
-  ]);
-
-  // Clear countdown timer when switching documents or unmounting
-  useEffect(() => {
-    clearOutlineRetryTimer();
-    return () => clearOutlineRetryTimer();
-  }, [activeDoc?.id, clearOutlineRetryTimer]);
-
-  // Auto-recognize chapter/subsection hierarchy once on first open when API Key is configured
-  useEffect(() => {
-    if (
-      mainView !== 'reader' ||
-      !activeDoc ||
-      !settings.hasApiKey ||
-      generatingOutline ||
-      translating ||
-      activeDoc.outlineManuallyEdited ||
-      activeDoc.paragraphs.length < 3 ||
-      (activeDoc.outline && activeDoc.outline.length > 0) ||
-      autoOutlineAttemptedRef.current.has(activeDoc.id)
-    ) {
-      return;
-    }
-    autoOutlineAttemptedRef.current.add(activeDoc.id);
-    void handleGenerateAiOutline(activeDoc.id, false);
-  }, [
     activeDoc,
+    activeDocRef,
+    readerMainRef,
+    explicitJumpTargetRef,
+    outlineSidebarOpen,
+    setDocuments,
+    setActiveParagraphId,
+    setCurrentVisibleParaId,
+    setRestoredToast,
+  });
+
+  const {
+    handleCancelAutoRetry,
+    handleGenerateAiOutline,
+    handleSaveManualOutline,
+    resetOutlineRetryForDoc,
+  } = useReaderOutline({
     mainView,
-    settings.hasApiKey,
+    activeDoc,
+    activeDocIdRef,
     generatingOutline,
     translating,
-    handleGenerateAiOutline,
-  ]);
+    settings,
+    setActiveDoc,
+    setGeneratingOutline,
+    setOutlineError,
+    setRetryCountdownSec,
+  });
 
   useEffect(() => {
     translatingRef.current = translating;
@@ -1376,10 +1044,10 @@ function AppWorkspace({
         for (const nid of refs) {
           const targets = entryByNoteId.get(nid);
           if (targets) {
-            for (const t of targets) {
-              if (!t.referencedByParaIds.includes(p.id)) {
-                t.referencedByParaIds.push(p.id);
-                t.referencedByParaIndices.push(p.index);
+            for (const entry of targets) {
+              if (!entry.referencedByParaIds.includes(p.id)) {
+                entry.referencedByParaIds.push(p.id);
+                entry.referencedByParaIndices.push(p.index);
               }
             }
           }
@@ -2034,6 +1702,7 @@ function AppWorkspace({
 
       {/* Main 3-Pane Workspace */}
       <div className="flex-1 flex min-h-0 overflow-hidden relative z-10">
+        <Suspense fallback={null}>
         {showLeftLibrary && (
           <>
             <Sidebar
@@ -2112,6 +1781,7 @@ function AppWorkspace({
             />
           </>
         )}
+        </Suspense>
 
         {/* Center Reading Canvas, Notes Hub, DW's Blogs Hub, or Citation-Grounded Knowledge Base */}
         <main
@@ -2341,6 +2011,7 @@ function AppWorkspace({
               </button>
             </div>
           ) : (
+            <Suspense fallback={<LazyViewFallback />}>
             <div
               className={`mx-auto space-y-4 pb-20 ${
                 settings.layout === 'split' ? 'max-w-6xl' : 'max-w-[820px]'
@@ -2451,6 +2122,7 @@ function AppWorkspace({
                 onResumeTranslation={() => void runNextBatchTranslation(activeDoc, true)}
               />
             </div>
+            </Suspense>
           )}
           </ErrorBoundary>
         </main>
@@ -2634,9 +2306,7 @@ function AppWorkspace({
             onServerLangLoaded(next.appLanguage);
           }
           if (next.hasApiKey && activeDocIdRef.current) {
-            autoOutlineAttemptedRef.current.delete(activeDocIdRef.current);
-            outlineRetryPausedRef.current.delete(activeDocIdRef.current);
-            outlineRetryCountRef.current[activeDocIdRef.current] = 0;
+            resetOutlineRetryForDoc(activeDocIdRef.current);
           }
         }}
         onStorageSwitched={() => {

@@ -267,7 +267,7 @@ export function extractPhoneticGlossaryHeuristic(
     }
   }
 
-  return Array.from(found.values()).sort((a, b) =>
+  return Array.from(found.values()).toSorted((a, b) =>
     a.phonetic.localeCompare(b.phonetic, 'en', { sensitivity: 'base' }),
   );
 }
@@ -373,7 +373,7 @@ ${snippetParts.join('\n')}`;
     });
   }
 
-  return Array.from(dedup.values()).sort((a, b) =>
+  return Array.from(dedup.values()).toSorted((a, b) =>
     a.phonetic.localeCompare(b.phonetic, 'en', { sensitivity: 'base' }),
   );
 }
@@ -396,7 +396,7 @@ export function findGlossaryMatchesInText(
   glossary: PhoneticGlossaryEntry[] | undefined,
 ): MatchedGlossaryHit[] {
   if (!text || !glossary || glossary.length === 0) return [];
-  const sorted = [...glossary].sort((a, b) => b.phonetic.length - a.phonetic.length);
+  const sorted = [...glossary].toSorted((a, b) => b.phonetic.length - a.phonetic.length);
   const hits: MatchedGlossaryHit[] = [];
   const seenWylie = new Set<string>();
 

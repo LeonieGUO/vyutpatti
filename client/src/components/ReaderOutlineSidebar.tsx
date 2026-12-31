@@ -305,7 +305,7 @@ export function ReaderOutlineSidebar({
         p.source.toLowerCase().includes(q) ||
         p.translation.toLowerCase().includes(q) ||
         (p.userNote || '').toLowerCase().includes(q) ||
-        (p.tags || []).some((t) => t.toLowerCase().includes(q)),
+        (p.tags || []).some((tag) => tag.toLowerCase().includes(q)),
     );
   }, [bookmarkFilter, bookmarkedParagraphs, markedParagraphs, bookmarkQuery]);
 
@@ -348,7 +348,7 @@ export function ReaderOutlineSidebar({
   const persistManualList = async (nextList: OutlineItem[]) => {
     setSavingManual(true);
     try {
-      const sorted = [...nextList].sort((a, b) => a.paragraphIndex - b.paragraphIndex);
+      const sorted = [...nextList].toSorted((a, b) => a.paragraphIndex - b.paragraphIndex);
       await onSaveManualOutline(sorted);
     } finally {
       setSavingManual(false);

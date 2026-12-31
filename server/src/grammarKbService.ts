@@ -457,7 +457,7 @@ export function getVerifiedTermOverridesForText(
   }
 
   return Array.from(byForm.values())
-    .sort((a, b) => Array.from(b.form).length - Array.from(a.form).length)
+    .toSorted((a, b) => Array.from(b.form).length - Array.from(a.form).length)
     .slice(0, maxItems);
 }
 
@@ -618,7 +618,7 @@ function saveRuntimeGlossCacheMap(map: Record<string, GlossCacheEntry>): void {
     entries.length > RUNTIME_CACHE_MAX_ENTRIES
       ? Object.fromEntries(
           entries
-            .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+            .toSorted((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
             .slice(0, RUNTIME_CACHE_MAX_ENTRIES)
             .map((e) => [e.key, e]),
         )

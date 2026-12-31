@@ -40,7 +40,7 @@ function matchPhoneticGlossary(
   glossary?: PhoneticGlossaryEntry[],
 ): Array<{ entry: PhoneticGlossaryEntry; hmstMarkdown: string; isItalic: boolean }> {
   if (!sourceText || !glossary || glossary.length === 0) return [];
-  const sorted = [...glossary].sort((a, b) => b.phonetic.length - a.phonetic.length);
+  const sorted = [...glossary].toSorted((a, b) => b.phonetic.length - a.phonetic.length);
   const hits: Array<{ entry: PhoneticGlossaryEntry; hmstMarkdown: string; isItalic: boolean }> = [];
   const seen = new Set<string>();
   for (const entry of sorted) {
@@ -306,7 +306,7 @@ export function ParagraphCard({
     try {
       const parsedTags = draftTags
         .split(/[,，\s#]+/)
-        .map((t) => t.trim())
+        .map((tag) => tag.trim())
         .filter(Boolean);
       await onSaveUserNote(paragraph.id, draftNote.trim(), parsedTags, alsoBookmark);
       setEditingNote(false);
@@ -1252,16 +1252,16 @@ export function ParagraphCard({
               </span>
               {paragraph.tags && paragraph.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1">
-                  {paragraph.tags.map((t) => (
+                  {paragraph.tags.map((tag) => (
                     <span
-                      key={t}
+                      key={tag}
                       className="px-1.5 py-0.5 rounded-full text-[10px]"
                       style={{
                         backgroundColor: 'var(--bg-elevated)',
                         color: 'var(--accent)',
                       }}
                     >
-                      #{t}
+                      #{tag}
                     </span>
                   ))}
                 </div>

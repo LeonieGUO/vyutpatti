@@ -1,4 +1,6 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Mic } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import type { MainViewId } from '../../config/featureTiers';
 import type {
   AppLanguage,
@@ -99,6 +101,21 @@ export interface AppModalsHostProps {
 }
 
 export function AppModalsHost(props: AppModalsHostProps) {
+  const { t } = useI18n();
+  const [kbMounted, setKbMounted] = useState(false);
+
+  useEffect(() => {
+    if (kbMounted) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && e.code === 'Space') {
+        e.preventDefault();
+        setKbMounted(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [kbMounted]);
+
   return (
     <Suspense fallback={null}>
       {props.importOpen && (
@@ -189,28 +206,69 @@ export function AppModalsHost(props: AppModalsHostProps) {
         />
       )}
 
-      <ReaderSearchModal
-        open={props.readerSearchOpen}
-        initialQuery={props.readerSearchInitialQuery}
-        initialScope={props.readerSearchInitialScope}
-        folders={props.folders}
-        onClose={props.onCloseReaderSearch}
-        onJumpToDoc={props.onJumpToDocAndParagraph}
-        onNavigateView={(viewId) => props.onNavigateView(viewId as MainViewId)}
-        onCycleTheme={props.onCycleTheme}
-        onToggleFocusMode={props.onToggleFocusMode}
-      />
+      {props.readerSearchOpen && (
+        <ReaderSearchModal
+          open={props.readerSearchOpen}
+          initialQuery={props.readerSearchInitialQuery}
+          initialScope={props.readerSearchInitialScope}
+          folders={props.folders}
+          onClose={props.onCloseReaderSearch}
+          onJumpToDoc={props.onJumpToDocAndParagraph}
+          onNavigateView={(viewId) => props.onNavigateView(viewId as MainViewId)}
+          onCycleTheme={props.onCycleTheme}
+          onToggleFocusMode={props.onToggleFocusMode}
+        />
+      )}
 
-      <FloatingKbAssistant
-        documents={props.documents}
-        activeDoc={props.activeDoc}
-        settings={props.settings}
-        standaloneNotesCount={props.notesHubStandaloneCount}
-        onJumpToDoc={props.onJumpToDocAndParagraph}
-        onOpenNotesHub={() => props.onNavigateView('notes')}
-        onOpenKnowledgeBase={() => props.onNavigateView('kb')}
-        onOpenSettings={props.onOpenSettings}
-      />
+      {kbMounted ? (
+        <FloatingKbAssistant
+          initialOpen
+          documents={props.documents}
+          activeDoc={props.activeDoc}
+          settings={props.settings}
+          standaloneNotesCount={props.notesHubStandaloneCount}
+          onJumpToDoc={props.onJumpToDocAndParagraph}
+          onOpenNotesHub={() => props.onNavigateView('notes')}
+          onOpenKnowledgeBase={() => props.onNavigateView('kb')}
+          onOpenSettings={props.onOpenSettings}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setKbMounted(true)}
+          className="fixed right-4 bottom-14 z-40 inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full border shadow-xl cursor-pointer transition-all hover:scale-[1.03] active:scale-[0.98]"
+          style={{
+            backgroundColor: 'var(--bg-elevated)',
+            borderColor: 'var(--border-strong)',
+            color: 'var(--text-primary)',
+            boxShadow: '0 10px 30px -8px rgba(0,0,0,0.35)',
+          }}
+          title={t(
+            '開啟 Vyutpatti 語音＋知識庫懸浮窗（快捷鍵 ⌥Space）',
+            'Open Vyutpatti Voice & KB Floating Assistant (⌥Space)',
+          )}
+        >
+          <span
+            className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+            style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+          >
+            <Mic className="w-3.5 h-3.5" />
+          </span>
+          <span className="text-xs font-medium hidden sm:inline">
+            {t('知識庫助手', 'KB Assistant')}
+          </span>
+          <kbd
+            className="hidden md:inline-block px-1.5 py-0.5 rounded text-[10px] font-mono border"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-muted)',
+            }}
+          >
+            ⌥Space
+          </kbd>
+        </button>
+      )}
     </Suspense>
   );
 }

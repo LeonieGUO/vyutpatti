@@ -1178,7 +1178,7 @@ export function computeTreebankStats(treebankId: string): TreebankStats {
     }
 
     for (const argSet of verbArgs.values()) {
-      const frame = Array.from(argSet).sort().join(' + ');
+      const frame = Array.from(argSet).toSorted().join(' + ');
       verbFrameCounts.set(frame, (verbFrameCounts.get(frame) || 0) + 1);
     }
   }
@@ -1244,14 +1244,14 @@ export function computeTreebankStats(treebankId: string): TreebankStats {
         count,
         pct: Math.round((count / totalUpos) * 1000) / 10,
       }))
-      .sort((a, b) => b.count - a.count),
+      .toSorted((a, b) => b.count - a.count),
     deprelDistribution: Array.from(deprelCounts.entries())
       .map(([tag, count]) => ({
         tag,
         count,
         pct: Math.round((count / totalDeprel) * 1000) / 10,
       }))
-      .sort((a, b) => b.count - a.count),
+      .toSorted((a, b) => b.count - a.count),
     wordOrder: [
       mkMetric('ov', '賓動語序 (obj ↔ VERB)', 'OV', 'OV (賓前動後)', 'VO (動前賓後)', wo.ov, 'left', 'OV'),
       mkMetric('sv', '主謂語序 (nsubj ↔ VERB)', 'SV', 'SV (主前謂後)', 'VS (謂前主後)', wo.sv, 'left', 'SV'),
@@ -1263,14 +1263,14 @@ export function computeTreebankStats(treebankId: string): TreebankStats {
       mkMetric('aux', '助動詞語序 (aux ↔ VERB)', 'V-Aux', 'Aux-V (助動在前)', 'V-Aux (助動在後)', wo.aux, 'right', 'V-Aux'),
     ],
     topCaseMarkers: Array.from(caseMarkerMap.values())
-      .sort((a, b) => b.count - a.count)
+      .toSorted((a, b) => b.count - a.count)
       .slice(0, 18)
       .map((c) => ({
         ...c,
         pct: Math.round((c.count / totalCase) * 1000) / 10,
       })),
     topVerbFrames: Array.from(verbFrameCounts.entries())
-      .sort((a, b) => b[1] - a[1])
+      .toSorted((a, b) => b[1] - a[1])
       .slice(0, 12)
       .map(([frame, count]) => ({
         frame,
@@ -1305,7 +1305,7 @@ export function compareUdTreebanks(idA: string, idB: string) {
         deltaPct: Math.round((va.pct - vb.pct) * 10) / 10,
       };
     })
-    .sort((x, y) => y.pctA + y.pctB - (x.pctA + x.pctB));
+    .toSorted((x, y) => y.pctA + y.pctB - (x.pctA + x.pctB));
 
   const depKeys = Array.from(
     new Set([
@@ -1328,7 +1328,7 @@ export function compareUdTreebanks(idA: string, idB: string) {
         deltaPct: Math.round((va.pct - vb.pct) * 10) / 10,
       };
     })
-    .sort((x, y) => y.pctA + y.pctB - (x.pctA + x.pctB));
+    .toSorted((x, y) => y.pctA + y.pctB - (x.pctA + x.pctB));
 
   return { a, b, uposDiff, deprelDiff };
 }

@@ -326,7 +326,7 @@ export function searchKnowledgeBase(
     }
   }
 
-  return hits.sort((a, b) => b.score - a.score).slice(0, limit);
+  return hits.toSorted((a, b) => b.score - a.score).slice(0, limit);
 }
 
 export type {
@@ -860,7 +860,7 @@ function buildSelectedSourcesContext(
         used += item.text.length + 2;
       }
       const ordered = Array.from(pickedIndices)
-        .sort((a, b) => a - b)
+        .toSorted((a, b) => a - b)
         .map((i) => fullParas[i]);
       blocks.push(`${header}\n（已依問題相關度與筆記書籤精選 ${ordered.length}/${doc.paragraphs.length} 段）\n${ordered.join('\n\n')}`);
     }

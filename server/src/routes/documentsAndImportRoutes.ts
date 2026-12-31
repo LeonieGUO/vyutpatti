@@ -493,7 +493,7 @@ export function createDocumentsAndImportRouter(ctx: RouteContext): Router {
             mergedMap.set(key, item);
           }
         }
-        nextEntries = Array.from(mergedMap.values()).sort((a, b) =>
+        nextEntries = Array.from(mergedMap.values()).toSorted((a, b) =>
           a.phonetic.localeCompare(b.phonetic, 'en', { sensitivity: 'base' }),
         );
       }

@@ -328,16 +328,16 @@ export function Sidebar({
   };
 
   const headings = (activeDoc?.paragraphs || []).filter((p) => p.kind === 'heading');
-  const noteParaCount = Object.values(notes).filter((t) => t.messages.length > 0).length;
+  const noteParaCount = Object.values(notes).filter((thread) => thread.messages.length > 0).length;
   const bookmarkCount = (activeDoc?.paragraphs || []).filter((p) => p.bookmarked).length;
 
   const uncategorizedCount = documents.filter((d) => !d.folderId).length;
 
-  const tagColorByName = new Map(tags.map((t) => [t.name, t.color]));
+  const tagColorByName = new Map(tags.map((tag) => [tag.name, tag.color]));
   const docCountByTag = new Map<string, number>();
   for (const d of documents) {
-    for (const t of d.tags || []) {
-      docCountByTag.set(t, (docCountByTag.get(t) || 0) + 1);
+    for (const tag of d.tags || []) {
+      docCountByTag.set(tag, (docCountByTag.get(tag) || 0) + 1);
     }
   }
 
@@ -1151,25 +1151,25 @@ export function Sidebar({
             </div>
 
             <div className="flex flex-wrap gap-1.5 px-1">
-              {tags.map((t) => {
-                const st = getTagStyle(t.color);
-                const active = selectedTagFilter === t.name;
-                const count = docCountByTag.get(t.name) || 0;
+              {tags.map((tag) => {
+                const st = getTagStyle(tag.color);
+                const active = selectedTagFilter === tag.name;
+                const count = docCountByTag.get(tag.name) || 0;
                 return (
                   <button
-                    key={t.id}
+                    key={tag.id}
                     type="button"
-                    onClick={() => setSelectedTagFilter((prev) => (prev === t.name ? null : t.name))}
+                    onClick={() => setSelectedTagFilter((prev) => (prev === tag.name ? null : tag.name))}
                     data-active={active}
                     className="dot-tag inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-medium cursor-pointer"
-                    title={`點擊篩選「#${t.name}」標籤文獻（${count} 篇）`}
+                    title={`點擊篩選「#${tag.name}」標籤文獻（${count} 篇）`}
                   >
                     <span
                       className="w-1.5 h-1.5 rounded-full shrink-0"
                       style={{ backgroundColor: st.text }}
                     />
-                    <span className="truncate max-w-[138px]">{t.name}</span>
-                    {t.starred && (
+                    <span className="truncate max-w-[138px]">{tag.name}</span>
+                    {tag.starred && (
                       <Star
                         className="w-2.5 h-2.5 shrink-0 opacity-60"
                         fill="currentColor"

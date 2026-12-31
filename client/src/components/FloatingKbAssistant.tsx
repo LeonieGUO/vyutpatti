@@ -77,17 +77,12 @@ interface FloatingKbAssistantProps {
   onOpenNotesHub: () => void;
   onOpenKnowledgeBase: () => void;
   onOpenSettings: () => void;
+  initialOpen?: boolean;
 }
 
 export function FloatingKbAssistant({
-  documents,
-  activeDoc,
-  settings,
-  standaloneNotesCount,
-  onJumpToDoc,
-  onOpenNotesHub,
-  onOpenKnowledgeBase,
-  onOpenSettings,
+  documents, activeDoc, settings, standaloneNotesCount,
+  onJumpToDoc, onOpenNotesHub, onOpenKnowledgeBase, onOpenSettings, initialOpen = false,
 }: FloatingKbAssistantProps) {
   const { t } = useI18n();
   const pipSupported = useMemo(() => Boolean(getDocumentPiP()), []);
@@ -101,8 +96,8 @@ export function FloatingKbAssistant({
 
   const [state, dispatch] = useReducer(
     floatingKbReducer,
-    { speechSupported, defaultModel: modelConfig.defaultModel, useCloudStore: Boolean(settings.cloudFileSearchStoreName) },
-    (init) => buildInitialFloatingKbState(loadPrefs(init.speechSupported), init.defaultModel, init.useCloudStore),
+    { speechSupported, defaultModel: modelConfig.defaultModel, useCloudStore: Boolean(settings.cloudFileSearchStoreName), initialOpen },
+    (init) => buildInitialFloatingKbState(loadPrefs(init.speechSupported), init.defaultModel, init.useCloudStore, init.initialOpen),
   );
   const {
     open, expanded, tab, pipWindow, pipContainer, prefs, ollamaStatus, checkingOllama,

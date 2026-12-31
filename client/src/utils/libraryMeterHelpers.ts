@@ -29,7 +29,7 @@ export function allocateDots(segments: LibraryMeterSegment[], total: number): nu
   if (used < DOT_TOTAL) {
     const order = nonZeroIdxs
       .slice()
-      .sort((a, b) => (exact[b] - Math.floor(exact[b])) - (exact[a] - Math.floor(exact[a])));
+      .toSorted((a, b) => (exact[b] - Math.floor(exact[b])) - (exact[a] - Math.floor(exact[a])));
     let p = 0;
     while (used < DOT_TOTAL) {
       counts[order[p % order.length]] += 1;
@@ -37,7 +37,7 @@ export function allocateDots(segments: LibraryMeterSegment[], total: number): nu
       p += 1;
     }
   } else if (used > DOT_TOTAL) {
-    const order = nonZeroIdxs.slice().sort((a, b) => counts[b] - counts[a]);
+    const order = nonZeroIdxs.slice().toSorted((a, b) => counts[b] - counts[a]);
     let p = 0;
     while (used > DOT_TOTAL && p < 400) {
       const idx = order[p % order.length];

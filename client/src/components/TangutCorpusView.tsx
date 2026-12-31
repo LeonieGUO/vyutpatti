@@ -202,8 +202,8 @@ export function TangutCorpusView({
   } = useReducerSetters<TangutCorpusState>(CORPUS_STATE_KEYS, dispatch);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setDebouncedQuery(query.trim()), 200);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 200);
+    return () => window.clearTimeout(timer);
   }, [query, setDebouncedQuery]);
 
   const showCorpusDirectory =

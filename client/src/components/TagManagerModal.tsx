@@ -51,8 +51,8 @@ export function TagManagerModal({
 
   const docCountByTag = new Map<string, number>();
   for (const d of documents) {
-    for (const t of d.tags || []) {
-      docCountByTag.set(t, (docCountByTag.get(t) || 0) + 1);
+    for (const tag of d.tags || []) {
+      docCountByTag.set(tag, (docCountByTag.get(tag) || 0) + 1);
     }
   }
 
@@ -68,10 +68,10 @@ export function TagManagerModal({
     }
   };
 
-  const startEdit = (t: TagRecord) => {
-    setEditingId(t.id);
-    setEditDraftName(t.name);
-    setEditDraftColor(t.color || 'gold');
+  const startEdit = (tag: TagRecord) => {
+    setEditingId(tag.id);
+    setEditDraftName(tag.name);
+    setEditDraftColor(tag.color || 'gold');
   };
 
   const commitEdit = async (id: string) => {

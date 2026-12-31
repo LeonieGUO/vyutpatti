@@ -1354,7 +1354,7 @@ export interface BiquadCoeffs {
   a2: number;
 }
 
-export function makeHighPassBiquad(sr: number, freq: number, q = 0.7071): BiquadCoeffs {
+export function makeHighPassBiquad(sr: number, freq: number, q = Math.SQRT1_2): BiquadCoeffs {
   const w0 = (2 * Math.PI * freq) / sr;
   const c = Math.cos(w0);
   const alpha = Math.sin(w0) / (2 * q);
@@ -1383,7 +1383,7 @@ export function makePeakingBiquad(sr: number, freq: number, gainDb: number, q: n
   };
 }
 
-export function makeHighShelfBiquad(sr: number, freq: number, gainDb: number, q = 0.7071): BiquadCoeffs {
+export function makeHighShelfBiquad(sr: number, freq: number, gainDb: number, q = Math.SQRT1_2): BiquadCoeffs {
   const A = Math.pow(10, gainDb / 40);
   const w0 = (2 * Math.PI * freq) / sr;
   const c = Math.cos(w0);
@@ -1423,11 +1423,11 @@ export function applyBiquadInPlace(pcm: Float32Array, c: BiquadCoeffs) {
 export function masterVocalPCM(pcm: Float32Array, sr: number, voice: TangutVoiceGender): Float32Array {
   const isFemale = voice === 'female';
   const eqStages: BiquadCoeffs[] = [
-    makeHighPassBiquad(sr, isFemale ? 108 : 72, 0.7071),
+    makeHighPassBiquad(sr, isFemale ? 108 : 72, Math.SQRT1_2),
     makePeakingBiquad(sr, isFemale ? 250 : 175, 2.0, 0.85),
     makePeakingBiquad(sr, 920, -1.8, 1.35),
     makePeakingBiquad(sr, 2750, 1.6, 1.10),
-    makeHighShelfBiquad(sr, 5000, -4.8, 0.7071),
+    makeHighShelfBiquad(sr, 5000, -4.8, Math.SQRT1_2),
   ];
   for (const stage of eqStages) {
     applyBiquadInPlace(pcm, stage);

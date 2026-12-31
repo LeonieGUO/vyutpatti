@@ -1234,7 +1234,7 @@ export function lookupTangutLexicon(params: {
   }
   const corpusGlossDistribution = Array.from(glossDistMap.entries())
     .map(([glc, count]) => ({ glc, count }))
-    .sort((a, b) => b.count - a.count)
+    .toSorted((a, b) => b.count - a.count)
     .slice(0, 12);
 
   return {

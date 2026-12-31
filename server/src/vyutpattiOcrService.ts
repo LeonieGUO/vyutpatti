@@ -263,7 +263,7 @@ export async function exportDualOcrLinesToTex(params: {
     pageMap.get(pno)!.push(ln);
   }
   const pages = [...pageMap.entries()]
-    .sort(([a], [b]) => a - b)
+    .toSorted(([a], [b]) => a - b)
     .map(([pno, lns]) => {
       const first = lns[0];
       const maxX = Math.max(1000, ...lns.map((l) => l.bbox[2] || 0));

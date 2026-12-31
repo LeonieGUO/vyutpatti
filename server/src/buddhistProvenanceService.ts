@@ -83,7 +83,7 @@ function buildHeadwordBuckets(headwords: string[]): {
     }
     set.add(hw);
   }
-  const lengths = Array.from(buckets.keys()).sort((a, b) => b - a);
+  const lengths = Array.from(buckets.keys()).toSorted((a, b) => b - a);
   return { buckets, lengths };
 }
 

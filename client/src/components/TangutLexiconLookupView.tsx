@@ -233,7 +233,7 @@ export function TangutLexiconLookupView({
       (entries) => {
         const visible = entries
           .filter((en) => en.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          .toSorted((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
         if (visible.length > 0 && visible[0].target.id) {
           setActiveAnchorId(visible[0].target.id);
         }
@@ -285,8 +285,8 @@ export function TangutLexiconLookupView({
   }, [initialQuery, setLookupTool, setQuery]);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setDebouncedQuery(query.trim()), 240);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 240);
+    return () => window.clearTimeout(timer);
   }, [query, setDebouncedQuery]);
 
   useEffect(() => {
@@ -415,7 +415,7 @@ export function TangutLexiconLookupView({
       return;
     }
     let cancelled = false;
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       setChineseLoading(true);
       void searchTangutByChineseApi({ q, limit: 48 })
         .then((res) => {
@@ -430,7 +430,7 @@ export function TangutLexiconLookupView({
     }, 180);
     return () => {
       cancelled = true;
-      window.clearTimeout(t);
+      window.clearTimeout(timer);
     };
   }, [lookupTool, chineseQuery, setChineseLoading, setChineseMatches, setChineseTotal]);
 
