@@ -25,6 +25,8 @@
     lexFuzzy: true,
     lexTocOpen: true,
     inlineImeOpen: false,
+    miniImeMode: 'four_corner',
+    miniImePage: 0,
     miniImeCands: [],
     selectedRadicals: [],
     radPosFilter: 'all', // 'all' | '左' | '右' | '上'
@@ -53,7 +55,8 @@
       selectedColId: null,
       showRawKeys: new Set(),
     },
-    imeMode: 'auto', // 'auto' | 'four' | 'gloss' | 'cangjie'
+    imeMode: 'four_corner', // 'four_corner' | 'xhzd_no' | 'phonetic' | 'chinese' | 'cangjie'
+    imeShowKb: true,
     imePage: 0,
     imeCandidates: [],
     imeNearMatch: false,
@@ -2250,6 +2253,7 @@
       const active = m === mode || (m === 'general' && DICT_ASSIST_MODES.includes(mode));
       document.getElementById('lmode-' + m)?.classList.toggle('is-active', active);
     });
+    document.getElementById('lmode-general-assist')?.classList.toggle('is-active', mode === 'general');
   }
 
   async function initLexicon(presetQuery, presetMode) {
@@ -3509,34 +3513,129 @@
     return { treeHtml: tree, anchorIds: anchorIds };
   }
 
-  /* --- Inline Mini-IME inside Lexicon Search Card --- */
-  function runMiniIme() {
-    if (!lexReady) return;
-    const qEl = document.getElementById('lex-mini-ime-q');
-    const box = document.getElementById('lex-mini-ime-cands');
-    if (!qEl || !box) return;
-    const q = qEl.value.trim();
-    const chars = STATE.cache.chars;
-    const digitsOnly = /^\d{1,6}$/.test(q);
+  /* --- Inline 5-Mode Mini-IME inside Lexicon Search Card --- */
+  function queryImeByMode(mode, rawQ) {
+    const q = (rawQ || '').trim();
+    const chars = STATE.cache.chars || [];
     const qLow = foldZh(q);
     const qPhon = normPhon(q);
-    let list;
-    if (!q) {
-      list = chars.slice(0, 12);
-    } else if (digitsOnly) {
-      list = chars.filter((c) => c.four === q || c.lfw === q).concat(chars.filter((c) => (c.four.startsWith(q) || c.lfw.startsWith(q)) && c.four !== q && c.lfw !== q));
-    } else {
-      list = chars.filter((c) => (c.cnLow && c.cnLow.includes(qLow)) || (c.enLow && c.enLow.includes(qLow)) || (qPhon.length >= 2 && (c.gxNorm.startsWith(qPhon) || c.ghcNorm.startsWith(qPhon))));
+    if (mode === 'cangjie') {
+      const cjRes = searchCangjieCodes(q);
+      const items = q
+        ? cjRes.items
+        : chars.slice(0, 40).map((c) => {
+            const codes = STATE.cache.cangjie && STATE.cache.cangjie.byChar.get(c.ch);
+            return Object.assign({}, c, { _cjCode: codes ? codes[0] : '' });
+          });
+      return { items, near: cjRes.near, nextKeys: cjRes.nextKeys };
     }
-    STATE.miniImeCands = list.slice(0, 12);
-    const keys = ['a', 'b', 'c', 'd', 'e'];
-    box.innerHTML = STATE.miniImeCands
-      .map((c, idx) => `<button type="button" class="quick-chip" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;" onclick="window.VyutpattiWeb.miniImePick(${idx})">${keys[idx] ? `<span style="color:var(--accent);font-weight:600;">${keys[idx]}</span>` : ''}<span class="txg" style="font-size:17px;color:var(--text-primary);">${esc(c.ch)}</span><span class="ipa" style="color:var(--text-muted);font-size:11px;">${esc(c.gx || '')}</span></button>`)
+    if (mode === 'four_corner') {
+      const cleanD = q.replace(/\D/g, '');
+      if (!cleanD) return { items: [], near: false, nextKeys: null };
+      const exact = [];
+      const prefix = [];
+      for (const c of chars) {
+        if (c.four === cleanD) exact.push(c);
+        else if (c.four && c.four.startsWith(cleanD)) prefix.push(c);
+      }
+      return { items: exact.concat(prefix), near: false, nextKeys: null };
+    }
+    if (mode === 'xhzd_no') {
+      const cleanD = q.replace(/\D/g, '');
+      if (!cleanD) return { items: [], near: false, nextKeys: null };
+      const exact = [];
+      const prefix = [];
+      const cleanInt = cleanD.replace(/^0+/, '') || '0';
+      for (const c of chars) {
+        const lfwInt = (c.lfw || '').replace(/^0+/, '') || '';
+        if (c.lfw === cleanD || lfwInt === cleanInt) exact.push(c);
+        else if ((c.lfw && c.lfw.startsWith(cleanD)) || (lfwInt && lfwInt.startsWith(cleanInt))) prefix.push(c);
+      }
+      return { items: exact.concat(prefix), near: false, nextKeys: null };
+    }
+    if (mode === 'phonetic') {
+      if (!qPhon) return { items: [], near: false, nextKeys: null };
+      const exact = [];
+      const prefix = [];
+      const sub = [];
+      for (const c of chars) {
+        if (c.gxNorm === qPhon || c.ghcNorm === qPhon) exact.push(c);
+        else if (c.gxNorm.startsWith(qPhon) || c.ghcNorm.startsWith(qPhon)) prefix.push(c);
+        else if (qPhon.length >= 2 && (c.gxNorm.includes(qPhon) || c.ghcNorm.includes(qPhon))) sub.push(c);
+      }
+      return { items: exact.concat(prefix, sub), near: false, nextKeys: null };
+    }
+    if (mode === 'chinese') {
+      if (!qLow) return { items: [], near: false, nextKeys: null };
+      const exact = [];
+      const sub = [];
+      for (const c of chars) {
+        if (c.cnLow === qLow || c.enLow === qLow) exact.push(c);
+        else if ((c.cnLow && c.cnLow.includes(qLow)) || (c.enLow && c.enLow.includes(qLow))) sub.push(c);
+      }
+      return { items: exact.concat(sub), near: false, nextKeys: null };
+    }
+    return { items: [], near: false, nextKeys: null };
+  }
+
+  function updateMiniImeUi() {
+    ['four_corner', 'xhzd_no', 'phonetic', 'chinese', 'cangjie'].forEach((m) => {
+      document.getElementById('mime-' + m)?.classList.toggle('is-active', STATE.miniImeMode === m);
+    });
+    const qEl = document.getElementById('lex-mini-ime-q');
+    if (qEl) {
+      const phMap = {
+        four_corner: ['輸入四角號碼（1–6位，如 122161），按 a–e 選字，[ / ] 翻頁…', 'Type Four-Corner (1–6 digits), a–e to commit, [ / ] to page…'],
+        xhzd_no: ['輸入李範文《夏漢字典》序號（如 0985），按 a–e 選字…', 'Type Li Fanwen XHZD serial (e.g. 0985), a–e to commit…'],
+        phonetic: ['輸入龔煌城／簡化擬音（如 tshji、tja、ngwu），按 1–5 選字…', 'Type GHC/GX reading (e.g. tshji, ngwu), 1–5 to commit…'],
+        chinese: ['輸入中英文詞義（如 泣、佛、water、sky），按 1–5 選字…', 'Type CN/EN gloss (e.g. 佛, water, sky), 1–5 to commit…'],
+        cangjie: ['輸入西夏倉頡碼（如 msbu、pa 輸部件），按 1–5 / 空白鍵選字…', 'Type Tangut Cangjie code (e.g. msbu), 1–5 / Space to commit…'],
+      };
+      const ph = phMap[STATE.miniImeMode] || phMap.four_corner;
+      qEl.placeholder = t(ph[0], ph[1]);
+    }
+  }
+
+  function renderMiniImeCandidates() {
+    const box = document.getElementById('lex-mini-ime-cands');
+    const pager = document.getElementById('lex-mini-ime-pager');
+    if (!box) return;
+    const perPage = 5;
+    const total = STATE.miniImeCands.length;
+    const totalPages = Math.ceil(total / perPage);
+    if (totalPages > 0 && STATE.miniImePage >= totalPages) STATE.miniImePage = totalPages - 1;
+    if (STATE.miniImePage < 0) STATE.miniImePage = 0;
+    if (pager) pager.textContent = totalPages > 0 ? `${STATE.miniImePage + 1}/${totalPages}` : '0/0';
+    const slice = STATE.miniImeCands.slice(STATE.miniImePage * perPage, (STATE.miniImePage + 1) * perPage);
+    const isNum = STATE.miniImeMode === 'four_corner' || STATE.miniImeMode === 'xhzd_no';
+    const keys = isNum ? ['a', 'b', 'c', 'd', 'e'] : ['1', '2', '3', '4', '5'];
+    if (!slice.length) {
+      box.innerHTML = `<span style="font-size:11.5px;color:var(--text-muted);">${esc(t('快捷鍵：' + (isNum ? 'a–e' : '1–5') + ' 選字上屏 · Enter / 空白鍵選首字 · [ / ] 翻頁', 'Shortcuts: ' + (isNum ? 'a–e' : '1–5') + ' commit · Enter/Space top · [ / ] page'))}</span>`;
+      return;
+    }
+    box.innerHTML = slice
+      .map((c, idx) => `<button type="button" class="quick-chip" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;" onclick="window.VyutpattiWeb.miniImePick(${idx})"><span style="color:var(--accent);font-weight:600;font-family:var(--font-mono);">${keys[idx]}</span><span class="txg" style="font-size:18px;color:var(--text-primary);">${esc(c.ch)}</span><span class="ipa" style="color:var(--text-muted);font-size:11px;">${esc(c._cjCode || c.gx || c.four || '')}</span>${c.cn ? `<span style="color:var(--text-secondary);font-size:10.5px;">${esc(sliceChars(c.cn, 8, true))}</span>` : ''}</button>`)
       .join('');
   }
 
-  function miniImePick(idx) {
-    const c = STATE.miniImeCands[idx];
+  async function runMiniIme() {
+    if (!lexReady) return;
+    if (STATE.miniImeMode === 'cangjie' && !STATE.cache.cangjie) {
+      await loadCangjieTable();
+    }
+    const qEl = document.getElementById('lex-mini-ime-q');
+    if (!qEl) return;
+    const raw = STATE.miniImeMode === 'cangjie' ? qEl.value.toLowerCase().replace(/[^a-z]/g, '') : qEl.value;
+    if (STATE.miniImeMode === 'cangjie' && raw !== qEl.value) qEl.value = raw;
+    const res = queryImeByMode(STATE.miniImeMode, raw);
+    STATE.miniImeCands = res.items;
+    STATE.miniImePage = 0;
+    updateMiniImeUi();
+    renderMiniImeCandidates();
+  }
+
+  function miniImePick(idxOnPage) {
+    const c = STATE.miniImeCands[STATE.miniImePage * 5 + idxOnPage];
     if (!c) return;
     if (STATE.lexMode === 'wenhai') {
       wenhaiApplyChar(c.ch);
@@ -3550,9 +3649,10 @@
       }
     }
     const qEl = document.getElementById('lex-mini-ime-q');
-    if (qEl && /^\d+$/.test(qEl.value.trim())) {
+    if (qEl) {
       qEl.value = '';
-      runMiniIme();
+      void runMiniIme();
+      qEl.focus();
     }
   }
 
@@ -4105,52 +4205,75 @@
     return { items: [], near: false, nextKeys };
   }
 
+  const IME_VALID_MODES = ['four_corner', 'xhzd_no', 'phonetic', 'chinese', 'cangjie'];
+
+  function normalizeImeMode(mode) {
+    if (IME_VALID_MODES.includes(mode)) return mode;
+    if (mode === 'four' || mode === 'auto') return 'four_corner';
+    if (mode === 'gloss') return 'phonetic';
+    return 'four_corner';
+  }
+
+  function imeSyncMeta() {
+    const buf = document.getElementById('ime-buffer');
+    const cnt = document.getElementById('ime-char-count');
+    if (buf && cnt) {
+      const n = Array.from(buf.value || '').length;
+      cnt.textContent = t(n + ' 字', n + ' chars');
+    }
+  }
+
   function updateImeModeUI() {
-    ['auto', 'four', 'gloss', 'cangjie'].forEach((m) => {
+    const mode = normalizeImeMode(STATE.imeMode);
+    STATE.imeMode = mode;
+    IME_VALID_MODES.forEach((m) => {
       const btn = document.getElementById('imemode-' + m);
-      if (btn) btn.classList.toggle('is-active', STATE.imeMode === m);
+      if (btn) btn.classList.toggle('is-active', mode === m);
     });
+    const kbToggle = document.getElementById('ime-kb-toggle');
+    if (kbToggle) {
+      kbToggle.style.display = mode === 'cangjie' ? '' : 'none';
+      kbToggle.innerHTML = STATE.imeShowKb
+        ? `<span class="zh-only">隱字根盤</span><span class="en-only">Hide Keys</span>`
+        : `<span class="zh-only">字根鍵盤</span><span class="en-only">Key Chart</span>`;
+    }
     const qEl = document.getElementById('ime-query');
     const statusEl = document.getElementById('ime-status');
     const placeholders = {
+      four_corner: [
+        '輸入四角號碼（1–6位，如 122161），按 a–e 選字，[ / ] 翻頁…',
+        'Type Four-Corner (1–6 digits, e.g. 122161), a–e to pick, [ / ] to page…',
+      ],
+      xhzd_no: [
+        '輸入李範文《夏漢字典》序號（如 0985），按 a–e 選字…',
+        'Type Li Fanwen XHZD serial (e.g. 0985), a–e to pick…',
+      ],
+      phonetic: [
+        '輸入龔煌城／簡化擬音（如 tshji、tja、ngwu），按 1–5 選字…',
+        'Type GHC/GX reading (e.g. tshji, tja, ngwu), 1–5 to pick…',
+      ],
+      chinese: [
+        '輸入中英文詞義（如 泣、佛、water、sky），按 1–5 選字…',
+        'Type CN/EN gloss (e.g. 泣, 佛, water, sky), 1–5 to pick…',
+      ],
       cangjie: [
-        '輸入西夏倉頡碼（如 msbu、pa 輸部件；1–5 / 空白鍵選字，[ / ] 翻頁）…',
-        'Type Tangut Cangjie code (e.g. msbu, or pa for components; 1–5 / Space to commit, [ / ] to page)…',
-      ],
-      auto: [
-        '自動識別：倉頡碼、四角號碼（a–e 選字）、夏漢序號、擬音或中英文義…',
-        'Auto-detect: Cangjie, Four-Corner (a–e to commit), LFW ID, phonetic reading, or CN/EN gloss…',
-      ],
-      four: [
-        '輸入四角號碼（1–6 位數，如 101000，按 a–e 快捷上屏）或夏漢序號…',
-        'Type Four-Corner digits (1–6 digits, press a–e to commit) or Xia-Han ID…',
-      ],
-      gloss: [
-        '輸入龔勳／龔煌城擬音（如 tshji）或中英文詞義（如 水、佛、sky、water）…',
-        'Type GX/GHC reading (e.g. tshji) or Chinese/English gloss (e.g. 水, sky, water)…',
+        '輸入西夏倉頡碼（如 msbu、pa 輸部件），按 1–5 / 空白鍵選字，[ / ] 翻頁…',
+        'Type Tangut Cangjie code (e.g. msbu, pa for parts), 1–5 / Space to pick, [ / ] to page…',
       ],
     };
-    const ph = placeholders[STATE.imeMode] || placeholders.cangjie;
+    const ph = placeholders[mode] || placeholders.four_corner;
     if (qEl) qEl.placeholder = t(ph[0], ph[1]);
     if (statusEl && imeReady) {
-      if (STATE.imeMode === 'cangjie') {
-        const cj = STATE.cache.cangjie;
-        statusEl.textContent = t(
-          `西夏倉頡就緒（${cj ? cj.count.toLocaleString() : '11,792'} 碼 · 含 768 部件）：點選下方字根鍵盤或直接鍵入 a–z；1–5 / 空白鍵上屏，[ / ] 翻頁，p + 字母輸部件`,
-          `Tangut Cangjie ready (${cj ? cj.count.toLocaleString() : '11,792'} codes · 768 components): type a–z or click the key chart below; 1–5 / Space to commit, [ / ] to page, p + letter for components`,
-        );
-      } else {
-        statusEl.textContent = t(
-          '就緒：支援西夏倉頡、四角號碼（按 a–e 快捷上屏）、夏漢序號、擬音與中英文詞義；按 [ / ] 翻頁',
-          'Ready: Tangut Cangjie, Four-Corner (a–e commit), LFW ID, phonetic reading, or CN/EN gloss; [ / ] to page',
-        );
-      }
+      const isNum = mode === 'four_corner' || mode === 'xhzd_no';
+      statusEl.textContent = t(
+        `快捷鍵：${isNum ? 'a / b / c / d / e 選字上屏' : '1–5 選字上屏'} · Enter / 空白鍵選首字 · [ / ] 翻頁${mode === 'cangjie' ? ' · 鍵入 p + 字母可直接輸入 768 個西夏文部件' : ''}`,
+        `Shortcuts: ${isNum ? 'a–e to commit' : '1–5 to commit'} · Enter / Space picks top · [ / ] to page${mode === 'cangjie' ? ' · Type p + letter for 768 Tangut components' : ''}`,
+      );
     }
   }
 
   function setImeMode(mode, presetQuery) {
-    if (!['cangjie', 'auto', 'four', 'gloss'].includes(mode)) return;
-    STATE.imeMode = mode;
+    STATE.imeMode = normalizeImeMode(mode);
     const qEl = document.getElementById('ime-query');
     if (qEl) {
       if (presetQuery !== undefined) qEl.value = presetQuery;
@@ -4165,7 +4288,7 @@
     const kbEl = document.getElementById('ime-cj-keyboard');
     if (!kbEl) return;
     const cj = STATE.cache.cangjie;
-    if (STATE.imeMode !== 'cangjie' || !cj || !cj.roots) {
+    if (STATE.imeMode !== 'cangjie' || !STATE.imeShowKb || !cj || !cj.roots) {
       kbEl.style.display = 'none';
       return;
     }
@@ -4196,11 +4319,11 @@
 
     kbEl.innerHTML = `
       <div class="cj-kb-head">
-        <span>${esc(t('西夏倉頡字根鍵盤（河崎啓剛方案 · 參考 Hulenkius/rime_tangutcjkk & mkpoli/tangut-input）：亮鍵可續拼，灰鍵無續碼', 'Tangut Cangjie Key Chart (KAWASAKI Keigo · via Hulenkius/rime_tangutcjkk & mkpoli/tangut-input): dimmed keys have no continuation'))}</span>
+        <span>${esc(t('西夏倉頡字根鍵盤（河崎啓剛方案 · 亮鍵表示可續拼，灰鍵無續碼；按 p 輸部件）', 'Tangut Cangjie Key Chart (KAWASAKI Keigo · dimmed keys have no continuation; type p for parts)'))}</span>
         <span style="display:inline-flex;flex-wrap:wrap;gap:6px;">
           <button type="button" class="mini-act" style="${typed.startsWith('p') ? 'color:var(--accent);border-color:var(--border-accent);' : ''}" onclick="window.VyutpattiWeb.imePressKey('p_prefix')">${esc(t('p 部件直輸', 'p Components'))}</button>
           <button type="button" class="mini-act" onclick="window.VyutpattiWeb.imePressKey('back')">⌫ ${esc(t('退格', 'Back'))}</button>
-          <button type="button" class="mini-act" onclick="window.VyutpattiWeb.imePressKey('clear')">${esc(t('清除碼', 'Clear'))}</button>
+          <button type="button" class="mini-act" onclick="window.VyutpattiWeb.imePressKey('clear')">${esc(t('清除', 'Clear'))}</button>
           ${topCand && typed ? `<button type="button" class="mini-act" style="color:var(--accent);" onclick="window.VyutpattiWeb.imePick(0)">Space → <span class="txg">${esc(topCand.ch)}</span></button>` : ''}
         </span>
       </div>
@@ -4225,17 +4348,18 @@
 
   async function initIme(presetMode, presetQuery) {
     const statusEl = document.getElementById('ime-status');
-    if (presetMode && ['cangjie', 'auto', 'four', 'gloss'].includes(presetMode)) {
-      STATE.imeMode = presetMode;
+    if (presetMode) {
+      STATE.imeMode = normalizeImeMode(presetMode);
     }
     if (!imeReady) {
-      if (statusEl) statusEl.textContent = t('正在載入西夏倉頡（11,792 碼）與 6,175 字碼表…', 'Loading Tangut Cangjie (11,792 codes) & 6,175-glyph table…');
+      if (statusEl) statusEl.textContent = t('正在載入西夏倉頡（11,792 碼）與 7,058 字碼表…', 'Loading Tangut Cangjie (11,792 codes) & 7,058-glyph table…');
       await Promise.all([loadChars(), loadPhilologyExt(), loadCangjieTable()]);
       imeReady = true;
     }
     const qEl = document.getElementById('ime-query');
     if (presetQuery !== undefined && qEl) qEl.value = presetQuery;
     updateImeModeUI();
+    imeSyncMeta();
     runImeSearch();
     if (qEl) qEl.focus();
   }
@@ -4243,77 +4367,23 @@
   function runImeSearch() {
     if (!imeReady) return;
     const qEl = document.getElementById('ime-query');
-    const q = (qEl ? qEl.value : '').trim();
-    const chars = STATE.cache.chars || [];
-    const digitsOnly = /^\d{1,6}$/.test(q);
-    const qLow = foldZh(q);
-    const qPhon = normPhon(q);
-    const noticeEl = document.getElementById('ime-cj-notice');
-
-    STATE.imeNearMatch = false;
-    STATE.imeNextKeys = null;
-
-    let res;
-    if (STATE.imeMode === 'cangjie') {
-      const cjRes = searchCangjieCodes(q);
-      STATE.imeNearMatch = cjRes.near;
-      STATE.imeNextKeys = cjRes.nextKeys;
-      res = q ? cjRes.items : chars.slice(0, 40).map((c) => {
-        const codes = STATE.cache.cangjie && STATE.cache.cangjie.byChar.get(c.ch);
-        return Object.assign({}, c, { _cjCode: codes ? codes[0] : '' });
-      });
-    } else if (STATE.imeMode === 'four' || (STATE.imeMode === 'auto' && digitsOnly)) {
-      const cleanD = q.replace(/\D/g, '');
-      if (!cleanD) {
-        res = chars.slice(0, 60);
-      } else {
-        const exact = [];
-        const prefix = [];
-        for (const c of chars) {
-          if (c.four === cleanD || c.lfw === cleanD) exact.push(c);
-          else if (c.four.startsWith(cleanD) || c.lfw.startsWith(cleanD)) prefix.push(c);
-        }
-        res = exact.concat(prefix);
-      }
-    } else if (!q) {
-      res = chars.slice(0, 60);
-    } else {
-      const exact = [];
-      const partial = [];
-      const seenCh = new Set();
-      // In auto mode, prioritize Cangjie matches for pure Latin queries
-      if (STATE.imeMode === 'auto' && /^[a-z]{1,10}$/i.test(q)) {
-        const cjRes = searchCangjieCodes(q);
-        for (const item of cjRes.items.slice(0, 30)) {
-          if (!seenCh.has(item.ch)) {
-            seenCh.add(item.ch);
-            if (!item._cjNear && item._cjRest === '') exact.push(item);
-            else partial.push(item);
-          }
-        }
-      }
-      for (const c of chars) {
-        if (seenCh.has(c.ch)) continue;
-        if (c.cnLow === qLow || c.enLow === qLow || (qPhon && (c.gxNorm === qPhon || c.ghcNorm === qPhon))) {
-          seenCh.add(c.ch);
-          exact.push(c);
-        } else if (
-          (c.cnLow && c.cnLow.includes(qLow)) ||
-          (c.enLow && c.enLow.includes(qLow)) ||
-          (qPhon.length >= 2 && (c.gxNorm.startsWith(qPhon) || c.ghcNorm.startsWith(qPhon)))
-        ) {
-          seenCh.add(c.ch);
-          partial.push(c);
-        }
-      }
-      res = exact.concat(partial);
+    let q = (qEl ? qEl.value : '').trim();
+    if (STATE.imeMode === 'cangjie' && qEl) {
+      const cleaned = qEl.value.toLowerCase().replace(/[^a-z]/g, '');
+      if (cleaned !== qEl.value) qEl.value = cleaned;
+      q = cleaned;
     }
+    const noticeEl = document.getElementById('ime-cj-notice');
+    const res = queryImeByMode(STATE.imeMode, q);
+
+    STATE.imeNearMatch = res.near;
+    STATE.imeNextKeys = res.nextKeys;
 
     if (noticeEl) {
       if (STATE.imeNearMatch && q) {
         noticeEl.style.display = 'block';
         noticeEl.textContent = t(
-          `未找到以「${q}」開頭的精確倉頡碼，以下顯示相差 1 鍵之近似候選（參考 mkpoli/tangut-input 容錯演算法）：`,
+          `未見以「${q}」開頭的精確倉頡碼，以下顯示相差 1 鍵之近似字形候選（參考 mkpoli/tangut-input 容錯演算法）：`,
           `No exact Cangjie code starts with "${q}" — showing near matches within 1 key edit (mkpoli/tangut-input):`,
         );
       } else {
@@ -4321,7 +4391,7 @@
       }
     }
 
-    STATE.imeCandidates = res;
+    STATE.imeCandidates = res.items;
     STATE.imePage = 0;
     renderImeCandidates();
     renderCangjieKeyboard();
@@ -4329,60 +4399,59 @@
 
   function renderImeCandidates() {
     const grid = document.getElementById('ime-candidates');
-    const pager = document.getElementById('ime-pager');
+    const ind = document.getElementById('ime-page-indicator');
+    const prevBtn = document.getElementById('ime-prev-btn');
+    const nextBtn = document.getElementById('ime-next-btn');
     if (!grid) return;
 
-    const perPage = 10;
+    const perPage = 5;
     const total = STATE.imeCandidates.length;
-    const maxPage = Math.max(0, Math.ceil(total / perPage) - 1);
-    if (STATE.imePage > maxPage) STATE.imePage = maxPage;
+    const totalPages = Math.ceil(total / perPage);
+    if (totalPages > 0 && STATE.imePage >= totalPages) STATE.imePage = totalPages - 1;
     if (STATE.imePage < 0) STATE.imePage = 0;
+
+    if (ind) ind.textContent = totalPages > 0 ? `${STATE.imePage + 1}/${totalPages}` : '0/0';
+    if (prevBtn) prevBtn.disabled = totalPages === 0 || STATE.imePage <= 0;
+    if (nextBtn) nextBtn.disabled = totalPages === 0 || STATE.imePage >= totalPages - 1;
 
     const slice = STATE.imeCandidates.slice(STATE.imePage * perPage, (STATE.imePage + 1) * perPage);
     const qEl = document.getElementById('ime-query');
     const q = (qEl ? qEl.value : '').trim();
-    const useAlphaKeys = STATE.imeMode === 'four' || (STATE.imeMode === 'auto' && /^\d{1,6}$/.test(q));
-    const keys = useAlphaKeys ? ['a', 'b', 'c', 'd', 'e', '1', '2', '3', '4', '5'] : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+    const isNum = STATE.imeMode === 'four_corner' || STATE.imeMode === 'xhzd_no';
+    const keys = isNum ? ['a', 'b', 'c', 'd', 'e'] : ['1', '2', '3', '4', '5'];
 
     if (!slice.length) {
-      grid.innerHTML = `<div class="empty-state">${esc(t('無符合候選字', 'No matching candidates'))}</div>`;
-    } else {
-      grid.innerHTML = slice
-        .map((c, idx) => {
-          const k = keys[idx] || '';
-          const cjBadge = c._cjCode
-            ? `<span class="ime-sub" style="color:var(--accent);">${c._cjPrefix ? `<span style="color:var(--text-primary);font-weight:600;">${esc(c._cjPrefix)}</span><span style="color:#f87171;">${esc(c._cjRest || '')}</span>` : esc(c._cjCode)}</span>`
-            : '';
-          return `
-            <button type="button" class="ime-cand" onclick="window.VyutpattiWeb.imePick(${idx})">
-              <span class="ime-key">${esc(k)}</span>
-              <span class="ime-glyph txg">${esc(c.ch)}</span>
-              <span class="ime-info">
-                <span style="display:flex;align-items:baseline;gap:6px;">
-                  ${cjBadge}
-                  <span class="ipa" style="color:var(--accent);font-size:11.5px;">${esc(c.gx || '')}</span>
-                </span>
-                <span class="ime-sub">${esc(c.four || '')}${c.lfw ? ' · L' + esc(c.lfw) : ''}</span>
-                ${c.cn ? `<span class="ime-gl">${esc(c.cn)}</span>` : ''}
-                ${c.en ? `<span class="ime-en">${esc(c.en)}</span>` : ''}
-              </span>
-            </button>`;
-        })
-        .join('');
+      grid.innerHTML = q
+        ? `<div style="font-size:12px;color:var(--text-muted);padding:4px 2px;">${esc(t(`找不到符合「${q}」的西夏文候選字。`, `No matching Tangut candidates for "${q}".`))}</div>`
+        : '';
+      return;
     }
 
-    if (pager) {
-      pager.innerHTML = `
-        <span>${esc(t('共 ' + total + ' 候選 · 第 ' + (STATE.imePage + 1) + ' / ' + (maxPage + 1) + ' 頁', total + ' candidates · Page ' + (STATE.imePage + 1) + ' / ' + (maxPage + 1)))}</span>
-        <span style="display:inline-flex;gap:6px;">
-          <button type="button" class="mini-act" ${STATE.imePage <= 0 ? 'disabled' : ''} onclick="window.VyutpattiWeb.imePage(-1)">← [</button>
-          <button type="button" class="mini-act" ${STATE.imePage >= maxPage ? 'disabled' : ''} onclick="window.VyutpattiWeb.imePage(1)">] →</button>
-        </span>`;
-    }
+    grid.innerHTML = slice
+      .map((c, idx) => {
+        const k = keys[idx] || '';
+        const topMeta = c._cjCode
+          ? (c._cjPrefix
+              ? `<span style="color:var(--text-secondary);">${esc(c._cjPrefix)}</span><span style="color:#f87171;">${esc(c._cjRest || '')}</span>`
+              : `<span style="color:var(--accent);">${esc(c._cjCode)}</span>`)
+          : `<span style="color:var(--accent);">${esc(c.gx || c.four || '')}</span>`;
+        const lfwSpan = c.lfw ? `<span style="color:var(--text-muted);margin-left:4px;">#${esc(c.lfw)}</span>` : '';
+        return `
+          <button type="button" class="ime-cand${idx === 0 ? ' is-first' : ''}" onclick="window.VyutpattiWeb.imePick(${idx})">
+            <span class="ime-key">${esc(k)}</span>
+            <span class="ime-glyph txg">${esc(c.ch)}</span>
+            <span class="ime-info">
+              <span class="ime-sub">${topMeta}${lfwSpan}</span>
+              ${c.cn ? `<span class="ime-gl">${esc(c.cn)}</span>` : (c.four ? `<span class="ime-gl">${esc(c.four)}</span>` : '')}
+              ${c.en ? `<span class="ime-en">${esc(c.en)}</span>` : ''}
+            </span>
+          </button>`;
+      })
+      .join('');
   }
 
   function imePick(idxOnPage) {
-    const perPage = 10;
+    const perPage = 5;
     const item = STATE.imeCandidates[STATE.imePage * perPage + idxOnPage];
     if (!item) return;
     const buf = document.getElementById('ime-buffer');
@@ -4391,27 +4460,17 @@
       const end = buf.selectionEnd != null ? buf.selectionEnd : buf.value.length;
       buf.value = buf.value.slice(0, start) + item.ch + buf.value.slice(end);
       buf.selectionStart = buf.selectionEnd = start + item.ch.length;
+      imeSyncMeta();
     }
     const qEl = document.getElementById('ime-query');
-    if (qEl && (STATE.imeMode === 'cangjie' || /^\d+$/.test(qEl.value.trim()))) {
+    if (qEl) {
       qEl.value = '';
       runImeSearch();
+      qEl.focus();
     }
   }
 
   function handleImeKeydown(e) {
-    if (e.key === '[' || (e.key === '-' && STATE.imeMode === 'cangjie')) {
-      e.preventDefault();
-      STATE.imePage = Math.max(0, STATE.imePage - 1);
-      renderImeCandidates();
-      return;
-    }
-    if (e.key === ']' || (e.key === '=' && STATE.imeMode === 'cangjie')) {
-      e.preventDefault();
-      STATE.imePage += 1;
-      renderImeCandidates();
-      return;
-    }
     const q = (e.target.value || '').trim();
     if (e.key === 'Escape' && q) {
       e.preventDefault();
@@ -4419,127 +4478,43 @@
       runImeSearch();
       return;
     }
-    if (STATE.imeMode === 'cangjie') {
-      if ((e.key === ' ' || e.key === 'Enter') && q && STATE.imeCandidates.length > 0) {
-        e.preventDefault();
-        imePick(0);
-        return;
-      }
-      if (/^[1-9]$/.test(e.key) && STATE.imeCandidates.length > 0) {
-        const idx = Number(e.key) - 1;
-        if (idx < STATE.imeCandidates.length) {
-          e.preventDefault();
-          imePick(idx);
-        }
-        return;
-      }
+    if (!STATE.imeCandidates.length) return;
+    if (e.key === '[' || e.key === '-' || e.key === 'PageUp') {
+      e.preventDefault();
+      STATE.imePage = Math.max(0, STATE.imePage - 1);
+      renderImeCandidates();
+      return;
     }
-    if (STATE.imeMode === 'four' || (STATE.imeMode === 'auto' && /^\d{1,6}$/.test(q))) {
-      const idx = ['a', 'b', 'c', 'd', 'e'].indexOf(e.key.toLowerCase());
-      if (idx >= 0) {
-        e.preventDefault();
-        imePick(idx);
-      }
+    if (e.key === ']' || e.key === '=' || e.key === 'PageDown') {
+      e.preventDefault();
+      STATE.imePage += 1;
+      renderImeCandidates();
+      return;
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      imePick(0);
+      return;
+    }
+    const isNum = STATE.imeMode === 'four_corner' || STATE.imeMode === 'xhzd_no';
+    const keys = isNum ? ['a', 'b', 'c', 'd', 'e'] : ['1', '2', '3', '4', '5'];
+    const idx = keys.indexOf(e.key.toLowerCase());
+    if (idx >= 0) {
+      e.preventDefault();
+      imePick(idx);
     }
   }
 
-  /* -------------------- 3. Tangut Font Converter V1.5 -------------------- */
-  let convReady = false;
+  /* -------------------- 3. Tangut Font Converter V1.5.1 (Delegated to docs/tangut-converter.js) -------------------- */
   async function initConverter(presetText) {
-    const statusEl = document.getElementById('conv-status');
-    const inEl = document.getElementById('conv-input');
-    if (presetText !== undefined && inEl) inEl.value = presetText;
-
-    if (!convReady) {
-      if (statusEl) statusEl.textContent = t('正在載入 V1.5 跨編碼對照表…', 'Loading V1.5 cross-encoding tables…');
-      await loadFontMaps();
-      convReady = true;
-      if (statusEl) {
-        statusEl.textContent = t(
-          '就緒：支援景永時 (JYS/XXZT)、台灣 tangut、台灣新明細黑 (XMXH)、李範文 L08 與 Unicode 無損互轉',
-          'Ready: Lossless conversion across JYS (XXZT), TW tangut, XMXH PUA, Li Fanwen L08 & Unicode Tangut'
-        );
-      }
+    if (window.VyutpattiConv && typeof window.VyutpattiConv.init === 'function') {
+      await window.VyutpattiConv.init(presetText);
     }
-    runConvert();
-  }
-
-  function convertToUnicode(text, src, fm) {
-    let converted = 0;
-    if (src === 'unicode') return { text, converted: 0 };
-    if (src === 'l08') {
-      const out = text.replace(/(?:L08[-:]?|L)?(\d{4})/gi, (m, num) => {
-        const key1 = 'L08-' + num;
-        const hit = fm.lidToUni[key1] || fm.lidToUni[num];
-        if (hit) {
-          converted++;
-          return hit;
-        }
-        return m;
-      });
-      return { text: out, converted };
-    }
-    const table =
-      src === 'jys' ? fm.jysToUni : src === 'tw' ? fm.twTangutToUni : src === 'xmxh' ? fm.twXmxhToUni : null;
-    if (!table) return { text, converted: 0 };
-    let out = '';
-    for (const ch of Array.from(text)) {
-      if (table[ch]) {
-        out += table[ch];
-        converted++;
-      } else {
-        out += ch;
-      }
-    }
-    return { text: out, converted };
-  }
-
-  function convertFromUnicode(text, dst, fm) {
-    let converted = 0;
-    if (dst === 'unicode') return { text, converted: 0 };
-    const table =
-      dst === 'jys'
-        ? fm.uniToJys
-        : dst === 'tw'
-          ? fm.uniToTwTangut
-          : dst === 'xmxh'
-            ? fm.uniToTwXmxh
-            : dst === 'l08'
-              ? fm.uniToLid
-              : null;
-    if (!table) return { text, converted: 0 };
-    let out = '';
-    for (const ch of Array.from(text)) {
-      if (table[ch]) {
-        out += dst === 'l08' ? table[ch] + ' ' : table[ch];
-        converted++;
-      } else {
-        out += ch;
-      }
-    }
-    return { text: dst === 'l08' ? out.trim() : out, converted };
   }
 
   function runConvert() {
-    if (!convReady) return;
-    const inEl = document.getElementById('conv-input');
-    const outEl = document.getElementById('conv-output');
-    const srcEl = document.getElementById('conv-src');
-    const dstEl = document.getElementById('conv-dst');
-    const statEl = document.getElementById('conv-count');
-    if (!inEl || !outEl || !srcEl || !dstEl) return;
-
-    const fm = STATE.cache.fontMaps;
-    const src = srcEl.value;
-    const dst = dstEl.value;
-    const raw = inEl.value;
-
-    const step1 = convertToUnicode(raw, src, fm);
-    const step2 = convertFromUnicode(step1.text, dst, fm);
-    outEl.value = step2.text;
-    const cnt = Math.max(step1.converted, step2.converted);
-    if (statEl) {
-      statEl.textContent = t(`已轉換 ${cnt} 字`, `${cnt} characters converted`);
+    if (window.VyutpattiConv && typeof window.VyutpattiConv.render === 'function') {
+      window.VyutpattiConv.render();
     }
   }
 
@@ -6230,15 +6205,43 @@
       }
     },
     runMiniIme: runMiniIme,
+    setMiniImeMode: function (mode) {
+      STATE.miniImeMode = normalizeImeMode(mode);
+      const qEl = document.getElementById('lex-mini-ime-q');
+      if (qEl) qEl.value = '';
+      void runMiniIme();
+      if (qEl) qEl.focus();
+    },
+    miniImePage: function (delta) {
+      STATE.miniImePage += delta;
+      renderMiniImeCandidates();
+    },
     miniImePick: miniImePick,
     miniImeKeydown: function (e) {
-      const q = (e.target.value || '').trim();
-      if (/^\d{1,6}$/.test(q)) {
-        const idx = ['a', 'b', 'c', 'd', 'e'].indexOf(e.key.toLowerCase());
-        if (idx >= 0) {
-          e.preventDefault();
-          miniImePick(idx);
-        }
+      if (!STATE.miniImeCands.length) return;
+      if (e.key === '[' || e.key === '-') {
+        e.preventDefault();
+        STATE.miniImePage = Math.max(0, STATE.miniImePage - 1);
+        renderMiniImeCandidates();
+        return;
+      }
+      if (e.key === ']' || e.key === '=') {
+        e.preventDefault();
+        STATE.miniImePage += 1;
+        renderMiniImeCandidates();
+        return;
+      }
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        miniImePick(0);
+        return;
+      }
+      const isNum = STATE.miniImeMode === 'four_corner' || STATE.miniImeMode === 'xhzd_no';
+      const keys = isNum ? ['a', 'b', 'c', 'd', 'e'] : ['1', '2', '3', '4', '5'];
+      const idx = keys.indexOf(e.key.toLowerCase());
+      if (idx >= 0) {
+        e.preventDefault();
+        miniImePick(idx);
       }
     },
     appendLex: function (ch) {
@@ -6370,6 +6373,27 @@
       renderImeCandidates();
     },
     imeKeydown: handleImeKeydown,
+    imeSyncMeta: imeSyncMeta,
+    imeSetFontSize: function (val) {
+      const n = Math.min(56, Math.max(20, Number(val) || 32));
+      const buf = document.getElementById('ime-buffer');
+      const lbl = document.getElementById('ime-font-val');
+      if (buf) buf.style.fontSize = n + 'px';
+      if (lbl) lbl.textContent = String(n);
+    },
+    imeToggleKb: function () {
+      STATE.imeShowKb = !STATE.imeShowKb;
+      updateImeModeUI();
+      renderCangjieKeyboard();
+    },
+    imeBackspace: function () {
+      const buf = document.getElementById('ime-buffer');
+      if (!buf || !buf.value) return;
+      const arr = Array.from(buf.value);
+      arr.pop();
+      buf.value = arr.join('');
+      imeSyncMeta();
+    },
     imeCopy: function (btn) {
       const buf = document.getElementById('ime-buffer');
       if (buf && buf.value) copyText(buf.value, btn);
@@ -6378,71 +6402,37 @@
       const buf = document.getElementById('ime-buffer');
       showView('lexicon', { q: buf ? buf.value.trim() : '' });
     },
+    imeToCorpus: function () {
+      const buf = document.getElementById('ime-buffer');
+      showView('corpus', { q: buf ? buf.value.trim() : '', tab: 'tinbreaker' });
+    },
     imeToConverter: function () {
       const buf = document.getElementById('ime-buffer');
-      const srcEl = document.getElementById('conv-src');
-      const dstEl = document.getElementById('conv-dst');
-      if (srcEl) srcEl.value = 'unicode';
-      if (dstEl) dstEl.value = 'jys';
       showView('converter', { text: buf ? buf.value : '' });
     },
     imeClear: function () {
       const buf = document.getElementById('ime-buffer');
       if (buf) buf.value = '';
+      imeSyncMeta();
     },
     runConvert: runConvert,
     swapConvert: function () {
-      const srcEl = document.getElementById('conv-src');
-      const dstEl = document.getElementById('conv-dst');
-      const inEl = document.getElementById('conv-input');
-      const outEl = document.getElementById('conv-output');
-      if (!srcEl || !dstEl) return;
-      const tmp = srcEl.value;
-      srcEl.value = dstEl.value;
-      dstEl.value = tmp;
-      if (inEl && outEl && outEl.value) inEl.value = outEl.value;
-      runConvert();
+      if (window.VyutpattiConv) window.VyutpattiConv.swap();
     },
     convSample: function () {
-      const srcEl = document.getElementById('conv-src');
-      const dstEl = document.getElementById('conv-dst');
-      const inEl = document.getElementById('conv-input');
-      if (srcEl) srcEl.value = 'l08';
-      if (dstEl) dstEl.value = 'unicode';
-      if (inEl) inEl.value = 'L08-0001 L08-0002 L08-0003';
-      runConvert();
+      if (window.VyutpattiConv) window.VyutpattiConv.loadSample();
     },
     convCopy: function (btn) {
-      const outEl = document.getElementById('conv-output');
-      if (outEl && outEl.value) copyText(outEl.value, btn);
+      if (window.VyutpattiConv) window.VyutpattiConv.copyOutput(btn);
     },
     convImportTxt: function (inputEl) {
-      const file = inputEl && inputEl.files && inputEl.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function () {
-        const inEl = document.getElementById('conv-input');
-        if (inEl) {
-          inEl.value = String(reader.result || '');
-          runConvert();
-        }
-        inputEl.value = '';
-      };
-      reader.readAsText(file, 'utf-8');
+      if (window.VyutpattiConv) window.VyutpattiConv.onFileInput(inputEl);
     },
     convDownloadTxt: function () {
-      const outEl = document.getElementById('conv-output');
-      if (!outEl || !outEl.value) return;
-      const blob = new Blob([outEl.value], { type: 'text/plain;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'vyutpatti-tangut-converted.txt';
-      a.click();
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      if (window.VyutpattiConv) window.VyutpattiConv.downloadTxt();
     },
     convToLexicon: function () {
-      const outEl = document.getElementById('conv-output');
-      showView('lexicon', { q: outEl ? outEl.value.trim() : '' });
+      if (window.VyutpattiConv) window.VyutpattiConv.toLexicon();
     },
     setCorpusTab: function (tab) {
       STATE.corpusTab = tab;
@@ -6782,14 +6772,14 @@
         renderImeCandidates();
         renderCangjieKeyboard();
       }
-      if (STATE.view === 'converter' && convReady) runConvert();
+      if (STATE.view === 'converter' && window.VyutpattiConv) window.VyutpattiConv.render();
       if (STATE.view === 'corpus' && (corpusReady || suijinReady)) renderCorpus();
       if (STATE.view === 'catalog' && catalogReady) {
         renderCatalogPills();
         runCatalogSearch(true);
       }
-      if (STATE.view === 'syntax' && window.VyutpattiUd && typeof window.VyutpattiUd.onLangChanged === 'function') {
-        window.VyutpattiUd.onLangChanged();
+      if (STATE.view === 'syntax' && window.VyutpattiUd && typeof window.VyutpattiUd.render === 'function') {
+        window.VyutpattiUd.render();
       }
     },
   };

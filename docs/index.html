@@ -74,7 +74,7 @@
         "applicationCategory": "EducationalApplication",
         "applicationSubCategory": "Digital Humanities, Computational Philology, Corpus Linguistics",
         "operatingSystem": "Web, macOS, Windows, Linux",
-        "softwareVersion": "1.54.0",
+        "softwareVersion": "1.55.0",
         "license": "https://opensource.org/licenses/MIT",
         "isAccessibleForFree": true,
         "inLanguage": ["en", "zh-Hant", "zh-Hans"],
@@ -98,7 +98,7 @@
   }
   </script>
 
-  <link rel="stylesheet" href="./styles.css?v=20261231a" />
+  <link rel="stylesheet" href="./styles.css?v=20261231b" />
 </head>
 <body>
   <div class="bg-stage" aria-hidden="true">
@@ -387,12 +387,12 @@
                   <svg class="card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
                 </div>
                 <p class="portal-tool-desc">
-                  <span class="zh-only">無損互轉景永時（XXZT）、台灣 tangut、新明細黑與標準 Unicode。</span>
-                  <span class="en-only">Lossless JYS, TW tangut, XMXH, L08 ↔ Unicode conversion in browser.</span>
+                  <span class="zh-only">無損互轉景永時（XXZT）、台灣 tangut、新明細黑、L08 與標準 Unicode，支援瀏覽器端整份 Word (.docx) 保留排版轉檔。</span>
+                  <span class="en-only">Lossless JYS, TW tangut, XMXH, L08 ↔ Unicode conversion &amp; layout-preserving Word (.docx) export in browser.</span>
                 </p>
                 <div class="portal-tool-meta">
                   <span style="color:var(--status-verified-fg);">● <span class="zh-only">點開即用</span><span class="en-only">Live Web</span></span>
-                  <span>V1.5 · 0 Token</span>
+                  <span>V1.5.1 · .docx · 0 Token</span>
                 </div>
               </div>
             </button>
@@ -986,6 +986,10 @@ npm start
           <div class="lex-mode-row">
             <div class="lex-assist-group" role="tablist" aria-label="Lookup Assistants">
               <span class="lex-assist-label"><span class="zh-only">查字輔助：</span><span class="en-only">Assist:</span></span>
+              <button type="button" id="lmode-general-assist" class="lex-assist-chip is-active" onclick="window.VyutpattiWeb.setLexMode('general')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span class="zh-only">字音詞義</span><span class="en-only">Reading &amp; Gloss</span>
+              </button>
               <button type="button" id="lmode-draw" class="lex-assist-chip" onclick="window.VyutpattiWeb.setLexMode('draw')">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/></svg>
                 <span class="zh-only">手寫查字</span><span class="en-only">Handwriting</span>
@@ -1017,13 +1021,24 @@ npm start
             </div>
           </div>
 
-          <!-- Optional Collapsible Inline Tangut IME Bar -->
+          <!-- Optional Collapsible Inline Tangut IME Bar (5 Modes) -->
           <div id="lex-inline-ime" class="inline-ime-drawer" style="display:none;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:11.5px;color:var(--text-muted);">
-              <span><span class="zh-only">內嵌西夏輸入法：輸入四角號碼（按 a–e 上屏）、夏漢序號、擬音或漢字義，點擊候選字直接填入查詢框</span><span class="en-only">Inline Tangut IME: Type Four-Corner (a–e to commit), LFW ID, phonetic or meaning to insert into search box</span></span>
-              <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleInlineIme()">✕</button>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <div class="lang-seg" role="tablist" aria-label="Inline IME Mode">
+                <button type="button" id="mime-four_corner" class="is-active" onclick="window.VyutpattiWeb.setMiniImeMode('four_corner')"><span class="zh-only">四角號碼</span><span class="en-only">4-Corner</span></button>
+                <button type="button" id="mime-xhzd_no" onclick="window.VyutpattiWeb.setMiniImeMode('xhzd_no')"><span class="zh-only">夏漢序號</span><span class="en-only">LFW ID</span></button>
+                <button type="button" id="mime-phonetic" onclick="window.VyutpattiWeb.setMiniImeMode('phonetic')"><span class="zh-only">擬音</span><span class="en-only">Reading</span></button>
+                <button type="button" id="mime-chinese" onclick="window.VyutpattiWeb.setMiniImeMode('chinese')"><span class="zh-only">中英詞義</span><span class="en-only">Gloss</span></button>
+                <button type="button" id="mime-cangjie" onclick="window.VyutpattiWeb.setMiniImeMode('cangjie')"><span class="zh-only">西夏倉頡</span><span class="en-only">Cangjie</span></button>
+              </div>
+              <div style="display:inline-flex;align-items:center;gap:6px;">
+                <span id="lex-mini-ime-pager" style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">0/0</span>
+                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.miniImePage(-1)">‹</button>
+                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.miniImePage(1)">›</button>
+                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.toggleInlineIme()">✕</button>
+              </div>
             </div>
-            <input id="lex-mini-ime-q" class="glass-input" style="width:100%;padding:7px 11px;font-size:13px;margin-bottom:8px;" type="text" placeholder="四角號碼 (如 101000) / LFW (0001) / 擬音 (nga) / 釋義 (佛)…" data-ph-zh="四角號碼 (如 101000) / LFW (0001) / 擬音 (nga) / 釋義 (佛)…" data-ph-en="Four-Corner (e.g. 101000) / LFW (0001) / Reading (nga) / Gloss (Buddha)…" oninput="window.VyutpattiWeb.runMiniIme()" onkeydown="window.VyutpattiWeb.miniImeKeydown(event)" />
+            <input id="lex-mini-ime-q" class="glass-input" style="width:100%;padding:7px 11px;font-size:13px;margin-bottom:8px;" type="text" placeholder="輸入四角號碼（1–6位，如 122161），按 a–e 選字，[ / ] 翻頁…" data-ph-zh="輸入四角號碼（1–6位，如 122161），按 a–e 選字，[ / ] 翻頁…" data-ph-en="Type Four-Corner (1–6 digits), a–e to commit, [ / ] to page…" oninput="window.VyutpattiWeb.runMiniIme()" onkeydown="window.VyutpattiWeb.miniImeKeydown(event)" />
             <div id="lex-mini-ime-cands" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
           </div>
 
@@ -1111,103 +1126,108 @@ npm start
       </section>
 
       <!-- ===================================================================
-           VIEW 2: LIVE ONLINE TANGUT IME
+           VIEW 2: LIVE ONLINE TANGUT IME (1:1 Desktop TangutImeView Layout)
            =================================================================== -->
       <section id="view-ime" style="display:none;" aria-label="Online Unicode Tangut Input Method">
-        <div class="ws-head">
-          <div class="ws-head-left">
-            <div>
-              <h2 class="ws-title"><span class="zh-only">西夏文在線輸入法</span><span class="en-only">Online Unicode Tangut IME</span></h2>
-              <p class="ws-sub"><span class="zh-only">四角號碼（數字模式按 a–e 上屏）· 夏漢序號 · GX/GHC 擬音 · 中英釋義 · 西夏倉頡（1–0 選字）</span><span class="en-only">Four-Corner (a–e in numeric mode) · Xia-Han IDs · GX/GHC · CN/EN · Tangut Cangjie (1–0 to pick)</span></p>
+        <div class="ime-shell">
+          <!-- Header -->
+          <div class="ime-header">
+            <div class="lex-title-row">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="color:var(--accent);flex-shrink:0;"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
+              <h2><span class="zh-only">西夏文在線輸入法（Unicode · 四角號碼／夏漢序號／擬音／中英詞義／西夏倉頡）</span><span class="en-only">Online Unicode Tangut IME (Four-Corner / XHZD ID / GHC / CN-EN / Tangut Cangjie)</span></h2>
+              <span class="lex-fts-badge"><span class="zh-only">7,058 字與部件 · 11,792 倉頡碼 · 0 Token</span><span class="en-only">7,058 glyphs &amp; parts · 11,792 Cangjie · 0-token</span></span>
+            </div>
+            <p class="ws-sub" style="margin:4px 0 0;">
+              <span class="zh-only">整合河崎啓剛西夏倉頡碼表（Hulenkius/rime_tangutcjkk &amp; mkpoli/tangut-input，含 26 鍵動態字根盤、容錯續碼與 768 部件直輸）、tangut_xhzd 六碼四角與李範文序號、龔煌城擬音與中英文詞義反查。</span>
+              <span class="en-only">Integrates KAWASAKI Keigo Tangut Cangjie (Hulenkius/rime_tangutcjkk &amp; mkpoli/tangut-input with live dead-key keyboard, 1-edit fuzzy fallback &amp; 768 components), 6-digit Four-Corner, LFW IDs, GHC readings, and CN/EN gloss search.</span>
+            </p>
+          </div>
+
+          <!-- Main Interactive IME Bar (ON TOP, exact Desktop layout) -->
+          <div class="ime-bar-card">
+            <div class="ime-top-row">
+              <div class="lang-seg" role="tablist" aria-label="IME Mode">
+                <button type="button" id="imemode-four_corner" class="is-active" onclick="window.VyutpattiWeb.setImeMode('four_corner')"><span class="zh-only">四角號碼</span><span class="en-only">Four-Corner</span></button>
+                <button type="button" id="imemode-xhzd_no" onclick="window.VyutpattiWeb.setImeMode('xhzd_no')"><span class="zh-only">夏漢序號</span><span class="en-only">LFW ID</span></button>
+                <button type="button" id="imemode-phonetic" onclick="window.VyutpattiWeb.setImeMode('phonetic')"><span class="zh-only">擬音</span><span class="en-only">Phonetic</span></button>
+                <button type="button" id="imemode-chinese" onclick="window.VyutpattiWeb.setImeMode('chinese')"><span class="zh-only">中英詞義</span><span class="en-only">CN/EN Gloss</span></button>
+                <button type="button" id="imemode-cangjie" onclick="window.VyutpattiWeb.setImeMode('cangjie')"><span class="zh-only">西夏倉頡</span><span class="en-only">Cangjie</span></button>
+              </div>
+
+              <div class="ime-input-wrap">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);flex-shrink:0;"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M7 16h10"/></svg>
+                <input id="ime-query" type="text" placeholder="輸入四角號碼（1–6位，如 122161），按 a–e 選字，[ / ] 翻頁…" data-ph-zh="輸入四角號碼（1–6位，如 122161），按 a–e 選字，[ / ] 翻頁…" data-ph-en="Type Four-Corner (1–6 digits, e.g. 122161), a–e to pick, [ / ] to page…" oninput="window.VyutpattiWeb.runIme()" onkeydown="window.VyutpattiWeb.imeKeydown(event)" />
+                <button type="button" id="ime-kb-toggle" class="mini-act" style="display:none;flex-shrink:0;" onclick="window.VyutpattiWeb.imeToggleKb()"><span class="zh-only">隱字根盤</span><span class="en-only">Hide Keys</span></button>
+              </div>
+
+              <div class="ime-inline-pager">
+                <button type="button" id="ime-prev-btn" class="mini-act" disabled onclick="window.VyutpattiWeb.imePage(-1)" title="上一頁（[ 或 -）">‹</button>
+                <span id="ime-page-indicator" style="font-family:var(--font-mono);font-size:11.5px;min-width:48px;text-align:center;color:var(--text-muted);">0/0</span>
+                <button type="button" id="ime-next-btn" class="mini-act" disabled onclick="window.VyutpattiWeb.imePage(1)" title="下一頁（] 或 =）">›</button>
+              </div>
+            </div>
+
+            <div id="ime-cj-notice" class="cj-notice" style="display:none;"></div>
+            <div id="ime-candidates" class="ime-cands-5"></div>
+            <div id="ime-status" class="ws-status" style="margin:0;font-size:11.5px;"></div>
+            <div id="ime-cj-keyboard" class="cj-keyboard" style="display:none;"></div>
+          </div>
+
+          <!-- Composition Editor + Live Tangut N4694 Render Preview -->
+          <div class="ime-editor-card">
+            <div class="ime-editor-head">
+              <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;">
+                <strong style="color:var(--text-primary);"><span class="zh-only">組字編輯區（Tangut N4694）</span><span class="en-only">Composition Area (Tangut N4694)</span></strong>
+                <span id="ime-char-count" style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);">0 字</span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                <label class="ime-slider-lbl">
+                  <span><span class="zh-only">字號</span><span class="en-only">Size</span></span>
+                  <input id="ime-font-slider" type="range" min="20" max="56" value="32" oninput="window.VyutpattiWeb.imeSetFontSize(this.value)" />
+                  <span id="ime-font-val" style="font-family:var(--font-mono);width:24px;text-align:right;">32</span>
+                </label>
+                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.imeBackspace()">⌫ <span class="zh-only">退格</span><span class="en-only">Back</span></button>
+                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.imeClear()"><span class="zh-only">清空</span><span class="en-only">Clear</span></button>
+                <button type="button" class="btn-glass primary" style="padding:5px 12px;font-size:12px;" onclick="window.VyutpattiWeb.imeCopy(this)"><span class="zh-only">複製西夏文</span><span class="en-only">Copy Tangut</span></button>
+              </div>
+            </div>
+
+            <textarea id="ime-buffer" class="glass-textarea txg" rows="4" style="font-size:32px;min-height:150px;line-height:1.55;" placeholder="使用上方西夏倉頡／四角號碼／夏漢序號／擬音／中英詞義輸入西夏文，或直接於此編輯、貼上…" data-ph-zh="使用上方西夏倉頡／四角號碼／夏漢序號／擬音／中英詞義輸入西夏文，或直接於此編輯、貼上…" data-ph-en="Compose Tangut using Cangjie, Four-Corner, LFW ID, Phonetic, or Gloss above, or paste directly here…" oninput="window.VyutpattiWeb.imeSyncMeta()"></textarea>
+
+            <div class="ime-handoff-row">
+              <span style="font-size:11.5px;color:var(--text-muted);"><span class="zh-only">輸入完成後可直接送往各語文學模組：</span><span class="en-only">Send composed Tangut to philological modules:</span></span>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button type="button" class="mini-act" style="color:#7dd3fc;padding:5px 11px;" onclick="window.VyutpattiWeb.imeToLexicon()"><span class="zh-only">送往辭書查詢</span><span class="en-only">Send to Lexicon</span></button>
+                <button type="button" class="mini-act" style="color:var(--accent);padding:5px 11px;" onclick="window.VyutpattiWeb.imeToCorpus()"><span class="zh-only">送往語料庫檢索</span><span class="en-only">Search in Corpus</span></button>
+                <button type="button" class="mini-act" style="color:#a5b4fc;padding:5px 11px;" onclick="window.VyutpattiWeb.imeToConverter()"><span class="zh-only">送往字體轉換器</span><span class="en-only">Send to Converter</span></button>
+              </div>
             </div>
           </div>
-          <div class="lang-seg" role="tablist" aria-label="IME Mode">
-            <button type="button" id="imemode-auto" class="is-active" onclick="window.VyutpattiWeb.setImeMode('auto')"><span class="zh-only">綜合自動</span><span class="en-only">Auto</span></button>
-            <button type="button" id="imemode-four" onclick="window.VyutpattiWeb.setImeMode('four')"><span class="zh-only">四角／序號</span><span class="en-only">4-Corner / LFW</span></button>
-            <button type="button" id="imemode-gloss" onclick="window.VyutpattiWeb.setImeMode('gloss')"><span class="zh-only">擬音／中英</span><span class="en-only">Reading / CN-EN</span></button>
-            <button type="button" id="imemode-cangjie" onclick="window.VyutpattiWeb.setImeMode('cangjie')"><span class="zh-only">西夏倉頡</span><span class="en-only">Cangjie</span></button>
-          </div>
-        </div>
 
-        <div class="glass-box" style="margin-bottom:16px;">
-          <textarea id="ime-buffer" class="glass-textarea txg" style="min-height:92px;font-size:24px;" placeholder="已輸入的 Unicode 西夏文將顯示在此處… / Composed Unicode Tangut text appears here…"></textarea>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
-            <button type="button" class="btn-glass primary" onclick="window.VyutpattiWeb.imeCopy(this)"><span class="zh-only">複製西夏文</span><span class="en-only">Copy Text</span></button>
-            <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.imeToLexicon()"><span class="zh-only">送至辭書查詢 →</span><span class="en-only">Look Up in Lexicon →</span></button>
-            <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.imeToConverter()"><span class="zh-only">送至字體轉換 →</span><span class="en-only">Send to Converter →</span></button>
-            <button type="button" class="btn-glass" onclick="window.VyutpattiWeb.imeClear()"><span class="zh-only">清空</span><span class="en-only">Clear</span></button>
-          </div>
+          <!-- Collapsible Four-Corner Reference Cheatsheet -->
+          <details class="ime-cheatsheet">
+            <summary><span class="zh-only">四角號碼取碼口訣速查表（橫一垂二三點捺，叉四插五方框六，七角八八九是小，點下有橫變零頭）</span><span class="en-only">Four-Corner Encoding Cheatsheet (0–9 Stroke Mnemonic Table)</span></summary>
+            <div class="ime-cheatsheet-grid">
+              <div class="ime-cs-cell"><div class="ime-cs-top"><b>0</b><span>頭</span></div><div class="ime-cs-desc">獨立一點與一橫相結合（亠）</div></div>
+              <div class="ime-cs-cell"><div class="ime-cs-top"><b>1</b><span>橫</span></div><div class="ime-cs-desc">橫、挑、右鉤（一、乚）</div></div>
+              <div class="ime-cs-cell"><div class="ime-cs-top"><b>2</b><span>垂</span></div><div class="ime-cs-desc">豎、撇、左鉤（丨、丿、亅）</div></div>
+              <div class="ime-cs-cell"><div class="ime-cs-top"><b>3</b><span>點</span></div><div class="ime-cs-desc">點、捺（丶、㇏）</div></div>
+              <div class="ime-cs-cell"><div class="ime-cs-top"><b>4</b><span>叉</span></div><div class="ime-cs-desc">兩筆相交（十、乂）</div></div>
+              <div class="ime-cs-cell"><div class="ime-cs-top"><b>5</b><span>插</span></div><div class="ime-cs-desc">一筆貫穿兩筆或以上（キ、扌）</div></div>
+              <div class="ime-cs-cell"><div class="ime-cs-top"><b>6</b><span>方</span></div><div class="ime-cs-desc">四邊封閉方框（口）</div></div>
+              <div class="ime-cs-cell"><div class="ime-cs-top"><b>7</b><span>角</span></div><div class="ime-cs-desc">橫與豎/撇相接之角（┐、厂、乛）</div></div>
+              <div class="ime-cs-cell"><div class="ime-cs-top"><b>8</b><span>八</span></div><div class="ime-cs-desc">八字形與其變形（八、人、入）</div></div>
+              <div class="ime-cs-cell"><div class="ime-cs-top"><b>9</b><span>小</span></div><div class="ime-cs-desc">小字形與其變形（小、忄、⺌）</div></div>
+            </div>
+          </details>
         </div>
-
-        <div class="search-bar">
-          <input id="ime-query" class="glass-input" type="text" placeholder="輸入四角號碼（按 a–e 上屏）、夏漢序號、擬音、中英文義或倉頡碼（按 1–0 選字）…" data-ph-zh="輸入四角號碼（按 a–e 上屏）、夏漢序號、擬音、中英文義或倉頡碼（按 1–0 選字）…" data-ph-en="Type Four-Corner (a–e to commit), LFW ID, reading, CN/EN gloss, or Cangjie (1–0 to pick)…" oninput="window.VyutpattiWeb.runIme()" onkeydown="window.VyutpattiWeb.imeKeydown(event)" />
-        </div>
-        <div id="ime-status" class="ws-status"></div>
-        <div id="ime-cj-notice" class="cj-notice" style="display:none;"></div>
-        <div id="ime-candidates" class="ime-grid"></div>
-        <div id="ime-pager" class="ime-pager"></div>
-        <div id="ime-cj-keyboard" class="cj-keyboard" style="display:none;"></div>
       </section>
 
       <!-- ===================================================================
-           VIEW 3: LIVE TANGUT FONT CONVERTER V1.5
+           VIEW 3: LIVE TANGUT FONT CONVERTER V1.5.1 (1:1 Desktop + Browser .docx)
            =================================================================== -->
-      <section id="view-converter" style="display:none;" aria-label="Tangut Font Converter V1.5">
-        <div class="ws-head">
-          <div class="ws-head-left">
-            <div>
-              <h2 class="ws-title"><span class="zh-only">西夏語字體轉換器（V1.5 引擎）</span><span class="en-only">Tangut Font Converter (V1.5)</span></h2>
-              <p class="ws-sub">Jing Yongshi (JYS/XXZT) · Taiwan tangut · XMXH PUA · Li Fanwen L08 ↔ Unicode</p>
-            </div>
-          </div>
-          <button type="button" class="mini-act" onclick="window.VyutpattiWeb.convSample()"><span class="zh-only">載入範例 (L08 → Unicode)</span><span class="en-only">Load Sample</span></button>
-        </div>
-
-        <div class="conv-bar">
-          <select id="conv-src" class="glass-select" onchange="window.VyutpattiWeb.runConvert()">
-            <option value="jys" data-opt-zh="景永時 JYS (XXZT)" data-opt-en="Jing Yongshi JYS (XXZT)">景永時 JYS (XXZT)</option>
-            <option value="tw" data-opt-zh="台灣 tangut" data-opt-en="Taiwan tangut">台灣 tangut</option>
-            <option value="xmxh" data-opt-zh="台灣新明細黑 XMXH (PUA)" data-opt-en="Taiwan XMXH (PUA)">台灣新明細黑 XMXH (PUA)</option>
-            <option value="l08" data-opt-zh="李範文夏漢編號 L08-xxxx" data-opt-en="Li Fanwen ID L08-xxxx">李範文夏漢編號 L08-xxxx</option>
-            <option value="unicode" data-opt-zh="標準 Unicode (U+17000–U+18D7F)" data-opt-en="Standard Unicode (U+17000–U+18D7F)">標準 Unicode (U+17000–U+18D7F)</option>
-          </select>
-          <button type="button" class="mini-act" onclick="window.VyutpattiWeb.swapConvert()">⇄ <span class="zh-only">對調</span><span class="en-only">Swap</span></button>
-          <select id="conv-dst" class="glass-select" onchange="window.VyutpattiWeb.runConvert()">
-            <option value="unicode" selected data-opt-zh="標準 Unicode (U+17000–U+18D7F)" data-opt-en="Standard Unicode (U+17000–U+18D7F)">標準 Unicode (U+17000–U+18D7F)</option>
-            <option value="jys" data-opt-zh="景永時 JYS (XXZT)" data-opt-en="Jing Yongshi JYS (XXZT)">景永時 JYS (XXZT)</option>
-            <option value="tw" data-opt-zh="台灣 tangut" data-opt-en="Taiwan tangut">台灣 tangut</option>
-            <option value="xmxh" data-opt-zh="台灣新明細黑 XMXH (PUA)" data-opt-en="Taiwan XMXH (PUA)">台灣新明細黑 XMXH (PUA)</option>
-            <option value="l08" data-opt-zh="李範文夏漢編號 L08-xxxx" data-opt-en="Li Fanwen ID L08-xxxx">李範文夏漢編號 L08-xxxx</option>
-          </select>
-          <span id="conv-count" class="micro-badge"></span>
-        </div>
-
-        <div id="conv-status" class="ws-status"></div>
-
-        <div class="two-col">
-          <div class="glass-box">
-            <div class="section-label" style="min-height:26px;align-items:center;">
-              <h3><span class="zh-only">來源文字</span><span class="en-only">Source Text</span></h3>
-              <span style="display:inline-flex;gap:6px;align-items:center;">
-                <input id="conv-file-input" type="file" accept=".txt,text/plain" style="display:none;" onchange="window.VyutpattiWeb.convImportTxt(this)" />
-                <button type="button" class="mini-act" onclick="document.getElementById('conv-file-input').click()"><span class="zh-only">匯入 .txt</span><span class="en-only">Import .txt</span></button>
-                <button type="button" class="mini-act" onclick="document.getElementById('conv-input').value='';window.VyutpattiWeb.runConvert();"><span class="zh-only">清空</span><span class="en-only">Clear</span></button>
-              </span>
-            </div>
-            <textarea id="conv-input" class="glass-textarea txg" placeholder="在此貼上欲轉換的西夏文編碼文字或 L08-0001 編號…" data-ph-zh="在此貼上欲轉換的西夏文編碼文字或 L08-0001 編號…" data-ph-en="Paste legacy-encoded Tangut text or L08-0001 IDs here…" oninput="window.VyutpattiWeb.runConvert()"></textarea>
-          </div>
-          <div class="glass-box">
-            <div class="section-label" style="min-height:26px;align-items:center;">
-              <h3><span class="zh-only">轉換結果</span><span class="en-only">Converted Output</span></h3>
-              <span style="display:inline-flex;gap:6px;">
-                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.convCopy(this)"><span class="zh-only">複製</span><span class="en-only">Copy</span></button>
-                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.convDownloadTxt()"><span class="zh-only">下載 .txt</span><span class="en-only">Save .txt</span></button>
-                <button type="button" class="mini-act" onclick="window.VyutpattiWeb.convToLexicon()"><span class="zh-only">送至查詞 →</span><span class="en-only">Lexicon →</span></button>
-              </span>
-            </div>
-            <textarea id="conv-output" class="glass-textarea txg" readonly placeholder="轉換結果將即時顯示於此…" data-ph-zh="轉換結果將即時顯示於此…" data-ph-en="Converted output appears here immediately…"></textarea>
-          </div>
-        </div>
+      <section id="view-converter" style="display:none;" aria-label="Tangut Font Converter V1.5.1">
+        <div id="conv-workspace"></div>
       </section>
 
       <!-- ===================================================================
@@ -1342,8 +1362,8 @@ npm start
             </summary>
             <div class="corpus-collapse-body">
               <p style="margin:0 0 8px;">
-                <span class="zh-only"><strong><code>Vyutpatti-Tangut-4B v2.0</code></strong>（<a href="https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr-v2" target="_blank" rel="noopener"><code>rlvr-v2</code></a>／<a href="https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v2" target="_blank" rel="noopener"><code>sft-v2</code></a>）已獨立開源於 <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener">LeonieGUO/vyutpatti-tangut</a> 與 <a href="https://huggingface.co/collections/XiajieGuo/vyutpatti-tangut-philology-suite-6b2f81106960db7e8e54f00f" target="_blank" rel="noopener">Hugging Face 合集</a>：擴充 <strong>6,176 個原生 Unicode 西夏字 Token</strong>，統一融合 V4 萊比錫語素邊界（<code>-</code>／<code>=</code>／<code>~</code>）、現代漢語譯文、829 條動詞庫與 1,791 條佛學詞庫（19,356 條 SFT + 6 驗證器 GRPO），<code>Tangut-Bench</code> 達 <strong>43.73%</strong>、V4 合規率 <strong>97.50%</strong>、舊版標籤與偽文言皆 <strong>0.0%</strong>、1 對 1 對齊率最高達 <strong>96.67%</strong>。</span>
-                <span class="en-only"><strong><code>Vyutpatti-Tangut-4B v2.0</code></strong> (<a href="https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-rlvr-v2" target="_blank" rel="noopener"><code>rlvr-v2</code></a> / <a href="https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v2" target="_blank" rel="noopener"><code>sft-v2</code></a>) is open-sourced at <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener">LeonieGUO/vyutpatti-tangut</a> and <a href="https://huggingface.co/collections/XiajieGuo/vyutpatti-tangut-philology-suite-6b2f81106960db7e8e54f00f" target="_blank" rel="noopener">Hugging Face</a>: +6,176 native Tangut tokens trained on 19,356 unified open-safe examples + 6-verifier V4 GRPO (V4 <code>-</code>/<code>=</code>/<code>~</code> boundaries, Modern-Chinese syntax, 829 Verbinator verbs &amp; 1,791 Buddhist terms), achieving <strong>43.73%</strong> <code>Tangut-Bench</code>, <strong>97.50%</strong> V4 compliance, <strong>0.0%</strong> legacy/archaic prose, and up to <strong>96.67%</strong> 1:1 alignment.</span>
+                <span class="zh-only"><strong><code>Vyutpatti-Tangut-4B v3.1</code></strong>（<a href="https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v3.1" target="_blank" rel="noopener"><code>4b-sft-v3.1</code></a>）已獨立開源於 <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener">LeonieGUO/vyutpatti-tangut</a> 與 <a href="https://huggingface.co/collections/XiajieGuo/vyutpatti-tangut-philology-suite-6b2f81106960db7e8e54f00f" target="_blank" rel="noopener">Hugging Face 合集</a>：擴充 <strong>6,176 個原生 Unicode 西夏字 Token</strong>，融合現代漢語句法譯文、834 條動詞庫、1,901 條佛學詞彙庫與 780 句佛典 Few-Shot RAG 檢索卡片；於小型自動評測中：40 題幻覺防禦探針達 <strong>98.25%</strong>（0% 偽造碼位）、80 句佛典翻譯 <strong>58.25%</strong>（零樣本 54.22%）、佛教詞彙留出 <strong>61.80%</strong>、動詞形態留出 <strong>60.62%</strong>。</span>
+                <span class="en-only"><strong><code>Vyutpatti-Tangut-4B v3.1</code></strong> (<a href="https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v3.1" target="_blank" rel="noopener"><code>4b-sft-v3.1</code></a>) is open-sourced at <a href="https://github.com/LeonieGUO/vyutpatti-tangut" target="_blank" rel="noopener">LeonieGUO/vyutpatti-tangut</a> and <a href="https://huggingface.co/collections/XiajieGuo/vyutpatti-tangut-philology-suite-6b2f81106960db7e8e54f00f" target="_blank" rel="noopener">Hugging Face</a>: +6,176 native Tangut tokens paired with 834 Verbinator verbs, 1,901 Buddhist terms &amp; 780-sentence Buddhist Few-Shot RAG grounding, scoring <strong>98.25%</strong> on 40 hallucination probes (0% fake codepoints), <strong>58.25%</strong> on 80 Buddhist sentences (54.22% zero-shot), <strong>61.80%</strong> on held-out Buddhist Lexicon, and <strong>60.62%</strong> on Verb Morphology in small automatic evaluations.</span>
               </p>
               <p style="margin:0 0 10px;color:var(--status-warn-fg);">
                 <span class="zh-only"><strong>工作流展示說明：</strong>《碎金》《類林》《俄藏15》之古籍豎排與萊比錫標注皆為機器自動識別與生成初稿，僅作工作流展示；《居庸關》177 條則為人工審定語料。</span>
@@ -1476,6 +1496,7 @@ npm start
           <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.setCatalogQuery('Nishida 194')">Nishida 194</button>
           <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.setCatalogQuery('EAP140/1/1')">EAP140/1/1</button>
           <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.setCatalogQuery('文海宝韵')">文海寶韻</button>
+          <button type="button" class="quick-chip" onclick="window.VyutpattiWeb.setCatalogQuery('妙法蓮華經')">妙法蓮華經</button>
           <button type="button" class="quick-chip txg" onclick="window.VyutpattiWeb.setCatalogQuery('𗢳𘎪𘙲𗥼𗱔𗖰𗚩')">𗢳𘎪𘙲𗥼𗱔𗖰𗚩</button>
         </div>
 
@@ -1711,42 +1732,10 @@ npm start
       </section>
 
       <!-- ===================================================================
-           VIEW 8: LIVE UD SYNTAX & DEPENDENCY TREE WORKBENCH (5 OPEN TREEBANKS)
+           VIEW 8: LIVE UD SYNTAX & DEPENDENCY TREE WORKBENCH (1:1 Desktop 4-Tab)
            =================================================================== -->
       <section id="view-syntax" style="display:none;" aria-label="Universal Dependencies Syntax Workbench">
-        <div class="ws-head">
-          <div class="ws-head-left">
-            <div>
-              <h2 class="ws-title"><span class="zh-only">UD 句法與依存樹工作台</span><span class="en-only">UD Syntax &amp; Dependency Trees</span></h2>
-              <p class="ws-sub"><span class="zh-only">Universal Dependencies 五語開源樹庫（西夏語 UD_Tangut-MiCA 503 句・古漢語・現代漢語・梵語・巴利語）· Grew-match 句法檢索 · 互動式 SVG 依存樹</span><span class="en-only">Five open-source Universal Dependencies treebanks (Tangut UD_Tangut-MiCA 503, Classical Chinese, Modern Chinese, Sanskrit, Pāli) · Grew-match structural queries · Interactive SVG trees</span></p>
-            </div>
-          </div>
-          <a class="mini-act" href="https://universaldependencies.org/" target="_blank" rel="noopener" style="text-decoration:none;">Universal Dependencies ↗</a>
-        </div>
-
-        <div id="ud-tb-tabs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
-        <div id="ud-subcorpus-bar" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
-
-        <div class="glass-box" style="margin-bottom:12px;">
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-            <input id="ud-grew-input" class="glass-input" style="flex:2 1 320px;font-family:ui-monospace,monospace;font-size:12.5px;" type="text" placeholder="Grew-match 句法模式，例如 pattern { H [upos=VERB]; D [upos=NOUN]; H -[obj]-> D }" data-ph-zh="Grew-match 句法模式，例如 pattern { H [upos=VERB]; D [upos=NOUN]; H -[obj]-> D }" data-ph-en="Grew-match pattern, e.g. pattern { H [upos=VERB]; D [upos=NOUN]; H -[obj]-> D }" onkeydown="if(event.key==='Enter')window.VyutpattiUd.runFromInputs()" />
-            <input id="ud-text-filter" class="glass-input txg" style="flex:1 1 180px;" type="search" placeholder="關鍵詞／句號／譯文過濾…" data-ph-zh="關鍵詞／句號／譯文過濾…" data-ph-en="Filter by text, ID, or translation…" oninput="window.VyutpattiUd.runFromInputs()" />
-            <button type="button" class="btn-glass primary" onclick="window.VyutpattiUd.runFromInputs()"><span class="zh-only">檢索句法</span><span class="en-only">Search</span></button>
-          </div>
-          <div id="ud-presets" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
-          <div id="ud-stats" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
-        </div>
-
-        <div id="ud-status" class="ws-status" style="margin-bottom:10px;"></div>
-
-        <div class="glass-box" id="ud-tree-wrap" style="margin-bottom:14px;"></div>
-
-        <div class="glass-box">
-          <div class="section-label" style="margin-bottom:8px;">
-            <h3><span class="zh-only">命中例句列表</span><span class="en-only">Matched Sentences</span></h3>
-          </div>
-          <div id="ud-sent-list" style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;"></div>
-        </div>
+        <div id="ud-workbench-root"></div>
       </section>
     </main>
 
@@ -1827,8 +1816,9 @@ npm start
   <script src="./vyutpatti-citation.js?v=20261229a"></script>
   <script src="./mkpoli-tools.js?v=20261223a"></script>
   <script src="./study-time.js?v=20261223a"></script>
-  <script src="./ud-syntax.js?v=20261231a"></script>
-  <script src="./app.js?v=20261231a"></script>
+  <script src="./tangut-converter.js?v=20261231b"></script>
+  <script src="./ud-syntax.js?v=20261231b"></script>
+  <script src="./app.js?v=20261231b"></script>
   <script>
     function setLang(lang) {
       document.documentElement.setAttribute('data-lang', lang);
@@ -1933,7 +1923,7 @@ npm start
         { g: 'tools', zh: '西夏文手寫查字', en: 'Tangut Handwriting Lookup', sub: 'Draw', kw: 'draw handwriting 手寫 畫字', run: function () { window.VyutpattiWeb.show('lexicon'); window.VyutpattiWeb.setLexMode('draw'); } },
         { g: 'tools', zh: '存世西夏文獻檢索（11 大目錄）', en: 'Extant Tangut Manuscripts (11 Catalogs)', sub: '28,045', kw: 'catalog manuscripts 目錄 文獻 黑水城 babelstone grinstead tripitaka', run: function () { window.VyutpattiWeb.show('catalog'); } },
         { g: 'tools', zh: '西夏文在線輸入法', en: 'Online Tangut IME', sub: 'Four-Corner', kw: 'ime input 輸入法 四角號碼 夏漢', run: function () { window.VyutpattiWeb.show('ime'); } },
-        { g: 'tools', zh: '西夏語字體轉換器 V1.5', en: 'Tangut Font Converter V1.5', sub: 'JYS ↔ Uni', kw: 'converter font 轉碼 轉換 字體 景永時', run: function () { window.VyutpattiWeb.show('converter'); } },
+        { g: 'tools', zh: '西夏語字體轉換器 V1.5.1', en: 'Tangut Font Converter V1.5.1', sub: '.docx · JYS ↔ Uni', kw: 'converter font docx word 轉碼 轉換 字體 景永時', run: function () { window.VyutpattiWeb.show('converter'); } },
         { g: 'prefs', zh: '切換閱讀主題（曜石 / 象牙 / 羊皮）', en: 'Cycle Theme (Obsidian / Ivory / Sepia)', sub: 'Theme', kw: 'theme dark light obsidian ivory sepia 主題 深色 淺色 曜石 象牙 羊皮', run: function () { cycleTheme(); } },
         { g: 'prefs', zh: '切換專注精讀模式', en: 'Toggle Focus Reading Mode', sub: '⌘.', kw: 'focus zen 專注 全屏 沉浸', run: function () { window.VyutpattiCmd.toggleFocus(); } },
         { g: 'prefs', zh: '切換介面語言（中文 / EN）', en: 'Toggle Language (中文 / EN)', sub: 'Lang', kw: 'lang language english chinese 語言 中文 英文', run: function () { var cur = document.documentElement.getAttribute('data-lang') || 'zh'; setLang(cur === 'zh' ? 'en' : 'zh'); } }
