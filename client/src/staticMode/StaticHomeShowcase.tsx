@@ -30,7 +30,7 @@ const RELATED_RESOURCES = [
   { zh: 'UD_Tangut-MiCA（西夏語依存樹庫）', en: 'UD_Tangut-MiCA Treebank', host: 'universaldependencies.org', url: 'https://universaldependencies.org/' },
   { zh: 'Tangut-Dhvani（開源西夏語發音合成）', en: 'Tangut-Dhvani Speech Synth', host: 'tangut-dhvani', url: 'https://leonieguo.github.io/tangut-dhvani/' },
   { zh: 'Vyutpatti-Tangut-4B v3.1（開源大模型）', en: 'Vyutpatti-Tangut-4B v3.1 LLM', host: 'github.com', url: 'https://github.com/LeonieGUO/vyutpatti-tangut' },
-  { zh: 'Vyutpatti-Tangut-OCR v5.1（古籍 OCR）', en: 'Vyutpatti-Tangut-OCR v5.1', host: 'github.com', url: 'https://github.com/LeonieGUO/vyutpatti-tangut-ocr' },
+  { zh: 'Vyutpatti-Tangut-OCR v5.1', en: 'Vyutpatti-Tangut-OCR v5.1', host: 'github.com', url: 'https://github.com/LeonieGUO/vyutpatti-tangut-ocr' },
   { zh: 'TangutTranslator（tangut.info 英釋）', en: 'TangutTranslator (English Glosses)', host: 'github.com', url: 'https://github.com/tupa/tangut' },
   { zh: 'VoxFigura（本機選配神經聲道引擎）', en: 'VoxFigura (Local Neural Vocal Bridge)', host: 'github.com', url: 'https://github.com/Nephelium/VoxFigura' },
 ];
