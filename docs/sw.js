@@ -1,5 +1,5 @@
 /* Vyutpatti Online Workbench — Offline Cache Service Worker */
-const SHELL_CACHE = 'vyutpatti-shell-v8';
+const SHELL_CACHE = 'vyutpatti-shell-v9';
 const DATA_CACHE = 'vyutpatti-webdata-v2';
 const MAX_DATA_ENTRIES = 320;
 
@@ -86,12 +86,16 @@ self.addEventListener('fetch', (event) => {
       const networkPromise = fetch(req)
         .then((fresh) => {
           if (fresh && fresh.ok) {
-            cache.put(req, fresh.clone());
+            void cache.put(req, fresh.clone());
           }
           return fresh;
         })
-        .catch(() => hit);
-      return hit || networkPromise;
+        .catch(() => hit || new Response('Offline', { status: 503, statusText: 'Service Unavailable' }));
+      if (hit) {
+        event.waitUntil(networkPromise);
+        return hit;
+      }
+      return networkPromise;
     }),
   );
 });

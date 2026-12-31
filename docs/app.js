@@ -1768,7 +1768,7 @@
       .map((k) => {
         const cm = BUD_CAT_META[k];
         const act = BUD_STATE.cat === k;
-        return `<button type="button" class="mini-act ${act ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setBudCat('${k}')">${esc(t(cm.zh, cm.en))} (${meta.categories[k]})</button>`;
+        return `<button type="button" class="mini-act ${act ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setBudCat('${escJsAttr(k)}')">${esc(t(cm.zh, cm.en))} (${meta.categories[k]})</button>`;
       })
       .join('');
     const budAdvCount = (BUD_STATE.cat !== 'all' ? 1 : 0) + (BUD_STATE.len !== 'all' ? 1 : 0);
@@ -5279,7 +5279,7 @@
     for (const s of CAT_SOURCES) {
       const cnt = s.id === 'all' ? cat.items.length : (cat.srcCounts[s.id] || 0);
       if (s.id !== 'all' && cnt === 0) continue;
-      html += `<button type="button" class="cat-pill ${STATE.catalogSource === s.id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setCatalogSource('${s.id}')">${esc(t(s.zh, s.en))} (${cnt.toLocaleString()})</button>`;
+      html += `<button type="button" class="cat-pill ${STATE.catalogSource === s.id ? 'is-active' : ''}" onclick="window.VyutpattiWeb.setCatalogSource('${escJsAttr(s.id)}')">${esc(t(s.zh, s.en))} (${cnt.toLocaleString()})</button>`;
     }
     box.innerHTML = html;
 

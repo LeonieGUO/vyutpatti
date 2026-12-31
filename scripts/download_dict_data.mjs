@@ -13,6 +13,7 @@
  *   npm run download-dicts
  *   npm run download-dicts -- --force
  */
+import crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -20,9 +21,9 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
 
-const RAW_BASE_URL =
-  process.env.VYUTPATTI_DICT_RELEASE_URL ||
+const OFFICIAL_BASE_URL =
   'https://github.com/LeonieGUO/vyutpatti/releases/download/dict-data-v1';
+const RAW_BASE_URL = process.env.VYUTPATTI_DICT_RELEASE_URL || OFFICIAL_BASE_URL;
 const MIRROR_PREFIX = (process.env.VYUTPATTI_GITHUB_MIRROR || '').trim().replace(/\/+$/, '');
 const DEFAULT_BASE_URL = MIRROR_PREFIX ? `${MIRROR_PREFIX}/${RAW_BASE_URL}` : RAW_BASE_URL;
 
@@ -31,6 +32,11 @@ const ASSETS = [
     id: 'text_db',
     assetName: 'tangut_dict_text.sqlite.gz',
     targetFile: 'tangut_dict_text.sqlite',
+    sha256:
+      (process.env.VYUTPATTI_DICT_SHA256 || '').trim().toLowerCase() ||
+      (RAW_BASE_URL === OFFICIAL_BASE_URL
+        ? 'bd200f05642826ce33289c7ac6ce3f30a53e42238a5a026c8f94da7dcf340f72'
+        : ''),
     gzipped: true,
     required: true,
     label: 'Structured Tangut lexicon text index, radicals & automated pre-gloss drafts (~38 MB gz)',
@@ -74,6 +80,7 @@ async function downloadAsset(asset) {
   const total = Number(res.headers.get('content-length') || 0);
   let received = 0;
   let lastPrint = 0;
+  const hasher = crypto.createHash('sha256');
   const reader = res.body.getReader();
   const stream = new Readable({
     async read() {
@@ -83,7 +90,9 @@ async function downloadAsset(asset) {
           this.push(null);
           return;
         }
-        received += value.byteLength;
+        const buf = Buffer.from(value);
+        hasher.update(buf);
+        received += buf.byteLength;
         const now = Date.now();
         if (now - lastPrint > 250 || (total > 0 && received >= total)) {
           lastPrint = now;
@@ -91,7 +100,7 @@ async function downloadAsset(asset) {
           const pct = total > 0 ? `${Math.round((received / total) * 100)}%` : `${mb} MB`;
           process.stdout.write(`\r  Progress: ${mb} MB${total > 0 ? ` / ${(total / (1024 * 1024)).toFixed(1)} MB (${pct})` : ''}   `);
         }
-        this.push(Buffer.from(value));
+        this.push(buf);
       } catch (err) {
         this.destroy(err instanceof Error ? err : new Error(String(err)));
       }
@@ -104,6 +113,12 @@ async function downloadAsset(asset) {
       await pipeline(stream, createGunzip(), out);
     } else {
       await pipeline(stream, out);
+    }
+    const actualSha256 = hasher.digest('hex').toLowerCase();
+    if (asset.sha256 && actualSha256 !== asset.sha256) {
+      throw new Error(
+        `SHA-256 mismatch for ${asset.assetName} (expected ${asset.sha256}, got ${actualSha256}).`,
+      );
     }
     fs.renameSync(tmpPath, finalPath);
     const finalMb = (fs.statSync(finalPath).size / (1024 * 1024)).toFixed(1);

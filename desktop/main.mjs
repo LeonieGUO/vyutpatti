@@ -10,6 +10,7 @@ const __dirname = path.dirname(__filename);
 
 let serverProc = null;
 let mainWindow = null;
+let creatingWindowPromise = null;
 
 function findFreePort() {
   return new Promise((resolve, reject) => {
@@ -56,7 +57,7 @@ async function startEmbeddedServer() {
   fs.mkdirSync(dataDir, { recursive: true });
 
   // Run embedded Express server inside Electron's Node runtime (`ELECTRON_RUN_AS_NODE=1`)
-  serverProc = spawn(process.execPath, [serverEntry], {
+  const child = spawn(process.execPath, [serverEntry], {
     cwd: path.join(appRoot, 'server'),
     env: {
       ...process.env,
@@ -67,61 +68,101 @@ async function startEmbeddedServer() {
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  serverProc = child;
 
-  serverProc.stderr?.on('data', (chunk) => {
+  child.stderr?.on('data', (chunk) => {
     process.stderr.write(`[vyutpatti-server] ${chunk}`);
   });
+  child.once('exit', () => {
+    if (serverProc === child) {
+      serverProc = null;
+    }
+  });
 
-  await waitForHealth(port);
+  try {
+    await waitForHealth(port);
+  } catch (err) {
+    stopEmbeddedServer();
+    throw err;
+  }
   return port;
 }
 
 function stopEmbeddedServer() {
-  if (serverProc && !serverProc.killed) {
+  const child = serverProc;
+  serverProc = null;
+  if (child && !child.killed && child.exitCode === null) {
     try {
-      serverProc.kill('SIGTERM');
+      child.kill('SIGTERM');
+      const forceKill = setTimeout(() => {
+        if (!child.killed && child.exitCode === null) {
+          try {
+            child.kill('SIGKILL');
+          } catch {
+            // ignore
+          }
+        }
+      }, 3000);
+      forceKill.unref();
     } catch {
       // ignore
     }
-    serverProc = null;
   }
 }
 
 async function createMainWindow() {
-  const port = await startEmbeddedServer();
-  mainWindow = new BrowserWindow({
-    width: 1420,
-    height: 920,
-    minWidth: 1024,
-    minHeight: 680,
-    title: 'Vyutpatti — Digital Philology Workbench',
-    backgroundColor: '#090a0d',
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.mjs'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
-  });
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+    return;
+  }
+  if (creatingWindowPromise) {
+    return creatingWindowPromise;
+  }
+  creatingWindowPromise = (async () => {
+    stopEmbeddedServer();
+    const port = await startEmbeddedServer();
+    mainWindow = new BrowserWindow({
+      width: 1420,
+      height: 920,
+      minWidth: 1024,
+      minHeight: 680,
+      title: 'Vyutpatti — Digital Philology Workbench',
+      backgroundColor: '#090a0d',
+      webPreferences: {
+        preload: path.join(__dirname, 'preload.mjs'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    });
 
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//i.test(url)) {
-      void shell.openExternal(url);
-    }
-    return { action: 'deny' };
-  });
+    mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+      if (/^https?:\/\//i.test(url)) {
+        void shell.openExternal(url);
+      }
+      return { action: 'deny' };
+    });
 
-  await mainWindow.loadURL(`http://127.0.0.1:${port}/`);
-  mainWindow.on('closed', () => {
-    mainWindow = null;
+    await mainWindow.loadURL(`http://127.0.0.1:${port}/`);
+    mainWindow.on('closed', () => {
+      mainWindow = null;
+    });
+  })().finally(() => {
+    creatingWindowPromise = null;
+  });
+  return creatingWindowPromise;
+}
+
+function launchMainWindow(quitOnError = false) {
+  createMainWindow().catch((err) => {
+    dialog.showErrorBox('Vyutpatti Startup Error', err instanceof Error ? err.message : String(err));
+    if (quitOnError) app.quit();
   });
 }
 
 app.whenReady().then(() => {
-  createMainWindow().catch((err) => {
-    dialog.showErrorBox('Vyutpatti Startup Error', err instanceof Error ? err.message : String(err));
-    app.quit();
-  });
+  launchMainWindow(true);
 });
 
 app.on('window-all-closed', () => {
@@ -137,6 +178,6 @@ app.on('before-quit', () => {
 
 app.on('activate', () => {
   if (BrowserWindow.getAllWindows().length === 0) {
-    void createMainWindow();
+    launchMainWindow(false);
   }
 });

@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import http from 'node:http';
+import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express from 'express';
+import {
+  clearSessionCookie,
+  createSessionToken,
+  isRequestAuthenticated,
+  resolveClientIpForRateLimit,
+} from '../dist/auth.js';
 import {
   createCorsOptionsDelegate,
   createCsrfOriginGuardMiddleware,
@@ -295,4 +304,74 @@ test('createLoginRateLimiter throttles repeated failed login attempts and resets
   limiter.recordFailure(ip, t0 + 62_000);
   limiter.reset(ip);
   assert.equal(limiter.check(ip, t0 + 62_100).allowed, true);
+});
+
+test('auth cookie parsing survives malformed percent-encoding, clearSessionCookie honors HTTPS, and Cloud Run rate-limit IP resists XFF spoofing', () => {
+  const prevPwd = process.env.VYUTPATTI_ACCESS_PASSWORD;
+  process.env.VYUTPATTI_ACCESS_PASSWORD = 'test-secret-passphrase';
+  try {
+    // Malformed percent-encoded cookie must NOT throw URIError
+    const malformedReq = {
+      headers: { cookie: 'bad=%E0%A4%A; vyutpatti_session=broken%ZZtoken' },
+    };
+    assert.equal(isRequestAuthenticated(malformedReq), false);
+
+    // Valid token still authenticates even alongside a malformed sibling cookie
+    const validToken = createSessionToken();
+    const mixedReq = {
+      headers: { cookie: `bad=%E0%A4%A; vyutpatti_session=${encodeURIComponent(validToken)}` },
+    };
+    assert.equal(isRequestAuthenticated(mixedReq), true);
+
+    // clearSessionCookie attaches Secure on HTTPS requests
+    let setCookieHeader = '';
+    const mockRes = {
+      setHeader(name, value) {
+        if (String(name).toLowerCase() === 'set-cookie') setCookieHeader = String(value);
+      },
+    };
+    clearSessionCookie(mockRes, { secure: false, headers: { 'x-forwarded-proto': 'https' } });
+    assert.match(setCookieHeader, /Max-Age=0/);
+    assert.match(setCookieHeader, /;\s*Secure\b/);
+
+    clearSessionCookie(mockRes, { secure: false, headers: {} });
+    assert.doesNotMatch(setCookieHeader, /;\s*Secure\b/);
+  } finally {
+    if (prevPwd === undefined) delete process.env.VYUTPATTI_ACCESS_PASSWORD;
+    else process.env.VYUTPATTI_ACCESS_PASSWORD = prevPwd;
+  }
+
+  // Cloud Run: rightmost proxy-appended IP is used so attacker cannot spoof leftmost XFF
+  assert.equal(
+    resolveClientIpForRateLimit(
+      { headers: { 'x-forwarded-for': '1.2.3.4, 203.0.113.55' }, socket: { remoteAddress: '10.0.0.1' } },
+      true,
+    ),
+    '203.0.113.55',
+  );
+  // Local/LAN: X-Forwarded-For is completely ignored
+  assert.equal(
+    resolveClientIpForRateLimit(
+      { headers: { 'x-forwarded-for': '1.2.3.4' }, socket: { remoteAddress: '192.168.1.9' } },
+      false,
+    ),
+    '192.168.1.9',
+  );
+});
+
+test('deployment, downloader integrity, and service worker invariants hold', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const deploySh = fs.readFileSync(path.join(repoRoot, 'deploy_cloud_run.sh'), 'utf8');
+  assert.match(deploySh, /--max-instances\s+1\b/);
+
+  const shardsScript = fs.readFileSync(path.join(repoRoot, 'scripts', 'download_webdata_shards.mjs'), 'utf8');
+  assert.match(shardsScript, /createHash\('sha256'\)/);
+  assert.match(shardsScript, /assertSafeTarArchive/);
+
+  const dictScript = fs.readFileSync(path.join(repoRoot, 'scripts', 'download_dict_data.mjs'), 'utf8');
+  assert.match(dictScript, /createHash\('sha256'\)/);
+
+  const swJs = fs.readFileSync(path.join(repoRoot, 'docs', 'sw.js'), 'utf8');
+  assert.match(swJs, /event\.waitUntil\(networkPromise\)/);
+  assert.match(swJs, /new Response\('Offline'/);
 });

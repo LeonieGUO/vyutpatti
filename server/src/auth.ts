@@ -40,7 +40,13 @@ function parseCookies(req: Request): Record<string, string> {
     if (idx === -1) continue;
     const k = part.slice(0, idx).trim();
     const v = part.slice(idx + 1).trim();
-    if (k) out[k] = decodeURIComponent(v);
+    if (k) {
+      try {
+        out[k] = decodeURIComponent(v);
+      } catch {
+        out[k] = v;
+      }
+    }
   }
   return out;
 }
@@ -88,8 +94,36 @@ export function setSessionCookie(req: Request, res: Response, token: string): vo
   res.setHeader('Set-Cookie', parts.join('; '));
 }
 
-export function clearSessionCookie(res: Response): void {
-  res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+export function clearSessionCookie(res: Response, req?: Request): void {
+  const isHttps = Boolean(req && (req.secure || req.headers['x-forwarded-proto'] === 'https'));
+  const parts = [`${COOKIE_NAME}=`, 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=0'];
+  if (isHttps) parts.push('Secure');
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+/**
+ * Resolves the client IP key for login rate limiting.
+ * On Cloud Run (behind Google Front End), GFE appends the real client IP to the
+ * end of X-Forwarded-For; taking the rightmost entry prevents spoofed leftmost
+ * headers from bypassing per-IP brute-force throttling.
+ */
+export function resolveClientIpForRateLimit(
+  req: Pick<Request, 'headers' | 'socket'>,
+  isCloudRun: boolean,
+): string {
+  if (!isCloudRun) {
+    return String(req.socket?.remoteAddress || 'local');
+  }
+  const raw = req.headers?.['x-forwarded-for'];
+  const headerVal = Array.isArray(raw) ? raw.join(',') : String(raw || '');
+  const parts = headerVal
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  if (parts.length > 0) {
+    return parts[parts.length - 1];
+  }
+  return String(req.socket?.remoteAddress || 'cloud');
 }
 
 export function authGuardMiddleware(req: Request, res: Response, next: NextFunction): void {
