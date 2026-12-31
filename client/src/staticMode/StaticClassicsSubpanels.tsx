@@ -1,5 +1,7 @@
+import { classifyExampleProvenance } from '../../../shared/provenanceAndCitation';
 import { TangutSpeakButton } from '../components/TangutSpeakButton';
 import { useI18n } from '../i18n';
+import { StaticCafaRubbingViewer, type JuyongguanParallelUnit } from './StaticJuyongguanParallel';
 
 export interface StaticAncientBookEntry {
   key: string;
@@ -26,6 +28,7 @@ export interface JuyongguanJson {
     ftEn?: string;
     p?: Array<[string, string, string]>;
   }>;
+  parallel?: JuyongguanParallelUnit[];
 }
 
 export interface TinbreakerJson {
@@ -40,6 +43,7 @@ export interface TinbreakerJson {
     t: Array<[string, string, string]>;
     ft?: string;
     st?: string;
+    p?: Array<[string, string, string]>;
   }>;
 }
 
@@ -89,6 +93,7 @@ export function StaticJuyongguanList({
         <div className="font-semibold text-sm">{lang === 'en' ? doc.titleEn || doc.title : doc.title}</div>
         {doc.citation && <div style={{ color: 'var(--text-muted)' }}>{doc.citation}</div>}
       </div>
+      <StaticCafaRubbingViewer />
       {items.slice(0, limit).map((item) => (
         <div key={item.n} className="rounded-xl p-3.5 border space-y-2" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}>
           <div className="flex items-center justify-between gap-2">
@@ -106,6 +111,16 @@ export function StaticJuyongguanList({
             ))}
           </div>
           <div className="text-xs" style={{ color: 'var(--text-primary)' }}>{lang === 'en' ? item.ftEn || item.ft : item.ft}</div>
+          {item.p && item.p.length > 0 && (
+            <div className="pt-1.5 border-t space-y-1 text-xs" style={{ borderColor: 'var(--border-hairline)' }}>
+              {item.p.map(([, label, text], pIdx) => (
+                <div key={pIdx} className="script-safe" style={{ color: 'var(--text-secondary)' }}>
+                  <span className="font-medium mr-1.5" style={{ color: 'var(--text-muted)' }}>{label}:</span>
+                  <span>{text}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       ))}
       {items.length > limit && (
@@ -164,16 +179,54 @@ export function StaticTinbreakerList({
           </button>
         ))}
       </div>
-      {items.slice(0, limit).map((it, idx) => (
-        <div key={`${it.g}-${idx}`} className="rounded-xl p-3.5 border space-y-2" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}>
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[11px]" style={{ color: 'var(--accent)' }}>{it.n}</span>
-            <TangutSpeakButton text={it.ex} compact />
+      {items.slice(0, limit).map((it, idx) => {
+        const prov = classifyExampleProvenance({ status: it.st || 'imported' });
+        return (
+          <div key={`${it.g}-${idx}`} className="rounded-xl p-3.5 border space-y-2" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)' }}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[11px]" style={{ color: 'var(--accent)' }}>{it.n}</span>
+                <span
+                  className="px-1.5 py-0.5 rounded text-[10px]"
+                  style={
+                    prov.tier === 'verified'
+                      ? { backgroundColor: 'rgba(52, 211, 153, 0.14)', color: '#6ee7b7' }
+                      : prov.tier === 'scholar-cited'
+                        ? { backgroundColor: 'rgba(96, 165, 250, 0.14)', color: '#93c5fd' }
+                        : { backgroundColor: 'rgba(245, 158, 11, 0.14)', color: '#fbbf24' }
+                  }
+                >
+                  {lang === 'en' ? prov.labelEn : prov.labelZh}
+                </span>
+              </div>
+              <TangutSpeakButton text={it.ex} compact />
+            </div>
+            <div className="text-base script-safe font-medium">{it.ex}</div>
+            {it.t && it.t.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {it.t.map(([gla, glb, glc], tIdx) => (
+                  <div key={tIdx} className="inline-flex flex-col px-1.5 py-0.5 rounded text-xs" style={{ backgroundColor: 'var(--bg-subtle)' }}>
+                    <span className="script-safe font-medium">{gla}</span>
+                    <span className="font-mono text-[10px]" style={{ color: 'var(--accent)' }}>{glb}</span>
+                    <span className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>{glc}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {it.ft && <div className="text-xs" style={{ color: 'var(--text-primary)' }}>{it.ft}</div>}
+            {it.p && it.p.length > 0 && (
+              <div className="pt-1.5 border-t space-y-1 text-xs" style={{ borderColor: 'var(--border-hairline)' }}>
+                {it.p.map(([, label, text], pIdx) => (
+                  <div key={pIdx} className="script-safe" style={{ color: 'var(--text-secondary)' }}>
+                    <span className="font-medium mr-1.5" style={{ color: 'var(--text-muted)' }}>{label}:</span>
+                    <span>{text}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-          <div className="text-base script-safe font-medium">{it.ex}</div>
-          {it.ft && <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>{it.ft}</div>}
-        </div>
-      ))}
+        );
+      })}
       {items.length > limit && (
         <button type="button" onClick={onShowMore} className="px-4 py-1.5 rounded-lg text-xs border cursor-pointer" style={{ borderColor: 'var(--border-hairline)' }}>
           {t(`載入更多（尚餘 ${items.length - limit} 條）`, `Load more (${items.length - limit} remaining)`)}
