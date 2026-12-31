@@ -25,6 +25,7 @@ const TARGETS = [
   ['shared/tangutSynthCore.ts', 'tangutSynthCore.mjs'],
   ['shared/tangutLexiconCore.ts', 'tangutLexiconCore.mjs'],
   ['shared/provenanceAndCitation.ts', 'provenanceAndCitation.mjs'],
+  ['shared/preglossHash.ts', 'preglossHash.mjs'],
   ['client/src/config/featureTiers.ts', 'featureTiers.mjs'],
   ['client/src/stores/useWorkspaceUiStore.ts', 'useWorkspaceUiStore.mjs'],
   ['client/src/generated/projectStats.ts', 'projectStats.mjs'],
@@ -41,6 +42,7 @@ export { TangutBuddhistEntryCard } from './src/components/TangutBuddhistLexiconP
 export { TangutVerbEntryCard } from './src/components/TangutVerbDictPanel';
 export { ErrorBoundary } from './src/components/ErrorBoundary';
 export { ConfirmDialogView } from './src/components/ConfirmDialog';
+export { StaticOverviewPanel } from './src/staticMode/StaticOverviewPanel';
 `;
 
 async function main() {

@@ -32,7 +32,6 @@ jobs:
       - name: Install, test & build client
         run: |
           npm --prefix client ci
-          npm run check-shared-docs
           npm --prefix client test
           npm --prefix client run build
           test -f client/dist/webdata/tangut_buddhist_lexicon.json
@@ -46,25 +45,21 @@ jobs:
           npm --prefix server ci
           npm --prefix server test
 
-      - name: Validate online web workbench (docs/)
+      - name: Validate static webdata shards & canary pregloss integrity
         run: |
-          node --check docs/app.js
-          node --check docs/sw.js
           node -e '
             const fs = require("fs");
             const required = [
-              "docs/index.html",
-              "docs/styles.css",
-              "docs/app.js",
-              "docs/sw.js",
               "docs/manifest.webmanifest",
-              "docs/tangut-lexicon-core.js",
               "docs/fonts/Tangut_N4694_V17.woff2",
               "docs/fonts/Qomolangma-Betsu.woff2",
+              "docs/wasm/chimera.wasm",
               "docs/webdata/han_index.json",
               "docs/webdata/tangut_radicals.json",
               "docs/webdata/tangut_catalog_2024.json",
               "docs/webdata/juyongguan_corpus.json",
+              "docs/webdata/suijin_ancient_book.json",
+              "docs/webdata/reader_ma_2025.json",
             ];
             for (const f of required) {
               if (!fs.existsSync(f)) {
@@ -111,11 +106,10 @@ jobs:
             console.log("Web workbench checks passed!");
           '
 
-      - name: Run headless browser E2E smoke & perf/CSP audits (docs/, static React & desktop React+Express)
+      - name: Run headless browser E2E smoke & perf/CSP audits (unified static React & desktop React+Express)
         run: |
           npm run build:static
           npm run audit:perf
-          npm run test:e2e
           npm run test:e2e:static
           npm run test:e2e:desktop
 

@@ -8,11 +8,8 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
+      '**/dist-static/**',
       'client/src/generated/**',
-      'docs/tangut-synth.js',
-      'docs/tangut-lexicon-core.js',
-      'docs/mkpoli-tools.js',
-      'docs/study-time.js',
     ],
   },
   js.configs.recommended,
@@ -69,32 +66,6 @@ export default tseslint.config(
       'no-useless-escape': 'off',
       'no-useless-assignment': 'warn',
       'no-regex-spaces': 'warn',
-    },
-  },
-  {
-    files: ['docs/app.js'],
-    languageOptions: {
-      ecmaVersion: 2022,
-      sourceType: 'script',
-      globals: {
-        ...globals.browser,
-      },
-    },
-    rules: {
-      '@typescript-eslint/no-unused-vars': 'off',
-      'no-unused-vars': [
-        'warn',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
-      ],
-      'no-empty': ['error', { allowEmptyCatch: true }],
-      'no-control-regex': 'off',
-      'no-misleading-character-class': 'off',
-      'no-irregular-whitespace': 'off',
-      'no-useless-escape': 'off',
-      'no-useless-assignment': 'warn',
-      'no-regex-spaces': 'warn',
-      'preserve-caught-error': 'off',
-      'prefer-const': 'warn',
     },
   },
 );

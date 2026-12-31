@@ -4,9 +4,14 @@ on:
   push:
     branches: [main]
     paths:
-      - 'docs/**'
+      - 'client/**'
       - 'shared/**'
+      - 'docs/webdata/**'
+      - 'docs/fonts/**'
+      - 'docs/wasm/**'
+      - 'docs/ancient-books/**'
       - 'scripts/download_webdata_shards.mjs'
+      - 'scripts/sync_project_stats.mjs'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -21,7 +26,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Assemble docs/ with Release webdata shards & deploy
+    name: Build unified React static workbench & deploy to GitHub Pages
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -36,16 +41,19 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Hydrate offloaded webdata shards from GitHub Release
-        run: npm run download-webdata
+      - name: Hydrate offloaded webdata shards & build unified static React app
+        run: |
+          npm run download-webdata
+          npm --prefix client ci
+          npm run build:static
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload docs/ artifact
+      - name: Upload client/dist-static artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: docs
+          path: client/dist-static
 
       - name: Deploy to GitHub Pages
         id: deployment
