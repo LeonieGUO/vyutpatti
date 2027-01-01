@@ -41,7 +41,7 @@ export function StaticChineseReversePanel({ onSelectGlyph }: { onSelectGlyph: (q
     return (
       <div className="py-10 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
         <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--accent)' }} />
-        <span>{t('載入 19,849 條西夏複音詞與單字釋義庫中…', 'Loading 19,849 Tangut compounds & glyph glosses…')}</span>
+        <span>{t('載入 19,850 條西夏複音詞與單字釋義庫中…', 'Loading 19,850 Tangut compounds & glyph glosses…')}</span>
       </div>
     );
   }
@@ -54,7 +54,7 @@ export function StaticChineseReversePanel({ onSelectGlyph }: { onSelectGlyph: (q
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('輸入中文或英文詞義反查單字與 19,849 複音詞（如 佛、智慧、口訣、water）…', 'Reverse-search by Chinese or English gloss across glyphs & 19,849 compounds…')}
+            placeholder={t('輸入中文或英文詞義反查單字與 19,850 複音詞（如 佛、智慧、口訣、water）…', 'Reverse-search by Chinese or English gloss across glyphs & 19,850 compounds…')}
             className="w-full rounded-xl pl-9 pr-3 py-2 text-sm border focus:outline-none"
             style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-hairline)', color: 'var(--text-primary)' }}
           />

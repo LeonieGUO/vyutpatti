@@ -44,7 +44,7 @@ export function StaticCommandPalette({
     () => [
       { id: 'overview', zh: '首頁總覽工作台', en: 'Home Portal Overview', hint: 'View', run: () => onOpenTab('overview') },
       { id: 'lex-general', zh: '西夏語字詞檢索 · 綜合辭書', en: 'Tangut Lexicon · General Lookup', hint: 'Lexicon', run: () => onOpenLexMode('general') },
-      { id: 'lex-buddhist', zh: '《西夏語佛教詞彙庫》 (1,936)', en: 'Tangut Buddhist Lexicon (1,936)', hint: 'Lexicon', run: () => onOpenLexMode('buddhist') },
+      { id: 'lex-buddhist', zh: '《西夏語佛教詞彙庫》 (1,937)', en: 'Tangut Buddhist Lexicon (1,937)', hint: 'Lexicon', run: () => onOpenLexMode('buddhist') },
       { id: 'lex-verbs', zh: '西夏語動詞檢索 Verbinator (837)', en: 'Tangut Verbinator (837)', hint: 'Lexicon', run: () => onOpenLexMode('verbs') },
       { id: 'lex-wenhai', zh: '《文海》刻本查字與韻部', en: 'Wenhai Woodblock Lookup', hint: 'Lexicon', run: () => onOpenLexMode('wenhai') },
       { id: 'lex-chains', zh: '《數位文海》反切系聯圖譜', en: 'Wenhai Fanqie Chains', hint: 'Lexicon', run: () => onOpenLexMode('chains') },
@@ -52,7 +52,7 @@ export function StaticCommandPalette({
       { id: 'lex-draw', zh: '手寫查字 v2 (WebWorker)', en: 'Tangut Handwriting Lookup v2', hint: 'Lexicon', run: () => onOpenLexMode('draw') },
       { id: 'lex-radical', zh: '742 方位構件查字', en: '742 Positional Radicals Lookup', hint: 'Lexicon', run: () => onOpenLexMode('radical') },
       { id: 'lex-similar', zh: '形近易混字檢索', en: 'Visually Similar Glyphs', hint: 'Lexicon', run: () => onOpenLexMode('similar') },
-      { id: 'lex-chinese', zh: '漢義反查（含 19,849 複詞）', en: 'Chinese/English Reverse Lookup', hint: 'Lexicon', run: () => onOpenLexMode('chinese') },
+      { id: 'lex-chinese', zh: '漢義反查（含 19,850 複詞）', en: 'Chinese/English Reverse Lookup', hint: 'Lexicon', run: () => onOpenLexMode('chinese') },
       { id: 'classics', zh: '西夏古籍豎排與〈居庸關〉四語對勘', en: 'Vertical Classics & Juyongguan Corpus', hint: 'Corpus', run: () => onOpenTab('classics') },
       { id: 'syntax', zh: 'UD 依存句法與 Grew-match (UD_Tangut-MiCA 503)', en: 'UD Syntax & Grew-match (503 trees)', hint: 'UD', run: () => onOpenTab('syntax') },
       { id: 'catalog', zh: '存世西夏文獻目錄（11 大編目 28,045 條）', en: 'Extant Tangut Catalogs (28,045)', hint: 'Catalog', run: () => onOpenTab('catalog') },
