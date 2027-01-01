@@ -1,3 +1,4 @@
+import { extractDocumentFootnotes } from './footnoteExtractor.js';
 import type { DocumentRecord, ParagraphItem, ParagraphKind } from './types.js';
 
 // Tangut, Tibetan, Devanagari script range checks
@@ -743,73 +744,41 @@ export function optimizeDocumentLayout(doc: DocumentRecord): {
   changedCount: number;
   tablesAligned: number;
   slidesFixed: number;
+  footnotesExtracted: number;
 } {
-  let changedCount = 0;
+  const fnPass = extractDocumentFootnotes(doc);
+  let changedCount = fnPass.cleanedCount;
   let tablesAligned = 0;
   let slidesFixed = 0;
-
-  const isSlideDoc = doc.paragraphs.some((p) => /\bSlide\s*\d+/i.test(p.pageRange || ''));
-
-  const nextParagraphs: ParagraphItem[] = doc.paragraphs.map((p) => {
+  const isSlideDoc = fnPass.paragraphs.some((p) => /\bSlide\s*\d+/i.test(p.pageRange || ''));
+  const nextParagraphs: ParagraphItem[] = fnPass.paragraphs.map((p) => {
     const isSlide = isSlideDoc || /\bSlide\s*\d+/i.test(p.pageRange || '');
     let nextKind = p.kind;
     let nextHeadingLevel = p.headingLevel;
-
-    // Fix misclassified slide headings that are actually numbered linguistic examples, e.g. "(14) 𗖏 ..."
-    if (
-      isSlide &&
-      nextKind === 'heading' &&
-      EXAMPLE_NUM_RE.test((p.source || '').trim())
-    ) {
+    if (isSlide && nextKind === 'heading' && EXAMPLE_NUM_RE.test((p.source || '').trim())) {
       nextKind = 'paragraph';
       nextHeadingLevel = undefined;
       slidesFixed += 1;
     }
-
-    const nextSource =
-      p.source && nextKind !== 'gloss' && nextKind !== 'heading'
-        ? optimizeAcademicLayout(p.source, { isSlide, kind: nextKind })
-        : p.source;
-    const nextTranslation =
-      p.translation && nextKind !== 'gloss' && nextKind !== 'heading'
-        ? optimizeAcademicLayout(p.translation, { isSlide, kind: nextKind })
-        : p.translation;
-
-    const changed =
-      nextKind !== p.kind ||
-      nextSource !== p.source ||
-      nextTranslation !== p.translation;
-
+    const nextSource = p.source && nextKind !== 'gloss' && nextKind !== 'heading'
+      ? optimizeAcademicLayout(p.source, { isSlide, kind: nextKind })
+      : p.source;
+    const nextTranslation = p.translation && nextKind !== 'gloss' && nextKind !== 'heading'
+      ? optimizeAcademicLayout(p.translation, { isSlide, kind: nextKind })
+      : p.translation;
+    const changed = nextKind !== p.kind || nextSource !== p.source || nextTranslation !== p.translation;
     if (changed) {
       changedCount += 1;
-      if (
-        (nextSource && /\|[\s:-]+\|/.test(nextSource)) ||
-        (nextTranslation && /\|[\s:-]+\|/.test(nextTranslation))
-      ) {
-        tablesAligned += 1;
-      }
-      if (isSlide) {
-        slidesFixed += 1;
-      }
+      if ((nextSource && /\|[\s:-]+\|/.test(nextSource)) || (nextTranslation && /\|[\s:-]+\|/.test(nextTranslation))) tablesAligned += 1;
+      if (isSlide) slidesFixed += 1;
     }
-
-    return {
-      ...p,
-      kind: nextKind,
-      headingLevel: nextHeadingLevel,
-      source: nextSource,
-      translation: nextTranslation,
-    };
+    return { ...p, kind: nextKind, headingLevel: nextHeadingLevel, source: nextSource, translation: nextTranslation };
   });
-
   return {
-    document: {
-      ...doc,
-      paragraphs: nextParagraphs,
-      updatedAt: changedCount > 0 ? new Date().toISOString() : doc.updatedAt,
-    },
+    document: { ...doc, paragraphs: nextParagraphs, updatedAt: changedCount > 0 ? new Date().toISOString() : doc.updatedAt },
     changedCount,
     tablesAligned,
     slidesFixed,
+    footnotesExtracted: fnPass.extractedCount,
   };
 }
