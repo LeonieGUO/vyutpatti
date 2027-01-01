@@ -5,6 +5,11 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as zlib from 'node:zlib';
 import { exportBilingualMarkdown } from './bilingualParser.js';
+import {
+  buildFastCloudStorageStats,
+  computeStorageStatsAsync,
+  type StorageStatsResult,
+} from './cloudWarmup.js';
 import { createNishidaSampleDocument, createSampleDocument } from './sampleData.js';
 import {
   DEFAULT_SETTINGS,
@@ -165,6 +170,7 @@ interface DocumentsIndexFile {
 const MAX_CACHED_DOCS = 20;
 const CLOUD_CACHE_TTL_MS = 25_000;
 const STORAGE_STATS_TTL_MS = 60_000;
+const CLOUD_STORAGE_STATS_TTL_MS = 5 * 60_000;
 
 let cacheActiveDir: string | null = null;
 let ensuredDirPath: string | null = null;
@@ -175,19 +181,8 @@ let settingsCache: { value: AppSettings; mtimeMs: number; size: number; cachedAt
 let foldersCache: { value: FolderRecord[]; mtimeMs: number; size: number; cachedAtMs: number } | null = null;
 let tagsCache: { value: TagRecord[]; mtimeMs: number; size: number; cachedAtMs: number } | null = null;
 let standaloneNotesCache: { value: StandaloneNote[]; mtimeMs: number; size: number; cachedAtMs: number } | null = null;
-let storageStatsCache: {
-  value: {
-    dataDir: string;
-    isDefaultLocal: boolean;
-    totalBytes: number;
-    pdfBytes: number;
-    textAndNotesBytes: number;
-    pdfCount: number;
-    completedPdfCount: number;
-    documentCount: number;
-  };
-  cachedAtMs: number;
-} | null = null;
+let storageStatsCache: { value: StorageStatsResult; cachedAtMs: number } | null = null;
+let storageStatsRefreshInFlight = false;
 
 function isCloudEnv(): boolean {
   return Boolean(process.env.K_SERVICE);
@@ -1352,35 +1347,46 @@ export function saveLiteratureReviews(
   return sorted;
 }
 
-export function getStorageStats(): {
-  dataDir: string;
-  isDefaultLocal: boolean;
-  totalBytes: number;
-  pdfBytes: number;
-  textAndNotesBytes: number;
-  pdfCount: number;
-  completedPdfCount: number;
-  documentCount: number;
-} {
+export function refreshStorageStatsAsync(): void {
+  if (storageStatsRefreshInFlight) return;
+  storageStatsRefreshInFlight = true;
+  const activeDir = getDataDir();
+  const docs = listDocuments();
+  void computeStorageStatsAsync(activeDir, DEFAULT_DATA_DIR, getDocsDir(), docs)
+    .then((value) => {
+      if (getDataDir() === activeDir) {
+        storageStatsCache = { value, cachedAtMs: Date.now() };
+      }
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      storageStatsRefreshInFlight = false;
+    });
+}
+
+export function getStorageStats(): StorageStatsResult {
   ensureDataDirs();
   syncCacheDir();
-  if (storageStatsCache && Date.now() - storageStatsCache.cachedAtMs < STORAGE_STATS_TTL_MS) {
+  const cloud = isCloudEnv();
+  const ttl = cloud ? CLOUD_STORAGE_STATS_TTL_MS : STORAGE_STATS_TTL_MS;
+  if (storageStatsCache && Date.now() - storageStatsCache.cachedAtMs < ttl) {
     return storageStatsCache.value;
+  }
+  if (cloud) {
+    refreshStorageStatsAsync();
+    return storageStatsCache?.value ?? buildFastCloudStorageStats(getDataDir(), DEFAULT_DATA_DIR, listDocuments());
   }
   const activeDir = getDataDir();
   let totalBytes = 0;
   let pdfBytes = 0;
   let pdfCount = 0;
   let completedPdfCount = 0;
-
   const pdfDocIds = new Set<string>();
   const walk = (dir: string, parentDocId?: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        const nextDocId = dir === getDocsDir() ? entry.name : parentDocId;
-        walk(full, nextDocId);
-      } else if (entry.isFile()) {
+      if (entry.isDirectory()) walk(full, dir === getDocsDir() ? entry.name : parentDocId);
+      else if (entry.isFile()) {
         const st = fs.statSync(full);
         totalBytes += st.size;
         if (entry.name === 'source.pdf') {
@@ -1392,19 +1398,13 @@ export function getStorageStats(): {
     }
   };
   walk(activeDir);
-
   const docs = listDocuments();
   for (const d of docs) {
-    if (
-      d.pdfInfo &&
-      d.pdfInfo.translatedUntilPage >= d.pdfInfo.totalPages &&
-      pdfDocIds.has(d.id)
-    ) {
+    if (d.pdfInfo && d.pdfInfo.translatedUntilPage >= d.pdfInfo.totalPages && pdfDocIds.has(d.id)) {
       completedPdfCount += 1;
     }
   }
-
-  const result = {
+  const result: StorageStatsResult = {
     dataDir: activeDir,
     isDefaultLocal: activeDir === DEFAULT_DATA_DIR,
     totalBytes,

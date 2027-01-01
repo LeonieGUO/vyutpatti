@@ -40,6 +40,7 @@ interface CatalogDbCache {
   mtimeMs: number;
   size: number;
   db: SqliteDatabase;
+  checkedAtMs?: number;
   metaCache?: TangutCatalogMeta;
 }
 
@@ -59,34 +60,21 @@ function findCatalogDbSource(): string | null {
 function getCatalogDb(): SqliteDatabase | null {
   const Ctor = getDatabaseSyncCtor();
   if (!Ctor) return null;
-  const sourcePath = findCatalogDbSource();
-  if (!sourcePath) return null;
-
-  let st: fs.Stats;
-  try {
-    st = fs.statSync(sourcePath);
-  } catch {
-    return null;
-  }
-  const mtimeMs = Math.floor(st.mtimeMs);
-  const size = st.size;
-
-  if (
-    catalogCache &&
-    catalogCache.sourcePath === sourcePath &&
-    catalogCache.mtimeMs === mtimeMs &&
-    catalogCache.size === size
-  ) {
+  const nowMs = Date.now();
+  if (process.env.K_SERVICE && catalogCache?.checkedAtMs && nowMs - catalogCache.checkedAtMs < 60_000) {
     return catalogCache.db;
   }
-
-  if (catalogCache) {
-    try {
-      catalogCache.db.close();
-    } catch {
-      // ignore
-    }
+  const sourcePath = findCatalogDbSource();
+  if (!sourcePath) return null;
+  let st: fs.Stats;
+  try { st = fs.statSync(sourcePath); } catch { return null; }
+  const mtimeMs = Math.floor(st.mtimeMs);
+  const size = st.size;
+  if (catalogCache && catalogCache.sourcePath === sourcePath && catalogCache.mtimeMs === mtimeMs && catalogCache.size === size) {
+    catalogCache.checkedAtMs = nowMs;
+    return catalogCache.db;
   }
+  if (catalogCache) { try { catalogCache.db.close(); } catch { /* ignore */ } }
 
   // Local ~/.vyutpatti-dictionaries is already on local SSD; mirror only if inside getDataDir()
   const resolvedSource = path.resolve(sourcePath);
@@ -128,7 +116,7 @@ function getCatalogDb(): SqliteDatabase | null {
   }
 
   const db = new Ctor(localPath, { readOnly: true });
-  catalogCache = { sourcePath, mtimeMs, size, db };
+  catalogCache = { sourcePath, mtimeMs, size, db, checkedAtMs: nowMs };
   return db;
 }
 
