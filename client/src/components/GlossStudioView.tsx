@@ -175,7 +175,7 @@ export function GlossStudioView({
 
     setOcrStatus(
       lang === 'tangut'
-        ? `正在呼叫 ${tangutOcrMode === 'vyutpatti' ? 'Vyutpatti-Tangut-OCR v5.1' : 'tangut-mixocr'} 辨識「${file.name}」…`
+        ? `正在呼叫 ${tangutOcrMode === 'vyutpatti' ? 'Vyutpatti-Tangut-OCR v6.0' : 'tangut-mixocr'} 辨識「${file.name}」…`
         : `正在呼叫內建 DharmaMitra 純 OCR 辨識「${file.name}」（僅執行 OCR，不查詢詞典）…`,
     );
     try {

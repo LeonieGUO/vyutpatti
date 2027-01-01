@@ -16,7 +16,7 @@ const BENCHMARK_ROWS = [
   { zh: '80 題佛典行文零樣本翻譯', en: '80-Item Buddhist Running-Text', v2: '52.01%', v3: '54.11%', v31: '54.22% (RAG 58.25%)' },
   { zh: '佛教詞彙庫 v2.3 留出集 (60)', en: 'Held-Out Buddhist Lexicon (60)', v2: '52.65%', v3: '61.28%', v31: '61.80%' },
   { zh: '動詞形態 v3.2 留出集 (40)', en: 'Held-Out Verb Morphology (40)', v2: '58.53%', v3: '61.25%', v31: '60.62%' },
-  { zh: 'Vyutpatti-Tangut-OCR v5.1 (8,675 行)', en: 'Vyutpatti-Tangut-OCR v5.1 (8,675 lines)', v2: 'v4.8', v3: 'Strict CER 7.91%', v31: 'Exact 76.58% · 16px −32.4% Errs' },
+  { zh: 'Vyutpatti-Tangut-OCR v6.0 (8,675 行)', en: 'Vyutpatti-Tangut-OCR v6.0 (8,675 lines)', v2: 'v5.1', v3: 'Strict CER 7.54%', v31: 'Tg 95.61% · Exact 77.74%' },
 ];
 
 const RELATED_RESOURCES = [
@@ -30,7 +30,7 @@ const RELATED_RESOURCES = [
   { zh: 'UD_Tangut-MiCA（西夏語依存樹庫）', en: 'UD_Tangut-MiCA Treebank', host: 'universaldependencies.org', url: 'https://universaldependencies.org/' },
   { zh: 'Tangut-Dhvani（開源西夏語發音合成）', en: 'Tangut-Dhvani Speech Synth', host: 'tangut-dhvani', url: 'https://leonieguo.github.io/tangut-dhvani/' },
   { zh: 'Vyutpatti-Tangut-4B v3.1（開源大模型）', en: 'Vyutpatti-Tangut-4B v3.1 LLM', host: 'github.com', url: 'https://github.com/LeonieGUO/vyutpatti-tangut' },
-  { zh: 'Vyutpatti-Tangut-OCR v5.1', en: 'Vyutpatti-Tangut-OCR v5.1', host: 'github.com', url: 'https://github.com/LeonieGUO/vyutpatti-tangut-ocr' },
+  { zh: 'Vyutpatti-Tangut-OCR v6.0', en: 'Vyutpatti-Tangut-OCR v6.0', host: 'github.com', url: 'https://github.com/LeonieGUO/vyutpatti-tangut-ocr' },
   { zh: 'TangutTranslator（tangut.info 英釋）', en: 'TangutTranslator (English Glosses)', host: 'github.com', url: 'https://github.com/tupa/tangut' },
   { zh: 'VoxFigura（本機選配神經聲道引擎）', en: 'VoxFigura (Local Neural Vocal Bridge)', host: 'github.com', url: 'https://github.com/Nephelium/VoxFigura' },
 ];
@@ -140,7 +140,7 @@ export function StaticHomeShowcase({ onLookupToken }: { onLookupToken: (token: s
               {t('西夏語自動萊比錫標註法 · 開源原生大模型與 OCR 評測基準', 'Automated Tangut Glosser · Open-Source LLM & OCR Benchmarks')}
             </h3>
             <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              {t('點擊下方任一西夏詞可立即於線上詞典聯動查閱（Vyutpatti-Tangut-4B v3.1 + OCR v5.1）', 'Click any Tangut token below to inspect live in the lexicon (Vyutpatti-Tangut-4B v3.1 + OCR v5.1)')}
+              {t('點擊下方任一西夏詞可立即於線上詞典聯動查閱（Vyutpatti-Tangut-4B v3.1 + OCR v6.0）', 'Click any Tangut token below to inspect live in the lexicon (Vyutpatti-Tangut-4B v3.1 + OCR v6.0)')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -148,7 +148,7 @@ export function StaticHomeShowcase({ onLookupToken }: { onLookupToken: (token: s
               <span>vyutpatti-tangut</span><ExternalLink className="w-3 h-3" />
             </a>
             <a href="https://github.com/LeonieGUO/vyutpatti-tangut-ocr" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border no-underline" style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }}>
-              <span>OCR v5.1</span><ExternalLink className="w-3 h-3" />
+              <span>OCR v6.0</span><ExternalLink className="w-3 h-3" />
             </a>
           </div>
         </div>
@@ -181,7 +181,7 @@ export function StaticHomeShowcase({ onLookupToken }: { onLookupToken: (token: s
                 <th className="py-1.5 pr-3">{t('評測項目', 'Benchmark')}</th>
                 <th className="py-1.5 px-2 text-right">v2.0</th>
                 <th className="py-1.5 px-2 text-right">v3.0</th>
-                <th className="py-1.5 pl-2 text-right" style={{ color: 'var(--accent)' }}>{t('最新旗艦 (v3.1 / OCR v5.1)', 'Latest (v3.1 / OCR v5.1)')}</th>
+                <th className="py-1.5 pl-2 text-right" style={{ color: 'var(--accent)' }}>{t('最新旗艦 (v3.1 / OCR v6.0)', 'Latest (v3.1 / OCR v6.0)')}</th>
               </tr>
             </thead>
             <tbody>
