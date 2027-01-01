@@ -635,7 +635,7 @@ function ensureSqliteHandle(jsonPath: string): SqliteHandle | null {
       const existingCnt = Number(
         activeSqlite.db.prepare('SELECT COUNT(*) AS cnt FROM corpus_entries').get()?.cnt || 0,
       );
-      if (existingCnt > 0) {
+      if (existingCnt > 0 || process.env.K_SERVICE) {
         scheduleBackgroundCorpusSync(activeSqlite, stamp);
         return activeSqlite;
       }

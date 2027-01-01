@@ -273,7 +273,7 @@ vyutpatti/
 ├── desktop/                    # Electron native desktop wrapper (.dmg / .exe / .AppImage)
 ├── shared/                     # Canonical shared TypeScript cores (Tangut-Dhvani synth, lexicon ranking, provenance & citations)
 ├── docs/                       # Static assets & single-source webdata deployed alongside unified React static build (via .github/workflows/pages.yml)
-│   ├── BENCHMARKS.md           # Full handwriting, OCR v5.1 & Tangut-4B v3.1 benchmarks and CLI reference
+│   ├── BENCHMARKS.md           # Full handwriting, OCR v6.0 & Tangut-4B v3.1 benchmarks and CLI reference
 │   ├── wasm/                   # Bundled CHIMERA WASM physical vocal-tract synth (MIT)
 │   ├── fonts/                  # Bundled Tangut N4694, Plangothic P1/P2 (CJK Ext B–I), Charis SIL & Tibetan fonts
 │   └── webdata/                # Single source of truth for webdata (71 MB dict/pregloss shards offloaded to Release webdata-shards-v1)
@@ -298,7 +298,7 @@ Headline evaluation metrics across Vyutpatti's companion models (see **[docs/BEN
 | Companion Model / Suite | Repository &amp; Weights | Headline Benchmark |
 | --- | --- | --- |
 | **`Vyutpatti-Tangut-4B v3.1`** (Apache-2.0 · +6,176 native Tangut tokens) | [`LeonieGUO/vyutpatti-tangut`](https://github.com/LeonieGUO/vyutpatti-tangut) · [`sft-v3.1`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-4b-sft-v3.1) | **98.25%** on 40 hallucination probes · **58.25%** on 80 Buddhist sentences (Few-Shot RAG; 54.22% zero-shot) · **61.80%** Buddhist Lexicon (small automatic test sets) |
-| **`Vyutpatti-Tangut-OCR v5.1`** (MIT · Pure-CPU ONNX + `StrokeRestore-v5.1` + `DocVLM-7B-v3`) | [`LeonieGUO/vyutpatti-tangut-ocr`](https://github.com/LeonieGUO/vyutpatti-tangut-ocr) · [`Hugging Face`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr) | **7.91%** strict / **7.85%** Unihan CER, **76.58%** exact on full 8,675-row `TangutOCR-Bench` (`10.29%` Hist-7 · `94.85%` Tg · `86.97%` Han · 16 px defocus `83.70%` / `−32.4%` errs · `100.0%` blind `Inv. 799` · `0.00%` FPR) |
+| **`Vyutpatti-Tangut-OCR v6.0`** (MIT · Pure-CPU ONNX + `Glyph-v6.0` + `BiLM-v6.1` + `StrokeRestore-v5.1` + `DocVLM-7B-v3`) | [`LeonieGUO/vyutpatti-tangut-ocr`](https://github.com/LeonieGUO/vyutpatti-tangut-ocr) · [`Hugging Face`](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr) | **7.54%** strict / **7.22%** Unihan CER, **77.74%** exact (**78.82%** Unihan) on full 8,675-row `TangutOCR-Bench` (`9.72%` Hist-7 · `95.61%` Tg · `86.97%` Han · 16 px defocus `84.86%` / CER `17.31%` · `0.00%` FPR) |
 | **Handwriting Templates `v2`** (64×64 Inverse-NLN + Zhang-Suen) | Built-in (`docs/webdata/vyutpatti-shapes/`) | **50.0%** Top-1 / **81.3%** Top-5 / **93.8%** Top-10 on held-out *Tangut Yinchuan* (`N = 80`) |
 | **`tangut-glosser` V3/V4** (Local Apple Silicon MLX QLoRA · `:8765`) | Built-in integration + [MODEL_CARD.md](MODEL_CARD.md) | **100.0%** strict alignment · **85.35%** Seg F1 · **70.75%** Tag F1 · 38,769 pre-glossed dict examples |
 

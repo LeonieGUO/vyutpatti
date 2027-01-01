@@ -7,6 +7,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
 import { authGuardMiddleware, isAuthEnabled } from './auth.js';
+import { warmupCloudSqliteMirrorsAsync } from './cloudWarmup.js';
 import { closeCorpusStore, warmupCorpusStoreAsync } from './corpusStore.js';
 import {
   startFlagrainAutoUpdateScheduler,
@@ -44,6 +45,7 @@ import {
   ensureDataDirs,
   getDataDir,
   getLanUrls,
+  refreshStorageStatsAsync,
   seedSampleIfEmpty,
   setStorageChangeListener,
 } from './storage.js';
@@ -178,8 +180,11 @@ if (fs.existsSync(clientDist)) {
         } else if (rel.includes('/assets/')) {
           // Vite content-hashed JS/CSS chunks can be cached forever
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-        } else if (rel.includes('/fonts/') || /\.(woff2?|ttf|otf|jpg|jpeg|png|webp|svg)$/i.test(rel)) {
+        } else if (rel.includes('/fonts/') || rel.includes('/wasm/') || /\.(woff2?|ttf|otf|wasm|jpg|jpeg|png|webp|svg)$/i.test(rel)) {
           res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+        } else if (rel.includes('/webdata/')) {
+          // Content-hashed via `?v=<sha>` from webdataUrl(); cache aggressively with revalidation safety
+          res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
         }
       },
     }),
@@ -212,6 +217,11 @@ const server = app.listen(PORT, BIND_HOST, () => {
   startFlagrainAutoUpdateScheduler();
   // Pre-warm corpus SQLite handle & off-thread sync so first page open never stalls on large gloss_cache.json
   warmupCorpusStoreAsync(path.join(getDataDir(), 'gloss_cache.json'));
+  // On Cloud Run, stream large GCS FUSE SQLite mirrors & storage stats asynchronously in the background
+  if (IS_CLOUD_RUN) {
+    warmupCloudSqliteMirrorsAsync(getDataDir());
+    refreshStorageStatsAsync();
+  }
   // Automatically download bundled Tangut dictionary pack on fresh local installs if missing
   void ensureTangutDictionariesBootstrapped();
 });
