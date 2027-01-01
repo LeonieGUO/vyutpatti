@@ -1,4 +1,41 @@
+# Vyutpatti — Open-Source Digital Philology Workbench
+# AI / LLM discovery files:
+#   https://leonieguo.github.io/vyutpatti/llms.txt
+#   https://leonieguo.github.io/vyutpatti/llms-full.txt
+#   https://leonieguo.github.io/vyutpatti/index.md
+
 User-agent: *
+Allow: /
+
+# Search & AI citation crawlers explicitly welcomed
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot
 Allow: /
 
 Sitemap: https://leonieguo.github.io/vyutpatti/sitemap.xml

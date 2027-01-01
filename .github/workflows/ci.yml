@@ -28,6 +28,7 @@ jobs:
           npm run check-dicts
           npm run health
           npm run lint
+          npm run test:mcp
 
       - name: Install, test & build client
         run: |
