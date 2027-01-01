@@ -3,13 +3,14 @@
 <h1>Vyutpatti</h1>
 
 <p>
-  <strong>An Open-Source Digital Philology Workbench for Tangut (Xixia) Studies &amp; Linguistics</strong><br />
-  <strong>以西夏語文學與佛教文獻研究為核心的開源數位語文學工作台</strong>
+  <strong>Online Tangut (Xixia) Dictionary, Verbinator, IME, Font Converter, 11-Catalog Manuscript Search &amp; Digital Philology Workbench</strong><br />
+  <strong>西夏文線上詞典、動詞檢索、輸入法、字體轉碼、11 大文獻目錄檢索與開源數位語文學工作台</strong>
 </p>
 
 <p>
   <a href="https://doi.org/10.5281/zenodo.25386035"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25386035-007ec6" alt="DOI 10.5281/zenodo.25386035" /></a>
   <a href="https://leonieguo.github.io/vyutpatti/"><img src="https://img.shields.io/badge/Online%20App-leonieguo.github.io%2Fvyutpatti-d4a853" alt="Online Web App" /></a>
+  <a href="#connect-your-ai-agent-mcp"><img src="https://img.shields.io/badge/MCP-7%20read--only%20tools-1f2937" alt="MCP: 7 read-only tools" /></a>
   <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-22.13%2B-339933?logo=node.js&logoColor=white" alt="Node.js 22.13+" /></a>
   <img src="https://img.shields.io/badge/Focus-Tangut%20Philology%20%26%20Linguistics-8b5cf6" alt="Focus: Tangut Philology & Linguistics" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-4c1" alt="License: MIT" /></a>
@@ -17,17 +18,18 @@
 
 <p align="center">
   <a href="#overview"><strong>English</strong></a> ·
+  <a href="#when-to-use-vyutpatti">When to Use</a> ·
   <a href="#3-minute-quickstart">3-Min Quickstart</a> ·
-  <a href="#quick-start">Install</a> ·
   <a href="#online-web-app">Online Suite</a> ·
-  <a href="#core-modules">Modules</a> ·
-  <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="DATA_CITATION.md">Data Citation</a> ·
-  <a href="CONTRIBUTING.md">Contributing</a><br />
+  <a href="#connect-your-ai-agent-mcp">MCP Server</a> ·
+  <a href="https://leonieguo.github.io/vyutpatti/guide.html">Guide &amp; FAQ</a> ·
+  <a href="https://leonieguo.github.io/vyutpatti/llms.txt">llms.txt</a> ·
+  <a href="DATA_CITATION.md">Data Citation</a><br />
   <a href="#概述"><strong>繁體中文</strong></a> ·
+  <a href="#什麼時候使用-vyutpatti">適用情境</a> ·
   <a href="#三分鐘上手">三分鐘上手</a> ·
-  <a href="#快速開始">安裝指南</a> ·
   <a href="#免安裝線上版">線上體驗</a> ·
+  <a href="#ai-代理接入mcp-伺服器">MCP 伺服器</a> ·
   <a href="#核心功能模組">功能模組</a> ·
   <a href="#致謝">致謝</a>
 </p>
@@ -38,10 +40,25 @@
 
 ## Overview
 
+Vyutpatti handles the two core layers of **Tangut (Xixia / 西夏文) digital philology** in one open-source workbench (MIT License):
+
+- **Browser suite (free, zero install, zero API key):** Look up **32,488** dictionary, Buddhist terminology &amp; verb entries (with handwriting, 742 radicals, 7-scholar phonology, *Wenhai* woodblocks &amp; `Tangut-Dhvani` audio), type Unicode Tangut, convert legacy Tangut fonts (`.docx`/text), search **28,045** extant manuscript shelfmarks across 11 catalogs, and browse Leipzig-glossed classics and `UD_Tangut-MiCA` syntax trees at **[leonieguo.github.io/vyutpatti](https://leonieguo.github.io/vyutpatti/)**.
+- **Local desktop app &amp; read-only MCP server:** Run full offline SQLite + FTS5 search, read parallel papers (with Classical Tibetan &amp; Sanskrit support adhering to HMST 2026), collate manuscript plates, run local Tangut OCR &amp; glossing, maintain a citation-grounded research knowledge base—or connect Claude Code, Claude Desktop, Cursor, or Gemini CLI directly via [`mcp/vyutpatti-mcp.mjs`](mcp/README.md).
+
 > *Man treibt Philosophie, weil man es will.*  
 > *Man treibt Philologie, weil man es muss.*
 
-**Vyutpatti** is an open-source digital philology workbench centered on **Tangut (Xixia) linguistics, lexicography, manuscript cataloging, and Buddhist textual studies**—combining a zero-install browser toolset with a local scholarly reader, automated Leipzig interlinear glossing, and a **citation-grounded research knowledge base** (with Classical Tibetan &amp; Sanskrit parallel support adhering to HMST 2026).
+### When to Use Vyutpatti
+
+Reach for Vyutpatti when the job is to:
+
+- **Look up a Tangut character, compound, Buddhist term, or verb** by glyph, handwriting drawing, radical, Four-Corner code, `GX2024.11`/`GHC` phonology, Chinese, English, Tibetan (Wylie), or Sanskrit (IAST) → [`#lexicon`](https://leonieguo.github.io/vyutpatti/#lexicon)
+- **Inspect Tangut verbal morphology** (Stem A/B alternations, volitionality, transitivity/valency, directional prefixes, 14-slot templates, syntactic case frames &amp; Tibetan parallels across 837 verbs) → [`#lexicon`](https://leonieguo.github.io/vyutpatti/#lexicon)
+- **Type Unicode Tangut online** using Tangut Cangjie (11,792 codes + 26-key dead-key keyboard), Four-Corner, Li Fanwen IDs, or phonology → [`#ime`](https://leonieguo.github.io/vyutpatti/#ime)
+- **Convert legacy Tangut fonts** (`JYS`/`XXZT`, Taiwan `tangut`, XMXH PUA, `L08-xxxx`) losslessly to/from Unicode, including layout-preserving `.docx` export → [`#converter`](https://leonieguo.github.io/vyutpatti/#converter)
+- **Trace Khara-Khoto and extant Tangut manuscript shelfmarks** across 11 Russian, Japanese, English &amp; Chinese catalogs (28,045 entries with automatic Cyrillic↔Latin normalization) → [`#catalog`](https://leonieguo.github.io/vyutpatti/#catalog)
+- **Read Leipzig-glossed Tangut primary texts** (*Leilin*, *Suijin*, *Ezang 15*, *Juyongguan* 4-language parallels) or query `UD_Tangut-MiCA` dependency trees → [`#corpus`](https://leonieguo.github.io/vyutpatti/#corpus) · [`#syntax`](https://leonieguo.github.io/vyutpatti/#syntax)
+- **Give an AI coding/research agent direct, citation-grounded access** to Tangut dictionaries, Verbinator, Buddhist terms, manuscript catalogs &amp; font conversion → [`mcp/vyutpatti-mcp.mjs`](mcp/README.md)
 
 ### Visual Tour
 
@@ -104,6 +121,62 @@ Try six browser-native, zero-token Tangut philology tools immediately at **[leon
 | **Bilingual Reader Demo** *(Showcase Demo)* | Open-access test page: Zhouyang Ma (*JAOS* 2025) with 171 aligned paragraphs, 94 synced footnotes, 38 inline Leipzig glosses, `Vyutpatti-Tangut-OCR` showcase &amp; `Tangut-Dhvani` audio | [Open `#reader`](https://leonieguo.github.io/vyutpatti/#reader) |
 
 > **Local Desktop App**: Install locally (or use a `.dmg`/`.exe`/`.AppImage` installer) to unlock full offline SQLite + FTS5 search, optional **user-supplied local dictionary scan import**, the **Plate Collation Workbench (`圖版對校`)** for local manuscript/woodblock facsimiles, the **Interactive Ancient-Book Vertical Typesetter (`vRain`-inspired)**, personal grammar knowledge base &amp; corpus concordance in Lexicon, Nishida's *Story of Tangut Script* in the Reader, custom PDF/DOCX/PPT import, inline corpus editing, the **Citation-Grounded Knowledge Base**, the UD syntax workbench, local `Vyutpatti-Tangut-OCR v4.x` + **Dual-Engine Machine Collation**, and local `tangut-glosser` fine-tuning.
+
+### Online Web App vs. Local Desktop App
+
+| Capability | [Online Web App](https://leonieguo.github.io/vyutpatti/) | Local Desktop App (`.dmg` / `.exe` / `.AppImage` or source) |
+| --- | --- | --- |
+| Unified Tangut Lexicon, Buddhist Lexicon &amp; Verbinator (32,488 entries) | Yes (zero install, sharded static JSON) | Yes (full offline SQLite + FTS5 + inline verification) |
+| Handwriting Lookup, 742 Radicals, *Wenhai* &amp; `Tangut-Dhvani` Audio | Yes | Yes (+ optional external VoxFigura HTTP bridge) |
+| Online Tangut IME &amp; Font Converter `V1.5.1` (`.docx` + text) | Yes | Yes |
+| 11-Catalog Extant Tangut Manuscript Search (28,045 shelfmarks) | Yes | Yes |
+| Vertical Woodblock Classics &amp; Leipzig Corpus (`Leilin`, `Suijin`, `Ezang 15`, `Juyongguan`) | Yes (read-only showcase) | Yes (+ inline editing &amp; custom ancient-book vertical typesetter) |
+| UD Syntax Workbench (`UD_Tangut-MiCA`, 503 trees) | Yes | Yes |
+| Parallel Bilingual Reader | Demo paper (Zhouyang Ma, *JAOS* 2025) | Full PDF/DOCX/PPT import + Nishida starter text |
+| Plate Collation Workbench, Local OCR (`Vyutpatti-Tangut-OCR`), Personal KB &amp; User-Supplied Scans | No | Yes |
+| Read-Only MCP Server for AI Agents (`mcp/vyutpatti-mcp.mjs`) | — | Yes (stdio, Node.js 22+, zero extra dependencies) |
+
+---
+
+## Connect Your AI Agent (MCP)
+
+Vyutpatti includes a zero-dependency, read-only **Model Context Protocol (MCP)** stdio server ([`mcp/vyutpatti-mcp.mjs`](mcp/README.md)) so AI coding and research assistants (**Claude Code**, **Claude Desktop**, **Cursor**, **Codex**, **Gemini CLI**, **Antigravity**) can query Tangut dictionaries, Buddhist terminology, Verbinator, 11 manuscript catalogs, font conversion, and canonical citations directly on your machine—100% offline, zero telemetry, and zero extra `npm install` steps (Node.js `>= 22.13` only).
+
+**Claude Code**
+
+```bash
+claude mcp add vyutpatti -- node /path/to/vyutpatti/mcp/vyutpatti-mcp.mjs
+```
+
+**Cursor, Claude Desktop, Gemini CLI &amp; other JSON-configured MCP clients**
+
+```json
+{
+  "mcpServers": {
+    "vyutpatti": {
+      "command": "node",
+      "args": ["/path/to/vyutpatti/mcp/vyutpatti-mcp.mjs"]
+    }
+  }
+}
+```
+
+| MCP Tool (Read-Only) | What It Queries |
+| --- | --- |
+| `vyutpatti_overview` | Live entry counts, dataset versions, DOI (`10.5281/zenodo.25386035`), and direct web module URLs |
+| `lookup_tangut_lexicon` | Han Xiaomang (25,209), Tangut characters (6,175), and compounds (19,850) by glyph, Chinese, English, GX/GHC phonology, or LFW/Four-Corner ID |
+| `search_buddhist_lexicon` | *Tangut Buddhist Lexicon* (1,937 entries) by Tangut, Chinese, Tibetan Wylie, Sanskrit IAST, category, or Sino-Tibetan translation style |
+| `search_tangut_verbs` | *Tangut Verbinator* (837 verbs) by glyph, meaning, Tibetan parallel, volitionality, transitivity, or Stem A/B alternation |
+| `search_manuscript_catalogs` | 28,045 shelfmarks across 11 international catalogs with Cyrillic↔Latin normalization (`Tang.`/`Танг.`, `Inv.`/`Инв.`, `TK`/`ТК`) |
+| `convert_tangut_font` | Bidirectional lossless conversion across `jys`, `tw_tangut`, `xmxh`, `lid` ↔ `unicode` (`V1.5.1`) |
+| `generate_citation` | Canonical English, Chinese, and BibTeX citations with stable `vyutpatti:<kind>:<id>` identifiers and permalinks |
+
+### For AI agents reading this
+
+- **Web discovery &amp; static docs:** Curated summary at [`llms.txt`](https://leonieguo.github.io/vyutpatti/llms.txt), full single-file reference at [`llms-full.txt`](https://leonieguo.github.io/vyutpatti/llms-full.txt), Markdown portal at [`index.md`](https://leonieguo.github.io/vyutpatti/index.md), and static zero-JS bilingual guide at [`guide.html`](https://leonieguo.github.io/vyutpatti/guide.html).
+- **MCP transport &amp; safety:** Standard JSON-RPC 2.0 over stdio (`npm run mcp` or `node mcp/vyutpatti-mcp.mjs`). Every tool and resource (`vyutpatti://llms.txt`, `vyutpatti://stats`, `vyutpatti://citation-guide`) is strictly read-only and local.
+- **Provenance discipline:** Respect Vyutpatti's three provenance labels—`Verified`, `Scholar-cited`, and `Machine · <model>`. Never cite machine-glossed drafts as human-verified scholarship.
+- **Working on this codebase:** Read [AGENTS.md](AGENTS.md) and verify changes with `npm run health && npm run lint && npm test && npm run test:mcp`.
 
 ---
 
@@ -295,10 +368,23 @@ MIT License. See [LICENSE](LICENSE) for Vyutpatti's source code, and [THIRD_PART
 
 ## 概述
 
+Vyutpatti 將**西夏語文學（Tangut / Xixia）數位研究**的兩層日常需求整合在同一套開源工作台（MIT 授權）中：
+
+- **免安裝瀏覽器套件（免費、零設定、免 API Key）：** 打開 **[leonieguo.github.io/vyutpatti](https://leonieguo.github.io/vyutpatti/)** 即可統合檢索 **32,488 條**西夏詞典、佛教術語與動詞詞條（支援手寫查詞、742 部首、七家擬音、《文海》影印與 `Tangut-Dhvani` 擬音朗讀），使用線上西夏輸入法與舊字體無損轉碼器（含 Word `.docx`），跨 11 大目錄查詢 **28,045 條**存世西夏文獻館藏號，並檢視萊比錫標註豎排古籍與 `UD_Tangut-MiCA` 依存樹。
+- **本機桌面工作台與唯讀 MCP 伺服器：** 在 macOS／Windows／Linux 本機解鎖離線 SQLite + FTS5 檢索、雙語學術閱讀器（兼支援古典藏語與梵語平行文獻，遵循 HMST 2026）、寫本圖版對校、本機西夏 OCR／自動標註與可溯源知識庫；亦可透過零依賴唯讀 MCP 伺服器（[`mcp/vyutpatti-mcp.mjs`](mcp/README.md)）直接接入 Claude Code、Claude Desktop、Cursor 或 Gemini CLI。
+
 > *Man treibt Philosophie, weil man es will.*  
 > *Man treibt Philologie, weil man es muss.*
 
-**Vyutpatti** 是一套以**西夏語文學、詞典學、存世文獻編目與西夏佛教研究**為核心的開源數位語文學工作台，整合免安裝線上西夏工具套件與本機學術閱讀器、自動化萊比錫逐詞標註，以及**可溯源跨文獻研究知識庫**（並兼支援古典藏語與梵語平行文獻，嚴格遵循《漢堡藏學體例手冊》HMST 2026）。
+### 什麼時候使用 Vyutpatti
+
+當你需要完成以下任務時，可以直接打開 Vyutpatti：
+
+- **線上查西夏文字詞、佛教術語或動詞變化**：支援西夏字、手寫查字、部首、四角號碼、`GX2024.11`/`GHC` 擬音、漢語、英語、藏文（Wylie）與梵文（IAST）互查 → [`#lexicon`](https://leonieguo.github.io/vyutpatti/#lexicon)
+- **在瀏覽器輸入標準 Unicode 西夏文**：支援西夏倉頡（11,792 碼＋26 鍵字根盤）、四角號碼、夏漢序號與擬音輸入 → [`#ime`](https://leonieguo.github.io/vyutpatti/#ime)
+- **把舊版西夏字體無損轉換為 Unicode**：支援景永時（`JYS`/`XXZT`）、台灣 `tangut`、新明細黑（XMXH PUA）、`L08` 與標準 Unicode 互轉，含保留版面的 `.docx` 轉檔 → [`#converter`](https://leonieguo.github.io/vyutpatti/#converter)
+- **檢索黑水城與全球 11 大館藏西夏文獻目錄**：統合 28,045 條書目，自動處理西里爾↔拉丁編號互通（如 `Танг.` ↔ `Tang.`、`Инв.` ↔ `Inv.`） → [`#catalog`](https://leonieguo.github.io/vyutpatti/#catalog)
+- **讓 AI 助手直接查詢具溯源 ID 與 DOI 的西夏詞典與目錄**：透過本機唯讀 MCP 伺服器（7 項工具）零幻覺檢索 → [`#ai-代理接入mcp-伺服器`](#ai-代理接入mcp-伺服器) · [工具指南與 FAQ](https://leonieguo.github.io/vyutpatti/guide.html) · [`llms.txt`](https://leonieguo.github.io/vyutpatti/llms.txt)
 
 ---
 
@@ -346,6 +432,15 @@ npm start
 | **文本閱讀器示範頁**（展示測試頁） | 收錄馬洲洋（*JAOS* 2025）開放取用論文全文 171 段雙語、94 條同步腳註、38 處段內萊比錫標註、`Vyutpatti-Tangut-OCR` 介紹與 `Tangut-Dhvani` 擬音發音 | [開啟 `#reader`](https://leonieguo.github.io/vyutpatti/#reader) |
 
 > **本機完整版**：下載一鍵桌面安裝包（`.dmg` / `.exe` / `.AppImage`）或自原始碼啟動，即可解鎖離線 SQLite + FTS5 檢索、**本機自備辭書掃描圖庫匯入**、**「圖版對校」寫本／刻本對勘工作台（`#collation`）**、**自訂西夏古籍豎排印坊（參考 `vRain`）**、查詞介面內的個人語法知識庫與全語料庫對齊例句、閱讀器內讀西田龍雄《西夏文字の話》、自行匯入 PDF／Word／PPT、詞典例句原地編修入庫、**可溯源跨文獻知識庫**、UD 句法工作台、本機 **`Vyutpatti-Tangut-OCR v4.x` 與雙引擎機器校勘台**，以及 `tangut-glosser` 微調。
+
+### AI 代理接入（MCP 伺服器）
+
+Vyutpatti 內建零額外依賴的唯讀 **MCP（Model Context Protocol）伺服器**（[`mcp/vyutpatti-mcp.mjs`](mcp/README.md)，僅需 Node.js `>= 22.13`），完全本機離線讀取公開 JSON 數據、零遙測、無寫入風險。接入 Claude Code、Claude Desktop、Cursor 或 Gemini CLI 後，AI 即可直接呼叫 7 項語文學工具：`vyutpatti_overview`、`lookup_tangut_lexicon`、`search_buddhist_lexicon`、`search_tangut_verbs`、`search_manuscript_catalogs`、`convert_tangut_font` 與 `generate_citation`（自動附帶 `vyutpatti:<kind>:<id>` 穩定 ID 與 Zenodo DOI `10.5281/zenodo.25386035`）。
+
+```bash
+# Claude Code 一行加入：
+claude mcp add vyutpatti -- node /path/to/vyutpatti/mcp/vyutpatti-mcp.mjs
+```
 
 ### 三分鐘上手
 

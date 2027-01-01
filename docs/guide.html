@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <title>Vyutpatti Guide &amp; FAQ — Online Tangut Dictionary, Verbinator, IME, Font Converter &amp; Manuscript Search</title>
+  <meta name="description" content="Bilingual reference guide and FAQ for Vyutpatti: how to look up Tangut (Xixia) characters, Buddhist terms and verbs online (32,488 entries), type Unicode Tangut, convert legacy Tangut fonts (.docx/text), search 28,045 extant manuscript shelfmarks across 11 catalogs, cite entries with DOI, and connect AI agents via MCP. 西夏文線上詞典、輸入法、字體轉碼與 11 大文獻目錄檢索指南。" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="canonical" href="https://leonieguo.github.io/vyutpatti/guide.html" />
+  <link rel="alternate" type="text/markdown" title="Markdown Portal" href="https://leonieguo.github.io/vyutpatti/index.md" />
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://leonieguo.github.io/vyutpatti/llms.txt" />
+  <link rel="icon" href="./favicon.ico?v=20261220" sizes="any" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Vyutpatti" />
+  <meta property="og:title" content="Vyutpatti Guide &amp; FAQ — Tangut Philology Tools &amp; MCP Server" />
+  <meta property="og:description" content="Static bilingual guide to Vyutpatti's zero-install browser Tangut dictionary, Verbinator, Buddhist lexicon, IME, font converter, 11-catalog manuscript search, citations, and read-only MCP server." />
+  <meta property="og:url" content="https://leonieguo.github.io/vyutpatti/guide.html" />
+  <meta property="og:image" content="https://leonieguo.github.io/vyutpatti/og-cover.jpg" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "@id": "https://leonieguo.github.io/vyutpatti/guide.html#article",
+        "headline": "Vyutpatti Tool Guide & Bilingual FAQ — Tangut (Xixia) Philology Workbench",
+        "description": "Concise bilingual reference covering online Tangut dictionary lookup, Verbinator verb analysis, Buddhist terminology, handwriting search, Unicode IME, legacy font conversion, 11-catalog Khara-Khoto manuscript search, scholarly citation, and read-only MCP integration.",
+        "url": "https://leonieguo.github.io/vyutpatti/guide.html",
+        "inLanguage": ["en", "zh-Hant"],
+        "dateModified": "2027-01-01",
+        "author": {
+          "@type": "Person",
+          "name": "Xiajie Guo",
+          "alternateName": "LeonieGUO",
+          "url": "https://leonieguo.github.io/"
+        },
+        "about": {
+          "@id": "https://leonieguo.github.io/vyutpatti/#software"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://leonieguo.github.io/vyutpatti/guide.html#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do I look up a Tangut (Xixia) character, compound, Buddhist term, or verb online?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open https://leonieguo.github.io/vyutpatti/#lexicon (no account or installation required). Search 32,488 entries across Han Xiaomang's Xixiawen Cidian (25,209), Li Fanwen's Xia-Han Zidian (4,505), the Tangut Buddhist Lexicon (1,937 entries with 1,463 Tibetan Wylie and 823 Sanskrit IAST equivalents), and Tangut Verbinator (837 verbs) by Tangut script, handwriting drawing, radical, Four-Corner code, GX2024.11/GHC phonology, Chinese, English, Tibetan, or Sanskrit."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How can I identify an unknown or damaged Tangut glyph from a Khara-Khoto manuscript?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Use Vyutpatti's browser handwriting matcher inside #lexicon (64x64 Inverse-NLN + Zhang-Suen medial-axis templates with Partial/Fragment mode and image tracing underlay), or combine 742 positional radicals, visually similar glyphs, Wenhai (3,070 woodblock entries), fanqie chains, and the Tangut Rhyme Chart."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I type Unicode Tangut characters in a web browser?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open https://leonieguo.github.io/vyutpatti/#ime. Vyutpatti supports KAWASAKI Tangut Cangjie (11,792 codes + 26-key dead-key keyboard + 768 components), Four-Corner codes, Li Fanwen Xia-Han IDs, GX2024.11/GHC reconstructions, and Chinese/English gloss lookup."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I convert legacy Tangut fonts (JYS/XXZT, Taiwan tangut, XMXH PUA, L08) to Unicode?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open https://leonieguo.github.io/vyutpatti/#converter (V1.5.1). Paste text or drop a Word .docx file directly in the browser for lossless bidirectional conversion between JYS (XXZT), Taiwan tangut, Taiwan XMXH PUA, Li Fanwen L08-xxxx indices, and standard Unicode Tangut without uploading private files to any remote server."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where can I search Khara-Khoto and extant Tangut manuscript shelfmarks across international catalogs?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open https://leonieguo.github.io/vyutpatti/#catalog to search 28,045 unified records across 11 catalogs (Zhang Enfu 2024, Gorbacheva-Kycanov 1963, Grinstead 1971, Nishida 1977, Kycanov 1999, Hui-Duan 2015, and BabelStone IOM RAS / British Library EAP140 concordances) with automatic Cyrillic-Latin normalization (e.g., Танг. / Tang., Инв. / Inv., ТК / TK)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I cite Vyutpatti software or a specific dictionary/catalog entry?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Click Cite on any entry in Vyutpatti to copy its stable identifier (vyutpatti:<kind>:<id>, such as vyutpatti:buddhist:U+17365_U+187D9 or vyutpatti:catalog:Tang.2892), permalink, and dataset version. Cite the software via Zenodo DOI 10.5281/zenodo.25386035."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do AI agents (Claude Code, Claude Desktop, Cursor, Gemini CLI) connect to Vyutpatti?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Clone https://github.com/LeonieGUO/vyutpatti and run the zero-dependency read-only stdio MCP server with Node.js 22+: node mcp/vyutpatti-mcp.mjs. It exposes 7 read-only tools covering lexicon lookup, Buddhist terminology, Verbinator, 11-catalog manuscript search, font conversion, overview stats, and canonical citation generation."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0c10;
+      --surface: #12141b;
+      --border: #252834;
+      --text: #e8e6df;
+      --muted: #a3a7b5;
+      --gold: #d4a853;
+      --link: #e5c37a;
+      --code-bg: #181b24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1.25rem 4rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Noto Sans TC", "PingFang TC", sans-serif;
+      line-height: 1.7;
+    }
+    main { max-width: 880px; margin: 0 auto; }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .eyebrow {
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin: 0 0 0.4rem;
+    }
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.75rem, 3vw, 2.35rem);
+      line-height: 1.25;
+      margin: 0 0 0.75rem;
+      font-weight: 600;
+    }
+    h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.35rem;
+      color: var(--gold);
+      margin: 2.2rem 0 0.75rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.35rem;
+    }
+    h3 { font-size: 1.05rem; margin: 1.25rem 0 0.4rem; }
+    p { margin: 0.6rem 0; }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .lead { color: var(--muted); font-size: 1.02rem; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    .pill {
+      display: inline-block;
+      padding: 0.35rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      font-size: 0.88rem;
+    }
+    .pill.primary { border-color: var(--gold); color: var(--gold); font-weight: 600; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      font-size: 0.94rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.6rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface); color: var(--gold); }
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: var(--code-bg);
+      border-radius: 6px;
+    }
+    code { padding: 0.12rem 0.38rem; font-size: 0.88em; }
+    pre { padding: 0.9rem 1rem; overflow-x: auto; border: 1px solid var(--border); font-size: 0.88rem; }
+    .qa-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      margin: 0.9rem 0;
+    }
+    .qa-card h3 { margin-top: 0; color: var(--text); }
+    .zh { color: var(--muted); font-size: 0.95rem; }
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Vyutpatti · ཚིག་དོན་རིག་པ། · Static Guide &amp; FAQ</p>
+      <h1>Online Tangut (Xixia) Philology Tools &amp; Reference Guide</h1>
+      <p class="lead">
+        A zero-JavaScript bilingual overview of <strong>Vyutpatti</strong>—an open-source digital philology workbench for Tangut (Xixia / 西夏文) studies and linguistics, with Classical Tibetan and Sanskrit comparative reading support.
+      </p>
+      <p class="zh">
+        <strong>Vyutpatti</strong> 是以西夏語文學與佛教文獻研究為核心的開源數位語文學工作台。本頁為免 JavaScript 的靜態雙語指南，完整彙整線上工具入口、資料規模、學術引用規範與本機 MCP 伺服器接法。
+      </p>
+      <nav class="pill-row" aria-label="Quick Links">
+        <a class="pill primary" href="./">Launch Vyutpatti Web App →</a>
+        <a class="pill" href="./#lexicon">Lexicon &amp; Verbinator</a>
+        <a class="pill" href="./#ime">Tangut IME</a>
+        <a class="pill" href="./#converter">Font Converter</a>
+        <a class="pill" href="./#catalog">11 Manuscript Catalogs</a>
+        <a class="pill" href="./#corpus">Corpus &amp; Classics</a>
+        <a class="pill" href="./#syntax">UD Syntax</a>
+        <a class="pill" href="./llms.txt">llms.txt</a>
+        <a class="pill" href="https://github.com/LeonieGUO/vyutpatti">GitHub Repo</a>
+      </nav>
+    </header>
+
+    <section id="modules">
+      <h2>1. Zero-Install Browser Modules / 免安裝線上模組總覽</h2>
+      <p>Every tool below runs directly in a modern browser at <a href="https://leonieguo.github.io/vyutpatti/">leonieguo.github.io/vyutpatti/</a> with no login, installation, or API key required.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Task / 使用情境</th>
+            <th>Module &amp; Data Scope / 模組與數據規模</th>
+            <th>Direct URL</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Look up Tangut characters, compounds, Buddhist terms &amp; verbs<br /><span class="zh">查西夏字詞、佛教術語、動詞變化、手寫與擬音朗讀</span></td>
+            <td><strong>32,488 entries</strong>: Han Xiaomang (25,209) + Li Fanwen (4,505) + <em>Tangut Buddhist Lexicon</em> (1,937 w/ 1,463 Tibetan &amp; 823 Sanskrit) + <em>Tangut Verbinator</em> (837 verbs), 742 radicals, 7-scholar phonology, <em>Wenhai</em> (3,070), handwriting &amp; <code>Tangut-Dhvani</code> audio.</td>
+            <td><a href="./#lexicon">#lexicon</a></td>
+          </tr>
+          <tr>
+            <td>Type Unicode Tangut online<br /><span class="zh">瀏覽器輸入標準 Unicode 西夏文</span></td>
+            <td>KAWASAKI Tangut Cangjie (11,792 codes + 26-key dead-key keyboard + 768 components), Four-Corner, Li Fanwen IDs, <code>GX2024.11</code>/<code>GHC</code> phonology &amp; CN/EN glosses.</td>
+            <td><a href="./#ime">#ime</a></td>
+          </tr>
+          <tr>
+            <td>Convert legacy Tangut fonts to/from Unicode<br /><span class="zh">舊版西夏字體無損轉碼（含 Word .docx）</span></td>
+            <td><strong>V1.5.1</strong> lossless bidirectional conversion across Jing Yongshi (<code>JYS</code>/<code>XXZT</code>), Taiwan <code>tangut</code>, XMXH PUA, <code>L08-xxxx</code> &amp; Unicode Tangut, including local browser <code>.docx</code> layout-preserving export.</td>
+            <td><a href="./#converter">#converter</a></td>
+          </tr>
+          <tr>
+            <td>Search Khara-Khoto &amp; extant Tangut manuscript shelfmarks<br /><span class="zh">統合檢索 11 大中外存世西夏文獻目錄</span></td>
+            <td><strong>28,045 entries</strong> across Zhang Enfu 2024 (19,974), Gorbacheva–Kyčanov 1963, Grinstead 1971, Nishida 1977 (314), Kyčanov 1999 (768 detailed + indexes), Hui–Duan 2015 &amp; BabelStone IOM / BL EAP140, with automatic Cyrillic↔Latin normalization.</td>
+            <td><a href="./#catalog">#catalog</a></td>
+          </tr>
+          <tr>
+            <td>Read Leipzig-glossed Tangut classics<br /><span class="zh">檢視萊比錫標註語料與豎排刻本古籍</span></td>
+            <td>Vertical woodblock editions of <em>Leilin</em> (《類林》, 2,985 lines), <em>Suijin</em> (《碎金》, 116) &amp; <em>Ezang 15</em> (69), <em>Juyongguan</em> 4-language parallels (177 verified + 264 parallels) &amp; <code>tinbreaker/tangut-text</code> (3,170 lines).</td>
+            <td><a href="./#corpus">#corpus</a></td>
+          </tr>
+          <tr>
+            <td>Query Tangut dependency syntax trees<br /><span class="zh">查詢西夏語 UD 依存樹庫與跨語語序統計</span></td>
+            <td><code>UD_Tangut-MiCA</code> (503 trees) with Grew-match pattern queries, 5-language UD typology comparisons &amp; interactive SVG dependency trees.</td>
+            <td><a href="./#syntax">#syntax</a></td>
+          </tr>
+          <tr>
+            <td>Preview parallel bilingual academic reader<br /><span class="zh">雙語學術閱讀器與同步腳註展示</span></td>
+            <td>Open-access showcase of Zhouyang Ma (<em>JAOS</em> 2025): 171 aligned paragraphs, 94 synced footnotes &amp; 38 inline Leipzig glosses.</td>
+            <td><a href="./#reader">#reader</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="faq">
+      <h2>2. Frequently Asked Philological &amp; Technical Questions / 常見問題</h2>
+
+      <article class="qa-card">
+        <h3>Q1. How do I look up an unknown or damaged Tangut character from a manuscript?</h3>
+        <p>Open <a href="./#lexicon"><strong>#lexicon</strong></a> and use the built-in <strong>Handwriting Lookup</strong> (64×64 Inverse-NLN + Zhang-Suen medial-axis matcher with <strong>Partial / Fragment Mode</strong> and image tracing underlay via paste or drag-and-drop). You can also filter by 742 positional radicals, inspect visually similar glyphs, or trace <em>Wenhai</em> (《文海》) fanqie chains and the Tangut Rhyme Chart.</p>
+        <p class="zh">開啟 <a href="./#lexicon">#lexicon</a> 的手寫查詞工具，殘缺寫本字形可開啟「殘字／局部模式」並直接貼上圖版描摹，亦可結合 742 部首、形近字、《文海》反切鏈與韻圖聯查。</p>
+      </article>
+
+      <article class="qa-card">
+        <h3>Q2. How do I search Tangut verb morphology or Buddhist terminology with Tibetan and Sanskrit parallels?</h3>
+        <p>Inside <a href="./#lexicon"><strong>#lexicon</strong></a>, switch to <strong>Tangut Verbinator</strong> (837 verbs covering Stem A/B alternations, volitionality, transitivity/valency, 475 attested directional prefixes, 14-slot verbal templates, syntactic case frames &amp; 315 Tibetan verb parallels) or <strong>Tangut Buddhist Lexicon</strong> (1,937 entries across 9 doctrinal categories with 1,463 Tibetan Wylie and 823 Sanskrit IAST equivalents plus Sino-Tibetan translation-style pairs).</p>
+        <p class="zh">於 <a href="./#lexicon">#lexicon</a> 切換至「西夏語動詞檢索 Verbinator」（837 條動詞，含 A/B 詞幹交替、意願性、及物性、趨向前綴與格框）或「《西夏語佛教詞彙庫》」（1,937 條，附 1,463 條藏文 Wylie 與 823 條梵文 IAST 對照）。</p>
+      </article>
+
+      <article class="qa-card">
+        <h3>Q3. How do I convert Jing Yongshi (JYS/XXZT), Taiwan tangut, or XMXH Word documents to Unicode Tangut?</h3>
+        <p>Open <a href="./#converter"><strong>#converter</strong></a>. Conversion runs 100% locally inside your browser using the V1.5.1 mapping tables (5,992 JYS, 5,736 Taiwan tangut, 5,777 XMXH PUA, and 6,006 L08 entries). Upload a <code>.docx</code> file to export a layout-preserving Unicode Word document without sending your manuscript to any external server.</p>
+        <p class="zh">開啟 <a href="./#converter">#converter</a> 拖入 <code>.docx</code> 或貼上文字即可於瀏覽器端本地無損轉換，檔案不會上傳至外部伺服器。</p>
+      </article>
+
+      <article class="qa-card">
+        <h3>Q4. How do I search Khara-Khoto shelfmarks across Russian, Japanese, English, and Chinese catalogs?</h3>
+        <p>Open <a href="./#catalog"><strong>#catalog</strong></a> and enter any shelfmark (such as <code>Tang. 2892</code>, <code>Танг. 165</code>, <code>Инв. 4160</code>, <code>Or.12380</code>, or <code>ТК1</code>) or title in Chinese, Russian, Japanese, English, Tibetan, or Sanskrit. Cyrillic and Latin catalog prefixes are normalized automatically across all 11 integrated catalogs (28,045 entries).</p>
+        <p class="zh">於 <a href="./#catalog">#catalog</a> 直接輸入特藏號、入藏號或多語書題即可一次檢索 11 大目錄（28,045 條），自動互通西里爾與拉丁編號（如 <code>Танг.</code> ↔ <code>Tang.</code>、<code>Инв.</code> ↔ <code>Inv.</code>）。</p>
+      </article>
+
+      <article class="qa-card">
+        <h3>Q5. What is the difference between the online web app and the local desktop edition?</h3>
+        <p>The online web app provides instant, zero-install access to Lexicon, Buddhist Lexicon, Verbinator, IME, Font Converter, 11-Catalog Search, UD Syntax, and showcase corpora/reader. The local desktop edition (macOS <code>.dmg</code>, Windows <code>.exe</code>, Linux <code>.AppImage</code>, or Node.js 22+ source) adds offline SQLite + FTS5 search, optional user-supplied dictionary scan packs, the Plate Collation Workbench (<code>圖版對校</code>), custom ancient-book vertical typesetting, PDF/DOCX/PPT import, local <code>Vyutpatti-Tangut-OCR</code>, local <code>tangut-glosser</code>, and the citation-grounded personal knowledge base.</p>
+        <p class="zh">線上版主打免安裝即用的七大核心檢索與工具；本機桌面版額外解鎖離線 SQLite 全文檢索、自備辭書掃描包匯入、寫本圖版對校、自訂古籍豎排印坊、個人 PDF／Word 閱讀、本機 OCR 與可溯源研究知識庫。</p>
+      </article>
+
+      <article class="qa-card">
+        <h3>Q6. How should I cite Vyutpatti and verify example provenance?</h3>
+        <p>Every glossed example carries an explicit provenance badge: <strong><code>Verified</code></strong> (human-audited), <strong><code>Scholar-cited</code></strong> (published literature), or <strong><code>Machine · &lt;model&gt;</code></strong> (automated draft requiring proofreading). Click <strong>Cite</strong> on any entry to copy a versioned citation with its stable ID (<code>vyutpatti:&lt;kind&gt;:&lt;id&gt;</code>) and permalink. Software DOI: <a href="https://doi.org/10.5281/zenodo.25386035"><code>10.5281/zenodo.25386035</code></a> (see <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/DATA_CITATION.md"><code>DATA_CITATION.md</code></a>).</p>
+        <p class="zh">所有例句均嚴格區分「已審定」「學者引文」與「機器預標註」三級溯源；任一詞條與目錄項皆可一鍵複製含穩定 ID 與軟體 DOI（<code>10.5281/zenodo.25386035</code>）的標準引文。</p>
+      </article>
+    </section>
+
+    <section id="mcp">
+      <h2>3. Connect AI Agents via Read-Only MCP Server / AI 代理接入（MCP）</h2>
+      <p>Vyutpatti ships a zero-dependency, read-only local <strong>Model Context Protocol (MCP)</strong> server (<code>mcp/vyutpatti-mcp.mjs</code>) requiring only Node.js <code>&gt;= 22.13</code>. It runs 100% locally over stdio with zero telemetry and exposes 7 philological tools (<code>vyutpatti_overview</code>, <code>lookup_tangut_lexicon</code>, <code>search_buddhist_lexicon</code>, <code>search_tangut_verbs</code>, <code>search_manuscript_catalogs</code>, <code>convert_tangut_font</code>, <code>generate_citation</code>) plus 3 read-only resources.</p>
+      <pre><code>git clone --depth=1 https://github.com/LeonieGUO/vyutpatti.git
+# Claude Code:
+claude mcp add vyutpatti -- node /path/to/vyutpatti/mcp/vyutpatti-mcp.mjs</code></pre>
+      <p>See full client setup (Claude Desktop, Cursor, Gemini CLI, Codex) in <a href="https://github.com/LeonieGUO/vyutpatti/blob/main/mcp/README.md"><code>mcp/README.md</code></a>, or fetch machine-readable site indexes at <a href="./llms.txt"><code>llms.txt</code></a>, <a href="./llms-full.txt"><code>llms-full.txt</code></a>, and <a href="./index.md"><code>index.md</code></a>.</p>
+    </section>
+
+    <footer>
+      <p>
+        <strong>Vyutpatti</strong> · MIT License · Maintained by <a href="https://leonieguo.github.io/">Xiajie Guo (LeonieGUO)</a> ·
+        <a href="./">Web App</a> ·
+        <a href="https://github.com/LeonieGUO/vyutpatti">GitHub</a> ·
+        <a href="https://doi.org/10.5281/zenodo.25386035">Zenodo DOI</a> ·
+        <a href="https://huggingface.co/collections/XiajieGuo/vyutpatti-tangut-philology-suite-6b2f81106960db7e8e54f00f">Hugging Face Suite</a> ·
+        <a href="./llms.txt">llms.txt</a>
+      </p>
+    </footer>
+  </main>
+</body>
+</html>

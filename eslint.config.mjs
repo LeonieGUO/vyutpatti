@@ -49,7 +49,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['scripts/*.mjs', 'client/scripts/*.mjs', 'client/tests/*.mjs', 'server/tests/*.mjs'],
+    files: ['scripts/*.mjs', 'mcp/*.mjs', 'client/scripts/*.mjs', 'client/tests/*.mjs', 'server/tests/*.mjs'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',

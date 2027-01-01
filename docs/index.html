@@ -8,8 +8,11 @@
   <meta name="description" content="Vyutpatti is an open-source digital philology workbench centered on Tangut (Xixia) studies &amp; linguistics: online Tangut Lexicon &amp; Verbinator (Han Xiaomang 25,209 + Li Fanwen 4,505 + Buddhist Lexicon 1,937 + Verbinator 837 entries, 742 radicals &amp; 19,850 compounds), Extant Tangut Manuscripts Search (28,045 cross-catalog entries), browser Unicode Tangut IME, V1.5 font converter, verified Leipzig gloss corpus, and a local citation-grounded research knowledge base with Classical Tibetan &amp; Sanskrit comparative reading support (HMST 2026). 線上即用西夏語字詞檢索（辭書・佛教術語・Verbinator 動詞檢索）、存世西夏文獻檢索、西夏文輸入法、字體轉碼器與萊比錫語料庫。" />
   <meta name="keywords" content="Vyutpatti, Tangut dictionary, Tangut Verbinator, 西夏文詞典, 西夏語字詞檢索, 西夏語佛教詞彙庫, 西夏語動詞檢索, Tangut IME, 西夏文輸入法, Tangut font converter, 西夏字體轉換, Tangut, Xixia, 西夏文, 西夏語, Classical Tibetan, Sanskrit, Buddhist Studies, Leipzig Glossing Rules, 萊比錫標注, Universal Dependencies, HMST, LeonieGUO" />
   <meta name="author" content="Xiajie Guo (LeonieGUO)" />
-  <meta name="robots" content="index, follow" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <link rel="canonical" href="https://leonieguo.github.io/vyutpatti/" />
+  <link rel="alternate" type="text/markdown" title="Markdown version" href="https://leonieguo.github.io/vyutpatti/index.md" />
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://leonieguo.github.io/vyutpatti/llms.txt" />
+  <link rel="help" title="Tangut Philology Tool Guide &amp; Bilingual FAQ" href="https://leonieguo.github.io/vyutpatti/guide.html" />
 
   <!-- App Icons & Favicons (Vyutpatti Emblem) -->
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -25,8 +28,8 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Vyutpatti" />
-  <meta property="og:title" content="Vyutpatti — Online Tangut Dictionary, IME, Font Converter &amp; Philological Workbench" />
-  <meta property="og:description" content="Instant browser Tangut Lexicon &amp; Verbinator (32,449 entries across Han, Li, Buddhist terms &amp; verbs + 742 radicals), Khara-Khoto Catalog 2024 (19,974 shelfmarks), Four-Corner &amp; phonetic IME, V1.5 font converter, and verified Leipzig gloss corpus." />
+  <meta property="og:title" content="Vyutpatti — Online Tangut Dictionary, Verbinator, IME, Font Converter &amp; Philological Workbench" />
+  <meta property="og:description" content="Free browser Tangut Lexicon &amp; Verbinator (32,488 entries across Han, Li, Buddhist terms &amp; verbs + 742 radicals), 11-catalog Khara-Khoto Manuscript Search (28,045 shelfmarks), Cangjie/Four-Corner IME, V1.5.1 font converter, and verified Leipzig gloss corpus." />
   <meta property="og:url" content="https://leonieguo.github.io/vyutpatti/" />
   <meta property="og:image" content="https://leonieguo.github.io/vyutpatti/og-cover.jpg" />
   <meta property="og:locale" content="en_US" />
@@ -34,8 +37,8 @@
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Vyutpatti — Online Tangut Dictionary, IME &amp; Philological Workbench" />
-  <meta name="twitter:description" content="Instant Tangut Lexicon &amp; Verbinator (32,449 entries across Han, Li, Buddhist terms &amp; verbs + 742 radicals), Khara-Khoto Catalog 2024, online Unicode IME, V1.5 font converter, and verified Leipzig gloss corpus." />
+  <meta name="twitter:title" content="Vyutpatti — Online Tangut Dictionary, Verbinator, IME &amp; Philological Workbench" />
+  <meta name="twitter:description" content="Free Tangut Lexicon &amp; Verbinator (32,488 entries across Han, Li, Buddhist terms &amp; verbs + 742 radicals), 11-catalog Manuscript Search (28,045 shelfmarks), online Unicode IME, V1.5.1 font converter, and verified Leipzig gloss corpus." />
   <meta name="twitter:image" content="https://leonieguo.github.io/vyutpatti/og-cover.jpg" />
 
   <!-- Google Fonts: Cormorant Garamond, Inter, Noto Serif Tibetan & Tangut -->
@@ -53,15 +56,20 @@
         "@id": "https://leonieguo.github.io/vyutpatti/#website",
         "url": "https://leonieguo.github.io/vyutpatti/",
         "name": "Vyutpatti",
-        "alternateName": ["Vyutpatti · ཚིག་དོན་རིག་པ།", "Vyutpatti 西夏語文學工作台"],
-        "inLanguage": ["en", "zh-Hant"]
+        "alternateName": ["Vyutpatti · ཚིག་དོན་རིག་པ།", "Vyutpatti 西夏語文學工作台", "Online Tangut Dictionary & Verbinator"],
+        "inLanguage": ["en", "zh-Hant", "zh-Hans"],
+        "sameAs": [
+          "https://github.com/LeonieGUO/vyutpatti",
+          "https://doi.org/10.5281/zenodo.25386035",
+          "https://leonieguo.github.io/"
+        ]
       },
       {
         "@type": "SoftwareApplication",
         "@id": "https://leonieguo.github.io/vyutpatti/#software",
         "name": "Vyutpatti",
         "alternateName": "Vyutpatti — Open-Source Digital Philology Workbench for Tangut (Xixia) Studies and Linguistics",
-        "description": "Open-source digital philology workbench centered on Tangut (Xixia) linguistics, lexicography, manuscript cataloging, reconstructed articulatory speech synthesis (Tangut-Dhvani / CHIMERA WASM), and Buddhist textual studies—combining an online Tangut dictionary, browser Unicode Tangut IME, V1.5 Tangut font converter, verified Leipzig gloss corpus, Universal Dependencies syntax workbench, and a local citation-grounded research knowledge base with Classical Tibetan and Sanskrit comparative reading support.",
+        "description": "Open-source digital philology workbench centered on Tangut (Xixia) linguistics, lexicography, manuscript cataloging, reconstructed articulatory speech synthesis (Tangut-Dhvani / CHIMERA WASM), and Buddhist textual studies—combining a 32,488-entry online Tangut dictionary & Verbinator, 28,045-entry 11-catalog manuscript search, browser Unicode Tangut IME, V1.5.1 Tangut font converter, verified Leipzig gloss corpus, Universal Dependencies syntax workbench, read-only MCP server for AI agents, and a local citation-grounded research knowledge base with Classical Tibetan and Sanskrit comparative reading support.",
         "url": "https://leonieguo.github.io/vyutpatti/",
         "codeRepository": "https://github.com/LeonieGUO/vyutpatti",
         "downloadUrl": "https://github.com/LeonieGUO/vyutpatti/releases",
@@ -69,7 +77,23 @@
         "sameAs": [
           "https://github.com/LeonieGUO/vyutpatti",
           "https://doi.org/10.5281/zenodo.25386035",
-          "https://doi.org/10.5281/zenodo.25386036"
+          "https://doi.org/10.5281/zenodo.25386036",
+          "https://github.com/LeonieGUO/tangut-manuscript-catalogs",
+          "https://github.com/LeonieGUO/tangut-dhvani",
+          "https://github.com/LeonieGUO/vyutpatti-tangut",
+          "https://github.com/LeonieGUO/vyutpatti-tangut-ocr",
+          "https://github.com/FlagRain/Tangut-dictionary",
+          "https://huggingface.co/collections/XiajieGuo/vyutpatti-tangut-philology-suite-6b2f81106960db7e8e54f00f",
+          "https://leonieguo.github.io/"
+        ],
+        "featureList": [
+          "Online Tangut Lexicon & Verbinator (32,488 entries: Han Xiaomang, Li Fanwen, Tangut Buddhist Lexicon, Tangut Verbinator)",
+          "7-Scholar Tangut Phonology, Wenhai Woodblock Index, Fanqie Chains, Handwriting Lookup & Tangut-Dhvani Reconstructed Audio",
+          "Browser Unicode Tangut IME (Tangut Cangjie, Four-Corner, LFW IDs, GX/GHC phonology, CN/EN glosses)",
+          "Lossless Tangut Font Converter V1.5.1 (JYS/XXZT, Taiwan tangut, XMXH PUA, L08 <-> Unicode, including .docx)",
+          "Extant Tangut Manuscript Search across 11 international catalogs (28,045 shelfmarks with Cyrillic-Latin normalization)",
+          "Leipzig-glossed Tangut Corpora, Vertical Woodblock Editions (Leilin, Suijin, Ezang 15) & UD_Tangut-MiCA Syntax Trees",
+          "Read-only local MCP server for AI agents (Claude Code, Claude Desktop, Cursor, Gemini CLI)"
         ],
         "applicationCategory": "EducationalApplication",
         "applicationSubCategory": "Digital Humanities, Computational Philology, Corpus Linguistics",
@@ -79,20 +103,85 @@
         "isAccessibleForFree": true,
         "inLanguage": ["en", "zh-Hant", "zh-Hans"],
         "programmingLanguage": ["TypeScript", "JavaScript", "Python"],
-        "keywords": "Tangut, Tangut Dictionary, Xixia, Classical Tibetan, Sanskrit, Buddhist Studies, Philology, Leipzig Glossing Rules, Universal Dependencies, Digital Humanities, HMST, Corpus Linguistics",
+        "keywords": "Tangut, Tangut Dictionary, Tangut Verbinator, Tangut IME, Tangut Font Converter, Khara-Khoto, Xixia, Classical Tibetan, Sanskrit, Buddhist Studies, Philology, Leipzig Glossing Rules, Universal Dependencies, Digital Humanities, HMST, MCP Server, Corpus Linguistics",
         "image": "https://leonieguo.github.io/vyutpatti/og-cover.jpg",
         "author": {
           "@type": "Person",
           "name": "Xiajie Guo",
           "alternateName": "LeonieGUO",
           "email": "mailto:xiajie.guo@studium.uni-hamburg.de",
-          "url": "https://github.com/LeonieGUO"
+          "url": "https://leonieguo.github.io/",
+          "sameAs": [
+            "https://github.com/LeonieGUO",
+            "https://huggingface.co/XiajieGuo"
+          ]
         },
         "offers": {
           "@type": "Offer",
           "price": "0",
           "priceCurrency": "USD"
         }
+      },
+      {
+        "@type": "Dataset",
+        "@id": "https://leonieguo.github.io/vyutpatti/#datasets",
+        "name": "Vyutpatti Open Tangut Philological Datasets (Buddhist Lexicon, Verbinator & 11-Catalog Manuscript Index)",
+        "description": "Open-licensed Tangut philological datasets powering Vyutpatti: Tangut Buddhist Lexicon (1,937 entries with 1,463 Tibetan Wylie and 823 Sanskrit IAST equivalents), Tangut Verbinator (837 verbs with Stem A/B alternations, volitionality, valency & directional prefixes), Juyongguan 4-language parallel corpus, and unified metadata across 11 extant Tangut manuscript catalogs (28,045 shelfmarks).",
+        "url": "https://leonieguo.github.io/vyutpatti/guide.html",
+        "identifier": "https://doi.org/10.5281/zenodo.25386035",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "isAccessibleForFree": true,
+        "creator": {
+          "@type": "Person",
+          "name": "Xiajie Guo",
+          "url": "https://leonieguo.github.io/"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://leonieguo.github.io/vyutpatti/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Where can I look up Tangut (Xixia) words, Buddhist terms, and verbs online for free?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open Vyutpatti Lexicon at https://leonieguo.github.io/vyutpatti/#lexicon (no installation or login required). It searches 32,488 entries across Han Xiaomang's Xixiawen Cidian (25,209), Li Fanwen's Xia-Han Zidian (4,505), the Tangut Buddhist Lexicon (1,937 entries with Tibetan Wylie and Sanskrit IAST equivalents), and Tangut Verbinator (837 verbs), with handwriting lookup, 742 radicals, 7-scholar phonology, Wenhai woodblocks, and Tangut-Dhvani audio."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I type Unicode Tangut characters or convert legacy Tangut fonts (JYS/XXZT, Taiwan tangut, XMXH) to Unicode?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Use Vyutpatti's browser Tangut IME at https://leonieguo.github.io/vyutpatti/#ime (supporting Tangut Cangjie, Four-Corner, Li Fanwen IDs, GX/GHC phonology, and Chinese/English glosses) and the V1.5.1 Tangut Font Converter at https://leonieguo.github.io/vyutpatti/#converter for lossless bidirectional conversion across JYS (XXZT), Taiwan tangut, XMXH PUA, L08-xxxx, and Unicode Tangut, including layout-preserving .docx conversion."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How can I search Khara-Khoto and extant Tangut manuscript shelfmarks across Russian, Japanese, English, and Chinese catalogs?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open https://leonieguo.github.io/vyutpatti/#catalog to search 28,045 unified shelfmarks across 11 international catalogs (Zhang Enfu 2024, Gorbacheva-Kycanov 1963, Grinstead 1971, Nishida 1977, Kycanov 1999, Hui-Duan 2015, and BabelStone IOM RAS / British Library EAP140 concordances) with automatic Cyrillic-Latin normalization (e.g., Tang. / Танг., Inv. / Инв.)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "哪裡可以免費線上查詢西夏文字典、西夏語佛教詞彙、動詞變化與黑水城文獻目錄？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "開啟開源數位語文學工作台 Vyutpatti（https://leonieguo.github.io/vyutpatti/）即可免安裝使用：#lexicon 統合檢索 32,488 條西夏詞條（韓小忙、李範文、《西夏語佛教詞彙庫》1,937 條與 Verbinator 動詞 837 條，支援手寫查字、部首、七家擬音與擬音朗讀）；#ime 提供西夏倉頡與四角號碼輸入法；#converter 支援景永時／台灣 tangut 等舊字體無損轉 Unicode（含 Word .docx）；#catalog 統合檢索 11 大中外西夏文獻目錄共 28,045 條館藏號。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can AI agents like Claude Code, Claude Desktop, or Cursor query Vyutpatti directly?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Vyutpatti includes a zero-dependency, read-only local MCP server (mcp/vyutpatti-mcp.mjs, requiring Node.js 22+) exposing Tangut lexicon lookup, Buddhist terminology search, Verbinator verb lookup, 11-catalog manuscript search, font conversion, and canonical scholarly citation generation (DOI 10.5281/zenodo.25386035), plus llms.txt at https://leonieguo.github.io/vyutpatti/llms.txt."
+            }
+          }
+        ]
       }
     ]
   }
