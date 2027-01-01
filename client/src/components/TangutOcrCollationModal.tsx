@@ -539,7 +539,7 @@ export function TangutOcrCollationModal({
                       >
                         <span className="text-lg font-medium">{activeTok.charA || '∅'}</span>
                         <span className="text-[11px] font-semibold" style={{ color: 'var(--accent)' }}>
-                          {data.engineAName || 'Vyutpatti-Tangut-OCR v5.1'}
+                          {data.engineAName || 'Vyutpatti-Tangut-OCR v6.0'}
                         </span>
                       </button>
 

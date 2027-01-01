@@ -14,8 +14,8 @@ export function StaticCollationPage({ onOpenClassics }: { onOpenClassics: () => 
       en: 'Right-to-left vertical column transcription & editing written atomically back to local SQLite FTS5 corpus',
     },
     {
-      zh: '下方同步對齊萊比錫逐詞標註（Leipzig Gloss）與本機 OCR v5.1 / Tangut-4B v3.1 聯動',
-      en: 'Synchronized Leipzig interlinear glossing below the plate with local OCR v5.1 & Tangut-4B v3.1 integration',
+      zh: '下方同步對齊萊比錫逐詞標註（Leipzig Gloss）與本機 OCR v6.0 / Tangut-4B v3.1 聯動',
+      en: 'Synchronized Leipzig interlinear glossing below the plate with local OCR v6.0 & Tangut-4B v3.1 integration',
     },
   ];
 
