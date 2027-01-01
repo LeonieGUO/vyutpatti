@@ -61,7 +61,7 @@ const ABBREV_BEFORE_DOT_RE =
   /(?:^|[\s(\[「『（])(?:pp?|vols?|nos?|ch|chap|figs?|pls?|inv|fols?|ff?|vs?|mss?|nn?|ss?|ll?|ed|ser|pt|fasc|sect|art|par|ca|cf|st|dr|mr|ms|mt|no|nr|bd|hrsg|s|t)\.$/i;
 
 const BARE_PUNCT_FOOTNOTE_RE =
-  /(?<=[.,;:?!\u201d\u2019\)\]。，；：？！？」』）\*])(\d{1,3})(?=(?:\s|$|[.,;:?!，。；：、\u201d\u2019」』）\)\]]))/g;
+  /(?<=[.,;:?!\u201d\u2019\)\]。，；：？！？」』）\*])(\d{1,3})(?=(?:\s|$|[.,;:?!，。；：、\u201d\u2019」』）\)\]《「『“（\u4E00-\u9FFF]))/g;
 
 /**
  * Checks whether a bare punctuation-attached digit match (e.g. `.1`, `。1`, `”2`, `,3`, `1302,8`)

@@ -292,16 +292,14 @@ export function createNotesAndLibraryRouter(ctx: RouteContext): Router {
       }
 
       const result = optimizeDocumentLayout(doc);
-      if (result.changedCount > 0) {
-        saveDocument(result.document);
-      }
-
+      if (result.changedCount > 0) saveDocument(result.document);
       res.json({
         ok: true,
         document: result.document,
         changedCount: result.changedCount,
         tablesAligned: result.tablesAligned,
         slidesFixed: result.slidesFixed,
+        footnotesExtracted: result.footnotesExtracted,
       });
     } catch (err) {
       res.status(500).json({
