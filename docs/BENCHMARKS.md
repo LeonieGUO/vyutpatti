@@ -15,19 +15,18 @@ Rebuilt from scratch via `scripts/build_vyutpatti_tangut_shapes.m` (macOS CoreTe
 | Legacy 32×32 forward-warped templates (3 held-out faces) | 26.3% | 53.8% | 68.8% |
 | **Vyutpatti `v2` Inverse-NLN + Zhang-Suen (4 faces + RRF)** | **50.0%** | **81.3%** | **93.8%** |
 
-### 2. Clean-Room Tangut OCR Suite (`Vyutpatti-Tangut-OCR v6.0`) & Flagship `DocVLM-7B-v3`
+### 2. Clean-Room Tangut OCR Suite (`Vyutpatti-Tangut-OCR v6.1`) & Flagship `DocVLM-7B-v3`
 
 - **Repository (MIT)**: [github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)
-- **Pure-CPU ONNX (9 models, ~366.6 MB, ~0.42 s cold load)**: [XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)
+- **Pure-CPU ONNX (9 models, ~373.6 MB, ~0.42 s cold load)**: [XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)
 - **Whole-Page GPU DocVLM-7B**: [XiajieGuo/vyutpatti-tangut-docvlm-7b-v3](https://huggingface.co/XiajieGuo/vyutpatti-tangut-docvlm-7b-v3)
 
-Trained 100% from scratch with zero third-party Tangut OCR dependencies. **`v6.0`** unites disagreement-arbitrated vertical Tangut fusion (`Line-Historical-V-v4.8` × `Line-Manuscript-V-v4.9`), grayscale-domain `StrokeRestore-v5.1` (4.13 MB FP32 BatchNorm-free SE-ResUNet) with Stage-2 restored-ink propagation into blur-robust `Glyph-v6.0`, multi-dynasty woodblock Han specialist `Line-Han-V-v5.0` + `HanGlyph-v5.0`, `Line-H-v4.7`, `Line-v3.3`, and 8-layer `BiLM-v6.1` + Tangut & Han 5-gram LMs, integrated into Vyutpatti's Gloss Studio and Plate Collation Workbench alongside an optional **Dual-Engine Machine Collation Workbench** (`Vyutpatti v6.0 × tangut-mixocr`):
+Trained 100% from scratch with zero third-party Tangut OCR dependencies. **`v6.1`** upgrades the Tangut glyph specialist to blind-degradation-distilled `Glyph-v7.0` (8 BabelStone historical scan fonts / 41,441 templates, Spatial Quadrant IDS, Sub-Center ArcFace `K=3`, Clean→Blur teacher distillation) and hardens the cascade with `float32` Stage-2 restored-ink `StrokeRestore-v5.1`, scale-aware `native_band` blur gating, and no-short-overwrite guards alongside `Line-Historical-V-v4.8` × `Line-Manuscript-V-v4.9`, `Line-Han-V-v5.0` + `HanGlyph-v5.0`, `Line-H-v4.7`, `Line-v3.3`, and 8-layer `BiLM-v6.1`, integrated into Vyutpatti's Gloss Studio and Plate Collation Workbench alongside an optional **Dual-Engine Machine Collation Workbench** (`Vyutpatti v6.1 × tangut-mixocr`):
 
 | Clean-Room Component / Benchmark | Spec / Holdout Split | Result |
 | --- | --- | ---: |
-| **`Vyutpatti-Tangut-OCR v6.0` Full Cascade** (`StrokeRestore-v5.1` + `Line-Historical-V-v4.8` × `Line-Manuscript-V-v4.9` + `Line-Han-V-v5.0` + `Line-H-v4.7` + `Glyph-v6.0` + `HanGlyph-v5.0` + `BiLM-v6.1`) | Full `FlagRain/TangutOCR-Bench` (**8,675 rows**, 6,176 Tangut + 11,700 Han + Cyrillic + editorial marks) | **Strict CER `7.54%`** (`7.22%` Unihan) · **Exact Line `77.74%`** (`78.82%` Unihan) · **Hist-7 `9.72%`** · **Tangut Micro `95.61%`** · **Vert-Tg Macro `95.09%`** · **Han Micro `86.97%`** (`87.94%` Unihan) · **Border FPR `0.00%`** |
-| **`Vyutpatti-StrokeRestore-v5.1` × `Glyph-v6.0`** (4.13 MB FP32 SE-ResUNet + Stage-2 Restored-Ink Propagation) | 576-Row Simulated 16 px Extreme Defocus Stress-Test | **Vert-Tg `84.86%`** · **CER `26.48% → 17.31%` (`−34.6%` errs vs v5.0)** · **0.00% clean regression** |
-| **`Vyutpatti-Glyph-v5.0`** (INT8 ONNX, 6,176 Tangut + 402 IDS, 36.9k real historical glyphs incl. `Inv. 799` & *Lotus Sūtra*) | 5/5 blind historical glyph sweep (woodblock / *Vimalakīrti* / `Inv. 574` / `Inv. 799` / `Tang. 5116`) | **Woodblock `95.65%`** · ***Vimalakīrti* `94.49%`** · **`Inv. 574` `86.60%`** · **`Inv. 799` `99.04%`** · **`Tang. 5116` `91.63%` Top-24** |
+| **`Vyutpatti-Tangut-OCR v6.1` Full Cascade** (`StrokeRestore-v5.1` + `Line-Historical-V-v4.8` × `Line-Manuscript-V-v4.9` + `Line-Han-V-v5.0` + `Line-H-v4.7` + `Glyph-v7.0` + `HanGlyph-v5.0` + `BiLM-v6.1`) | Stratified 4-Condition Stress Probe (`N = 184`, `1,712` chars) + Full 8,675-Row `v6.0` Baseline | **16 px Defocus Vert-Tg `87.62%` (`+1.31` vs v6.0) / CER `15.19%` (`−1.22`)** · **Motion `94.96%` (`+1.21`)** · **CPU `−12%`** · **`v6.0` 8,675-row baseline: `7.54%` strict / `7.22%` Unihan CER, `77.74%` exact, `95.61%` Tg, `0.00%` FPR** |
+| **`Vyutpatti-Glyph-v7.0`** (73.5 MB INT8 ONNX, 8 Scan Fonts / 41,441 templates, Spatial Quadrant IDS, Sub-Center ArcFace `K=3`, Clean→Blur KD) | Held-Out 12th-c. Woodblock (Clean + 3 Blur Regimes), `Inv. 799` & Blind Cursive `Tang. 5116` | **Clean WB `96.09%`** · **MixB16 `42.58%` (`+8.34`)** · **VyuB16 `48.49%` (`+10.41`)** · **Motion `84.65%` (`+14.17`)** · **`Inv. 799` `99.28%`** · **`Tang. 5116` `60.61%` Top-1** |
 | **`Vyutpatti-HanGlyph-v5.0` & `Line-Han-V-v5.0`** (`ByteDance/AncientDoc` CC0 + `MTHv2` + `Huiwen-mincho` & `BabelStone Han`) | Unseen Song–Qing woodblocks & `BlindAncientDoc` / `MTHv2` | **`Line-Han-V-v5.0` `90.94%` unseen `BlindAncientDoc`** · **`HanGlyph-v5.0` `90.00%` Top-1 / `98.76%` `MTHv2`** |
 | **`Vyutpatti-Line-v3.3`** (19.5 MB INT8 ONNX, 7-modality Real-PDF SVTR-CTC) | Academic Real-PDFs & Border-Robust Negative Rejection (8–32 ms CPU) | **0.00% Rhyme / 0.06% IAST / 1.08% IPA CER** · **0.42% Neg FPR** |
 | **`Vyutpatti-BiLM-v5`** (CPU INT8 + Han 5-gram LM) | Validation Perplexity & Native Lacuna (`□`) Restoration | **PPL `25.01`** · **3-Stage Cascade + 2-pass Cloze** |
@@ -60,14 +59,14 @@ bash scripts/run_pipeline.sh
 .venv-mlx/bin/python -m tangut_glosser.serve_api --port 8765
 ```
 
-**Clean-Room `Vyutpatti-Tangut-OCR v6.0` & Dual-Engine Machine Collation (Pure CPU / Optional Hybrid `DocVLM-7B`):**
+**Clean-Room `Vyutpatti-Tangut-OCR v6.1` & Dual-Engine Machine Collation (Pure CPU / Optional Hybrid `DocVLM-7B`):**
 ```bash
 pip install vyutpatti-tangut-ocr
 vyutpatti-ocr-download                                        # Pure-CPU ONNX -> ~/.vyutpatti-ocr/
 vyutpatti-ocr --doctor                                        # Verify ORT, models & image codecs
 vyutpatti-ocr folio.png --mode page --out folio.json          # 3-stage cascade, StrokeRestore-v5.1, ±6° deskew & □ restore
 vyutpatti-table-ocr --pdf monograph.pdf --format gloss        # Bordered / three-line / borderless CASS tables & XeLaTeX
-# Dual-Engine Machine Collation API (Vyutpatti v6.0 x optional local tangut-mixocr):
+# Dual-Engine Machine Collation API (Vyutpatti v6.1 x optional local tangut-mixocr):
 curl -F "file=@folio.png" -F "mode=dual" http://127.0.0.1:3188/api/gloss/ocr-collate
 ```
 
@@ -84,15 +83,14 @@ curl -F "file=@folio.png" -F "mode=dual" http://127.0.0.1:3188/api/gloss/ocr-col
 | 舊版 32×32 正向拉伸模板（3 留一字體） | 26.3% | 53.8% | 68.8% |
 | **Vyutpatti `v2` Inverse-NLN＋中軸骨架（四模態＋RRF）** | **50.0%** | **81.3%** | **93.8%** |
 
-### 2. 西夏文 OCR 套件（`Vyutpatti-Tangut-OCR v6.0`）與旗艦 `DocVLM-7B-v3`
+### 2. 西夏文 OCR 套件（`Vyutpatti-Tangut-OCR v6.1`）與旗艦 `DocVLM-7B-v3`
 
-獨立 MIT 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **純 CPU ONNX 權重（9 模型 ~366.6 MB，~0.42 秒冷啟動）**：**[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)** · **整頁 GPU DocVLM-7B**：**[XiajieGuo/vyutpatti-tangut-docvlm-7b-v3](https://huggingface.co/XiajieGuo/vyutpatti-tangut-docvlm-7b-v3)**。
+獨立 MIT 開源倉庫：**[github.com/LeonieGUO/vyutpatti-tangut-ocr](https://github.com/LeonieGUO/vyutpatti-tangut-ocr)** · **純 CPU ONNX 權重（9 模型 ~373.6 MB，~0.42 秒冷啟動）**：**[XiajieGuo/vyutpatti-tangut-ocr](https://huggingface.co/XiajieGuo/vyutpatti-tangut-ocr)** · **整頁 GPU DocVLM-7B**：**[XiajieGuo/vyutpatti-tangut-docvlm-7b-v3](https://huggingface.co/XiajieGuo/vyutpatti-tangut-docvlm-7b-v3)**。
 
 | 模組／功能 | 規格與留出盲測集 | 實測結果 |
 | --- | --- | ---: |
-| **`Vyutpatti-Tangut-OCR v6.0` 完整級聯**（`StrokeRestore-v5.1`＋`Line-Historical-V-v4.8` × `Line-Manuscript-V-v4.9`＋`Line-Han-V-v5.0`＋`Line-H-v4.7`＋`Glyph-v6.0`＋`HanGlyph-v5.0`＋`BiLM-v6.1`） | `FlagRain/TangutOCR-Bench` **全集 8,675 行**（6,176 西夏＋11,700 刻本漢字＋西里爾＋檢索符號） | **嚴格 CER `7.54%`**（Unihan 異體歸一 `7.22%`）· **整行一致 `77.74%`**（Unihan `78.82%`）· **歷史 7 子集 `9.72%`** · **西夏微平均 `95.61%`** · **直排西夏宏平均 `95.09%`** · **漢字微平均 `86.97%`**（Unihan `87.94%`）· **邊框誤報 `0.00%`** |
-| **`Vyutpatti-StrokeRestore-v5.1` × `Glyph-v6.0`**（4.13 MB FP32 SE-ResUNet＋Stage-2 修復圖傳遞） | 576 行 16 px 極限散焦壓測 | **竪排西夏 `84.86%`** · **CER `26.48% → 17.31%`（較 v5.0 誤差 `−34.6%`）** · **高清零迴歸** |
-| **`Vyutpatti-Glyph-v5.0`**（INT8 ONNX，6,176 字＋402 IDS，3.69 萬真實古字含 `Inv. 799` 與《法華經》） | 5 大未見歷史字庫盲測（雕版／《維摩詰經》／`Inv. 574`／`Inv. 799`／`Tang. 5116`） | **雕版 `95.65%`** · **《維摩詰經》`94.49%`** · **`Inv. 574` `86.60%`** · **`Inv. 799` `99.04%`** · **`Tang. 5116` `91.63%` Top-24** |
+| **`Vyutpatti-Tangut-OCR v6.1` 完整級聯**（`StrokeRestore-v5.1`＋`Line-Historical-V-v4.8` × `Line-Manuscript-V-v4.9`＋`Line-Han-V-v5.0`＋`Line-H-v4.7`＋`Glyph-v7.0`＋`HanGlyph-v5.0`＋`BiLM-v6.1`） | 四工況分層壓測（`N = 184`）＋ `v6.0` 全集 8,675 行基線 | **16 px 散焦竪排西夏 `87.62%`（`+1.31`）／CER `15.19%`（`−1.22`）** · **運動模糊 `94.96%`（`+1.21`）** · **CPU `−12%`** · **`v6.0` 8,675 行基線：嚴格 CER `7.54%`（Unihan `7.22%`）、整行 `77.74%`、西夏 `95.61%`、誤報 `0.00%`** |
+| **`Vyutpatti-Glyph-v7.0`**（73.5 MB INT8 ONNX，8 套歷史掃描字體 41,441 模板、四象限空間 IDS、Sub-Center ArcFace `K=3`、清晰→模糊蒸餾） | 未見 12 世紀雕版（高清＋3 模糊工況）、`Inv. 799` 與草書盲測 `Tang. 5116` | **高清雕版 `96.09%`** · **MixB16 `42.58%`（`+8.34`）** · **VyuB16 `48.49%`（`+10.41`）** · **運動模糊 `84.65%`（`+14.17`）** · **`Inv. 799` `99.28%`** · **`Tang. 5116` `60.61%` Top-1** |
 | **`Vyutpatti-HanGlyph-v5.0` 與 `Line-Han-V-v5.0`**（`ByteDance/AncientDoc` CC0＋`MTHv2`＋匯文明朝／BabelStone Han） | 未見宋元明清刻本與 `BlindAncientDoc`／`MTHv2` | **`Line-Han-V-v5.0` 未見 `BlindAncientDoc` `90.94%`** · **`HanGlyph-v5.0` 宋清刻本 Top-1 `90.00%` / `MTHv2` `98.76%`** |
 | **`Vyutpatti-Line-v3.3`**（19.5 MB INT8 ONNX，7 模態 Real-PDF SVTR-CTC） | 學術論文 PDF 與抗框線負樣本拒識（CPU 8–32 ms） | **韻部 0.00% / IAST 0.06% / IPA 1.08% CER** · **負樣本誤報 0.42%** |
 | **`Vyutpatti-BiLM-v5`**（純 CPU INT8 ＋ 漢文 5-gram LM） | 驗證困惑度與原生殘字 `□` 補全 | **PPL `25.01`** · **三級級聯＋雙輪完形重排** |
