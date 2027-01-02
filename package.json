@@ -37,6 +37,7 @@
     "check-dicts": "node scripts/validate_webdata.mjs",
     "download-dicts": "node scripts/download_dict_data.mjs",
     "download-webdata": "node scripts/download_webdata_shards.mjs",
+    "backup:github": "node scripts/backup_library_github.mjs",
     "export-dataset-bundle": "node scripts/export_zenodo_dataset_bundle.mjs"
   },
   "devDependencies": {
